@@ -1,5 +1,5 @@
 {
-  "originHash" : "f22c9d3d073efba43268fc96f8f68ad0807af91b478e1c307b01a3479e2f7977",
+  "originHash" : "acbeb1a4448cf2ec04e01394e9a23771bb625c4613ba80062a5ec48f7984ea64",
   "pins" : [
     {
       "identity" : "keyboardshortcuts",
@@ -24,8 +24,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/apple/swift-collections",
       "state" : {
-        "revision" : "1fafba0208bc3daf47ecd707fc41d2f40c4337e7",
-        "version" : "1.7.7"
+        "revision" : "c423e344e9d88520855da70b8e51c38624895e8b",
+        "version" : "1.7.8"
       }
     }
   ],
