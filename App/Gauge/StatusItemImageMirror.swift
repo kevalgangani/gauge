@@ -90,10 +90,30 @@ final class StatusItemImageMirror {
     private func render() {
         isRenderScheduled = false
         guard let button else { return }
-        renderer.scale = button.window?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 2
-        guard let image = renderer.nsImage else { return }
+        let scale = button.window?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 2
+        guard let image = drawImage(scale: scale) else { return }
         image.isTemplate = false
         button.image = image
+    }
+
+    /// The label as an image, drawn on the CPU.
+    ///
+    /// `ImageRenderer.nsImage` gives the same picture but draws it on the GPU, which keeps
+    /// about 200 MB of graphics memory for as long as the label keeps changing.
+    private func drawImage(scale: CGFloat) -> NSImage? {
+        var image: NSImage?
+        renderer.render(rasterizationScale: scale) { size, draw in
+            guard size.width > 0, size.height > 0, let colorSpace = CGColorSpace(name: CGColorSpace.sRGB),
+                let context = CGContext(
+                    data: nil, width: Int((size.width * scale).rounded(.up)),
+                    height: Int((size.height * scale).rounded(.up)), bitsPerComponent: 8, bytesPerRow: 0,
+                    space: colorSpace, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+            else { return }
+            context.scaleBy(x: scale, y: scale)
+            draw(context)
+            image = context.makeImage().map { NSImage(cgImage: $0, size: size) }
+        }
+        return image
     }
 }
 

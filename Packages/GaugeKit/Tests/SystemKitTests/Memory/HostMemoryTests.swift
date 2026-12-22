@@ -24,6 +24,7 @@ import Testing
         let second = try HostMemory.statistics()
         #expect(second.pageins >= first.pageins)
         #expect(second.pageouts >= first.pageouts)
+        #expect(second.swapouts >= first.swapouts)
     }
 
     @Test func swapUsedNeverExceedsTotal() throws {

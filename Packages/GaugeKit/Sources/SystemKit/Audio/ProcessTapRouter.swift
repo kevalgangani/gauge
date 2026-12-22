@@ -32,7 +32,7 @@ public final class ProcessTapRouter: @unchecked Sendable {
     private var procID: AudioDeviceIOProcID?
     private var listeners: [AudioListenerToken] = []
     private let gain: OpaquePointer
-    private let suspended: OpaquePointer
+    private let suspended: SuspendedFlag
     private let frames: OpaquePointer
     private let tapUUID = UUID()
     private let queue = DispatchQueue(label: "io.github.gauge.sound.tap", qos: .userInteractive)
@@ -47,7 +47,7 @@ public final class ProcessTapRouter: @unchecked Sendable {
         self.processObjectIDs = processObjectIDs
         self.outputUID = outputUID
         guard let gain = gauge_atomic_float_create(Self.clamped(gain)),
-            let suspended = gauge_atomic_float_create(0), let frames = gauge_atomic_counter_create()
+            let suspended = SuspendedFlag(), let frames = gauge_atomic_counter_create()
         else { throw SystemKitError.commandFailed("gauge_atomic_create") }
         self.gain = gain
         self.suspended = suspended
@@ -67,7 +67,6 @@ public final class ProcessTapRouter: @unchecked Sendable {
     deinit {
         stop()
         gauge_atomic_float_destroy(gain)
-        gauge_atomic_float_destroy(suspended)
         gauge_atomic_counter_destroy(frames)
     }
 
@@ -168,7 +167,7 @@ public final class ProcessTapRouter: @unchecked Sendable {
             tapChannels: format.channels, tapInterleaved: format.isInterleaved, sampleRate: sampleRate,
             compensation: compensation, gain: gauge_atomic_float_load(gain))
         let gain = gain
-        let suspended = suspended
+        let suspended = suspended.pointer
         let frames = frames
         var id: AudioDeviceIOProcID?
         let status = AudioDeviceCreateIOProcIDWithBlock(&id, aggregateID, queue) { _, input, _, output, _ in
@@ -205,7 +204,7 @@ public final class ProcessTapRouter: @unchecked Sendable {
     /// notification that repeats what it was built for) silences the route and tells the owner
     /// to rebuild it.
     private func watchConfiguration(_ onChange: @escaping @Sendable () -> Void) {
-        let flag = SuspendedFlag(pointer: suspended)
+        let flag = suspended
         let tap = tapID
         let aggregate = aggregateID
         let built = Self.configuration(tap: tap, aggregate: aggregate)
@@ -228,9 +227,17 @@ public final class ProcessTapRouter: @unchecked Sendable {
         ]
     }
 
-    /// The atomic "suspended" flag, passed to a listener on another thread.
-    private struct SuspendedFlag: @unchecked Sendable {
+    /// The atomic "suspended" flag. The listeners share it, so it lives until the last of
+    /// them is done, even if the route is released on another thread meanwhile.
+    private final class SuspendedFlag: @unchecked Sendable {
         let pointer: OpaquePointer
+
+        init?() {
+            guard let pointer = gauge_atomic_float_create(0) else { return nil }
+            self.pointer = pointer
+        }
+
+        deinit { gauge_atomic_float_destroy(pointer) }
     }
 
     private static func silence(_ list: UnsafeMutableAudioBufferListPointer) {

@@ -23,14 +23,17 @@ public struct VMStatistics: Sendable, Equatable {
     public let inactivePages: UInt64
     /// Cumulative pages read in from disk since boot (`pageins`).
     public let pageins: UInt64
-    /// Cumulative pages written out to disk since boot (`pageouts`).
+    /// Cumulative file-backed pages written out to disk since boot (`pageouts`). App memory
+    /// goes to the swap file instead: ``swapouts``.
     public let pageouts: UInt64
+    /// Cumulative compressed pages written to the swap file since boot (`swapouts`).
+    public let swapouts: UInt64
 
     /// Creates a statistics record. The active, inactive and paging counts default to 0.
     public init(
         pageSize: UInt64, freePages: UInt64, wiredPages: UInt64, internalPages: UInt64, externalPages: UInt64,
         purgeablePages: UInt64, compressorPages: UInt64, activePages: UInt64 = 0, inactivePages: UInt64 = 0,
-        pageins: UInt64 = 0, pageouts: UInt64 = 0
+        pageins: UInt64 = 0, pageouts: UInt64 = 0, swapouts: UInt64 = 0
     ) {
         self.pageSize = pageSize
         self.freePages = freePages
@@ -43,6 +46,7 @@ public struct VMStatistics: Sendable, Equatable {
         self.inactivePages = inactivePages
         self.pageins = pageins
         self.pageouts = pageouts
+        self.swapouts = swapouts
     }
 }
 
@@ -92,7 +96,8 @@ public enum HostMemory {
             internalPages: UInt64(info.internal_page_count), externalPages: UInt64(info.external_page_count),
             purgeablePages: UInt64(info.purgeable_count), compressorPages: UInt64(info.compressor_page_count),
             activePages: UInt64(info.active_count), inactivePages: UInt64(info.inactive_count),
-            pageins: UInt64(info.pageins), pageouts: UInt64(info.pageouts))
+            pageins: UInt64(info.pageins), pageouts: UInt64(info.pageouts),
+            swapouts: UInt64(info.swapouts))
     }
 
     /// Returns swap usage via `sysctl vm.swapusage`.

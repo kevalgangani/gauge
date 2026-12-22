@@ -55,6 +55,18 @@ import Testing
         #expect(model.pageRates == PageRates(pageInsPerSecond: 30, pageOutsPerSecond: 0))
     }
 
+    /// macOS counts memory written to the swap file apart from other page-outs.
+    @Test func swappingOutCountsAsPagingOut() async {
+        let model = MemoryModel(
+            reader: FakeMemoryReader([
+                .success(memorySnapshot(pageouts: 5, swapouts: 100, at: 0)),
+                .success(memorySnapshot(pageouts: 9, swapouts: 160, at: 2)),
+            ]))
+        await model.sample()
+        await model.sample()
+        #expect(model.pageRates == PageRates(pageInsPerSecond: 0, pageOutsPerSecond: 32))
+    }
+
     @Test func resetDropsThePageBaseline() async {
         let model = MemoryModel(
             reader: FakeMemoryReader([

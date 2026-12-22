@@ -56,6 +56,8 @@ final class VolumeKeySteps {
     func stop() {
         if let tap { CGEvent.tapEnable(tap: tap, enable: false) }
         if let source { CFRunLoopRemoveSource(CFRunLoopGetMain(), source, .commonModes) }
+        // A tap that is only turned off stays registered with macOS.
+        if let tap { CFMachPortInvalidate(tap) }
         tap = nil
         source = nil
     }

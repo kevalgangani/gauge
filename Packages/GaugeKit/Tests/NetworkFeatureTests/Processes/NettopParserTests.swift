@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 
 @testable import NetworkFeature
@@ -19,6 +20,16 @@ private let recorded = """
     """
 
 @Suite struct NettopParserTests {
+    /// The kernel cuts names at a byte count, which can split a character.
+    @Test func aNameCutInsideACharacterKeepsEveryRow() {
+        var data = Data(",bytes_in,bytes_out,\nCaf".utf8)
+        data.append(0xC3)  // the first of the two bytes of "é"
+        data.append(Data(".42,10,20,\napsd.387,5,6,\n".utf8))
+        let processes = NettopParser.parse(data, seconds: 1)
+        #expect(processes.map(\.pid) == [42, 387])
+        #expect(processes.first?.name == "Caf\u{FFFD}")
+    }
+
     @Test func readsTheLastSampleOnly() {
         let processes = NettopParser.parse(recorded, seconds: 1)
         #expect(processes.count == 6)

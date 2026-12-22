@@ -79,7 +79,8 @@ final class KeyTap: @unchecked Sendable {
             self.lock.withLock { self.runLoop = loop }
             CGEvent.tapEnable(tap: tap, enable: true)
             ready.signal()
-            CFRunLoopRun()
+            // The callback holds `self` unretained; it only runs inside this loop.
+            withExtendedLifetime(self) { CFRunLoopRun() }
         }
         thread.name = "Gauge switcher keys"
         thread.qualityOfService = .userInteractive
@@ -97,7 +98,11 @@ final class KeyTap: @unchecked Sendable {
             }
             return (self.tap, self.runLoop)
         }
-        if let tap { CGEvent.tapEnable(tap: tap, enable: false) }
+        if let tap {
+            CGEvent.tapEnable(tap: tap, enable: false)
+            // A tap that is only turned off stays registered with macOS.
+            CFMachPortInvalidate(tap)
+        }
         if let loop { CFRunLoopStop(loop) }
     }
 

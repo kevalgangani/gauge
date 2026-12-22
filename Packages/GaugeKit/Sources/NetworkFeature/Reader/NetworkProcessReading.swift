@@ -27,8 +27,7 @@ protocol NetworkProcessReading: Sendable {
 struct SystemNetworkProcessReader: NetworkProcessReading {
     func read() async throws -> [ProcessTraffic] {
         let data = try await NetworkProcessReport.read()
-        return NettopParser.parse(
-            String(bytes: data, encoding: .utf8) ?? "", seconds: NetworkProcessReport.sampleSeconds)
+        return NettopParser.parse(data, seconds: NetworkProcessReport.sampleSeconds)
     }
 }
 
@@ -41,6 +40,13 @@ struct SystemNetworkProcessReader: NetworkProcessReading {
 /// that don't fit are skipped.
 enum NettopParser {
     private static let headerPrefix = ",bytes_in"
+
+    /// The processes in nettop's raw output. A name cut inside a character isn't valid UTF-8;
+    /// only that character is replaced, so the other rows still count.
+    static func parse(_ data: Data, seconds: Double) -> [ProcessTraffic] {
+        // swiftlint:disable:next optional_data_string_conversion
+        parse(String(decoding: data, as: UTF8.self), seconds: seconds)
+    }
 
     /// The processes in the last sample of `text`, with bytes turned into rates over `seconds`.
     static func parse(_ text: String, seconds: Double) -> [ProcessTraffic] {

@@ -8,7 +8,7 @@ import Testing
         #expect(NetworkProcessReport.executable == "/usr/bin/nettop")
         #expect(
             NetworkProcessReport.arguments == [
-                "-P", "-L", "2", "-J", "bytes_in,bytes_out", "-x", "-t", "external", "-d", "-s", "1",
+                "-P", "-n", "-L", "2", "-J", "bytes_in,bytes_out", "-x", "-t", "external", "-d", "-s", "1",
             ])
     }
 

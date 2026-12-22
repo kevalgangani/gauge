@@ -84,12 +84,14 @@ public struct PageRates: Sendable, Equatable {
 }
 
 /// The paging rates between two statistics `seconds` apart; `nil` for no time between them.
-/// A counter that went backwards (a reset) reads as no paging.
+/// A counter that went backwards (a reset) reads as no paging. Page-outs include memory
+/// written to the swap file, which macOS counts apart (`swapouts`).
 func pageRates(from old: VMStatistics, to new: VMStatistics, seconds: Double) -> PageRates? {
     guard seconds > 0 else { return nil }
     func rate(_ old: UInt64, _ new: UInt64) -> Double { new > old ? Double(new - old) / seconds : 0 }
     return PageRates(
-        pageInsPerSecond: rate(old.pageins, new.pageins), pageOutsPerSecond: rate(old.pageouts, new.pageouts))
+        pageInsPerSecond: rate(old.pageins, new.pageins),
+        pageOutsPerSecond: rate(old.pageouts, new.pageouts) + rate(old.swapouts, new.swapouts))
 }
 
 /// The `limit` largest processes by `measure`, largest first; ties broken by pid so the
