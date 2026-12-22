@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.6.4] - 2026-12-22
+
 ### Changed
 
 - The website is rebuilt with Astro and Tailwind CSS in a clean, light style. The home page shows Gauge's real dropdowns. The Features page has screenshots and covers Sound and the App Switcher. Pages still read the README, CHANGELOG and policy docs, so they stay current.
@@ -303,7 +305,8 @@ The first stable release. It has everything in the 1.0.0 betas below.
 - Temperature unit (Celsius or Fahrenheit) in Settings → General.
 - Added: Sparkle 2.10.1 update checks with consent on second launch; Settings → General → Updates; release workflow producing an unsigned .dmg and an EdDSA-signed appcast.
 
-[Unreleased]: https://github.com/kevalgangani/gauge/compare/v1.6.3...HEAD
+[Unreleased]: https://github.com/kevalgangani/gauge/compare/v1.6.4...HEAD
+[1.6.4]: https://github.com/kevalgangani/gauge/compare/v1.6.3...v1.6.4
 [1.6.3]: https://github.com/kevalgangani/gauge/compare/v1.6.2...v1.6.3
 [1.6.2]: https://github.com/kevalgangani/gauge/compare/v1.6.1...v1.6.2
 [1.6.1]: https://github.com/kevalgangani/gauge/compare/v1.6.0...v1.6.1
