@@ -44,8 +44,8 @@ extension MicrophoneModel {
         refusals = [:]
         warning = nil
         isMicMuted = true
+        checkedInputs = nil
         enforceMute(hardware.devices(.input))
-        verifyMute(attempt: 0)
         onMicMuteChanged?(true)
     }
 
@@ -89,6 +89,30 @@ extension MicrophoneModel {
         save()
     }
 
+    /// Checks Mic Mute from the start whenever the inputs change, or one with no controls comes
+    /// into or out of use, so its warning is about the microphones there are now.
+    func verifyMuteIfInputsChanged(_ devices: [AudioDevice]) {
+        guard isMicMuted else {
+            checkedInputs = nil
+            return
+        }
+        let uncontrolled = devices.filter { !hasControls(controls($0)) }
+        let inUse = uncontrolled.isEmpty ? [] : inputsInUse()
+        let inputs = CheckedInputs(
+            uids: Set(devices.map(\.uid)),
+            uncontrolledInUse: Set(uncontrolled.filter { inUse.contains($0.id) }.map(\.uid)),
+            isUnreadable: hardware.lastListFailed)
+        guard inputs != checkedInputs else { return }
+        checkedInputs = inputs
+        generation += 1
+        verifyMute(attempt: 0)
+    }
+
+    /// The inputs something records from, and the default one.
+    private func inputsInUse() -> Set<AudioObjectID> {
+        hardware.recordingDevices().union(hardware.defaultDevice(.input).map { [$0] } ?? [])
+    }
+
     /// Reads every owned input back; retries those not silent, then warns about them.
     func verifyMute(attempt: Int) {
         let all = hardware.devices(.input)
@@ -101,12 +125,12 @@ extension MicrophoneModel {
             warning = nil
             return
         }
-        guard attempt < Self.muteRetries.count else {
+        guard attempt < retryWaits.count else {
             warning = unreadable ? .unreadable : .notMuted(loud.map(\.name))
             return
         }
         let generation = generation
-        DispatchQueue.main.asyncAfter(deadline: .now() + Self.muteRetries[attempt]) { [weak self] in
+        DispatchQueue.main.asyncAfter(deadline: .now() + retryWaits[attempt]) { [weak self] in
             MainActor.assumeIsolated {
                 guard let self, self.isMicMuted, self.generation == generation else { return }
                 self.enforceMute(self.hardware.devices(.input), retrying: true)
@@ -123,10 +147,8 @@ extension MicrophoneModel {
         return devices.filter { device in
             let controls = controls(device)
             if isSilent(controls) { return false }
-            guard controls.muted == nil, controls.volume == nil else { return true }
-            if inUse == nil {
-                inUse = hardware.recordingDevices().union(hardware.defaultDevice(.input).map { [$0] } ?? [])
-            }
+            guard !hasControls(controls) else { return true }
+            if inUse == nil { inUse = inputsInUse() }
             return inUse?.contains(device.id) == true
         }
     }
@@ -178,7 +200,9 @@ extension MicrophoneModel {
             guard mutedObservers.insert(key).inserted else { continue }
             hardware.observe(key: key, device: device.id, scope: .input) { [weak self] in
                 guard let self, self.isMicMuted else { return }
-                self.enforceMute(self.hardware.devices(.input))
+                let devices = self.hardware.devices(.input)
+                self.enforceMute(devices)
+                self.verifyMuteIfInputsChanged(devices)
             }
         }
     }
@@ -197,6 +221,8 @@ extension MicrophoneModel {
             volume: hardware.canSetVolume(device.id, scope: .input) ? hardware.volume(device.id, scope: .input) : nil)
     }
 
+    private func hasControls(_ controls: Controls) -> Bool { controls.muted != nil || controls.volume != nil }
+
     /// Silent: its level reads 0, or, with no level control, its mute is on.
     private func isSilent(_ controls: Controls) -> Bool {
         if let volume = controls.volume { return volume == 0 }
@@ -204,7 +230,7 @@ extension MicrophoneModel {
     }
 
     private func isSilencedByUser(_ controls: Controls) -> Bool {
-        guard controls.muted != nil || controls.volume != nil else { return false }
+        guard hasControls(controls) else { return false }
         return controls.muted != false && (controls.volume ?? 0) == 0
     }
 
@@ -266,4 +292,12 @@ extension MicrophoneModel {
         guard let data = try? encoder.encode(states), defaults.data(forKey: key) != data else { return }
         defaults.set(data, forKey: key)
     }
+}
+
+/// The inputs as Mic Mute last checked them.
+struct CheckedInputs: Equatable {
+    let uids: Set<String>
+    /// The inputs with no controls that were in use.
+    let uncontrolledInUse: Set<String>
+    let isUnreadable: Bool
 }

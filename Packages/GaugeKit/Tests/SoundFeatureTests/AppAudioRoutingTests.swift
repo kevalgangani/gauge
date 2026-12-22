@@ -31,6 +31,33 @@ extension AppAudioModelTests {
         #expect(model.apps.first { $0.id == "com.hnc.Discord" }?.setting.volume == 0.5)
     }
 
+    @Test func aSavedVolumeAppliesToAnAppThatStartsLater() async throws {
+        let defaults = try defaults()
+        let earlier = model(system(), defaults)
+        earlier.setVolume(0.5, app: "com.spotify.client")
+        earlier.stopAll()
+
+        let system = FakeAppAudio()
+        let model = model(system, defaults)
+        model.startIfNeeded()
+        #expect(system.live.isEmpty)
+        try await Task.sleep(for: .seconds(AppAudioModel.refreshGap))
+        system.add(1, app: "com.spotify.client", name: "Spotify")
+        system.report()
+        #expect(system.live.count == 1)
+    }
+
+    @Test func withoutSavedSettingsCoreAudioIsNotFollowed() throws {
+        let system = system()
+        let model = model(system, try defaults())
+        model.refresh()
+        #expect(!system.isListening)
+        model.setVolume(0.5, app: "com.apple.Notes")
+        #expect(system.isListening)
+        model.reset(app: "com.apple.Notes")
+        #expect(!system.isListening)
+    }
+
     @Test func aRouteBackAt100PercentStaysWhileTheAppPlays() throws {
         let system = system()
         let model = model(system, try defaults())

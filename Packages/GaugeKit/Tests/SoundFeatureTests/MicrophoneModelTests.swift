@@ -8,14 +8,14 @@ import Testing
 /// Pins Mic Mute and the preferred microphone.
 @MainActor
 struct MicrophoneModelTests {
-    private let builtIn = AudioDevice(
+    let builtIn = AudioDevice(
         id: 10, uid: "mic-10", name: "MacBook Pro Microphone", transport: .builtIn, hasOutput: false, hasInput: true)
-    private let usb = AudioDevice(
+    let usb = AudioDevice(
         id: 11, uid: "mic-11", name: "USB Mic", transport: .usb, hasOutput: false, hasInput: true)
-    private let webcam = AudioDevice(
+    let webcam = AudioDevice(
         id: 12, uid: "mic-12", name: "Webcam", transport: .usb, hasOutput: false, hasInput: true)
 
-    private func hardware() -> FakeSoundHardware {
+    func hardware() -> FakeSoundHardware {
         let hardware = FakeSoundHardware(outputs: [], defaultID: nil)
         hardware.inputs = [builtIn, usb]
         hardware.defaultInputID = 10
@@ -24,7 +24,7 @@ struct MicrophoneModelTests {
         return hardware
     }
 
-    private func defaults(_ name: String = #function) throws -> UserDefaults {
+    func defaults(_ name: String = #function) throws -> UserDefaults {
         let defaults = try #require(UserDefaults(suiteName: "mic-\(name)"))
         defaults.removePersistentDomain(forName: "mic-\(name)")
         return defaults

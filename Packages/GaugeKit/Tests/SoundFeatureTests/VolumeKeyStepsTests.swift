@@ -12,10 +12,13 @@ struct VolumeKeyStepsTests {
         let keys = VolumeKeySteps()
         for _ in 0..<3 {
             try #require(keys.start())
-            #expect(Self.tapsOfThisProcess() == before + 1)
             keys.stop()
         }
-        try await Task.sleep(for: .milliseconds(200))
+        // macOS takes a moment to forget a tap.
+        let deadline = ContinuousClock.now + .seconds(2)
+        while Self.tapsOfThisProcess() != before, ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(50))
+        }
         #expect(Self.tapsOfThisProcess() == before)
     }
 

@@ -12,11 +12,26 @@ enum KeyTapEvent: Sendable {
     case scroll(delta: Double, continuous: Bool, momentum: Bool)
     /// A shortcut was recorded in Settings.
     case recorded(SwitcherShortcut)
+    /// Esc ended recording without a shortcut.
+    case recordingCancelled
+}
+
+/// Watches the keyboard for the switcher. The app uses ``KeyTap``; tests use a fake.
+protocol KeyWatching: AnyObject {
+    var isRunning: Bool { get }
+    var currentMode: KeyTap.Mode { get }
+    func set(shortcuts: SwitcherShortcuts)
+    func set(mode: KeyTap.Mode)
+    /// Starts watching; false when macOS refuses it (no Accessibility permission).
+    func start() -> Bool
+    func stop()
+    /// Whether macOS still delivers keys, after turning a watcher it switched off back on.
+    func keepAlive() -> Bool
 }
 
 /// Watches the keyboard on its own thread with an event tap, so typing never waits on the
 /// main thread. It swallows the switcher's keys and hands everything else on untouched.
-final class KeyTap: @unchecked Sendable {
+final class KeyTap: KeyWatching, @unchecked Sendable {
     /// What the tap is doing.
     enum Mode: Equatable, Sendable {
         case closed
@@ -106,6 +121,12 @@ final class KeyTap: @unchecked Sendable {
         if let loop { CFRunLoopStop(loop) }
     }
 
+    func keepAlive() -> Bool {
+        guard let tap = lock.withLock({ self.tap }), CFMachPortIsValid(tap) else { return false }
+        if !CGEvent.tapIsEnabled(tap: tap) { CGEvent.tapEnable(tap: tap, enable: true) }
+        return CGEvent.tapIsEnabled(tap: tap)
+    }
+
     private static let callback: CGEventTapCallBack = { _, type, event, context in
         guard let context else { return Unmanaged.passUnretained(event) }
         let tap = Unmanaged<KeyTap>.fromOpaque(context).takeUnretainedValue()
@@ -157,6 +178,7 @@ final class KeyTap: @unchecked Sendable {
         guard event.kind == .keyDown else { return nil }
         if event.keyCode == SwitcherKeys.escape {
             lock.withLock { self.mode = .closed }
+            send(.recordingCancelled)
             return nil
         }
         let needed: SwitcherShortcut.Modifiers = [.command, .option, .control]

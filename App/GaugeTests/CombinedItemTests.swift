@@ -205,6 +205,42 @@ final class CombinedItemTests {
         #expect(await settles { controller.shownDropdownIDs.isEmpty })
     }
 
+    /// The menu bar can be rebuilt after a dropdown has left the screen but before macOS says
+    /// it closed; its features must still be told.
+    @Test func rebuildingWhileTheDropdownClosesStillTellsItsModules() async throws {
+        settings.isCombinedEnabled = true
+        settings.combinedEntries = [CombinedEntry(templateID: "b1", style: .value)]
+        settings.combinedDropdownModules = [BetaID.id, AlphaID.id]
+        let controller = controller()
+        controller.reload()
+        try? await Task.sleep(for: .milliseconds(300))
+        controller.toggleCombinedDropdown()
+        #expect(await settles { self.alpha.openCount == 1 && self.beta.openCount == 1 })
+        let combined = try #require(controller.combined)
+        combined.popover.delegate = nil
+        combined.popover.close()
+        #expect(await settles { !controller.isCombinedDropdownShown })
+        #expect(alpha.closeCount == 0)
+        controller.removeCombined()
+        #expect(alpha.closeCount == 1 && beta.closeCount == 1)
+    }
+
+    @Test func rebuildingWhileAModulesDropdownClosesStillTellsIt() async throws {
+        let controller = controller()
+        controller.reload()
+        try? await Task.sleep(for: .milliseconds(300))
+        controller.toggleDropdown(itemID: "b1")
+        #expect(await settles { self.beta.openCount == 1 })
+        let popover = try #require(controller.entries["b1"]?.popover)
+        popover.delegate = nil
+        popover.close()
+        #expect(await settles { controller.shownDropdownIDs.isEmpty })
+        #expect(beta.closeCount == 0)
+        settings.setModuleEnabled(false, AlphaID.id)
+        controller.reload()
+        #expect(beta.closeCount == 1)
+    }
+
     @Test func clickingAModuleShowsItsFullDropdownInPlace() async throws {
         settings.isCombinedEnabled = true
         settings.combinedEntries = [CombinedEntry(templateID: "a1", style: .value)]

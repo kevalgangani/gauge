@@ -78,8 +78,8 @@ final class AppAudioModel {
     @ObservationIgnored var failed: Set<String> = []
     @ObservationIgnored var recovery = RouteRecovery()
     @ObservationIgnored var watchTimer: Timer?
-    /// Apps whose setting needs a route but that have none while they are quiet; Core Audio is
-    /// followed so each is routed again as soon as it plays.
+    /// Running apps whose setting needs a route but that have none while they are quiet; each is
+    /// routed again as soon as it plays.
     @ObservationIgnored var resting: Set<String> = []
     /// The time now; tests set their own.
     @ObservationIgnored var now: () -> Date = { .now }
@@ -279,9 +279,11 @@ final class AppAudioModel {
 
     // MARK: - Listening
 
-    /// Follows Core Audio while the dropdown shows, any app is routed, or one is resting.
+    /// Follows Core Audio while the dropdown shows, any app is routed, or any listed app has a
+    /// saved setting that needs a route: it may be quiet, or not running yet.
     private func updateListening() {
-        let active = isDetailOpen || !routes.isEmpty || !resting.isEmpty
+        let isWaiting = settings.contains { hiddenApps[$0.key] == nil && AppAudioRules.needsRoute($0.value) }
+        let active = isDetailOpen || !routes.isEmpty || isWaiting
         if active, !isListening {
             isListening = true
             system.listen { [weak self] in self?.requestRefresh() }

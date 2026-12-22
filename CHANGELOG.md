@@ -17,6 +17,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Page-outs, in Memory's Pages tile and Page Activity item, include memory written to the swap file. Before, heavy swapping could show as no page-outs.
 - Gauge stops listening for audio changes when it no longer needs them. Before, listeners piled up each time the Sound dropdown was opened.
 - Turning the App Switcher or fine volume steps off, or a password field pausing the switcher, no longer leaves an unused keyboard watcher registered with macOS each time.
+- Recording an App Switcher shortcut ends when Settings loses focus or closes, and Esc cancels it fully. Before, clicking another app while recording left Gauge taking every key typed anywhere.
+- ⌘Tab goes back to macOS if Gauge loses its Accessibility permission while running, and the App Switcher starts again by itself once the permission is back. Before, ⌘Tab did nothing.
+- An app's saved volume, mute or output applies when the app starts after Gauge. Before, it was ignored until the Sound dropdown was opened.
+- Mic Mute warns about a microphone it can't mute that is connected, becomes the default or starts recording while it is on. Before, it only checked when it was turned on.
+- Closing a dropdown always stops the work done for it, such as listing processes, even if the menu bar is rebuilt at that moment.
+- The public address and country flag keep refreshing after a network change that interrupts a lookup.
 
 ## [1.6.3] - 2026-12-18
 

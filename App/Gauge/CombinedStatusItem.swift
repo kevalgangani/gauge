@@ -49,8 +49,9 @@ final class CombinedStatusItem: NSObject, NSPopoverDelegate {
         if popover.isShown {
             popover.delegate = nil
             popover.close()
-            lifecycle.close()
         }
+        // Also when the popover is already off screen: macOS may not have reported the close yet.
+        lifecycle.close()
         hostingView.removeFromSuperview()
         NSStatusBar.system.removeStatusItem(statusItem)
     }

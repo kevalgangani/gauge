@@ -77,6 +77,10 @@ final class MicrophoneModel {
     @ObservationIgnored var refusals: [String: Int] = [:]
     /// The inputs watched while Mic Mute is on, by observer key.
     @ObservationIgnored var mutedObservers: Set<String> = []
+    /// The inputs Mic Mute was last checked against, nil while it is off.
+    @ObservationIgnored var checkedInputs: CheckedInputs?
+    /// The waits before each retry of muting; tests shorten them.
+    @ObservationIgnored var retryWaits = MicrophoneModel.muteRetries
     /// Bumped on each Mic Mute change, so retries of an earlier one stop.
     @ObservationIgnored var generation = 0
 
@@ -95,8 +99,8 @@ final class MicrophoneModel {
     func start() {
         isObserving = true
         observedInput = nil
+        checkedInputs = nil
         refresh()
-        if isMicMuted { verifyMute(attempt: 0) }
     }
 
     /// Stops following changes.
@@ -126,6 +130,7 @@ final class MicrophoneModel {
             }
         }
         observeInputsWhileMuted(inputs)
+        verifyMuteIfInputsChanged(inputs)
     }
 
     // MARK: - Choosing

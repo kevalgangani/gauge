@@ -92,9 +92,22 @@ final class SystemSwitcherTakeover {
 final class SwitcherConditions {
     /// Called when a condition changes; true when the switcher should step aside.
     var onChange: ((Bool) -> Void)?
+    /// Called after each check, about once a second.
+    var onTick: (() -> Void)?
     private(set) var isSecureInputOn = false
     private(set) var isGameInFront = false
     private var timer: Timer?
+    private let secureInput: @MainActor () -> Bool
+    private let game: @MainActor () -> Bool
+
+    /// The conditions as macOS reports them; tests pass their own.
+    init(
+        secureInput: @escaping @MainActor () -> Bool = { IsSecureEventInputEnabled() },
+        game: @escaping @MainActor () -> Bool = { SwitcherConditions.frontAppOwnsDisplay() }
+    ) {
+        self.secureInput = secureInput
+        self.game = game
+    }
 
     var shouldStepAside: Bool { isSecureInputOn || isGameInFront }
 
@@ -116,9 +129,10 @@ final class SwitcherConditions {
 
     func check() {
         let wasAside = shouldStepAside
-        isSecureInputOn = IsSecureEventInputEnabled()
-        isGameInFront = Self.frontAppOwnsDisplay()
+        isSecureInputOn = secureInput()
+        isGameInFront = game()
         if shouldStepAside != wasAside { onChange?(shouldStepAside) }
+        onTick?()
     }
 
     private static func frontAppOwnsDisplay() -> Bool {
