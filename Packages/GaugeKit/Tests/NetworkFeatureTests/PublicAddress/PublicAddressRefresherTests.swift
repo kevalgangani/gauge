@@ -127,6 +127,34 @@ import Testing
         #expect(client.requests.count == 4)
     }
 
+    /// The snapshot with the new network can arrive after the lookup for it has started.
+    @Test func aLookupDroppedByANetworkChangeIsAskedAgain() async {
+        let client = FakePublicAddress.both()
+        let (refresher, model) = make(client)
+        model.observe(network: NetworkIdentity(primary: "en0", addresses: ["192.168.1.20"]), isOpen: false)
+        refresher.setActive(true)
+        model.observe(network: NetworkIdentity(primary: "en0", addresses: ["10.0.0.4"]), isOpen: false)
+        #expect(!model.isLookingUp)
+        scheduler.advance(by: .seconds(2))
+        #expect(await settle(model))
+        #expect(model.ipv4.info != nil)
+        #expect(refresher.countryCode == "IN")
+        #expect(scheduler.pendingDelays == [.seconds(600)])
+    }
+
+    @Test func aNetworkChangeWhilePausedIsAskedAboutOnResume() async {
+        let client = FakePublicAddress.both()
+        let (refresher, model) = make(client)
+        model.observe(network: NetworkIdentity(primary: "en0", addresses: ["192.168.1.20"]), isOpen: false)
+        refresher.setActive(true)
+        #expect(await settle(model))
+        refresher.setPaused(true)
+        model.observe(network: NetworkIdentity(primary: "en0", addresses: ["10.0.0.4"]), isOpen: false)
+        #expect(scheduler.pendingDelays.isEmpty)
+        refresher.setPaused(false)
+        #expect(await waitUntil { client.requests.count == 4 })
+    }
+
     @Test func aNewAddressRaisesAnEventButTheFirstDoesNot() async {
         let client = FakePublicAddress.both()
         let (refresher, model) = make(client)

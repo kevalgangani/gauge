@@ -62,8 +62,14 @@ final class FakeAppAudio: AppAudioSystem {
         return route
     }
 
-    func listen(_ handler: @escaping @MainActor () -> Void) {}
-    func stopListening() {}
+    private var onChange: (@MainActor () -> Void)?
+    var isListening: Bool { onChange != nil }
+
+    func listen(_ handler: @escaping @MainActor () -> Void) { onChange = handler }
+    func stopListening() { onChange = nil }
+
+    /// Tells the listener something changed, as Core Audio does.
+    func report() { onChange?() }
 
     func add(
         _ objectID: AudioObjectID, app id: String, name: String, playing: Bool = true, devices: [AudioObjectID] = []

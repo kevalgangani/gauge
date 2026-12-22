@@ -54,6 +54,7 @@ final class PublicAddressRefresher {
         self.scheduler = scheduler
         self.events = events
         model.onLookupsFinished = { [weak self] in self?.lookupsDidFinish() }
+        model.onNetworkChange = { [weak self] in self?.answersWereDropped() }
         subscription = events.subscribe { [weak self] event in self?.networkDidChange(event) }
     }
 
@@ -104,11 +105,21 @@ final class PublicAddressRefresher {
     }
 
     private func networkDidChange(_ event: NetworkEvent) {
-        guard isActive, !isPaused else { return }
         switch event {
         case .publicAddressChanged, .internetStatusChanged(isOnline: false): return
-        default: break
+        default: askAfterDebounce()
         }
+    }
+
+    /// The model dropped its answers for the old network, and any lookup in flight with them, so
+    /// nothing else would ask again. While paused, resuming asks at once.
+    private func answersWereDropped() {
+        nextLookupAt = nil
+        askAfterDebounce()
+    }
+
+    private func askAfterDebounce() {
+        guard isActive, !isPaused else { return }
         changedAt = scheduler.now
         pendingChange?.cancel()
         pendingChange = scheduler.schedule(after: Self.debounce) { [weak self] in self?.debounceDidEnd() }

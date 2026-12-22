@@ -114,6 +114,7 @@ struct SwitcherShortcutsSection: View {
         } header: {
             Text("Shortcuts", bundle: .module)
         }
+        .onDisappear { switcher.stopRecording() }
     }
 
     private func row(_ field: AppSwitcher.ShortcutField, _ name: Text, _ caption: Text?) -> some View {

@@ -145,6 +145,13 @@ final class SystemSoundHardware: SoundHardware {
                 scope == .output ? kAudioObjectPropertyScopeOutput : kAudioObjectPropertyScopeInput
             tokens += [kAudioDevicePropertyVolumeScalar, kAudioDevicePropertyMute, kAudioDevicePropertyDataSource]
                 .map { AudioHardware.listen(device, $0, scope: propertyScope, handler: handler) }
+            if scope == .input {
+                // An app started or stopped recording: Mic Mute warns about an input it can't mute.
+                tokens.append(
+                    AudioHardware.listen(
+                        device, kAudioDevicePropertyDeviceIsRunningSomewhere, scope: kAudioObjectPropertyScopeGlobal,
+                        handler: handler))
+            }
         }
         self.tokens[key] = tokens
     }

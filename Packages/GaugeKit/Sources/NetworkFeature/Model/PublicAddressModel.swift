@@ -73,6 +73,9 @@ final class PublicAddressModel {
     @ObservationIgnored private(set) var lastStartedAt: ContinuousClock.Instant?
     /// Called each time no lookup is left in flight, with both families answered or failed.
     @ObservationIgnored var onLookupsFinished: (@MainActor () -> Void)?
+    /// Called when the network changed and the answers for the old one were dropped, along with
+    /// any lookup in flight, which then never reports finishing.
+    @ObservationIgnored var onNetworkChange: (@MainActor () -> Void)?
     /// Whether a lookup is in flight.
     var isLookingUp: Bool { !tasks.isEmpty }
 
@@ -173,6 +176,9 @@ final class PublicAddressModel {
         logger.info("Network changed; forgetting the public addresses")
         cancelInFlight()
         forgetResults()
+        // A dropped lookup doesn't count as one made since the change.
+        lastStartedAt = nil
+        onNetworkChange?()
         return true
     }
 

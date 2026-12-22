@@ -29,9 +29,12 @@ public final class AppSwitcher {
 
     @ObservationIgnored let inventory = WindowInventory()
     @ObservationIgnored let activator = WindowActivator()
-    @ObservationIgnored let takeover = SystemSwitcherTakeover()
-    @ObservationIgnored let conditions = SwitcherConditions()
-    @ObservationIgnored var tap: KeyTap?
+    @ObservationIgnored let takeover: SystemSwitcherTakeover
+    @ObservationIgnored let conditions: SwitcherConditions
+    @ObservationIgnored var tap: (any KeyWatching)?
+    /// Whether macOS lets Gauge watch keys now (Accessibility permission).
+    @ObservationIgnored private let isTrusted: @MainActor () -> Bool
+    @ObservationIgnored private let makeTap: MakeTap
     @ObservationIgnored lazy var panel = SwitcherPanel(switcher: self)
     @ObservationIgnored var pendingShow: DispatchWorkItem?
     @ObservationIgnored var scrollAccumulated = 0.0
@@ -44,28 +47,59 @@ public final class AppSwitcher {
     /// usual quit notification never comes.
     @ObservationIgnored private var stopSignal: DispatchSourceSignal?
     @ObservationIgnored private var isRunning = false
+    /// Whether ``apply()`` has run, so what a crash left off has been repaired.
+    @ObservationIgnored private var hasLaunched = false
+    /// Watch for Settings losing focus while a shortcut is recorded.
+    @ObservationIgnored private var recordingObservers: [NSObjectProtocol] = []
+
+    /// Makes the key watcher from the shortcuts and a handler called on the main thread.
+    typealias MakeTap = @MainActor (SwitcherShortcuts, @escaping @Sendable (KeyTapEvent) -> Void) -> any KeyWatching
 
     /// The switcher with settings from user defaults.
-    public init() {
-        preferences = SwitcherPreferences()
-        takeover.repairAfterCrash()
+    public convenience init() {
+        self.init(
+            preferences: SwitcherPreferences(), takeover: SystemSwitcherTakeover(), conditions: SwitcherConditions(),
+            isTrusted: { AXIsProcessTrusted() }, makeTap: { KeyTap(shortcuts: $0, handler: $1) })
+        handBackKeysOnExit()
+    }
+
+    /// The switcher on the given parts; tests pass their own, so no real key or shortcut is touched.
+    init(
+        preferences: SwitcherPreferences, takeover: SystemSwitcherTakeover, conditions: SwitcherConditions,
+        isTrusted: @escaping @MainActor () -> Bool, makeTap: @escaping MakeTap
+    ) {
+        self.preferences = preferences
+        self.takeover = takeover
+        self.conditions = conditions
+        self.isTrusted = isTrusted
+        self.makeTap = makeTap
+        conditions.onTick = { [weak self] in self?.checkKeyWatcher() }
+        conditions.onChange = { [weak self] stepAside in self?.stepAside(stepAside) }
+        inventory.onUpdate = { [weak self] in self?.inventoryUpdated() }
+    }
+
+    /// Gives macOS its shortcuts back. A switcher that never launched (the app's unit tests) took
+    /// none, and the saved record may be another running Gauge's.
+    private func handBackKeys() {
+        if hasLaunched { takeover.restore() }
+    }
+
+    private func handBackKeysOnExit() {
         terminationObserver = NotificationCenter.default.addObserver(
             forName: NSApplication.willTerminateNotification, object: nil, queue: .main
         ) { [weak self] _ in
-            MainActor.assumeIsolated { self?.takeover.restore() }
+            MainActor.assumeIsolated { self?.handBackKeys() }
         }
         signal(SIGTERM, SIG_IGN)
         let stopSignal = DispatchSource.makeSignalSource(signal: SIGTERM, queue: .main)
         stopSignal.setEventHandler { [weak self] in
             // Stopping ends Gauge at once, as it did before this handler; only the keys are
             // handed back first.
-            MainActor.assumeIsolated { self?.takeover.restore() }
+            MainActor.assumeIsolated { self?.handBackKeys() }
             exit(0)
         }
         stopSignal.resume()
         self.stopSignal = stopSignal
-        conditions.onChange = { [weak self] stepAside in self?.stepAside(stepAside) }
-        inventory.onUpdate = { [weak self] in self?.inventoryUpdated() }
     }
 
     /// Whether the switcher is on.
@@ -80,6 +114,10 @@ public final class AppSwitcher {
     /// Starts or stops the switcher to match its settings, and passes changed shortcuts on.
     /// Call when the app has finished launching and after any setting changes.
     public func apply() {
+        if !hasLaunched {
+            hasLaunched = true
+            takeover.repairAfterCrash()
+        }
         guard preferences.isEnabled else {
             stop()
             return
@@ -98,7 +136,7 @@ public final class AppSwitcher {
     private func start() {
         isRunning = true
         inventory.start()
-        let tap = KeyTap(shortcuts: shortcuts) { [weak self] event in
+        let tap = makeTap(shortcuts) { [weak self] event in
             MainActor.assumeIsolated { self?.handle(event) }
         }
         self.tap = tap
@@ -111,6 +149,7 @@ public final class AppSwitcher {
         guard isRunning else { return }
         isRunning = false
         cancelSession()
+        endRecording()
         tap?.stop()
         tap = nil
         conditions.stop()
@@ -124,13 +163,37 @@ public final class AppSwitcher {
     func retryAccessibility() {
         let options = ["AXTrustedCheckOptionPrompt": true] as CFDictionary
         _ = AXIsProcessTrustedWithOptions(options)
+        startWatchingKeysAgain()
+    }
+
+    private func startWatchingKeysAgain() {
         guard isRunning, let tap else { return }
         needsAccessibility = !tap.start()
         if !needsAccessibility {
+            // Windows can be read only with the permission, so the list starts over too.
             inventory.stop()
             inventory.start()
             updateTakeover()
         }
+    }
+
+    /// Checks that the key watcher still works. Called every second while the switcher runs.
+    ///
+    /// Without Accessibility permission the watcher gets no keys, so macOS must get ⌘Tab back or
+    /// nothing answers it. When the permission returns, the switcher starts again by itself.
+    func checkKeyWatcher() {
+        guard isRunning, pausedReason == nil, let tap else { return }
+        if needsAccessibility {
+            if isTrusted() { startWatchingKeysAgain() }
+            return
+        }
+        let isAllowed = isTrusted()
+        guard !isAllowed || !tap.keepAlive() else { return }
+        cancelSession()
+        endRecording()
+        tap.stop()
+        needsAccessibility = !isAllowed || !tap.start()
+        updateTakeover()
     }
 
     private func updateTakeover() {
@@ -152,6 +215,7 @@ public final class AppSwitcher {
             stepAside ? (conditions.isSecureInputOn ? .secureInput : .game) : nil
         if stepAside {
             cancelSession()
+            endRecording()
             tap?.stop()
         } else if let tap {
             needsAccessibility = !tap.start()
@@ -161,17 +225,33 @@ public final class AppSwitcher {
 
     // MARK: - Recording shortcuts
 
+    /// Takes the next shortcut pressed for `field`. Meanwhile every key pressed anywhere is
+    /// swallowed, so this ends as soon as Settings loses focus.
     func startRecording(_ field: ShortcutField) {
-        recordingField = field
+        guard let tap, tap.isRunning else { return }
         cancelSession()
+        endRecording()
+        recordingField = field
         updateTakeover()
-        tap?.set(mode: .recording)
+        tap.set(mode: .recording)
+        recordingObservers = [NSApplication.didResignActiveNotification, NSWindow.didResignKeyNotification].map {
+            NotificationCenter.default.addObserver(forName: $0, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.stopRecording() }
+            }
+        }
     }
 
     func stopRecording() {
-        recordingField = nil
+        guard recordingField != nil else { return }
+        endRecording()
         tap?.set(mode: .closed)
         updateTakeover()
+    }
+
+    private func endRecording() {
+        recordingField = nil
+        recordingObservers.forEach(NotificationCenter.default.removeObserver)
+        recordingObservers = []
     }
 
     func recorded(_ shortcut: SwitcherShortcut) {
@@ -181,7 +261,7 @@ public final class AppSwitcher {
         case .allWindows: preferences.allWindowsShortcut = shortcut
         case nil: break
         }
-        recordingField = nil
+        endRecording()
         apply()
     }
 

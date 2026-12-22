@@ -13,6 +13,7 @@ extension AppSwitcher {
         case .key(let action): handle(action)
         case .mouseDown(let point, let middle): mouseDown(at: point, middle: middle)
         case .scroll(let delta, let continuous, let momentum): scroll(delta, continuous: continuous, momentum: momentum)
+        case .recordingCancelled: stopRecording()
         case .recorded(let shortcut): recorded(shortcut)
         }
     }

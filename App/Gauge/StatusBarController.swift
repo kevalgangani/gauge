@@ -186,14 +186,15 @@ final class StatusBarController: NSObject, NSPopoverDelegate {
 
     /// Tears down a status item that is no longer shown. The entry must already be out of
     /// `entries`; an open popover is closed here and its feature told directly, since the
-    /// delegate callback can no longer find the entry.
+    /// delegate callback can no longer find the entry. The feature is told even when the popover
+    /// is already off screen: macOS may not have reported the close yet.
     private func remove(_ entry: Entry) {
         if entry.popover.isShown {
             entry.popover.delegate = nil
             entry.popover.close()
-            if openDetails.remove(ObjectIdentifier(entry.popover)) != nil {
-                entry.feature.detailDidClose()
-            }
+        }
+        if openDetails.remove(ObjectIdentifier(entry.popover)) != nil {
+            entry.feature.detailDidClose()
         }
         entry.hostingView.removeFromSuperview()
         NSStatusBar.system.removeStatusItem(entry.statusItem)
