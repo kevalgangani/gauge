@@ -127,10 +127,7 @@ public enum AudioHardware {
         element: AudioObjectPropertyElement = kAudioObjectPropertyElementWildcard,
         handler: @escaping @Sendable () -> Void
     ) -> AudioListenerToken {
-        var address = address(selector, scope, element)
-        let block: AudioObjectPropertyListenerBlock = { _, _ in handler() }
-        let status = AudioObjectAddPropertyListenerBlock(id, &address, .main, block)
-        return AudioListenerToken(object: id, address: address, block: status == noErr ? block : nil)
+        AudioListenerToken(object: id, address: address(selector, scope, element), handler: handler)
     }
 
     /// Listens for the device list and default output and input changing.
@@ -215,31 +212,6 @@ public enum AudioHardware {
         guard status == noErr, let result else { return nil }
         return result.takeRetainedValue() as String
     }
-}
-
-/// Keeps a Core Audio property listener registered; cancelling or releasing it removes it.
-public final class AudioListenerToken: @unchecked Sendable {
-    private let object: AudioObjectID
-    private var address: AudioObjectPropertyAddress
-    private var block: AudioObjectPropertyListenerBlock?
-    private let lock = NSLock()
-
-    init(object: AudioObjectID, address: AudioObjectPropertyAddress, block: AudioObjectPropertyListenerBlock?) {
-        self.object = object
-        self.address = address
-        self.block = block
-    }
-
-    /// Stops listening.
-    public func cancel() {
-        lock.lock()
-        defer { lock.unlock() }
-        guard let block else { return }
-        AudioObjectRemovePropertyListenerBlock(object, &address, .main, block)
-        self.block = nil
-    }
-
-    deinit { cancel() }
 }
 
 /// Pure volume maths shared by reads and writes.

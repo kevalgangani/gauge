@@ -49,6 +49,32 @@ struct StatusItemImageMirrorTests {
         #expect(button.image !== image)
     }
 
+    @Test func drawsTheLabelUprightInItsColorsAtTheScreensScale() async throws {
+        let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+        defer { NSStatusBar.system.removeStatusItem(item) }
+        let button = try #require(item.button)
+        let label = VStack(spacing: 0) {
+            Color(.sRGB, red: 1, green: 0, blue: 0).frame(width: 12, height: 5)
+            Color(.sRGB, red: 0, green: 0, blue: 1).frame(width: 12, height: 5)
+        }
+        let mirror = StatusItemImageMirror(label: AnyView(label), button: button)
+        defer { mirror.stop() }
+        await Self.drainMainQueue()
+
+        let image = try #require(button.image)
+        let scale = button.window?.backingScaleFactor ?? 2
+        #expect(image.size == NSSize(width: 12, height: 10))
+        #expect(!image.isTemplate)
+        let pixels = try #require(image.cgImage(forProposedRect: nil, context: nil, hints: nil))
+        #expect(CGFloat(pixels.width) == 12 * scale)
+        #expect(CGFloat(pixels.height) == 10 * scale)
+        let bitmap = NSBitmapImageRep(cgImage: pixels)
+        let top = try #require(bitmap.colorAt(x: 4, y: 1)?.usingColorSpace(.sRGB))
+        let bottom = try #require(bitmap.colorAt(x: 4, y: pixels.height - 2)?.usingColorSpace(.sRGB))
+        #expect(top.redComponent > 0.95 && top.blueComponent < 0.05)
+        #expect(bottom.blueComponent > 0.95 && bottom.redComponent < 0.05)
+    }
+
     private static func opposite(of button: NSStatusBarButton) -> NSAppearance? {
         let isDark = button.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
         return NSAppearance(named: isDark ? .aqua : .darkAqua)

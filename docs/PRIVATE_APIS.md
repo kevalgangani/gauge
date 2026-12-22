@@ -69,7 +69,7 @@ The public `IOHIDEventSystemClientCreateSimpleClient` was tried as a replacement
 
 ## Per-process network traffic (nettop output)
 
-**What.** The CSV printed by `/usr/bin/nettop -P -L 2 -J bytes_in,bytes_out -x -t external -d -s 1`. The flags are documented in `man nettop`; the CSV layout is not: a header line `,bytes_in,bytes_out,` before each sample, then one `name.pid,bytes_in,bytes_out,` row per process, the name cut to 15 characters by the kernel. With `-d` the second sample holds the change over one second. It needs no privilege and lists every user's processes (checked December 2026, macOS 27.2).
+**What.** The CSV printed by `/usr/bin/nettop -P -n -L 2 -J bytes_in,bytes_out -x -t external -d -s 1`. The flags are documented in `man nettop`; the CSV layout is not: a header line `,bytes_in,bytes_out,` before each sample, then one `name.pid,bytes_in,bytes_out,` row per process, the name cut to 15 characters by the kernel. With `-d` the second sample holds the change over one second. It needs no privilege and lists every user's processes (checked December 2026, macOS 27.2).
 
 **Why.** No public API reports network traffic per process; the kernel's socket statistics behind nettop are reached through a private framework, which Gauge doesn't use.
 

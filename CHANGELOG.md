@@ -10,6 +10,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - The website is rebuilt with Astro and Tailwind CSS in a clean, light style. The home page shows Gauge's real dropdowns. The Features page has screenshots and covers Sound and the App Switcher. Pages still read the README, CHANGELOG and policy docs, so they stay current.
 
+### Fixed
+
+- Gauge uses about 200 MB less memory while its menu bar items change. They are now drawn without the graphics processor, which kept that much memory reserved.
+- Network's Processes list no longer comes up empty on a slow or busy connection. Gauge had macOS look up the name of every remote address, which could take longer than Gauge waits and sent DNS queries. It no longer asks for names. A process whose name is cut in the middle of a character no longer empties the list either.
+- Page-outs, in Memory's Pages tile and Page Activity item, include memory written to the swap file. Before, heavy swapping could show as no page-outs.
+- Gauge stops listening for audio changes when it no longer needs them. Before, listeners piled up each time the Sound dropdown was opened.
+- Turning the App Switcher or fine volume steps off, or a password field pausing the switcher, no longer leaves an unused keyboard watcher registered with macOS each time.
+
 ## [1.6.3] - 2026-12-18
 
 ### Fixed
