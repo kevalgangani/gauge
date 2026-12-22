@@ -100,7 +100,10 @@ final class StatusItemImageMirror {
     ///
     /// `ImageRenderer.nsImage` gives the same picture but draws it on the GPU, which keeps
     /// about 200 MB of graphics memory for as long as the label keeps changing.
-    private func drawImage(scale: CGFloat) -> NSImage? {
+    func drawImage(scale: CGFloat) -> NSImage? {
+        // The label is laid out for this scale; `rasterizationScale` alone leaves it at 1x,
+        // rounded to whole points on a Retina display.
+        renderer.scale = scale
         var image: NSImage?
         renderer.render(rasterizationScale: scale) { size, draw in
             guard size.width > 0, size.height > 0, let colorSpace = CGColorSpace(name: CGColorSpace.sRGB),

@@ -75,6 +75,24 @@ struct StatusItemImageMirrorTests {
         #expect(bottom.blueComponent > 0.95 && bottom.redComponent < 0.05)
     }
 
+    /// On a Retina display a label may be half a point wide; laid out at 1x it would be rounded up.
+    @Test func laysTheLabelOutForTheScreensScale() throws {
+        let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+        defer { NSStatusBar.system.removeStatusItem(item) }
+        let button = try #require(item.button)
+        let mirror = StatusItemImageMirror(label: AnyView(OnePixelWide()), button: button)
+        defer { mirror.stop() }
+
+        #expect(try #require(mirror.drawImage(scale: 2)).size.width == 0.5)
+        #expect(try #require(mirror.drawImage(scale: 1)).size.width == 1)
+    }
+
+    private struct OnePixelWide: View {
+        @Environment(\.pixelLength) private var pixelLength
+
+        var body: some View { Color.black.frame(width: pixelLength, height: 10) }
+    }
+
     private static func opposite(of button: NSStatusBarButton) -> NSAppearance? {
         let isDark = button.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
         return NSAppearance(named: isDark ? .aqua : .darkAqua)
