@@ -5,19 +5,21 @@ import SwiftUI
 /// A module's items in the menu bar, as sections for its Settings page: the menu bar as it looks
 /// now, the list of the module's items, and the style and options of the selected one.
 ///
-/// `extra` adds the module's own rows below the look of the selected item. It is given the id of
-/// the item the list names, which stays the same when a style of it is an item of its own.
-struct ItemEditor<Extra: View>: View {
+/// `extra` gives the module's own rows for an item, or nil. They come below the look of the selected
+/// item, and those of an item that isn't in the menu bar in a group of their own: Combined can read
+/// it, and the dropdown follows them too. It is given the id of the item the list names, which stays
+/// the same when a style of it is an item of its own.
+struct ItemEditor: View {
     private let model: SettingsModel
     private let module: SettingsModel.Module
-    private let extra: (_ selectedItemID: String) -> Extra
+    private let extra: (_ itemID: String) -> AnyView?
     @State private var editor: ItemEditorModel
     @State private var isAdding = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     init(
         model: SettingsModel, module: SettingsModel.Module,
-        @ViewBuilder extra: @escaping (_ selectedItemID: String) -> Extra
+        extra: @escaping (_ itemID: String) -> AnyView? = { _ in nil }
     ) {
         self.model = model
         self.module = module
@@ -57,6 +59,15 @@ struct ItemEditor<Extra: View>: View {
                     Text("Options for \(Text(editor.title(of: selected) ?? item.title))")
                     Spacer()
                     ItemOptionsResetButton(model: model, target: .instance(selected.id))
+                }
+            }
+        }
+        ForEach(editor.addable.filter { !editor.isShown($0) }) { item in
+            if let rows = extra(item.id) {
+                Section {
+                    rows
+                } header: {
+                    Text(item.title)
                 }
             }
         }
@@ -138,12 +149,5 @@ struct ItemEditor<Extra: View>: View {
         LiveMenuBarLabel(item: item, options: options)
             .fixedSize()
             .font(.system(size: MenuBarPreview.fontSize))
-    }
-}
-
-extension ItemEditor where Extra == EmptyView {
-    /// An editor without rows of the module's own.
-    init(model: SettingsModel, module: SettingsModel.Module) {
-        self.init(model: model, module: module) { _ in EmptyView() }
     }
 }

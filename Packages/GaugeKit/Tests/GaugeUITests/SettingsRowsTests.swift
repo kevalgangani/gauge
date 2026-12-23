@@ -9,7 +9,7 @@ import Testing
 /// Pins the shared rows of Settings: when a limit can be set, when a slider reports that it was
 /// let go, what a list of rows offers to VoiceOver, and that the trash button can be seen. Set
 /// GAUGE_RENDER_DIR to also write settings-rows{,-contrast}-{light,dark}.png for a visual check.
-@Suite @MainActor struct SettingsRowsTests {
+@Suite(.survivesRunLoopStops) @MainActor struct SettingsRowsTests {
     private let model = RowsModel()
 
     // MARK: - Limits

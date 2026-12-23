@@ -7,7 +7,7 @@ import Testing
 
 /// Pins the tiles a style or a look is picked from: for VoiceOver they are a radio group, and the
 /// arrow keys move the choice.
-@Suite @MainActor struct PicturePickerTests {
+@Suite(.survivesRunLoopStops) @MainActor struct PicturePickerTests {
     private let model = PickerModel()
 
     @Test func voiceOverHasARadioGroup() throws {
@@ -22,6 +22,18 @@ import Testing
         #expect(root.first(.button) == nil)
         buttons[3].press()
         #expect(model.selected == "four")
+    }
+
+    /// In other languages a name can need a second line.
+    @Test func aLongNameIsNotCut() {
+        func height(_ name: String) -> CGFloat {
+            let picker = PicturePicker(
+                Text(verbatim: "Style"), choices: [PickerHost.Choice(id: name)], selected: name, columns: 1,
+                name: { Text(verbatim: $0.id) }, select: { _ in }, picture: { _ in Color.gray })
+            return NSHostingView(rootView: picker.frame(width: 100)).fittingSize.height
+        }
+        let line = NSHostingView(rootView: Text(verbatim: "A").font(.callout)).fittingSize.height
+        #expect(height("App-Symbole und Fensterbilder") - height("Symbole") >= line - 1)
     }
 
     /// Five tiles in rows of three; the third can't be picked.

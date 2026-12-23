@@ -11,7 +11,7 @@ extension SettingsTabsTests {
         let keys = settings.shortcut(.windows).displayText
         try on(.shortcuts) { rows in
             let button = try #require(rows.root.first(.button, label: keys))
-            inOwnRunLoop({ button.press() }, until: { recorder.slot == .windows })
+            button.press(until: { recorder.slot == .windows })
             #expect(recorder.slot == .windows)
         }
         recorder.end()
@@ -65,7 +65,7 @@ extension SettingsTabsTests {
             MainActor.assumeIsolated { Self.pick(title, in: note.object as? NSMenu) }
         }
         defer { NotificationCenter.default.removeObserver(observer) }
-        inOwnRunLoop({ button.press() }, until: tookEffect)
+        button.press(until: tookEffect)
     }
 
     /// A menu that has just begun tracking takes a choice only once it is up.

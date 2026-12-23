@@ -6,7 +6,7 @@ import Testing
 
 @testable import GaugeUI
 
-@Suite @MainActor struct SectionedDropdownTests {
+@Suite(.survivesRunLoopStops) @MainActor struct SectionedDropdownTests {
     private typealias Dropdown = SectionedDropdown<EmptyView, EmptyView>
 
     @Test func onlySectionsWithSomethingToShowAreShownInTheUsersOrder() {
@@ -185,7 +185,7 @@ import Testing
     }
 }
 
-@Suite @MainActor struct RelatedModuleRowTests {
+@Suite(.survivesRunLoopStops) @MainActor struct RelatedModuleRowTests {
     @Test func aModuleThatIsOffShowsNothing() {
         let row = RelatedModuleRow("gpu")
         #expect(NSHostingView(rootView: row).fittingSize.height == 0)
@@ -206,7 +206,7 @@ import Testing
     }
 }
 
-@Suite @MainActor struct OverviewTitleTests {
+@Suite(.survivesRunLoopStops) @MainActor struct OverviewTitleTests {
     private func view(isSummary: Bool) -> some View {
         OverviewSection(rows: [OverviewRow(id: "load", symbolName: "cpu", value: "2.07", label: "Load average")]) {
             RingView(parts: [], valueText: "24%", label: "CPU load")

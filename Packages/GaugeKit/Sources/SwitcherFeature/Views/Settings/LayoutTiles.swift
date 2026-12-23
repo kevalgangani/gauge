@@ -1,47 +1,15 @@
+import GaugeUI
 import SwiftUI
 
-/// The three layouts as tiles with a sketch of each: click one to use it.
+/// The three layouts, each as a sketch of it.
 struct LayoutTiles: View {
     @Binding var selection: SwitcherLayout
 
-    private static let tileHeight: CGFloat = 72
-    private static let cornerRadius: CGFloat = 8
-
     var body: some View {
-        HStack(alignment: .top, spacing: 12) {
-            ForEach(SwitcherLayout.allCases, id: \.self) { tile($0) }
-        }
-    }
-
-    private func tile(_ layout: SwitcherLayout) -> some View {
-        let isSelected = layout == selection
-        let shape = RoundedRectangle(cornerRadius: Self.cornerRadius, style: .continuous)
-        return Button {
-            selection = layout
-        } label: {
-            VStack(spacing: 6) {
-                sketch(of: layout)
-                    .foregroundStyle(.tertiary)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: Self.tileHeight)
-                    .background(.fill.quinary, in: shape)
-                    .overlay {
-                        shape.strokeBorder(
-                            isSelected ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.separator),
-                            lineWidth: isSelected ? 2.5 : 1)
-                    }
-                    .accessibilityHidden(true)
-                Text(name(of: layout))
-                    .font(.callout)
-                    .fontWeight(isSelected ? .semibold : .regular)
-                    .foregroundStyle(isSelected ? .primary : .secondary)
-                    .multilineTextAlignment(.center)
-            }
-            .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(Text(name(of: layout)))
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
+        PicturePicker(
+            Text("Layout", bundle: .module), choices: SwitcherLayout.allCases, selected: selection, columns: 3,
+            tileHeight: 72, name: { Text(name(of: $0)) }, select: { selection = $0 },
+            picture: { sketch(of: $0).foregroundStyle(.tertiary) })
     }
 
     private func name(of layout: SwitcherLayout) -> LocalizedStringResource {
@@ -89,4 +57,8 @@ struct LayoutTiles: View {
         RoundedRectangle(cornerRadius: min(width, height) / 4, style: .continuous)
             .frame(width: width, height: height)
     }
+}
+
+extension SwitcherLayout: Identifiable {
+    var id: Self { self }
 }

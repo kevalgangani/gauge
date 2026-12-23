@@ -11,7 +11,7 @@ import Testing
 private typealias Fixture = BluetoothReportFixture
 
 /// Pins what Bluetooth adds to its Settings page, and on which tab.
-@Suite(.serialized) @MainActor struct BluetoothSettingsTests {
+@Suite(.serialized, .survivesRunLoopStops) @MainActor struct BluetoothSettingsTests {
     private let store = TestDefaults()
     private let reader = FakeDeviceBatteryReader()
     private let settings: SettingsStore

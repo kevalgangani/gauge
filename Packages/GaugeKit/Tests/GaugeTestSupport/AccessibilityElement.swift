@@ -78,16 +78,14 @@ public struct AccessibilityElement {
         actions.first { $0.name == name }?.handler?() ?? false
     }
 
-    /// Clicks it, as VoiceOver does. Does nothing with an element that can't be pressed.
+    /// Clicks it, as VoiceOver does, and waits until `tookEffect` holds, at most ten seconds. Does
+    /// nothing with an element that can't be pressed.
     ///
-    /// AppKit's switches and segmented controls stop the run loop they are pressed in. That would be
-    /// the one the whole test run waits in, which then ends at once and reports success, so this
-    /// presses them in a loop of its own.
-    public func press() {
+    /// The suite needs ``SurvivesRunLoopStops``, except in the app's own tests: AppKit's controls stop
+    /// the run loop, see ``inOwnRunLoop(_:until:)``.
+    public func press(until tookEffect: () -> Bool = { true }) {
         guard canBePressed else { return }
-        nonisolated(unsafe) let object = object
-        RunLoop.main.perform { _ = object.perform(NSSelectorFromString("accessibilityPerformPress")) }
-        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.3))
+        inOwnRunLoop({ object.perform(NSSelectorFromString("accessibilityPerformPress")) }, until: tookEffect)
     }
 
     /// Moves a slider one step up, as VoiceOver does.

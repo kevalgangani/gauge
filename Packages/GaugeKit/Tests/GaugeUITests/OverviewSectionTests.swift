@@ -25,6 +25,34 @@ import Testing
         #expect(rows[0].spokenValue == "2.07")
     }
 
+    /// How many points of the picture are of the warning's red.
+    private func redPoints(_ row: OverviewRow, isSummary: Bool) throws -> Int {
+        let view = OverviewSection(rows: [row]) { Color.clear.frame(width: 50, height: 50) }
+            .environment(\.isDropdownSummary, isSummary)
+        let image = try #require(ViewRenderer.image(of: view.background(.white), width: 292, isDark: false))
+        return stride(from: 0, to: 292, by: 0.5).reduce(0) { count, x in
+            count
+                + stride(from: 0, to: image.size.height, by: 0.5).count { y in
+                    image.color(x: x, y: y).map { $0.redComponent > 0.8 && $0.greenComponent < 0.4 } ?? false
+                }
+        }
+    }
+
+    /// Memory pressure that is high. VoiceOver hears the word, so the colour only adds to it.
+    @Test func aWarningColoursTheValueAndItsSymbol() throws {
+        func row(_ warning: Color?) -> OverviewRow {
+            OverviewRow(id: "pressure", symbolName: "square.fill", value: "High", label: "Pressure", warning: warning)
+        }
+        #expect(try redPoints(row(nil), isSummary: false) == 0)
+        #expect(try redPoints(row(nil), isSummary: true) == 0)
+        let overview = try redPoints(row(.red), isSummary: false)
+        let summary = try redPoints(row(.red), isSummary: true)
+        #expect(summary > 0)
+        // The overview has the symbol too, a square of about 14 points, drawn at two pixels a point.
+        #expect(overview > summary + 400)
+        #expect(row(.red).spokenValue == "High")
+    }
+
     @Test func theSectionKeepsItsSavedID() {
         #expect(DropdownSection.overview.id == "overview")
         #expect(DropdownSection.overview.isShownByDefault)

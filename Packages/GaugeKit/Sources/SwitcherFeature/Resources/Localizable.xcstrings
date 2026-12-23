@@ -1,7 +1,6 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "%@\n%@" : {},
     "%lld ms" : {},
     "%lld of %lld" : {},
     "%lld windows" : {},

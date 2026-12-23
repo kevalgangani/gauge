@@ -69,14 +69,10 @@ struct LookSettings: View {
         }
     }
 
-    /// The shared row has one line of title, so the explanation is part of it.
     private var delay: some View {
-        let title = Text("Wait before opening", bundle: .module)
-        let detail = Text("Letting go sooner switches without showing anything.", bundle: .module)
-            .font(.subheadline)
-            .foregroundStyle(.secondary)
-        return SliderRow(
-            title: Text("\(title)\n\(detail)", bundle: .module), value: delayValue,
+        SliderRow(
+            title: Text("Wait before opening", bundle: .module),
+            detail: Text("Letting go sooner switches without showing anything.", bundle: .module), value: delayValue,
             in: 0...Double(SwitcherSettings.appearanceDelays.upperBound), step: Self.delayStep, text: delayText)
     }
 
