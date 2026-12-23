@@ -29,8 +29,11 @@ final class SampleSound {
     private let store = TestDefaults()
 
     /// `saved` is what 1.7.0 left in the settings. The app volumes of the boards are set unless
-    /// something else was saved.
-    init(saved: [String: Any] = [:], change: (FakeSoundHardware, FakeAppAudio) -> Void = { _, _ in }) {
+    /// something else was saved. The module runs with its dropdown open unless `isRunning` is false.
+    init(
+        saved: [String: Any] = [:], isRunning: Bool = true,
+        change: (FakeSoundHardware, FakeAppAudio) -> Void = { _, _ in }
+    ) {
         defaults = store.defaults
         hardware = FakeSoundHardware(outputs: [Self.airPods, Self.speakers, Self.display], defaultID: 3)
         hardware.volumes = [3: 0.45, 1: 0.6, 5: 0.5]
@@ -59,6 +62,7 @@ final class SampleSound {
         monitor.preferences.onFinerVolumeStepsChanged = { [weak self] in self?.volumeKeyChanges += 1 }
         monitor.microphone.retryWaits = []
         SoundPercentField.signalsMistake = {}
+        guard isRunning else { return }
         monitor.start(sampler: Sampler(interval: .seconds(60)))
         monitor.detailDidOpen()
     }

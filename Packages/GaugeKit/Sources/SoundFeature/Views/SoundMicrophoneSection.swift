@@ -95,14 +95,15 @@ struct SoundMicrophoneSection: View {
         .font(.caption)
     }
 
+    private static func list(_ names: [String]) -> String { names.formatted(.list(type: .and)) }
+
     private static func text(_ warning: MicMuteWarning) -> Text {
         switch warning {
         case .notMuted(let names):
-            Text("Couldn't confirm that \(names.formatted(.list(type: .and))) went silent.", bundle: .module)
+            Text("Couldn't confirm that \(list(names)) went silent.", bundle: .module)
         case .notRestored(let names):
             Text(
-                "Couldn't confirm that \(names.formatted(.list(type: .and))) came back as before. Check the level here.",
-                bundle: .module)
+                "Couldn't confirm that \(list(names)) came back as before. Check the level here.", bundle: .module)
         case .unreadable:
             Text("Couldn't read the microphones to confirm they're muted.", bundle: .module)
         }

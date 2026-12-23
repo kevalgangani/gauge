@@ -59,6 +59,16 @@ import Testing
         #expect(texts.filter { $0 == "The first connected one is used." }.count == 2)
     }
 
+    /// Without an item in the menu bar nothing has read the devices when the page opens.
+    @Test func thePageKnowsTheDevicesOfAModuleThatIsNotRunning() async throws {
+        let sound = SampleSound(isRunning: false)
+        #expect(!sound.monitor.model.hasRead && sound.monitor.microphone.inputs.isEmpty)
+        let page = options(sound)
+        #expect(try await texts(page).contains("MacBook Pro Speakers"))
+        sound.monitor.inputPriority.isEnabled = true
+        #expect(try await texts(page).contains("MacBook Pro Microphone"))
+    }
+
     // MARK: Volume
 
     @Test func whatWasSavedBy170IsShown() async throws {

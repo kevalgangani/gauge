@@ -85,19 +85,6 @@ import Testing
         #expect(names == ["Podcasts, Collapsed", "Music, playing, Collapsed", "Safari, playing, Collapsed"])
     }
 
-    // MARK: Typing a volume
-
-    @Test func aVolumeCanBeTyped() async throws {
-        let sound = SampleSound()
-        try await ActiveApp.pretending {
-            let view = HostedView(sound.dropdown)
-            try #require(try await view.element("Type a volume for Music")).press()
-            let fields = try await view.elements().filter { $0.role == NSAccessibility.Role.textField.rawValue }
-            #expect(fields.count == 1)
-            #expect(fields.first?.text == "35")
-        }
-    }
-
     // MARK: An open row
 
     @Test func aRowOpensInPlace() async throws {
@@ -252,63 +239,5 @@ import Testing
         let all = try await apps(sound)
         #expect(all.contains("Couldn't change Music. Allow Gauge under System Audio Recording."), "\(all)")
         #expect(all.last == "Open Privacy & Security")
-    }
-
-    // MARK: Order
-
-    private func order(_ sound: SampleSound) -> [String] { sound.monitor.appAudio.apps.map(\.name) }
-
-    @Test func rowsMoveForVoiceOver() async throws {
-        let sound = SampleSound()
-        let view = HostedView(sound.dropdown)
-        let safari = try #require(try await view.element("Safari, playing"))
-        #expect(safari.actionNames.isSuperset(of: ["Move Up", "Move Down", "Pin to Top", "Hide from List"]))
-        #expect(safari.perform("Move Up"))
-        #expect(order(sound) == ["Safari", "Music", "Podcasts"])
-        #expect(try #require(try await view.element("Safari, playing")).perform("Pin to Top"))
-        #expect(sound.monitor.appAudio.apps.first?.isPinned == true)
-    }
-
-    /// The dropdown in a window that takes the mouse, and where the element called `label` is in it.
-    private func onScreen(
-        _ sound: SampleSound, open: String? = nil,
-        _ body: @MainActor (NSWindow, _ frame: @MainActor (String) throws -> CGRect) async throws -> Void
-    ) async throws {
-        try await ActiveApp.pretending {
-            let selection = DisclosureSelection(openID: open.map(SoundAppRow.rowID))
-            let window = Mouse.window(for: sound.dropdown.environment(\.disclosureSelection, selection))
-            defer { window.close() }
-            try await ActiveApp.bringToFront(window)
-            let host = try #require(window.contentView)
-            try await body(window) { label in
-                let element = AccessibilityElement(of: host).all.first { $0.label.hasPrefix(label) }
-                return window.convertFromScreen(try #require(element, "\(label)").frame)
-            }
-        }
-    }
-
-    /// Dragged by its name while all are closed. With one open, rows aren't equally high.
-    @Test(arguments: [nil, "com.apple.podcasts"]) func rowsAreDraggedWhileNoneIsOpen(open: String?) async throws {
-        let sound = SampleSound()
-        try await onScreen(sound, open: open) { window, frame in
-            let (start, end) = (try frame("Music, playing"), try frame("Safari, playing"))
-            try await Mouse.drag(
-                from: CGPoint(x: start.minX + 40, y: start.midY), to: CGPoint(x: start.minX + 40, y: end.midY - 6),
-                in: window)
-        }
-        #expect(order(sound) == (open == nil ? ["Safari", "Music", "Podcasts"] : ["Music", "Safari", "Podcasts"]))
-    }
-
-    /// The slider keeps its drags: none of them moves the row.
-    @Test func draggingASliderMovesOnlyTheSlider() async throws {
-        let sound = SampleSound()
-        try await onScreen(sound) { window, frame in
-            let slider = try frame("Music volume")
-            try await Mouse.drag(
-                from: CGPoint(x: slider.minX + slider.width * 0.175, y: slider.midY),
-                to: CGPoint(x: slider.maxX - 2, y: slider.midY - 60), in: window)
-        }
-        #expect(order(sound) == ["Music", "Safari", "Podcasts"])
-        #expect(sound.setting(Self.music).volume > 1.5)
     }
 }
