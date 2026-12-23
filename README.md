@@ -49,7 +49,7 @@
   </tr>
   <tr>
     <td valign="top" width="50%"><b>Sound control</b><br>Switch outputs, set each app's volume from 0% to 200% or send it to another output, set device priority lists, and mute every microphone at once with Mic Mute.</td>
-    <td valign="top" width="50%"><b>App Switcher</b><br>An optional ⌘Tab replacement with window previews, large icons or a simple list. Type to filter, then press W to close a window or Q to quit its app.</td>
+    <td valign="top" width="50%"><b>App Switcher</b><br>An optional ⌘Tab replacement with window previews, large icons or a simple list. Type to filter, or press W to close a window and Q to quit its app.</td>
   </tr>
   <tr>
     <td valign="top" width="50%"><b>Feels like macOS</b><br>Standard SwiftUI and AppKit controls, SF Symbols and system colors. Light and Dark mode, accent color, Reduce Transparency, Increase Contrast and VoiceOver all come from the system.</td>
