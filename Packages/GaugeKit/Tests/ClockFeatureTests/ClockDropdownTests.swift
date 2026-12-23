@@ -18,6 +18,15 @@ private func plain(_ text: String) -> String { text.replacingOccurrences(of: "\u
         #expect(ClockDropdown.present(hasCities: false) == ["overview", "calendar"])
     }
 
+    /// A new user has no cities, so there is nothing to open Clock's block for.
+    @Test func inCombinedAnOpenBlockHasTheWorldClocks() async throws {
+        #expect(try ClockHarness(cities: []).monitor.combinedDetail == nil)
+        #expect(try ClockHarness(cities: ["Nowhere/Atlantis"]).monitor.combinedDetail == nil)
+        let detail = try #require(try ClockHarness(cities: ["Asia/Tokyo"]).monitor.combinedDetail)
+        let spoken = try await HostedView(detail).elements().map(\.spoken)
+        #expect(spoken.count == 2 && spoken[0] == "World clocks" && spoken[1].hasPrefix("Tokyo"))
+    }
+
     @Test func theLooksDefaultAreSavedAndSurviveAnUnknownValue() {
         let store = TestDefaults()
         defer { store.cleanUp() }
