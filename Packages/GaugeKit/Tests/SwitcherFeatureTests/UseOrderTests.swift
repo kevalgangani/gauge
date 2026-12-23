@@ -76,6 +76,19 @@ struct ListOrderTests {
         #expect(mark(desktop.builder(front: 100, used: [1]).list(for: .windows), front: 100) == 1)
     }
 
+    /// Chosen a moment ago, it is still coming out of the Dock when the switcher opens again.
+    @Test func aWindowOnItsWayCountsAsTheFrontOne() {
+        var desktop = MadeUpDesktop()
+        desktop.app("One", 100)
+        desktop.window(1, of: 100)
+        desktop.window(2, of: 100) { $0.isMinimized = true }
+        var builder = desktop.builder(front: 100, focused: 2, used: [2, 1])
+        #expect(mark(builder.list(for: .windows), front: 100) == 2)
+        builder.isFocusExpected = true
+        let list = builder.list(for: .windows)
+        #expect(list.numbers == [2, 1] && mark(list, front: 100) == 1)
+    }
+
     @Test func aSingleEntryIsMarked() {
         var desktop = MadeUpDesktop()
         desktop.app("One", 100)

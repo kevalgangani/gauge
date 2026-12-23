@@ -70,22 +70,15 @@ struct RealWindowDesk: ActivationDesk, ClosingDesk {
 
     // MARK: - Closing and quitting
 
-    /// The slide out of fullscreen takes most of a second; more than this and it isn't coming.
-    private static let fullscreenLooks = 30
-
     func leaveFullscreen(_ window: CGWindowID, of process: pid_t) async {
         if process == OwnWindows.pid {
             OwnWindows.window(window)?.toggleFullScreen(nil)
         } else {
             await probe(process)?.leaveFullscreen(window)
         }
-        for _ in 0..<Self.fullscreenLooks {
-            guard (try? await pause(WindowCloser.look)) != nil else { return }
-            if await hasLeftFullscreen(window, of: process) { return }
-        }
     }
 
-    private func hasLeftFullscreen(_ window: CGWindowID, of process: pid_t) async -> Bool {
+    func hasLeftFullscreen(_ window: CGWindowID, of process: pid_t) async -> Bool {
         if process == OwnWindows.pid {
             return OwnWindows.window(window)?.styleMask.contains(.fullScreen) != true
         }

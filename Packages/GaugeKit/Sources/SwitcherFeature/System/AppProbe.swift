@@ -47,6 +47,9 @@ actor AppProbe: AppProbing {
     let pid: pid_t
     let app: AccessibilityElement
     private(set) var elements: [CGWindowID: AccessibilityElement] = [:]
+    /// The windows whose own announcements were asked for. One can be known before the app could
+    /// be asked for any, or while it was too busy to answer.
+    private var announced: Set<CGWindowID> = []
     private var observer: AXObserver?
 
     /// What to be told about by the app, and by each of its windows.
@@ -77,16 +80,30 @@ actor AppProbe: AppProbing {
             CFRunLoopAddSource(CFRunLoopGetMain(), AXObserverGetRunLoopSource(created), .commonModes)
             observer = created
         }
+        for window in elements.keys { askForAnnouncements(of: window) }
         return scan()
     }
 
     func detach() {
-        guard let observer else { return }
-        // Invalidating the source ends every announcement at once, without asking the app, which
-        // may be hanging or gone.
-        CFRunLoopSourceInvalidate(AXObserverGetRunLoopSource(observer))
-        self.observer = nil
         elements = [:]
+        announced = []
+        guard let ended = observer else { return }
+        observer = nil
+        // On the main thread, where an announcement may be arriving right now: the observer has to
+        // outlast it. Invalidating the source ends them all without asking the app, which may be
+        // hanging or gone.
+        nonisolated(unsafe) let observer = ended
+        DispatchQueue.main.async { CFRunLoopSourceInvalidate(AXObserverGetRunLoopSource(observer)) }
+    }
+
+    /// Asks the app to announce what happens to `window`, unless it was asked already.
+    private func askForAnnouncements(of window: CGWindowID) {
+        guard let observer, let element = elements[window], !announced.contains(window) else { return }
+        let results = Self.windowAnnouncements.map {
+            AXObserverAddNotification(observer, element.raw, $0 as CFString, tag(window: window))
+        }
+        // Without an answer it is tried again the next time the window is seen.
+        if !results.contains(.cannotComplete) { announced.insert(window) }
     }
 
     /// Runs on the main thread for each announcement, and only passes it on.
@@ -143,12 +160,8 @@ actor AppProbe: AppProbing {
 
     func adopt(_ window: AccessibilityElement) -> WindowFacts? {
         guard let id = window.windowID else { return nil }
-        if elements[id] == nil, let observer {
-            for name in Self.windowAnnouncements {
-                AXObserverAddNotification(observer, window.raw, name as CFString, tag(window: id))
-            }
-        }
         elements[id] = window
+        askForAnnouncements(of: id)
         return facts(of: id)
     }
 
@@ -170,5 +183,6 @@ actor AppProbe: AppProbing {
 
     func forget(_ window: CGWindowID) {
         elements[window] = nil
+        announced.remove(window)
     }
 }

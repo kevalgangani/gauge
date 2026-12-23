@@ -30,6 +30,9 @@ struct ListBuilder {
     /// The app in front, and the window its typing goes to if known.
     let frontApp: pid_t?
     let focused: CGWindowID?
+    /// Whether ``focused`` was only just chosen. It can still be on its way out of the Dock or from
+    /// another Space then.
+    var isFocusExpected = false
     /// The display the panel opens on, for ``ListOptions/currentDisplayOnly``.
     let panelDisplay: CGRect?
 
@@ -116,6 +119,7 @@ struct ListBuilder {
     /// The front window: the one with focus, or when that isn't known or listed, the frontmost
     /// of the front app's visible ones.
     private func frontWindow(among windows: [ListedWindow], zOrder: [ListedWindow]) -> CGWindowID? {
+        if isFocusExpected, windows.contains(where: { $0.id == focused }) { return focused }
         let ofFrontApp = Set(windows.lazy.filter { $0.app.pid == frontApp && $0.isInView }.map(\.id))
         if let focused, ofFrontApp.contains(focused) { return focused }
         return zOrder.first { ofFrontApp.contains($0.id) }?.id

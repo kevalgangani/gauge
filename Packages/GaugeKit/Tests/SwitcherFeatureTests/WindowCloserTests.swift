@@ -11,7 +11,7 @@ struct WindowCloserTests {
     private let notes = Notes()
 
     init() {
-        closer = WindowCloser(desk: desk)
+        closer = WindowCloser(desk: desk) { [desk] in desk.now }
         closer.onBegin = { [notes] in notes.all.append("begin \($0.count)") }
         closer.onGone = { [notes] in notes.all.append("gone") }
         closer.onStay = { [notes] in notes.all.append("stay \($0.count)") }
@@ -37,6 +37,15 @@ struct WindowCloserTests {
         desk.open = []
         await closer.close(entry(10, isFullscreen: true))?.value
         #expect(desk.done == ["leave fullscreen", "close 10"])
+    }
+
+    /// Each answer of an app that hangs takes as long as Gauge is willing to wait for one.
+    @Test func aFullscreenWindowOfAnAppThatHangsIsGivenUpSoon() async {
+        desk.leavesFullscreen = false
+        desk.answerTime = .seconds(2)
+        await closer.close(entry(10, isFullscreen: true))?.value
+        #expect(desk.done == ["leave fullscreen", "beep"] && notes.all == ["begin 1", "stay 1"])
+        #expect(desk.now - desk.start < .seconds(5))
     }
 
     @Test func oneThatAsksToSaveIsStaying() async {
@@ -81,5 +90,25 @@ struct WindowCloserTests {
         desk.events = [(.seconds(1), { $0.surfaces.insert(99) })]
         await closer.quit(entry(10), all: [.window(10), .window(11)])?.value
         #expect(notes.all == ["begin 2", "stay 2"] && desk.now - desk.start < .seconds(3))
+        // Asked again with the question still there, it is as quick to stay, for one window too.
+        let second = desk.now
+        await closer.quit(entry(10), all: [.window(10), .window(11)])?.value
+        #expect(notes.all.suffix(2) == ["begin 2", "stay 2"] && desk.now - second < .seconds(2))
+        let third = desk.now
+        await closer.close(entry(11))?.value
+        #expect(notes.all.suffix(2) == ["begin 1", "stay 1"] && desk.now - third < .seconds(1))
+        // Once it is answered, quitting takes the time it takes.
+        desk.surfaces.remove(99)
+        desk.happen(after: desk.now - desk.start + .seconds(5)) { $0.running.remove(1) }
+        await closer.quit(entry(10), all: [.window(10), .window(11)])?.value
+        #expect(notes.all.suffix(2) == ["begin 2", "gone"])
+    }
+
+    @Test func anAppIsAskedToQuitOnce() async {
+        desk.events = [(.seconds(3), { $0.running.remove(1) })]
+        let task = closer.quit(entry(10), all: [.window(10), .window(11)])
+        #expect(closer.quit(entry(11), all: [.window(10), .window(11)]) == nil)
+        await task?.value
+        #expect(desk.done == ["quit 1"] && notes.all == ["begin 2", "gone"])
     }
 }

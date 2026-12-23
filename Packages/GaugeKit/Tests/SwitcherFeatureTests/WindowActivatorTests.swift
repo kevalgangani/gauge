@@ -13,6 +13,8 @@ final class FakeWindowDesk: ActivationDesk, ClosingDesk, SpaceDesk {
     var events: [(after: Duration, happens: (FakeWindowDesk) -> Void)] = []
 
     var frontProcess: pid_t? = 1
+    /// The app that macOS names as the one in front when a helper of it is.
+    var namedInstead: [pid_t: pid_t] = [:]
     var focused: [pid_t: CGWindowID] = [:]
     var hidden: Set<pid_t> = []
     var lastClick: ContinuousClock.Instant
@@ -24,6 +26,9 @@ final class FakeWindowDesk: ActivationDesk, ClosingDesk, SpaceDesk {
     var running: Set<pid_t> = [1, 2]
     var surfaces: Set<CGWindowID> = [10, 11]
     var closeWorks = true
+    /// How long an app takes to say whether a window has left fullscreen, and whether it has.
+    var answerTime: Duration = .zero
+    var leavesFullscreen = true
     var places: [CGWindowID: SpacePlace] = [:]
 
     init() {
@@ -61,7 +66,7 @@ final class FakeWindowDesk: ActivationDesk, ClosingDesk, SpaceDesk {
         guard canFocus else { return false }
         done.append("focus \(window)")
         if focusWorks {
-            frontProcess = process
+            frontProcess = namedInstead[process] ?? process
             focused[process] = window
         }
         return true
@@ -75,6 +80,10 @@ final class FakeWindowDesk: ActivationDesk, ClosingDesk, SpaceDesk {
     func focusOwn(_ window: CGWindowID) { done.append("own \(window)") }
 
     func leaveFullscreen(_ window: CGWindowID, of process: pid_t) async { done.append("leave fullscreen") }
+    func hasLeftFullscreen(_ window: CGWindowID, of process: pid_t) async -> Bool {
+        advance(by: answerTime)
+        return leavesFullscreen
+    }
     func pressClose(_ window: CGWindowID, of process: pid_t) async -> Bool {
         done.append("close \(window)")
         return closeWorks
@@ -162,6 +171,16 @@ struct WindowActivatorTests {
     @Test func aHelpersWindowIsFocusedInTheHelper() async {
         #expect(await bring(entry(20, of: 2, process: 3)) == ["focus 20"])
         #expect(desk.frontProcess == 3)
+    }
+
+    /// The helper is active, but macOS names the app it works for.
+    @Test func aHelpersWindowMayBeInFrontUnderItsAppsName() async {
+        desk.namedInstead = [3: 2]
+        desk.happen(after: .milliseconds(300)) { $0.focused[3] = 21 }
+        #expect(await bring(entry(20, of: 2, process: 3)) == ["focus 20", "focus 20"])
+        #expect(desk.frontProcess == 2 && desk.focused[3] == 20)
+        desk.done = []
+        #expect(await bring(entry(20, of: 2, process: 3), focused: 20).isEmpty)
     }
 
     @Test func aWineAppGetsNoEvent() async {

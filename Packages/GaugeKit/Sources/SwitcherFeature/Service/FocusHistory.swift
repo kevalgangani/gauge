@@ -16,8 +16,9 @@ final class FocusHistory {
 
     private(set) var order = UseOrder()
     private var candidate: CGWindowID?
-    private var awaited: CGWindowID?
-    /// What had focus last while another window was awaited.
+    /// The window chosen in the switcher that doesn't have focus yet as far as is known.
+    private(set) var expected: CGWindowID?
+    /// What had focus last while another window was expected.
     private var passedOver: CGWindowID?
     private var arrivalLimit: Task<Void, Never>?
     private var settle: Task<Void, Never>?
@@ -34,11 +35,11 @@ final class FocusHistory {
 
     /// Focus is on `window` now, or on no window: then none is used, and the order stays.
     func focusMoved(to window: CGWindowID?) {
-        if let awaited, window != awaited {
+        if let expected, window != expected {
             passedOver = window
             return
         }
-        stopAwaiting()
+        forgetExpected()
         guard window != candidate || window == nil else { return }
         settle?.cancel()
         candidate = window
@@ -62,23 +63,26 @@ final class FocusHistory {
     /// The user chose `window` in the switcher, which counts at once.
     func chose(_ window: CGWindowID) {
         settleNow()
-        stopAwaiting()
+        forgetExpected()
         order.use(window: window)
-        awaited = window
+        expected = window
         arrivalLimit = Task { [weak self, pause] in
             do { try await pause(Self.arrival) } catch { return }
-            guard let self, !Task.isCancelled else { return }
-            // It never came: what has focus instead is what is used.
-            let instead = passedOver
-            stopAwaiting()
-            if let instead { focusMoved(to: instead) }
+            if !Task.isCancelled { self?.stopExpecting() }
         }
     }
 
-    private func stopAwaiting() {
+    /// The chosen window hasn't come and won't: what has focus instead is what is used.
+    func stopExpecting() {
+        let instead = passedOver
+        forgetExpected()
+        if let instead { focusMoved(to: instead) }
+    }
+
+    private func forgetExpected() {
         arrivalLimit?.cancel()
         arrivalLimit = nil
-        awaited = nil
+        expected = nil
         passedOver = nil
     }
 
@@ -90,13 +94,13 @@ final class FocusHistory {
     func forgetEverything() {
         settle?.cancel()
         candidate = nil
-        stopAwaiting()
+        forgetExpected()
         order = UseOrder()
     }
 
     func forget(window: CGWindowID) {
         if candidate == window { candidate = nil }
-        if awaited == window { stopAwaiting() }
+        if expected == window { forgetExpected() }
         order.forget(window: window)
     }
 

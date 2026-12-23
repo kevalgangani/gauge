@@ -9,13 +9,14 @@ private final class FakeWindows: WindowSource {
     var desktop = MadeUpDesktop()
     var frontApp: pid_t? = 1
     var focusedWindow: CGWindowID? = 10
+    var isFocusExpected = false
     var order = UseOrder()
     var chosen: [CGWindowID] = []
 
     func currentOrder() -> UseOrder { order }
     func survey() -> WindowSurvey { desktop.survey }
     func catchUp(with surfaces: [Surface]) {}
-    func chose(_ window: CGWindowID) { chosen.append(window) }
+    func chose(_ window: ListedWindow) { chosen.append(window.id) }
 
     func use(_ windows: [CGWindowID]) {
         for window in windows.reversed() { order.use(window: window) }
@@ -173,6 +174,20 @@ struct SwitcherControllerTests {
         #expect(mark == 10)
         controller.handle(.letGo(session: 1))
         #expect(desk.done.isEmpty)
+    }
+
+    /// 20 was chosen a moment ago, and its app hasn't said anything yet.
+    @Test func whileAWindowIsExpectedChoosingItAgainBringsItForward() {
+        windows.frontApp = 2
+        windows.focusedWindow = 20
+        windows.isFocusExpected = true
+        desk.frontProcess = 2
+        windows.use([20, 10])
+        open()
+        #expect(listed.prefix(2) == [20, 10] && mark == 10)
+        press(KeyCode.leftArrow)
+        controller.handle(.letGo(session: 1))
+        #expect(desk.done == ["focus 20"])
     }
 
     // MARK: - The display
