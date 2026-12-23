@@ -19,7 +19,8 @@ struct ClockCity: Identifiable, Equatable, Sendable {
         }
     }
 
-    private static func name(of zone: TimeZone, identifier: String, locale: Locale) -> String {
+    /// The city of `zone` in `locale`'s language, as macOS names it.
+    static func name(of zone: TimeZone, identifier: String, locale: Locale) -> String {
         // A zone without an area, such as GMT, is no city: macOS would call it "Unknown Location".
         guard identifier.contains("/") else { return identifier }
         let style = Date.FormatStyle(locale: locale, timeZone: zone).timeZone(.exemplarLocation)

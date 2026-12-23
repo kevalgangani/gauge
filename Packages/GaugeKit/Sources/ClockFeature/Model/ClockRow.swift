@@ -34,7 +34,7 @@ struct ClockRow: Identifiable, Equatable, Sendable {
                 of: city.timeZone, from: place.timeZone, at: date, locale: place.locale)
             let zones = (there: city.timeZone, here: place.timeZone)
             return ClockRow(
-                id: ClockMonitor.cityItemID(city), name: city.name,
+                id: ClockMonitor.cityItemID(key: preferences.itemKey(of: city.id)), name: city.name,
                 detail: WorldClock.offsetAndDayText(
                     of: city.timeZone, from: place.timeZone, at: date, locale: place.locale),
                 offset: WorldClock.offsetText(of: zones.there, from: zones.here, at: date, locale: place.locale),
