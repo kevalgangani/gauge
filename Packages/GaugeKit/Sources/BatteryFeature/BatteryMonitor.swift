@@ -77,8 +77,11 @@ public final class BatteryMonitor: Feature {
             id: "battery", title: Self.displayName, caption: Self.displayName,
             summary: LocalizedStringResource("Battery charge.", bundle: .batteryFeature),
             symbolName: Self.symbolName, tint: .green, defaultEnabled: true,
+            // On battery power the charge can only fall, unless macOS corrects its estimate by a
+            // point: off 2 points above. Plugging in ends the warning at once (`warningApplies`).
             warningRule: WarningRule(
-                comparison: .below, range: 0.05...0.5, step: 0.05, defaultThreshold: 0.2, defaultEnabled: true),
+                comparison: .below, range: 0.05...0.5, step: 0.05, defaultThreshold: 0.2, defaultEnabled: true,
+                margin: 0.02),
             formatThreshold: { Formatters.percent($0) },
             styleOverride: { [model, preferences] in Self.powerStateStyle(model, preferences) },
             reading: { [model, preferences] in Self.menuBarReading(model, shows: preferences.menuBarValue) })
@@ -130,7 +133,7 @@ public final class BatteryMonitor: Feature {
         return MenuBarReading(
             valueText: minutes.map { BatteryText.clock(minutes: $0) } ?? charge.map { Formatters.percent($0) },
             fraction: charge, history: model.history.elements, historyRange: 0...1,
-            warningValue: snapshot?.isOnACPower == false ? charge : nil,
+            warningValue: snapshot?.isOnACPower == false ? charge : nil, warningApplies: snapshot?.isOnACPower != true,
             symbolName: glyph?.symbolName, symbolOverlay: nil, spokenStatus: glyph?.spokenStatus,
             spokenValue: minutes.map { BatteryText.spokenTime(minutes: $0, isCharging: snapshot?.state == .charging) },
             reservedValueTexts: reserved)

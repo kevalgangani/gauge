@@ -3,9 +3,12 @@ import GaugeUI
 import SwiftUI
 
 extension DiskMonitor {
-    /// The warning rule of the startup item and of every volume item.
+    /// The warning rule of the startup item and of every volume item. Fullness changes slowly,
+    /// so one point is enough to outlast temporary files, and freeing a few gigabytes on
+    /// purpose still clears the warning.
     static let usedWarningRule = WarningRule(
-        comparison: .above, range: 0.5...1, step: 0.05, defaultThreshold: 0.9, defaultEnabled: false)
+        comparison: .above, range: 0.5...1, step: 0.05, defaultThreshold: 0.9, defaultEnabled: false,
+        margin: 0.01)
 
     /// One item per chosen volume, in name order, present while the volume is mounted.
     var volumeItems: [MenuBarItem] {

@@ -119,7 +119,7 @@ MenuBarItem(
     symbolName: Self.symbolName, tint: .blue, defaultEnabled: true,
     widestValueText: Formatters.percent(1),
     warningRule: WarningRule(comparison: .above, range: 0.5...1, step: 0.05,
-                             defaultThreshold: 0.9, defaultEnabled: false),
+                             defaultThreshold: 0.9, defaultEnabled: false, margin: 0.05),
     formatThreshold: { Formatters.percent($0) }
 ) { [model] in
     MenuBarReading(valueText: ..., fraction: ..., history: ..., historyRange: 0...1, warningValue: ...)
@@ -187,7 +187,7 @@ History is optional. A feature opts in by implementing `historyValues()` and `hi
 
 ## Warning rules
 
-A `WarningRule` gives the comparison (`.above` or `.below`), the slider range and step, and the default threshold and on/off state. To let an item turn red, set `warningRule` on the `MenuBarItem` (in the units `warningValue` uses), set `warningValue` in the reading, and pass a `formatThreshold` for the slider label. The label turns system red only when the rule is enabled and the value is at or past the threshold, never while unavailable. Settings shows the toggle and slider and persists them; you write no UI for it.
+A `WarningRule` gives the comparison (`.above` or `.below`), the slider range and step, the default threshold and on/off state, and the `margin`: how far back inside the limit the value must come before the warning turns off, in the value's own unit. Make it a little wider than the value's usual wobble from one reading to the next, and say why in a comment; a rule without a slider (`WarningRule.onOff`) needs none. `FeatureRegistryTests` fails for a slider rule without a margin. To let an item turn red, set `warningRule` on the `MenuBarItem` (in the units `warningValue` uses), set `warningValue` in the reading, and pass a `formatThreshold` for the slider label. The label turns system red only when the rule is enabled and the value is at or past the threshold, or has not yet come back by the margin, never while unavailable. A `nil` `warningValue` means the value is missing and leaves what was known of the item as it is; when there is a value but nothing to warn about, such as a low battery that is plugged in, set `warningApplies` to `false` as well, which ends the warning. Settings shows the toggle and slider and persists them; you write no UI for it.
 
 ## Threading
 

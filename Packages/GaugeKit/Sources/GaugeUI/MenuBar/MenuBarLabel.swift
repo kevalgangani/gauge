@@ -10,7 +10,8 @@ import SwiftUI
 /// value with monospaced digits. Meters are centred on the value's cap height.
 ///
 /// Everything draws in the menu bar's foreground colour; only the value and meters turn
-/// system red when the item's ``WarningRule`` triggers. The value starts right after its
+/// system red when the item's ``WarningRule`` triggers. A label remembers nothing: what the rule
+/// said before comes from ``WarningStates``. The value starts right after its
 /// symbol or meter, and the label is exactly as wide as what it shows, like the system's
 /// own extras: the gaps between items stay even and the item narrows or widens as the
 /// digit count changes. Monospaced digits keep the width steady while the count doesn't.
@@ -29,13 +30,17 @@ public struct MenuBarLabel: View {
     private let item: MenuBarItem
     private let reading: MenuBarReading
     private let options: MenuBarOptions
+    private let wasWarning: Bool
     @Environment(\.isMonitoringPaused) private var isPaused
 
-    /// Creates a label showing `reading` for `item` as `options` describe.
-    public init(item: MenuBarItem, reading: MenuBarReading, options: MenuBarOptions) {
+    /// Creates a label showing `reading` for `item` as `options` describe. `wasWarning` says
+    /// whether the item was past its limit before this reading, which keeps the label red
+    /// until the value is clearly back inside.
+    public init(item: MenuBarItem, reading: MenuBarReading, options: MenuBarOptions, wasWarning: Bool = false) {
         self.item = item
         self.reading = reading
         self.options = options
+        self.wasWarning = wasWarning
     }
 
     /// Whether `style` shows the value text: always for Symbol & Value and Label & Value,
@@ -70,7 +75,7 @@ public struct MenuBarLabel: View {
     var isWarning: Bool {
         item.warningRule?.isTriggered(
             value: reading.warningValue, threshold: options.warningThreshold,
-            enabled: options.warningEnabled) == true
+            enabled: options.warningEnabled, wasTriggered: wasWarning) == true
     }
 
     private var style: MenuBarStyle { item.resolvedStyle(options.style) }

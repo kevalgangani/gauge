@@ -9,9 +9,12 @@ enum DeviceMenuBarItems {
     /// The item id under which the warning every device shares is saved.
     static let warningSettingsID = "battery.devices"
 
-    /// When a device turns red: below 20 % by default, adjustable from 5 % to 50 %.
+    /// When a device turns red: below 20 % by default, adjustable from 5 % to 50 %. Levels are
+    /// rough estimates that can climb a little after a rest, and earbuds report the lower of
+    /// two, so the warning ends 5 points above the limit.
     static let warningRule = WarningRule(
-        comparison: .below, range: 0.05...0.5, step: 0.05, defaultThreshold: 0.2, defaultEnabled: true)
+        comparison: .below, range: 0.05...0.5, step: 0.05, defaultThreshold: 0.2, defaultEnabled: true,
+        margin: 0.05)
 
     /// One item per chosen device, in name order. With `preferences`' "AirPods as one item"
     /// on, AirPods show their earbuds over their case.

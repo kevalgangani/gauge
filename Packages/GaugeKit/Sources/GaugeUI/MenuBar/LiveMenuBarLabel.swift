@@ -5,11 +5,15 @@ import SwiftUI
 ///
 /// Use this wherever an item is shown for real (the status bar, the Settings preview);
 /// use ``MenuBarLabel`` directly only with a fixed reading.
+///
+/// It draws with what `\.warningStates` remembers of the item and records each new reading
+/// or limit there afterwards, never while drawing.
 public struct LiveMenuBarLabel: View {
     private let item: MenuBarItem
     private let options: MenuBarOptions
     private let followsStyleOverride: Bool
     private let onReadingChange: (@MainActor (MenuBarReading) -> Void)?
+    @Environment(\.warningStates) private var warnings
 
     /// Creates a live label. `onReadingChange` is called with the first reading and
     /// every different one after it, for example to mirror the value into AppKit. With
@@ -31,7 +35,15 @@ public struct LiveMenuBarLabel: View {
     /// The label for the item's current reading.
     public var body: some View {
         let reading = item.reading()
-        MenuBarLabel(item: item, reading: reading, options: followsStyleOverride ? item.liveOptions(options) : options)
-            .onChange(of: reading, initial: true) { _, new in onReadingChange?(new) }
+        let limit = options.warningThreshold
+        MenuBarLabel(
+            item: item, reading: reading, options: followsStyleOverride ? item.liveOptions(options) : options,
+            wasWarning: warnings?.isPast(limit, itemID: item.id) == true
+        )
+        .onChange(of: reading, initial: true) { _, new in
+            warnings?.record(new, of: item, limit: limit)
+            onReadingChange?(new)
+        }
+        .onChange(of: limit) { _, new in warnings?.record(reading, of: item, limit: new) }
     }
 }

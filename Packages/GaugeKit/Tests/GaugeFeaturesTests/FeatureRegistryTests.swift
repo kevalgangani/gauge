@@ -1,3 +1,4 @@
+import GaugeCore
 import GaugeFeatures
 import GaugeUI
 import Testing
@@ -23,6 +24,21 @@ import Testing
     @Test func menuBarItemIDsAreUniqueAcrossAllFeatures() {
         let ids = FeatureRegistry.makeAll().flatMap(\.menuBarItems).map(\.id)
         #expect(Set(ids).count == ids.count)
+    }
+
+    /// A rule with a limit to hover around needs a margin, or its warning flickers. The margin
+    /// must leave room to come back inside from any limit the user can pick.
+    @Test func everyAdjustableWarningRuleHasASensibleMargin() {
+        for item in FeatureRegistry.makeAll().flatMap(\.menuBarItems) {
+            guard let rule = item.warningRule else { continue }
+            guard rule.hasAdjustableThreshold else {
+                #expect(rule.margin == 0, "\(item.id)")
+                continue
+            }
+            #expect(rule.margin > 0, "\(item.id)")
+            #expect(rule.margin < rule.range.upperBound - rule.range.lowerBound, "\(item.id)")
+            if rule.comparison == .above { #expect(rule.range.lowerBound - rule.margin > 0, "\(item.id)") }
+        }
     }
 
     /// Every feature can be set up in Settings: it lists its items, or, like Battery on a Mac

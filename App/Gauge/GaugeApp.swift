@@ -13,6 +13,7 @@ struct GaugeApp: App {
                 .environment(appDelegate.updatesModel)
                 .environment(appDelegate.welcome)
                 .environment(appDelegate.dropdownHotkeys)
+                .environment(\.warningStates, appDelegate.warnings)
         }
         // The window's limits come from SettingsView: its fixed width, like System Settings,
         // and a minimum height. SettingsWindowTracker keeps it resizable within them.

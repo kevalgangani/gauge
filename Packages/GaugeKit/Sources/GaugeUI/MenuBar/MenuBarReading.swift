@@ -12,6 +12,10 @@ public struct MenuBarReading: Sendable, Equatable {
     public var historyRange: ClosedRange<Double>
     /// The number compared with the item's `WarningRule` (CPU: the load fraction).
     public var warningValue: Double?
+    /// Whether the item can be past its limit at all now. False says all is well without a
+    /// ``warningValue``, such as a low battery that is plugged in, while a missing value on its
+    /// own says nothing either way.
+    public var warningApplies: Bool
     /// Two stacked values for two-way items (network ↓/↑, disk read/write); `nil` for
     /// single-value items. See ``MenuBarLabel`` for how each style draws a pair.
     public var pair: MenuBarPair?
@@ -50,6 +54,7 @@ public struct MenuBarReading: Sendable, Equatable {
         history: [Double] = [],
         historyRange: ClosedRange<Double> = 0...1,
         warningValue: Double?,
+        warningApplies: Bool = true,
         pair: MenuBarPair? = nil,
         symbolName: String? = nil,
         symbolOverlay: MenuBarSymbolOverlay? = nil,
@@ -65,6 +70,7 @@ public struct MenuBarReading: Sendable, Equatable {
         self.history = history
         self.historyRange = historyRange
         self.warningValue = warningValue
+        self.warningApplies = warningApplies
         self.pair = pair
         self.symbolName = symbolName
         self.symbolOverlay = symbolOverlay

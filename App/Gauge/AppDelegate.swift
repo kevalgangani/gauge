@@ -21,6 +21,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let settings: SettingsStore
     private let sampler: Sampler
     private let statusBarController: StatusBarController
+    /// Which items are past their warning limit, for Settings' previews.
+    var warnings: WarningStates { statusBarController.warnings }
     /// Records history in the background. It opens its store off the main actor, and only
     /// while history is on, so it may not be available yet (`isAvailable`).
     let historyRecorder: HistoryRecorder

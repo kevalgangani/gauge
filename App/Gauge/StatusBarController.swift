@@ -61,6 +61,8 @@ final class StatusBarController: NSObject, NSPopoverDelegate {
     let historyRecorder: HistoryRecorder?
     /// The range picked in any history popover, kept for the session.
     let historySelection = HistoryRangeSelection()
+    /// Which items are past their warning limit, shared by every label, Settings and alerts.
+    let warnings = WarningStates()
     /// Pause Monitoring, shared by every dropdown's menu and Settings.
     let pause: MonitoringPause
     /// The popovers whose feature was told `detailDidOpen()`. A dropdown opened while
@@ -116,6 +118,7 @@ final class StatusBarController: NSObject, NSPopoverDelegate {
             setRunning(hasInstance && settings.isModuleEnabled(feature.featureID), feature)
         }
         let wanted = instances.filter(\.isShown)
+        forgetUnwatchedWarnings(shown: wanted)
         let wantedIDs = wanted.map(\.id)
         // Rebuilding closes every dropdown, so while one is open the new items wait for it
         // to close (`popoverDidClose`), and the shown ones are only restyled.
@@ -237,6 +240,7 @@ final class StatusBarController: NSObject, NSPopoverDelegate {
                         statusItem?.button?.setAccessibilityValue(MenuBarLabel.accessibilityValueText(for: reading))
                     })
             }
+            .environment(\.warningStates, warnings)
             .accessibilityHidden(true)
             .fixedSize()
             .padding(.horizontal, Self.labelPadding)

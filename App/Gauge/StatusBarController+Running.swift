@@ -44,4 +44,12 @@ extension StatusBarController {
             startedFeatures.remove(id)
         }
     }
+
+    /// Forgets which items were past their warning limit, except those of the `shown`
+    /// instances and the Combined item's readings: an item shown again much later is judged
+    /// on what it reads then.
+    func forgetUnwatchedWarnings(shown: [MenuBarInstance]) {
+        let combined = shown.contains(where: \.isCombined) ? combinedEntries.map(\.item) : []
+        warnings.keepOnly(Set((shown.compactMap(\.item) + combined).map(\.id)))
+    }
 }

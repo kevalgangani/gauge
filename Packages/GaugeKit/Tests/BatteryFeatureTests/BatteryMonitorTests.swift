@@ -65,7 +65,8 @@ private func deviceDefaults() -> UserDefaults {
         #expect(
             item.warningRule
                 == WarningRule(
-                    comparison: .below, range: 0.05...0.5, step: 0.05, defaultThreshold: 0.2, defaultEnabled: true))
+                    comparison: .below, range: 0.05...0.5, step: 0.05, defaultThreshold: 0.2, defaultEnabled: true,
+                    margin: 0.02))
         #expect(item.formatThreshold(0.2) == Formatters.percent(0.2))
     }
 
@@ -129,6 +130,8 @@ private func deviceDefaults() -> UserDefaults {
             await monitor.model.sample()
             let reading = BatteryMonitor.menuBarReading(monitor.model)
             #expect(reading.warningValue == nil)
+            // Plugged in is a normal state, not a missing reading: it ends the warning.
+            #expect(!reading.warningApplies)
             #expect(!rule.isTriggered(value: reading.warningValue, threshold: 0.2, enabled: true))
         }
     }
@@ -138,6 +141,7 @@ private func deviceDefaults() -> UserDefaults {
         await monitor.model.sample()
         let rule = try #require(monitor.menuBarItems.first?.warningRule)
         let reading = BatteryMonitor.menuBarReading(monitor.model)
+        #expect(reading.warningApplies)
         #expect(rule.isTriggered(value: reading.warningValue, threshold: 0.2, enabled: true))
     }
 
