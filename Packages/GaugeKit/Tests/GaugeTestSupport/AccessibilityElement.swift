@@ -15,6 +15,8 @@ public struct AccessibilityElement {
     public var label: String { value("accessibilityLabel") as? String ?? "" }
     /// Its value as text, such as the text of a static text.
     public var text: String { value("accessibilityValue").map { "\($0)" } ?? "" }
+    /// What it says for its value where that isn't the value itself, such as a slider's "None".
+    public var valueDescription: String { value("accessibilityValueDescription") as? String ?? "" }
     /// Whether it can be used now.
     public var isEnabled: Bool { object.value(forKey: "accessibilityEnabled") as? Bool ?? false }
     /// Whether it is the chosen one of several.

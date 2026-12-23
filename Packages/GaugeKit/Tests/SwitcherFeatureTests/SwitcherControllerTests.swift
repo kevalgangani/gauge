@@ -47,15 +47,19 @@ private struct NoPictures: PictureTaking {
     }
 }
 
+/// What the switcher did besides.
+@MainActor
+private final class Notes {
+    var beeps = 0
+    var spoken: [String] = []
+    /// Lets the wait before the panel end.
+    var waits: [CheckedContinuation<Void, any Error>] = []
+    var reducesMotion = false
+}
+
 /// From the press of a shortcut to the window that comes forward.
 @MainActor
 struct SwitcherControllerTests {
-    private final class Notes {
-        var beeps = 0
-        var spoken: [String] = []
-        /// Lets the wait before the panel end.
-        var waits: [CheckedContinuation<Void, any Error>] = []
-    }
     private let store = TestDefaults()
     private let settings: SwitcherSettings
     private let windows = FakeWindows()
@@ -78,6 +82,7 @@ struct SwitcherControllerTests {
             closer: closer)
         parts.beep = { [notes] in notes.beeps += 1 }
         parts.speak = { [notes] in notes.spoken.append($0) }
+        parts.reducesMotion = { [notes] in notes.reducesMotion }
         parts.pause = { [notes] _ in try await withCheckedThrowingContinuation { notes.waits.append($0) } }
         controller = SwitcherController(settings: settings, parts: parts)
         let layout = try TestLayout.named("US")
@@ -351,9 +356,11 @@ struct SwitcherControllerTests {
 // MARK: - The highlight
 
 extension SwitcherControllerTests {
-    @Test func theHighlightGlidesUnlessReduceMotionIsOn() {
+    @Test(arguments: [false, true])
+    func theHighlightGlidesUnlessReduceMotionIsOn(reducesMotion: Bool) {
+        notes.reducesMotion = reducesMotion
         open()
-        #expect(panel.model?.glides == !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)
+        #expect(panel.model?.glides == !reducesMotion)
         #expect(store["switcher.instantSelection"] as? Bool == true)
     }
 }

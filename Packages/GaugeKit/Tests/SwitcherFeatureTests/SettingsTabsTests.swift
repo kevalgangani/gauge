@@ -9,10 +9,10 @@ import Testing
 /// they show for a new user, what they save and when they can be used.
 @MainActor
 struct SettingsTabsTests {
-    private let store = TestDefaults()
-    private let settings: SwitcherSettings
-    private let gate: SwitcherGate
-    private let recorder: ShortcutRecorder
+    let store = TestDefaults()
+    let settings: SwitcherSettings
+    let gate: SwitcherGate
+    let recorder: ShortcutRecorder
 
     init() {
         settings = SwitcherSettings(defaults: store.defaults)
@@ -24,7 +24,7 @@ struct SettingsTabsTests {
     }
 
     /// Runs `check` on the rows of `tab`.
-    private func on(_ tab: SwitcherSettingsTab, check: (Rows) throws -> Void) rethrows {
+    func on(_ tab: SwitcherSettingsTab, check: (Rows) throws -> Void) rethrows {
         let (window, root) = GaugeTestSupport.AccessibilityElement.host(
             SwitcherSettingsView(
                 tab: tab, settings: settings, gate: gate, recorder: recorder, permissions: SwitcherPermissions()))
@@ -33,7 +33,7 @@ struct SettingsTabsTests {
     }
 
     @MainActor
-    private struct Rows {
+    struct Rows {
         let root: GaugeTestSupport.AccessibilityElement
 
         func elements(_ role: NSAccessibility.Role) -> [GaugeTestSupport.AccessibilityElement] {
@@ -147,10 +147,16 @@ struct SettingsTabsTests {
         }
     }
 
-    @Test func whyTheSwitcherStandsAsideIsSaid() {
-        gate.conditionsChanged(to: Conditions(hasSecureInput: true))
+    /// Above the shortcuts, where it is seen at once, and again with the permissions.
+    @Test func whyTheSwitcherStandsAsideIsSaidAboveTheShortcutsAndWithThePermissions() {
         let explanation = String(localized: PermissionSettings.explanation(of: .secureInput))
-        on(.shortcuts) { #expect($0.texts.contains(explanation)) }
+        on(.shortcuts) { #expect(!$0.texts.contains(explanation)) }
+        gate.conditionsChanged(to: Conditions(hasSecureInput: true))
+        on(.shortcuts) { rows in
+            let places = rows.root.all.map { $0.role == "AXHeading" ? $0.label : $0.text }
+                .filter { ["Shortcuts", "Permissions", explanation].contains($0) }
+            #expect(places == [explanation, "Shortcuts", "Permissions", explanation])
+        }
     }
 
     // MARK: - Appearance
@@ -187,7 +193,7 @@ struct SettingsTabsTests {
 
     @Test func noWaitReadsAsNone() {
         settings.appearanceDelay = 0
-        #expect(LookSettings(settings: settings).delayText == "None")
+        on(.appearance) { #expect($0.root.first(.slider)?.valueDescription == "None") }
     }
 
     /// The highlight follows Reduce Motion, so there is nothing to choose.
@@ -267,7 +273,7 @@ struct SettingsTabsTests {
         try on(.apps) { rows in
             #expect(rows.headings == ["Rules for single apps", "No new pictures in these apps"])
             #expect(rows.root.first(.popUpButton, label: "Calculator")?.text == "Never listed")
-            #expect(rows.elements(.link).filter { $0.label == "Add Apps" }.count == 2)
+            #expect(rows.elements(.button).filter { $0.label == "Add Apps" }.count == 2)
             #expect(rows.texts.contains("A rule comes before the choices in Windows."))
             let trash = try #require(rows.root.first(.button, label: "Remove Calculator"))
             inOwnRunLoop({ trash.press() }, until: { settings.appRules["com.apple.calculator"] == nil })
@@ -289,7 +295,7 @@ struct SettingsTabsTests {
         settings.appRules = ["com.apple.calculator": .never]
         settings.isEnabled = false
         on(tab) { rows in
-            let roles: [NSAccessibility.Role] = [.button, .link, .checkBox, .slider, .popUpButton, .radioButton]
+            let roles: [NSAccessibility.Role] = [.button, .checkBox, .slider, .popUpButton, .radioButton]
             let controls = roles.flatMap { rows.elements($0) }.filter { !$0.label.isEmpty || !$0.text.isEmpty }
             #expect(!controls.isEmpty)
             #expect(controls.filter(\.isEnabled).map(\.label) == [])

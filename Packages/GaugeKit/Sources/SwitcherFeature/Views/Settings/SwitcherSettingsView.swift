@@ -26,6 +26,8 @@ struct SwitcherSettingsView: View {
         Group {
             switch tab {
             case .shortcuts:
+                // Also with the permissions, further down: here it is seen as the page opens.
+                if let reason = gate.reason { Section { StandingAsideWarning(reason: reason) } }
                 ShortcutSettings(settings: settings, recorder: recorder)
                 PermissionSettings(reason: gate.reason, permissions: permissions)
             case .appearance:

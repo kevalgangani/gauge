@@ -119,7 +119,9 @@ private struct AddAppsButton: View {
                 Image(systemName: "plus")
             }
         }
-        .buttonStyle(.link)
+        // Not the link style: VoiceOver would call it a link.
+        .buttonStyle(.borderless)
+        .foregroundStyle(Color.accentColor)
     }
 }
 

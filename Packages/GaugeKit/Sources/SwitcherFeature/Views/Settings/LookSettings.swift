@@ -80,8 +80,7 @@ struct LookSettings: View {
             in: 0...Double(SwitcherSettings.appearanceDelays.upperBound), step: Self.delayStep, text: delayText)
     }
 
-    /// The wait as the row shows it.
-    var delayText: String {
+    private var delayText: String {
         settings.appearanceDelay == 0
             ? String(localized: "None", bundle: .module)
             : String(localized: "\(settings.appearanceDelay) ms", bundle: .module)

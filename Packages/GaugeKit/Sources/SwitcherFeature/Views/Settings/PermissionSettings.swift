@@ -10,13 +10,7 @@ struct PermissionSettings: View {
 
     var body: some View {
         Section {
-            if let reason {
-                Label {
-                    Text(Self.explanation(of: reason))
-                } icon: {
-                    Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.yellow)
-                }
-            }
+            if let reason { StandingAsideWarning(reason: reason) }
             row(
                 Text("Accessibility", bundle: .module),
                 Text("Needed to see the shortcuts and to list and bring forward windows.", bundle: .module),
@@ -73,6 +67,19 @@ struct PermissionSettings: View {
             LocalizedStringResource(
                 "A game has taken over a display. Until you leave it, macOS's own switcher answers.",
                 bundle: .switcherFeature)
+        }
+    }
+}
+
+/// Why the switcher isn't working although it is on.
+struct StandingAsideWarning: View {
+    let reason: StandingAside
+
+    var body: some View {
+        Label {
+            Text(PermissionSettings.explanation(of: reason))
+        } icon: {
+            Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.yellow)
         }
     }
 }
