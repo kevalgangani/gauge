@@ -152,11 +152,11 @@ The model exposes a property that is `nil` when `status == .unavailable` (`CPUMo
 
 Every popover is a `DropdownContainer` (320 pt wide, as tall as its content, capped at the screen's visible height, after which the tiles scroll under the pinned header). Build yours in this order, as `CPUDetailView` does:
 
-1. **Container.** `DropdownContainer { header } content: { tiles }`. The app injects the screen's visible height through `\.dropdownVisibleHeight` and the number of menu items below the dropdown (yours plus "Gauge Settings") through `\.dropdownMenuItemCount`, so the height cap leaves room for them; don't count them yourself. Previews fall back to the main screen and two menu items.
+1. **Container.** `DropdownContainer { header } content: { tiles }`. The app injects the screen's visible height through `\.dropdownVisibleHeight`, which caps its height. Previews fall back to the main screen.
 2. **Header.** `DropdownHeader(title:context:value:unit:)`: feature name, a context line (CPU: chip name and core count) and the big value. For two headline numbers use the `values: [StackedValue]` initialiser.
 3. **Graph tile.** `Tile(title: nil) { HistoryChart(...) }`, plus a `LegendRow` of `LegendItem`s beneath it (a `LegendItem` colour is optional). Use `MirroredChart` for paired up/down series such as download and upload.
 4. **One or two detail tiles.** `Tile(title:qualifier:)` with your own content, such as `CPUCoresTile` or `CPUProcessesTile`. A list of processes is a `ProcessRows`, fed by `ProcessDirectory`, so it groups by app and offers the same actions as the others (see [Process lists](ARCHITECTURE.md#process-lists)). Keep layout maths in pure, tested functions (`CPUCoreBar.bars`), and let a `visibleTiles`-style helper decide which tiles the preferences turn on.
-5. **Menu items.** Return `DropdownMenuItem`s from `menuItems`; the app renders them as `MenuItemRow`s. The optional `shortcut: KeyboardShortcut?` is shown on the right and bound while the dropdown is open. End a title with "…" if it opens another window or app.
+5. **Command.** Return a `DropdownMenuItem` from `menuItems`, such as "Open Activity Monitor". The app shows only the first: as the button at the left of the title bar, and as a line of the items' right-click menu. The optional `shortcut: KeyboardShortcut?` is bound while the dropdown is open. End a title with "…" if it opens another window or app.
 
 Tiles must not add their own shadows, borders or backgrounds; `Tile` supplies the quaternary fill, corner radius and padding.
 
@@ -195,7 +195,7 @@ Every module has one page with up to four tabs. A tab with nothing on it isn't s
 | `.menuBar` | The menu bar as it looks now, "Shown in the menu bar", "Style", "Options for <item>" | Rows of one item at the end of "Options for <item>": `settingsRows(in: .itemOptions(itemID:))`; while the item isn't in the menu bar they are a group with its name. Groups below: `settingsSections(in: .menuBar)`. |
 | `.dropdown` | "Sections", "Contents" (colours, app shortcuts), the shortcut, and the live preview | Groups **above** "Sections": `settingsSections(in: .dropdown)`. Rows at the top of "Contents", such as how many processes: `settingsRows(in: .dropdownContents)`. |
 | `.alerts` | One group for each limit (`warningRule`) | Groups below: `settingsSections(in: .alerts)`. |
-| `.options` | "Shortcuts", from `shortcuts` | Groups above: `settingsSections(in: .options)`. |
+| `.options` | "Shortcuts", from `shortcuts` | Groups above: `settingsSections(in: .options)`. Rows below one of the shortcuts, such as what it moves between: `settingsRows(in: .shortcut(id:))`. |
 
 Good to know:
 

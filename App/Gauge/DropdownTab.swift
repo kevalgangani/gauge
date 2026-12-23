@@ -185,7 +185,10 @@ private struct SectionNote: View {
             .environment(
                 \.openURL,
                 OpenURLAction { link in
-                    guard let tab = SettingsTab(link: link) else { return .systemAction }
+                    guard let tab = SettingsTab(link: link) else {
+                        // One that a translation got wrong is nothing macOS could open either.
+                        return SettingsTab.isLink(link) ? .discarded : .systemAction
+                    }
                     open(tab)
                     return .handled
                 })

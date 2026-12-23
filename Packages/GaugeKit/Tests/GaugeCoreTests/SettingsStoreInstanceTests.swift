@@ -1,4 +1,5 @@
 import Foundation
+import GaugeTestSupport
 import Testing
 
 @testable import GaugeCore
@@ -6,16 +7,8 @@ import Testing
 /// Pins how menu bar item instances, modules, spacers and per-instance looks are saved, and
 /// that settings saved before instances existed read back unchanged.
 @Suite @MainActor struct SettingsStoreInstanceTests {
-    private func makeDefaults(_ test: String = #function) throws -> (UserDefaults, String) {
-        let name = "test.gauge.SettingsStoreInstanceTests.\(test.filter { $0.isLetter || $0.isNumber })"
-        let defaults = try #require(UserDefaults(suiteName: name))
-        defaults.removePersistentDomain(forName: name)
-        return (defaults, name)
-    }
-
     @Test func aTemplateNeverSetHasOneInstanceWhenOnByDefault() throws {
-        let (d, name) = try makeDefaults()
-        defer { d.removePersistentDomain(forName: name) }
+        let (d, _) = try testDefaults()
         let s = SettingsStore(defaults: d)
         #expect(s.instanceIDs(templateID: "cpu", default: true) == ["cpu"])
         #expect(s.instanceIDs(templateID: "disk", default: false).isEmpty)
@@ -23,8 +16,7 @@ import Testing
 
     /// Settings saved by earlier versions: CPU on as a graph, order CPU then Memory.
     @Test func earlierSettingsLoadAsTheSameSingleInstances() throws {
-        let (d, name) = try makeDefaults()
-        defer { d.removePersistentDomain(forName: name) }
+        let (d, _) = try testDefaults()
         d.set(true, forKey: "item.cpu.enabled")
         d.set("graph", forKey: "item.cpu.style")
         d.set(true, forKey: "item.cpu.showValue")
@@ -41,8 +33,7 @@ import Testing
     }
 
     @Test func instancesRoundTripAndKeepTheEnabledKeyInStep() throws {
-        let (d, name) = try makeDefaults()
-        defer { d.removePersistentDomain(forName: name) }
+        let (d, _) = try testDefaults()
         let s = SettingsStore(defaults: d)
         s.setInstanceIDs(["cpu", "cpu#2"], templateID: "cpu")
         #expect(s.instanceIDs(templateID: "cpu", default: false) == ["cpu", "cpu#2"])
@@ -57,8 +48,7 @@ import Testing
 
     /// Turning a template off keeps its instances, so turning it on again restores them.
     @Test func turningATemplateOffAndOnRestoresItsInstances() throws {
-        let (d, name) = try makeDefaults()
-        defer { d.removePersistentDomain(forName: name) }
+        let (d, _) = try testDefaults()
         let s = SettingsStore(defaults: d)
         s.setInstanceIDs(["cpu#2", "cpu"], templateID: "cpu")
         s.setEnabled(false, itemID: "cpu")
@@ -68,8 +58,7 @@ import Testing
     }
 
     @Test func storedInstancesOfOtherTemplatesAndRepeatsAreIgnored() throws {
-        let (d, name) = try makeDefaults()
-        defer { d.removePersistentDomain(forName: name) }
+        let (d, _) = try testDefaults()
         d.set(["memory", "cpu#2", "cpu#2", "cpux"], forKey: "item.cpu.instances")
         d.set(true, forKey: "item.cpu.enabled")
         let s = SettingsStore(defaults: d)
@@ -79,8 +68,7 @@ import Testing
     }
 
     @Test func modulesAreOnUntilTurnedOff() throws {
-        let (d, name) = try makeDefaults()
-        defer { d.removePersistentDomain(forName: name) }
+        let (d, _) = try testDefaults()
         let s = SettingsStore(defaults: d)
         #expect(s.isModuleEnabled("sensors"))
         s.setModuleEnabled(false, "sensors")
@@ -89,8 +77,7 @@ import Testing
     }
 
     @Test func spacersRoundTripWithTheirWidths() throws {
-        let (d, name) = try makeDefaults()
-        defer { d.removePersistentDomain(forName: name) }
+        let (d, _) = try testDefaults()
         let s = SettingsStore(defaults: d)
         #expect(s.spacerIDs.isEmpty)
         s.spacerIDs = ["spacer", "spacer#2"]
@@ -103,8 +90,7 @@ import Testing
     }
 
     @Test func appearanceRoundTripsAndResets() throws {
-        let (d, name) = try makeDefaults()
-        defer { d.removePersistentDomain(forName: name) }
+        let (d, _) = try testDefaults()
         let s = SettingsStore(defaults: d)
         let custom = MenuBarAppearance(
             color: RGBAColor(red: 0, green: 0, blue: 1, alpha: 1), graphWidth: .wide, textSize: .small,
@@ -121,8 +107,7 @@ import Testing
 
     /// A removed instance's own settings go, so one added later with the same id starts fresh.
     @Test func removingAnInstancesSettingsClearsThemButNotTheSharedWarning() throws {
-        let (d, name) = try makeDefaults()
-        defer { d.removePersistentDomain(forName: name) }
+        let (d, _) = try testDefaults()
         let s = SettingsStore(defaults: d)
         s.setStyle(.ring, itemID: "cpu#2")
         s.setShowValue(true, itemID: "cpu#2")

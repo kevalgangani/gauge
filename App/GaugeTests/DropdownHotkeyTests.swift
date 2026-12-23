@@ -14,25 +14,15 @@ import Testing
 /// Pins where a module's dropdown hotkey goes: the module's first shown instance in menu bar
 /// order, else the first related module that shows one, else nowhere, and the same while
 /// monitoring is paused.
-///
-/// Serialized because every test shares one stable defaults suite, cleared in `init` and `deinit`.
 @MainActor
 @Suite(.serialized)
 final class DropdownHotkeyTests {
-    private let defaults: UserDefaults
+    private let defaults = TestDefaults().defaults
     private let settings: SettingsStore
 
     init() {
-        defaults = UserDefaults(suiteName: Self.suiteName) ?? .standard
-        defaults.removePersistentDomain(forName: Self.suiteName)
         settings = SettingsStore(defaults: defaults)
     }
-
-    isolated deinit {
-        defaults.removePersistentDomain(forName: Self.suiteName)
-    }
-
-    private nonisolated static let suiteName = "test.gauge.DropdownHotkeyTests"
 
     private func controller() -> StatusBarController {
         StatusBarController(
@@ -245,16 +235,6 @@ final class DropdownHotkeyTests {
         settings.setEnabled(false, itemID: "a2")
         controller.reload()
         #expect(reported?.modules == [])
-    }
-
-    /// Waits up to two seconds, letting the run loop turn, for `condition` to hold.
-    private func settles(_ condition: () -> Bool) async -> Bool {
-        let deadline = ContinuousClock.now + .seconds(2)
-        while !condition() {
-            guard ContinuousClock.now < deadline else { return false }
-            try? await Task.sleep(for: .milliseconds(20))
-        }
-        return true
     }
 }
 

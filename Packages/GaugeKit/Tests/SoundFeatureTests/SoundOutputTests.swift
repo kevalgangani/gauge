@@ -21,16 +21,16 @@ struct SoundOutputTests {
         return hardware
     }
 
-    private func monitor(_ hardware: FakeSoundHardware, level: Double, name: String = #function) throws
+    private func monitor(_ hardware: FakeSoundHardware, level: Double) throws
         -> SoundMonitor
     {
-        let defaults = try #require(UserDefaults(suiteName: "output-\(name)"))
-        defaults.removePersistentDomain(forName: "output-\(name)")
+        let defaults = TestDefaults().defaults
         let preferences = SoundPreferences(defaults: defaults)
         preferences.lowersOnHeadphonesDisconnect = true
         preferences.disconnectVolume = level
         let monitor = SoundMonitor(
-            hardware: hardware, preferences: preferences, settings: SettingsStore(), defaults: defaults)
+            hardware: hardware, preferences: preferences, settings: SettingsStore(defaults: defaults),
+            defaults: defaults)
         monitor.model.start()
         return monitor
     }
@@ -137,11 +137,11 @@ struct SoundOutputTests {
     /// The shortcut reads the outputs itself when nothing shows them, and finds one that connected
     /// since the last read.
     @Test func nextSoundOutputStaysWhateverThePriorityList() async throws {
-        let defaults = try #require(UserDefaults(suiteName: "output-nextSoundOutput"))
-        defaults.removePersistentDomain(forName: "output-nextSoundOutput")
+        let defaults = TestDefaults().defaults
         let hardware = hardware()
         let monitor = SoundMonitor(
-            hardware: hardware, preferences: SoundPreferences(defaults: defaults), settings: SettingsStore(),
+            hardware: hardware, preferences: SoundPreferences(defaults: defaults),
+            settings: SettingsStore(defaults: defaults),
             defaults: defaults)
         // The list knows the display, which is unplugged at the last read.
         hardware.outputs = [speakers, airPods, display]

@@ -1,6 +1,7 @@
 import AppKit
 import Foundation
 import GaugeCore
+import GaugeTestSupport
 import GaugeUI
 import SwiftUI
 import Testing
@@ -12,20 +13,12 @@ import Testing
 @MainActor
 @Suite(.serialized)
 final class ItemDropdownTests {
-    private let defaults: UserDefaults
+    private let defaults = TestDefaults().defaults
     private let settings: SettingsStore
 
     init() {
-        defaults = UserDefaults(suiteName: Self.suiteName) ?? .standard
-        defaults.removePersistentDomain(forName: Self.suiteName)
         settings = SettingsStore(defaults: defaults)
     }
-
-    isolated deinit {
-        defaults.removePersistentDomain(forName: Self.suiteName)
-    }
-
-    private nonisolated static let suiteName = "test.gauge.ItemDropdownTests"
 
     /// Each status item's popover is built from its own item's dropdown.
     @Test func eachStatusItemBuildsItsOwnItemsDropdown() {

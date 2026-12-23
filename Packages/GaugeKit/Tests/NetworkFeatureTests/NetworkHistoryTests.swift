@@ -19,18 +19,12 @@ import Testing
 
 @Suite @MainActor final class NetworkHistoryTests {
     /// Suites handed out by `makeMonitor`; cleared when the test's suite instance goes away.
-    private var suiteNames: [String] = []
-
-    isolated deinit {
-        for name in suiteNames { UserDefaults(suiteName: name)?.removePersistentDomain(forName: name) }
-    }
 
     /// A monitor reading `results` in order, with a sampler that never ticks by itself.
     private func makeMonitor(
         _ results: [Result<NetworkSnapshot, any Error>], test: String = #function
     ) throws -> (NetworkMonitor, FakeNetworkReader) {
-        let (defaults, name) = try testDefaults(test)
-        suiteNames.append(name)
+        let (defaults, _) = try testDefaults(test)
         let reader = FakeNetworkReader(results)
         let monitor = NetworkMonitor(
             reader: reader, preferences: NetworkPreferences(defaults: defaults),

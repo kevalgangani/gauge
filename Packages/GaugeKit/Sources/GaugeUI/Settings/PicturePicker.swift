@@ -15,6 +15,7 @@ public struct PicturePicker<Choice: Identifiable, Picture: View>: View {
     private let name: (Choice) -> Text
     private let select: (Choice) -> Void
     private let picture: (Choice) -> Picture
+    @Environment(\.layoutDirection) private var layoutDirection
 
     /// Creates a picker.
     ///
@@ -66,7 +67,8 @@ public struct PicturePicker<Choice: Identifiable, Picture: View>: View {
 
     private func move(_ direction: MoveCommandDirection) {
         let blocked = choices.indices.filter { !isAvailable(choices[$0]) }
-        let layout = PicturePickerLayout(count: choices.count, columns: columns, unavailable: Set(blocked))
+        let layout = PicturePickerLayout(
+            count: choices.count, columns: columns, unavailable: Set(blocked), direction: layoutDirection)
         guard let index = choices.firstIndex(where: { $0.id == selected }) else { return }
         if let next = layout.index(from: index, towards: direction) { select(choices[next]) }
     }
@@ -137,13 +139,20 @@ struct PicturePickerLayout {
     let columns: Int
     /// The places of tiles that can't be picked.
     let unavailable: Set<Int>
+    /// Which way the tiles run. The arrow keys say where they point, not forward and back.
+    var direction = LayoutDirection.leftToRight
 
-    /// The place reached from `index`, or nil to stay. Left and right go on to the next tile that
+    /// The place reached from `index`, or nil to stay. Left and right go to the next tile there that
     /// can be picked, also into the next row; up and down keep to their column.
     func index(from index: Int, towards direction: MoveCommandDirection) -> Int? {
-        switch direction {
-        case .left: stride(from: index - 1, through: 0, by: -1).first { !unavailable.contains($0) }
-        case .right: stride(from: index + 1, to: count, by: 1).first { !unavailable.contains($0) }
+        let forward: MoveCommandDirection = self.direction == .leftToRight ? .right : .left
+        return switch direction {
+        case .left, .right:
+            if direction == forward {
+                stride(from: index + 1, to: count, by: 1).first { !unavailable.contains($0) }
+            } else {
+                stride(from: index - 1, through: 0, by: -1).first { !unavailable.contains($0) }
+            }
         case .up: place(index - columns)
         case .down: place(index + columns)
         @unknown default: nil

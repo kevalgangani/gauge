@@ -60,24 +60,4 @@ import Testing
         button.press()
         #expect(try await view.elements().map(\.spoken) == ["Add, 1"])
     }
-
-    @Test func twoStoresDoNotShareAValue() {
-        let first = TestDefaults()
-        let second = TestDefaults()
-        defer {
-            first.cleanUp()
-            second.cleanUp()
-        }
-        first.defaults.set("first", forKey: "owner")
-        #expect(first.defaults.string(forKey: "owner") == "first")
-        #expect(second.defaults.string(forKey: "owner") == nil)
-    }
-
-    @Test func cleaningUpRemovesTheStore() {
-        let store = TestDefaults()
-        store.defaults.set(1, forKey: "count")
-        store.cleanUp()
-        #expect(store.defaults.object(forKey: "count") == nil)
-        #expect(UserDefaults(suiteName: store.name)?.object(forKey: "count") == nil)
-    }
 }

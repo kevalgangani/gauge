@@ -1,6 +1,7 @@
 import CoreAudio
 import Foundation
 import GaugeCore
+import GaugeTestSupport
 import SystemKit
 import Testing
 
@@ -188,11 +189,14 @@ struct SoundModelTests {
     @Test func headphonesDisconnectingLowersTheVolumeWhenTurnedOn() throws {
         let hardware = hardware()
         hardware.defaultID = 3
-        let preferences = SoundPreferences(defaults: try #require(UserDefaults(suiteName: #function)))
+        let defaults = TestDefaults().defaults
+        let preferences = SoundPreferences(defaults: defaults)
         preferences.lowersOnHeadphonesDisconnect = true
         preferences.disconnectVolume = 0.25
         hardware.volumes[1] = 0.9
-        let monitor = SoundMonitor(hardware: hardware, preferences: preferences, settings: SettingsStore())
+        let monitor = SoundMonitor(
+            hardware: hardware, preferences: preferences, settings: SettingsStore(defaults: defaults),
+            defaults: defaults)
         monitor.model.start()
         // The AirPods turn off: they leave the list and macOS falls back to the speakers.
         hardware.outputs = [speakers]
@@ -204,10 +208,13 @@ struct SoundModelTests {
     @Test func headphonesDisconnectingLeavesTheVolumeWhenOff() throws {
         let hardware = hardware()
         hardware.defaultID = 3
-        let preferences = SoundPreferences(defaults: try #require(UserDefaults(suiteName: #function)))
+        let defaults = TestDefaults().defaults
+        let preferences = SoundPreferences(defaults: defaults)
         preferences.lowersOnHeadphonesDisconnect = false
         hardware.volumes[1] = 0.9
-        let monitor = SoundMonitor(hardware: hardware, preferences: preferences, settings: SettingsStore())
+        let monitor = SoundMonitor(
+            hardware: hardware, preferences: preferences, settings: SettingsStore(defaults: defaults),
+            defaults: defaults)
         monitor.model.start()
         hardware.outputs = [speakers]
         hardware.defaultID = 1

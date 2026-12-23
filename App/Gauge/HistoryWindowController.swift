@@ -13,11 +13,11 @@ final class HistoryWindowController: NSObject, NSWindowDelegate {
     private(set) var window: NSWindow?
     /// The module it shows.
     private(set) var featureID: FeatureID?
-    private let present: @MainActor (NSWindow) -> Void
+    private let presence: DockPresence
 
-    /// - Parameter present: Brings the window to the front; tests pass one that doesn't.
-    init(present: @escaping @MainActor (NSWindow) -> Void = HistoryWindowController.bringToFront) {
-        self.present = present
+    /// - Parameter presence: Brings the window to the front; tests pass one that doesn't.
+    init(presence: DockPresence = .shared) {
+        self.presence = presence
     }
 
     /// Opens the window on `feature`'s charts, found in `source`, or changes the open one to them.
@@ -34,7 +34,7 @@ final class HistoryWindowController: NSObject, NSWindowDelegate {
         }
         self.window = window
         featureID = feature.featureID
-        present(window)
+        presence.show(window)
     }
 
     /// As drawn for one chart, and 200 pt more for each further one, as far as the screen allows.
@@ -55,13 +55,6 @@ final class HistoryWindowController: NSObject, NSWindowDelegate {
         window.isReleasedWhenClosed = false
         window.delegate = self
         return window
-    }
-
-    private static func bringToFront(_ window: NSWindow) {
-        NSApp.activate()
-        window.makeKeyAndOrderFront(nil)
-        // An app without a Dock icon isn't always given the front; show the window anyway.
-        window.orderFrontRegardless()
     }
 
     func windowWillClose(_ notification: Notification) {

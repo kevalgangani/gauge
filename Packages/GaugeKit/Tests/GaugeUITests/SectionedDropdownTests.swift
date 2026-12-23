@@ -144,7 +144,6 @@ import Testing
         }
         .environment(\.disclosureSelection, selection)
         .environment(\.dropdownVisibleHeight, 700)
-        .environment(\.dropdownMenuItemCount, 0)
     }
 
     /// The Combined dropdown opens a module as a whole, not a row inside its summary.

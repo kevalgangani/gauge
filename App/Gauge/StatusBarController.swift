@@ -18,7 +18,7 @@ final class StatusBarController: NSObject {
         let itemID: String
         let statusItem: NSStatusItem
         let hostingView: StatusItemHostingView
-        let popover: NSPopover
+        let popover: DropdownPopover
         /// The popover's content controller; its root view is refreshed before each show.
         let popoverContent: DropdownPopoverController
     }
@@ -58,6 +58,8 @@ final class StatusBarController: NSObject {
     var isRebuildPending = false
     /// Shown only while no feature item is, so Settings and Quit stay reachable.
     private var fallback: FallbackStatusItem?
+    /// Whether Gauge is quitting and has taken its items out (``leaveMenuBar()``).
+    private var hasLeftMenuBar = false
     private let settingsOpener = SettingsOpener()
     let activator: any DropdownActivating
     /// Hosts `SettingsOpenerView`; it lives in whichever status item button exists.
@@ -87,6 +89,8 @@ final class StatusBarController: NSObject {
     var waitingDropdown: NotificationObservation?
     /// What the items' menus and dropdowns change in Settings.
     var itemActions = MenuBarItemActions()
+    /// Opens the menu that a status item was just given; tests pass one that only reads it.
+    var openMenu: @MainActor (NSStatusItem) -> Void = { $0.button?.performClick(nil) }
     #if DEBUG
         var didOpenDemoDropdown = false
     #endif
@@ -135,6 +139,7 @@ final class StatusBarController: NSObject {
     /// items or their order change, every item is removed and created again right to left.
     /// An item turned on later then lands in its place instead of at the far left.
     func reload() {
+        guard !hasLeftMenuBar else { return }
         #if DEBUG
             defer { openDemoDropdownIfAsked() }
         #endif
@@ -149,7 +154,7 @@ final class StatusBarController: NSObject {
         isRebuildPending = wantedIDs != displayedItemIDs && isDropdownOpen
         if wantedIDs == displayedItemIDs || isDropdownOpen {
             wanted.forEach(restyle)
-            entries.values.forEach(refreshHistory)
+            entries.keys.forEach(refreshHistory(inDropdownOf:))
         } else {
             removeAllItems()
             for instance in wanted.reversed() { create(instance) }
@@ -280,10 +285,9 @@ final class StatusBarController: NSObject {
     /// A transient popover sized to its SwiftUI content, so it is never taller than the
     /// dropdown; ``DropdownPopoverController`` animates size changes while it is shown.
     private func makePopover(for feature: any Feature, itemID: String)
-        -> (NSPopover, DropdownPopoverController)
+        -> (DropdownPopover, DropdownPopoverController)
     {
-        let popover = NSPopover()
-        popover.behavior = .transient
+        let popover = DropdownPopover()
         popover.delegate = self
         let content = ownContent(of: feature, itemID: itemID, in: popover)
         let controller = DropdownPopoverController(content: NSHostingController(rootView: content), popover: popover)
@@ -297,7 +301,8 @@ final class StatusBarController: NSObject {
 
     /// Opens or closes the dropdown of the instance with `itemID`, as a click on it does.
     func toggleDropdown(itemID: String) {
-        guard let button = entries[itemID]?.statusItem.button else { return }
+        // AppKit raises an exception for a popover at a view without a window.
+        guard let button = entries[itemID]?.statusItem.button, button.window != nil else { return }
         togglePopover(button)
     }
 
@@ -313,7 +318,10 @@ final class StatusBarController: NSObject {
     /// Opens the dropdown of the instance `id`, closing any other: on its own module, or on
     /// `feature`, a related one.
     func openDropdown(itemID id: String, showing feature: (any Feature)? = nil) {
-        guard let entry = entries[id], let button = entry.statusItem.button, !entry.popover.isShown else { return }
+        guard let entry = entries[id], let button = entry.statusItem.button, !entry.popover.isOpen else { return }
+        guard !entry.popover.isClosing else {
+            return openOnceClosed(entry.popover) { [weak self] in self?.openDropdown(itemID: id, showing: feature) }
+        }
         guard Self.hasPlace(entry.statusItem) else {
             return openOncePlaced(
                 { [weak self] in self?.entries[id]?.statusItem },
@@ -323,7 +331,8 @@ final class StatusBarController: NSObject {
         // outside a transient popover, so the open one is closed here.
         closeAllDropdowns(button)
         let feature = feature ?? entry.feature
-        if feature !== entry.feature { setModule(feature, inDropdownOf: id) }
+        // Not only another module than the item's own: one asked for before may never have shown.
+        if feature !== moduleShown(inDropdownOf: id) { setModule(feature, inDropdownOf: id) }
         // Cap the dropdown for the screen this status item is on, not the main screen.
         // Set synchronously on the root view so the popover opens at its final size.
         // History is checked again on every open: the store opens after launch.
@@ -340,5 +349,32 @@ final class StatusBarController: NSObject {
         } window: {
             entry.popover.contentViewController?.view.window
         }
+    }
+}
+
+// MARK: - Quitting
+
+extension StatusBarController {
+    /// Whether anything of Gauge's is in the menu bar.
+    var isInMenuBar: Bool { fallback != nil || combined != nil || !entries.isEmpty || !spacers.isEmpty }
+
+    /// Takes every item out of the menu bar for good, because Gauge is about to quit.
+    ///
+    /// macOS removes the items of a process that has ended one by one. Drawing the next one in the
+    /// space the last left can make it start Gauge again, so none may be left by then. The removal
+    /// reaches the menu bar on the next turn of the run loop: quit after that, not at once.
+    func leaveMenuBar() {
+        hasLeftMenuBar = true
+        // AppKit deletes where the user dragged an item when its app removes it. It makes an exception
+        // only when it expects the app to end, as with `NSApp.terminate`. When macOS asks Gauge to quit,
+        // for an update or on logging out, it doesn't as long as "Close windows when quitting an
+        // application" is on, which is the default (seen in 27.3). So the places are written back.
+        let defaults = UserDefaults.standard
+        let saved = defaults.dictionaryRepresentation().filter { $0.key.hasPrefix("NSStatusItem ") }
+        removeAllItems()
+        displayedItemIDs = []
+        fallback?.remove()
+        fallback = nil
+        for (key, value) in saved { defaults.set(value, forKey: key) }
     }
 }

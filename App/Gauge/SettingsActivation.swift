@@ -1,19 +1,15 @@
 import AppKit
 import SwiftUI
 
-/// Makes Settings, the app's only window, behave like a normal app window although
-/// Gauge is a menu-bar-only (`LSUIElement`) app.
-///
-/// An accessory app is never frontmost by itself, so a newly opened Settings window can
-/// land behind other apps and has no Dock icon or app switcher entry to get it back.
-/// While Settings is open the app becomes a regular app (`.regular` activation policy)
-/// and is activated; when the window closes, `SettingsWindowTracker` switches it back
-/// to `.accessory`. Only first-party AppKit and SwiftUI API is used.
+/// Opens Settings so that it behaves like a normal app window although Gauge is a
+/// menu-bar-only (`LSUIElement`) app: Gauge becomes a regular app (``DockPresence``) and is
+/// activated first, and `SettingsWindowTracker` takes over once the window exists. Only
+/// first-party AppKit and SwiftUI API is used.
 @MainActor
 enum SettingsActivation {
     /// Opens Settings in front of other apps, using SwiftUI's `openSettings` action.
     static func open(with openSettings: OpenSettingsAction) {
-        NSApp.setActivationPolicy(.regular)
+        DockPresence.shared.prepareForWindow()
         NSApp.activate()
         openSettings()
     }
@@ -54,8 +50,8 @@ struct SettingsOpenerView: View {
     }
 }
 
-/// Placed in the Settings view hierarchy: brings its window to the front when it is
-/// shown and returns the app to `.accessory` when it closes.
+/// Placed in the Settings view hierarchy: shows its window through ``DockPresence``, which
+/// brings it to the front and returns the app to `.accessory` once no window is open.
 struct SettingsWindowTracker: NSViewRepresentable {
     let sizer: SettingsWindowSizer
 
@@ -67,7 +63,6 @@ struct SettingsWindowTracker: NSViewRepresentable {
 /// The AppKit side of `SettingsWindowTracker`.
 final class SettingsWindowTrackerView: NSView {
     private let sizer: SettingsWindowSizer
-    private var closeObserver: (any NSObjectProtocol)?
     private var styleObservation: NSKeyValueObservation?
 
     init(sizer: SettingsWindowSizer) {
@@ -92,35 +87,16 @@ final class SettingsWindowTrackerView: NSView {
 
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
-        stopObserving()
+        styleObservation = nil
         sizer.follow(window)
         guard let window else { return }
         // The toolbar strip with the page's name and the window buttons inside the sidebar, as in
         // System Settings. `SettingsView` puts the toolbar itself there.
         window.toolbarStyle = .unified
         keepResizable(window)
-        NSApp.setActivationPolicy(.regular)
-        NSApp.activate()
-        window.makeKeyAndOrderFront(nil)
-        closeObserver = NotificationCenter.default.addObserver(
-            forName: NSWindow.willCloseNotification, object: window, queue: .main
-        ) { _ in
-            MainActor.assumeIsolated { _ = NSApp.setActivationPolicy(.accessory) }
-        }
+        DockPresence.shared.show(window)
     }
 
     /// Invisible and never the target of a click.
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
-
-    isolated deinit {
-        stopObserving()
-    }
-
-    private func stopObserving() {
-        if let closeObserver {
-            NotificationCenter.default.removeObserver(closeObserver)
-        }
-        closeObserver = nil
-        styleObservation = nil
-    }
 }

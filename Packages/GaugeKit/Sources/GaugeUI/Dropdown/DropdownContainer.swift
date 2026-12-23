@@ -4,8 +4,8 @@ import SwiftUI
 /// The frame of every dropdown: a 320 pt column with the header pinned above the sections.
 ///
 /// The container is exactly as tall as its content until that would exceed
-/// ``maxHeight(forVisibleHeight:menuItemCount:)``; past that the sections scroll under the
-/// pinned header. The header and the sections are inset 14 pt from the edges; the sections
+/// ``maxHeight(forVisibleHeight:)``; past that the sections scroll under the pinned header.
+/// The header and the sections are inset 14 pt from the edges; the sections
 /// (``Tile``, ``OverviewSection``) bring the space above and below themselves.
 /// Sizing is decided in a single layout pass, so the popover opens at its final height.
 public struct DropdownContainer<Header: View, Content: View>: View {
@@ -18,52 +18,40 @@ public struct DropdownContainer<Header: View, Content: View>: View {
     /// The size of the sections' text, a step below the title's.
     private nonisolated static var font: Font { .callout }
 
-    /// Room kept free above and below the dropdown: the menu bar, the popover arrow, the
-    /// separator above the menu items and a small margin.
+    /// Room kept free above and below the dropdown: the menu bar, the popover arrow and a margin.
     nonisolated static var reservedHeight: CGFloat { 36 }
 
     private let header: Header
     private let content: Content
     private let maxHeight: CGFloat?
-    private let menuItemCount: Int?
     @Environment(\.dropdownVisibleHeight) private var visibleHeight
-    @Environment(\.dropdownMenuItemCount) private var environmentMenuItemCount
     @Environment(\.isDropdownSummary) private var isSummary
 
     /// Creates a dropdown.
     ///
     /// - Parameters:
     ///   - maxHeight: The tallest the container may be; `nil` derives it with
-    ///     ``maxHeight(forVisibleHeight:menuItemCount:)`` from the environment's
+    ///     ``maxHeight(forVisibleHeight:)`` from the environment's
     ///     `dropdownVisibleHeight`, or from the main screen's visible height when that is unset.
-    ///   - menuItemCount: How many ``MenuItemRow``s the app shows below the container;
-    ///     `nil` reads the environment's `dropdownMenuItemCount`, or assumes 2 when that is unset.
-    ///     Features leave it `nil`: the app counts its own items.
     ///   - header: Usually a ``DropdownHeader``.
     ///   - content: The sections, stacked vertically.
     public init(
-        maxHeight: CGFloat? = nil, menuItemCount: Int? = nil, @ViewBuilder header: () -> Header,
-        @ViewBuilder content: () -> Content
+        maxHeight: CGFloat? = nil, @ViewBuilder header: () -> Header, @ViewBuilder content: () -> Content
     ) {
         self.maxHeight = maxHeight
-        self.menuItemCount = menuItemCount
         self.header = header()
         self.content = content()
     }
 
     /// The tallest the container may be on a screen whose visible height is `visibleHeight`,
-    /// leaving room for the menu bar, the popover arrow and `menuItemCount` menu items below
-    /// it; never below 200 pt.
-    public nonisolated static func maxHeight(forVisibleHeight visibleHeight: CGFloat, menuItemCount: Int) -> CGFloat {
-        let menuItems = CGFloat(max(menuItemCount, 0)) * MenuItemRow.rowHeight
-        return max(visibleHeight - reservedHeight - menuItems, 200)
+    /// leaving room for the menu bar and the popover arrow; never below 200 pt.
+    public nonisolated static func maxHeight(forVisibleHeight visibleHeight: CGFloat) -> CGFloat {
+        max(visibleHeight - reservedHeight, 200)
     }
 
     private var resolvedMaxHeight: CGFloat {
         maxHeight
-            ?? Self.maxHeight(
-                forVisibleHeight: visibleHeight ?? NSScreen.main?.visibleFrame.height ?? 800,
-                menuItemCount: menuItemCount ?? environmentMenuItemCount ?? 2)
+            ?? Self.maxHeight(forVisibleHeight: visibleHeight ?? NSScreen.main?.visibleFrame.height ?? 800)
     }
 
     /// The dropdown; in a summary (`\.isDropdownSummary`) only its sections, without the header.

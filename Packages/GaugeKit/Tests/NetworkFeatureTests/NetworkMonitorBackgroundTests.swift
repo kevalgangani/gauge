@@ -27,11 +27,6 @@ private func twoSamples() -> [Result<NetworkSnapshot, any Error>] {
 
 /// The monitor's background public-address lookups, Country item and process sampling.
 @Suite @MainActor final class NetworkMonitorBackgroundTests {
-    private var suiteNames: [String] = []
-
-    isolated deinit {
-        for name in suiteNames { UserDefaults(suiteName: name)?.removePersistentDomain(forName: name) }
-    }
 
     private let processes = FakeProcessReader()
 
@@ -39,8 +34,7 @@ private func twoSamples() -> [Result<NetworkSnapshot, any Error>] {
         reader: any NetworkReading = FakeNetworkReader([]),
         publicAddress: any PublicAddressProviding = FakePublicAddress(), test: String = #function
     ) throws -> (NetworkMonitor, NetworkPreferences) {
-        let (defaults, name) = try testDefaults(test)
-        suiteNames.append(name)
+        let (defaults, _) = try testDefaults(test)
         let preferences = NetworkPreferences(defaults: defaults)
         let monitor = NetworkMonitor(
             reader: reader, preferences: preferences, locationAccess: FakeLocationAccess(),

@@ -108,8 +108,7 @@ private let gigabyte: Int64 = 1_000_000_000
     }
 
     @Test func theOptionIsStoredAndDefaultsToUsed() throws {
-        let (defaults, name) = try testDefaults()
-        defer { defaults.removePersistentDomain(forName: name) }
+        let (defaults, _) = try testDefaults()
         let preferences = DiskPreferences(defaults: defaults)
         #expect(preferences.menuBarValue == .used)
         preferences.menuBarValue = .free

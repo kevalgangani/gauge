@@ -1,5 +1,6 @@
 import Foundation
 import GaugeCore
+import GaugeTestSupport
 import SystemKit
 import Testing
 
@@ -10,23 +11,15 @@ import Testing
 @Suite(.serialized)
 final class DeviceBatteryModelTests {
     private typealias Fixture = BluetoothReportFixture
-    private let defaults: UserDefaults
+    private let defaults = TestDefaults().defaults
     private let settings: SettingsStore
     private let reader = FakeDeviceBatteryReader()
     private let start = ContinuousClock.now
     private var elapsed: Duration = .zero
 
     init() throws {
-        defaults = try #require(UserDefaults(suiteName: Self.suiteName))
-        defaults.removePersistentDomain(forName: Self.suiteName)
         settings = SettingsStore(defaults: defaults)
     }
-
-    isolated deinit {
-        defaults.removePersistentDomain(forName: Self.suiteName)
-    }
-
-    private nonisolated static let suiteName = "test.gauge.DeviceBatteryModelTests"
 
     private func makeModel() -> DeviceBatteryModel {
         DeviceBatteryModel(reader: reader, settings: settings) { [unowned self] in self.start + self.elapsed }
@@ -196,21 +189,13 @@ final class DeviceBatteryModelTests {
 @Suite(.serialized)
 final class DeviceSettingsRowsTests {
     private typealias Fixture = BluetoothReportFixture
-    private let defaults: UserDefaults
+    private let defaults = TestDefaults().defaults
     private let settings: SettingsStore
     private let reader = FakeDeviceBatteryReader()
 
     init() throws {
-        defaults = try #require(UserDefaults(suiteName: Self.suiteName))
-        defaults.removePersistentDomain(forName: Self.suiteName)
         settings = SettingsStore(defaults: defaults)
     }
-
-    isolated deinit {
-        defaults.removePersistentDomain(forName: Self.suiteName)
-    }
-
-    private nonisolated static let suiteName = "test.gauge.DeviceSettingsRowsTests"
 
     @Test func listsConnectedAndChosenDevicesByName() async {
         settings.knownDevices = [
