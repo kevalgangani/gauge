@@ -11,7 +11,7 @@ final class WindowActivator {
     static let retryDelays: [TimeInterval] = [0.12, 0.38]
 
     private let queue = DispatchQueue(label: "io.github.gauge.switcher.activate", qos: .userInteractive)
-    private let spaceHop = SpaceHop()
+    private let traveller = SpaceTraveller(desk: DesktopSpaces())
     private var generation = 0
 
     private nonisolated static let logger = Log.logger(category: "switcher")
@@ -19,7 +19,7 @@ final class WindowActivator {
     /// Switches to `entry`. `source` is the window that was in front.
     func activate(_ entry: SwitcherWindow, from source: SwitcherWindow?) {
         generation += 1
-        spaceHop.cancel()
+        traveller.cancel()
         let ownPID = ProcessInfo.processInfo.processIdentifier
         if entry.pid == ownPID {
             activateOwnWindow(entry)
@@ -33,7 +33,7 @@ final class WindowActivator {
             return
         }
         if entry.isOnOtherSpace && !entry.isMinimized {
-            spaceHop.start(windowID: windowID, entry: entry) { [weak self] in self?.focus(entry, windowID: windowID) }
+            traveller.go(to: windowID) { [weak self] in self?.focus(entry, windowID: windowID) }
             return
         }
         focus(entry, windowID: windowID)
