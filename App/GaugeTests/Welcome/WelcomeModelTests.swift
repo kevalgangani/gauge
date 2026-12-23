@@ -104,7 +104,7 @@ final class WelcomeModelTests {
     /// Each row names the module that really has its item; only hardware can be missing.
     @Test func everyItemNamesItsModule() {
         let owners = Dictionary(
-            uniqueKeysWithValues: FeatureRegistry.makeAll().flatMap { feature in
+            uniqueKeysWithValues: FeatureRegistry.makeAll(migrating: defaults).flatMap { feature in
                 feature.menuBarItems.map { ($0.id, feature.featureID) }
             })
         for item in WelcomeItem.all {

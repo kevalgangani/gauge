@@ -3,9 +3,10 @@ import Foundation
 /// Carries settings saved by 1.7.0 over to the modules of the redesign. It runs once, before
 /// anything reads its settings.
 ///
-/// It only adds keys, so going back to 1.7.0 keeps working; the one key it changes is
-/// `dropdown.cpu.hidden`. A key that already has a value is never replaced, and data that doesn't
-/// read is left as it is.
+/// It only adds keys, so going back to 1.7.0 keeps working, apart from two it changes:
+/// `dropdown.cpu.hidden`, and `combined.entries`, which loses the readings of removed devices. A
+/// key that already has a value is otherwise never replaced, and data that doesn't read is left
+/// as it is.
 ///
 /// The keys are written out here because they describe what 1.7.0 saved, which stays the same
 /// whatever the features become.
@@ -39,6 +40,19 @@ public enum SettingsMigration {
         copy("dropdown.cpu.color.gpu", to: "dropdown.gpu.color.gpu", in: defaults)
         hideCoresSection(in: defaults)
         saveCombinedDropdown(in: defaults)
+        dropRemovedDeviceReadings(in: defaults)
+    }
+
+    /// Drops the Combined readings of Bluetooth devices no longer in the menu bar. 1.7.0 drew
+    /// nothing for them; now that every known device is an item, they would be drawn again.
+    private static func dropRemovedDeviceReadings(in defaults: UserDefaults) {
+        let key = "combined.entries"
+        guard let entries = defaults.stringArray(forKey: key) else { return }
+        let kept = entries.filter { entry in
+            guard let itemID = CombinedEntry(id: entry)?.templateID, itemID.hasPrefix(devicePrefix) else { return true }
+            return existed(itemID, in: defaults)
+        }
+        if kept != entries { defaults.set(kept, forKey: key) }
     }
 
     /// Copies the value as it is, so the new key reads exactly as the old one does. A value given

@@ -4,7 +4,7 @@ extension MenuBarItem {
     /// Whether the user asked to be notified when this item stays past its warning limit. Items
     /// that share a warning share this too (``warningSettingsID``).
     public func isAlertOn(in settings: SettingsStore) -> Bool {
-        warningRule != nil && settings.alertEnabled(itemID: warningSettingsID)
+        isWatched && warningRule != nil && settings.alertEnabled(itemID: warningSettingsID)
     }
 }
 

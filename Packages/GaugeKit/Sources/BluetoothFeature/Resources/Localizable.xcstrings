@@ -1,0 +1,47 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "%lld devices" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld device"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld devices"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "AirPods as one item" : {},
+    "AirPods show their earbuds and their case on two lines." : {},
+    "Batteries in the Menu Bar" : {},
+    "Battery" : {},
+    "Bluetooth" : {},
+    "Bluetooth Device" : {},
+    "Bluetooth device batteries." : {},
+    "Case" : {},
+    "Connected Bluetooth devices that report a battery appear here." : {},
+    "Devices" : {},
+    "Earbuds" : {},
+    "Highlight in red below" : {},
+    "Left" : {},
+    "Not Connected" : {},
+    "Open Bluetooth Settings" : {},
+    "Overview" : {},
+    "Right" : {},
+    "Turn a battery on to show it in the menu bar." : {},
+    "case" : {}
+  },
+  "version" : "1.0"
+}

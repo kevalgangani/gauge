@@ -85,7 +85,7 @@ import Testing
         let preferences = BatteryPreferences(defaults: defaults)
         let monitor = BatteryMonitor(
             reader: FakeBatteryReader([.success(batterySnapshot(charge: 0.8, minutes: 161))]),
-            deviceReader: FakeDeviceBatteryReader(), settings: SettingsStore(defaults: defaults),
+            settings: SettingsStore(defaults: defaults),
             preferences: preferences)
         await monitor.model.sample()
         let item = try #require(monitor.menuBarItems.first { $0.id == "battery" })

@@ -114,6 +114,25 @@ import Testing
         }
     }
 
+    /// A removed device's reading drew nothing in 1.7.0. Every known device is an item now, so
+    /// left in place it would show up again.
+    @Test func leftoverReadingsOfRemovedDevicesAreDropped() {
+        let saved: [String: Any] = [
+            "combined.enabled": false,
+            "combined.entries": [
+                "cpu:graph", "battery.device.gone:value", "battery.device.kept:value", "disk.volume.GONE:bar",
+            ],
+            "item.battery.device.kept.enabled": true,
+        ]
+        withStore(saved) { _, defaults in
+            SettingsMigration.run(defaults)
+            #expect(
+                defaults.stringArray(forKey: "combined.entries") == [
+                    "cpu:graph", "battery.device.kept:value", "disk.volume.GONE:bar",
+                ])
+        }
+    }
+
     /// While every reading stays in its module, the list can keep following the readings.
     @Test(arguments: [
         ["cpu:graph", "memory:value"],

@@ -2,8 +2,8 @@ import GaugeCore
 import GaugeUI
 import SwiftUI
 
-/// The menu bar items of chosen Bluetooth devices: one per device, present while it is
-/// connected, drawn as Symbol & Value and set up on the Battery page.
+/// The menu bar items of Bluetooth devices: one per known device, off until the user turns it
+/// on, present while it is connected and drawn as Symbol & Value.
 @MainActor
 enum DeviceMenuBarItems {
     /// The item id under which the warning every device shares is saved.
@@ -16,19 +16,21 @@ enum DeviceMenuBarItems {
         comparison: .below, range: 0.05...0.5, step: 0.05, defaultThreshold: 0.2, defaultEnabled: true,
         margin: 0.05)
 
-    /// One item per chosen device, in name order. With `preferences`' "AirPods as one item"
+    /// One item per known device, in name order. With `preferences`' "AirPods as one item"
     /// on, AirPods show their earbuds over their case.
     static func items(
-        model: DeviceBatteryModel, settings: SettingsStore, preferences: BatteryPreferences? = nil
+        model: DeviceBatteryModel, settings: SettingsStore, preferences: BluetoothPreferences? = nil
     ) -> [MenuBarItem] {
-        let known = settings.knownDevices
-        return model.chosenIDs.compactMap { id in
-            known[id].map { item(id: id, known: $0, model: model, preferences: preferences) }
-        }
+        settings.knownDevices
+            .sorted {
+                let order = $0.value.name.localizedStandardCompare($1.value.name)
+                return order == .orderedSame ? $0.key < $1.key : order == .orderedAscending
+            }
+            .map { item(id: $0.key, known: $0.value, model: model, preferences: preferences) }
     }
 
     private static func item(
-        id: String, known: KnownDevice, model: DeviceBatteryModel, preferences: BatteryPreferences?
+        id: String, known: KnownDevice, model: DeviceBatteryModel, preferences: BluetoothPreferences?
     ) -> MenuBarItem {
         let kind = DeviceKind(rawValue: known.kind) ?? .other
         let name = LocalizedStringResource.verbatim(known.name)
@@ -37,7 +39,7 @@ enum DeviceMenuBarItems {
             symbolName: symbolName(kind: kind, name: known.name), tint: .blue, defaultEnabled: false,
             supportedStyles: [.value], warningRule: warningRule,
             formatThreshold: { Formatters.percent($0) }, warningSettingsID: warningSettingsID,
-            isPresent: model.device(id) != nil, hasSettingsPage: false,
+            isPresent: model.device(id) != nil, isWatched: model.isWatched(id),
             reading: { [weak model, preferences] in
                 reading(
                     model?.device(id), kind: kind, name: known.name, airPodsAsOne: preferences?.airPodsAsOneItem == true
@@ -63,10 +65,10 @@ enum DeviceMenuBarItems {
         guard let caseLevel = device.caseLevel, let caseSymbol = caseSymbols[budsSymbol] else { return nil }
         return MenuBarPair(
             top: .init(
-                symbol: budsSymbol, label: LocalizedStringResource("Earbuds", bundle: .batteryFeature),
+                symbol: budsSymbol, label: LocalizedStringResource("Earbuds", bundle: .bluetoothFeature),
                 valueText: Formatters.percent(device.level), fraction: device.level),
             bottom: .init(
-                symbol: caseSymbol, label: LocalizedStringResource("case", bundle: .batteryFeature),
+                symbol: caseSymbol, label: LocalizedStringResource("case", bundle: .bluetoothFeature),
                 valueText: Formatters.percent(caseLevel), fraction: caseLevel),
             reservedValueTexts: [Formatters.percent(1)])
     }

@@ -67,23 +67,16 @@ final class DeviceBatteryModel {
         onChange?()
     }
 
-    /// The Mac battery's item id.
-    static let macBatteryItemID = "battery"
-
-    /// Whether the Mac's own `battery` item is in the menu bar. Turning it off keeps its
-    /// instances for when it is turned on again.
-    var showsMacBattery: Bool {
-        get {
-            _ = choiceStamp
-            return settings.isEnabled(itemID: Self.macBatteryItemID, default: true)
-        }
-        set {
-            guard showsMacBattery != newValue else { return }
-            settings.setEnabled(newValue, itemID: Self.macBatteryItemID)
-            choiceStamp += 1
-            onChange?()
-        }
+    /// Whether the user chose the device somewhere, in the menu bar or as a Combined reading,
+    /// so it is read in the background and its alert applies.
+    func isWatched(_ id: String) -> Bool {
+        isChosen(id)
+            || (settings.isCombinedEnabled
+                && settings.combinedEntries.contains { $0.templateID == Self.itemID(id) })
     }
+
+    /// Whether any device is watched.
+    var hasWatchedDevices: Bool { settings.knownDevices.keys.contains(where: isWatched) }
 
     /// Tells the app a device setting changed, such as the shared warning, so the menu bar
     /// redraws.
@@ -150,7 +143,7 @@ final class DeviceBatteryModel {
         let excess = known.count - Self.maxRemembered
         if excess > 0 {
             let connected = Set(devices.map(\.id))
-            let unused = known.keys.filter { !connected.contains($0) && !isChosen($0) }.sorted()
+            let unused = known.keys.filter { !connected.contains($0) && !isWatched($0) }.sorted()
             for id in unused.prefix(excess) { known[id] = nil }
         }
         if known != saved { settings.knownDevices = known }

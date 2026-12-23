@@ -17,7 +17,7 @@ func batteryTestDefaults(_ test: String = #function) throws -> (UserDefaults, St
         let (defaults, name) = try batteryTestDefaults()
         defer { defaults.removePersistentDomain(forName: name) }
         let p = BatteryPreferences(defaults: defaults)
-        #expect(!p.looksPerPowerState && !p.airPodsAsOneItem)
+        #expect(!p.looksPerPowerState)
         #expect(p.styles.isEmpty)
         #expect(p.menuBarValue == .charge)
     }
@@ -27,12 +27,11 @@ func batteryTestDefaults(_ test: String = #function) throws -> (UserDefaults, St
         defer { defaults.removePersistentDomain(forName: name) }
         let p = BatteryPreferences(defaults: defaults)
         p.looksPerPowerState = true
-        p.airPodsAsOneItem = true
         p.menuBarValue = .timeRemaining
         p.setStyle(.ring, for: .charging)
         p.setStyle(.bar, for: .onBattery)
         let reloaded = BatteryPreferences(defaults: defaults)
-        #expect(reloaded.looksPerPowerState && reloaded.airPodsAsOneItem)
+        #expect(reloaded.looksPerPowerState)
         #expect(reloaded.styles == [.charging: .ring, .onBattery: .bar])
         #expect(defaults.string(forKey: "battery.style.charging") == "ring")
         #expect(reloaded.menuBarValue == .timeRemaining)
@@ -73,7 +72,7 @@ func batteryTestDefaults(_ test: String = #function) throws -> (UserDefaults, St
         let preferences = BatteryPreferences(defaults: defaults)
         let reader = FakeBatteryReader(Array(repeating: .success(batterySnapshot(state: .charging)), count: 5))
         let monitor = BatteryMonitor(
-            reader: reader, deviceReader: FakeDeviceBatteryReader(), settings: SettingsStore(defaults: defaults),
+            reader: reader, settings: SettingsStore(defaults: defaults),
             preferences: preferences)
         await monitor.model.sample()
         let item = try #require(monitor.menuBarItems.first { $0.id == "battery" })

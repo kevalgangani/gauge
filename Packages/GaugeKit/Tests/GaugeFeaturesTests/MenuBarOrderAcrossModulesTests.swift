@@ -6,6 +6,7 @@ import SystemKit
 import Testing
 
 @testable import BatteryFeature
+@testable import BluetoothFeature
 @testable import CPUFeature
 @testable import GPUFeature
 @testable import GaugeFeatures
@@ -53,8 +54,11 @@ private struct NoDevices: DeviceBatteryReading {
             GPUMonitor(reader: SteadyGPU(), settings: settings),
             MemoryMonitor(),
             BatteryMonitor(
-                reader: SteadyBattery(), deviceReader: NoDevices(), settings: settings,
+                reader: SteadyBattery(), settings: settings,
                 preferences: BatteryPreferences(defaults: store.defaults)),
+            BluetoothMonitor(
+                reader: NoDevices(), settings: settings,
+                preferences: BluetoothPreferences(defaults: store.defaults)),
         ]
         // In the order the app registers them.
         let registered = FeatureRegistry.makeAll().map(\.featureID)

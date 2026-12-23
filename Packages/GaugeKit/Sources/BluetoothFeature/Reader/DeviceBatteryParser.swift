@@ -45,7 +45,7 @@ enum DeviceBatteryParser {
     }
 
     private static var genericName: String {
-        String(localized: LocalizedStringResource("Bluetooth Device", bundle: .batteryFeature))
+        String(localized: LocalizedStringResource("Bluetooth Device", bundle: .bluetoothFeature))
     }
 
     private static func fraction(_ accessory: HIDAccessoryBattery) -> Double {

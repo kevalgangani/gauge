@@ -64,6 +64,12 @@ let package = Package(
             name: "CPUFeatureTests",
             dependencies: ["CPUFeature", "GaugeCore", "GaugeUI", "SystemKit", "GaugeTestSupport"]),
         .target(
+            name: "BluetoothFeature", dependencies: ["GaugeCore", "GaugeUI", "SystemKit"],
+            resources: [.process("Resources/Localizable.xcstrings")]),
+        .testTarget(
+            name: "BluetoothFeatureTests",
+            dependencies: ["BluetoothFeature", "GaugeCore", "GaugeUI", "SystemKit", "GaugeTestSupport"]),
+        .target(
             name: "GPUFeature", dependencies: ["GaugeCore", "GaugeUI", "SystemKit"],
             resources: [.process("Resources/Localizable.xcstrings")]),
         .testTarget(
@@ -129,13 +135,14 @@ let package = Package(
             name: "GaugeFeatures",
             dependencies: [
                 "GaugeUI", "CPUFeature", "GPUFeature", "MemoryFeature", "SensorsFeature", "NetworkFeature",
-                "DiskFeature", "BatteryFeature", "SoundFeature", "KeepAwakeFeature", "SwitcherFeature",
+                "DiskFeature", "BatteryFeature", "BluetoothFeature", "SoundFeature", "KeepAwakeFeature",
+                "SwitcherFeature",
             ]),
         .testTarget(
             name: "GaugeFeaturesTests",
             dependencies: [
                 "GaugeFeatures", "GaugeUI", "SystemKit", "GaugeTestSupport", "CPUFeature", "GPUFeature",
-                "MemoryFeature", "BatteryFeature",
+                "MemoryFeature", "BatteryFeature", "BluetoothFeature",
             ]),
         .executableTarget(
             name: "sensor-probe",

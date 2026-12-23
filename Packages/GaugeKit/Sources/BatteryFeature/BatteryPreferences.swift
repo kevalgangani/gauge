@@ -41,7 +41,7 @@ enum BatteryMenuBarValue: String, CaseIterable, Sendable {
 ///
 /// Keys never change once shipped: `battery.menuBarValue`, `battery.lookPerPowerState`,
 /// `battery.style.charging`, `battery.style.onBattery`, `battery.style.charged`,
-/// `battery.airPodsAsOneItem`, `battery.topProcessCount` and `battery.groupsProcesses`.
+/// `battery.topProcessCount` and `battery.groupsProcesses`.
 /// Copies `DiskPreferences`, and CPU's two process options.
 @MainActor
 @Observable
@@ -52,7 +52,6 @@ final class BatteryPreferences {
     private enum Key {
         static let menuBarValue = "battery.menuBarValue"
         static let looksPerPowerState = "battery.lookPerPowerState"
-        static let airPodsAsOneItem = "battery.airPodsAsOneItem"
         static let topProcessCount = "battery.topProcessCount"
         static let groupsProcesses = "battery.groupsProcesses"
         static func style(_ state: BatteryPowerState) -> String { "battery.style.\(state.rawValue)" }
@@ -72,12 +71,6 @@ final class BatteryPreferences {
 
     /// The style chosen for each power state; a state never set is missing.
     private(set) var styles: [BatteryPowerState: MenuBarStyle]
-
-    /// Whether an AirPods item shows the earbuds over the case. Off by default: the item
-    /// shows the lower earbud, as before.
-    var airPodsAsOneItem: Bool {
-        didSet { defaults.set(airPodsAsOneItem, forKey: Key.airPodsAsOneItem) }
-    }
 
     /// Whether the Energy Use tile lists each app once, with its helpers added in. On by default.
     var groupsProcesses: Bool {
@@ -112,7 +105,6 @@ final class BatteryPreferences {
         menuBarValue =
             defaults.string(forKey: Key.menuBarValue).flatMap(BatteryMenuBarValue.init(rawValue:)) ?? .charge
         looksPerPowerState = defaults.flag(forKey: Key.looksPerPowerState, default: false)
-        airPodsAsOneItem = defaults.flag(forKey: Key.airPodsAsOneItem, default: false)
         groupsProcesses = defaults.flag(forKey: Key.groupsProcesses, default: true)
         let storedCount = defaults.object(forKey: Key.topProcessCount) as? Int
         storedTopProcessCount =

@@ -1,4 +1,4 @@
-import BatteryFeature
+import BluetoothFeature
 import Foundation
 import SystemKit
 import os

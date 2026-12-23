@@ -2,7 +2,7 @@ import Foundation
 import SystemKit
 import Testing
 
-@testable import BatteryFeature
+@testable import BluetoothFeature
 
 /// Pins how the Bluetooth report and the accessory readings become device batteries. The
 /// reports follow `system_profiler SPBluetoothDataType -json` as recorded on a MacBook.

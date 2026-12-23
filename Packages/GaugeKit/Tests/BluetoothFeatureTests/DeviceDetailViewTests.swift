@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 
-@testable import BatteryFeature
+@testable import BluetoothFeature
 
 @Suite @MainActor struct DeviceDetailViewTests {
     @Test func budRowsListLeftRightCase() throws {

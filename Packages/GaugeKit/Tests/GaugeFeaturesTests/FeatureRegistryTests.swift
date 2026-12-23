@@ -26,7 +26,7 @@ import Testing
     @Test func registryOrderPutsTheGPUAfterTheCPU() {
         #expect(
             FeatureRegistry.makeAll().map(\.featureID.rawValue) == [
-                "cpu", "gpu", "memory", "sensors", "network", "disk", "battery", "sound", "keepAwake",
+                "cpu", "gpu", "memory", "sensors", "network", "disk", "battery", "bluetooth", "sound", "keepAwake",
             ])
     }
 
@@ -68,6 +68,7 @@ import Testing
             "network": ("Upload and download speeds.", .purple),
             "disk": ("Startup disk space and mounted volumes.", .gray),
             "battery": ("Charge level, health, time remaining and Bluetooth devices.", .green),
+            "bluetooth": ("Bluetooth device batteries.", .blue),
             "sound": ("Output devices, microphones and the volume of each app.", .gray),
             "keepAwake": ("Keeps the Mac awake for a while, or until you turn it off.", .brown),
         ]
@@ -135,12 +136,12 @@ import Testing
         }
     }
 
-    /// Every feature can be set up in Settings: it lists its items, or, like Battery on a Mac
-    /// without a battery before any Bluetooth device is chosen, has a page of its own.
+    /// Every feature can be set up in Settings: it lists its items, or, like Bluetooth before
+    /// any device is known, has a section of its own.
     @Test func everyFeatureHasItemsWithStylesOrAPage() {
         for feature in FeatureRegistry.makeAll() {
             #expect(
-                !feature.menuBarItems.isEmpty || feature.settingsPage != nil || !feature.isAvailable,
+                !feature.menuBarItems.isEmpty || feature.settingsSections(in: .menuBar) != nil || !feature.isAvailable,
                 "\(feature.featureID) has no menu bar items and no Settings page")
             for item in feature.menuBarItems {
                 #expect(!item.supportedStyles.isEmpty, "\(item.id) has no styles")

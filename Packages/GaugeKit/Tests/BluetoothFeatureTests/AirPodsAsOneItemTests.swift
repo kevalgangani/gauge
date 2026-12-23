@@ -3,7 +3,7 @@ import GaugeCore
 import GaugeUI
 import Testing
 
-@testable import BatteryFeature
+@testable import BluetoothFeature
 
 /// Pins "AirPods as one item": the earbuds over the case, only for AirPods with a case level.
 @Suite @MainActor struct AirPodsAsOneItemTests {

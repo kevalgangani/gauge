@@ -13,7 +13,7 @@ public protocol DeviceBatteryReading: Sendable {
 
 /// Reads from the system.
 public struct SystemDeviceBatteryReader: DeviceBatteryReading {
-    private static let logger = Log.logger(category: "battery")
+    private static let logger = Log.logger(category: "bluetooth")
 
     /// Creates the reader.
     public init() {}

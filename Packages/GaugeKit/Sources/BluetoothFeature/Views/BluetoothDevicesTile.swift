@@ -2,12 +2,12 @@ import GaugeCore
 import GaugeUI
 import SwiftUI
 
-/// The Devices tile of the Battery dropdown: every connected Bluetooth device with a level.
-struct BatteryDevicesTile: View {
+/// The devices tile of the Bluetooth dropdown: every connected device with its level.
+struct BluetoothDevicesTile: View {
     let devices: [DeviceBattery]
 
     var body: some View {
-        Tile(title: LocalizedStringResource("Devices", bundle: .batteryFeature)) {
+        Tile(title: LocalizedStringResource("Devices", bundle: .bluetoothFeature)) {
             ForEach(devices) { device in
                 DeviceLevelRow(name: Text(verbatim: device.name), level: device.level)
             }

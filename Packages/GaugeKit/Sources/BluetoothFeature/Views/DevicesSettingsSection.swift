@@ -2,34 +2,29 @@ import GaugeCore
 import GaugeUI
 import SwiftUI
 
-/// "Batteries in the Menu Bar" on the Battery page: the Mac's own battery (on a Mac with
-/// one), then every connected Bluetooth device and every chosen one, each with a switch that
-/// shows it in the menu bar, then the red warning every device shares.
+/// "Batteries in the Menu Bar": every connected Bluetooth device and every chosen one, each
+/// with a switch that shows it in the menu bar.
 struct DevicesSettingsSection: View {
     let devices: DeviceBatteryModel
     let settings: SettingsStore
-    /// The Mac's battery, or nil on a Mac without one.
-    var macBattery: BatteryModel?
 
     var body: some View {
         Section {
-            let rows = DeviceSettingsRows.rows(
-                devices: devices, settings: settings, macBattery: macBattery.map { $0.displayedSnapshot?.charge })
-            if !rows.contains(where: { !$0.isMacBattery }) {
+            let rows = DeviceSettingsRows.rows(devices: devices, settings: settings)
+            if rows.isEmpty {
                 Text(
                     LocalizedStringResource(
-                        "Connected Bluetooth devices that report a battery appear here.", bundle: .batteryFeature)
+                        "Connected Bluetooth devices that report a battery appear here.", bundle: .bluetoothFeature)
                 )
                 .foregroundStyle(.secondary)
             }
             ForEach(rows) { row in
                 DeviceSwitchRow(row: row, isOn: chosenBinding(row.id))
             }
-            DeviceWarningRow(devices: devices, settings: settings)
         } header: {
-            Text(LocalizedStringResource("Batteries in the Menu Bar", bundle: .batteryFeature))
+            Text(LocalizedStringResource("Batteries in the Menu Bar", bundle: .bluetoothFeature))
         } footer: {
-            Text(LocalizedStringResource("Turn a battery on to show it in the menu bar.", bundle: .batteryFeature))
+            Text(LocalizedStringResource("Turn a battery on to show it in the menu bar.", bundle: .bluetoothFeature))
                 .font(.callout)
                 .foregroundStyle(.secondary)
         }
@@ -46,23 +41,20 @@ struct DevicesSettingsSection: View {
     }
 
     private func chosenBinding(_ id: String) -> Binding<Bool> {
-        guard id != DeviceSettingsRows.macBatteryRowID else {
-            return Binding(get: { devices.showsMacBattery }, set: { devices.showsMacBattery = $0 })
-        }
-        return Binding(get: { devices.isChosen(id) }, set: { devices.setChosen($0, id) })
+        Binding(get: { devices.isChosen(id) }, set: { devices.setChosen($0, id) })
     }
 }
 
-/// A battery's icon and name, its level or "Not Connected", and its switch.
+/// A device's icon and name, its level or "Not Connected", and its switch.
 private struct DeviceSwitchRow: View {
     let row: DeviceRowContent
     let isOn: Binding<Bool>
 
     var body: some View {
-        let isConnected = row.isMacBattery || row.level != nil
+        let isConnected = row.level != nil
         Toggle(isOn: isOn) {
             HStack(spacing: 8) {
-                SidebarIcon(symbolName: row.symbolName, tint: row.isMacBattery ? .green : .blue)
+                SidebarIcon(symbolName: row.symbolName, tint: .blue)
                     .saturation(isConnected ? 1 : 0)
                     .opacity(isConnected ? 1 : 0.6)
                 Text(verbatim: row.name)
@@ -71,8 +63,9 @@ private struct DeviceSwitchRow: View {
                 Spacer()
                 if let level = row.level {
                     Text(verbatim: Formatters.percent(level)).monospacedDigit().foregroundStyle(.secondary)
-                } else if !row.isMacBattery {
-                    Text(LocalizedStringResource("Not Connected", bundle: .batteryFeature)).foregroundStyle(.secondary)
+                } else {
+                    Text(LocalizedStringResource("Not Connected", bundle: .bluetoothFeature)).foregroundStyle(
+                        .secondary)
                 }
             }
         }
@@ -81,7 +74,7 @@ private struct DeviceSwitchRow: View {
 
 /// "Highlight in red below" for every device, with its switch and threshold slider, and
 /// "Notify Me" for the same limit.
-private struct DeviceWarningRow: View {
+struct DeviceWarningRow: View {
     let devices: DeviceBatteryModel
     let settings: SettingsStore
 
@@ -93,7 +86,7 @@ private struct DeviceWarningRow: View {
     private static let rule = DeviceMenuBarItems.warningRule
 
     var body: some View {
-        let title = Text(LocalizedStringResource("Highlight in red below", bundle: .batteryFeature))
+        let title = Text(LocalizedStringResource("Highlight in red below", bundle: .bluetoothFeature))
         let value = Formatters.percent(threshold)
         LabeledContent {
             HStack(spacing: 10) {
