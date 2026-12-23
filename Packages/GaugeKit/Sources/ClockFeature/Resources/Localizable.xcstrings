@@ -7,7 +7,17 @@
     "%@, 2 days ago" : {},
     "%@, in 2 days" : {},
     "%@, tomorrow" : {},
-    "%@, yesterday" : {}
+    "%@, yesterday" : {},
+    "Calendar" : {},
+    "City" : {},
+    "Clock" : {},
+    "Format" : {},
+    "Local time" : {},
+    "Show seconds" : {},
+    "The time, a calendar and world clocks." : {},
+    "Time" : {},
+    "Today" : {},
+    "World clocks" : {}
   },
   "version" : "1.0"
 }

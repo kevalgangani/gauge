@@ -27,6 +27,7 @@ import Testing
         #expect(
             FeatureRegistry.makeAll().map(\.featureID.rawValue) == [
                 "cpu", "gpu", "memory", "sensors", "network", "disk", "battery", "bluetooth", "sound", "keepAwake",
+                "clock",
             ])
     }
 
@@ -70,6 +71,7 @@ import Testing
             "battery": ("Charge level, health, time remaining and Bluetooth devices.", .green),
             "bluetooth": ("Bluetooth device batteries.", .blue),
             "sound": ("Output devices, microphones and the volume of each app.", .gray),
+            "clock": ("The time, a calendar and world clocks.", .red),
             "keepAwake": ("Keeps the Mac awake for a while, or until you turn it off.", .brown),
         ]
         for feature in FeatureRegistry.makeAll() {
@@ -129,10 +131,12 @@ import Testing
         #expect(names("sound.mic") == ["sound.mic:value Symbol"])
     }
 
-    /// Text and Stack are for items made for them; none is yet.
-    @Test func noItemOffersTextOrStack() {
-        for item in FeatureRegistry.makeAll().flatMap(\.menuBarItems) {
-            #expect(!item.supportedStyles.contains(.text) && !item.supportedStyles.contains(.stack), "\(item.id)")
+    /// Text and Stack are for items made for them: the clock's.
+    @Test func onlyTheClockOffersTextOrStack() {
+        for feature in FeatureRegistry.makeAll() where feature.featureID != "clock" {
+            for item in feature.menuBarItems {
+                #expect(!item.supportedStyles.contains(.text) && !item.supportedStyles.contains(.stack), "\(item.id)")
+            }
         }
     }
 

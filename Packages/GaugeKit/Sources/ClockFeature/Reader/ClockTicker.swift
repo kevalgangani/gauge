@@ -79,6 +79,9 @@ final class ClockTicker {
         return Date(timeIntervalSinceReferenceDate: steps * step)
     }
 
+    /// The time on the clock it ticks by.
+    var now: Date { clock.now }
+
     /// Calls `onTick` now and at every change from then on, until ``stop()``.
     func start(_ onTick: @escaping @MainActor (Date) -> Void) {
         stop()

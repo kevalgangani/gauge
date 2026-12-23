@@ -136,7 +136,7 @@ let package = Package(
             dependencies: [
                 "GaugeUI", "CPUFeature", "GPUFeature", "MemoryFeature", "SensorsFeature", "NetworkFeature",
                 "DiskFeature", "BatteryFeature", "BluetoothFeature", "SoundFeature", "KeepAwakeFeature",
-                "SwitcherFeature",
+                "ClockFeature", "SwitcherFeature",
             ]),
         .testTarget(
             name: "GaugeFeaturesTests",

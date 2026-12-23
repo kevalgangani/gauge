@@ -1,6 +1,7 @@
 import BatteryFeature
 import BluetoothFeature
 import CPUFeature
+import ClockFeature
 import DiskFeature
 import Foundation
 import GPUFeature
@@ -36,7 +37,7 @@ public enum FeatureRegistry {
     @MainActor static func makeAll() -> [any Feature] {
         [
             CPUMonitor(), GPUMonitor(), MemoryMonitor(), SensorsMonitor(), NetworkMonitor(), DiskMonitor(),
-            BatteryMonitor(), BluetoothMonitor(), SoundMonitor(), KeepAwakeMonitor(),
+            BatteryMonitor(), BluetoothMonitor(), SoundMonitor(), KeepAwakeMonitor(), ClockMonitor(),
         ]
     }
 

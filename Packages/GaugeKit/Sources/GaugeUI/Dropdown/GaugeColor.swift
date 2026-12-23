@@ -6,6 +6,8 @@ import SwiftUI
 /// than picking a colour per chart. They are SwiftUI system colours, so they adapt to
 /// light, dark and Increase Contrast. Never add custom hex colours here.
 public enum GaugeColor {
+    /// Today in the Clock's calendar.
+    public static let today = Color.red
     /// CPU time spent in user processes.
     public static let userLoad = Color.blue
     /// CPU time spent in the kernel.

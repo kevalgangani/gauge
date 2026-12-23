@@ -11,7 +11,7 @@ struct BluetoothDetailView: View {
 
     var body: some View {
         DropdownContainer {
-            DropdownHeader(title: BluetoothMonitor.displayName, context: nil, value: nil, unit: nil)
+            DropdownHeader(title: BluetoothMonitor.displayName, context: nil, values: [])
         } content: {
             ForEach(DropdownSummary.tiles(customization.visibleSectionIDs, isSummary: isSummary), id: \.self) {
                 section($0)
