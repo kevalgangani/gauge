@@ -121,6 +121,9 @@ final class ModuleTabContentTests: ModulePageTests {
                 $0.role == NSAccessibility.Role.checkBox.rawValue
             }
             let window = try #require(view.window)
+            // Dark text on light, whatever the Mac uses now.
+            window.appearance = NSAppearance(named: .aqua)
+            view.layoutSubtreeIfNeeded()
             let middle = window.convertFromScreen(try #require(switches.dropFirst(row).first).frame).midY
             let image = try #require(view.bitmapImageRepForCachingDisplay(in: view.bounds))
             view.cacheDisplay(in: view.bounds, to: image)

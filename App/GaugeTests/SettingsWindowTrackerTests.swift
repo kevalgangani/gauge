@@ -15,7 +15,7 @@ struct SettingsWindowTrackerTests {
             backing: .buffered, defer: true)
         window.isReleasedWhenClosed = false
         defer { window.close() }
-        let tracker = SettingsWindowTrackerView()
+        let tracker = SettingsWindowTrackerView(sizer: SettingsWindowSizer())
         window.contentView?.addSubview(tracker)
         #expect(window.styleMask.contains(.resizable))
         // As SwiftUI does once it has configured the window.
