@@ -25,7 +25,7 @@ const tour = [
   { id: 'cpu', label: 'CPU', title: 'CPU', text: 'Load split into user and system, the GPU, load average, every core and the busiest processes.',
     img: await shot(cpuShot, 'The CPU dropdown: load history, GPU, load average and per-core bars') },
   { id: 'memory', label: 'Memory', title: 'Memory', text: 'What fills your memory over time, the size of each part, page activity and what uses the most.',
-    img: await shot(memoryShot, 'The Memory dropdown: pressure, breakdown, pages and the busiest processes') },
+    img: await shot(memoryShot, 'The Memory dropdown: a graph of App, Wired and Compressed memory, the breakdown, pages and the busiest processes') },
   { id: 'temperature', label: 'Temperature', title: 'Temperature', text: 'The hottest sensor at a glance, then CPU, SoC, storage and battery, and every sensor if you want.',
     img: await shot(temperatureShot, 'The Temperature dropdown: the hottest sensor and every sensor group') },
   { id: 'settings', label: 'Settings', title: 'Styled your way', text: 'Six styles for every reading, warning colours, drag to reorder, and a hotkey for each dropdown.', wide: true,
@@ -110,7 +110,7 @@ const schema = [
       <div class="pastel mx-auto mt-14 max-w-[1080px] overflow-hidden rounded-[28px] pb-6 text-left">
         <GlassMenuBar client:visible />
         <div class="flex items-start justify-center gap-2 px-4 pt-2 sm:gap-5">
-          <Image src={memoryShot} alt="The Memory dropdown: pressure, breakdown, pages and the busiest processes" widths={[394, 788]} sizes="(min-width: 1080px) 340px, 30vw" class="hidden h-auto w-[30%] max-w-[340px] md:block" loading="eager" />
+          <Image src={memoryShot} alt="The Memory dropdown: a graph of App, Wired and Compressed memory, the breakdown, pages and the busiest processes" widths={[394, 788]} sizes="(min-width: 1080px) 340px, 30vw" class="hidden h-auto w-[30%] max-w-[340px] md:block" loading="eager" />
           <Image src={cpuShot} alt="The CPU dropdown: load history, GPU, load average and per-core bars" widths={[394, 788]} sizes="(min-width: 1080px) 340px, 90vw" class="h-auto w-[90%] max-w-[340px] md:w-[30%]" loading="eager" fetchpriority="high" />
           <Image src={temperatureShot} alt="The Temperature dropdown: the hottest sensor and every sensor group" widths={[394, 788]} sizes="(min-width: 1080px) 340px, 30vw" class="hidden h-auto w-[30%] max-w-[340px] md:block" loading="eager" />
         </div>

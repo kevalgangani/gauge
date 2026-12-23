@@ -35,7 +35,7 @@
 <table>
   <tr>
     <td align="center" valign="top" width="33%"><img src="docs/images/dropdown-cpu.png" alt="The CPU dropdown: load history, GPU, load average and per-core bars" width="260"><br><sub><b>CPU</b> · load, GPU, cores, uptime</sub></td>
-    <td align="center" valign="top" width="33%"><img src="docs/images/dropdown-memory.png" alt="The Memory dropdown: pressure graph, App, Wired and Compressed breakdown, swap and top processes" width="260"><br><sub><b>Memory</b> · graph, breakdown, swap</sub></td>
+    <td align="center" valign="top" width="33%"><img src="docs/images/dropdown-memory.png" alt="The Memory dropdown: a graph of App, Wired and Compressed memory, the breakdown, swap and top processes" width="260"><br><sub><b>Memory</b> · graph, breakdown, swap</sub></td>
     <td align="center" valign="top" width="33%"><img src="docs/images/dropdown-temperature.png" alt="The Temperature dropdown: hottest sensor history and grouped temperatures" width="260"><br><sub><b>Temperature</b> · hottest sensor, groups, fans</sub></td>
   </tr>
 </table>
