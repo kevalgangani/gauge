@@ -50,6 +50,8 @@ extension EnvironmentValues {
 /// with its value at the right edge, under the title it is given (`\.overviewTitle`).
 public struct OverviewSection<Leading: View>: View {
     private let rows: [OverviewRow]
+    /// Lines of the module's own, in place of rows.
+    private let texts: AnyView?
     private let leading: Leading
     private let leadingAlignment: HorizontalAlignment
     @Environment(\.isDropdownSummary) private var isSummary
@@ -68,6 +70,19 @@ public struct OverviewSection<Leading: View>: View {
     ) {
         self.leadingAlignment = leadingAlignment
         self.rows = rows
+        self.texts = nil
+        self.leading = leading()
+    }
+
+    /// Creates an overview whose readings aren't icon rows, such as the Clock's date.
+    ///
+    /// - Parameters:
+    ///   - leading: What stands before them.
+    ///   - texts: The readings; a summary shows them under its title.
+    public init(@ViewBuilder leading: () -> Leading, @ViewBuilder texts: () -> some View) {
+        self.rows = []
+        self.texts = AnyView(texts())
+        self.leadingAlignment = .center
         self.leading = leading()
     }
 
@@ -84,6 +99,7 @@ public struct OverviewSection<Leading: View>: View {
                 leading.fixedSize().frame(minWidth: Self.summaryLeadingWidth)
                 VStack(alignment: .leading, spacing: 2) {
                     if let title { title }
+                    texts
                     ForEach(rows) { ValueRow($0) }
                         .environment(\.isQuietRow, true)
                 }
@@ -95,8 +111,11 @@ public struct OverviewSection<Leading: View>: View {
                     .frame(
                         minWidth: Self.leadingWidth,
                         alignment: Alignment(horizontal: leadingAlignment, vertical: .center))
-                VStack(alignment: .leading, spacing: 8) { ForEach(rows, content: row) }
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                VStack(alignment: .leading, spacing: 8) {
+                    texts
+                    ForEach(rows, content: row)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
             .padding(.top, 6)
             .padding(.bottom, 15)

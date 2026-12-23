@@ -25,4 +25,7 @@ import Testing
             place: ClockPlace(timeZone: zone, calendar: ClockFixtures.calendar(zone), locale: locale),
             settings: SettingsStore(defaults: store.defaults))
     }
+
+    /// The world clocks as the dropdown would list them now.
+    var rows: [ClockRow] { ClockRow.rows(at: monitor.model.now, preferences: preferences, place: monitor.place) }
 }
