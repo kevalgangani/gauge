@@ -37,6 +37,7 @@ extension StatusBarController {
             guard let self, let item else { return }
             item.lifecycle.close()
             item.popoverContent.content.rootView.openRow.close()
+            self.stopReadingHistory(in: item.popoverContent)
             self.dropdownDidClose(in: item.popover)
             self.dropdownDidClose()
         }

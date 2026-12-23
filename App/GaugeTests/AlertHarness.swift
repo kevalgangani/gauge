@@ -68,14 +68,3 @@ final class AlertHarness {
         #expect(notifier.shown.count == 1)
     }
 }
-
-/// Waits up to two seconds, letting the run loop turn, for `condition` to hold.
-@MainActor
-func settles(_ condition: () -> Bool) async -> Bool {
-    let deadline = ContinuousClock.now + .seconds(2)
-    while !condition() {
-        guard ContinuousClock.now < deadline else { return false }
-        try? await Task.sleep(for: .milliseconds(20))
-    }
-    return true
-}

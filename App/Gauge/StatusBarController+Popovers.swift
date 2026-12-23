@@ -18,6 +18,7 @@ extension StatusBarController: NSPopoverDelegate {
         if let (id, entry) = entries.first(where: { $0.value.popover === popover }) {
             entry.popoverContent.content.rootView.openRow.close()
             restoreOwnModule(id)
+            stopReadingHistory(in: entry.popoverContent)
         }
         dropdownDidClose()
     }

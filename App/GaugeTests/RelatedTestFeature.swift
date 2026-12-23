@@ -50,6 +50,7 @@ class RelatedTestFeature: Feature {
                 reading: { MenuBarReading(valueText: "1", fraction: 0.1, warningValue: nil) })
         }
     }
+    var historyCharts: [HistoryChartSpec] { [] }
     var detailView: AnyView { AnyView(Color.clear.frame(width: 100, height: 40)) }
     var settingsView: AnyView? { nil }
     func start(sampler: Sampler) { startCount += 1 }

@@ -149,7 +149,7 @@ final class StatusBarController: NSObject {
         isRebuildPending = wantedIDs != displayedItemIDs && isDropdownOpen
         if wantedIDs == displayedItemIDs || isDropdownOpen {
             wanted.forEach(restyle)
-            entries.values.forEach(refreshHistory)
+            entries.keys.forEach(refreshHistory(inDropdownOf:))
         } else {
             removeAllItems()
             for instance in wanted.reversed() { create(instance) }

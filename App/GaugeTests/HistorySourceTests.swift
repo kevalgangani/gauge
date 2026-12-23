@@ -36,7 +36,7 @@ final class HistorySourceTests {
     private func makeController(recorder: HistoryRecorder?) -> StatusBarController {
         StatusBarController(
             features: [], settings: settings, sampler: Sampler(interval: .seconds(5)), historyRecorder: recorder,
-            historyWindow: HistoryWindowController { [weak self] in self?.presented.append($0) })
+            historyWindow: HistoryWindowController(presence: .quiet { [weak self] in self?.presented.append($0) }))
     }
 
     /// A recorder with history on whose store has been opened.
@@ -162,18 +162,6 @@ final class HistorySourceTests {
         #expect(points.isEmpty)
         recorder.stop()
     }
-}
-
-/// A store with no rows.
-private actor EmptyHistoryStore: HistoryStoring {
-    func write(_ buckets: [SeriesBucket], flushedThrough: Int64, now: Int64) {}
-    func points(seriesKeys: [String], range: HistoryRange, from start: Int64, to end: Int64)
-        -> [String: [HistoryPoint]]
-    { [:] }
-    func purge(after now: Int64) {}
-    func lastWriteTime() -> Int64? { nil }
-    func clear() {}
-    func deleteFiles() {}
 }
 
 /// A feature with `chartCount` history charts.
