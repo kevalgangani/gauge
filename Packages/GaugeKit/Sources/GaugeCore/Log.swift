@@ -4,7 +4,8 @@ import os
 /// Shared unified-logging setup, so every module logs under one subsystem.
 ///
 /// View logs with Console.app or `log stream --predicate 'subsystem == "io.github.keval6706.gauge"'`
-/// (use your bundle identifier if you build under another one).
+/// (debug builds log under `io.github.keval6706.gauge.dev`; use your bundle identifier if you
+/// build under another one).
 public enum Log {
     /// The unified-logging subsystem for all of Gauge: the app's bundle identifier, so a
     /// fork with its own identifier logs under it.

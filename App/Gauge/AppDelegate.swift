@@ -98,8 +98,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         statusBarController.reportShownModules()
         historyRecorder.start(sampler: sampler)
-        // Under tests Sparkle would ask to check for updates, or check and install one.
-        if !Self.isRunningTests { updater.start() }
+        updater.start()
         observeSleepAndWake()
     }
 

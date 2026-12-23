@@ -6,8 +6,8 @@ import Sparkle
 /// imports Sparkle.
 ///
 /// The controller is created stopped. `start()` starts it only in a configured build
-/// (`UpdateConfiguration.isConfigured`), so a placeholder build makes no requests. Consent
-/// is Sparkle's own: it asks once, on the second launch, because Info.plist doesn't set
+/// (`UpdateConfiguration.isConfigured`), so a debug or placeholder build makes no requests.
+/// Consent is Sparkle's own: it asks once, on the second launch, because Info.plist doesn't set
 /// `SUEnableAutomaticChecks`.
 @MainActor
 final class SparkleUpdater: NSObject, UpdaterControlling, SPUUpdaterDelegate, SPUStandardUserDriverDelegate {
@@ -29,7 +29,7 @@ final class SparkleUpdater: NSObject, UpdaterControlling, SPUUpdaterDelegate, SP
     }
 
     /// Starts Sparkle's scheduler, which checks only once the user has agreed. Does
-    /// nothing in a build whose feed or public key is still a placeholder.
+    /// nothing in a debug build, or one whose feed or public key is still a placeholder.
     func start() {
         guard UpdateConfiguration.isConfigured else {
             Self.logger.info("Updates not configured in this build; the updater stays off")

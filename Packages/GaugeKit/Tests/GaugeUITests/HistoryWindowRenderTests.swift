@@ -12,6 +12,7 @@ import Testing
     @Test(arguments: [HistoryRange.hour, .month], [ColorScheme.light, .dark])
     func rendersWithAGap(range: HistoryRange, scheme: ColorScheme) throws {
         let view = HistoryPreviewData.window(range)
+            .frame(width: 600, height: 520)
             .background(Color(nsColor: .windowBackgroundColor))
         let image = try #require(
             ViewRenderer.image(of: view, width: 600, height: 520, isDark: scheme == .dark))

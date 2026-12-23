@@ -2,8 +2,8 @@ import Foundation
 
 /// Where Gauge looks for updates, and whether this build is set up to look at all.
 ///
-/// A build with the placeholder feed or the placeholder public key never starts Sparkle,
-/// so it makes no network requests and shows no "updater failed to start" alert.
+/// A debug build, or one with the placeholder feed or the placeholder public key, never starts
+/// Sparkle, so it makes no network requests and shows no "updater failed to start" alert.
 enum UpdateConfiguration {
     /// The appcast of the newest non-prerelease on GitHub Releases.
     ///
@@ -38,9 +38,16 @@ enum UpdateConfiguration {
     }
 
     /// Whether this build may check for updates, reading the key from the app's Info.plist.
+    ///
+    /// Never in a debug build: an update would replace it with a release build, which uses the
+    /// real app's bundle identifier, and so its settings and history.
     static var isConfigured: Bool {
-        isConfigured(
-            feedURLString: feedURLString,
-            publicEDKey: Bundle.main.object(forInfoDictionaryKey: publicKeyInfoKey) as? String)
+        #if DEBUG
+            false
+        #else
+            isConfigured(
+                feedURLString: feedURLString,
+                publicEDKey: Bundle.main.object(forInfoDictionaryKey: publicKeyInfoKey) as? String)
+        #endif
     }
 }

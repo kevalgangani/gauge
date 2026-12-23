@@ -29,6 +29,12 @@ struct UpdateConfigurationTests {
         #expect(UpdateConfiguration.isConfigured(feedURLString: realFeed, publicEDKey: validKey))
     }
 
+    /// Tests run in a Debug build. An update would replace it with a release build, which uses the
+    /// real app's bundle identifier, settings and history.
+    @Test func aDebugBuildIsNeverConfigured() {
+        #expect(!UpdateConfiguration.isConfigured)
+    }
+
     @Test func feedIsHTTPSLatestAppcast() {
         #expect(UpdateConfiguration.feedURLString.hasPrefix("https://github.com/"))
         #expect(UpdateConfiguration.feedURLString.hasSuffix("/releases/latest/download/appcast.xml"))
