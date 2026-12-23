@@ -30,15 +30,43 @@ public enum WindowRenderer {
 
     /// What the window server shows of `window`, which must be on screen (any place will do).
     public static func image(of window: NSWindow) -> NSBitmapImageRep? {
-        // Swift no longer offers this function, though macOS still has it. Its replacement,
-        // ScreenCaptureKit, asks for a permission.
         typealias WindowImage = @convention(c) (CGRect, UInt32, UInt32, UInt32) -> Unmanaged<CGImage>?
         let onlyThisWindow: UInt32 = 1 << 3
-        let withoutShadow: UInt32 = 1 << 0
-        guard let symbol = dlsym(UnsafeMutableRawPointer(bitPattern: -2), "CGWindowListCreateImage") else { return nil }
-        let create = unsafeBitCast(symbol, to: WindowImage.self)
+        guard let create = function("CGWindowListCreateImage", as: WindowImage.self) else { return nil }
         return create(.null, onlyThisWindow, UInt32(window.windowNumber), withoutShadow)
-            .map { NSBitmapImageRep(cgImage: $0.takeRetainedValue()) }
+            .flatMap { inSRGB($0.takeRetainedValue()) }
+    }
+
+    /// `windows`, frontmost first, in one picture, such as a popover over the window it belongs to.
+    /// The window server puts them together, so what shines through does so as on screen.
+    public static func image(of windows: [NSWindow]) -> NSBitmapImageRep? {
+        typealias WindowsImage = @convention(c) (CGRect, CFArray, UInt32) -> Unmanaged<CGImage>?
+        // The list holds the bare numbers where objects are expected.
+        var numbers = windows.map { UnsafeRawPointer(bitPattern: $0.windowNumber) }
+        guard let create = function("CGWindowListCreateImageFromArray", as: WindowsImage.self),
+            let list = CFArrayCreate(nil, &numbers, numbers.count, nil)
+        else { return nil }
+        return create(.null, list, 0).flatMap { inSRGB($0.takeRetainedValue()) }
+    }
+
+    private static let withoutShadow: UInt32 = 1 << 0
+
+    /// Swift no longer offers the functions that take pictures of windows, though macOS still has
+    /// them. Their replacement, ScreenCaptureKit, asks for a permission.
+    private static func function<Function>(_ name: String, as type: Function.Type) -> Function? {
+        dlsym(UnsafeMutableRawPointer(bitPattern: -2), name).map { unsafeBitCast($0, to: type) }
+    }
+
+    /// `image` in the colours every other screen and app shows alike, not in this display's own.
+    private static func inSRGB(_ image: CGImage) -> NSBitmapImageRep? {
+        let size = CGRect(x: 0, y: 0, width: image.width, height: image.height)
+        guard let space = CGColorSpace(name: CGColorSpace.sRGB),
+            let context = CGContext(
+                data: nil, width: image.width, height: image.height, bitsPerComponent: 8, bytesPerRow: 0, space: space,
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+        else { return nil }
+        context.draw(image, in: size)
+        return context.makeImage().map(NSBitmapImageRep.init(cgImage:))
     }
 
     /// Writes "<name>-light.png" and "<name>-dark.png" of `view` in a window without a title bar
@@ -60,17 +88,21 @@ public enum WindowRenderer {
     /// Writes "<name>-light.png" or "<name>-dark.png" of `window`, moved off the screens, when
     /// GAUGE_RENDER_DIR is set.
     public static func write(_ window: NSWindow, named name: String, isDark: Bool) async throws {
-        guard let folder = ViewRenderer.folder else { return }
+        guard ViewRenderer.folder != nil else { return }
         looksActive
         window.appearance = NSAppearance(named: isDark ? .darkAqua : .aqua)
         window.setFrameOrigin(origin)
         window.orderFrontRegardless()
         // Until the first readings are drawn and switches have slid to their places.
         try await Task.sleep(for: .seconds(1))
+        try save(image(of: window), named: name, isDark: isDark)
+    }
+
+    /// Writes `image` as "<name>-light.png" or "<name>-dark.png" when GAUGE_RENDER_DIR is set.
+    public static func save(_ image: NSBitmapImageRep?, named name: String, isDark: Bool) throws {
+        guard let folder = ViewRenderer.folder else { return }
         let file = "\(name)-\(isDark ? "dark" : "light").png"
-        guard let data = image(of: window)?.representation(using: .png, properties: [:]) else {
-            throw NoImage(name: file)
-        }
+        guard let data = image?.representation(using: .png, properties: [:]) else { throw NoImage(name: file) }
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         try data.write(to: folder.appending(path: file))
     }

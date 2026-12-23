@@ -107,8 +107,7 @@ struct DropdownTab: View {
             FlowLayout(spacing: 14, lineSpacing: 10) {
                 ForEach(customization.colorWells) { well in
                     VStack(spacing: 3) {
-                        ColorPicker(selection: colorBinding(well), supportsOpacity: false) { Text(well.title) }
-                            .labelsHidden()
+                        ColorWell(well.title, color: colorBinding(well), standard: well.defaultColor)
                         Text(well.title)
                             .font(.caption)
                             .foregroundStyle(.secondary)
@@ -119,12 +118,10 @@ struct DropdownTab: View {
         }
     }
 
-    private func colorBinding(_ well: DropdownColorWell) -> Binding<Color> {
+    private func colorBinding(_ well: DropdownColorWell) -> Binding<RGBAColor?> {
         Binding(
-            get: { customization.color(well) },
-            set: { color in
-                if let color = color.rgbaColor { customization.setColor(color, wellID: well.id) }
-            })
+            get: { customization.palette.overrides[well.id] },
+            set: { customization.setColor($0, wellID: well.id) })
     }
 }
 
