@@ -27,8 +27,11 @@ struct RouteRecovery {
 }
 
 extension AppAudioModel {
-    /// How often a routed app that is playing is checked for a stuck route.
-    static let watchInterval: TimeInterval = 1.5
+    /// How often routes are checked. Two checks in a row without a new frame mean a route is
+    /// stuck, so a healthy one must have started by the second: AirPods took up to 1.85 s to start
+    /// playing in macOS's log, the Mac's own speakers 0.04 s. A stuck app is silent for two checks
+    /// at most, which is why this isn't longer still.
+    static let watchInterval: TimeInterval = 2.5
     /// How long to wait before retrying a route whose rebuild for a format change failed.
     static let formatRetryDelay: TimeInterval = 0.5
     /// How long an app with only a volume change can be quiet before its route is released.

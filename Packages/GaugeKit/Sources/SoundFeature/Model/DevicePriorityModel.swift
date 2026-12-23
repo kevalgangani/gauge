@@ -18,10 +18,16 @@ import SystemKit
 @Observable
 final class DevicePriorityModel {
     private static let logger = Log.logger(category: "sound")
-    /// How long a new device waits to see whether macOS switched to it.
-    static let settleDelay: TimeInterval = 2
-    /// How long a burst of device changes is merged for before switching.
-    static let switchDelay: TimeInterval = 0.25
+    /// How long a new device waits to see whether macOS switches to it. In one Mac's log macOS
+    /// switched to AirPods seven times in three days, 0.08 to 0.56 s after they appeared. Waiting
+    /// nearly three times the longest costs nothing, as a device macOS chose plays meanwhile,
+    /// while deciding too early would take the sound away from it.
+    static let settleDelay: TimeInterval = 1.5
+    /// How long to gather changes before switching. The same log shows a headset's devices coming
+    /// 1 to 9 ms apart, macOS's own switch about 0.05 s after them at most, and the microphone
+    /// and the headset's final mode after about 0.2 s. Switching after all that makes the list's
+    /// choice the last one, and is still quick after a device is unplugged.
+    static let switchDelay: TimeInterval = 0.3
 
     /// Which side it is for.
     let scope: AudioScope
