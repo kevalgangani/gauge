@@ -19,6 +19,17 @@ struct ClockCity: Identifiable, Equatable, Sendable {
         }
     }
 
+    /// What tells zones apart: macOS's short id, the same for a zone under an old and a new name,
+    /// such as "Asia/Calcutta" and "Asia/Kolkata". An identifier it doesn't know stays as it is.
+    static func zoneKey(_ identifier: String) -> String {
+        guard let zone = TimeZone(identifier: identifier) else { return identifier }
+        let style = Date.VerbatimFormatStyle(
+            format: "\(timeZone: .identifier(.short))", locale: Locale(identifier: "en_US_POSIX"), timeZone: zone,
+            calendar: Calendar(identifier: .gregorian))
+        let key = Date(timeIntervalSinceReferenceDate: 0).formatted(style)
+        return key == "unk" ? identifier : key
+    }
+
     /// The city of `zone` in `locale`'s language, as macOS names it.
     static func name(of zone: TimeZone, identifier: String, locale: Locale) -> String {
         // A zone without an area, such as GMT, is no city: macOS would call it "Unknown Location".

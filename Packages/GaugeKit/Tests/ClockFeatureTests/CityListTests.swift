@@ -23,6 +23,8 @@ import Testing
         let id = "clock.city.Asia/Tokyo"
         settings.setEnabled(true, itemID: id)
         settings.setStyle(.text, itemID: id)
+        settings.menuBarOrder = [id, "clock"]
+        settings.combinedEntries = [CombinedEntry(templateID: id, style: .stack)]
         var listed = 0
         harness.monitor.observeMenuBarItems { listed += 1 }
         #expect(harness.preferences.replace(city: "Asia/Tokyo", with: "Europe/London"))
@@ -32,6 +34,12 @@ import Testing
         #expect(items.map(\.id) == ["clock", id, "clock.city.Europe/Paris"])
         #expect(String(localized: items[1].title) == "London")
         #expect(items[1].reading().pair?.top.valueText == "London")
+        #expect(settings.isEnabled(itemID: id, default: false))
+        #expect(settings.style(itemID: id, default: .stack) == .text)
+        #expect(settings.menuBarOrder == [id, "clock"])
+        let entry = try #require(settings.combinedEntries.first)
+        let shown = try #require(items.first { $0.id == entry.templateID })
+        #expect(shown.reading().pair?.top.valueText == "London")
     }
 
     @Test func aCityCannotBecomeOneAlreadyListed() throws {
@@ -50,6 +58,25 @@ import Testing
         harness.preferences.add(city: "Asia/Tokyo")
         #expect(
             harness.monitor.menuBarItems.map(\.id) == ["clock", "clock.city.Asia/Tokyo", "clock.city.Asia/Tokyo~2"])
+    }
+
+    @Test(arguments: [("Asia/Calcutta", "Asia/Kolkata"), ("Asia/Kolkata", "Asia/Calcutta"), ("GMT", "UTC")])
+    func oneCityUnderTwoNamesIsListedOnce(saved: String, other: String) throws {
+        let harness = try ClockHarness(cities: [saved, "Asia/Tokyo"])
+        defer { harness.store.cleanUp() }
+        #expect(!harness.preferences.add(city: other))
+        #expect(!harness.preferences.replace(city: "Asia/Tokyo", with: other))
+        #expect(harness.preferences.cities == [saved, "Asia/Tokyo"])
+    }
+
+    /// A zone this macOS doesn't know, from a newer one perhaps, has no row to drag.
+    @Test func reorderingKeepsAnUnknownZoneInItsPlace() throws {
+        let harness = try ClockHarness(cities: ["Asia/Tokyo", "Moon/Base", "Europe/Paris", "Europe/London"])
+        defer { harness.store.cleanUp() }
+        harness.preferences.move(city: "Europe/London", to: 0)
+        #expect(harness.preferences.cities == ["Europe/London", "Moon/Base", "Asia/Tokyo", "Europe/Paris"])
+        harness.preferences.move(city: "Europe/London", to: 9)
+        #expect(harness.preferences.cities == ["Asia/Tokyo", "Moon/Base", "Europe/Paris", "Europe/London"])
     }
 
     @Test func itemIdsOutliveTheApp() throws {

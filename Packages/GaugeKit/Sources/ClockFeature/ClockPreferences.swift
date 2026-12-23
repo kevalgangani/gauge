@@ -106,7 +106,7 @@ final class ClockPreferences {
 
     /// Adds the city of `zone` at the end; `false` when it is already listed.
     @discardableResult func add(city zone: String) -> Bool {
-        guard !cities.contains(zone) else { return false }
+        guard !isListed(zone) else { return false }
         let taken = Set(cities.map { itemKey(of: $0) })
         var key = zone
         var number = 2
@@ -122,7 +122,7 @@ final class ClockPreferences {
     /// Puts `new` where `old` is. It takes over `old`'s item key, so the menu bar item keeps its
     /// switch, style and place. `false` when `old` isn't listed or `new` already is.
     @discardableResult func replace(city old: String, with new: String) -> Bool {
-        guard let index = cities.firstIndex(of: old), !cities.contains(new) else { return false }
+        guard let index = cities.firstIndex(of: old), !isListed(new) else { return false }
         let key = itemKey(of: old)
         cityItemKeys[old] = nil
         setItemKey(key, of: new)
@@ -134,6 +134,23 @@ final class ClockPreferences {
     func remove(city zone: String) {
         cityItemKeys[zone] = nil
         cities.removeAll { $0 == zone }
+    }
+
+    /// Puts the city of `zone` at `index` among the cities this macOS knows, which are the ones
+    /// with a row. A saved zone it doesn't know keeps its place.
+    func move(city zone: String, to index: Int) {
+        var shown = cities.filter { TimeZone(identifier: $0) != nil }
+        guard let from = shown.firstIndex(of: zone) else { return }
+        shown.remove(at: from)
+        shown.insert(zone, at: min(max(index, 0), shown.count))
+        var next = shown.makeIterator()
+        cities = cities.map { TimeZone(identifier: $0) == nil ? $0 : next.next() ?? $0 }
+    }
+
+    /// Whether the city is in the list, under this name of its zone or another.
+    private func isListed(_ zone: String) -> Bool {
+        let key = ClockCity.zoneKey(zone)
+        return cities.contains { ClockCity.zoneKey($0) == key }
     }
 
     private func setItemKey(_ key: String, of zone: String) {

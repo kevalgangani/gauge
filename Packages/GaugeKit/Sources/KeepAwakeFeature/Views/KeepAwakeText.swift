@@ -11,7 +11,7 @@ enum KeepAwakeText {
     /// The time left as VoiceOver reads it, "1 hour, 5 minutes left".
     static func spokenTime(_ left: Duration, locale: Locale = .autoupdatingCurrent) -> String {
         let time = left.formatted(.units(allowed: [.hours, .minutes], width: .wide).locale(locale))
-        return String(localized: "\(time) left", bundle: .module)
+        return timeLeft(time)
     }
 
     /// The menu bar item's value: the time left, "On" or "Off".
@@ -35,8 +35,12 @@ enum KeepAwakeText {
     /// places its own word, else "On" or "Off".
     @MainActor static func header(_ model: KeepAwakeModel) -> String {
         guard let left = model.timeLeft else { return value(model) }
-        let time = time(left)
-        return String(localized: "\(time) left", bundle: .module)
+        return timeLeft(time(left))
+    }
+
+    /// The one text around a time left, however the time is written.
+    private static func timeLeft(_ time: String) -> String {
+        String(localized: "\(time) left", bundle: .module)
     }
 
     /// Why it's off although it was turned on.

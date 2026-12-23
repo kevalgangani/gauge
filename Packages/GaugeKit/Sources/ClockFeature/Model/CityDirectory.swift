@@ -12,12 +12,22 @@ struct CityDirectory: Sendable {
         let country: String?
         /// The city in the user's language and in English.
         let names: [SearchableName]
+        /// Its country, in the same languages.
+        let countryNames: [SearchableName]
         /// Cities with the same ones keep the same time all year.
         let offsets: [Int]
         /// The zone's long names, such as "Pacific Standard Time"; see ``addZoneNames()``.
         var zoneNames: [SearchableName] = []
         /// The zone's short names, folded, such as "pst".
         var shortNames: Set<String> = []
+
+        /// Whether each of `words` starts a word of the city, its country or its zone's name,
+        /// and one of them the city's: "paris france".
+        func matches(_ words: [String]) -> Bool {
+            let all = names + countryNames + zoneNames
+            return words.allSatisfy { word in all.contains { $0.hasWord(startingWith: word) } }
+                && words.contains { word in names.contains { $0.hasWord(startingWith: word) } }
+        }
     }
 
     struct Country: Sendable {
@@ -48,7 +58,7 @@ struct CityDirectory: Sendable {
     init(locale: Locale, zoneTab: String?, offsets: Offsets) {
         let english = Locale(identifier: "en_US")
         locales = locale.language.languageCode == english.language.languageCode ? [locale] : [locale, english]
-        let listed = Self.zones(inTab: zoneTab)
+        let listed = Self.zones(inTab: zoneTab).filter { TimeZone(identifier: $0.zone) != nil }
         let codes = Dictionary(listed.map { ($0.zone, $0.country) }) { first, _ in first }
         // The zone list has today's names, such as Kolkata where Foundation's has Calcutta.
         let identifiers = listed.isEmpty ? TimeZone.knownTimeZoneIdentifiers : listed.map(\.zone) + ["GMT"]
@@ -58,11 +68,16 @@ struct CityDirectory: Sendable {
             return City(
                 zone: zone, name: names.first ?? identifier,
                 country: codes[identifier].flatMap { locale.localizedString(forRegionCode: $0) },
-                names: names.map(SearchableName.init), offsets: offsets(zone))
+                names: names.map(SearchableName.init),
+                countryNames: Self.names(ofCountry: codes[identifier], locales: locales), offsets: offsets(zone))
         }
         let index = Dictionary(cities.enumerated().map { ($1.zone.identifier, $0) }) { first, _ in first }
+        // By macOS's own mapping: "UTC" means the GMT entry.
+        let keys = Dictionary(cities.enumerated().map { (ClockCity.zoneKey($1.zone.identifier), $0) }) { first, _ in
+            first
+        }
         for (short, identifier) in TimeZone.abbreviationDictionary {
-            abbreviations[SearchableName.folded(short)] = index[identifier]
+            abbreviations[SearchableName.folded(short)] = keys[ClockCity.zoneKey(identifier)]
         }
         countries = Self.countries(listed, index: index, cities: cities, locales: locales)
     }
@@ -76,20 +91,34 @@ struct CityDirectory: Sendable {
         return { zone in days.map { zone.secondsFromGMT(for: $0) } }
     }
 
-    /// Reads every zone's names, which takes far longer than the rest together.
-    mutating func addZoneNames() {
+    /// Reads every zone's names, which takes far longer than the rest together. Stops between
+    /// zones when its task is cancelled, leaving ``hasZoneNames`` false.
+    mutating func addZoneNames(readingZone: () -> Void = {}) {
         let long: [NSTimeZone.NameStyle] = [.generic, .standard, .daylightSaving]
         let short: [NSTimeZone.NameStyle] = [.shortGeneric, .shortStandard, .shortDaylightSaving]
-        let locales = locales
         for index in cities.indices {
+            guard !Task.isCancelled else { return }
+            readingZone()
             let zone = cities[index].zone
-            let names = { (styles: [NSTimeZone.NameStyle]) in
-                locales.flatMap { locale in styles.compactMap { zone.localizedName(for: $0, locale: locale) } }
-            }
-            cities[index].zoneNames = names(long).map(SearchableName.init)
-            cities[index].shortNames = Set(names(short).map(SearchableName.folded))
+            // macOS turns UTC into GMT, so UTC's names go to that entry.
+            let zones = [zone] + (zone.identifier == "GMT" ? [TimeZone(identifier: "Etc/UTC")].compactMap(\.self) : [])
+            cities[index].zoneNames = names(of: zones, long).map(SearchableName.init)
+            cities[index].shortNames = Set(names(of: zones, short).map(SearchableName.folded))
         }
         hasZoneNames = true
+    }
+
+    /// The names of `zones`, without the offsets macOS writes where it has none, "GMT+04:00".
+    private func names(of zones: [TimeZone], _ styles: [NSTimeZone.NameStyle]) -> [String] {
+        zones.flatMap { zone in
+            locales.flatMap { locale in styles.compactMap { zone.localizedName(for: $0, locale: locale) } }
+        }
+        .filter { !$0.contains(where: \.isNumber) }
+    }
+
+    private static func names(ofCountry code: String?, locales: [Locale]) -> [SearchableName] {
+        guard let code else { return [] }
+        return locales.compactMap { $0.localizedString(forRegionCode: code) }.map(SearchableName.init)
     }
 
     /// The zones of `zone.tab`: a country code, coordinates, the zone and a comment on each line.
@@ -116,7 +145,7 @@ struct CityDirectory: Sendable {
             let mains = (chosen.filter(\.isMain) + chosen.filter { !$0.isMain }).compactMap { index[$0.line.zone] }
             let shown = Set(mains)
             return Country(
-                names: locales.compactMap { $0.localizedString(forRegionCode: code) }.map(SearchableName.init),
+                names: names(ofCountry: code, locales: locales),
                 cities: mains, others: zones.compactMap { index[$0.zone] }.filter { !shown.contains($0) })
         }
     }

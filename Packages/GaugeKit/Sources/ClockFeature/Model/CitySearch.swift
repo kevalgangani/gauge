@@ -26,7 +26,7 @@ struct CitySearch: Sendable {
 
     /// How well a city matches, best first.
     private enum Rank: Int, Comparable {
-        case shortName, city, country, cityStart, countryStart, cityWord, zoneName
+        case shortName, city, country, cityStart, countryStart, cityWord, zoneName, words
 
         static func < (lhs: Rank, rhs: Rank) -> Bool { lhs.rawValue < rhs.rawValue }
     }
@@ -56,17 +56,27 @@ struct CitySearch: Sendable {
 
     /// The search over this Mac's zones, built away from the main thread: first with cities and
     /// countries, which is quick, then also with the zones' names. Start it when the city list
-    /// comes into view and keep the latest.
-    static func load(locale: Locale, now: Date) -> AsyncStream<CitySearch> {
+    /// comes into view and keep the latest. Cancelling the task that reads the stream, as
+    /// SwiftUI's `task` does when the view goes, stops the work.
+    ///
+    /// - Parameters:
+    ///   - readingZone: Called before each zone's names are read; for tests.
+    ///   - ended: Called when the work is over, done or cancelled; for tests.
+    static func load(
+        locale: Locale, now: Date, readingZone: @escaping @Sendable () -> Void = {},
+        ended: @escaping @Sendable () -> Void = {}
+    ) -> AsyncStream<CitySearch> {
         AsyncStream { steps in
-            Task.detached(priority: .userInitiated) {
+            let reading = Task.detached(priority: .userInitiated) {
+                defer { ended() }
                 let tab = try? String(contentsOfFile: zoneTabPath, encoding: .utf8)
                 var search = CitySearch(locale: locale, zoneTab: tab, now: now, includesZoneNames: false)
                 steps.yield(search)
-                search.directory.addZoneNames()
-                steps.yield(search)
+                search.directory.addZoneNames(readingZone: readingZone)
+                if search.isComplete { steps.yield(search) }
                 steps.finish()
             }
+            steps.onTermination = { _ in reading.cancel() }
         }
     }
 
@@ -89,11 +99,7 @@ struct CitySearch: Sendable {
         }
         var others: [Int] = []
         var countryTimes: Set<[Int]> = []
-        for country in directory.countries {
-            guard
-                let rank = Self.rank(
-                    of: country.names, for: query, exact: .country, start: .countryStart, word: .countryStart)
-            else { continue }
+        for (country, rank) in countryMatches(query) {
             for city in country.cities {
                 add(city, rank)
                 countryTimes.insert(directory.cities[city].offsets)
@@ -101,7 +107,11 @@ struct CitySearch: Sendable {
             others += country.others
         }
         for city in zoneMatches(query, without: countryTimes) { add(city, .zoneName) }
-        let added = Set(added)
+        let words = query.split(separator: " ").map(String.init)
+        if words.count > 1 {
+            for (index, city) in directory.cities.enumerated() where city.matches(words) { add(index, .words) }
+        }
+        let added = Set(added.map(ClockCity.zoneKey))
         let main = found.sorted { ($0.value.rank, $0.value.order) < ($1.value.rank, $1.value.order) }.map(\.key)
         var results = main.prefix(Self.limit).map { result(directory.cities[$0], added: added) }
         // Under a list cut short they would seem to be all that is left.
@@ -115,6 +125,13 @@ struct CitySearch: Sendable {
         return results
     }
 
+    private func countryMatches(_ query: String) -> [(CityDirectory.Country, Rank)] {
+        directory.countries.compactMap { country in
+            Self.rank(of: country.names, for: query, exact: .country, start: .countryStart, word: .countryStart)
+                .map { (country, $0) }
+        }
+    }
+
     private func byName(_ cities: [Int]) -> [Int] {
         cities.sorted {
             let other = directory.cities[$1].name
@@ -123,14 +140,15 @@ struct CitySearch: Sendable {
         }
     }
 
-    /// One city for each time whose zone is called `query`, the one macOS maps the name to first.
-    /// `times` are those a matching country's cities already stand for.
+    /// One city for each time kept by the zones called `query`, those that short names such as
+    /// "PST" mean before the rest. Times in `times` are left out: a matching country's cities
+    /// stand for them already.
     private func zoneMatches(_ query: String, without times: Set<[Int]>) -> [Int] {
         let preferred = Set(directory.abbreviations.values)
         let matches = directory.cities.indices.filter { index in
             let city = directory.cities[index]
             return city.shortNames.contains(query)
-                || city.zoneNames.contains { $0.text.hasPrefix(query) || $0.hasLaterWord(startingWith: query) }
+                || city.zoneNames.contains { $0.hasWord(startingWith: query) }
         }
         var seen = times
         return (matches.filter(preferred.contains) + matches.filter { !preferred.contains($0) })
@@ -150,6 +168,6 @@ struct CitySearch: Sendable {
             id: city.zone.identifier, name: city.name, country: city.country,
             // Read here, so it is there before every zone's names are.
             zoneName: city.zone.localizedName(for: .generic, locale: locale) ?? city.zone.identifier,
-            timeZone: city.zone, isAdded: added.contains(city.zone.identifier))
+            timeZone: city.zone, isAdded: added.contains(ClockCity.zoneKey(city.zone.identifier)))
     }
 }
