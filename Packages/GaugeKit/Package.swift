@@ -29,7 +29,9 @@ let package = Package(
             name: "GaugeCore",
             dependencies: [.product(name: "DequeModule", package: "swift-collections")],
             resources: [.process("Resources/Localizable.xcstrings")]),
-        .testTarget(name: "GaugeCoreTests", dependencies: ["GaugeCore"]),
+        .testTarget(
+            name: "GaugeCoreTests", dependencies: ["GaugeCore", "GaugeTestSupport"],
+            resources: [.copy("Fixtures")]),
         // Shared by the UI and feature tests: views drawn to images, and isolated settings.
         .target(name: "GaugeTestSupport", path: "Tests/GaugeTestSupport"),
         .target(

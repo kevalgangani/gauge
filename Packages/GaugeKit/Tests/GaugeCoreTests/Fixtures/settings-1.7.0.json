@@ -1,0 +1,228 @@
+{
+  "sampling.intervalSeconds": 2,
+  "display.temperatureUnit": "fahrenheit",
+  "history.enabled": true,
+  "hasSeenWelcome": true,
+  "item.cpu.enabled": true,
+  "item.cpu.instances": [
+    "cpu",
+    "cpu#2"
+  ],
+  "item.cpu.style": "graph",
+  "item.cpu.showValue": true,
+  "item.cpu.color": "#FF8800FF",
+  "item.cpu.graphWidth": "wide",
+  "item.cpu.textSize": "large",
+  "item.cpu.textWeight": "bold",
+  "item.cpu#2.style": "value",
+  "item.cpu#2.showValue": false,
+  "item.cpu#2.color": "#00AAFFFF",
+  "item.cpu#2.graphWidth": "narrow",
+  "item.cpu#2.textSize": "small",
+  "item.cpu#2.textWeight": "medium",
+  "item.cpu.warning.enabled": true,
+  "item.cpu.warning.threshold": 0.85,
+  "item.cpu.alert.enabled": true,
+  "item.cpu.alert.lastSent": {
+    "$date": 1790000000
+  },
+  "item.cpu.alert.hasReturned": true,
+  "item.cpu.gpu.enabled": true,
+  "item.cpu.gpu.style": "ring",
+  "item.temperature.enabled": true,
+  "item.temperature.style": "value",
+  "item.disk.volume.1A2B3C4D.enabled": true,
+  "item.disk.volume.1A2B3C4D.style": "bar",
+  "item.battery.device.aa-bb-cc-dd-ee-ff.enabled": true,
+  "item.battery.device.aa-bb-cc-dd-ee-ff.style": "value",
+  "item.battery.devices.warning.enabled": true,
+  "item.battery.devices.warning.threshold": 0.2,
+  "item.battery.devices.alert.enabled": false,
+  "menuBar.spacers": [
+    "spacer"
+  ],
+  "item.spacer.spacerWidth": "large",
+  "menuBar.order": [
+    "cpu",
+    "spacer",
+    "cpu#2",
+    "cpu.gpu",
+    "temperature",
+    "disk.volume.1A2B3C4D"
+  ],
+  "devices.known": {
+    "$data": "{\"aa-bb-cc-dd-ee-ff\":{\"name\":\"Magic Mouse\",\"kind\":\"mouse\"}}"
+  },
+  "module.cpu.enabled": false,
+  "module.memory.enabled": true,
+  "module.sensors.enabled": true,
+  "module.network.enabled": true,
+  "module.disk.enabled": true,
+  "module.battery.enabled": false,
+  "module.sound.enabled": true,
+  "module.keepAwake.enabled": true,
+  "dropdown.cpu.sections": [
+    "processes",
+    "graph",
+    "gpu",
+    "loadAverage",
+    "cores",
+    "apps"
+  ],
+  "dropdown.cpu.hidden": [
+    "loadAverage"
+  ],
+  "dropdown.cpu.color.gpu": "#AA00FFFF",
+  "dropdown.cpu.color.user": "#112233FF",
+  "dropdown.cpu.apps": [
+    "com.apple.ActivityMonitor",
+    "com.apple.Terminal"
+  ],
+  "cpu.showCores": false,
+  "cpu.topProcessCount": 10,
+  "cpu.groupCores": true,
+  "cpu.groupsProcesses": false,
+  "memory.topProcessCount": 3,
+  "memory.inactiveIsFree": true,
+  "memory.processMemory": "resident",
+  "memory.groupsProcesses": false,
+  "sensors.hiddenGroups": [
+    "battery"
+  ],
+  "network.showWiFiName": true,
+  "network.showInactiveAdapters": false,
+  "network.showPublicAddress": true,
+  "network.rateAllInterfaces": false,
+  "network.rateInterface": "en0",
+  "network.rateUnit": "megabits",
+  "network.rateDecimals": 1,
+  "network.showBSDNames": true,
+  "network.graphLayout": "overlaid",
+  "network.groupsProcesses": false,
+  "disk.menuBarValue": "free",
+  "disk.countsPurgeableAsFree": false,
+  "disk.showRemovable": false,
+  "disk.showNetwork": false,
+  "disk.showNotMounted": true,
+  "disk.activityMode": "perDisk",
+  "disk.knownVolumes": {
+    "$data": "{\"1A2B3C4D\":\"Backup\"}"
+  },
+  "battery.menuBarValue": "timeRemaining",
+  "battery.lookPerPowerState": true,
+  "battery.style.charging": "ring",
+  "battery.style.onBattery": "bar",
+  "battery.style.charged": "value",
+  "battery.airPodsAsOneItem": true,
+  "battery.topProcessCount": 3,
+  "battery.groupsProcesses": false,
+  "keepAwake.keepsDisplayOn": true,
+  "keepAwake.batteryLimit": 30,
+  "sound.lowerOnHeadphonesDisconnect": true,
+  "sound.disconnectVolume": 0.4,
+  "sound.cycleOutputs": [
+    "BuiltInSpeakerDevice"
+  ],
+  "sound.finerVolumeSteps": true,
+  "sound.priority.output.enabled": true,
+  "sound.priority.output.list": {
+    "$data": "[{\"uid\":\"BuiltInSpeakerDevice\",\"name\":\"Speakers\",\"isVirtual\":false}]"
+  },
+  "sound.priority.input.enabled": false,
+  "sound.priority.input.list": {
+    "$data": "[]"
+  },
+  "sound.mic.preferred": "BuiltInMicrophoneDevice",
+  "sound.micMute.on": false,
+  "sound.micMute.saved": {
+    "$data": "{}"
+  },
+  "sound.micMute.owed": {
+    "$data": "{}"
+  },
+  "sound.micMute.callAppsUnmute": true,
+  "sound.apps.settings": {
+    "$data": "{\"com.apple.music\":{\"volume\":0.5,\"isMuted\":false}}"
+  },
+  "sound.apps.pinned": [
+    "com.apple.music"
+  ],
+  "sound.apps.callAppsAllowed": [
+    "us.zoom.xos"
+  ],
+  "sound.apps.hidden": {
+    "com.apple.safari": "Safari"
+  },
+  "sound.apps.order": [
+    "com.apple.music"
+  ],
+  "sound.apps.hideInactive": true,
+  "combined.enabled": true,
+  "combined.entries": [
+    "cpu:graph",
+    "cpu.gpu:ring",
+    "temperature:value",
+    "battery.device.aa-bb-cc-dd-ee-ff:value"
+  ],
+  "combined.dropdown": [
+    "memory",
+    "cpu"
+  ],
+  "combined.entry.cpu:graph.showValue": true,
+  "combined.entry.cpu:graph.color": "#FF0000FF",
+  "combined.entry.cpu:graph.graphWidth": "wide",
+  "combined.entry.cpu:graph.textSize": "small",
+  "combined.entry.cpu:graph.textWeight": "bold",
+  "KeyboardShortcuts_dropdown.cpu": "{\"carbonKeyCode\":8,\"carbonModifiers\":2304}",
+  "KeyboardShortcuts_dropdown.memory": "{\"carbonKeyCode\":8,\"carbonModifiers\":2304}",
+  "KeyboardShortcuts_dropdown.sensors": "{\"carbonKeyCode\":8,\"carbonModifiers\":2304}",
+  "KeyboardShortcuts_dropdown.network": "{\"carbonKeyCode\":8,\"carbonModifiers\":2304}",
+  "KeyboardShortcuts_dropdown.disk": "{\"carbonKeyCode\":8,\"carbonModifiers\":2304}",
+  "KeyboardShortcuts_dropdown.battery": "{\"carbonKeyCode\":8,\"carbonModifiers\":2304}",
+  "KeyboardShortcuts_dropdown.sound": "{\"carbonKeyCode\":8,\"carbonModifiers\":2304}",
+  "KeyboardShortcuts_dropdown.combined": "{\"carbonKeyCode\":8,\"carbonModifiers\":2304}",
+  "KeyboardShortcuts_keepAwake.toggle": "{\"carbonKeyCode\":40,\"carbonModifiers\":4352}",
+  "KeyboardShortcuts_sound.micMute": "{\"carbonKeyCode\":40,\"carbonModifiers\":4352}",
+  "KeyboardShortcuts_sound.nextOutput": "{\"carbonKeyCode\":40,\"carbonModifiers\":4352}",
+  "switcher.enabled": true,
+  "switcher.layout": "icons",
+  "switcher.shortcut.allWindows.enabled": true,
+  "switcher.replacesSystemSwitcher": false,
+  "switcher.appearanceDelay": 200,
+  "switcher.maximumColumns": 6,
+  "switcher.previewSize": "large",
+  "switcher.placement": "menuBar",
+  "switcher.minimizedPlacement": "end",
+  "switcher.windowlessApps": "all",
+  "switcher.appRules": {
+    "com.apple.finder": "never"
+  },
+  "switcher.previewPausedApps": [
+    "com.apple.FaceTime"
+  ],
+  "switcher.suppressedSystemShortcuts": [
+    1
+  ],
+  "switcher.shortcut.apps": {
+    "$data": "{\"keyCode\":48,\"modifiers\":1}"
+  },
+  "switcher.shortcut.windows": {
+    "$data": "{\"keyCode\":48,\"modifiers\":1}"
+  },
+  "switcher.shortcut.allWindows": {
+    "$data": "{\"keyCode\":48,\"modifiers\":1}"
+  },
+  "switcher.oneEntryPerApp": true,
+  "switcher.instantSelection": true,
+  "switcher.ignoresHover": true,
+  "switcher.minimalPreviews": true,
+  "switcher.currentDisplayOnly": true,
+  "switcher.currentDesktopOnly": true,
+  "switcher.showsHints": false,
+  "switcher.showsFullscreen": false,
+  "switcher.hiddenAppsLikeMinimized": false,
+  "SUEnableAutomaticChecks": true,
+  "SULastCheckTime": {
+    "$date": 1790000000
+  }
+}

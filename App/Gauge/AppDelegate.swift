@@ -37,6 +37,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     override init() {
         let settings = SettingsStore()
+        // Before the features are made: they read their settings as they start.
+        SettingsMigration.run(.standard)
         let features = FeatureRegistry.makeAll()
         let sampler = Sampler(interval: settings.interval)
         let historyRecorder = HistoryRecorder(
