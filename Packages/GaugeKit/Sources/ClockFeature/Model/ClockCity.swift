@@ -27,6 +27,8 @@ struct ClockCity: Identifiable, Equatable, Sendable {
             format: "\(timeZone: .identifier(.short))", locale: Locale(identifier: "en_US_POSIX"), timeZone: zone,
             calendar: Calendar(identifier: .gregorian))
         let key = Date(timeIntervalSinceReferenceDate: 0).formatted(style)
+        // macOS reads "UTC" as GMT, but keeps "Etc/UTC" apart.
+        if key == "utc" { return "gmt" }
         return key == "unk" ? identifier : key
     }
 

@@ -193,8 +193,8 @@ private func plain(_ text: String?) -> String? {
     @Test func onlyTheLocalItemHasOptions() throws {
         let harness = try ClockHarness(cities: ["Asia/Tokyo"])
         defer { harness.store.cleanUp() }
-        #expect(harness.monitor.settingsView(for: "clock") != nil)
-        #expect(harness.monitor.settingsView(for: "clock.city.Asia/Tokyo") == nil)
+        #expect(harness.monitor.settingsRows(in: .itemOptions(itemID: "clock")) != nil)
+        #expect(harness.monitor.settingsRows(in: .itemOptions(itemID: "clock.city.Asia/Tokyo")) == nil)
         #expect(ClockDropdown.colorWells.map(\.id) == ["today", DropdownColorWell.sectionTitles.id])
     }
 }

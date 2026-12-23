@@ -75,20 +75,23 @@ public final class ClockMonitor: Feature {
         AnyView(ClockDetailView(model: model, preferences: preferences, place: place, customization: customization))
     }
 
-    /// The choice of looks, beside the dropdown's preview.
+    /// The looks, beside the dropdown's preview, and on the Options tab the cities and the week.
     public func settingsSections(in tab: SettingsTab) -> AnyView? {
-        tab == .dropdown ? AnyView(ClockStyleSettings(preferences: preferences)) : nil
+        switch tab {
+        case .dropdown: AnyView(ClockStyleSettings(preferences: preferences, place: place))
+        case .options: AnyView(ClockWorldClocksSettings(model: model, preferences: preferences, place: place))
+        case .menuBar, .alerts: nil
+        }
     }
 
-    /// The format and seconds options.
-    public var settingsView: AnyView? {
-        AnyView(ClockOptionsView(model: model, preferences: preferences, place: place))
+    /// The format and seconds, under the local time's options.
+    public func settingsRows(in group: SettingsRowGroup) -> AnyView? {
+        guard group == .itemOptions(itemID: Self.localItemID) else { return nil }
+        return AnyView(ClockOptionsView(model: model, preferences: preferences, place: place))
     }
 
-    /// The options appear once, under the local time.
-    public func settingsView(for itemID: String) -> AnyView? {
-        itemID == Self.localItemID ? settingsView : nil
-    }
+    /// None: every option has its place above.
+    public var settingsView: AnyView? { nil }
 
     /// Ticks until stopped; the shared timer isn't used.
     public func start(sampler: Sampler) {

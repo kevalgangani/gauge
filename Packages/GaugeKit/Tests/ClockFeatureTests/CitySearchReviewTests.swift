@@ -52,9 +52,9 @@ import os
         #expect(ids(query).isEmpty, "\(ids(query))")
     }
 
-    @Test(arguments: ["Asia/Calcutta", "Asia/Kolkata"])
-    func aSavedOldNameCountsAsTheSameCity(saved: String) {
-        #expect(Self.english.results(for: "kolkata", added: [saved]).first?.isAdded == true)
+    @Test(arguments: [("kolkata", "Asia/Calcutta"), ("kolkata", "Asia/Kolkata"), ("GMT", "Etc/UTC")])
+    func aSavedOldNameCountsAsTheSameCity(query: String, saved: String) {
+        #expect(Self.english.results(for: query, added: [saved]).first?.isAdded == true)
     }
 
     /// A list of zones that macOS doesn't know must not leave the search empty.
@@ -70,7 +70,8 @@ import os
         #expect(ids("nowhere", in: search).isEmpty)
     }
 
-    /// The page that asked has gone, or a second one replaced it.
+    /// The page that asked has gone, or a second one replaced it. The reading is held at its
+    /// first zone until it is cancelled, so how busy the Mac is doesn't matter.
     @Test func cancellingStopsTheReadingOfZoneNames() async {
         let read = OSAllocatedUnfairLock(initialState: 0)
         let (ended, end) = AsyncStream<Void>.makeStream()
@@ -79,7 +80,9 @@ import os
                 locale: Locale(identifier: "en_US"), now: Self.now,
                 readingZone: {
                     read.withLock { $0 += 1 }
-                    Thread.sleep(forTimeInterval: 0.005)
+                    // Gives up in the end, so a broken cancel fails the test and doesn't hang it.
+                    let deadline = Date(timeIntervalSinceNow: 30)
+                    while !Task.isCancelled, Date() < deadline { Thread.sleep(forTimeInterval: 0.001) }
                 },
                 ended: { end.finish() })
             for await _ in steps {}
@@ -87,6 +90,6 @@ import os
         while read.withLock({ $0 }) == 0 { await Task.yield() }
         consumer.cancel()
         for await _ in ended {}
-        #expect(read.withLock { $0 } < 200, "read \(read.withLock { $0 }) of more than 400")
+        #expect(read.withLock { $0 } == 1)
     }
 }

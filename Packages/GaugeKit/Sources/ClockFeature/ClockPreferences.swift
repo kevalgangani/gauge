@@ -130,10 +130,12 @@ final class ClockPreferences {
         return true
     }
 
-    /// Takes the city of `zone` off the list.
+    /// Takes the city of `zone` off the list, under whichever name of the zone it is saved.
     func remove(city zone: String) {
-        cityItemKeys[zone] = nil
-        cities.removeAll { $0 == zone }
+        let key = ClockCity.zoneKey(zone)
+        let listed = cities.filter { ClockCity.zoneKey($0) == key }
+        for saved in listed { cityItemKeys[saved] = nil }
+        cities.removeAll { listed.contains($0) }
     }
 
     /// Puts the city of `zone` at `index` among the cities this macOS knows, which are the ones
@@ -151,6 +153,16 @@ final class ClockPreferences {
     private func isListed(_ zone: String) -> Bool {
         let key = ClockCity.zoneKey(zone)
         return cities.contains { ClockCity.zoneKey($0) == key }
+    }
+
+    /// The day weeks start on: the chosen one, else that of `calendar`.
+    func chosenFirstWeekday(in calendar: Calendar) -> Int {
+        firstWeekday == 0 ? calendar.firstWeekday : firstWeekday
+    }
+
+    /// Choosing the day `calendar` starts on follows the system again.
+    func chooseFirstWeekday(_ day: Int, in calendar: Calendar) {
+        firstWeekday = day == calendar.firstWeekday ? 0 : day
     }
 
     private func setItemKey(_ key: String, of zone: String) {

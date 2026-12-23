@@ -60,13 +60,22 @@ import Testing
             harness.monitor.menuBarItems.map(\.id) == ["clock", "clock.city.Asia/Tokyo", "clock.city.Asia/Tokyo~2"])
     }
 
-    @Test(arguments: [("Asia/Calcutta", "Asia/Kolkata"), ("Asia/Kolkata", "Asia/Calcutta"), ("GMT", "UTC")])
+    @Test(arguments: [
+        ("Asia/Calcutta", "Asia/Kolkata"), ("Asia/Kolkata", "Asia/Calcutta"), ("GMT", "UTC"), ("Etc/UTC", "GMT"),
+    ])
     func oneCityUnderTwoNamesIsListedOnce(saved: String, other: String) throws {
         let harness = try ClockHarness(cities: [saved, "Asia/Tokyo"])
         defer { harness.store.cleanUp() }
         #expect(!harness.preferences.add(city: other))
         #expect(!harness.preferences.replace(city: "Asia/Tokyo", with: other))
         #expect(harness.preferences.cities == [saved, "Asia/Tokyo"])
+    }
+
+    @Test func aCityIsRemovedUnderAnyNameOfItsZone() throws {
+        let harness = try ClockHarness(cities: ["Asia/Calcutta", "Asia/Tokyo"])
+        defer { harness.store.cleanUp() }
+        harness.preferences.remove(city: "Asia/Kolkata")
+        #expect(harness.preferences.cities == ["Asia/Tokyo"])
     }
 
     /// A zone this macOS doesn't know, from a newer one perhaps, has no row to drag.

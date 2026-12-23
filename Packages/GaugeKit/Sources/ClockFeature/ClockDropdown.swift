@@ -8,7 +8,9 @@ enum ClockDropdown {
     static let sections = [
         DropdownSection.overview,
         DropdownSection(id: "calendar", title: resource("Calendar")),
-        DropdownSection(id: "worldClocks", title: resource("World clocks")),
+        DropdownSection(
+            id: "worldClocks", title: resource("World clocks"),
+            note: resource("Choose cities and time zones in [Options](tab:options).")),
         DropdownSection.apps,
     ]
 
