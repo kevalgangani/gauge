@@ -22,8 +22,9 @@ struct RouteRecovery {
     var replaced: Set<String> = []
     /// Route keys that got stuck again after a replacement: left untouched.
     var abandoned: Set<String> = []
-    /// Apps already retried once after a rebuild for a format change failed.
-    var formatRetried: Set<String> = []
+    /// Apps whose failed route was already tried again after ``AppAudioModel/retryDelay``. An app
+    /// gets that try back when the outputs change, after sleep, or once a route of its has played.
+    var retried: Set<String> = []
 }
 
 extension AppAudioModel {
@@ -32,8 +33,9 @@ extension AppAudioModel {
     /// playing in macOS's log, the Mac's own speakers 0.04 s. A stuck app is silent for two checks
     /// at most, which is why this isn't longer still.
     static let watchInterval: TimeInterval = 2.5
-    /// How long to wait before retrying a route whose rebuild for a format change failed.
-    static let formatRetryDelay: TimeInterval = 0.5
+    /// How long to wait before trying a route that couldn't be built again: its output may not have
+    /// been ready.
+    static let retryDelay: TimeInterval = 0.5
     /// How long an app with only a volume change can be quiet before its route is released.
     static let quietRelease: TimeInterval = 15
 
@@ -127,23 +129,38 @@ extension AppAudioModel {
                 route: route, key: plan.key, isPlaying: plan.isPlaying, lastPlayed: plan.lastPlayed)
         } catch {
             failed.insert(id)
+            retryLater(id)
             Self.logger.error("Couldn't route \(id, privacy: .public): \(String(describing: error), privacy: .public)")
         }
     }
 
-    /// A route's format changed under it: it is rebuilt for the new one, and if that fails it
-    /// gets one more try a moment later, when the device has settled.
+    /// A route's format changed under it: it is rebuilt for the new one.
     func configurationChanged(_ id: String) {
         routes.removeValue(forKey: id)?.route.stop()
         refresh()
-        guard failed.contains(id), !recovery.formatRetried.contains(id) else { return }
-        recovery.formatRetried.insert(id)
-        DispatchQueue.main.asyncAfter(deadline: .now() + Self.formatRetryDelay) { [weak self] in
+    }
+
+    // MARK: - Failed routes
+
+    /// Tries `id` once more in a moment. Until then, and if that fails too, its audio is left to
+    /// macOS: only another ``retryFailed(ifChanged:)``, sleep or a change by the user tries again.
+    private func retryLater(_ id: String) {
+        guard recovery.retried.insert(id).inserted else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.retryDelay) { [weak self] in
             MainActor.assumeIsolated {
-                self?.failed.remove(id)
-                self?.refresh()
+                guard let self, self.failed.remove(id) != nil else { return }
+                self.refresh()
             }
         }
+    }
+
+    /// Gives every failed route a fresh chance when the outputs aren't what they were at the last
+    /// refresh. Gauge's own routes aren't among them, so building one doesn't count as a change.
+    func retryFailed(ifChanged outputs: AppAudioOutputs) {
+        defer { lastOutputs = outputs }
+        guard let lastOutputs, lastOutputs != outputs else { return }
+        failed = []
+        recovery.retried = []
     }
 
     // MARK: - Stuck routes
@@ -176,7 +193,9 @@ extension AppAudioModel {
         var stuck: [String] = []
         for (id, record) in routes {
             let frames = record.route.renderedFrames
-            if record.isPlaying, let last = record.lastFrames, last == frames { stuck.append(id) }
+            if record.isPlaying, let last = record.lastFrames {
+                if last == frames { stuck.append(id) } else { recovery.retried.remove(id) }
+            }
             routes[id]?.lastFrames = record.isPlaying ? frames : nil
         }
         guard !stuck.isEmpty else {

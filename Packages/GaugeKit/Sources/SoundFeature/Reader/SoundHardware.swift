@@ -110,7 +110,7 @@ final class SystemSoundHardware: SoundHardware {
             name: device.name, uid: device.uid, dataSource: AudioHardware.dataSource(device.id, scope: .output),
             dataSourceName: AudioHardware.dataSourceName(device.id, scope: .output),
             terminalTypes: AudioHardware.outputTerminalTypes(of: device.id),
-            bluetooth: device.transport == .bluetooth ? bluetoothKinds.kind(of: device) : .unknown)
+            bluetooth: bluetoothKinds.kind(of: device))
     }
 
     func soundEffectsDevice() -> AudioObjectID? {

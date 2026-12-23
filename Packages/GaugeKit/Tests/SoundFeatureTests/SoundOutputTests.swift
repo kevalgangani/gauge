@@ -111,4 +111,29 @@ struct SoundOutputTests {
         #expect(hardware.effectsID == 3)
         #expect(model.soundEffectsDevice == airPods)
     }
+
+    /// The shortcut reads the outputs itself when nothing shows them, and finds one that connected
+    /// since the last read.
+    @Test func nextSoundOutputStaysWhateverThePriorityList() async throws {
+        let defaults = try #require(UserDefaults(suiteName: "output-nextSoundOutput"))
+        defaults.removePersistentDomain(forName: "output-nextSoundOutput")
+        let hardware = hardware()
+        let monitor = SoundMonitor(
+            hardware: hardware, preferences: SoundPreferences(defaults: defaults), settings: SettingsStore(),
+            defaults: defaults)
+        // The list knows the display, which is unplugged at the last read.
+        hardware.outputs = [speakers, airPods, display]
+        monitor.model.refresh()
+        monitor.outputPriority.isEnabled = true
+        #expect(monitor.outputPriority.entries.map(\.uid) == [airPods, speakers, display].map(\.uid))
+        hardware.outputs = [speakers, airPods]
+        monitor.model.refresh()
+        try await Task.sleep(for: .seconds(DevicePriorityModel.switchDelay * 2))
+
+        hardware.outputs = [speakers, airPods, display]
+        monitor.selectNextOutput()
+        #expect(hardware.defaultID == display.id)
+        try await Task.sleep(for: .seconds(DevicePriorityModel.switchDelay * 2))
+        #expect(hardware.defaultID == display.id)
+    }
 }

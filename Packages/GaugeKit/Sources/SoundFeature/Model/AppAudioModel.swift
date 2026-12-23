@@ -80,6 +80,8 @@ final class AppAudioModel {
     @ObservationIgnored var routes: [String: RouteRecord] = [:]
     @ObservationIgnored var failed: Set<String> = []
     @ObservationIgnored var recovery = RouteRecovery()
+    /// The outputs at the last refresh.
+    @ObservationIgnored var lastOutputs: AppAudioOutputs?
     @ObservationIgnored var watchTimer: Timer?
     /// Running apps whose setting needs a route but that have none while they are quiet; each is
     /// routed again as soon as it plays.
@@ -156,7 +158,9 @@ final class AppAudioModel {
                 return hiddenApps[id] != nil
                     || !Self.isControllable(AppAudioRules.kind(id: id, name: name), allowed: isCallAppAllowed(id))
             })
-        updateRoutes(groups, devices: outputs(), skipping: untouchable)
+        let outputs = outputs()
+        retryFailed(ifChanged: outputs)
+        updateRoutes(groups, devices: outputs, skipping: untouchable)
         apps = AppAudioRules.ordered(
             listed, id: \.id, name: \.name, pinned: Set(pinned), arrangement: arrangement)
         updateListening()
@@ -297,14 +301,18 @@ final class AppAudioModel {
         updateWatching()
     }
 
-    /// After sleep: routes get a fresh chance, the list is read again, and once more a moment
-    /// later, when devices have come back.
-    private func didWake() {
+    /// After sleep: routes get a fresh chance, failed ones too, the list is read again, and once
+    /// more a moment later, when devices have come back.
+    func didWake() {
         recovery = RouteRecovery()
+        failed = []
         for key in routes.keys { routes[key]?.lastFrames = nil }
         refresh()
         DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in
-            MainActor.assumeIsolated { self?.refresh() }
+            MainActor.assumeIsolated {
+                self?.failed = []
+                self?.refresh()
+            }
         }
     }
 }
