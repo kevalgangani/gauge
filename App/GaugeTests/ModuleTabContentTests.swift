@@ -54,6 +54,58 @@ final class ModuleTabContentTests: ModulePageTests {
         #expect(try !hasRow())
     }
 
+    /// Somebody who reads Memory only in Combined still chooses what counts as free.
+    @Test func withoutTheItemItsRowsAreAGroupOfTheirOwn() throws {
+        let feature = PageFeature<AlphaID>()
+        feature.hiddenItemIDs = ["one"]
+        feature.groupRows[.itemOptions(itemID: "one")] = "Count inactive memory as free"
+        let model = makeModel([feature])
+        let without = try texts(on: .menuBar, of: model)
+        #expect(without.contains("Nothing here is in the menu bar."))
+        #expect(without.contains("one") && !without.contains("Options for one"))
+        #expect(without.filter { $0 == "Count inactive memory as free" }.count == 1)
+        // In the menu bar they are among its options, and only there.
+        model.addItem(try #require(model.entry(id: "one")).item, in: model.modules[0])
+        let with = try texts(on: .menuBar, of: model)
+        #expect(with.contains("Options for one"))
+        #expect(with.filter { $0 == "Count inactive memory as free" }.count == 1)
+    }
+
+    /// Each item that isn't in the menu bar has its own group, and one without rows has none.
+    @Test func eachOfSeveralItemsKeepsItsRows() throws {
+        let feature = PageFeature<AlphaID>()
+        feature.itemIDs = ["one", "two", "three", "one.pair"]
+        feature.presentedUnder = ["one.pair": "one"]
+        feature.hiddenItemIDs = ["one", "two", "three", "one.pair"]
+        feature.groupRows[.itemOptions(itemID: "one")] = "Row of one"
+        feature.groupRows[.itemOptions(itemID: "two")] = "Row of two"
+        let model = makeModel([feature])
+        let none = try texts(on: .menuBar, of: model)
+        #expect(
+            none.filter { ["one", "Row of one", "two", "Row of two", "three"].contains($0) }
+                == ["one", "Row of one", "two", "Row of two"])
+        // Drawn as the style that is an item of its own, "one" is in the menu bar.
+        model.setEnabled(true, try #require(model.entry(id: "one.pair")).item)
+        let one = try texts(on: .menuBar, of: model)
+        #expect(one.contains("Options for one") && !one.contains("Options for two"))
+        #expect(one.filter { $0.hasPrefix("Row of") } == ["Row of one", "Row of two"])
+    }
+
+    /// Sound's "It moves between" below Next Sound Output, and nothing of it below Mic Mute.
+    @Test func aShortcutsRowsAreBelowIt() throws {
+        let feature = PageFeature<AlphaID>()
+        feature.shortcuts = [
+            FeatureShortcut(id: "next", title: "Next Sound Output") {},
+            FeatureShortcut(id: "mute", title: "Mic Mute") {},
+        ]
+        feature.groupRows[.shortcut(id: "next")] = "It moves between"
+        feature.rows[.options] = "Volume"
+        feature.settingsView = AnyView(Text(verbatim: "Old row"))
+        let texts = try texts(on: .options, of: makeModel([feature]))
+        let expected = ["Volume", "Old row", "Shortcuts", "Next Sound Output", "It moves between", "Mic Mute"]
+        #expect(texts.filter(expected.contains).reduce(into: []) { if !$0.contains($1) { $0.append($1) } } == expected)
+    }
+
     /// Clock's "Choose cities and time zones in Options."
     @Test func theNoteOfASectionLinksToAnotherTab() async throws {
         let feature = PageFeature<AlphaID>()
@@ -104,6 +156,10 @@ final class ModuleTabContentTests: ModulePageTests {
 
     /// As on the boards, and in 1.7.0.
     @Test func theNamesOfHiddenSectionsAreGrey() throws {
+        // Dark text on light, whatever the Mac uses now. Set on the window only, the views would keep
+        // the colours they were made with.
+        NSApp.appearance = NSAppearance(named: .aqua)
+        defer { NSApp.appearance = nil }
         let feature = PageFeature<AlphaID>()
         let customization = customization()
         feature.dropdownCustomization = customization
@@ -121,8 +177,6 @@ final class ModuleTabContentTests: ModulePageTests {
                 $0.role == NSAccessibility.Role.checkBox.rawValue
             }
             let window = try #require(view.window)
-            // Dark text on light, whatever the Mac uses now.
-            window.appearance = NSAppearance(named: .aqua)
             view.layoutSubtreeIfNeeded()
             let middle = window.convertFromScreen(try #require(switches.dropFirst(row).first).frame).midY
             let image = try #require(view.bitmapImageRepForCachingDisplay(in: view.bounds))

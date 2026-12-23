@@ -45,6 +45,46 @@ import Testing
         #expect(fit(nil, now: byHand) == byHand)
     }
 
+    @Test mutating func whatTheUserDidLastCounts() {
+        #expect(fit("cpu", 752, now: 640) == 752)
+        #expect(fit("cpu", 752, now: 850) == 850)
+        // Back to the very height that the page had asked for.
+        #expect(fit("cpu", 752, now: 752) == 752)
+        #expect(fit(nil, now: 752) == 752)
+    }
+
+    /// macOS makes a window lower itself when its display goes, or gets a smaller resolution.
+    @Test(arguments: [700, 900] as [CGFloat])
+    mutating func onASmallerScreenItIsFittedAgain(madeLowerTo now: CGFloat) {
+        #expect(fit("cpu", 900, now: 640) == 900)
+        #expect(fit("cpu", 900, now: now, limit: 700) == 700)
+        #expect(fit("cpu", 900, now: 700, limit: 1400) == 900)
+        #expect(fit(nil, now: 900) == 640)
+    }
+
+    @Test mutating func onASmallerScreenTheUsersOwnHeightIsKeptForLater() {
+        #expect(fit("cpu", 1100, now: 1000) == 1100)
+        #expect(fit("cpu", 1100, now: 800, limit: 800) == 800)
+        #expect(fit("cpu", 1100, now: 800, limit: 1400) == 1100)
+        #expect(fit(nil, now: 1100) == 1000)
+    }
+
+    /// What the user makes of it on the smaller screen is their wish again.
+    @Test mutating func aHeightSetByHandOnTheSmallerScreenStays() {
+        #expect(fit("cpu", 900, now: 640) == 900)
+        #expect(fit("cpu", 900, now: 700, limit: 700) == 700)
+        #expect(fit("cpu", 900, now: 660, limit: 700) == 660)
+        #expect(fit("cpu", 900, now: 660, limit: 1400) == 660)
+        #expect(fit(nil, now: 660) == 660)
+    }
+
+    /// Without a long page nothing is done about screens: macOS sees to that.
+    @Test mutating func withoutALongPageNothingIsFitted() {
+        #expect(fit(nil, now: 1000) == 1000)
+        #expect(fit(nil, now: 700, limit: 700) == 700)
+        #expect(fit(nil, now: 700, limit: 1400) == 700)
+    }
+
     /// The window doesn't jump when a section goes, or when a list of processes gets shorter.
     @Test mutating func whileThePageIsOpenTheWindowOnlyGrows() {
         #expect(fit("cpu", 900, now: 640) == 900)

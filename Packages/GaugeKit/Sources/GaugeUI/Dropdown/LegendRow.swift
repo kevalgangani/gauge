@@ -28,14 +28,16 @@ public struct LegendRow: View {
         self.items = items
     }
 
-    /// The legend.
-    public var body: some View {
-        FlowLayout(spacing: 12, lineSpacing: 4) {
-            ForEach(items.indices, id: \.self) { index in
-                entry(items[index])
+    /// The legend; nothing without entries, so a section doesn't leave space for it either.
+    @ViewBuilder public var body: some View {
+        if !items.isEmpty {
+            FlowLayout(spacing: 12, lineSpacing: 4) {
+                ForEach(items.indices, id: \.self) { index in
+                    entry(items[index])
+                }
             }
+            .font(.caption)
         }
-        .font(.caption)
     }
 
     private func entry(_ item: LegendItem) -> some View {

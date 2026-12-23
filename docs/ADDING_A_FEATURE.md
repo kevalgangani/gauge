@@ -192,10 +192,10 @@ Every module has one page with up to four tabs. A tab with nothing on it isn't s
 
 | Tab | From the app, in this order | Yours |
 |---|---|---|
-| `.menuBar` | The menu bar as it looks now, "Shown in the menu bar", "Style", "Options for <item>" | Rows of one item at the end of "Options for <item>": `settingsRows(in: .itemOptions(itemID:))`. Groups below: `settingsSections(in: .menuBar)`. |
+| `.menuBar` | The menu bar as it looks now, "Shown in the menu bar", "Style", "Options for <item>" | Rows of one item at the end of "Options for <item>": `settingsRows(in: .itemOptions(itemID:))`; while the item isn't in the menu bar they are a group with its name. Groups below: `settingsSections(in: .menuBar)`. |
 | `.dropdown` | "Sections", "Contents" (colours, app shortcuts), the shortcut, and the live preview | Groups **above** "Sections": `settingsSections(in: .dropdown)`. Rows at the top of "Contents", such as how many processes: `settingsRows(in: .dropdownContents)`. |
 | `.alerts` | One group for each limit (`warningRule`) | Groups below: `settingsSections(in: .alerts)`. |
-| `.options` | "Shortcuts", from `shortcuts` | Groups above: `settingsSections(in: .options)`. |
+| `.options` | "Shortcuts", from `shortcuts` | Groups above: `settingsSections(in: .options)`. Rows below one of the shortcuts, such as what it moves between: `settingsRows(in: .shortcut(id:))`. |
 
 Good to know:
 

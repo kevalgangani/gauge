@@ -70,7 +70,7 @@ extension StatusBarController {
     /// it, closing any other. Returns false, doing nothing, while the Combined item isn't shown.
     @discardableResult
     func toggleCombinedDropdown() -> Bool {
-        guard let button = combined?.statusItem.button else { return false }
+        guard let button = combined?.statusItem.button, button.window != nil else { return false }
         combinedClicked(button)
         return true
     }

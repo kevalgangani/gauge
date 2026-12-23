@@ -47,6 +47,18 @@ import Testing
         #expect(reached(.up) == [nil, nil, nil, 0, 1])
     }
 
+    /// The tiles run from right to left there, and the arrow keys go where they point.
+    @Test func fromRightToLeftTheLeftArrowGoesOn() {
+        let layout = PicturePickerLayout(count: 5, columns: 3, unavailable: [2], direction: .rightToLeft)
+        let reached = { (direction: MoveCommandDirection) in
+            (0..<5).map { layout.index(from: $0, towards: direction) }
+        }
+        #expect(reached(.left) == [1, 3, 3, 4, nil])
+        #expect(reached(.right) == [nil, 0, 1, 1, 3])
+        #expect(reached(.down) == [3, 4, nil, nil, nil])
+        #expect(reached(.up) == [nil, nil, nil, 0, 1])
+    }
+
     @Test func aRowUpOntoATileThatCannotBePickedStays() {
         #expect(PicturePickerLayout(count: 6, columns: 3, unavailable: [2]).index(from: 5, towards: .up) == nil)
     }
