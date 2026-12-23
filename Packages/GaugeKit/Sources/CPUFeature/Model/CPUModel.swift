@@ -31,11 +31,6 @@ public final class CPUModel {
     public private(set) var loadAverageHistory: RingBuffer<LoadAverage>
     /// When the Mac last started; `nil` until it is read.
     public private(set) var bootTime: Date?
-    /// The GPU's latest statistics; `nil` until one is read, when the last sample didn't read
-    /// the GPU (see ``readsGPU``) or its read failed, and without a GPU reader.
-    public private(set) var gpu: GPUStatistics?
-    /// Recent GPU utilisation fractions, oldest first, one per stored load; same capacity as `history`.
-    public private(set) var gpuHistory: RingBuffer<Double>
     /// Counts stored loads, so history can report each one once.
     @ObservationIgnored public private(set) var sampleStamp = 0
     /// The chip's core layout, used to group and colour cores.
@@ -61,10 +56,6 @@ public final class CPUModel {
     @ObservationIgnored var processLimit = 5
     /// Whether `topProcesses` has one row per app, its helpers added in, or one per process.
     @ObservationIgnored var groupsProcesses = true
-    /// Whether the next sample reads the GPU, asked at each sample; reading it costs an IOKit
-    /// lookup, so the monitor turns it off while nothing shows the GPU.
-    @ObservationIgnored var readsGPU: @MainActor () -> Bool = { true }
-
     /// The load views should display: `nil` when data is unavailable, so they show "—".
     /// Loading until the first process sample after a baseline; unavailable only after a failed read.
     var processesLoadState: LoadState { LoadState(status: status, hasData: hasProcessSample) }
@@ -74,13 +65,9 @@ public final class CPUModel {
     /// The load averages views should display: `nil` when data is unavailable, so they show "—".
     var displayedLoadAverage: LoadAverage? { status == .unavailable ? nil : loadAverage }
 
-    /// The GPU statistics views should display: `nil` when data is unavailable, so they show "—".
-    var displayedGPU: GPUStatistics? { status == .unavailable ? nil : gpu }
-
     /// Keeps a sample from starting while another is still reading.
     @ObservationIgnored private var gate = SampleGate()
     @ObservationIgnored private let reader: any CPUReading
-    @ObservationIgnored private let gpuReader: (any GPUReading)?
     @ObservationIgnored private var previous: CPUSnapshot?
     /// Whether `previous` was read with processes. Ticks while the popover is closed read
     /// none, and a process list compared with such a baseline is empty, not "nothing busy".
@@ -88,15 +75,9 @@ public final class CPUModel {
     @ObservationIgnored private var consecutiveFailures = 0
     @ObservationIgnored private let logger = Log.logger(category: "cpu")
 
-    /// Creates a model reading from `reader` (and GPU utilisation from `gpuReader`, if any),
-    /// keeping `historyCapacity` samples for the graph.
-    public init(
-        reader: any CPUReading, gpuReader: (any GPUReading)? = nil, topology: CPUTopology = .current(),
-        historyCapacity: Int = 600
-    ) {
+    /// Creates a model reading from `reader`, keeping `historyCapacity` samples for the graph.
+    public init(reader: any CPUReading, topology: CPUTopology = .current(), historyCapacity: Int = 600) {
         self.reader = reader
-        self.gpuReader = gpuReader
-        self.gpuHistory = RingBuffer(capacity: historyCapacity)
         self.topology = topology
         self.loadHistory = RingBuffer(capacity: historyCapacity)
         self.history = RingBuffer(capacity: historyCapacity)
@@ -125,31 +106,26 @@ public final class CPUModel {
 
     private func sampleOnce() async {
         let withProcesses = includeProcesses
-        let (result, gpuStatistics) = await Self.read(
-            from: reader, gpuReader: readsGPU() ? gpuReader : nil, includeProcesses: withProcesses)
-        switch result {
+        switch await Self.read(from: reader, includeProcesses: withProcesses) {
         case .success(let snapshot):
-            record(snapshot, gpu: gpuStatistics, withProcesses: withProcesses)
+            record(snapshot, withProcesses: withProcesses)
         case .failure(let error):
             recordFailure(error)
         }
     }
 
-    /// Runs the (blocking) reads on a background thread so the main actor stays responsive.
-    /// A GPU without statistics doesn't fail the CPU read.
+    /// Runs the (blocking) read on a background thread so the main actor stays responsive.
     private nonisolated static func read(
-        from reader: any CPUReading, gpuReader: (any GPUReading)?, includeProcesses: Bool
-    ) async -> (Result<CPUSnapshot, any Error>, GPUStatistics?) {
+        from reader: any CPUReading, includeProcesses: Bool
+    ) async -> Result<CPUSnapshot, any Error> {
         await Task.detached(priority: .utility) {
-            (Result { try reader.read(includeProcesses: includeProcesses) }, gpuReader?.read())
+            Result { try reader.read(includeProcesses: includeProcesses) }
         }.value
     }
 
-    private func record(_ snapshot: CPUSnapshot, gpu gpuStatistics: GPUStatistics?, withProcesses: Bool) {
-        // Load averages and GPU utilisation need no baseline: show them from the first read.
-        // A GPU not read or not answering shows nothing rather than an old value.
+    private func record(_ snapshot: CPUSnapshot, withProcesses: Bool) {
+        // Load averages need no baseline: show them from the first read.
         if let average = snapshot.loadAverage { loadAverage = average }
-        gpu = gpuStatistics
         if let boot = snapshot.bootTime { bootTime = boot }
         if let previous {
             // A read that finished out of order (or at the same instant) has no valid
@@ -170,7 +146,6 @@ public final class CPUModel {
             history.append(usage.load.total)
             loadHistory.append(usage.load)
             if let average = snapshot.loadAverage { loadAverageHistory.append(average) }
-            if let gpuStatistics { gpuHistory.append(gpuStatistics.deviceUtilization) }
             sampleStamp += 1
             topProcesses = usage.processes
             if withProcesses && previousIncludedProcesses { hasProcessSample = true }

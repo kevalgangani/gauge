@@ -1,10 +1,15 @@
-import CPUFeature
+import GPUFeature
 import SystemKit
 import os
 
 /// A GPU reader that returns whatever `statistics` currently holds; `nil` means no GPU.
 final class FakeGPUReader: GPUReading {
     private let current: OSAllocatedUnfairLock<GPUStatistics?>
+
+    private let reads = OSAllocatedUnfairLock(initialState: 0)
+
+    /// How many reads have been made.
+    var readCount: Int { reads.withLock { $0 } }
 
     init(_ statistics: GPUStatistics?) {
         current = OSAllocatedUnfairLock(initialState: statistics)
@@ -16,7 +21,10 @@ final class FakeGPUReader: GPUReading {
         set { current.withLock { $0 = newValue } }
     }
 
-    func read() -> GPUStatistics? { statistics }
+    func read() -> GPUStatistics? {
+        reads.withLock { $0 += 1 }
+        return statistics
+    }
 }
 
 /// GPU statistics with `utilization` of the device busy, on a 32-core "Apple M4 Max".

@@ -23,10 +23,10 @@ import Testing
         #expect(FeatureRegistry.makeAll().map(\.featureID).contains("cpu"))
     }
 
-    @Test func registryOrderIsCPUMemorySensorsNetworkDiskBatterySoundKeepAwake() {
+    @Test func registryOrderPutsTheGPUAfterTheCPU() {
         #expect(
             FeatureRegistry.makeAll().map(\.featureID.rawValue) == [
-                "cpu", "memory", "sensors", "network", "disk", "battery", "sound", "keepAwake",
+                "cpu", "gpu", "memory", "sensors", "network", "disk", "battery", "sound", "keepAwake",
             ])
     }
 
@@ -62,6 +62,7 @@ import Testing
     @Test func everyFeatureHasASummaryAndAColour() {
         let expected: [FeatureID: (summary: String, tint: Color)] = [
             "cpu": ("Processor load, cores and the busiest processes.", .blue),
+            "gpu": ("How busy the graphics processor is.", .purple),
             "memory": ("Memory use, pressure and the busiest processes.", .green),
             "sensors": ("Temperatures, fan speeds and when they turn red.", .orange),
             "network": ("Upload and download speeds.", .purple),
@@ -83,7 +84,7 @@ import Testing
             uniqueKeysWithValues: FeatureRegistry.makeAll().flatMap { feature in
                 feature.menuBarItems.map { ($0.id, (item: $0.tint, module: type(of: feature).tint)) }
             })
-        for id in ["cpu", "memory", "temperature", "fans", "network", "disk", "battery"] {
+        for id in ["cpu", "cpu.gpu", "memory", "temperature", "fans", "network", "disk", "battery"] {
             guard let tint = tints[id] else { continue }
             #expect(tint.item == tint.module, "\(id)")
         }
@@ -135,7 +136,7 @@ import Testing
     @Test func everyFeatureHasItemsWithStylesOrAPage() {
         for feature in FeatureRegistry.makeAll() {
             #expect(
-                !feature.menuBarItems.isEmpty || feature.settingsPage != nil,
+                !feature.menuBarItems.isEmpty || feature.settingsPage != nil || !feature.isAvailable,
                 "\(feature.featureID) has no menu bar items and no Settings page")
             for item in feature.menuBarItems {
                 #expect(!item.supportedStyles.isEmpty, "\(item.id) has no styles")

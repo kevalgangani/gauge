@@ -25,13 +25,11 @@ private let fourCores = CPUTopology(chipName: "Test", performanceCores: 2, effic
         let results = (0...700).map { second -> Result<CPUSnapshot, any Error> in
             .success(snapshot(load: second == 250 ? 9 : 1, at: second))
         }
-        let model = CPUModel(
-            reader: FakeCPUReader(results), gpuReader: FakeGPUReader(gpu(0.3)), topology: fourCores)
+        let model = CPUModel(reader: FakeCPUReader(results), topology: fourCores)
         for _ in results { await model.sample() }
         #expect(model.history.count == 600 && model.loadHistory.count == 600)
-        #expect(model.loadAverageHistory.count == 600 && model.gpuHistory.count == 600)
+        #expect(model.loadAverageHistory.count == 600)
         #expect(CPUMonitor.menuBarReading(model).history.count == 300)
-        #expect(CPUMonitor.gpuReading(model).history.count == 300)
         let load = CPUMonitor.loadReading(model)
         #expect(load.history == Array(repeating: 1, count: 300) && load.historyRange == 0...4)
     }

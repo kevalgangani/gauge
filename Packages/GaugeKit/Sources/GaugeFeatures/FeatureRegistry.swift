@@ -2,6 +2,7 @@ import BatteryFeature
 import CPUFeature
 import DiskFeature
 import Foundation
+import GPUFeature
 import GaugeCore
 import GaugeUI
 import KeepAwakeFeature
@@ -33,7 +34,8 @@ public enum FeatureRegistry {
     /// Creates one instance of every feature, in menu bar order.
     @MainActor static func makeAll() -> [any Feature] {
         [
-            CPUMonitor(), MemoryMonitor(), SensorsMonitor(), NetworkMonitor(), DiskMonitor(), BatteryMonitor(),
+            CPUMonitor(), GPUMonitor(), MemoryMonitor(), SensorsMonitor(), NetworkMonitor(), DiskMonitor(),
+            BatteryMonitor(),
             SoundMonitor(), KeepAwakeMonitor(),
         ]
     }

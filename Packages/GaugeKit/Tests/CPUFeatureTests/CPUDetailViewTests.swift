@@ -7,6 +7,13 @@ import Testing
 @testable import CPUFeature
 
 @Suite @MainActor struct CPUDetailViewTests {
+    /// The GPU is its own module now; CPU keeps the section's saved id for the line about it.
+    @Test func theGPUSectionPointsAtTheGPUModule() {
+        let monitor = CPUMonitor(reader: FakeCPUReader([]))
+        #expect(monitor.relatedModules == [RelatedModule(sectionID: "gpu", featureID: "gpu")])
+        #expect(monitor.menuBarItems.map(\.id) == ["cpu", "cpu.load"])
+    }
+
     @Test func headerContextNamesTheChipAndCoreCount() {
         let topology = CPUTopology(chipName: "Apple M4 Max", performanceCores: 10, efficiencyCores: 4)
         #expect(CPUDetailView.context(for: topology) == "Apple M4 Max · 14 cores")
@@ -30,29 +37,29 @@ import Testing
         let order = DropdownLayout.visibleIDs(
             DropdownLayout.merge(order: nil, hidden: [], sections: CPUDropdown.sections.map(\.layoutDefault)))
         #expect(
-            CPUDetailView.visibleTiles(showCores: true, topProcessCount: 5, showsGPU: true, hasApps: true, order: order)
-                == [.history, .gpu, .loadAverage, .cores, .processes, .apps])
+            CPUDetailView.visibleTiles(showCores: true, topProcessCount: 5, hasApps: true, order: order)
+                == [.history, .loadAverage, .cores, .processes, .apps])
     }
 
     /// The Combined dropdown's block is the first section shown by the user's layout, skipping
     /// one hidden or not on this Mac.
     @Test func theCombinedSummaryIsTheFirstShownSection() {
         let tiles = CPUDetailView.visibleTiles(
-            showCores: true, topProcessCount: 5, showsGPU: false, order: ["gpu", "cores", "graph"])
+            showCores: true, topProcessCount: 5, order: ["gpu", "cores", "graph"])
         #expect(DropdownSummary.tiles(tiles, isSummary: true) == [.cores])
         #expect(DropdownSummary.tiles(tiles, isSummary: false) == [.cores, .history])
     }
 
     @Test func hiddenSectionsAreLeftOutAndOrderIsKept() {
         let tiles = CPUDetailView.visibleTiles(
-            showCores: true, topProcessCount: 5, showsGPU: true, hasApps: true,
+            showCores: true, topProcessCount: 5, hasApps: true,
             order: ["processes", "graph", "apps", "loadAverage"])
         #expect(tiles == [.processes, .history, .apps, .loadAverage])
     }
 
     @Test func conditionallyAbsentTilesStayAbsentWhateverTheLayout() {
         let tiles = CPUDetailView.visibleTiles(
-            showCores: false, topProcessCount: 0, showsGPU: false, hasApps: false,
+            showCores: false, topProcessCount: 0, hasApps: false,
             order: CPUDropdown.sections.map(\.id))
         #expect(tiles == [.history, .loadAverage])
     }

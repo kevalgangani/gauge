@@ -20,8 +20,6 @@ enum CPUDropdown {
     /// System load in the graph.
     static let system = DropdownColorWell(
         id: "system", title: resource("System"), defaultColor: GaugeColor.systemLoad)
-    /// GPU utilisation.
-    static let gpu = DropdownColorWell(id: "gpu", title: resource("GPU"), defaultColor: GaugeColor.gpu)
     /// The 1, 5 and 15 minute load averages, in that order.
     static let loadAverages = [
         DropdownColorWell(id: "load1", title: resource("1 min"), defaultColor: GaugeColor.loadAverages[0]),
@@ -30,7 +28,7 @@ enum CPUDropdown {
     ]
 
     /// Every colour Edit Dropdown offers.
-    static let colorWells = [user, system, gpu] + loadAverages + [.sectionTitles]
+    static let colorWells = [user, system] + loadAverages + [.sectionTitles]
 
     /// The CPU dropdown's customization, read from `settings`, with Activity Monitor in the apps row.
     @MainActor static func customization(settings: SettingsStore = SettingsStore()) -> DropdownCustomization {
