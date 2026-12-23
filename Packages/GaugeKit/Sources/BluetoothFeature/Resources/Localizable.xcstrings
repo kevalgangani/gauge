@@ -43,9 +43,6 @@
     "Open Bluetooth Settings" : {},
     "Right" : {},
     "Turn a battery on to show it in the menu bar." : {},
-    "Turn red below a limit" : {
-      "comment" : "Settings, Bluetooth, Alerts: switch. The device's menu bar item turns red when its battery is below the limit."
-    },
     "case" : {}
   },
   "version" : "1.0"

@@ -173,7 +173,8 @@ import Testing
         let scrollView = try #require(tree.scrollView)
         #expect(tree.window.frame.height <= 700)
         let document = try #require(scrollView.documentView)
-        #expect(scrollView.documentVisibleRect.maxY >= document.frame.height - 12)
+        // It scrolls there with an animation.
+        #expect(await waitUntil { scrollView.documentVisibleRect.maxY >= document.frame.height - 12 })
         #expect(try await tree.elements().contains { $0.spoken == "Detail of row11" })
     }
 

@@ -16,7 +16,7 @@ public final class HostedView {
     }
 
     /// Hosts `rows` in a grouped form, as Settings shows them, in a window that takes clicks and keys.
-    convenience init(form rows: some View) {
+    public convenience init(form rows: some View) {
         self.init(
             NSHostingView(rootView: Form { rows }.formStyle(.grouped)), size: CGSize(width: 600, height: 400),
             styleMask: .titled, windowType: ActiveApp.Window.self)
@@ -35,12 +35,30 @@ public final class HostedView {
     /// The view and all it offers to VoiceOver, as it is now.
     var root: AccessibilityElement { AccessibilityElement(of: host) }
 
-    /// Every element of the view, in reading order, once SwiftUI has applied what changed.
+    /// Every element of the view, in reading order, once SwiftUI has applied what changed. It does so on
+    /// the next turns of the run loop, however long they take, so this looks until it finds the same
+    /// twice in a row.
     public func elements() async throws -> [AccessibilityElement] {
-        // SwiftUI builds them only once something asks.
-        _ = root
-        try await Task.sleep(for: .milliseconds(80))
-        return Array(root.all.dropFirst())
+        var last: [String] = []
+        return try await elements { found in
+            let now = found.map { "\($0.role) \($0.spoken) \($0.frame)" }
+            defer { last = now }
+            return !now.isEmpty && now == last
+        }
+    }
+
+    /// The elements as soon as `condition` holds for them, for what comes later than the next turns, such
+    /// as something read in the background. After ten seconds, whatever there is.
+    public func elements(
+        until condition: ([AccessibilityElement]) -> Bool
+    ) async throws -> [AccessibilityElement] {
+        let deadline = ContinuousClock.now + .seconds(10)
+        while true {
+            // SwiftUI builds them only once something asks.
+            let found = Array(root.all.dropFirst())
+            if condition(found) || ContinuousClock.now > deadline { return found }
+            try await Task.sleep(for: .milliseconds(20))
+        }
     }
 
     /// The first element whose label starts with `label`.
@@ -48,14 +66,16 @@ public final class HostedView {
         try await elements().first { $0.label.hasPrefix(label) }
     }
 
-    /// Gives the view the height it asks for now, as the popover does.
+    /// Gives the view the height it asks for, as the popover does, until it asks for no other.
     public func resizeToFit() async throws {
-        for _ in 0..<2 {
-            try await Task.sleep(for: .milliseconds(50))
+        var height: CGFloat = -1
+        let deadline = ContinuousClock.now + .seconds(10)
+        while height != host.fittingSize.height, ContinuousClock.now < deadline {
+            height = host.fittingSize.height
             window.setContentSize(host.fittingSize)
             host.layoutSubtreeIfNeeded()
+            try await Task.sleep(for: .milliseconds(20))
         }
-        try await Task.sleep(for: .milliseconds(350))
     }
 
     /// A picture of the view as it is once pending updates are done.

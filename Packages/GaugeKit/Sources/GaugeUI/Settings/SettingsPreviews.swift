@@ -14,7 +14,7 @@ struct SettingsRowsSample: View {
         Form {
             Section {
                 LimitRow(
-                    rule: Self.rule, title: Text(verbatim: "Turn red past a limit"), isOn: $isOn, threshold: $limit,
+                    rule: Self.rule, isOn: $isOn, threshold: $limit,
                     notifies: $notifies, format: { Formatters.percent($0) }, onThresholdEnd: {})
                 PermissionRow(
                     Text(verbatim: "Notifications are turned off for Gauge."),
@@ -24,7 +24,7 @@ struct SettingsRowsSample: View {
             }
             Section {
                 LimitRow(
-                    rule: Self.rule, title: Text(verbatim: "Turn red past a limit"), isOn: .constant(false),
+                    rule: Self.rule, isOn: .constant(false),
                     threshold: .constant(0.5), notifies: .constant(false), format: { Formatters.percent($0) },
                     onThresholdEnd: {})
             } header: {

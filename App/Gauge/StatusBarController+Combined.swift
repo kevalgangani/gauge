@@ -109,7 +109,7 @@ extension StatusBarController {
         }
         return PopoverContent(
             detail: AnyView(detail), visibleHeight: combined?.visibleHeight, samplingInterval: samplingInterval,
-            pause: pause, openSettings: { [weak self] in self?.openSettings() },
+            pause: pause, openSettings: { [weak self] in self?.openSettings(at: .combined) },
             dismiss: { [weak self] in self?.combined?.popover.performClose(nil) })
     }
 

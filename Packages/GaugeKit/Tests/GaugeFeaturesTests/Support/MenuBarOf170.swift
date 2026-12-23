@@ -12,8 +12,9 @@ import SystemKit
 @MainActor
 enum MenuBarDescription {
     /// Every instance in menu bar order with its look, its limit and whether it notifies; then the
-    /// Combined item's readings and dropdown, and the sections of CPU's dropdown.
-    static func lines(features: [any Feature], settings: SettingsStore) -> [String] {
+    /// Combined item's readings and dropdown; and the sections of CPU's and Disk's dropdowns except
+    /// those with an id in `ignored`.
+    static func lines(features: [any Feature], settings: SettingsStore, ignoring ignored: Set<String>) -> [String] {
         let alerting = Set(
             features.filter { settings.isModuleEnabled($0.featureID) }
                 .flatMap { $0.alertItems(in: settings) }.map(\.id))
@@ -31,6 +32,10 @@ enum MenuBarDescription {
             let modules = CombinedLayout.dropdownFeatures(features: features, settings: settings)
                 .map(\.featureID.rawValue)
             lines.append("Combined shows \(modules.joined(separator: " "))")
+        }
+        for id in ["cpu", "disk"] as [FeatureID] {
+            let sections = features.first { $0.featureID == id }?.dropdownCustomization?.visibleSectionIDs ?? []
+            lines.append("\(id.rawValue) lists \(sections.filter { !ignored.contains($0) }.joined(separator: " "))")
         }
         return lines
     }

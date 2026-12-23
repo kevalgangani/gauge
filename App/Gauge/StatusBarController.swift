@@ -118,8 +118,9 @@ final class StatusBarController: NSObject {
 
     /// Opens Settings in front of other apps, from AppKit code, at `page` if given.
     func openSettings(at page: SettingsDestination.Page? = nil) {
-        if let page { itemActions.showSettingsPage(page) }
-        settingsOpener.request()
+        guard let page else { return settingsOpener.request() }
+        // Comes back here without a page, once Settings has turned to it.
+        itemActions.openSettingsPage(page)
     }
 
     /// Re-reads settings: shows the instances of the modules that are on whose items are

@@ -25,7 +25,7 @@ struct DeviceLimitSection: View {
     var body: some View {
         Section {
             LimitRow(
-                rule: Self.rule, title: Text("Turn red below a limit", bundle: .module),
+                rule: Self.rule,
                 isOn: saving($isOn) {
                     settings.setWarningEnabled($0, itemID: Self.id)
                     devices.settingsDidChange()

@@ -39,6 +39,22 @@ final class CombinedItemTests {
             features: features, settings: settings, sampler: Sampler(), activator: CombinedQuietActivator())
     }
 
+    // MARK: - Settings
+
+    /// ⌘, in its dropdown and "Gauge Settings" in its menu, not the page Settings showed last.
+    @Test func itsWaysToSettingsOpenItsOwnPage() throws {
+        settings.combinedEntries = [CombinedEntry(templateID: "a1", style: .graph)]
+        settings.isCombinedEnabled = true
+        let controller = controller()
+        controller.reload()
+        var pages: [SettingsDestination.Page] = []
+        controller.itemActions.openSettingsPage = { pages.append($0) }
+        try #require(controller.combined).popoverContent.content.rootView.openSettings()
+        #expect(pages == [.combined])
+        controller.menuActions(instanceID: MenuBarInstanceID.combinedID).openSettings()
+        #expect(pages == [.combined, .combined])
+    }
+
     // MARK: - Menu bar
 
     /// Off by default; on, one status item, and the features it shows run without items of their own.

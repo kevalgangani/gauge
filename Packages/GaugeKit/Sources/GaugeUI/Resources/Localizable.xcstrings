@@ -242,6 +242,15 @@
     "Trend" : {
 
     },
+    "Turn red" : {
+      "comment" : "Settings, Alerts: switch for an item without a limit. The menu bar item turns red when something is wrong."
+    },
+    "Turn red below a limit" : {
+      "comment" : "Settings, Alerts: switch above a slider with the limit. The menu bar item turns red when its value falls below it, such as a battery's charge."
+    },
+    "Turn red past a limit" : {
+      "comment" : "Settings, Alerts: switch above a slider with the limit. The menu bar item turns red when its value rises above it, such as CPU load."
+    },
     "Use Standard Colour" : {
 
     },
