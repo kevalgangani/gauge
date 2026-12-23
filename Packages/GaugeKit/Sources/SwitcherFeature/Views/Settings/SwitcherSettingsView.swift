@@ -41,7 +41,9 @@ struct PermissionSettings: View {
             row(
                 Text("Accessibility", bundle: .module),
                 Text("Needed to see the shortcuts and to list and bring forward windows.", bundle: .module),
-                isAllowed: permissions.hasAccessibility, ask: permissions.askForAccessibility)
+                // Also when macOS says it is allowed and doesn't act like it: it is put right there.
+                isAllowed: permissions.hasAccessibility && reason != .keysRefused,
+                ask: permissions.askForAccessibility)
             row(
                 Text("Screen Recording", bundle: .module),
                 Text("Only for pictures of windows. Without it, app icons take their place.", bundle: .module),
@@ -75,6 +77,10 @@ struct PermissionSettings: View {
         case .needsAccessibility:
             LocalizedStringResource(
                 "The switcher can't work without Accessibility. Until it is allowed, macOS's own switcher answers.",
+                bundle: .switcherFeature)
+        case .keysRefused:
+            LocalizedStringResource(
+                "macOS isn't passing keys on, so its own switcher answers. Try turning Accessibility off and on again.",
                 bundle: .switcherFeature)
         case .secureInput:
             LocalizedStringResource(

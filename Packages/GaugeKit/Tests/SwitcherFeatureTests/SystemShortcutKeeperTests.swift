@@ -154,6 +154,56 @@ struct SystemShortcutKeeperTests {
         #expect(system.off == [1, 27, 220] && record as? [Int] == [1, 27, 220])
     }
 
+    // MARK: - Others that change them
+
+    @Test func whatOthersTurnOnIsTurnedOffAgainButNotForever() {
+        let keeper = keeper()
+        keeper.takeOver(for: standard)
+        for _ in 0..<SystemShortcutKeeper.mostReturns {
+            system.state.withLock { $0.enabled[1] = true }
+            keeper.takeOver(for: standard)
+            #expect(system.off == [1, 2, 27, 220] && record as? [Int] == [1, 2, 27, 220])
+        }
+        // Whoever insists has it, and it isn't Gauge's to turn on any more.
+        system.state.withLock { $0.enabled[1] = true }
+        let changes = system.state.withLock(\.changes).count
+        for _ in 0..<3 { keeper.takeOver(for: standard) }
+        #expect(system.off == [2, 27, 220] && record as? [Int] == [2, 27, 220])
+        #expect(system.state.withLock(\.changes).count == changes)
+        // Until Gauge has handed the keys back once.
+        keeper.handBack()
+        keeper.takeOver(for: standard)
+        #expect(system.off == [1, 2, 27, 220])
+    }
+
+    /// It repairs the record both share as it starts, and hands everything back as it ends.
+    @Test func aSecondCopyOfGaugeIsPutRight() {
+        let first = keeper()
+        first.takeOver(for: standard)
+        let second = keeper()
+        second.repair()
+        #expect(system.off.isEmpty && record == nil)
+        first.takeOver(for: standard)
+        second.takeOver(for: standard)
+        second.finish()
+        #expect(system.off.isEmpty)
+        first.takeOver(for: standard)
+        #expect(system.off == [1, 2, 27, 220] && record as? [Int] == [1, 2, 27, 220])
+        first.finish()
+        #expect(system.off.isEmpty && record == nil)
+    }
+
+    /// Off when Gauge starts, because another switcher has it, and on once that one has quit.
+    @Test func oneAnotherSwitcherHadIsTakenOnceItIsFree() {
+        system.state.withLock { $0.enabled[1] = false }
+        let keeper = keeper()
+        keeper.takeOver(for: standard)
+        #expect(record as? [Int] == [2, 27, 220])
+        system.state.withLock { $0.enabled[1] = true }
+        keeper.takeOver(for: standard)
+        #expect(system.off == [1, 2, 27, 220] && Set(record as? [Int] ?? []) == [1, 2, 27, 220])
+    }
+
     // MARK: - After a crash
 
     @Test func anEarlierRunsShortcutsAreTurnedOnAgain() {

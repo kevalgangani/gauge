@@ -8,15 +8,23 @@ import os
 enum StandingAside: CaseIterable, Sendable {
     /// Without Accessibility permission it can't see keys.
     case needsAccessibility
+    /// The permission reads as granted, but macOS doesn't let keys be watched. That is so for a
+    /// while after Gauge was taken off the list in System Settings, for example.
+    case keysRefused
     /// A password field, or an app that protects typing like one, keeps keys from every other app.
     case secureInput
     /// A game has taken over a display.
     case game
+
+    /// Whether nothing of the switcher can work meanwhile, not even following other apps.
+    var stopsEverything: Bool { self == .needsAccessibility || self == .keysRefused }
 }
 
 /// What decides whether the switcher can work now.
 struct Conditions: Equatable, Sendable {
     var isTrusted = true
+    /// False when macOS has stopped the watching of keys and it can't be started again.
+    var canWatchKeys = true
     var hasSecureInput = false
     /// The surfaces of the app in front that cover a display from above the ordinary level.
     var covering: Set<CGWindowID> = []
@@ -25,6 +33,7 @@ struct Conditions: Equatable, Sendable {
     /// its app describes it as a window like any other.
     func reason(isOrdinary: (CGWindowID) -> Bool) -> StandingAside? {
         if !isTrusted { return .needsAccessibility }
+        if !canWatchKeys { return .keysRefused }
         if hasSecureInput { return .secureInput }
         return covering.contains { !isOrdinary($0) } ? .game : nil
     }
@@ -59,7 +68,7 @@ final class ConditionsPoller: @unchecked Sendable {
     static let roundsPerGame = 8
 
     private let queue = DispatchQueue(label: "io.github.gauge.switcher.conditions", qos: .userInitiated)
-    private let onRound: @Sendable () -> Void
+    private let checkKeys: @Sendable () -> Bool
     private let onChange: @Sendable (Conditions) -> Void
     // Only used on the queue.
     private var timer: (any DispatchSourceTimer)?
@@ -67,10 +76,11 @@ final class ConditionsPoller: @unchecked Sendable {
     private var front: pid_t?
     private var round = 0
 
-    /// `onChange` gets the conditions when they changed since it was last called, and `onRound` is
-    /// called each time; both on a queue of its own.
-    init(onRound: @escaping @Sendable () -> Void, onChange: @escaping @Sendable (Conditions) -> Void) {
-        self.onRound = onRound
+    /// `onChange` gets the conditions when they changed since it was last called. `checkKeys` is
+    /// called each time, to start the watching of keys again if macOS stopped it; it returns false
+    /// when that is in vain. Both are called on a queue of its own.
+    init(checkKeys: @escaping @Sendable () -> Bool, onChange: @escaping @Sendable (Conditions) -> Void) {
+        self.checkKeys = checkKeys
         self.onChange = onChange
     }
 
@@ -109,8 +119,9 @@ final class ConditionsPoller: @unchecked Sendable {
     private func look() {
         let covering = round % Self.roundsPerGame == 0 ? Self.covering(front) : last?.covering ?? []
         round += 1
-        let conditions = Self.now(covering: covering)
-        onRound()
+        var conditions = Self.now(covering: covering)
+        // The permission alone doesn't tell: it can read as granted when no key arrives any more.
+        conditions.canWatchKeys = checkKeys()
         guard conditions != last else { return }
         last = conditions
         onChange(conditions)

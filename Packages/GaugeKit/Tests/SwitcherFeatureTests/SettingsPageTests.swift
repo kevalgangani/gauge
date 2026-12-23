@@ -51,9 +51,9 @@ struct SettingsPageTests {
     }
 
     @Test func everyReasonForStandingAsideIsExplained() {
-        let reasons: [StandingAside] = [.needsAccessibility, .secureInput, .game]
+        let reasons = StandingAside.allCases
         let texts = Set(reasons.map { String(localized: PermissionSettings.explanation(of: $0)) })
-        #expect(texts.count == 3 && !texts.contains(""))
+        #expect(texts.count == 4 && !texts.contains(""))
     }
 
     @Test func anAppThatIsGoneIsListedByItsIdentifier() {

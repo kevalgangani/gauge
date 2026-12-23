@@ -49,6 +49,7 @@
     "List each app once" : {},
     "List fullscreen windows" : {},
     "List minimized windows" : {},
+    "macOS isn't passing keys on, so its own switcher answers. Try turning Accessibility off and on again." : {},
     "minimized" : {},
     "Mission Control" : {},
     "Most windows in a row" : {},

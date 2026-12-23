@@ -67,10 +67,9 @@ struct EventWatcherTests {
     func stoppingLeavesNoTapBehind() async throws {
         let before = taps
         for _ in 0..<5 {
-            let watcher = EventWatcher(table: ShortcutTable([:]), options: .listenOnly) { _ in }
+            let watcher = listener()
             #expect(watcher.start())
             #expect(taps == before + 2)
-            #expect(!watcher.revive())
             watcher.stop()
         }
         // macOS takes a moment to notice.
@@ -79,15 +78,101 @@ struct EventWatcherTests {
     }
 
     @Test(.enabled(if: AXIsProcessTrusted()))
-    func watchingIsStartedAgainOnlyWhileItIsWanted() {
-        let watcher = EventWatcher(table: ShortcutTable([:]), options: .listenOnly) { _ in }
-        #expect(watcher.start() && watcher.start())
-        #expect(!watcher.revive())
-        watcher.setWatching(true)
-        #expect(watcher.revive())
-        watcher.setWatching(false)
-        #expect(!watcher.revive())
+    func aRealTapSaysWhetherItWorks() throws {
+        let watcher = listener()
+        let tap = try #require(watcher.realTap(for: [.keyDown], options: .listenOnly))
+        #expect(!tap.isEnabled)
+        tap.setEnabled(true)
+        #expect(tap.isEnabled)
+        tap.setEnabled(false)
+        #expect(!tap.isEnabled)
+        tap.setEnabled(true)
+        tap.invalidate()
+        #expect(!tap.isEnabled)
+        #expect(watcher.start() && watcher.start() && watcher.setWatching(true) && watcher.revive())
         watcher.stop()
-        #expect(!watcher.revive())
+    }
+
+    private func listener() -> EventWatcher {
+        EventWatcher(
+            table: ShortcutTable([:]), makeTap: { $0.realTap(for: $1, options: .listenOnly) }, onSignal: { _ in })
+    }
+}
+
+/// A tap that macOS stops, and perhaps doesn't let start again, when the test says so.
+private final class FakeTap: EventTapping {
+    var isAllowed = true
+    private(set) var isEnabled = false
+    private(set) var isGone = false
+
+    func setEnabled(_ isEnabled: Bool) { self.isEnabled = isEnabled && isAllowed && !isGone }
+    func source() -> CFRunLoopSource? { nil }
+    func invalidate() {
+        isGone = true
+        isEnabled = false
+    }
+    /// As macOS does with a tap that answers too slowly, or, for good, once the permission has gone.
+    func stop(forGood: Bool) {
+        isAllowed = !forGood
+        isEnabled = false
+    }
+}
+
+/// What becomes of keys and scrolling when macOS stops a tap.
+struct EventWatcherRevivalTests {
+    private let keys = FakeTap()
+    private let scrolling = FakeTap()
+
+    private func watcher(onSignal: @escaping @Sendable (KeySignal) -> Void = { _ in }) -> EventWatcher {
+        let (keys, scrolling) = (keys, scrolling)
+        return EventWatcher(
+            table: ShortcutTable([.apps: ShortcutSlot.apps.standard]),
+            makeTap: { $1.contains(.scrollWheel) ? scrolling : keys }, onSignal: onSignal)
+    }
+
+    @Test func aStoppedTapIsStartedAgain() {
+        let watcher = watcher()
+        #expect(watcher.start() && !keys.isEnabled && watcher.revive() && !keys.isEnabled)
+        #expect(watcher.setWatching(true) && keys.isEnabled && !scrolling.isEnabled)
+        keys.stop(forGood: false)
+        #expect(watcher.revive() && keys.isEnabled && !scrolling.isEnabled)
+        // Not while standing aside.
+        watcher.setWatching(false)
+        #expect(watcher.revive() && !keys.isEnabled)
+        watcher.stop()
+        #expect(keys.isGone && scrolling.isGone && watcher.revive())
+    }
+
+    @Test func oneThatStaysOffIsReported() {
+        let watcher = watcher()
+        #expect(watcher.start() && watcher.setWatching(true))
+        keys.stop(forGood: true)
+        #expect(!watcher.revive() && !watcher.revive() && !watcher.setWatching(true))
+        keys.isAllowed = true
+        #expect(watcher.revive() && keys.isEnabled)
+    }
+
+    @Test func scrollingIsStartedAgainWhileTheSwitcherIsOpen() throws {
+        let watcher = watcher()
+        #expect(watcher.start() && watcher.setWatching(true))
+        let tab = try #require(CGEvent(keyboardEventSource: nil, virtualKey: 48, keyDown: true))
+        tab.flags = .maskCommand
+        // Not Gauge's own, which it would leave alone.
+        tab.setIntegerValueField(.eventSourceUnixProcessID, value: 1)
+        #expect(watcher.handle(tab, .keyDown) && scrolling.isEnabled)
+        scrolling.stop(forGood: false)
+        #expect(watcher.revive() && scrolling.isEnabled && keys.isEnabled)
+        // Without scrolling the switcher still works, so that is no reason to stand aside.
+        scrolling.stop(forGood: true)
+        #expect(watcher.revive() && !scrolling.isEnabled)
+        watcher.close(session: 1)
+        #expect(watcher.revive() && !scrolling.isEnabled)
+    }
+
+    @Test func withoutTheSecondTapTheFirstDoesNotStayBehind() {
+        let keys = keys
+        let watcher = EventWatcher(
+            table: ShortcutTable([:]), makeTap: { $1.contains(.scrollWheel) ? nil : keys }, onSignal: { _ in })
+        #expect(!watcher.start() && keys.isGone)
     }
 }

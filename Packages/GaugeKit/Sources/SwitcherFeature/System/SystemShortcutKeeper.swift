@@ -36,9 +36,23 @@ final class SystemShortcutKeeper: Sendable {
     private let shortcuts: any SystemShortcuts
     // Documented as safe to use from any thread.
     nonisolated(unsafe) private let defaults: UserDefaults
-    /// Held for as long as a change takes. True once Gauge is ending, when nothing may be turned
-    /// off any more.
-    private let hasFinished = OSAllocatedUnfairLock(initialState: false)
+    /// Held for as long as a change takes.
+    private let state = OSAllocatedUnfairLock(initialState: State())
+
+    private struct State {
+        /// Whether Gauge is ending, when nothing may be turned off any more.
+        var hasFinished = false
+        /// Those this process has turned off, whatever became of the record: a second copy of Gauge
+        /// shares that.
+        var held: Set<Int32> = []
+        /// How often each was found on again although Gauge had turned it off.
+        var returns: [Int32: Int] = [:]
+    }
+
+    /// How often to turn off one that something else keeps turning on. Another switcher may come
+    /// and go a few times; one that insists is left to have its way, since taking turns would make
+    /// ⌘Tab do something else each time. It counts anew after Gauge has handed the keys back.
+    static let mostReturns = 3
 
     /// Creating it changes nothing.
     init(shortcuts: any SystemShortcuts = RealSystemShortcuts(), defaults: UserDefaults = .standard) {
@@ -60,6 +74,7 @@ final class SystemShortcutKeeper: Sendable {
     }
 
     /// Turns exactly the shortcuts that clash with `table` off, and any other it had back on.
+    /// Called again with the same table, it puts right what others changed meanwhile.
     func takeOver(for table: ShortcutTable) {
         hold(clashes(with: table))
     }
@@ -77,7 +92,7 @@ final class SystemShortcutKeeper: Sendable {
     /// Turns back on whatever an earlier run left off. Meant for launch, whether or not the
     /// switcher is on.
     func repair() {
-        hasFinished.withLock { _ in
+        state.withLock { _ in
             let left = record
             if !left.isEmpty { Self.logger.notice("Turning macOS shortcuts back on that an earlier run left off") }
             turnOn(left)
@@ -86,23 +101,34 @@ final class SystemShortcutKeeper: Sendable {
 
     /// Hands everything back for good: Gauge is ending.
     func finish() {
-        hasFinished.withLock { hasFinished in
-            hasFinished = true
+        state.withLock { state in
+            state.hasFinished = true
             turnOn(record)
         }
     }
 
     private func hold(_ wanted: Set<Int32>) {
-        hasFinished.withLock { hasFinished in
-            guard !hasFinished else { return }
+        state.withLock { state in
+            guard !state.hasFinished else { return }
             turnOn(record.filter { !wanted.contains($0) })
+            state.held.formIntersection(wanted)
+            if wanted.isEmpty { state.returns = [:] }
             // One the user has turned off is left alone, and so is one macOS can't tell about.
-            turnOff(Self.known.filter { wanted.contains($0) && shortcuts.isEnabled($0) == true })
+            let isOn = Self.known.filter { wanted.contains($0) && shortcuts.isEnabled($0) == true }
+            for id in isOn where state.held.contains(id) { state.returns[id, default: 0] += 1 }
+            let lost = Set(isOn.filter { state.returns[$0, default: 0] > Self.mostReturns })
+            if !lost.isDisjoint(with: state.held) {
+                Self.logger.notice("Something else keeps turning macOS's shortcuts \(lost.sorted()) on")
+                state.held.subtract(lost)
+                record = record.filter { !lost.contains($0) }
+            }
+            state.held.formUnion(turnOff(isOn.filter { !lost.contains($0) }))
         }
     }
 
-    private func turnOff(_ ids: [Int32]) {
-        guard !ids.isEmpty else { return }
+    /// Returns those that are off now.
+    private func turnOff(_ ids: [Int32]) -> [Int32] {
+        guard !ids.isEmpty else { return [] }
         record += ids.filter { !record.contains($0) }
         // Normally there is no need for this. Here the record has to be out of this process
         // before the first shortcut goes off, in case the process ends right then.
@@ -113,6 +139,7 @@ final class SystemShortcutKeeper: Sendable {
             // Turning them on again makes sure, and takes them off the record.
             turnOn(refused)
         }
+        return ids.filter { !refused.contains($0) }
     }
 
     private func turnOn(_ ids: [Int32]) {
