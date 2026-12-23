@@ -110,19 +110,3 @@ The public `IOHIDEventSystemClientCreateSimpleClient` was tried as a replacement
 **Where.** `Packages/GaugeKit/Sources/SystemKit/Display/DisplaySpeakers.swift` looks the symbols up with `dlsym` at first use; `SystemSoundHardware.displayVolume(_:)` and `setDisplayVolume(_:_:)` in the Sound module are the only callers, and only for an HDMI, DisplayPort or Thunderbolt output that has no volume control of its own.
 
 **If Apple removes or changes them.** `dlsym` finds nothing and no display speakers are found, so such an output shows no volume, as before. A display that doesn't answer DDC is treated the same way. Nothing crashes.
-
-## Window server calls for the App Switcher (private)
-
-**What.** `CGSMainConnectionID`, `CGSCopySpacesForWindows`, `CGSCopyManagedDisplaySpaces`, `_SLPSSetFrontProcessWithOptions`, `SLPSPostEventRecordTo`, `GetProcessForPID`, `CGSSetSymbolicHotKeyEnabled`, `CGSIsSymbolicHotKeyEnabled`, `CGSGetSymbolicHotKeyValue` and `CGSHWCaptureWindowList` from SkyLight and CoreGraphics, and `_AXUIElementGetWindow` from the Accessibility framework.
-
-**Why.**
-- `_AXUIElementGetWindow` matches an app's Accessibility windows to the window server's list, so dialogs, sheets and panels can be told from real windows.
-- The Spaces calls tell which windows are on another desktop or a fullscreen app's Space, and how far away that Space is.
-- `_SLPSSetFrontProcessWithOptions` and `SLPSPostEventRecordTo` bring one window forward, as a click on it does, without bringing the app's other windows along. The public `activate` calls only raise a whole app.
-- The symbolic hotkey calls turn macOS's own ⌘Tab and ⌘` off while Gauge's switcher uses those keys (macOS handles them before any app sees them), give them back when it stops, and read the person's "Move left/right a space" shortcuts, which Gauge presses (`SpaceTraveller`) to reach a window's Space when macOS doesn't go there by itself.
-- `CGSHWCaptureWindowList` takes pictures of windows that are minimized, covered or on another Space, which the public capture calls can't.
-
-**Where.** `Packages/GaugeKit/Sources/SwitcherFeature/System/WindowServer.swift` looks every symbol up with `dlsym` at first use. Only the App Switcher calls it, and only while it is turned on in Settings. Which macOS shortcuts were turned off is saved before they are, and any a crash left off are turned back on at the next launch.
-
-**If Apple removes or changes them.** `dlsym` finds nothing and each call reports that it can't help: windows are matched by the window server's list alone, Space marks are skipped, reaching a window on another Space is left to macOS, windows come forward through the public activation calls (with their app's other windows), cards show app icons instead of pictures, and macOS's own ⌘Tab stays on. Nothing crashes.
-
