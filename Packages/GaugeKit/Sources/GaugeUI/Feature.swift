@@ -77,9 +77,16 @@ public protocol Feature: AnyObject, HistorySource {
     /// Dropdown tab of its Settings page; nil when the dropdown can't be changed.
     var dropdownCustomization: DropdownCustomization? { get }
     /// The feature's block in the Combined dropdown, under the module's name. Defaults to
-    /// ``detailView`` drawn as a summary (`\.isDropdownSummary`): its first shown section, by
-    /// the user's own order, without its header.
+    /// ``detailView`` drawn as a summary (`\.isDropdownSummary`): its overview, or the first shown
+    /// section of one without, and no header.
     var combinedSummary: AnyView { get }
+    /// What the feature's block in the Combined dropdown adds once it is opened, or nil for nothing.
+    /// Defaults to the sections marked ``DropdownSection/isInCombined`` that the user hasn't hidden.
+    var combinedDetail: AnyView? { get }
+    /// Whether ``combinedSummary`` draws the feature's name (`\.overviewTitle`), as an
+    /// ``OverviewSection`` does. Else the Combined dropdown puts it above. Defaults to whether the
+    /// dropdown has an overview; a feature whose overview is no ``OverviewSection`` says `false`.
+    var hasNameInSummary: Bool { get }
     /// Other modules the feature's dropdown shows one line of, each as a section.
     var relatedModules: [RelatedModule] { get }
     /// The value other modules' dropdowns show for this feature, for example "17%"; nil for none.
@@ -106,6 +113,15 @@ public protocol Feature: AnyObject, HistorySource {
     func detailDidOpen()
     /// Called when the detail view is dismissed.
     func detailDidClose()
+    /// Called instead of ``detailDidOpen()`` when only ``combinedSummary`` becomes visible, in the
+    /// Combined dropdown. ``detailDidOpen()`` follows once the feature's block is opened there, and
+    /// ``detailDidClose()`` when it is closed again, while the summary stays.
+    ///
+    /// A feature that reads something only for the sections below its overview, above all processes,
+    /// does here what the overview needs. Defaults to ``detailDidOpen()``.
+    func summaryDidOpen()
+    /// Called when the summary is gone again. Defaults to ``detailDidClose()``.
+    func summaryDidClose()
 }
 
 extension Feature {
@@ -126,6 +142,12 @@ extension Feature {
 
     /// No shortcuts of its own.
     public var shortcuts: [FeatureShortcut] { [] }
+
+    /// Reads for the whole dropdown.
+    public func summaryDidOpen() { detailDidOpen() }
+
+    /// Ends what ``summaryDidOpen()`` began.
+    public func summaryDidClose() { detailDidClose() }
 
     /// No history window until the feature describes its charts.
     public var historyCharts: [HistoryChartSpec] { [] }
@@ -166,9 +188,22 @@ extension Feature {
     /// No page of the feature's own.
     public var settingsPage: FeatureSettingsPage? { nil }
 
-    /// The detail view's first shown section; see ``DropdownSummary``.
+    /// The detail view's overview or first shown section; see ``DropdownSummary``.
     public var combinedSummary: AnyView {
         AnyView(detailView.environment(\.isDropdownSummary, true))
+    }
+
+    /// The marked sections; see ``DropdownSection/isInCombined``.
+    public var combinedDetail: AnyView? {
+        guard let customization = dropdownCustomization,
+            customization.sections.contains(where: { $0.isInCombined && customization.isShown($0.id) })
+        else { return nil }
+        return AnyView(detailView.environment(\.isDropdownSummary, true).environment(\.isSummaryDetail, true))
+    }
+
+    /// Whether the dropdown has an overview.
+    public var hasNameInSummary: Bool {
+        dropdownCustomization?.sections.contains { $0.id == DropdownSection.overview.id } ?? false
     }
 
     /// The dropdown shows no other module.

@@ -9,6 +9,7 @@ public struct MirroredChart: View {
     private let upSeries: ChartSeries
     private let downSeries: ChartSeries
     private let peak: Double
+    private let isFilled: Bool
     private let label: LocalizedStringResource
     private let format: @Sendable (Double) -> String
     private let isAvailable: Bool
@@ -20,16 +21,18 @@ public struct MirroredChart: View {
     ///   - down: The series drawn below it.
     ///   - peak: The scale for both halves: the chart spans `-peak...peak`, and samples are
     ///     clamped to `0...peak` before plotting. A non-positive peak is treated as 1.
+    ///   - isFilled: Whether the areas between the lines and the centre are filled.
     ///   - label: What VoiceOver calls the chart, for example "Network history".
     ///   - format: Formats a raw sample for VoiceOver, for example as a byte rate.
     ///   - isAvailable: `false` dims the chart and reads "No data".
     public init(
-        up upSeries: ChartSeries, down downSeries: ChartSeries, peak: Double, label: LocalizedStringResource,
-        format: @escaping @Sendable (Double) -> String, isAvailable: Bool = true
+        up upSeries: ChartSeries, down downSeries: ChartSeries, peak: Double, isFilled: Bool = true,
+        label: LocalizedStringResource, format: @escaping @Sendable (Double) -> String, isAvailable: Bool = true
     ) {
         self.upSeries = upSeries
         self.downSeries = downSeries
         self.peak = peak
+        self.isFilled = isFilled
         self.label = label
         self.format = format
         self.isAvailable = isAvailable
@@ -64,6 +67,7 @@ public struct MirroredChart: View {
             sampleCount: max(upSeries.values.count, downSeries.values.count),
             domain: -scale...scale,
             showsCentreLine: true,
+            isFilled: isFilled,
             label: label,
             summary: isAvailable ? HistoryChart.accessibilitySummary([upSeries, downSeries], format: format) : [],
             isAvailable: isAvailable)

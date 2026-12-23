@@ -41,8 +41,10 @@ struct HistoryPlot: View {
                             .stroke(Color(nsColor: .separatorColor), lineWidth: 1)
                     }
                     ForEach(model.runs) { run in
-                        HistoryRunShape(geometry: geometry, run: run.marks, isBand: true)
-                            .fill(run.color.opacity(0.2))
+                        if model.spec.isFilled {
+                            HistoryRunShape(geometry: geometry, run: run.marks, isBand: true)
+                                .fill(run.color.opacity(0.2))
+                        }
                         HistoryRunShape(geometry: geometry, run: run.marks, isBand: false)
                             .stroke(run.color, style: StrokeStyle(lineWidth: 1.5, lineJoin: .round))
                     }

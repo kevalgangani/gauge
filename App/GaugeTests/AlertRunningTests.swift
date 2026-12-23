@@ -169,6 +169,18 @@ final class AlertRunningTests {
         #expect(await settles { controller.shownDropdownIDs.isEmpty })
     }
 
+    /// AppKit raises an exception for a popover at a view without a window, so nothing is opened there,
+    /// and the alert leads to Settings.
+    @Test func withoutAWindowForItsItemItOpensNothing() async {
+        let controller = makeController()
+        controller.reload()
+        await controller.waitForItems()
+        controller.entries[LevelFeature.itemID]?.statusItem.button?.removeFromSuperview()
+        #expect(!controller.openDropdown(for: target))
+        #expect(controller.waitingDropdown == nil)
+        #expect(controller.shownDropdownIDs.isEmpty)
+    }
+
     /// What the user does next counts, not what was asked for before the item had its place.
     @Test func whatWaitsForAPlaceIsForgottenWhenItsItemGoes() async {
         let controller = makeController()

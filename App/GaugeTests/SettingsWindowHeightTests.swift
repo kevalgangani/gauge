@@ -69,6 +69,18 @@ import Testing
         #expect(fit(nil, now: 1100) == 1000)
     }
 
+    /// Moving or closing the window there asks again, and is no wish for another height.
+    @Test mutating func whatIsKeptForLaterOutlivesTheNextMove() {
+        #expect(fit("cpu", 1100, now: 1000) == 1100)
+        #expect(fit("cpu", 1100, now: 800, limit: 800) == 800)
+        #expect(fit(nil, now: 800, limit: 800) == 800)
+        #expect(fit(nil, now: 800, limit: 800) == 800)
+        #expect(!rule.isUsersOwn)
+        #expect(fit("cpu", 1100, now: 800, limit: 1400) == 1100)
+        #expect(fit(nil, now: 1100) == 1000)
+        #expect(rule.isUsersOwn)
+    }
+
     /// What the user makes of it on the smaller screen is their wish again.
     @Test mutating func aHeightSetByHandOnTheSmallerScreenStays() {
         #expect(fit("cpu", 900, now: 640) == 900)
@@ -100,11 +112,47 @@ import Testing
         #expect(fit("sound", 500, now: 700) == 640)
     }
 
+    // MARK: - Where it goes
+
+    /// Free from y 80 to 980.
+    private static let screen = CGRect(x: 0, y: 80, width: 1500, height: 900)
+
+    /// The window's frame after `page` is shown in it.
+    private mutating func place(_ id: String?, _ needed: CGFloat = 0, from window: CGRect) -> CGRect {
+        let height = fit(id, needed, now: window.height, limit: Self.screen.height)
+        return rule.frame(of: window, height: height, on: Self.screen)
+    }
+
+    @Test mutating func lowOnTheScreenItComesBackWhereItWas() {
+        let window = CGRect(x: 100, y: 120, width: 900, height: 640)
+        let grown = place("cpu", 800, from: window)
+        #expect(grown == CGRect(x: 100, y: 80, width: 900, height: 800))
+        // By way of another page that needs less.
+        let other = place("disk", 700, from: grown)
+        #expect(other == CGRect(x: 100, y: 80, width: 900, height: 700))
+        #expect(place(nil, from: other) == window)
+    }
+
+    @Test mutating func movedMeanwhileItStaysWhereTheUserPutIt() {
+        let grown = place("cpu", 800, from: CGRect(x: 100, y: 120, width: 900, height: 640))
+        let moved = grown.offsetBy(dx: 30, dy: 50)
+        #expect(place("cpu", 800, from: moved) == moved)
+        #expect(place(nil, from: moved) == CGRect(x: 130, y: 290, width: 900, height: 640))
+    }
+
+    /// As the user had it, also when it hung over the end of the screen.
+    @Test mutating func aWindowThatHungOverTheEndDoesSoAgain() {
+        let window = CGRect(x: 100, y: 20, width: 900, height: 640)
+        let grown = place("cpu", 800, from: window)
+        #expect(grown == CGRect(x: 100, y: 80, width: 900, height: 800))
+        #expect(place(nil, from: grown) == window)
+    }
+
     @Test func theTitleBarStaysAndTheWindowGoesUpOnlyAtTheEndOfTheScreen() {
-        let screen = CGRect(x: 0, y: 80, width: 1500, height: 900)
         let window = CGRect(x: 100, y: 300, width: 900, height: 640)
         let frame = { (window: CGRect, height: CGFloat) in
-            SettingsWindowHeight.frame(of: window, height: height, on: screen)
+            var rule = SettingsWindowHeight()
+            return rule.frame(of: window, height: height, on: Self.screen)
         }
         #expect(frame(window, 800) == CGRect(x: 100, y: 140, width: 900, height: 800))
         #expect(frame(window, 880) == CGRect(x: 100, y: 80, width: 900, height: 880))

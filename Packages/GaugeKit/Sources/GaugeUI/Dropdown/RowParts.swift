@@ -23,8 +23,7 @@ struct SpokenValue: View {
     let text: String?
 
     var body: some View {
-        // VoiceOver skips an empty text, so one still loading holds a space.
-        Text(verbatim: text == "" ? " " : ValueRow.displayText(text))
+        Text(verbatim: ValueRow.displayText(text))
             .accessibilityLabel(Text(verbatim: ValueRow.spokenText(text)))
     }
 }

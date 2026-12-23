@@ -47,6 +47,7 @@ import Testing
         let (d, _) = try testDefaults()
         let c = make(d)
         #expect(c.visibleSectionIDs == ["graph", "cores", "apps"])
+        #expect(String(localized: DropdownSection.apps.title) == "App shortcuts")
         #expect(c.apps == ["com.apple.ActivityMonitor"])
         #expect(c.isStandard)
         #expect(c.palette.override("user") == nil)

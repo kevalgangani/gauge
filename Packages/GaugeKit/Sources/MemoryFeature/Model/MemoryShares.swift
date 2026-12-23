@@ -1,7 +1,7 @@
 /// Memory split into whole percentages that always add up.
 ///
-/// Rounded one by one, App, Wired and Compressed can add up to 63 under a header saying 62%.
-/// Here they are rounded together: they add up to the header's rounded percentage used, and to
+/// Rounded one by one, App, Wired and Compressed can add up to 63 beside a ring saying 62%.
+/// Here they are rounded together: they add up to the ring's rounded percentage used, and to
 /// 100 with `free`.
 struct MemoryShares: Equatable {
     let app: Int

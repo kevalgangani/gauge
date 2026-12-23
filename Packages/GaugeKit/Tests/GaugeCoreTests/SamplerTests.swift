@@ -82,9 +82,9 @@ import Testing
         #expect(await waitUntil { n >= 1 })
         #expect(n == 1)
         s.interval = .milliseconds(30)
-        try await Task.sleep(for: .milliseconds(250))
+        // With the old interval the next one would take longer than this waits.
+        #expect(await waitUntil { n >= 3 })
         s.stop()
-        #expect(n >= 3)
         #expect(s.interval == .milliseconds(30))
         _ = sub
     }
