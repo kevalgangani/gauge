@@ -20,8 +20,8 @@ import Testing
     }
 
     private let footprints = [
-        ProcessMemoryFootprint(pid: 1, name: "Alpha", bytes: 3 << 30, residentBytes: 1 << 30),
-        ProcessMemoryFootprint(pid: 2, name: "Beta", bytes: 2 << 30, residentBytes: 5 << 30),
+        ProcessMemoryFootprint(pid: 1, name: "Alpha", bytes: 3 << 30),
+        ProcessMemoryFootprint(pid: 2, name: "Beta", bytes: 2 << 30),
     ]
 
     func monitor(pressure: MemoryPressure = .normal, activePages: UInt64 = 0) async -> MemoryMonitor {

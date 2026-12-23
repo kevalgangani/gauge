@@ -33,9 +33,9 @@ import Testing
             processes: [1: process(1), 2: process(2)],
             apps: [app: .init(name: "App", mainPIDs: [1], showTargets: [], quitTargets: [])])
         let footprints = [
-            ProcessMemoryFootprint(pid: 1, name: "App", bytes: 300, residentBytes: 10),
-            ProcessMemoryFootprint(pid: 2, name: "App Helper", bytes: 300, residentBytes: 20),
-            ProcessMemoryFootprint(pid: 3, name: "node", bytes: 400, residentBytes: 25),
+            ProcessMemoryFootprint(pid: 1, name: "App", bytes: 300),
+            ProcessMemoryFootprint(pid: 2, name: "App Helper", bytes: 300),
+            ProcessMemoryFootprint(pid: 3, name: "node", bytes: 400),
         ]
         func top(_ groupsByApp: Bool) -> [ProcessListRow<UInt64>] {
             topProcesses(footprints, owners: owners, groupsByApp: groupsByApp, limit: 1)

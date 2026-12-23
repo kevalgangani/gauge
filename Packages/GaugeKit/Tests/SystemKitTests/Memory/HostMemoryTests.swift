@@ -39,7 +39,6 @@ import Testing
     @Test func footprintsIncludeThisProcess() {
         let mine = Processes.memoryFootprints().first { $0.pid == getpid() }
         #expect((mine?.bytes ?? 0) > 0)
-        #expect((mine?.residentBytes ?? 0) > 0)
         #expect(mine?.name.isEmpty == false)
     }
 }
