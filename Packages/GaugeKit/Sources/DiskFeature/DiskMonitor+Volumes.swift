@@ -21,15 +21,34 @@ extension DiskMonitor {
             summary: LocalizedStringResource("How full \(name) is.", bundle: .diskFeature),
             symbolName: "gauge.disk.volume", tint: .gray, defaultEnabled: false, warningRule: Self.usedWarningRule,
             formatThreshold: { Formatters.percent($0) }, isPresent: model.volume(uuid: uuid) != nil,
-            reading: { [model] in Self.volumeReading(model, uuid: uuid) })
+            reading: { [model, preferences] in
+                Self.volumeReading(model, uuid: uuid, shows: preferences.menuBarValue)
+            })
     }
 
-    /// The reading of the volume with `uuid`: its used fraction and history.
-    static func volumeReading(_ model: DiskModel, uuid: String) -> MenuBarReading {
-        let used = model.volume(uuid: uuid)?.usedFraction
-        return MenuBarReading(
-            valueText: used.map { Formatters.percent($0) }, fraction: used, history: model.volumeHistory(uuid: uuid),
-            historyRange: 0...1, warningValue: used, reservedValueTexts: [Formatters.percent(1)])
+    /// The reading of the volume with `uuid`, with its history.
+    static func volumeReading(
+        _ model: DiskModel, uuid: String, shows value: DiskMenuBarValue = .used
+    ) -> MenuBarReading {
+        reading(of: model.volume(uuid: uuid), history: model.volumeHistory(uuid: uuid), shows: value)
+    }
+
+    /// The reading of `volume`: its used percent or free space as text. The meter, `history`
+    /// and the warning are always the used fraction. Purgeable space is counted in the free
+    /// space as the volume already counts it (see `DiskPreferences.countsPurgeableAsFree`).
+    static func reading(of volume: Volume?, history: [Double], shows value: DiskMenuBarValue) -> MenuBarReading {
+        let used = volume?.usedFraction
+        var reading = MenuBarReading(
+            valueText: used.map { Formatters.percent($0) }, fraction: used, history: history, historyRange: 0...1,
+            warningValue: used, reservedValueTexts: [Formatters.percent(1)])
+        guard value == .free else { return reading }
+        // Without a total the free space isn't known either: the item shows "—".
+        let known = used == nil ? nil : volume
+        let free = known.map { FreeSpaceFormat.text($0.availableBytes) }
+        reading.valueText = free
+        reading.spokenValue = free.map { String(localized: "\($0) free", bundle: .module) }
+        reading.reservedValueTexts = FreeSpaceFormat.steadyWidthTexts(totalBytes: known?.totalBytes)
+        return reading
     }
 
     /// "Disks in the Menu Bar", below the Disk item's options.

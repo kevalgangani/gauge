@@ -10,19 +10,34 @@ enum DiskActivityMode: String, CaseIterable, Sendable {
     case perDisk
 }
 
+/// The value the Disk item and the volume items show in the menu bar. Stored raw values
+/// never change.
+enum DiskMenuBarValue: String, CaseIterable, Sendable {
+    /// How full the volume is, in percent, as before.
+    case used
+    /// The space left, such as "214 GB".
+    case free
+}
+
 /// The Disk options, stored in `UserDefaults`.
 ///
-/// Keys never change once shipped: `disk.countsPurgeableAsFree`, `disk.activityMode` and
-/// `disk.knownVolumes`. Which volume sections are shown (`disk.showRemovable`,
+/// Keys never change once shipped: `disk.menuBarValue`, `disk.countsPurgeableAsFree`,
+/// `disk.activityMode` and `disk.knownVolumes`. Which volume sections are shown (`disk.showRemovable`,
 /// `disk.showNetwork`, `disk.showNotMounted`) is the dropdown's, in ``DiskDropdown``.
 /// Copies `MemoryPreferences`.
 @MainActor
 @Observable
 final class DiskPreferences {
     private enum Key {
+        static let menuBarValue = "disk.menuBarValue"
         static let countsPurgeableAsFree = "disk.countsPurgeableAsFree"
         static let activityMode = "disk.activityMode"
         static let knownVolumes = "disk.knownVolumes"
+    }
+
+    /// What the Disk item and the volume items show in the menu bar: how full they are by default.
+    var menuBarValue: DiskMenuBarValue {
+        didSet { store(menuBarValue.rawValue, Key.menuBarValue) }
     }
 
     /// Whether purgeable space counts as free, as Finder counts it. On by default, as before.
@@ -52,6 +67,7 @@ final class DiskPreferences {
     /// Loads the options from `defaults`, falling back to the defaults for missing or invalid values.
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
+        menuBarValue = defaults.string(forKey: Key.menuBarValue).flatMap(DiskMenuBarValue.init(rawValue:)) ?? .used
         countsPurgeableAsFree = defaults.flag(forKey: Key.countsPurgeableAsFree, default: true)
         activityMode = defaults.string(forKey: Key.activityMode).flatMap(DiskActivityMode.init(rawValue:)) ?? .total
         knownVolumes = StoredJSON.dictionary(String.self, forKey: Key.knownVolumes, in: defaults)

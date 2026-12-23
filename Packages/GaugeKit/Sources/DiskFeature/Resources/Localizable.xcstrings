@@ -1,6 +1,7 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%@ free" : {},
     "%@ of %@" : {},
     "%@ used" : {},
     "%@ · %@ free" : {},
@@ -14,8 +15,10 @@
     "Disks" : {},
     "Disks in the Menu Bar" : {},
     "External" : {},
+    "Free Space" : {},
     "How full %@ is." : {},
     "How full the startup disk is." : {},
+    "Menu bar shows" : {},
     "Network" : {},
     "Network Disks" : {},
     "Not Mounted" : {},

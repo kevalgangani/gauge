@@ -100,15 +100,12 @@ public final class DiskMonitor: Feature {
             symbolName: Self.symbolName, tint: .gray, defaultEnabled: false,
             warningRule: Self.usedWarningRule,
             formatThreshold: { Formatters.percent($0) },
-            reading: { [model] in Self.menuBarReading(model) })
+            reading: { [model, preferences] in Self.menuBarReading(model, shows: preferences.menuBarValue) })
     }
 
-    /// The menu bar reading for `model`: the startup volume's used fraction and its history.
-    static func menuBarReading(_ model: DiskModel) -> MenuBarReading {
-        let used = model.displayedStartupVolume?.usedFraction
-        return MenuBarReading(
-            valueText: used.map { Formatters.percent($0) }, fraction: used, history: model.usedHistory.elements,
-            historyRange: 0...1, warningValue: used, reservedValueTexts: [Formatters.percent(1)])
+    /// The menu bar reading for `model`: the startup volume's, with its history.
+    static func menuBarReading(_ model: DiskModel, shows value: DiskMenuBarValue = .used) -> MenuBarReading {
+        reading(of: model.displayedStartupVolume, history: model.usedHistory.elements, shows: value)
     }
 
     /// The popover detail view.

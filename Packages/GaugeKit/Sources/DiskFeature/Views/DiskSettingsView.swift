@@ -1,14 +1,20 @@
 import GaugeUI
 import SwiftUI
 
-/// Disk's rows in the Settings page's Options: how free space is counted, how activity is
-/// shown and which sections the dropdown lists.
+/// Disk's rows in the Settings page's Options: what the menu bar shows, how free space is
+/// counted, how activity is shown and which sections the dropdown lists.
 struct DiskSettingsView: View {
     @Bindable var preferences: DiskPreferences
     /// Where the sections' shown flags live, shared with Edit Dropdown.
     let customization: DropdownCustomization
 
     var body: some View {
+        SettingsPicker(selection: $preferences.menuBarValue) {
+            Text("Used", bundle: .module).tag(DiskMenuBarValue.used)
+            Text("Free Space", bundle: .module).tag(DiskMenuBarValue.free)
+        } label: {
+            Text("Menu bar shows", bundle: .module)
+        }
         Toggle(isOn: $preferences.countsPurgeableAsFree) {
             Text("Count purgeable space as free", bundle: .module)
             Text(
