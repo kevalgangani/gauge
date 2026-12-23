@@ -9,7 +9,7 @@ struct SwitcherList: Equatable, Sendable {
 
     /// The entry marked at first: the last when starting ``isBackwards``, else the one used
     /// before the front window. When nothing leads for the front app, that is the first entry,
-    /// passing over any window the front app has further on, such as one just minimised.
+    /// passing over any window the front app has further on, such as one just minimized.
     func firstMark(isBackwards: Bool, frontApp: pid_t?) -> EntryID? {
         if isBackwards { return entries.last?.id }
         if startsWithFront { return (entries.dropFirst().first ?? entries.first)?.id }
@@ -75,7 +75,7 @@ struct ListBuilder {
     }
 
     /// Whether the panel's display holds most of `window`. One that is on no display, as a
-    /// minimised window may be, belongs to the nearest; one of unknown place belongs to all.
+    /// minimized window may be, belongs to the nearest; one of unknown place belongs to all.
     private func isOnPanelDisplay(_ window: ListedWindow) -> Bool {
         guard let panelDisplay, let frame = window.frame else { return true }
         return Self.display(holding: frame, among: survey.displays) == panelDisplay
@@ -178,7 +178,7 @@ struct ListBuilder {
     }
 
     /// Whether an app with only `windows`, none of them listed, could not be switched to at all.
-    /// It matters while macOS's own ⌘Tab is replaced and minimised, hidden or fullscreen windows
+    /// It matters while macOS's own ⌘Tab is replaced and minimized, hidden or fullscreen windows
     /// are left out. Windows left out for being on another Space don't count: showing only
     /// what is on this one is what that setting is for.
     private func isUnreachable(_ windows: [ListedWindow]) -> Bool {

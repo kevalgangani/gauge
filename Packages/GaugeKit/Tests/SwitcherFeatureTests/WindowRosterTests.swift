@@ -87,7 +87,7 @@ struct WindowRosterTests {
         for entry in list.entries {
             let window = entry.window
             let state = [
-                (window?.isMinimized, "minimised"), (window?.isFullscreen, "fullscreen"),
+                (window?.isMinimized, "minimized"), (window?.isFullscreen, "fullscreen"),
                 (window?.isElsewhere, "elsewhere"), (entry.app.isHidden, "hidden"), (entry.hasNoWindow, "no window"),
             ]
             .filter { $0.0 == true }.map(\.1).joined(separator: ", ")

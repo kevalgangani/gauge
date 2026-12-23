@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-/// What the panel's parts lie on: the blurred desktop, as under menus, or a plain colour when the
+/// What the panel's parts lie on: the blurred desktop, as under menus, or a plain color when the
 /// user wants nothing to show through.
 struct PanelBackground: View {
     let isSolid: Bool
@@ -18,7 +18,7 @@ struct PanelBackground: View {
                 BlurredDesktop(radius: Self.radius)
             }
         }
-        // A thin line keeps the edge visible where the desktop has the panel's own colour.
+        // A thin line keeps the edge visible where the desktop has the panel's own color.
         .overlay { shape.strokeBorder(Color(nsColor: .separatorColor), lineWidth: 1) }
         .accessibilityHidden(true)
     }

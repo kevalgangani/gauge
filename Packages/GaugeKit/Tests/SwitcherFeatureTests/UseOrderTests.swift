@@ -65,7 +65,7 @@ struct ListOrderTests {
         #expect(mark(list, front: nil) == 4)
     }
 
-    @Test func afterMinimisingTheOnlyWindowTheNextOneIsMarked() {
+    @Test func afterMinimizingTheOnlyWindowTheNextOneIsMarked() {
         var desktop = MadeUpDesktop()
         desktop.app("One", 100)
         desktop.app("Two", 200)

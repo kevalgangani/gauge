@@ -105,7 +105,7 @@ struct WindowJudge {
         // fills a fullscreen Space.
         let isNamed = surface.name?.isEmpty == false || fillsItsSpace
         if !evidence.isOnVisibleSpace { return isNamed || !namesAreReadable }
-        // Its Space is showing but it isn't: minimised, or its app is hidden. An app that has
+        // Its Space is showing but it isn't: minimized, or its app is hidden. An app that has
         // answered would have mentioned it.
         guard !evidence.appHasAnswered else { return false }
         return isNamed || (evidence.app.isHidden && !namesAreReadable)

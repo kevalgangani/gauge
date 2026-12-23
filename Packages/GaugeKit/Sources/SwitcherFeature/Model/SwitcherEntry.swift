@@ -44,8 +44,8 @@ enum SearchText {
     static func isWord(_ word: String, in text: String) -> Bool {
         var rest = text[...]
         while let found = rest.range(of: word, options: leniently) {
-            let neighbours = [text[..<found.lowerBound].last, text[found.upperBound...].first]
-            if !neighbours.contains(where: { $0?.isLetter == true || $0?.isNumber == true }) { return true }
+            let neighbors = [text[..<found.lowerBound].last, text[found.upperBound...].first]
+            if !neighbors.contains(where: { $0?.isLetter == true || $0?.isNumber == true }) { return true }
             rest = rest[found.upperBound...]
         }
         return false

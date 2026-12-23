@@ -13,7 +13,7 @@ enum AppEvent: Equatable, Sendable {
     case focusChanged
     case windowOpened(AccessibilityElement)
     case windowClosed(CGWindowID)
-    /// Minimised, or taken out of the Dock.
+    /// Minimized, or taken out of the Dock.
     case windowMinimized(AccessibilityElement)
     case windowRenamed(CGWindowID)
 }

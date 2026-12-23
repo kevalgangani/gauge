@@ -8,7 +8,7 @@ struct ScrollEvent: Equatable, Sendable {
         case began, moved, ended
     }
 
-    /// How far to scroll, positive towards the start.
+    /// How far to scroll, positive toward the start.
     var horizontal: Double = 0
     var vertical: Double = 0
     /// Whether it comes from a trackpad or a smooth mouse rather than a wheel with notches.
@@ -19,7 +19,7 @@ struct ScrollEvent: Equatable, Sendable {
     /// In seconds, from any start.
     var time: Double = 0
 
-    /// How far it goes along its main axis, positive towards the end of a list.
+    /// How far it goes along its main axis, positive toward the end of a list.
     var forward: Double { -(abs(horizontal) > abs(vertical) ? horizontal : vertical) }
 }
 

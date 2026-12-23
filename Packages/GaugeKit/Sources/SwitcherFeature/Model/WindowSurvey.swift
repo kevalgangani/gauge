@@ -9,7 +9,7 @@ struct ListedWindow: Equatable, Sendable {
     let process: pid_t
     /// Its title, or its app's name when it has none.
     var title: String
-    /// Where it is, or was before it was minimised, with the origin at the top left of the first
+    /// Where it is, or was before it was minimized, with the origin at the top left of the first
     /// display. Nil when unknown.
     var frame: CGRect?
     var isMinimized = false

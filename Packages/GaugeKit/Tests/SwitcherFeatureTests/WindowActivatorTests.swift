@@ -149,7 +149,7 @@ struct WindowActivatorTests {
         #expect(await bring(entry(20) { $0.isMinimized = true }, focused: 20) == ["restore", "focus 20"])
     }
 
-    @Test func aMinimisedWindowLeavesTheDockFirst() async {
+    @Test func aMinimizedWindowLeavesTheDockFirst() async {
         #expect(await bring(entry(20) { $0.isMinimized = true }) == ["restore", "focus 20"])
     }
 

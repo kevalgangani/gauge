@@ -33,7 +33,7 @@ struct Surface: Equatable, Sendable {
 struct WindowFacts: Equatable, Sendable {
     enum Kind: Equatable, Sendable {
         case standard
-        /// A dialog. Hidden apps' and minimised windows say this too, whatever they are.
+        /// A dialog. Hidden apps' and minimized windows say this too, whatever they are.
         case dialog
         /// A palette or panel that floats above the app's own windows.
         case floating
@@ -53,7 +53,7 @@ struct WindowFacts: Equatable, Sendable {
     var hasCloseButton = false
 
     /// These facts, just read, with the kind known before when the window can't say it now:
-    /// while minimised or in a hidden app, every window says it is a dialog.
+    /// while minimized or in a hidden app, every window says it is a dialog.
     func keepingKind(of earlier: WindowFacts?, appIsHidden: Bool) -> WindowFacts {
         guard let earlier, kind == .dialog, earlier.kind != .dialog, isMinimized || appIsHidden else { return self }
         var facts = self

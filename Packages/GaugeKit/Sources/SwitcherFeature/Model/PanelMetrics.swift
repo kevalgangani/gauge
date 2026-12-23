@@ -70,7 +70,7 @@ struct PanelMetrics: Equatable, Sendable {
     static let title: CGFloat = 18
 
     /// The narrowest and widest card with a picture, as parts of its height. A terminal as tall
-    /// as the display stays recognisable, and two displays wide doesn't push the others out.
+    /// as the display stays recognizable, and two displays wide doesn't push the others out.
     static let shapes: ClosedRange<CGFloat> = 0.75...2.2
 
     /// The card for a window with `frame`, as wide as the window's shape asks for.

@@ -21,7 +21,7 @@ struct WindowSurveyTests {
         #expect(window.id == 1 && window.title == "Letter" && window.app.name == "Editor" && window.isInView)
     }
 
-    @Test func aMinimisedWindowEvenWithoutAUsableSize() throws {
+    @Test func aMinimizedWindowEvenWithoutAUsableSize() throws {
         var desktop = desktop()
         desktop.window(2, of: 100, kind: .dialog, frame: .zero) { $0.isMinimized = true }
         #expect(desktop.listed == [1, 2])
@@ -31,7 +31,7 @@ struct WindowSurveyTests {
 
     @Test func aWindowOfAHiddenApp() throws {
         var desktop = desktop(isHidden: true)
-        // Once its app is hidden, a window calls itself a dialog. This one can't be minimised.
+        // Once its app is hidden, a window calls itself a dialog. This one can't be minimized.
         desktop.window(2, of: 100, kind: .dialog) { $0.hasCloseButton = true }
         #expect(desktop.listed == [1, 2])
         #expect(desktop.survey.windows().allSatisfy { !$0.isInView && !$0.isMinimized })
@@ -69,7 +69,7 @@ struct WindowSurveyTests {
         #expect(desktop.listed == [1, 2, 3, 4])
     }
 
-    @Test func aDialogThatCanBeMinimised() {
+    @Test func aDialogThatCanBeMinimized() {
         var desktop = desktop()
         desktop.window(2, of: 100, kind: .dialog) { $0.canMinimize = true }
         #expect(desktop.listed == [1, 2])

@@ -101,7 +101,7 @@ struct SessionKeysTests {
         #expect(try command(5, table: other) == .moveWithinApp(forward: true))
     }
 
-    @Test func choosingCancellingAndDeleting() throws {
+    @Test func choosingCancelingAndDeleting() throws {
         for isFiltering in [false, true] {
             #expect(try command(kVK_Return, isFiltering: isFiltering) == .choose)
             #expect(try command(kVK_ANSI_KeypadEnter, isFiltering: isFiltering) == .choose)

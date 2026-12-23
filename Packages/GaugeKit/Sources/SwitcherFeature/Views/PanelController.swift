@@ -23,7 +23,7 @@ final class PanelController: PanelShowing {
     private var host: NSView?
     private var monitors: [Any] = []
     /// The middle of the display it is on.
-    private var centre = CGPoint.zero
+    private var center = CGPoint.zero
     private var ignoresHover = false
     /// Where the pointer was when the panel opened, until it has moved.
     private var restingPoint: CGPoint?
@@ -48,7 +48,7 @@ final class PanelController: PanelShowing {
         self.panel = panel
         // Windows count from the bottom left of the first display.
         let height = CGDisplayBounds(CGMainDisplayID()).height
-        centre = CGPoint(x: display.midX, y: height - display.midY)
+        center = CGPoint(x: display.midX, y: height - display.midY)
         let host = NSHostingView(
             rootView: SwitcherPanelView(model: model) { [weak self] in self?.onAction?(.choose($0)) })
         // The plan alone decides the size.
@@ -93,7 +93,7 @@ final class PanelController: PanelShowing {
         guard let model, let panel else { return }
         let size = model.plan.size
         let origin = CGPoint(
-            x: (centre.x - size.width / 2).rounded(), y: (centre.y - size.height / 2).rounded())
+            x: (center.x - size.width / 2).rounded(), y: (center.y - size.height / 2).rounded())
         let frame = CGRect(origin: origin, size: size)
         if panel.frame != frame { panel.setFrame(frame, display: false) }
         host?.frame = CGRect(origin: .zero, size: size)

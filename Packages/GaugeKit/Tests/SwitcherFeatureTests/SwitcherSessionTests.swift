@@ -144,7 +144,7 @@ struct SwitcherSessionTests {
         #expect(session.mark == .window(2) && session.markedEntry?.title == "New title")
     }
 
-    @Test func theMarkMovesToANeighbour() {
+    @Test func theMarkMovesToANeighbor() {
         var session = session(1...5, mark: 3)
         session.update([1, 2, 5].map { Self.entry($0) })
         #expect(session.mark == .window(5))
