@@ -65,9 +65,11 @@ final class DropdownPreviewTests {
         // Another tab takes its place.
         window.contentView = NSHostingView(rootView: Text(verbatim: "Alerts"))
         #expect(await settles { self.feature.calls == ["open", "close"] })
+        // Closing the window says nothing more: the next call is for the preview shown again.
         window.close()
-        try? await Task.sleep(for: .milliseconds(100))
-        #expect(feature.calls == ["open", "close"])
+        showPreview()
+        #expect(await settles { self.feature.calls.count > 2 })
+        #expect(feature.calls == ["open", "close", "open"])
     }
 
     /// Closing the Settings window keeps its views, for when it is opened again.
@@ -130,8 +132,9 @@ final class DropdownPreviewTests {
     @Test func whilePausedOrOffNothingIsRead() async {
         model.togglePause()
         showPreview()
-        try? await Task.sleep(for: .milliseconds(100))
-        #expect(feature.calls.isEmpty)
+        // Shown and held, so what is missing isn't on its way.
+        #expect(await settles { !self.model.controller.heldModules.isEmpty })
+        #expect(feature.calls.isEmpty && !feature.isRunning)
         model.togglePause()
         #expect(await settles { self.feature.calls == ["open"] })
         model.setModuleEnabled(false, PreviewedFeature.id)
@@ -146,8 +149,22 @@ final class DropdownPreviewTests {
         #expect(await settles { self.feature.calls == ["open"] })
         #expect(feature.isRunning)
         model.togglePause()
-        try? await Task.sleep(for: .milliseconds(100))
-        #expect(feature.calls == ["open"])
+        // Had resuming told it again, this close would come after a second open.
+        window.close()
+        #expect(await settles { self.feature.calls.last == "close" })
+        #expect(feature.calls == ["open", "close"])
+    }
+
+    /// A module that is stopped forgets its readings, and the preview would be empty while paused.
+    @Test func pausingKeepsTheModuleAndItsLastReadings() async {
+        showPreview()
+        #expect(await settles { self.feature.calls == ["open"] })
+        model.togglePause()
+        #expect(await settles { self.feature.calls == ["open", "close"] })
+        #expect(feature.isRunning)
+        model.togglePause()
+        #expect(await settles { self.feature.calls == ["open", "close", "open"] })
+        #expect(feature.startCount == 1)
     }
 
     /// Nothing of the module is in the menu bar here, so without the preview nothing reads it, and

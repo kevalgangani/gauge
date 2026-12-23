@@ -30,8 +30,9 @@ public enum SettingsRowGroup: Hashable, Sendable {
     /// "Contents" on the Dropdown tab, above the colours and the app shortcuts: what the dropdown
     /// shows, such as how many processes.
     case dropdownContents
-    /// "Options for <item>" on the Menu Bar tab, below the item's look. `itemID` is the
-    /// ``MenuBarItem/id`` of the item Settings lists; one presented as a style of another
-    /// (``MenuBarItem/presentedUnder``) has the other one's rows.
+    /// "Options for <item>" on the Menu Bar tab, below the item's look, or a group with the item's
+    /// name while it isn't in the menu bar. `itemID` is the ``MenuBarItem/id`` of the item Settings
+    /// lists; one presented as a style of another (``MenuBarItem/presentedUnder``) has the other
+    /// one's rows.
     case itemOptions(itemID: String)
 }

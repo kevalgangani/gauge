@@ -9,7 +9,7 @@ import Testing
 /// Pins the shared rows of Settings: when a limit can be set, when a slider reports that it was
 /// let go, what a list of rows offers to VoiceOver, and that the trash button can be seen. Set
 /// GAUGE_RENDER_DIR to also write settings-rows{,-contrast}-{light,dark}.png for a visual check.
-@Suite @MainActor struct SettingsRowsTests {
+@Suite(.survivesRunLoopStops) @MainActor struct SettingsRowsTests {
     private let model = RowsModel()
 
     // MARK: - Limits
@@ -22,6 +22,25 @@ import Testing
         defer { window.close() }
         let slider = try #require(root.first(.slider, label: "Limit"))
         #expect(slider.isEnabled == (warns || notifies))
+    }
+
+    /// One wording for every limit, whether the app or a module shows it.
+    @Test func theSwitchSaysOnWhichSideOfTheLimitItTurnsRed() {
+        func title(_ rule: WarningRule, _ title: Text? = nil) -> String? {
+            let (window, root) = AccessibilityElement.host(
+                LimitRow(
+                    rule: rule, title: title, isOn: .constant(true), threshold: .constant(0.5),
+                    notifies: .constant(false), format: { Formatters.percent($0) }, onThresholdEnd: {}))
+            defer { window.close() }
+            return root.all.first { $0.text.hasPrefix("Turn red") || $0.text.hasPrefix("Red when") }?.text
+        }
+        #expect(title(Self.rule) == "Turn red past a limit")
+        let below = WarningRule(
+            comparison: .below, range: 0.05...0.5, step: 0.05, defaultThreshold: 0.2, defaultEnabled: true)
+        #expect(title(below) == "Turn red below a limit")
+        // A rule without a limit has no side; the item says when it turns red, if it can.
+        #expect(title(.onOff(defaultEnabled: true)) == "Turn red")
+        #expect(title(.onOff(defaultEnabled: true), Text(verbatim: "Red when critical")) == "Red when critical")
     }
 
     @Test func aRuleWithoutALimitHasNoSlider() {
@@ -205,7 +224,7 @@ private struct LimitHost: View {
 
     var body: some View {
         LimitRow(
-            rule: rule, title: Text(verbatim: "Turn red past a limit"), isOn: $model.warns,
+            rule: rule, isOn: $model.warns,
             threshold: $model.threshold, notifies: $model.notifies, format: { Formatters.percent($0) },
             onThresholdEnd: { model.endCount += 1 })
     }

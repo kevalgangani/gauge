@@ -4,10 +4,10 @@ import AppKit
 /// run: SwiftUI takes the first click in an app that isn't active as one that only activates it.
 @MainActor
 public enum ActiveApp {
-    /// A window that says it has the keyboard. AppKit also asks from other threads.
+    /// A window that says it has the keyboard.
     public final class Window: NSWindow {
-        nonisolated override public var isKeyWindow: Bool { true }
-        nonisolated override public var canBecomeKey: Bool { true }
+        override public var isKeyWindow: Bool { true }
+        override public var canBecomeKey: Bool { true }
     }
 
     /// Runs `body` while the app says it is the active one.

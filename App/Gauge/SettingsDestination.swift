@@ -61,6 +61,12 @@ extension SettingsModel {
         controller.openSettings()
     }
 
+    /// Opens the Settings window at `page`, or turns to it there, as the sidebar does.
+    func openPage(_ page: SettingsDestination.Page) {
+        show(page)
+        controller.openSettings()
+    }
+
     /// Turns to `page`. A module opens at the tab that is open now when it has that one.
     func show(_ page: SettingsDestination.Page) {
         guard page != destination.page else { return }

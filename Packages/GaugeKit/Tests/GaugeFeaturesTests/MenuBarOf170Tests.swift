@@ -14,10 +14,11 @@ import Testing
 @testable import SensorsFeature
 
 /// Someone who comes from 1.7.0 finds the menu bar they left: the same items in the same order, with
-/// their look, limits and alerts, the same Combined, and the same sections in CPU's dropdown.
+/// their look, limits and alerts, the same Combined, and the same sections in the dropdowns of CPU and
+/// Disk, whose sections have switches of their own beside the list's.
 ///
-/// What 1.7.0 showed was written down by its own code, at the commit of that release, from the same
-/// settings and the same pretended Mac.
+/// What 1.7.0 showed was written down by the code of that release, from the same settings and the same
+/// pretended Mac: Answers170/answers.sh does it again.
 @Suite(.serialized) @MainActor struct MenuBarOf170Tests {
     private let store = TestDefaults()
 
@@ -31,12 +32,10 @@ import Testing
         let mac = await PretendedMac(defaults: store.defaults)
         let features = FeatureRegistry.makeAll(migrating: store.defaults) { mac.features() }
 
-        var lines = MenuBarDescription.lines(features: features, settings: settings)
+        // The overview at the top of a dropdown is new, too.
+        var lines = MenuBarDescription.lines(features: features, settings: settings, ignoring: ["overview"])
         // The Clock is new. It has a place, but nobody sees it until they turn it on.
         #expect(lines.firstIndex(of: "(clock) text").map { lines.remove(at: $0) } != nil)
-        // So is the overview at the top of a dropdown.
-        let sections = features.first?.dropdownCustomization?.visibleSectionIDs.filter { $0 != "overview" } ?? []
-        lines.append("CPU's dropdown: \(sections.joined(separator: " "))")
         #expect(lines == Self.menuBar[user])
     }
 
@@ -48,7 +47,8 @@ import Testing
         store.defaults.set(["fans:value", "cpu.gpu:ring"], forKey: "combined.entries")
         let mac = await PretendedMac(defaults: store.defaults, fanCount: 0)
         let features = FeatureRegistry.makeAll(migrating: store.defaults) { mac.features() }
-        let lines = MenuBarDescription.lines(features: features, settings: SettingsStore(defaults: store.defaults))
+        let lines = MenuBarDescription.lines(
+            features: features, settings: SettingsStore(defaults: store.defaults), ignoring: [])
         #expect(lines.contains("Combined shows sensors cpu"))
         #expect(!lines.contains { $0.hasPrefix("Combined reads fans") })
     }
@@ -63,10 +63,11 @@ import Testing
         #expect(off == ["cpu", "gpu", "battery", "bluetooth", "clock"])
     }
 
+    /// Printed by Answers170/answers.sh.
     private static let menuBar: [UserOf170: [String]] = [
         .changedEverything: [
-            "(cpu) graph with value #FF8800FF wide red at 0.85",
-            "spacer regular",
+            "(cpu) graph with value #FF8800FF wide small semibold red at 0.85",
+            "spacer wide",
             "(cpu#2) value #00AAFFFF narrow small medium red at 0.85",
             "(cpu.gpu) ring",
             "temperature value red at 95.0",
@@ -78,11 +79,12 @@ import Testing
             "combined",
             "Combined reads temperature value red at 95.0",
             "Combined shows memory",
-            "CPU's dropdown: processes graph gpu apps",
+            "cpu lists processes graph gpu apps",
+            "disk lists volumes notMounted apps",
         ],
         .hasEveryModuleOn: [
-            "cpu graph with value #FF8800FF wide red at 0.85 notifies",
-            "spacer regular",
+            "cpu graph with value #FF8800FF wide small semibold red at 0.85 notifies",
+            "spacer wide",
             "cpu#2 value #00AAFFFF narrow small medium red at 0.85 notifies",
             "cpu.gpu ring",
             "temperature value red at 95.0",
@@ -92,16 +94,17 @@ import Testing
             "battery value red at 0.2",
             "battery.device.aa-bb-cc-dd-ee-ff value red at 0.2",
             "combined",
-            "Combined reads cpu graph with value #FF0000FF wide small red at 0.85",
+            "Combined reads cpu graph with value #FF0000FF wide small semibold red at 0.85",
             "Combined reads cpu.gpu ring",
             "Combined reads temperature value red at 95.0",
             "Combined reads battery.device.aa-bb-cc-dd-ee-ff value red at 0.2",
             "Combined shows memory cpu",
-            "CPU's dropdown: processes graph gpu apps",
+            "cpu lists processes graph gpu apps",
+            "disk lists volumes notMounted apps",
         ],
         .neverChoseCombinedsModules: [
-            "cpu graph with value #FF8800FF wide red at 0.85 notifies",
-            "spacer regular",
+            "cpu graph with value #FF8800FF wide small semibold red at 0.85 notifies",
+            "spacer wide",
             "cpu#2 value #00AAFFFF narrow small medium red at 0.85 notifies",
             "cpu.gpu ring",
             "temperature value red at 95.0",
@@ -111,16 +114,17 @@ import Testing
             "battery value red at 0.2",
             "battery.device.aa-bb-cc-dd-ee-ff value red at 0.2",
             "combined",
-            "Combined reads cpu graph with value #FF0000FF wide small red at 0.85",
+            "Combined reads cpu graph with value #FF0000FF wide small semibold red at 0.85",
             "Combined reads cpu.gpu ring",
             "Combined reads temperature value red at 95.0",
             "Combined reads battery.device.aa-bb-cc-dd-ee-ff value red at 0.2",
             "Combined shows cpu sensors battery",
-            "CPU's dropdown: processes graph gpu apps",
+            "cpu lists processes graph gpu apps",
+            "disk lists volumes notMounted apps",
         ],
         .hasLeftoversInCombined: [
-            "cpu graph with value #FF8800FF wide red at 0.85 notifies",
-            "spacer regular",
+            "cpu graph with value #FF8800FF wide small semibold red at 0.85 notifies",
+            "spacer wide",
             "cpu#2 value #00AAFFFF narrow small medium red at 0.85 notifies",
             "cpu.gpu ring",
             "temperature value red at 95.0",
@@ -133,11 +137,13 @@ import Testing
             "Combined reads network graph",
             "Combined reads cpu.gpu ring",
             "Combined shows network cpu",
-            "CPU's dropdown: processes graph gpu apps",
+            "cpu lists processes graph gpu apps",
+            "disk lists volumes notMounted apps",
         ],
         .showsOnlyTheGPU: [
             "cpu.gpu value",
-            "CPU's dropdown: graph gpu loadAverage cores processes apps",
+            "cpu lists graph gpu loadAverage cores processes apps",
+            "disk lists activity volumes networkDisks removable apps",
         ],
         .hidTheCores: [
             "cpu value",
@@ -145,7 +151,8 @@ import Testing
             "temperature value red at 95.0",
             "network value",
             "battery value red at 0.2",
-            "CPU's dropdown: graph gpu loadAverage processes apps",
+            "cpu lists graph gpu loadAverage processes apps",
+            "disk lists activity volumes networkDisks removable apps",
         ],
         .hasBrokenSettings: [
             "(cpu) value red at 0.9",
@@ -155,7 +162,8 @@ import Testing
             "battery value red at 0.2",
             "(combined)",
             "Combined shows ",
-            "CPU's dropdown: graph gpu loadAverage processes apps",
+            "cpu lists graph gpu loadAverage processes apps",
+            "disk lists activity volumes networkDisks removable apps",
         ],
         .changedNothing: [
             "cpu value",
@@ -163,7 +171,8 @@ import Testing
             "temperature value red at 95.0",
             "network value",
             "battery value red at 0.2",
-            "CPU's dropdown: graph gpu loadAverage cores processes apps",
+            "cpu lists graph gpu loadAverage cores processes apps",
+            "disk lists activity volumes networkDisks removable apps",
         ],
     ]
 }

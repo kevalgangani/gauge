@@ -24,7 +24,7 @@ import Testing
     }
 }
 
-@Suite @MainActor struct DisclosureRowTests {
+@Suite(.survivesRunLoopStops) @MainActor struct DisclosureRowTests {
     private func row(_ id: String, canOpen: Bool = true) -> some View {
         DisclosureRow(id: id, canOpen: canOpen) {
             Text(verbatim: "Row \(id)")

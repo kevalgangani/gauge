@@ -5,6 +5,10 @@ import SwiftUI
 ///
 /// SwiftUI's elements answer AppKit's accessibility messages without conforming to its protocol in
 /// Swift, so they are read by selector.
+///
+/// Every message is sent only to an element that has it. One that hasn't raises an Objective-C
+/// exception, and AppKit catches that further out, past the test: Swift then never hears that the
+/// test's job has ended, and the whole run crashes a moment later, in whatever code comes next.
 @MainActor
 public struct AccessibilityElement {
     private let object: NSObject
@@ -24,22 +28,18 @@ public struct AccessibilityElement {
     }
     /// What VoiceOver reads: the label, then the value.
     public var spoken: String { [label, text].filter { !$0.isEmpty }.joined(separator: ", ") }
+    /// What it says for its value where that isn't the value itself, such as a slider's "None".
+    public var valueDescription: String { value("accessibilityValueDescription") as? String ?? "" }
     /// Whether it can be used now.
-    public var isEnabled: Bool { object.value(forKey: "accessibilityEnabled") as? Bool ?? false }
+    public var isEnabled: Bool { scalar("accessibilityEnabled") as? Bool ?? false }
     /// Whether it is the chosen one of several.
-    public var isSelected: Bool { object.value(forKey: "accessibilitySelected") as? Bool ?? false }
+    public var isSelected: Bool { scalar("accessibilitySelected") as? Bool ?? false }
     /// What it is for, as help and hints say.
     public var help: String { value("accessibilityHelp") as? String ?? "" }
     /// Whether it can be pressed, as VoiceOver offers it.
-    public var canBePressed: Bool {
-        typealias IsAllowed = @convention(c) (NSObject, Selector, Selector) -> Bool
-        let question = NSSelectorFromString("isAccessibilitySelectorAllowed:")
-        guard object.responds(to: question) else { return false }
-        return unsafeBitCast(object.method(for: question), to: IsAllowed.self)(
-            object, question, NSSelectorFromString("accessibilityPerformPress"))
-    }
+    public var canBePressed: Bool { canPerform("accessibilityPerformPress") }
     /// Its place on the screen.
-    public var frame: CGRect { (object.value(forKey: "accessibilityFrame") as? NSValue)?.rectValue ?? .null }
+    public var frame: CGRect { (scalar("accessibilityFrame") as? NSValue)?.rectValue ?? .null }
     /// The names of its custom actions, such as Move Up.
     public var actionNames: Set<String> { Set(actions.map(\.name)) }
 
@@ -78,19 +78,19 @@ public struct AccessibilityElement {
         actions.first { $0.name == name }?.handler?() ?? false
     }
 
-    /// Clicks it, as VoiceOver does.
+    /// Clicks it, as VoiceOver does, and waits until `tookEffect` holds, at most ten seconds. Does
+    /// nothing with an element that can't be pressed.
     ///
-    /// AppKit's switches and segmented controls stop the run loop they are pressed in. That would be
-    /// the one the whole test run waits in, which then ends at once and reports success, so this
-    /// presses them in a loop of its own.
-    public func press() {
-        nonisolated(unsafe) let object = object
-        RunLoop.main.perform { _ = object.perform(NSSelectorFromString("accessibilityPerformPress")) }
-        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.3))
+    /// The suite needs ``SurvivesRunLoopStops``, except in the app's own tests: AppKit's controls stop
+    /// the run loop, see ``inOwnRunLoop(_:until:)``.
+    public func press(until tookEffect: () -> Bool = { true }) {
+        guard canBePressed else { return }
+        inOwnRunLoop({ object.perform(NSSelectorFromString("accessibilityPerformPress")) }, until: tookEffect)
     }
 
     /// Moves a slider one step up, as VoiceOver does.
     public func increment() {
+        guard canPerform("accessibilityPerformIncrement") else { return }
         object.perform(NSSelectorFromString("accessibilityPerformIncrement"))
     }
 
@@ -102,6 +102,30 @@ public struct AccessibilityElement {
         let selector = NSSelectorFromString(name)
         guard object.responds(to: selector) else { return nil }
         return object.perform(selector)?.takeUnretainedValue()
+    }
+
+    /// A value that isn't an object, such as a frame or a switch's state.
+    private func scalar(_ key: String) -> Any? {
+        let getters = [key, "is" + key.prefix(1).uppercased() + key.dropFirst()]
+        guard getters.contains(where: { object.responds(to: NSSelectorFromString($0)) }) else { return nil }
+        return object.value(forKey: key)
+    }
+
+    /// Whether the element allows `name`, one of AppKit's `accessibilityPerform…` messages, and can
+    /// carry it out.
+    private func canPerform(_ name: String) -> Bool {
+        typealias IsAllowed = @convention(c) (NSObject, Selector, Selector) -> Bool
+        let action = NSSelectorFromString(name)
+        let question = NSSelectorFromString("isAccessibilitySelectorAllowed:")
+        guard object.responds(to: action), object.responds(to: question),
+            unsafeBitCast(object.method(for: question), to: IsAllowed.self)(object, question, action)
+        else { return false }
+        // SwiftUI's links say they can be pressed, but leave it to AppKit's own method, which passes
+        // it on to one that they don't have.
+        let isInherited =
+            object is NSAccessibilityElement
+            && object.method(for: action) == NSAccessibilityElement.instanceMethod(for: action)
+        return !isInherited || object.responds(to: NSSelectorFromString("accessibilityPerformAction:"))
     }
 
     /// `rows` in a grouped form in a window, as Settings shows them, with VoiceOver's view of them

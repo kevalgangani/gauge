@@ -46,7 +46,7 @@ private struct ItemLimitRows: View {
 
     var body: some View {
         LimitRow(
-            rule: rule, title: title,
+            rule: rule, title: item.warningSwitchTitle.map { Text($0) },
             isOn: Binding(
                 get: { model.options(item).warningEnabled }, set: { model.setWarningEnabled($0, item) }),
             // Saved at every step; the menu bar follows when the slider is let go.
@@ -55,16 +55,6 @@ private struct ItemLimitRows: View {
                 set: { model.setWarningThreshold($0, item, updatesMenuBar: false) }),
             notifies: Binding(get: { model.isAlertOn(item) }, set: { model.setAlertEnabled($0, item) }),
             format: item.formatThreshold, onThresholdEnd: model.updateMenuBar)
-    }
-
-    private var title: Text {
-        guard rule.hasAdjustableThreshold else {
-            return item.warningSwitchTitle.map { Text($0) } ?? Text("Turn red")
-        }
-        return switch rule.comparison {
-        case .above: Text("Turn red past a limit")
-        case .below: Text("Turn red below a limit")
-        }
     }
 }
 

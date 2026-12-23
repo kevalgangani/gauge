@@ -145,7 +145,9 @@ let package = Package(
             dependencies: [
                 "GaugeFeatures", "GaugeUI", "SystemKit", "GaugeTestSupport", "CPUFeature", "GPUFeature",
                 "MemoryFeature", "SensorsFeature", "DiskFeature", "BatteryFeature", "BluetoothFeature",
-            ]),
+            ],
+            // Compiled against the code of 1.7.0 by the script beside it.
+            exclude: ["Answers170"]),
         .executableTarget(
             name: "sensor-probe",
             dependencies: [

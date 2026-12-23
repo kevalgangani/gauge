@@ -74,7 +74,7 @@ final class ItemMenuSettingsTests {
         var asked: [String] = []
         controller.itemActions = MenuBarItemActions(
             hide: { asked.append("hide \($0)") }, choose: { asked.append("\($0.id) for \($1)") },
-            editDropdown: { asked.append("edit \($0.rawValue)") })
+            editDropdown: { asked.append("edit \($0.rawValue)") }, openSettingsPage: { asked.append("open \($0)") })
         let menu = StatusItemMenu.menu(
             controller.menuEntries(instanceID: "one"), actions: controller.menuActions(instanceID: "one"))
         func run(_ title: String, in menu: NSMenu?) throws {
@@ -83,6 +83,10 @@ final class ItemMenuSettingsTests {
         try run("Edit Dropdown", in: menu)
         try run("Graph", in: menu.items.first { $0.title == "Change Style" }?.submenu)
         try run("Hide Item", in: menu)
-        #expect(asked == ["edit alpha", "one:graph for one", "hide one"])
+        try run("Gauge Settings", in: menu)
+        #expect(
+            asked == [
+                "edit alpha", "one:graph for one", "hide one", "open \(SettingsDestination.Page.module(AlphaID.id))",
+            ])
     }
 }
