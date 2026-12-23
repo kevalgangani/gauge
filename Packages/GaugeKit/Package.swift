@@ -106,6 +106,11 @@ let package = Package(
         .testTarget(
             name: "KeepAwakeFeatureTests",
             dependencies: ["KeepAwakeFeature", "GaugeCore", "GaugeUI", "SystemKit", "GaugeTestSupport"]),
+        // Not yet a dependency of GaugeFeatures: the module has no dropdown or menu bar items yet.
+        .target(
+            name: "ClockFeature", dependencies: ["GaugeCore", "GaugeUI"],
+            resources: [.process("Resources/Localizable.xcstrings")]),
+        .testTarget(name: "ClockFeatureTests", dependencies: ["ClockFeature", "GaugeCore", "GaugeTestSupport"]),
         // The App Switcher tool: lists windows, takes over ⌘Tab and switches to the chosen window.
         .target(
             name: "SwitcherFeature", dependencies: ["GaugeCore", "GaugeUI", "HotkeyKit", "SystemKit"],
