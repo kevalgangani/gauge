@@ -1,12 +1,11 @@
 import AppKit
-import GaugeTestSupport
 import SwiftUI
 
 /// Moves the mouse in a window that is on no screen, without touching the real pointer.
 @MainActor
-enum Mouse {
+public enum Mouse {
     /// A window with `view` at its top, as wide as a dropdown, that takes clicks and keys.
-    static func window(for view: some View) -> NSWindow {
+    public static func window(for view: some View) -> NSWindow {
         let window = ActiveApp.Window(
             contentRect: CGRect(x: 0, y: 0, width: 320, height: 800), styleMask: [.titled], backing: .buffered,
             defer: false)
@@ -31,7 +30,7 @@ enum Mouse {
     ///
     /// A control takes the moves out of the app's queue in a loop of its own, while SwiftUI is sent them
     /// one by one. So they are queued first, and whatever is still there afterwards is sent.
-    static func drag(from start: CGPoint, to end: CGPoint, in window: NSWindow) async throws {
+    public static func drag(from start: CGPoint, to end: CGPoint, in window: NSWindow) async throws {
         let steps = 12
         for step in 1...steps {
             let share = CGFloat(step) / CGFloat(steps)

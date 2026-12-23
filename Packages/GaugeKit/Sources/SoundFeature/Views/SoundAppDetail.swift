@@ -100,7 +100,7 @@ struct SoundAppDetail: View {
             let isAllowed = Binding(
                 get: { app.allowsControl },
                 set: { if $0 != app.allowsControl { appAudio.toggleCallAppControl(app: app.id) } })
-            SoundSwitch(title: Text("Allow volume control", bundle: .module), isOn: isAllowed)
+            SwitchRow(Text("Allow volume control", bundle: .module), isOn: isAllowed)
         }
     }
 }

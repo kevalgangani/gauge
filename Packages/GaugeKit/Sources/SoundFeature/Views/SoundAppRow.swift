@@ -75,15 +75,5 @@ extension SoundAppRow {
         return outputs.first { $0.uid == app.setting.outputUID }?.name
     }
 
-    /// How high the closed rows of `apps` are: all alike, so a drag maps straight to a place.
-    static func height(of apps: [AppAudioModel.App], outputs: [AudioDevice]) -> CGFloat {
-        8 + (apps.map { lineHeight(of: $0, outputs: outputs) }.max() ?? 0)
-    }
-
-    /// How high the row's first line is: the icon, or the name with a line under it.
-    static func lineHeight(of app: AppAudioModel.App, outputs: [AudioDevice]) -> CGFloat {
-        caption(of: app, outputs: outputs) == nil ? SoundAppIcon.size : 28
-    }
-
     private static let sliderWidth: CGFloat = 104
 }

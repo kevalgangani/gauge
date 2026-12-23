@@ -1,0 +1,151 @@
+import AppKit
+import GaugeCore
+import GaugeTestSupport
+import SwiftUI
+import Testing
+
+@testable import GaugeUI
+
+/// Pins rows that are dragged into order: equal ones as Settings has them, and those of a dropdown,
+/// which differ in height, have no lines and rest while one of them is open.
+@Suite(.serialized, .survivesRunLoopStops) @MainActor struct DraggableRowsTests {
+    private let model = OrderModel()
+
+    /// How far below the first row each one starts.
+    private func tops(_ rows: some View) async throws -> [CGFloat] {
+        let view = HostedView(rows)
+        let frames = try await view.elements().map(\.frame)
+        let first = try #require(frames.first)
+        return frames.map { first.maxY - $0.maxY }
+    }
+
+    // MARK: Heights and lines
+
+    @Test func rowsAreAsHighAsTheirContentUnlessTold() async throws {
+        #expect(try await tops(OrderHost(model: model)) == [0, 20, 80])
+        #expect(try await tops(OrderHost(model: model, rowHeight: 70)) == [0, 70, 140])
+    }
+
+    @Test func linesAreAnOption() throws {
+        func lines(_ hasLines: Bool) throws -> Int {
+            let view = OrderHost(model: model, hasLines: hasLines, isLabelled: false)
+            return try #require(ViewRenderer.image(of: view, width: 200, isDark: false)).hairlineRows.count
+        }
+        #expect(try lines(true) == 2)
+        #expect(try lines(false) == 0)
+    }
+
+    // MARK: Dragging
+
+    /// Drags the middle of a row by `distance`, down being positive.
+    private func drag(_ id: String, by distance: CGFloat, paused: Bool = false) async throws {
+        model.isPaused = paused
+        try await ActiveApp.pretending {
+            let window = Mouse.window(for: OrderHost(model: model))
+            defer { window.close() }
+            try await ActiveApp.bringToFront(window)
+            let root = AccessibilityElement(of: try #require(window.contentView))
+            let row = try #require(root.all.first { $0.label.hasPrefix(id) }, "\(id)")
+            let frame = window.convertFromScreen(row.frame)
+            let start = CGPoint(x: frame.midX, y: frame.midY)
+            try await Mouse.drag(from: start, to: CGPoint(x: start.x, y: start.y - distance), in: window)
+        }
+    }
+
+    /// The tall row in the middle is passed at its middle, 30 points down.
+    @Test(arguments: [
+        (id: "low", distance: 24.0, expected: ["low", "tall", "last"]),
+        (id: "low", distance: 36.0, expected: ["tall", "low", "last"]),
+        (id: "tall", distance: 14.0, expected: ["low", "last", "tall"]),
+        (id: "tall", distance: -14.0, expected: ["tall", "low", "last"]),
+        (id: "last", distance: -36.0, expected: ["low", "last", "tall"]),
+    ])
+    func aRowGoesWhereItIsLetGo(id: String, distance: Double, expected: [String]) async throws {
+        try await drag(id, by: distance)
+        #expect(model.ids == expected)
+    }
+
+    @Test func whilePausedNothingIsDragged() async throws {
+        try await drag("low", by: 60, paused: true)
+        #expect(model.ids == ["low", "tall", "last"])
+    }
+
+    /// A row that opens pauses the list. Its slider must not be made anew under the pointer.
+    @Test func pausingKeepsTheRowsAndTheirState() async throws {
+        let view = HostedView(OrderHost(model: model))
+        let before = try await view.elements().map(\.label)
+        #expect(Set(before).count == 3)
+        model.isPaused = true
+        #expect(try await view.elements().map(\.label) == before)
+        model.isPaused = false
+        #expect(try await view.elements().map(\.label) == before)
+    }
+
+    // MARK: A switch in a dropdown
+
+    @Test func aSwitchRowIsOneSwitchWithItsName() async throws {
+        let view = HostedView(SwitchHost(model: model))
+        #expect(try await view.elements().map(\.spoken) == ["Mute every microphone, 0"])
+        try #require(try await view.element("Mute every microphone")).press { model.isOn }
+        #expect(model.isOn)
+        #expect(try await view.elements().map(\.spoken) == ["Mute every microphone, 1"])
+    }
+
+    /// The name starts at one edge and the switch ends at the other, like the rows around it.
+    @Test func aSwitchRowReachesFromEdgeToEdge() throws {
+        model.isOn = true
+        let image = try #require(ViewRenderer.image(of: SwitchHost(model: model), width: 292, isDark: false))
+        #expect(try #require(image.drawnColumns(in: 0...100, above: 0.3)).lowerBound <= 2)
+        #expect(try #require(image.drawnColumns(in: 200...291, above: 0.1)).upperBound >= 288)
+    }
+
+    /// In other languages: a second line rather than half a sentence.
+    @Test func aLongNameWraps() {
+        func height(_ name: String) -> CGFloat {
+            let row = SwitchRow(Text(verbatim: name), isOn: .constant(false)).frame(width: 292)
+            return NSHostingView(rootView: row).fittingSize.height
+        }
+        #expect(height(String(repeating: "Every microphone ", count: 5)) > height("Mute") + 8)
+    }
+}
+
+@MainActor @Observable
+private final class OrderModel {
+    var ids = ["low", "tall", "last"]
+    var isPaused = false
+    var isOn = false
+}
+
+private struct OrderHost: View {
+    let model: OrderModel
+    var rowHeight: CGFloat?
+    var hasLines = true
+    var isLabelled = true
+
+    var body: some View {
+        DraggableRows(ids: model.ids, rowHeight: rowHeight, hasLines: hasLines, isPaused: model.isPaused) { id in
+            OrderRow(id: id, isLabelled: isLabelled)
+        }
+        .onMoveRow { model.ids = MenuBarOrder.moving($0, to: $1, in: model.ids) }
+    }
+}
+
+/// A row whose name for VoiceOver holds a number it draws once, when it is made.
+private struct OrderRow: View {
+    let id: String
+    let isLabelled: Bool
+    @State private var number = Int.random(in: 0...1_000_000_000)
+
+    var body: some View {
+        Color.clear
+            .frame(height: id == "tall" ? 60 : 20)
+            .accessibilityElement()
+            .accessibilityLabel(Text(verbatim: isLabelled ? "\(id) \(number)" : id))
+    }
+}
+
+private struct SwitchHost: View {
+    @Bindable var model: OrderModel
+
+    var body: some View { SwitchRow(Text(verbatim: "Mute every microphone"), isOn: $model.isOn) }
+}

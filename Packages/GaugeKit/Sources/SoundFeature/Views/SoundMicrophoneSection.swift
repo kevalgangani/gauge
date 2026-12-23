@@ -67,7 +67,7 @@ struct SoundMicrophoneSection: View {
         let isMuted = Binding(
             get: { microphone.isMicMuted },
             set: { if $0 != microphone.isMicMuted { microphone.toggleMicMute() } })
-        return SoundSwitch(title: Text("Mute every microphone", bundle: .module), isOn: isMuted)
+        return SwitchRow(Text("Mute every microphone", bundle: .module), isOn: isMuted)
     }
 
     /// Which microphone Gauge keeps to, with a way back to following macOS.

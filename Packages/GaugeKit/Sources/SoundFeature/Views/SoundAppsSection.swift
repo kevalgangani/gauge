@@ -39,35 +39,17 @@ struct SoundAppsSection: View {
 
     // MARK: Rows
 
-    /// One group of apps, pinned or not, in which the rows are dragged.
+    /// One group of apps, pinned or not, in which the rows are dragged while none is open.
     @ViewBuilder private func rows(_ apps: [AppAudioModel.App]) -> some View {
-        let height = SoundAppRow.height(of: apps, outputs: sound.outputs)
-        if apps.isEmpty {
-            EmptyView()
-        } else if isAnyOpen {
-            // Rows that are dragged are equally high, which an open one isn't.
-            VStack(alignment: .leading, spacing: 0) {
-                ForEach(apps) { app in
-                    if isOpen(app) {
-                        // Its first line stays where it is in a closed row.
-                        row(app).padding(
-                            .vertical, (height - SoundAppRow.lineHeight(of: app, outputs: sound.outputs)) / 2)
-                    } else {
-                        row(app).frame(height: height)
-                    }
-                }
-            }
-        } else {
-            DraggableRows(ids: apps.map(\.id), rowHeight: height) { id in
-                if let app = apps.first(where: { $0.id == id }) { row(app) }
+        if !apps.isEmpty {
+            DraggableRows(ids: apps.map(\.id), hasLines: false, isPaused: isAnyOpen) { id in
+                if let app = apps.first(where: { $0.id == id }) { row(app).padding(.vertical, 4) }
             }
             .onMoveRow { appAudio.move(app: $0, to: $1) }
         }
     }
 
-    private var isAnyOpen: Bool { appAudio.apps.contains(where: isOpen) }
-
-    private func isOpen(_ app: AppAudioModel.App) -> Bool { selection?.openID == SoundAppRow.rowID(app.id) }
+    private var isAnyOpen: Bool { appAudio.apps.contains { selection?.openID == SoundAppRow.rowID($0.id) } }
 
     private func row(_ app: AppAudioModel.App) -> some View {
         SoundAppRow(app: app, appAudio: appAudio, sound: sound)
