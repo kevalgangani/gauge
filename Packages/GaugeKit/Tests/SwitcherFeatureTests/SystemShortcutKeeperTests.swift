@@ -249,6 +249,12 @@ struct SystemShortcutKeeperTests {
         #expect(system.off.isEmpty && record == nil)
     }
 
+    /// Guards of the tests that send this process a signal, never let go. A signal sent to a
+    /// process is delivered when its main thread next takes it, which can be after the test is
+    /// over. A guard that had gone by then would have put back the default action, and the
+    /// signal would end the test run.
+    @MainActor private static var guards: [TerminationGuard] = []
+
     @Test func beingToldToStopHandsBackAndThenEnds() async {
         let keeper = keeper()
         keeper.takeOver(for: standard)
@@ -259,10 +265,10 @@ struct SystemShortcutKeeperTests {
         } lastWork: {
             keeper.finish()
         }
+        await MainActor.run { Self.guards.append(guardian) }
         kill(getpid(), SIGUSR2)
         let first = await ends.first { _ in true }
         #expect(first?.0 == SIGUSR2 && first?.1 == true && record == nil)
-        outliveTheRun(guardian)
     }
 
     @Test func lastWorkThatHangsDoesNotKeepTheProcess() async {
@@ -273,15 +279,9 @@ struct SystemShortcutKeeperTests {
         } lastWork: {
             release.wait()
         }
+        await MainActor.run { Self.guards.append(guardian) }
         kill(getpid(), SIGUSR1)
         #expect(await ends.first { _ in true } == SIGUSR1)
         release.signal()
-        outliveTheRun(guardian)
-    }
-
-    /// Keeps `guardian` for good. Its event can come before the signal reaches one of the threads; with
-    /// the guard gone by then, the signal would end the whole test run.
-    private func outliveTheRun(_ guardian: TerminationGuard) {
-        _ = Unmanaged.passRetained(guardian)
     }
 }

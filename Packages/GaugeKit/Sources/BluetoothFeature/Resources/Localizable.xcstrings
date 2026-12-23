@@ -34,14 +34,18 @@
     "Connected" : {},
     "Connected Bluetooth devices that report a battery appear here." : {},
     "Earbuds" : {},
-    "Every device" : {},
+    "Every device" : {
+      "comment" : "Settings, Bluetooth, Alerts: heading above the one battery limit that all Bluetooth devices share."
+    },
     "Left" : {},
     "Low battery" : {},
     "Not Connected" : {},
     "Open Bluetooth Settings" : {},
     "Right" : {},
     "Turn a battery on to show it in the menu bar." : {},
-    "Turn red below a limit" : {},
+    "Turn red below a limit" : {
+      "comment" : "Settings, Bluetooth, Alerts: switch. The device's menu bar item turns red when its battery is below the limit."
+    },
     "case" : {}
   },
   "version" : "1.0"

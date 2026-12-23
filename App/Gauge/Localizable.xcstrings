@@ -146,7 +146,7 @@
 
     },
     "Edit Dropdown" : {
-
+      "comment" : "Right-click menu of a menu bar item. Opens the Dropdown tab of that module in Settings."
     },
     "Every 5 s · 3 s · 2 s · 1 s" : {
 
