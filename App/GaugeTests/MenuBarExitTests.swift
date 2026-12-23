@@ -1,5 +1,6 @@
 import AppKit
 import GaugeCore
+import GaugeTestSupport
 import Testing
 
 @testable import Gauge
@@ -12,20 +13,12 @@ import Testing
 @MainActor
 @Suite(.serialized)
 final class MenuBarExitTests {
-    private let defaults: UserDefaults
+    private let defaults = TestDefaults().defaults
     private let settings: SettingsStore
 
     init() {
-        defaults = UserDefaults(suiteName: Self.suiteName) ?? .standard
-        defaults.removePersistentDomain(forName: Self.suiteName)
         settings = SettingsStore(defaults: defaults)
     }
-
-    isolated deinit {
-        defaults.removePersistentDomain(forName: Self.suiteName)
-    }
-
-    private nonisolated static let suiteName = "test.gauge.MenuBarExitTests"
 
     /// The app these tests run in, which XCTest ends without asking it.
     @Test func theTestHostTakesItsItemsAlong() {

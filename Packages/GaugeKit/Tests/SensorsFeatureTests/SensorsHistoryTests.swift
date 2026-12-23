@@ -28,20 +28,13 @@ private func byKey(_ values: [HistoryValue]) -> [String: Double] {
 }
 
 @Suite @MainActor final class SensorsHistoryTests {
-    /// Suites handed out by this test's helpers; cleared when the test's suite instance goes away.
-    private var suiteNames: [String] = []
-
-    isolated deinit {
-        for name in suiteNames { UserDefaults(suiteName: name)?.removePersistentDomain(forName: name) }
-    }
 
     private func makeMonitor(
         _ reader: FakeSensorReader, hiddenGroups: Set<SensorCategory> = [],
         unit: @escaping @Sendable () -> TemperatureUnit = { .celsius }, variant: String = "",
         _ test: String = #function
     ) throws -> SensorsMonitor {
-        let (defaults, name) = try testDefaults(test, variant: variant)
-        suiteNames.append(name)
+        let (defaults, _) = try testDefaults(test, variant: variant)
         let preferences = SensorsPreferences(defaults: defaults)
         preferences.hiddenGroups = hiddenGroups
         return SensorsMonitor(reader: reader, preferences: preferences, temperatureUnit: unit)
@@ -139,12 +132,10 @@ private func byKey(_ values: [HistoryValue]) -> [String: Double] {
     }
 
     @Test func temperatureFormatFollowsTheUnit() throws {
-        let (defaults, name) = try testDefaults()
-        suiteNames.append(name)
-        // UserDefaults isn't Sendable, so the unit closure reopens the suite by name.
+        // Safe from any thread, although `UserDefaults` doesn't say so.
+        nonisolated(unsafe) let defaults = TestDefaults().defaults
         let monitor = try makeMonitor(
-            FakeSensorReader(),
-            unit: { UserDefaults(suiteName: name).map { SettingsStore.currentTemperatureUnit(in: $0) } ?? .celsius })
+            FakeSensorReader(), unit: { SettingsStore.currentTemperatureUnit(in: defaults) })
         let temperature = try #require(monitor.historyCharts.first { $0.id == "temperature" })
         #expect(temperature.format(100).contains("100"))
         SettingsStore(defaults: defaults).temperatureUnit = .fahrenheit

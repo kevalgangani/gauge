@@ -1,27 +1,12 @@
 import Foundation
+import GaugeTestSupport
 import Testing
 
 @testable import GaugeCore
 
 @Suite @MainActor struct SettingsStoreTests {
-    /// An empty suite named after the calling test (and `variant`, for parameterized tests).
-    ///
-    /// Callers remove the domain on teardown. macOS still keeps an empty plist for every
-    /// suite it has written, so the name is stable rather than a UUID: each test reuses one
-    /// file instead of leaving a new one in ~/Library/Preferences on every run.
-    private func makeDefaults(
-        _ test: String = #function, variant: String = ""
-    ) throws -> (UserDefaults, String) {
-        let id = (test + variant).filter { $0.isLetter || $0.isNumber }
-        let name = "test.gauge.SettingsStoreTests.\(id)"
-        let defaults = try #require(UserDefaults(suiteName: name))
-        defaults.removePersistentDomain(forName: name)
-        return (defaults, name)
-    }
-
     @Test func settingsDefaultsAndValidation() throws {
-        let (d, name) = try makeDefaults()
-        defer { d.removePersistentDomain(forName: name) }
+        let (d, _) = try testDefaults()
         let s = SettingsStore(defaults: d)
         #expect(s.isEnabled(itemID: "cpu", default: true))
         s.setEnabled(false, itemID: "cpu")
@@ -37,8 +22,7 @@ import Testing
 
     /// The keys are written out: a renamed one would send every standing alert again.
     @Test func theLastAlertIsSavedPerItemAndForgotten() throws {
-        let (d, name) = try makeDefaults()
-        defer { d.removePersistentDomain(forName: name) }
+        let (d, name) = try testDefaults()
         let s = SettingsStore(defaults: d)
         #expect(s.alertRecord(itemID: "disk") == nil)
         let record = AlertRecord(lastSent: Date(timeIntervalSince1970: 1_000_000), hasReturned: true)
@@ -52,8 +36,7 @@ import Testing
     }
 
     @Test func menuBarOrderIsEmptyUntilSavedAndRoundTrips() throws {
-        let (d, name) = try makeDefaults()
-        defer { d.removePersistentDomain(forName: name) }
+        let (d, _) = try testDefaults()
         let s = SettingsStore(defaults: d)
         #expect(s.menuBarOrder.isEmpty)
         s.menuBarOrder = ["network", "cpu"]
@@ -61,15 +44,13 @@ import Testing
     }
 
     @Test func menuBarOrderOfTheWrongTypeReadsAsEmpty() throws {
-        let (d, name) = try makeDefaults()
-        defer { d.removePersistentDomain(forName: name) }
+        let (d, _) = try testDefaults()
         d.set("cpu", forKey: "menuBar.order")
         #expect(SettingsStore(defaults: d).menuBarOrder.isEmpty)
     }
 
     @Test func knownDevicesRoundTrip() throws {
-        let (d, name) = try makeDefaults()
-        defer { d.removePersistentDomain(forName: name) }
+        let (d, _) = try testDefaults()
         let s = SettingsStore(defaults: d)
         #expect(s.knownDevices.isEmpty)
         s.knownDevices = ["00:81:2a:9c:7c:07": KnownDevice(name: "Keval’s Magic Mouse", kind: "mouse")]
@@ -78,8 +59,7 @@ import Testing
 
     /// The decoded devices are kept between reads, so a write from another store must still show.
     @Test func knownDevicesFollowAnotherStoresWrites() throws {
-        let (d, name) = try makeDefaults()
-        defer { d.removePersistentDomain(forName: name) }
+        let (d, _) = try testDefaults()
         let reader = SettingsStore(defaults: d)
         let writer = SettingsStore(defaults: d)
         writer.knownDevices = ["a": KnownDevice(name: "One", kind: "mouse")]
@@ -91,8 +71,7 @@ import Testing
     }
 
     @Test func unreadableKnownDevicesAreEmpty() throws {
-        let (d, name) = try makeDefaults()
-        defer { d.removePersistentDomain(forName: name) }
+        let (d, _) = try testDefaults()
         d.set("x", forKey: "devices.known")
         #expect(SettingsStore(defaults: d).knownDevices.isEmpty)
         d.set(Data("not json".utf8), forKey: "devices.known")
@@ -100,8 +79,7 @@ import Testing
     }
 
     @Test func invalidIntervalIsIgnored() throws {
-        let (d, name) = try makeDefaults()
-        defer { d.removePersistentDomain(forName: name) }
+        let (d, _) = try testDefaults()
         let s = SettingsStore(defaults: d)
         s.interval = .seconds(5)
         s.interval = .seconds(4)
@@ -110,8 +88,7 @@ import Testing
     }
 
     @Test func temperatureUnitPersistsAndFallsBack() throws {
-        let (d, name) = try makeDefaults()
-        defer { d.removePersistentDomain(forName: name) }
+        let (d, _) = try testDefaults()
         let s = SettingsStore(defaults: d)
         s.temperatureUnit = .fahrenheit
         #expect(d.string(forKey: "display.temperatureUnit") == "fahrenheit")
@@ -121,8 +98,7 @@ import Testing
     }
 
     @Test func currentTemperatureUnitMatchesInstanceProperty() throws {
-        let (d, name) = try makeDefaults()
-        defer { d.removePersistentDomain(forName: name) }
+        let (d, _) = try testDefaults()
         #expect(SettingsStore.currentTemperatureUnit(in: d) == .celsius)
         let s = SettingsStore(defaults: d)
         s.temperatureUnit = .fahrenheit
@@ -133,8 +109,7 @@ import Testing
     }
 
     @Test func itemKeyFormat() throws {
-        let (d, name) = try makeDefaults()
-        defer { d.removePersistentDomain(forName: name) }
+        let (d, _) = try testDefaults()
         let s = SettingsStore(defaults: d)
         s.setEnabled(true, itemID: "gpu")
         #expect(d.object(forKey: "item.gpu.enabled") as? Bool == true)
@@ -143,8 +118,7 @@ import Testing
 
 extension SettingsStoreTests {
     @Test func styleRoundTripsAndDefaults() throws {
-        let (d, name) = try makeDefaults()
-        defer { d.removePersistentDomain(forName: name) }
+        let (d, _) = try testDefaults()
         let s = SettingsStore(defaults: d)
         #expect(s.style(itemID: "cpu", default: .value) == .value)
         s.setStyle(.ring, itemID: "cpu")
@@ -156,8 +130,7 @@ extension SettingsStoreTests {
 
 extension SettingsStoreTests {
     @Test func displayOptionsDefaultAndRoundTrip() throws {
-        let (d, name) = try makeDefaults()
-        defer { d.removePersistentDomain(forName: name) }
+        let (d, _) = try testDefaults()
         let s = SettingsStore(defaults: d)
         let rule = WarningRule(
             comparison: .above, range: 0.5...1, step: 0.05, defaultThreshold: 0.9,
@@ -182,8 +155,7 @@ extension SettingsStoreTests {
 
     @Test(arguments: [Double.nan, .infinity, -.infinity])
     func nonFiniteStoredThresholdReadsAsTheDefault(stored: Double) throws {
-        let (d, name) = try makeDefaults(variant: "\(stored)")
-        defer { d.removePersistentDomain(forName: name) }
+        let (d, _) = try testDefaults(variant: "\(stored)")
         let s = SettingsStore(defaults: d)
         let rule = WarningRule(
             comparison: .above, range: 0.5...1, step: 0.05, defaultThreshold: 0.9,
@@ -193,8 +165,7 @@ extension SettingsStoreTests {
     }
 
     @Test func keepsHistoryDefaultsToOnAndPersists() throws {
-        let (d, name) = try makeDefaults()
-        defer { d.removePersistentDomain(forName: name) }
+        let (d, _) = try testDefaults()
         let s = SettingsStore(defaults: d)
         #expect(s.keepsHistory)
         s.keepsHistory = false
@@ -203,8 +174,7 @@ extension SettingsStoreTests {
     }
 
     @Test func hasSeenWelcomeDefaultsToOffAndPersists() throws {
-        let (d, name) = try makeDefaults()
-        defer { d.removePersistentDomain(forName: name) }
+        let (d, _) = try testDefaults()
         let s = SettingsStore(defaults: d)
         #expect(!s.hasSeenWelcome)
         s.hasSeenWelcome = true

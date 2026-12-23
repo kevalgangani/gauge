@@ -1,5 +1,6 @@
 import CoreAudio
 import Foundation
+import GaugeTestSupport
 import SystemKit
 import Testing
 
@@ -10,7 +11,7 @@ import Testing
 struct AppAudioRetryTests {
     private let system = FakeAppAudio()
     private let outputs = Outputs()
-    private let defaults: UserDefaults
+    private let defaults = TestDefaults().defaults
     private let spotify = "com.spotify.client"
 
     /// The outputs the model sees, to change during a test.
@@ -19,7 +20,6 @@ struct AppAudioRetryTests {
     }
 
     init() throws {
-        defaults = try #require(UserDefaults(suiteName: "apps-retry-\(UUID().uuidString)"))
         system.add(1, app: spotify, name: "Spotify")
     }
 

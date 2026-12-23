@@ -2,6 +2,7 @@ import AppKit
 import Foundation
 import GaugeCore
 import GaugeFeatures
+import GaugeTestSupport
 import GaugeUI
 import HistoryKit
 import SwiftUI
@@ -15,20 +16,12 @@ import Testing
 @MainActor
 @Suite(.serialized)
 final class HistorySourceTests {
-    private let defaults: UserDefaults
+    private let defaults = TestDefaults().defaults
     private let settings: SettingsStore
 
     init() throws {
-        defaults = try #require(UserDefaults(suiteName: Self.suiteName))
-        defaults.removePersistentDomain(forName: Self.suiteName)
         settings = SettingsStore(defaults: defaults)
     }
-
-    isolated deinit {
-        defaults.removePersistentDomain(forName: Self.suiteName)
-    }
-
-    private nonisolated static let suiteName = "test.gauge.HistorySourceTests"
 
     /// The windows shown, none of which come on screen.
     private var presented: [NSWindow] = []

@@ -14,25 +14,15 @@ import Testing
 /// Pins where a module's dropdown hotkey goes: the module's first shown instance in menu bar
 /// order, else the first related module that shows one, else nowhere, and the same while
 /// monitoring is paused.
-///
-/// Serialized because every test shares one stable defaults suite, cleared in `init` and `deinit`.
 @MainActor
 @Suite(.serialized)
 final class DropdownHotkeyTests {
-    private let defaults: UserDefaults
+    private let defaults = TestDefaults().defaults
     private let settings: SettingsStore
 
     init() {
-        defaults = UserDefaults(suiteName: Self.suiteName) ?? .standard
-        defaults.removePersistentDomain(forName: Self.suiteName)
         settings = SettingsStore(defaults: defaults)
     }
-
-    isolated deinit {
-        defaults.removePersistentDomain(forName: Self.suiteName)
-    }
-
-    private nonisolated static let suiteName = "test.gauge.DropdownHotkeyTests"
 
     private func controller() -> StatusBarController {
         StatusBarController(

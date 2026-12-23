@@ -1,5 +1,6 @@
 import CoreAudio
 import Foundation
+import GaugeTestSupport
 import SystemKit
 import Testing
 
@@ -115,13 +116,9 @@ private final class ManualClock {
 @MainActor
 struct DevicePriorityModelTests {
     private let clock = ManualClock()
-    private let defaults: UserDefaults
+    private let defaults = TestDefaults().defaults
     /// Long enough for a new device to settle and the switch after it.
     private let aWhile = DevicePriorityModel.settleDelay + DevicePriorityModel.switchDelay
-
-    init() throws {
-        defaults = try #require(UserDefaults(suiteName: "DevicePriorityModelTests.\(UUID().uuidString)"))
-    }
 
     private final class Selection {
         var uids: [String] = []

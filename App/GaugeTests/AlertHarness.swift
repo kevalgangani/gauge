@@ -1,5 +1,6 @@
 import Foundation
 import GaugeCore
+import GaugeTestSupport
 import GaugeUI
 import Testing
 
@@ -7,8 +8,6 @@ import Testing
 
 /// An `AlertCenter` watching a ``LevelFeature`` whose alert is on, with a clock moved by hand.
 /// Nothing is in the menu bar and the red warning is off, as an alert needs neither.
-///
-/// Suites sharing a defaults suite name must be serialized; it is cleared before and after.
 @MainActor
 final class AlertHarness {
     let settings: SettingsStore
@@ -17,13 +16,9 @@ final class AlertHarness {
     let feature = LevelFeature(value: 0.95)
     let controller: StatusBarController
     private(set) var center: AlertCenter
-    private let defaults: UserDefaults
-    private let suiteName: String
+    private let defaults = TestDefaults().defaults
 
-    init(suiteName: String) {
-        self.suiteName = suiteName
-        defaults = UserDefaults(suiteName: suiteName) ?? .standard
-        defaults.removePersistentDomain(forName: suiteName)
+    init() {
         settings = SettingsStore(defaults: defaults)
         settings.setEnabled(false, itemID: LevelFeature.itemID)
         settings.setWarningEnabled(false, itemID: LevelFeature.itemID)
@@ -41,7 +36,6 @@ final class AlertHarness {
 
     isolated deinit {
         controller.sampler.stop()
-        defaults.removePersistentDomain(forName: suiteName)
     }
 
     /// Quits Gauge and opens it again: nothing but the settings is left of the alerts.

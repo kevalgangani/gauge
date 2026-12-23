@@ -1,6 +1,7 @@
 import AppKit
 import Foundation
 import GaugeCore
+import GaugeTestSupport
 import GaugeUI
 import HistoryKit
 import SwiftUI
@@ -14,22 +15,14 @@ import Testing
 @MainActor
 @Suite(.serialized)
 final class RelatedAlertTests {
-    private let defaults: UserDefaults
+    private let defaults = TestDefaults().defaults
     private let settings: SettingsStore
     private let main = MainFeature(itemIDs: ["main"])
     private let alert = AlertTarget(featureID: SideFeature.id, itemID: "side")
 
     init() {
-        defaults = UserDefaults(suiteName: Self.suiteName) ?? .standard
-        defaults.removePersistentDomain(forName: Self.suiteName)
         settings = SettingsStore(defaults: defaults)
     }
-
-    isolated deinit {
-        defaults.removePersistentDomain(forName: Self.suiteName)
-    }
-
-    private nonisolated static let suiteName = "test.gauge.RelatedAlertTests"
 
     private func controller(_ side: SideFeature) async -> StatusBarController {
         let controller = StatusBarController(

@@ -1,6 +1,7 @@
 import AppKit
 import Foundation
 import GaugeCore
+import GaugeTestSupport
 import GaugeUI
 import HistoryKit
 import Testing
@@ -12,22 +13,17 @@ import Testing
 @MainActor
 @Suite(.serialized)
 final class DropdownHistoryTests {
-    private let defaults: UserDefaults
+    private let defaults = TestDefaults().defaults
     private let settings: SettingsStore
     private let recorder = HistoryRecorder(sources: [], isEnabled: true) { EmptyHistoryStore() }
 
     init() throws {
-        defaults = try #require(UserDefaults(suiteName: Self.suiteName))
-        defaults.removePersistentDomain(forName: Self.suiteName)
         settings = SettingsStore(defaults: defaults)
     }
 
     isolated deinit {
         recorder.stop()
-        defaults.removePersistentDomain(forName: Self.suiteName)
     }
-
-    private nonisolated static let suiteName = "test.gauge.DropdownHistoryTests"
 
     private let main = HistoryTestFeature(itemIDs: ["main"])
     private let side = OtherHistoryTestFeature(itemIDs: ["side"])

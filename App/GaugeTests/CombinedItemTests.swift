@@ -1,6 +1,7 @@
 import AppKit
 import Foundation
 import GaugeCore
+import GaugeTestSupport
 import GaugeUI
 import HotkeyKit
 import SwiftUI
@@ -10,27 +11,17 @@ import Testing
 
 /// Pins the Combined item: the features it keeps running, its status item, its
 /// dropdown's open and close calls on every module it shows, and its hotkey.
-///
-/// Serialized because every test shares one stable defaults suite, cleared in `init` and `deinit`.
 @MainActor
 @Suite(.serialized)
 final class CombinedItemTests {
-    private let defaults: UserDefaults
+    private let defaults = TestDefaults().defaults
     private let settings: SettingsStore
     private let alpha = CombinedTestFeature<AlphaID>(itemIDs: ["a1", "a2"])
     private let beta = CombinedTestFeature<BetaID>(itemIDs: ["b1"])
 
     init() {
-        defaults = UserDefaults(suiteName: Self.suiteName) ?? .standard
-        defaults.removePersistentDomain(forName: Self.suiteName)
         settings = SettingsStore(defaults: defaults)
     }
-
-    isolated deinit {
-        defaults.removePersistentDomain(forName: Self.suiteName)
-    }
-
-    private nonisolated static let suiteName = "test.gauge.CombinedItemTests"
 
     private var features: [any Feature] { [alpha, beta] }
 

@@ -1,4 +1,5 @@
 import Foundation
+import GaugeTestSupport
 import Testing
 
 @testable import GaugeCore
@@ -19,10 +20,7 @@ import Testing
     }
 
     @Test func storeMigratesOldIntervalsAndRoundTrips() throws {
-        let name = "test.gauge.UpdateFrequencyTests.store"
-        let defaults = try #require(UserDefaults(suiteName: name))
-        defaults.removePersistentDomain(forName: name)
-        defer { defaults.removePersistentDomain(forName: name) }
+        let defaults = TestDefaults().defaults
         let store = SettingsStore(defaults: defaults)
         #expect(store.updateFrequency == .medium)
         defaults.set(1, forKey: "sampling.intervalSeconds")

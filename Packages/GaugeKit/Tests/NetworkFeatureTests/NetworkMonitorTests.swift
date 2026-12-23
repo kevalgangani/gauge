@@ -31,12 +31,6 @@ private func twoSamples() -> [Result<NetworkSnapshot, any Error>] {
 }
 
 @Suite @MainActor final class NetworkMonitorTests {
-    /// Suites handed out by this test's helpers; cleared when the test's suite instance goes away.
-    private var suiteNames: [String] = []
-
-    isolated deinit {
-        for name in suiteNames { UserDefaults(suiteName: name)?.removePersistentDomain(forName: name) }
-    }
 
     private let location = FakeLocationAccess()
     private let processes = FakeProcessReader()
@@ -45,8 +39,7 @@ private func twoSamples() -> [Result<NetworkSnapshot, any Error>] {
         reader: any NetworkReading = FakeNetworkReader([]),
         publicAddress: any PublicAddressProviding = FakePublicAddress(), test: String = #function
     ) throws -> (NetworkMonitor, NetworkPreferences) {
-        let (defaults, name) = try testDefaults(test)
-        suiteNames.append(name)
+        let (defaults, _) = try testDefaults(test)
         let preferences = NetworkPreferences(defaults: defaults)
         let monitor = NetworkMonitor(
             reader: reader, preferences: preferences, locationAccess: location, publicAddress: publicAddress,
