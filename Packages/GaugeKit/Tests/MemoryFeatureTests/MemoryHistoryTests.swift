@@ -19,8 +19,6 @@ import Testing
 
 @Suite @MainActor struct MemoryHistoryTests {
     private let usedFraction = memoryUsage(from: fixtureStatistics(), physicalBytes: fixturePhysicalBytes).usedFraction
-    private let pressureFraction =
-        memoryUsage(from: fixtureStatistics(), physicalBytes: fixturePhysicalBytes).pressureFraction
 
     /// A monitor subscribed to a sampler that never ticks, with its first sample already read.
     private func startedMonitor(_ reader: FakeMemoryReader) async -> MemoryMonitor {
@@ -34,9 +32,7 @@ import Testing
     @Test func historyValuesReportOncePerSample() async {
         let monitor = await startedMonitor(
             FakeMemoryReader([.success(memorySnapshot(at: 0)), .success(memorySnapshot(at: 2))]))
-        let expected = [
-            HistoryValue("memory.used", usedFraction), HistoryValue("memory.pressure", pressureFraction),
-        ]
+        let expected = [HistoryValue("memory.used", usedFraction)]
         #expect(monitor.historyValues() == expected)
         #expect(monitor.historyValues().isEmpty)
         await monitor.model.sample()
@@ -64,9 +60,9 @@ import Testing
         #expect(spec.id == "memory")
         #expect(String(localized: spec.title) == "Memory")
         #expect(spec.scale == .fixed(0...1))
-        #expect(spec.seriesKeys == ["memory.used", "memory.pressure"])
-        #expect(spec.lines.map { String(localized: $0.label) } == ["Used", "Pressure"])
-        #expect(spec.lines.map(\.color) == [GaugeColor.memoryApp, GaugeColor.memoryPressure])
+        #expect(spec.seriesKeys == ["memory.used"])
+        #expect(spec.lines.map { String(localized: $0.label) } == ["Used"])
+        #expect(spec.lines.map(\.color) == [GaugeColor.memoryUsed])
         guard case .lines = spec.layout else {
             Issue.record("expected the lines layout")
             return

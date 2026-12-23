@@ -165,7 +165,7 @@ Use `GaugeColor`, never a custom colour. Each name maps to a system colour:
 | `.blue` | `userLoad`, `memoryApp`, `download`, `capacity` |
 | `.red` | `systemLoad`, `upload` |
 | `.cyan` | `efficiencyCores` |
-| `.green` | `memoryPressure`, `battery`, `diskRead` |
+| `.green` | `memoryUsed`, `battery`, `diskRead` |
 | `.orange` | `temperature`, `diskWrite`, `memoryWired` |
 | `.purple` | `memoryCompressed` |
 

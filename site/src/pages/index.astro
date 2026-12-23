@@ -24,7 +24,7 @@ async function shot(src: ImageMetadata, alt: string, wide = false) {
 const tour = [
   { id: 'cpu', label: 'CPU', title: 'CPU', text: 'Load split into user and system, the GPU, load average, every core and the busiest processes.',
     img: await shot(cpuShot, 'The CPU dropdown: load history, GPU, load average and per-core bars') },
-  { id: 'memory', label: 'Memory', title: 'Memory', text: 'Pressure over time, where memory goes, page activity and what uses the most.',
+  { id: 'memory', label: 'Memory', title: 'Memory', text: 'Memory used over time, where it goes, page activity and what uses the most.',
     img: await shot(memoryShot, 'The Memory dropdown: pressure, breakdown, pages and the busiest processes') },
   { id: 'temperature', label: 'Temperature', title: 'Temperature', text: 'The hottest sensor at a glance, then CPU, SoC, storage and battery, and every sensor if you want.',
     img: await shot(temperatureShot, 'The Temperature dropdown: the hottest sensor and every sensor group') },
@@ -40,7 +40,7 @@ const href = (p: string) => `${base}${p}`;
 
 const modules = [
   { name: 'CPU', color: 'var(--color-cpu)', text: 'Load, cores, GPU and the busiest processes.' },
-  { name: 'Memory', color: 'var(--color-memory)', text: 'Pressure, the breakdown and swap.' },
+  { name: 'Memory', color: 'var(--color-memory)', text: 'Memory used, the breakdown and swap.' },
   { name: 'Sensors', color: 'var(--color-sensors)', text: 'Temperatures and every fan.' },
   { name: 'Network', color: 'var(--color-network)', text: 'Rates, addresses and the busiest apps.' },
   { name: 'Disk', color: 'var(--color-disk)', text: 'Space and activity for every volume.' },

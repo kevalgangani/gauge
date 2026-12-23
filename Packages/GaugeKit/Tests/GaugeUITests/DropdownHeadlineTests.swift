@@ -37,15 +37,14 @@ import Testing
         #expect(loading.headline == nil)
     }
 
-    /// The Memory case that prompted this: the summary's first tile shows pressure, but the reading
-    /// that reaches the Combined dropdown is the header's memory used.
+    /// The reading that reaches the Combined dropdown is the header's, whatever the first tile shows.
     @Test func summaryHidesTheHeaderButStillPublishesItsReading() {
         final class Box { var value: DropdownHeadline? }
         let box = Box()
         let view = DropdownContainer {
             DropdownHeader(title: "Memory", context: nil, value: "56", unit: "%")
         } content: {
-            Text(verbatim: "Pressure 16%")
+            Text(verbatim: "Breakdown")
         }
         .environment(\.isDropdownSummary, true)
         .onPreferenceChange(DropdownHeadlineKey.self) { box.value = $0 }

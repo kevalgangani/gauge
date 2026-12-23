@@ -3,12 +3,14 @@ import GaugeUI
 import SwiftUI
 import SystemKit
 
-/// The Memory dropdown: used memory in the header, then a pressure graph, the breakdown
+/// The Memory dropdown: used memory in the header and as a graph, then the breakdown
 /// with swap, paging rates and the largest processes (spec §5.1, §5.2). Copies `CPUDetailView`'s structure.
 struct MemoryDetailView: View {
     /// The tiles the dropdown can show, top to bottom.
     enum TileKind: String, Equatable {
-        case pressure, breakdown, pages, processes, apps
+        /// Saved layouts know the graph as "pressure", which it showed at first.
+        case used = "pressure"
+        case breakdown, pages, processes, apps
     }
 
     let model: MemoryModel
@@ -51,9 +53,9 @@ struct MemoryDetailView: View {
                 id: \.self
             ) { tile in
                 switch tile {
-                case .pressure:
-                    MemoryPressureTile(
-                        usage: usage, pressure: model.displayedPressure, history: model.pressureHistory.elements,
+                case .used:
+                    MemoryUsedTile(
+                        usage: usage, pressure: model.displayedPressure, history: model.history.elements,
                         loadState: loadState)
                 case .breakdown:
                     MemoryBreakdownTile(usage: usage, swap: model.displayedSwap, loadState: loadState)
@@ -76,13 +78,13 @@ struct MemoryDetailView: View {
     /// Every section's id in the default order.
     static let defaultOrder = MemoryDropdown.sections.map(\.id)
 
-    /// The tiles to show, in the shown sections' `order`: pressure, breakdown and pages
+    /// The tiles to show, in the shown sections' `order`: the graph, breakdown and pages
     /// always, Top Processes when `topProcessCount` is above 0, the apps row when `hasApps`.
     static func visibleTiles(
         topProcessCount: Int, hasApps: Bool = false, order: [String] = defaultOrder
     ) -> [TileKind] {
         let present: Set<TileKind> = Set(
-            [.pressure, .breakdown, .pages] + (topProcessCount > 0 ? [.processes] : []) + (hasApps ? [.apps] : []))
+            [.used, .breakdown, .pages] + (topProcessCount > 0 ? [.processes] : []) + (hasApps ? [.apps] : []))
         return order.compactMap(TileKind.init(rawValue:)).filter(present.contains)
     }
 

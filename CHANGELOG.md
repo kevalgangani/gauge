@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- The Memory graph shows memory used, the same number as the menu bar and the dropdown's header, in the Memory and Combined dropdowns and in the history. Before, it showed a separate pressure percentage that never matched, such as 22% under a header of 64%. Memory pressure is now a word beside the graph, "Pressure: Normal", as macOS reports it, and still turns the graph yellow or red when memory runs short. A changed colour or place of the graph is kept.
+
 ## [1.6.4] - 2026-12-22
 
 ### Changed

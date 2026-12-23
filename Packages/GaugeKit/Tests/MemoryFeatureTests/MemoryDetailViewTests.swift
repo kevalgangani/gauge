@@ -16,8 +16,8 @@ import Testing
     }
 
     @Test func visibleTilesFollowThePreferences() {
-        #expect(MemoryDetailView.visibleTiles(topProcessCount: 5) == [.pressure, .breakdown, .pages, .processes])
-        #expect(MemoryDetailView.visibleTiles(topProcessCount: 0) == [.pressure, .breakdown, .pages])
+        #expect(MemoryDetailView.visibleTiles(topProcessCount: 5) == [.used, .breakdown, .pages, .processes])
+        #expect(MemoryDetailView.visibleTiles(topProcessCount: 0) == [.used, .breakdown, .pages])
     }
 
     @Test func defaultSectionsAreTodaysTilesInTodaysOrder() {
@@ -25,13 +25,37 @@ import Testing
         #expect(
             MemoryDetailView.visibleTiles(
                 topProcessCount: 5, hasApps: true, order: MemoryDropdown.sections.map(\.id))
-                == [.pressure, .breakdown, .pages, .processes, .apps])
+                == [.used, .breakdown, .pages, .processes, .apps])
     }
 
     @Test func hiddenSectionsAreLeftOutAndOrderIsKept() {
         #expect(
             MemoryDetailView.visibleTiles(topProcessCount: 5, hasApps: false, order: ["apps", "pages", "pressure"])
-                == [.pages, .pressure])
+                == [.pages, .used])
+    }
+
+    /// Users asked why Memory said 64% in the menu bar and another percentage in the dropdown.
+    @Test func theGraphEndsAtTheNumberInTheHeaderAndMenuBar() async throws {
+        let model = MemoryModel(
+            reader: FakeMemoryReader([.success(memorySnapshot(at: 0)), .success(memorySnapshot(at: 2))]))
+        await model.sample()
+        await model.sample()
+        let used = try #require(model.displayedUsage?.usedFraction)
+        #expect(model.history.elements.last == used)
+        #expect(MemoryMonitor.menuBarReading(model).fraction == used)
+    }
+
+    @Test func pressureIsAWordNotAPercentage() {
+        let levels: [MemoryPressure?] = [.normal, .warning, .critical, nil]
+        #expect(
+            levels.map(MemoryUsedTile.qualifier(for:))
+                == ["Pressure: Normal", "Pressure: Warning", "Pressure: Critical", "Pressure: —"])
+    }
+
+    /// The graph's section and colour keep their saved ids, so a changed layout or colour survives.
+    @Test func theGraphKeepsItsSavedIDs() {
+        #expect(MemoryDetailView.TileKind.used.rawValue == "pressure")
+        #expect(MemoryDropdown.used.id == "pressure")
     }
 
     @Test func breakdownTakesTheUsersColours() {
@@ -69,7 +93,7 @@ import Testing
     @Test func pressureTitleAndColourFollowTheLevel() {
         let levels: [MemoryPressure] = [.normal, .warning, .critical]
         #expect(levels.map { String(localized: $0.title) } == ["Normal", "Warning", "Critical"])
-        #expect(levels.map(\.color) == [GaugeColor.memoryPressure, .yellow, .red])
+        #expect(levels.map(\.color) == [GaugeColor.memoryUsed, .yellow, .red])
     }
 
     @Test func swapTextShowsDashWhenUnknown() {

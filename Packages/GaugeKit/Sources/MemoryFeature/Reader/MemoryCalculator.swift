@@ -17,8 +17,6 @@ public struct MemoryUsage: Sendable, Equatable {
     public let usedBytes: UInt64
     /// `usedBytes` as a fraction of physical memory, in 0...1.
     public let usedFraction: Double
-    /// Wired + Compressed as a fraction of physical memory, in 0...1: the pressure graph's value.
-    public let pressureFraction: Double
 
     /// Physical memory not counted as used.
     public var freeBytes: UInt64 { physicalBytes > usedBytes ? physicalBytes - usedBytes : 0 }
@@ -26,7 +24,7 @@ public struct MemoryUsage: Sendable, Equatable {
     /// Creates a usage value.
     public init(
         physicalBytes: UInt64, appBytes: UInt64, wiredBytes: UInt64, compressedBytes: UInt64, cachedBytes: UInt64,
-        usedBytes: UInt64, usedFraction: Double, pressureFraction: Double
+        usedBytes: UInt64, usedFraction: Double
     ) {
         self.physicalBytes = physicalBytes
         self.appBytes = appBytes
@@ -35,7 +33,6 @@ public struct MemoryUsage: Sendable, Equatable {
         self.cachedBytes = cachedBytes
         self.usedBytes = usedBytes
         self.usedFraction = usedFraction
-        self.pressureFraction = pressureFraction
     }
 }
 
@@ -65,8 +62,7 @@ func memoryUsage(
     let used = usedApp + wired + compressed
     return MemoryUsage(
         physicalBytes: physicalBytes, appBytes: app, wiredBytes: wired, compressedBytes: compressed,
-        cachedBytes: cached, usedBytes: used, usedFraction: clampedRatio(used, physicalBytes),
-        pressureFraction: clampedRatio(wired + compressed, physicalBytes))
+        cachedBytes: cached, usedBytes: used, usedFraction: clampedRatio(used, physicalBytes))
 }
 
 /// Pages read in and written out per second over the last sampling interval.

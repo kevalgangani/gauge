@@ -86,7 +86,7 @@ Features describe; `GaugeUI` renders, so every feature looks the same. Features 
 - `LoadingIndicator`: the small spinner shown in place of a value or tile content while `LoadState` is `.loading`.
 - `HistoryChart`, `MirroredChart`, `LegendRow` / `LegendItem`, `ProcessRow` with `ProcessIconCache`.
 - `DropdownMenuItem` (returned by `Feature.menuItems`) and `MenuItemRow` (rendered by the app).
-- `GaugeColor`: the one place that maps meanings (user load, download, memory pressure, ...) to system colours.
+- `GaugeColor`: the one place that maps meanings (user load, download, memory used, ...) to system colours.
 - `DropdownCustomization` (`@Observable`, one per feature, returned by `Feature.dropdownCustomization`): the feature's `DropdownSection`s and `DropdownColorWell`s, the saved order, visibility, colours and apps row, read from `SettingsStore`. A feature's detail view renders its tiles in `visibleSectionIDs` order, sets `\.dropdownPalette` (a `DropdownPalette`: the user's colour or the well's `GaugeColor` default), and ends with a `DropdownAppsTile` (icons of the apps row, found and opened through `ApplicationResolving`, `NSWorkspace` in `WorkspaceApplications`). The app's Edit Dropdown sheet (`EditDropdownSheet` with `EditDropdownModel`) saves through the same object, so an open dropdown follows a save at once. `Tile` draws its title in the "Section titles" colour when one is picked.
 
 **`Settings/`** (who renders what: a feature's `settingsView` returns bare rows, which the app places in a "Dropdown" `Section` of the page's grouped `Form`; pickers use `SettingsPicker`).

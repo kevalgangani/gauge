@@ -12,7 +12,6 @@ import Testing
         #expect(model.status == .ok)
         #expect(model.usage?.usedFraction == 0.4375)
         #expect(model.history.elements == [0.4375])
-        #expect(model.pressureHistory.elements == [0.1875])
         #expect(model.pressure == .normal)
         #expect(model.swap == SwapUsage(totalBytes: 2 << 30, usedBytes: 1 << 30))
     }

@@ -20,8 +20,8 @@ public enum GaugeColor {
     public static let upload = Color.red
     /// Memory used by apps.
     public static let memoryApp = Color.blue
-    /// Memory pressure in its normal state.
-    public static let memoryPressure = Color.green
+    /// Memory in use, while memory pressure is normal.
+    public static let memoryUsed = Color.green
     /// Battery charge.
     public static let battery = Color.green
     /// Disk reads.

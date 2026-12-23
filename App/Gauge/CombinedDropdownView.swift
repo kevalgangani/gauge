@@ -6,8 +6,7 @@ import SwiftUI
 /// (click it for the module's full dropdown) over its ``Feature/combinedSummary``.
 ///
 /// The reading is the one the module's own dropdown header shows (``DropdownHeadline``), such as
-/// memory used, so it matches the menu bar even when the first section below shows another
-/// measure, such as memory pressure.
+/// memory used, so it matches the menu bar.
 struct CombinedDropdownView: View {
     let features: [any Feature]
     /// Opens `feature`'s full dropdown in place of this one.

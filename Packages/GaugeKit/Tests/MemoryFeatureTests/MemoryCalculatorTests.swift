@@ -15,7 +15,6 @@ import Testing
         #expect(usage.cachedBytes == 4 * gib)
         #expect(usage.usedBytes == 7 * gib)
         #expect(usage.usedFraction == 0.4375)
-        #expect(usage.pressureFraction == 0.1875)
     }
 
     @Test func appMemoryNeverUnderflows() {
@@ -28,13 +27,11 @@ import Testing
     @Test func fractionsClampToOne() {
         let usage = memoryUsage(from: fixtureStatistics(wiredPages: 2_000_000), physicalBytes: fixturePhysicalBytes)
         #expect(usage.usedFraction == 1)
-        #expect(usage.pressureFraction == 1)
     }
 
     @Test func zeroPhysicalMemoryGivesZeroFractions() {
         let usage = memoryUsage(from: fixtureStatistics(), physicalBytes: 0)
         #expect(usage.usedFraction == 0)
-        #expect(usage.pressureFraction == 0)
     }
 
     @Test func pressureLevelMapsKernelValues() {

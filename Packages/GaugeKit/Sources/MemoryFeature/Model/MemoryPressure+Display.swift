@@ -11,10 +11,10 @@ extension MemoryPressure {
         }
     }
 
-    /// The colour the pressure graph and legend take at this level.
+    /// The colour the graph and its legend take at this level.
     var color: Color {
         switch self {
-        case .normal: GaugeColor.memoryPressure
+        case .normal: GaugeColor.memoryUsed
         case .warning: .yellow
         case .critical: .red
         }
