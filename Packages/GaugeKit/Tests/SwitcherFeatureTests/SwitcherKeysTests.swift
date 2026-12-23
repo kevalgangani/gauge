@@ -53,6 +53,24 @@ struct SessionKeysTests {
         #expect(try command(kVK_Tab, [.option, .shift], table: table) == .move(forward: true, wraps: true))
     }
 
+    /// It is held all along, so it says nothing about the other keys either.
+    @Test func shiftInTheOpeningShortcutMeansNothingForOtherKeys() throws {
+        let table = ShortcutTable([
+            .apps: ShortcutSlot.apps.standard, .windows: ShortcutSlot.windows.standard,
+            .allWindows: SwitcherShortcut(keyCode: UInt16(kVK_ANSI_A), modifiers: [.command, .shift]),
+        ])
+        func command(_ keyCode: Int) throws -> SessionCommand? {
+            try self.command(keyCode, [.command, .shift], openedBy: .allWindows, table: table)
+        }
+        #expect(try command(kVK_ANSI_A) == .move(forward: true, wraps: true))
+        #expect(try command(kVK_Tab) == .move(forward: true, wraps: true))
+        #expect(try command(kVK_ANSI_Grave) == .moveWithinApp(forward: true))
+        #expect(try command(kVK_ANSI_1) == .type("1"))
+        // With another shortcut, ⇧ was pressed on purpose.
+        let tab = try self.command(kVK_Tab, [.command, .shift], openedBy: .windows, table: table)
+        #expect(tab == .move(forward: false, wraps: true))
+    }
+
     @Test func arrows() throws {
         #expect(try command(kVK_LeftArrow) == .move(forward: false, wraps: true))
         #expect(try command(kVK_RightArrow) == .move(forward: true, wraps: true))

@@ -143,6 +143,12 @@ private struct ShortcutSettings: View {
             if let conflict = recorder.conflict, conflict.slot == slot {
                 Text("Those keys belong to “\(String(localized: conflict.owner.title))”.", bundle: .module)
                     .foregroundStyle(.orange)
+            } else if slot == .allWindows, let owner = settings.allWindowsClash {
+                Text(
+                    "“\(String(localized: owner.title))” has the same keys. Give this one others to make it work.",
+                    bundle: .module
+                )
+                .foregroundStyle(.orange)
             }
         }
     }

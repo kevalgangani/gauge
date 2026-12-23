@@ -3,7 +3,7 @@ import Foundation
 /// A key as it was pressed.
 struct KeyPress: Equatable, Sendable {
     let keyCode: UInt16
-    let modifiers: KeyModifiers
+    var modifiers: KeyModifiers
     /// Whether it is repeating because it is held down.
     var isRepeat = false
 }
@@ -30,6 +30,9 @@ struct SessionKeys: Equatable, Sendable {
     /// other app.
     func command(for press: KeyPress, openedBy slot: ShortcutSlot, isFiltering: Bool) -> SessionCommand? {
         if press.keyCode == KeyCode.escape { return .cancel }
+        var press = press
+        // Down only because the opening shortcut has it, it means nothing for any key.
+        if table.shortcuts[slot]?.modifiers.contains(.shift) == true { press.modifiers.remove(.shift) }
         for stepping in [slot, .apps] where table.isKey(press.keyCode, of: stepping) {
             let isBackwards = table.isBackwards(stepping, modifiers: press.modifiers)
             return .move(forward: !isBackwards, wraps: !press.isRepeat)

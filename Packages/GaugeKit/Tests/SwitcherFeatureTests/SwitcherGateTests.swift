@@ -213,6 +213,11 @@ struct SwitcherGateTests {
         #expect(recorder.slot == .windows && counter.beeps == 2)
         recorder.record(control)
         #expect(recorder.slot == nil && recorder.conflict == nil && settings.shortcut(.windows) == control)
+        // Nor does the message outlive the wait.
+        recorder.begin(.windows, in: nil)
+        recorder.record(ShortcutSlot.apps.standard)
+        recorder.end()
+        #expect(recorder.slot == nil && recorder.conflict == nil)
         // The keys it already has are no conflict.
         recorder.begin(.windows, in: nil)
         recorder.record(control)

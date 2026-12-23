@@ -7,10 +7,7 @@ import Testing
 struct SwitcherSettingsTests {
     private typealias Key = SwitcherSettings.Key
 
-    private func settings(_ values: [String: Any] = [:]) -> SwitcherSettings {
-        let store = TestDefaults(values)
-        return withExtendedLifetime(store) { SwitcherSettings(defaults: store.defaults) }
-    }
+    private func settings(_ values: [String: Any] = [:]) -> SwitcherSettings { .stored(values) }
 
     @Test func absentSettingsHaveTheirDefaults() {
         let settings = settings()
@@ -29,6 +26,78 @@ struct SwitcherSettingsTests {
         #expect(settings.windowlessApps == .finder && settings.placement == .pointer)
         #expect(!settings.currentDisplayOnly && !settings.currentDesktopOnly)
         #expect(settings.appRules.isEmpty && settings.previewPausedApps.isEmpty)
+    }
+
+    /// Written out, not taken from the code: a key that is misspelt there would work, and lose
+    /// what people have chosen.
+    @Test func everySettingIsSavedUnderItsKey() {
+        let store = TestDefaults()
+        let settings = SwitcherSettings(defaults: store.defaults)
+        settings.isEnabled = true
+        settings.layout = .icons
+        for slot in ShortcutSlot.allCases {
+            settings.setShortcut(SwitcherShortcut(keyCode: slot.standard.keyCode, modifiers: [.control]), for: slot)
+        }
+        settings.setShortcut(SwitcherShortcut(keyCode: 1, modifiers: .control), for: .allWindows)
+        settings.isAllWindowsEnabled = true
+        settings.replacesSystemSwitcher = false
+        settings.appearanceDelay = 200
+        settings.maximumColumns = 4
+        settings.previewSize = .small
+        settings.oneEntryPerApp = true
+        settings.instantSelection = true
+        settings.ignoresHover = true
+        settings.showsHints = false
+        settings.minimalPreviews = true
+        settings.showsFullscreen = false
+        settings.minimizedPlacement = .end
+        settings.hiddenAppsLikeMinimized = false
+        settings.windowlessApps = .all
+        settings.placement = .menuBar
+        settings.currentDisplayOnly = true
+        settings.currentDesktopOnly = true
+        settings.appRules = ["a.b": .never]
+        settings.previewPausedApps = ["a.b"]
+        let saved = store.defaults.dictionaryRepresentation().keys.filter { $0.hasPrefix("switcher.") }
+        #expect(
+            Set(saved) == [
+                "switcher.enabled", "switcher.layout", "switcher.shortcut.apps", "switcher.shortcut.windows",
+                "switcher.shortcut.allWindows", "switcher.shortcut.allWindows.enabled",
+                "switcher.replacesSystemSwitcher", "switcher.appearanceDelay", "switcher.maximumColumns",
+                "switcher.previewSize", "switcher.oneEntryPerApp", "switcher.instantSelection",
+                "switcher.ignoresHover", "switcher.showsHints", "switcher.minimalPreviews",
+                "switcher.showsFullscreen", "switcher.minimizedPlacement", "switcher.hiddenAppsLikeMinimized",
+                "switcher.windowlessApps", "switcher.placement", "switcher.currentDisplayOnly",
+                "switcher.currentDesktopOnly", "switcher.appRules", "switcher.previewPausedApps",
+            ])
+        #expect(SystemShortcutKeeper.recordKey == "switcher.suppressedSystemShortcuts")
+    }
+
+    /// The other way round, with values as they are stored: each setting reads its own key.
+    @Test func everySettingIsReadFromItsKey() {
+        let settings = settings([
+            "switcher.enabled": true, "switcher.layout": "simple",
+            "switcher.shortcut.apps": Data(#"{"keyCode":1,"modifiers":1}"#.utf8),
+            "switcher.shortcut.windows": Data(#"{"keyCode":2,"modifiers":2}"#.utf8),
+            "switcher.shortcut.allWindows": Data(#"{"keyCode":3,"modifiers":4}"#.utf8),
+            "switcher.shortcut.allWindows.enabled": true, "switcher.replacesSystemSwitcher": false,
+            "switcher.appearanceDelay": 300, "switcher.maximumColumns": 5, "switcher.previewSize": "extraLarge",
+            "switcher.oneEntryPerApp": true, "switcher.instantSelection": true, "switcher.ignoresHover": true,
+            "switcher.showsHints": false, "switcher.minimalPreviews": true, "switcher.showsFullscreen": false,
+            "switcher.minimizedPlacement": "hidden", "switcher.hiddenAppsLikeMinimized": false,
+            "switcher.windowlessApps": "none", "switcher.placement": "activeWindow",
+            "switcher.currentDisplayOnly": true, "switcher.currentDesktopOnly": true,
+            "switcher.appRules": ["a.b": "windowsOnly"], "switcher.previewPausedApps": ["c.d"],
+        ])
+        #expect(settings.isEnabled && settings.layout == .simple && settings.isAllWindowsEnabled)
+        #expect(ShortcutSlot.allCases.map { settings.shortcut($0).keyCode } == [1, 2, 3])
+        #expect(!settings.replacesSystemSwitcher && settings.appearanceDelay == 300 && settings.maximumColumns == 5)
+        #expect(settings.previewSize == .extraLarge && settings.oneEntryPerApp && settings.instantSelection)
+        #expect(settings.ignoresHover && !settings.showsHints && settings.minimalPreviews && !settings.showsFullscreen)
+        #expect(settings.minimizedPlacement == .hidden && !settings.hiddenAppsLikeMinimized)
+        #expect(settings.windowlessApps == .none && settings.placement == .activeWindow)
+        #expect(settings.currentDisplayOnly && settings.currentDesktopOnly)
+        #expect(settings.appRules == ["a.b": .windowsOnly] && settings.previewPausedApps == ["c.d"])
     }
 
     /// Every switch.
@@ -148,35 +217,6 @@ struct SwitcherSettingsTests {
         #expect(self.settings([Key.previewPausedApps: [1, 2]]).previewPausedApps.isEmpty)
     }
 
-    @Test func shortcutsAreSavedAsJSONAndDamagedOnesCountAsAbsent() throws {
-        let store = TestDefaults([Key.shortcut(.windows): Data("{}".utf8), Key.shortcut(.allWindows): "⌥⇥"])
-        let settings = SwitcherSettings(defaults: store.defaults)
-        #expect(settings.shortcut(.windows) == ShortcutSlot.windows.standard)
-        #expect(settings.shortcut(.allWindows) == ShortcutSlot.allWindows.standard)
-        #expect(settings.setShortcut(SwitcherShortcut(keyCode: 12, modifiers: [.control, .shift]), for: .apps))
-        let saved = try #require(store[Key.shortcut(.apps)] as? Data)
-        #expect(String(bytes: saved, encoding: .utf8) == #"{"keyCode":12,"modifiers":12}"#)
-        #expect(SwitcherSettings(defaults: store.defaults).shortcut(.apps).keyCode == 12)
-    }
-
-    @Test func twoShortcutsCannotHaveTheSameKeys() {
-        let store = TestDefaults()
-        let settings = SwitcherSettings(defaults: store.defaults)
-        let commandTab = ShortcutSlot.apps.standard
-        #expect(settings.owner(of: commandTab, except: .windows) == .apps)
-        #expect(settings.owner(of: commandTab, except: .apps) == nil)
-        #expect(!settings.setShortcut(commandTab, for: .windows))
-        #expect(settings.shortcut(.windows) == ShortcutSlot.windows.standard)
-        #expect(store[Key.shortcut(.windows)] == nil)
-        // Even one that is off, so turning it on can't make two of them clash.
-        #expect(!settings.isAllWindowsEnabled && !settings.setShortcut(ShortcutSlot.allWindows.standard, for: .apps))
-    }
-
-    @Test func theThirdShortcutWorksOnlyWhenTurnedOn() {
-        #expect(Set(settings().activeShortcuts.keys) == [.apps, .windows])
-        #expect(Set(settings([Key.allWindowsEnabled: true]).activeShortcuts.keys) == Set(ShortcutSlot.allCases))
-    }
-
     @Test func replacingCommandTabKeepsEveryAppReachable() throws {
         let store = TestDefaults([Key.windowlessApps: "none"])
         let settings = SwitcherSettings(defaults: store.defaults)
@@ -203,5 +243,75 @@ struct SwitcherSettingsTests {
         let store = TestDefaults()
         _ = SwitcherSettings(defaults: store.defaults).listOptions
         #expect(store.defaults.dictionaryRepresentation().keys.filter { $0.hasPrefix("switcher.") }.isEmpty)
+    }
+}
+
+/// Which keys each shortcut has, and which of them work.
+@MainActor
+struct SwitcherSettingsShortcutTests {
+    private typealias Key = SwitcherSettings.Key
+
+    private func settings(_ values: [String: Any] = [:]) -> SwitcherSettings { .stored(values) }
+
+    @Test func shortcutsAreSavedAsJSONAndDamagedOnesCountAsAbsent() throws {
+        let store = TestDefaults([Key.shortcut(.windows): Data("{}".utf8), Key.shortcut(.allWindows): "⌥⇥"])
+        let settings = SwitcherSettings(defaults: store.defaults)
+        #expect(settings.shortcut(.windows) == ShortcutSlot.windows.standard)
+        #expect(settings.shortcut(.allWindows) == ShortcutSlot.allWindows.standard)
+        #expect(settings.setShortcut(SwitcherShortcut(keyCode: 12, modifiers: [.control, .shift]), for: .apps))
+        let saved = try #require(store[Key.shortcut(.apps)] as? Data)
+        #expect(String(bytes: saved, encoding: .utf8) == #"{"keyCode":12,"modifiers":12}"#)
+        #expect(SwitcherSettings(defaults: store.defaults).shortcut(.apps).keyCode == 12)
+    }
+
+    @Test func twoShortcutsCannotHaveTheSameKeys() {
+        let store = TestDefaults()
+        let settings = SwitcherSettings(defaults: store.defaults)
+        let commandTab = ShortcutSlot.apps.standard
+        #expect(settings.owner(of: commandTab, except: .windows) == .apps)
+        #expect(settings.owner(of: commandTab, except: .apps) == nil)
+        #expect(!settings.setShortcut(commandTab, for: .windows))
+        #expect(settings.shortcut(.windows) == ShortcutSlot.windows.standard)
+        #expect(store[Key.shortcut(.windows)] == nil)
+        settings.isAllWindowsEnabled = true
+        #expect(!settings.setShortcut(ShortcutSlot.allWindows.standard, for: .apps))
+        #expect(settings.shortcut(.apps) == commandTab && settings.allWindowsClash == nil)
+    }
+
+    @Test func aShortcutThatIsOffKeepsItsKeysFromNoOther() {
+        let settings = settings()
+        let optionTab = ShortcutSlot.allWindows.standard
+        #expect(settings.owner(of: optionTab, except: .apps) == nil && settings.setShortcut(optionTab, for: .apps))
+        #expect(settings.activeShortcuts[.apps] == optionTab)
+        // Turned on, it does nothing until it has keys of its own; those of the other stay.
+        settings.isAllWindowsEnabled = true
+        #expect(settings.allWindowsClash == .apps)
+        #expect(settings.activeShortcuts == [.apps: optionTab, .windows: ShortcutSlot.windows.standard])
+        #expect(!settings.setShortcut(optionTab, for: .allWindows) && settings.setShortcut(optionTab, for: .apps))
+        #expect(settings.setShortcut(SwitcherShortcut(keyCode: 48, modifiers: .control), for: .allWindows))
+        #expect(settings.allWindowsClash == nil && settings.activeShortcuts.count == 3)
+    }
+
+    /// As saved by someone who has had ⌥Tab as the main shortcut all along.
+    @Test func aSavedShortcutStaysWhateverTheThirdHas() {
+        let optionTab = Data(#"{"keyCode":48,"modifiers":2}"#.utf8)
+        for isOn in [false, true] {
+            let settings = settings([Key.shortcut(.apps): optionTab, Key.allWindowsEnabled: isOn])
+            #expect(settings.shortcut(.apps) == ShortcutSlot.allWindows.standard)
+            #expect(Set(settings.activeShortcuts.keys) == [.apps, .windows])
+        }
+    }
+
+    @Test func theThirdShortcutWorksOnlyWhenTurnedOn() {
+        #expect(Set(settings().activeShortcuts.keys) == [.apps, .windows])
+        #expect(Set(settings([Key.allWindowsEnabled: true]).activeShortcuts.keys) == Set(ShortcutSlot.allCases))
+    }
+}
+
+extension SwitcherSettings {
+    /// The settings as they are read when `values` are stored.
+    fileprivate static func stored(_ values: [String: Any]) -> SwitcherSettings {
+        let store = TestDefaults(values)
+        return withExtendedLifetime(store) { SwitcherSettings(defaults: store.defaults) }
     }
 }

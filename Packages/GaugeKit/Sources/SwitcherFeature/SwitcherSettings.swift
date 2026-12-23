@@ -120,13 +120,14 @@ final class SwitcherSettings {
         shortcuts[slot] ?? slot.standard
     }
 
-    /// The shortcut other than `slot` that has the same keys as `shortcut`. One that is turned
-    /// off counts too, so turning it on never makes two of them clash.
+    /// The shortcut in use, other than `slot`, whose keys are `shortcut`. One that isn't in use
+    /// keeps its keys from no other: nobody could tell why they were refused.
     func owner(of shortcut: SwitcherShortcut, except slot: ShortcutSlot) -> ShortcutSlot? {
-        ShortcutSlot.allCases.first { $0 != slot && self.shortcut($0) == shortcut }
+        let active = activeShortcuts
+        return ShortcutSlot.allCases.first { $0 != slot && active[$0] == shortcut }
     }
 
-    /// Gives `slot` new keys. Refused, returning false, when another shortcut has them.
+    /// Gives `slot` new keys. Refused, returning false, when another shortcut in use has them.
     @discardableResult
     func setShortcut(_ shortcut: SwitcherShortcut, for slot: ShortcutSlot) -> Bool {
         guard owner(of: shortcut, except: slot) == nil, let data = shortcut.data else { return false }
@@ -135,9 +136,15 @@ final class SwitcherSettings {
         return true
     }
 
-    /// The shortcuts that work now.
+    /// The shortcuts that work now. The third has to be turned on and to have keys of its own.
     var activeShortcuts: [ShortcutSlot: SwitcherShortcut] {
-        shortcuts.filter { $0.key != .allWindows || isAllWindowsEnabled }
+        shortcuts.filter { $0.key != .allWindows || (isAllWindowsEnabled && allWindowsClash == nil) }
+    }
+
+    /// The shortcut that has the third one's keys as well, as it can when they were given to it
+    /// while the third was off. It keeps them, and the third does nothing until it gets others.
+    var allWindowsClash: ShortcutSlot? {
+        ShortcutSlot.allCases.first { $0 != .allWindows && shortcut($0) == shortcut(.allWindows) }
     }
 
     // MARK: - What is listed

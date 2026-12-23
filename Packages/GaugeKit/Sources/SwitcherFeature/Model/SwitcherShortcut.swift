@@ -36,6 +36,12 @@ struct KeyModifiers: OptionSet, Hashable, Sendable {
         Self.carbonBits.reduce(0) { contains($1.modifier) ? $0 | $1.bit : $0 }
     }
 
+    /// Their signs, in the order menus have them.
+    var symbols: String {
+        let signs: [(modifier: Self, sign: String)] = [(.control, "⌃"), (.option, "⌥"), (.shift, "⇧"), (.command, "⌘")]
+        return signs.filter { contains($0.modifier) }.map(\.sign).joined()
+    }
+
     /// Whether one of ⌘, ⌥ and ⌃ is among them. Without one, the switcher would have nothing to
     /// stay open by and ordinary typing would open it.
     var canHoldSwitcherOpen: Bool { !isDisjoint(with: [.command, .option, .control]) }
@@ -47,8 +53,9 @@ struct SwitcherShortcut: Hashable, Sendable, Codable {
     let keyCode: UInt16
     let modifiers: KeyModifiers
 
-    /// Virtual key codes have seven bits.
-    private static let keyCodes = 0...127
+    /// Whatever an event can give, so that keys once recorded can always be read again. Most have
+    /// seven bits, but the keys of the top row have higher ones while they aren't F keys.
+    private static let keyCodes = 0...Int(UInt16.max)
 
     private enum CodingKeys: String, CodingKey {
         case keyCode, modifiers
@@ -93,7 +100,11 @@ struct SwitcherShortcut: Hashable, Sendable, Codable {
 
     /// How menus write it on the current keyboard, for example "⌘⇥".
     @MainActor var displayText: String {
-        Hotkey(carbonKeyCode: Int(keyCode), carbonModifiers: modifiers.carbon).displayText
+        // The keyboard's table ends there, and menus know no such keys.
+        guard keyCode > KeyCode.lastInTable else {
+            return Hotkey(carbonKeyCode: Int(keyCode), carbonModifiers: modifiers.carbon).displayText
+        }
+        return [modifiers.symbols, KeyCode.nameOutsideTable(keyCode)].filter { !$0.isEmpty }.joined(separator: " ")
     }
 }
 
@@ -129,4 +140,20 @@ enum KeyCode {
     static let rightArrow = UInt16(kVK_RightArrow)
     static let downArrow = UInt16(kVK_DownArrow)
     static let upArrow = UInt16(kVK_UpArrow)
+
+    /// The last one that a keyboard layout says something about.
+    static let lastInTable: UInt16 = 127
+    /// What is printed on the keys of the top row for opening Launchpad and Mission Control, which
+    /// type nothing.
+    static let launchpad: UInt16 = 131
+    static let missionControl: UInt16 = 160
+
+    /// What to call a key that keyboard layouts leave out.
+    static func nameOutsideTable(_ keyCode: UInt16) -> String {
+        switch keyCode {
+        case launchpad: String(localized: "Launchpad", bundle: .module)
+        case missionControl: String(localized: "Mission Control", bundle: .module)
+        default: String(localized: "Key \(Int(keyCode))", bundle: .module)
+        }
+    }
 }
