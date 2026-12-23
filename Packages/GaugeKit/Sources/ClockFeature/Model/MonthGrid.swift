@@ -32,6 +32,12 @@ enum MonthGrid {
         }
     }
 
+    /// The day of the month as a bare number in `locale`'s digits. A day format would add "日"
+    /// or "일", too wide for the cell.
+    static func dayNumber(_ date: Date, calendar: Calendar, locale: Locale) -> String {
+        calendar.component(.day, from: date).formatted(.number.locale(locale))
+    }
+
     /// The column titles, "S", "M"…, starting with the calendar's first weekday.
     static func weekdaySymbols(calendar: Calendar) -> [String] {
         let symbols = calendar.veryShortStandaloneWeekdaySymbols

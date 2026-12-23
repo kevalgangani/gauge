@@ -6,28 +6,6 @@ import Testing
 
 @testable import ClockFeature
 
-/// A Clock in Los Angeles at 9:41 on 23 December 2026, with isolated settings.
-@MainActor private struct Harness {
-    let store = TestDefaults()
-    let clock: FakeClock
-    let preferences: ClockPreferences
-    let monitor: ClockMonitor
-
-    init(cities: [String] = []) throws {
-        let zone = try ClockFixtures.zone("America/Los_Angeles")
-        clock = FakeClock(now: try ClockFixtures.date(2026, 12, 23, 9, 41, 12, in: zone))
-        preferences = ClockPreferences(defaults: store.defaults)
-        preferences.cities = cities
-        let locale = Locale(identifier: "en_US")
-        monitor = ClockMonitor(
-            preferences: preferences,
-            ticker: ClockTicker(
-                clock: clock, notificationCenter: NotificationCenter(), workspaceCenter: NotificationCenter()),
-            place: ClockPlace(timeZone: zone, calendar: ClockFixtures.calendar(zone), locale: locale),
-            settings: SettingsStore(defaults: store.defaults))
-    }
-}
-
 /// macOS puts a narrow no-break space before "AM" and "PM".
 private func plain(_ text: String?) -> String? {
     text?.replacingOccurrences(of: "\u{202F}", with: " ")
@@ -35,7 +13,7 @@ private func plain(_ text: String?) -> String? {
 
 @Suite @MainActor struct ClockMonitorTests {
     @Test func onlyTheLocalTimeIsOnByDefaultAndEveryItemKeepsRunningWhilePaused() throws {
-        let harness = try Harness(cities: ["America/New_York", "Nowhere/Unknown", "Asia/Tokyo"])
+        let harness = try ClockHarness(cities: ["America/New_York", "Nowhere/Unknown", "Asia/Tokyo"])
         defer { harness.store.cleanUp() }
         let monitor = harness.monitor
         #expect(ClockMonitor.id == "clock")
@@ -52,7 +30,7 @@ private func plain(_ text: String?) -> String? {
     }
 
     @Test func theLocalItemShowsTheChosenFormatOverItsCity() throws {
-        let harness = try Harness()
+        let harness = try ClockHarness()
         defer { harness.store.cleanUp() }
         harness.preferences.format = .dayAndTime
         let reading = try #require(harness.monitor.menuBarItems.first).reading()
@@ -65,7 +43,7 @@ private func plain(_ text: String?) -> String? {
     }
 
     @Test func aCityItemShowsItsTime() throws {
-        let harness = try Harness(cities: ["America/New_York"])
+        let harness = try ClockHarness(cities: ["America/New_York"])
         defer { harness.store.cleanUp() }
         let reading = harness.monitor.menuBarItems[1].reading()
         #expect(plain(reading.valueText) == "12:41 PM")
@@ -73,17 +51,21 @@ private func plain(_ text: String?) -> String? {
         #expect(plain(reading.pair?.bottom.valueText) == "12:41 PM")
     }
 
-    @Test func worldClocksListTheLocalCityFirst() throws {
-        let harness = try Harness(cities: ["America/New_York", "Asia/Tokyo"])
+    /// The local time is on top of the dropdown, so the list is the chosen cities alone.
+    @Test func worldClocksListTheChosenCities() throws {
+        let harness = try ClockHarness(cities: ["America/New_York", "Asia/Tokyo"])
         defer { harness.store.cleanUp() }
         let rows = harness.monitor.rows
-        #expect(rows.map(\.name) == ["Los Angeles", "New York", "Tokyo"])
-        #expect(rows.map(\.detail) == ["Local time", "+3 hr", "+17 hr, tomorrow"])
-        #expect(rows.map { plain($0.time) } == ["9:41 AM", "12:41 PM", "2:41 AM"])
+        #expect(rows.map(\.name) == ["New York", "Tokyo"])
+        #expect(rows.map(\.detail) == ["+3 hr", "+17 hr, tomorrow"])
+        #expect(rows.map { plain($0.time) } == ["12:41 PM", "2:41 AM"])
+        #expect(rows.map(\.isDay) == [true, false])
+        #expect(rows.map(\.hour) == [12, 2])
+        #expect(rows.map(\.minute) == [41, 41])
     }
 
     @Test func theTimeFollowsTheTickerWhileRunning() throws {
-        let harness = try Harness()
+        let harness = try ClockHarness()
         defer { harness.store.cleanUp() }
         harness.monitor.start(sampler: Sampler())
         try harness.clock.fire()
@@ -94,14 +76,14 @@ private func plain(_ text: String?) -> String? {
 
     /// Stopped, as for a preview in Settings, it still shows the current time.
     @Test func aStoppedClockShowsTheTimeNow() throws {
-        let harness = try Harness()
+        let harness = try ClockHarness()
         defer { harness.store.cleanUp() }
         harness.clock.now += 3600
         #expect(plain(harness.monitor.menuBarItems[0].reading().valueText) == "10:41 AM")
     }
 
     @Test func anOpenDropdownTicksUntilItCloses() throws {
-        let harness = try Harness()
+        let harness = try ClockHarness()
         defer { harness.store.cleanUp() }
         harness.monitor.detailDidOpen()
         #expect(harness.clock.pending.count == 1)
@@ -109,8 +91,48 @@ private func plain(_ text: String?) -> String? {
         #expect(harness.clock.pending.isEmpty)
     }
 
+    private func secondsToTheNextTick(_ harness: ClockHarness) throws -> TimeInterval {
+        try #require(harness.clock.pending.first).date.timeIntervalSince(harness.clock.now)
+    }
+
+    /// Only a second hand on screen needs a tick a second.
+    @Test func anOpenDropdownTicksEverySecondOnlyForTheSecondHand() throws {
+        let harness = try ClockHarness()
+        defer { harness.store.cleanUp() }
+        harness.monitor.start(sampler: Sampler())
+        #expect(try secondsToTheNextTick(harness) == 48)
+        harness.monitor.detailDidOpen()
+        #expect(try secondsToTheNextTick(harness) == 1)
+        harness.preferences.overviewStyle = .ring
+        #expect(try secondsToTheNextTick(harness) == 48)
+        harness.preferences.overviewStyle = .face
+        harness.monitor.detailDidClose()
+        #expect(try secondsToTheNextTick(harness) == 48)
+        harness.monitor.stop()
+    }
+
+    /// Seconds are the menu bar's: an open ring shows none.
+    @Test func aRingNotInTheMenuBarTicksEachMinute() throws {
+        let harness = try ClockHarness()
+        defer { harness.store.cleanUp() }
+        harness.preferences.showsSeconds = true
+        harness.preferences.overviewStyle = .ring
+        harness.monitor.detailDidOpen()
+        #expect(try secondsToTheNextTick(harness) == 48)
+        harness.monitor.detailDidClose()
+    }
+
+    @Test func theDropdownOpensOnTheCurrentMonth() throws {
+        let harness = try ClockHarness()
+        defer { harness.store.cleanUp() }
+        harness.monitor.model.month.step(by: 3, today: harness.clock.now, calendar: ClockFixtures.calendar(.gmt))
+        harness.monitor.detailDidOpen()
+        #expect(harness.monitor.model.month.isCurrent)
+        harness.monitor.detailDidClose()
+    }
+
     @Test func secondsTickEverySecond() throws {
-        let harness = try Harness()
+        let harness = try ClockHarness()
         defer { harness.store.cleanUp() }
         harness.monitor.start(sampler: Sampler())
         harness.preferences.showsSeconds = true
@@ -121,7 +143,7 @@ private func plain(_ text: String?) -> String? {
     }
 
     @Test func changingTheCitiesReportsTheItemsChanged() throws {
-        let harness = try Harness()
+        let harness = try ClockHarness()
         defer { harness.store.cleanUp() }
         var changes = 0
         harness.monitor.observeMenuBarItems { changes += 1 }
@@ -132,11 +154,10 @@ private func plain(_ text: String?) -> String? {
     }
 
     @Test func onlyTheLocalItemHasOptions() throws {
-        let harness = try Harness(cities: ["Asia/Tokyo"])
+        let harness = try ClockHarness(cities: ["Asia/Tokyo"])
         defer { harness.store.cleanUp() }
         #expect(harness.monitor.settingsView(for: "clock") != nil)
         #expect(harness.monitor.settingsView(for: "clock.city.Asia/Tokyo") == nil)
-        #expect(ClockDropdown.sections.map(\.id) == ["calendar", "worldClocks", "apps"])
         #expect(ClockDropdown.colorWells.map(\.id) == ["today", DropdownColorWell.sectionTitles.id])
     }
 }

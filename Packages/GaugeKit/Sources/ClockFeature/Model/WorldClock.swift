@@ -38,13 +38,19 @@ enum WorldClock {
     /// one: "+17 hr, tomorrow".
     static func offsetAndDayText(of zone: TimeZone, from local: TimeZone, at date: Date, locale: Locale) -> String {
         let offset = offsetText(of: zone, from: local, at: date, locale: locale)
+        guard let day = dayText(of: zone, from: local, at: date, locale: locale) else { return offset }
+        return String(localized: "\(offset), \(day)", bundle: .module, locale: locale)
+    }
+
+    /// "tomorrow" or "yesterday" in `zone` as seen from `local`; `nil` on the same day.
+    static func dayText(of zone: TimeZone, from local: TimeZone, at date: Date, locale: Locale) -> String? {
         switch daysAhead(of: zone, from: local, at: date) {
-        case 0: return offset
-        case 1: return String(localized: "\(offset), tomorrow", bundle: .module, locale: locale)
-        case -1: return String(localized: "\(offset), yesterday", bundle: .module, locale: locale)
+        case 0: nil
+        case 1: String(localized: "tomorrow", bundle: .module, locale: locale)
+        case -1: String(localized: "yesterday", bundle: .module, locale: locale)
         // Only between zones more than a day apart, at the two ends of the date line.
-        case 2...: return String(localized: "\(offset), in 2 days", bundle: .module, locale: locale)
-        default: return String(localized: "\(offset), 2 days ago", bundle: .module, locale: locale)
+        case 2...: String(localized: "in 2 days", bundle: .module, locale: locale)
+        default: String(localized: "2 days ago", bundle: .module, locale: locale)
         }
     }
 

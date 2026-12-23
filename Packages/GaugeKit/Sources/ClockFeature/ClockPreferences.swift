@@ -7,11 +7,21 @@ enum ClockFormat: String, CaseIterable, Sendable {
     case time, dayAndTime, dateAndTime
 }
 
+/// What tops the dropdown. Raw values are saved and never change.
+enum ClockOverviewStyle: String, CaseIterable, Sendable {
+    case face, ring
+}
+
+/// How the dropdown lists the world clocks. Raw values are saved and never change.
+enum ClockCityStyle: String, CaseIterable, Sendable {
+    case bars, faces
+}
+
 /// The Clock's options, saved in `UserDefaults`.
 ///
 /// Keys never change once shipped: `clock.cities` (time zone identifiers, in order),
-/// `clock.format`, `clock.showsSeconds` and `clock.firstWeekday` (1 is Sunday, 7 Saturday, 0
-/// the system's).
+/// `clock.format`, `clock.showsSeconds`, `clock.firstWeekday` (1 is Sunday, 7 Saturday, 0
+/// the system's), `clock.overviewStyle` and `clock.cityStyle`.
 @MainActor
 @Observable
 final class ClockPreferences {
@@ -20,6 +30,8 @@ final class ClockPreferences {
         static let format = "clock.format"
         static let showsSeconds = "clock.showsSeconds"
         static let firstWeekday = "clock.firstWeekday"
+        static let overviewStyle = "clock.overviewStyle"
+        static let cityStyle = "clock.cityStyle"
     }
 
     private static let firstWeekdays = 0...7
@@ -45,6 +57,16 @@ final class ClockPreferences {
         didSet { save(firstWeekday, Key.firstWeekday) }
     }
 
+    /// What tops the dropdown.
+    var overviewStyle: ClockOverviewStyle {
+        didSet { save(overviewStyle.rawValue, Key.overviewStyle) }
+    }
+
+    /// How the dropdown lists the world clocks.
+    var cityStyle: ClockCityStyle {
+        didSet { save(cityStyle.rawValue, Key.cityStyle) }
+    }
+
     /// Called after every stored change.
     @ObservationIgnored var onChange: (@MainActor () -> Void)?
 
@@ -58,6 +80,8 @@ final class ClockPreferences {
         showsSeconds = defaults.flag(forKey: Key.showsSeconds, default: false)
         let weekday = defaults.integer(forKey: Key.firstWeekday)
         firstWeekday = Self.firstWeekdays.contains(weekday) ? weekday : 0
+        overviewStyle = defaults.string(forKey: Key.overviewStyle).flatMap(ClockOverviewStyle.init) ?? .face
+        cityStyle = defaults.string(forKey: Key.cityStyle).flatMap(ClockCityStyle.init) ?? .bars
     }
 
     /// `system` with its weeks starting on the chosen day.

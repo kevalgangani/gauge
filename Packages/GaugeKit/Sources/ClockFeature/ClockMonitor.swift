@@ -51,7 +51,6 @@ public final class ClockMonitor: Feature {
         let customization = ClockDropdown.customization(settings: settings)
         self.customization = customization
         self.dropdownCustomization = customization
-        ticker.showsSeconds = preferences.showsSeconds
         preferences.onChange = { [weak self] in self?.preferencesDidChange() }
     }
 
@@ -71,7 +70,7 @@ public final class ClockMonitor: Feature {
         onItemsChange = onChange
     }
 
-    /// The rows of the world clocks: the local city, then the chosen ones.
+    /// The rows of the chosen world clocks.
     var rows: [ClockRow] {
         ClockRow.rows(at: model.now, preferences: preferences, place: place)
     }
@@ -79,6 +78,11 @@ public final class ClockMonitor: Feature {
     /// The popover detail view.
     public var detailView: AnyView {
         AnyView(ClockDetailView(model: model, preferences: preferences, place: place, customization: customization))
+    }
+
+    /// The choice of looks, beside the dropdown's preview.
+    public func settingsSections(in tab: SettingsTab) -> AnyView? {
+        tab == .dropdown ? AnyView(ClockStyleSettings(preferences: preferences)) : nil
     }
 
     /// The format and seconds options.
@@ -103,8 +107,9 @@ public final class ClockMonitor: Feature {
         updateTicking()
     }
 
-    /// Ticks while the dropdown shows the time.
+    /// Ticks while the dropdown shows the time, which it shows on the current month.
     public func detailDidOpen() {
+        model.month.showToday()
         openDetails.open()
         updateTicking()
     }
@@ -115,7 +120,15 @@ public final class ClockMonitor: Feature {
         updateTicking()
     }
 
+    /// Whether the open dropdown draws a second hand.
+    private var showsSecondHand: Bool {
+        openDetails.isOpen && preferences.overviewStyle == .face
+            && customization.visibleSectionIDs.contains(DropdownSection.overview.id)
+    }
+
     private func updateTicking() {
+        // Seconds are wanted by the menu bar when the user asked for them, and by a second hand.
+        ticker.showsSeconds = (isStarted && preferences.showsSeconds) || showsSecondHand
         let isNeeded = isStarted || openDetails.isOpen
         if isNeeded, model.tickedAt == nil {
             ticker.start { [model] date in model.tickedAt = date }
@@ -126,7 +139,7 @@ public final class ClockMonitor: Feature {
     }
 
     private func preferencesDidChange() {
-        ticker.showsSeconds = preferences.showsSeconds
+        updateTicking()
         guard preferences.cities != listedCities else { return }
         listedCities = preferences.cities
         onItemsChange?()

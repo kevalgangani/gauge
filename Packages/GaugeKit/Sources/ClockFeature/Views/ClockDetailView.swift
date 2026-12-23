@@ -1,7 +1,7 @@
 import GaugeUI
 import SwiftUI
 
-/// The Clock dropdown: the month's calendar and the world clocks.
+/// The Clock dropdown: the local time, the calendar and the world clocks, in the chosen looks.
 struct ClockDetailView: View {
     let model: ClockModel
     let preferences: ClockPreferences
@@ -9,33 +9,36 @@ struct ClockDetailView: View {
     /// The user's section order, colours and apps row.
     let customization: DropdownCustomization
 
-    @Environment(\.isDropdownSummary) private var isSummary
-
-    var body: some View {
-        DropdownContainer {
-            DropdownHeader(title: ClockMonitor.displayName, context: nil, values: [])
-        } content: {
-            ForEach(DropdownSummary.tiles(customization.visibleSectionIDs, isSummary: isSummary), id: \.self) {
-                section($0)
-            }
-        }
-        .environment(\.dropdownPalette, customization.palette)
-        // The time isn't monitoring: it goes on while that is paused.
-        .environment(\.isMonitoringPaused, false)
+    private var calendar: Calendar {
+        var calendar = preferences.calendar(from: place.calendar)
+        calendar.timeZone = place.timeZone
+        return calendar
     }
 
-    @ViewBuilder
-    private func section(_ id: String) -> some View {
-        switch id {
-        case "calendar":
-            ClockCalendarTile(
-                today: model.now, calendar: preferences.calendar(from: place.calendar), locale: place.locale,
-                todayColor: customization.palette.color(ClockDropdown.today))
-        case "worldClocks":
-            WorldClocksTile(rows: ClockRow.rows(at: model.now, preferences: preferences, place: place))
-        case DropdownSection.appsID:
-            if !customization.apps.isEmpty { DropdownAppsTile(bundleIDs: customization.apps) }
-        default: EmptyView()
+    private var today: LocalDay {
+        LocalDay(date: model.now, calendar: calendar, locale: place.locale)
+    }
+
+    var body: some View {
+        let rows = ClockRow.rows(at: model.now, preferences: preferences, place: place)
+        SectionedDropdown(
+            customization: customization, sections: ClockDropdown.sections,
+            present: ClockDropdown.present(hasCities: !rows.isEmpty)
+        ) {
+            // The header draws no value; Combined shows it beside the module's name.
+            DropdownHeader(title: ClockMonitor.displayName, context: nil, value: today.time, unit: nil)
+        } section: { id in
+            switch id {
+            case DropdownSection.overview.id:
+                ClockOverviewTile(today: today, style: preferences.overviewStyle)
+            case "calendar":
+                ClockCalendarTile(model: model, calendar: calendar, locale: place.locale)
+            case "worldClocks":
+                WorldClocksTile(rows: rows, dayShare: today.dayShare, style: preferences.cityStyle)
+            default: EmptyView()
+            }
         }
+        // The time isn't monitoring: it goes on while that is paused.
+        .environment(\.isMonitoringPaused, false)
     }
 }

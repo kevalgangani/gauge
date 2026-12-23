@@ -16,6 +16,9 @@ final class ClockModel {
     /// The time of the last tick; `nil` while nothing ticks.
     var tickedAt: Date?
 
+    /// The month the calendar shows.
+    var month = MonthNavigation()
+
     @ObservationIgnored private let currentTime: @MainActor () -> Date
 
     init(currentTime: @escaping @MainActor () -> Date) {
