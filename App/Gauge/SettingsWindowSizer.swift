@@ -121,7 +121,7 @@ final class SettingsWindowSizer {
         if height != window.frame.height {
             isResizing = true
             window.setFrame(
-                SettingsWindowHeight.frame(of: window.frame, height: height, on: room), display: true,
+                rule.frame(of: window.frame, height: height, on: room), display: true,
                 animate: isAnimated)
             isResizing = false
         }
