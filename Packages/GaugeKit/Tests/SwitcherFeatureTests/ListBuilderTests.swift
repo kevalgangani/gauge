@@ -7,7 +7,7 @@ import Testing
 struct ListBuilderTests {
     private static let finder: pid_t = 5
 
-    /// Editor (100) with windows 1 and 2, Mail (200) with 3 which is minimised, Music (300) with
+    /// Editor (100) with windows 1 and 2, Mail (200) with 3 which is minimized, Music (300) with
     /// none, and Finder with none; Editor is in front with window 1.
     private func desktop() -> MadeUpDesktop {
         var desktop = MadeUpDesktop(displays: 2)
@@ -79,13 +79,13 @@ struct ListBuilderTests {
         #expect(list(.windows, front: 999, focused: nil).isEmpty)
     }
 
-    @Test func minimisedWindows() {
+    @Test func minimizedWindows() {
         #expect(list { $0.minimizedPlacement = .normal } == [1, 3, 2, -5])
         #expect(list { $0.minimizedPlacement = .end } == [1, 2, -5, 3])
         #expect(list { $0.minimizedPlacement = .hidden } == [1, 2, -5])
     }
 
-    @Test func hiddenAppsFollowTheChoiceForMinimisedOnes() {
+    @Test func hiddenAppsFollowTheChoiceForMinimizedOnes() {
         var desktop = MadeUpDesktop()
         desktop.app("Editor", 100)
         desktop.app("Notes", 200, isHidden: true)
@@ -151,7 +151,7 @@ struct ListBuilderTests {
         var desktop = desktop()
         desktop.window(4, of: 200)
         let used: [CGWindowID] = [1, 3, 2, 4]
-        // Mail's latest window is minimised, so its latest in view stands for it.
+        // Mail's latest window is minimized, so its latest in view stands for it.
         #expect(list(.apps, desktop, used: used) { $0.oneEntryPerApp = true } == [1, 4, -5])
         #expect(list(.windows, desktop, used: used) { $0.oneEntryPerApp = true } == [1, 2])
         #expect(list(.allWindows, desktop, used: used) { $0.oneEntryPerApp = true } == [1, 3, 2, 4])
@@ -169,7 +169,7 @@ struct ListBuilderTests {
     }
 
     @Test func whileCommandTabIsReplacedEveryAppStaysReachable() {
-        // Mail has only a minimised window, which isn't listed, and macOS's switcher is off.
+        // Mail has only a minimized window, which isn't listed, and macOS's switcher is off.
         let reachable = desktop().builder(front: 100, focused: 1, used: [1, 3, 2]) {
             $0.windowlessApps = .all
             $0.keepsEveryAppReachable = true

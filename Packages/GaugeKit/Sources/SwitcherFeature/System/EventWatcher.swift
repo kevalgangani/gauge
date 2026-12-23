@@ -11,8 +11,8 @@ final class EventWatcher: @unchecked Sendable {
     private struct State {
         var keys: KeyRouter
         var scrolling = ScrollRouter()
-        var keyTap: CFMachPort?
-        var scrollTap: CFMachPort?
+        var keyTap: (any EventTapping)?
+        var scrollTap: (any EventTapping)?
         var runLoop: CFRunLoop?
         /// Whether keys are wanted. macOS can stop a tap by itself; this tells that from ours.
         var isWatching = false
@@ -22,28 +22,33 @@ final class EventWatcher: @unchecked Sendable {
 
     /// Both threads use it, each only for a moment.
     private let state: OSAllocatedUnfairLock<State>
-    private let options: CGEventTapOptions
+    private let makeTap: (EventWatcher, [CGEventType]) -> (any EventTapping)?
     private let onSignal: @Sendable (KeySignal) -> Void
 
-    /// `onSignal` is called on the watching thread, in the order of the events. Tests that need a
-    /// real tap use one that can only listen.
+    /// `onSignal` is called on the watching thread, in the order of the events. `makeTap` gives a
+    /// tap for the kinds of events asked for, or nil when macOS doesn't allow one.
     init(
-        table: ShortcutTable, options: CGEventTapOptions = .defaultTap,
+        table: ShortcutTable,
+        makeTap: @escaping (EventWatcher, [CGEventType]) -> (any EventTapping)? = { $0.realTap(for: $1) },
         onSignal: @escaping @Sendable (KeySignal) -> Void
     ) {
         state = OSAllocatedUnfairLock(uncheckedState: State(keys: KeyRouter(table: table)))
-        self.options = options
+        self.makeTap = makeTap
         self.onSignal = onSignal
     }
 
     // MARK: - Starting and stopping
 
-    /// Registers with macOS, without watching yet. False without Accessibility permission.
+    /// Registers with macOS, without watching yet. False when macOS doesn't allow it, as without
+    /// Accessibility permission.
     func start() -> Bool {
         guard state.withLockUnchecked({ $0.keyTap == nil }) else { return true }
-        let keys: [CGEventType] = [.keyDown, .keyUp, .flagsChanged]
-        guard let keyTap = tap(for: keys), let scrollTap = tap(for: [.scrollWheel]) else { return false }
-        let sources = [keyTap, scrollTap].compactMap { CFMachPortCreateRunLoopSource(nil, $0, 0) }
+        guard let keyTap = makeTap(self, [.keyDown, .keyUp, .flagsChanged]) else { return false }
+        guard let scrollTap = makeTap(self, [.scrollWheel]) else {
+            keyTap.invalidate()
+            return false
+        }
+        let sources = [keyTap, scrollTap].compactMap { $0.source() }
         state.withLockUnchecked {
             $0.keyTap = keyTap
             $0.scrollTap = scrollTap
@@ -77,15 +82,14 @@ final class EventWatcher: @unchecked Sendable {
             state.scrolling = ScrollRouter()
             return ended
         }
-        for tap in taps {
-            CGEvent.tapEnable(tap: tap, enable: false)
-            CFMachPortInvalidate(tap)
-        }
+        for tap in taps { tap.invalidate() }
         if let runLoop { CFRunLoopStop(runLoop) }
     }
 
     /// Starts or stops watching keys. While not watching, they go straight to the app in front.
-    func setWatching(_ isWatching: Bool) {
+    /// False when it should start and macOS doesn't let it.
+    @discardableResult
+    func setWatching(_ isWatching: Bool) -> Bool {
         state.withLockUnchecked { state in
             state.isWatching = isWatching
             if !isWatching {
@@ -93,30 +97,34 @@ final class EventWatcher: @unchecked Sendable {
                 state.scrolling = ScrollRouter()
             }
             Self.enable(state)
+            return !isWatching || state.keyTap?.isEnabled == true
         }
     }
 
-    /// Whether keys are being watched. If macOS has stopped it, as it does with a tap that answered
-    /// too slowly once, it is started again; not while it is meant to be stopped.
+    /// Starts whatever macOS has stopped again, as it does with a tap that answered too slowly
+    /// once; nothing while keys aren't meant to be watched. False when keys are meant to be and
+    /// macOS doesn't let them, as once the permission has gone.
     @discardableResult
     func revive() -> Bool {
-        let signals = state.withLockUnchecked { state -> [KeySignal]? in
-            guard state.isWatching, let tap = state.keyTap, CFMachPortIsValid(tap) else { return nil }
-            guard !CGEvent.tapIsEnabled(tap: tap) else { return [] }
-            Self.logger.notice("macOS stopped the watching of keys; starting it again")
+        let (signals, isWorking) = state.withLockUnchecked { state -> ([KeySignal], Bool) in
+            guard state.isWatching else { return ([], true) }
+            let hasKeys = state.keyTap?.isEnabled == true
+            let hasScrolling = !state.scrolling.isWatching || state.scrollTap?.isEnabled == true
+            guard !hasKeys || !hasScrolling else { return ([], true) }
+            Self.logger.notice("macOS stopped the watching of \(hasKeys ? "scrolling" : "keys"); starting it again")
             Self.enable(state)
+            guard !hasKeys else { return ([], true) }
             // A modifier let go of meanwhile went unnoticed.
-            return state.keys.resume(modifiers: KeyModifiers(CGEventSource.flagsState(.hidSystemState)))
+            let signals = state.keys.resume(modifiers: KeyModifiers(CGEventSource.flagsState(.hidSystemState)))
+            return (signals, state.keyTap?.isEnabled == true)
         }
-        for signal in signals ?? [] { onSignal(signal) }
-        return signals != nil
+        for signal in signals { onSignal(signal) }
+        return isWorking
     }
 
     private static func enable(_ state: State) {
-        if let tap = state.keyTap { CGEvent.tapEnable(tap: tap, enable: state.isWatching) }
-        if let tap = state.scrollTap {
-            CGEvent.tapEnable(tap: tap, enable: state.isWatching && state.scrolling.isWatching)
-        }
+        state.keyTap?.setEnabled(state.isWatching)
+        state.scrollTap?.setEnabled(state.isWatching && state.scrolling.isWatching)
     }
 
     // MARK: - From the main thread
@@ -154,22 +162,19 @@ final class EventWatcher: @unchecked Sendable {
 
     // MARK: - On the watching thread
 
-    private func tap(for types: [CGEventType]) -> CFMachPort? {
-        let mask = types.reduce(CGEventMask(0)) { $0 | 1 << $1.rawValue }
+    /// A real tap that hands its events to this object. Tests use one that can only listen.
+    func realTap(for types: [CGEventType], options: CGEventTapOptions = .defaultTap) -> EventTap? {
         let callback: CGEventTapCallBack = { _, type, event, watcher in
             guard let watcher else { return Unmanaged.passUnretained(event) }
             let isWithheld = Unmanaged<EventWatcher>.fromOpaque(watcher).takeUnretainedValue().handle(event, type)
             return isWithheld ? nil : Unmanaged.passUnretained(event)
         }
-        let tap = CGEvent.tapCreate(
-            tap: .cgSessionEventTap, place: .headInsertEventTap, options: options, eventsOfInterest: mask,
-            callback: callback, userInfo: Unmanaged.passUnretained(self).toOpaque())
-        if let tap { CGEvent.tapEnable(tap: tap, enable: false) }
-        return tap
+        return EventTap(
+            for: types, options: options, callback: callback, context: Unmanaged.passUnretained(self).toOpaque())
     }
 
     /// Answers whether to withhold `event`.
-    private func handle(_ event: CGEvent, _ type: CGEventType) -> Bool {
+    func handle(_ event: CGEvent, _ type: CGEventType) -> Bool {
         if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
             revive()
             return false

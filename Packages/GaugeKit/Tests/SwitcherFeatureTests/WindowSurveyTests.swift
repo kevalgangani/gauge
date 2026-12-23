@@ -21,7 +21,7 @@ struct WindowSurveyTests {
         #expect(window.id == 1 && window.title == "Letter" && window.app.name == "Editor" && window.isInView)
     }
 
-    @Test func aMinimisedWindowEvenWithoutAUsableSize() throws {
+    @Test func aMinimizedWindowEvenWithoutAUsableSize() throws {
         var desktop = desktop()
         desktop.window(2, of: 100, kind: .dialog, frame: .zero) { $0.isMinimized = true }
         #expect(desktop.listed == [1, 2])
@@ -31,7 +31,7 @@ struct WindowSurveyTests {
 
     @Test func aWindowOfAHiddenApp() throws {
         var desktop = desktop(isHidden: true)
-        // Once its app is hidden, a window calls itself a dialog. This one can't be minimised.
+        // Once its app is hidden, a window calls itself a dialog. This one can't be minimized.
         desktop.window(2, of: 100, kind: .dialog) { $0.hasCloseButton = true }
         #expect(desktop.listed == [1, 2])
         #expect(desktop.survey.windows().allSatisfy { !$0.isInView && !$0.isMinimized })
@@ -69,7 +69,7 @@ struct WindowSurveyTests {
         #expect(desktop.listed == [1, 2, 3, 4])
     }
 
-    @Test func aDialogThatCanBeMinimised() {
+    @Test func aDialogThatCanBeMinimized() {
         var desktop = desktop()
         desktop.window(2, of: 100, kind: .dialog) { $0.canMinimize = true }
         #expect(desktop.listed == [1, 2])
@@ -99,6 +99,23 @@ struct WindowSurveyTests {
         desktop.window(2, of: 100, kind: .floating, frame: whole)
         desktop.window(3, of: 100, kind: .floating, frame: whole, level: 3)
         #expect(desktop.listed == [1, 2, 3])
+    }
+
+    /// Beside a MacBook's camera the display is left free, so nothing covers all of it.
+    @Test func aFullscreenWindowBelowTheCamera() {
+        let below = CGRect(x: 0, y: 32, width: whole.width, height: whole.height - 32)
+        var desktop = desktop()
+        desktop.window(2, of: 100, kind: .floating, frame: below, level: 3) { $0.isFullscreen = true }
+        desktop.window(3, of: 100, kind: .dialog, frame: below) { $0.isFullscreen = true }
+        desktop.window(4, of: 100, kind: .other, frame: below) { $0.isFullscreen = true }
+        desktop.window(5, of: 100, kind: .floating, frame: below, level: 3)
+        #expect(desktop.listed == [1, 2, 3])
+        // On a Space of its own that isn't showing, the app hasn't described it.
+        desktop.surface(6, of: 100, frame: below, space: 3, isOnScreen: false)
+        desktop.surface(7, of: 100, frame: below, space: 3, level: 3, isOnScreen: false)
+        desktop.surface(8, of: 100, frame: below, space: 2, level: 3, isOnScreen: false)
+        desktop.surface(9, of: 100, frame: below.insetBy(dx: 100, dy: 0), space: 3, isOnScreen: false)
+        #expect(desktop.listed == [1, 2, 3, 6, 7])
     }
 
     @Test func aGameThatDrawsItsOwnFrame() {

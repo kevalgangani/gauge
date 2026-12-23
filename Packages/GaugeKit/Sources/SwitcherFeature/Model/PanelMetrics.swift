@@ -70,7 +70,7 @@ struct PanelMetrics: Equatable, Sendable {
     static let title: CGFloat = 18
 
     /// The narrowest and widest card with a picture, as parts of its height. A terminal as tall
-    /// as the display stays recognisable, and two displays wide doesn't push the others out.
+    /// as the display stays recognizable, and two displays wide doesn't push the others out.
     static let shapes: ClosedRange<CGFloat> = 0.75...2.2
 
     /// The card for a window with `frame`, as wide as the window's shape asks for.
@@ -96,14 +96,16 @@ struct PanelMetrics: Equatable, Sendable {
     // MARK: - Scrolling
 
     /// Where to scroll to, moving as little as possible from `offset`, so that `range` can be seen
-    /// in `visible` out of `content`, with a bit of what comes next.
+    /// in `visible` out of `content`, with a bit of what comes next if there is room for that too.
     static func offset(
         from offset: CGFloat, toShow range: ClosedRange<CGFloat>?, visible: CGFloat, content: CGFloat
     ) -> CGFloat {
         var offset = offset
         if let range {
-            offset = min(offset, range.lowerBound - gap)
-            offset = max(offset, range.upperBound + gap - visible)
+            let spare = max(visible - (range.upperBound - range.lowerBound), 0)
+            let margin = min(gap, spare / 2)
+            offset = min(offset, range.lowerBound - margin)
+            offset = max(offset, range.upperBound + margin - visible)
         }
         return min(max(offset, 0), max(content - visible, 0))
     }

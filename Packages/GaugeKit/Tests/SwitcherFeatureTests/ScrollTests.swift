@@ -50,7 +50,7 @@ struct ScrollTests {
         #expect(rolling.allSatisfy { $0 == 0 })
     }
 
-    @Test func nothingBehindScrollsWhileOpenNorFromTheSameMovementAfterwards() {
+    @Test func nothingBehindScrollsWhileOpenNorFromTheSameMovementAfterward() {
         var router = ScrollRouter()
         #expect(!router.isWatching && router.decide(ScrollEvent(vertical: 5, phase: .moved)) == KeyRouter.Decision())
         router.open(session: 4)

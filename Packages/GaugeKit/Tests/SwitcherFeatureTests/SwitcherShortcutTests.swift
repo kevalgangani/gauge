@@ -31,7 +31,7 @@ struct SwitcherShortcutTests {
     @Test(arguments: [
         "", "{}", "[48,1]", "null", #"{"keyCode":48}"#, #"{"modifiers":1}"#, #"{"keyCode":"48","modifiers":1}"#,
         #"{"keyCode":48.5,"modifiers":1}"#, #"{"keyCode":48,"modifiers":true}"#, #"{"keyCode":null,"modifiers":1}"#,
-        #"{"keyCode":-1,"modifiers":1}"#, #"{"keyCode":128,"modifiers":1}"#, #"{"keyCode":48,"modifiers":16}"#,
+        #"{"keyCode":-1,"modifiers":1}"#, #"{"keyCode":65536,"modifiers":1}"#, #"{"keyCode":48,"modifiers":16}"#,
         #"{"keyCode":48,"modifiers":-1}"#, #"{"keyCode":48,"modifiers":0}"#, #"{"keyCode":48,"modifiers":8}"#,
         #"{"keyCode":99999999999999999999,"modifiers":1}"#, #"{"keyCode":48,"modifiers":1"#,
     ])
@@ -44,6 +44,25 @@ struct SwitcherShortcutTests {
             let shortcut = SwitcherShortcut(keyCode: 12, modifiers: KeyModifiers(rawValue: modifiers))
             #expect(shortcut.data.flatMap(SwitcherShortcut.init(data:)) == shortcut)
         }
+    }
+
+    /// Those for Launchpad, Mission Control and Spotlight on Apple's keyboards.
+    @MainActor @Test(arguments: [131, 160, 177] as [UInt16])
+    func keysOfTheTopRowCanBeUsed(keyCode: UInt16) throws {
+        let shortcut = try #require(
+            SwitcherShortcut(data: Data(#"{"keyCode":\#(keyCode),"modifiers":4}"#.utf8)))
+        #expect(shortcut == SwitcherShortcut(keyCode: keyCode, modifiers: .control))
+        #expect(shortcut.data.flatMap(SwitcherShortcut.init(data:)) == shortcut)
+        #expect(ShortcutTable([.apps: shortcut]).match(keyCode: keyCode, modifiers: .control)?.slot == .apps)
+        #expect(try TestLayout.named("US").text(for: keyCode, shift: false) == nil)
+    }
+
+    @MainActor @Test func theyHaveNamesInsteadOfSigns() {
+        func text(_ keyCode: UInt16, _ modifiers: KeyModifiers) -> String {
+            SwitcherShortcut(keyCode: keyCode, modifiers: modifiers).displayText
+        }
+        #expect(text(160, .control) == "⌃ Mission Control" && text(131, []) == "Launchpad")
+        #expect(text(177, .all) == "⌃⌥⇧⌘ Key 177")
     }
 
     @Test func modifiersAreReadFromAnEventsFlags() {

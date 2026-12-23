@@ -13,6 +13,8 @@ final class FakeWindowDesk: ActivationDesk, ClosingDesk, SpaceDesk {
     var events: [(after: Duration, happens: (FakeWindowDesk) -> Void)] = []
 
     var frontProcess: pid_t? = 1
+    /// The app that macOS names as the one in front when a helper of it is.
+    var namedInstead: [pid_t: pid_t] = [:]
     var focused: [pid_t: CGWindowID] = [:]
     var hidden: Set<pid_t> = []
     var lastClick: ContinuousClock.Instant
@@ -24,6 +26,9 @@ final class FakeWindowDesk: ActivationDesk, ClosingDesk, SpaceDesk {
     var running: Set<pid_t> = [1, 2]
     var surfaces: Set<CGWindowID> = [10, 11]
     var closeWorks = true
+    /// How long an app takes to say whether a window has left fullscreen, and whether it has.
+    var answerTime: Duration = .zero
+    var leavesFullscreen = true
     var places: [CGWindowID: SpacePlace] = [:]
 
     init() {
@@ -61,7 +66,7 @@ final class FakeWindowDesk: ActivationDesk, ClosingDesk, SpaceDesk {
         guard canFocus else { return false }
         done.append("focus \(window)")
         if focusWorks {
-            frontProcess = process
+            frontProcess = namedInstead[process] ?? process
             focused[process] = window
         }
         return true
@@ -75,6 +80,10 @@ final class FakeWindowDesk: ActivationDesk, ClosingDesk, SpaceDesk {
     func focusOwn(_ window: CGWindowID) { done.append("own \(window)") }
 
     func leaveFullscreen(_ window: CGWindowID, of process: pid_t) async { done.append("leave fullscreen") }
+    func hasLeftFullscreen(_ window: CGWindowID, of process: pid_t) async -> Bool {
+        advance(by: answerTime)
+        return leavesFullscreen
+    }
     func pressClose(_ window: CGWindowID, of process: pid_t) async -> Bool {
         done.append("close \(window)")
         return closeWorks
@@ -140,7 +149,7 @@ struct WindowActivatorTests {
         #expect(await bring(entry(20) { $0.isMinimized = true }, focused: 20) == ["restore", "focus 20"])
     }
 
-    @Test func aMinimisedWindowLeavesTheDockFirst() async {
+    @Test func aMinimizedWindowLeavesTheDockFirst() async {
         #expect(await bring(entry(20) { $0.isMinimized = true }) == ["restore", "focus 20"])
     }
 
@@ -162,6 +171,16 @@ struct WindowActivatorTests {
     @Test func aHelpersWindowIsFocusedInTheHelper() async {
         #expect(await bring(entry(20, of: 2, process: 3)) == ["focus 20"])
         #expect(desk.frontProcess == 3)
+    }
+
+    /// The helper is active, but macOS names the app it works for.
+    @Test func aHelpersWindowMayBeInFrontUnderItsAppsName() async {
+        desk.namedInstead = [3: 2]
+        desk.happen(after: .milliseconds(300)) { $0.focused[3] = 21 }
+        #expect(await bring(entry(20, of: 2, process: 3)) == ["focus 20", "focus 20"])
+        #expect(desk.frontProcess == 2 && desk.focused[3] == 20)
+        desk.done = []
+        #expect(await bring(entry(20, of: 2, process: 3), focused: 20).isEmpty)
     }
 
     @Test func aWineAppGetsNoEvent() async {
@@ -221,86 +240,5 @@ struct WindowActivatorTests {
         activator.bringForward(entry(20) { $0.isElsewhere = true }, focused: nil)
         await traveller.trip?.value
         #expect(desk.done.last == "click")
-    }
-}
-
-@MainActor
-struct WindowCloserTests {
-    private let desk = FakeWindowDesk()
-    private let closer: WindowCloser
-    private final class Notes { var all: [String] = [] }
-    private let notes = Notes()
-
-    init() {
-        closer = WindowCloser(desk: desk)
-        closer.onBegin = { [notes] in notes.all.append("begin \($0.count)") }
-        closer.onGone = { [notes] in notes.all.append("gone") }
-        closer.onStay = { [notes] in notes.all.append("stay \($0.count)") }
-    }
-
-    private let app = RunningApp(pid: 1, bundleID: "a", name: "A", isHidden: false)
-    private func entry(_ id: CGWindowID, isFullscreen: Bool = false) -> SwitcherEntry {
-        var window = ListedWindow(id: id, app: app, process: 1, title: "Window")
-        window.isFullscreen = isFullscreen
-        return SwitcherEntry(window: window)
-    }
-
-    @Test func aWindowIsClosedOnlyOnceItHasGone() async {
-        desk.events = [(.milliseconds(450), { $0.open.remove(10) })]
-        let task = closer.close(entry(10))
-        #expect(notes.all == ["begin 1"])
-        await task?.value
-        #expect(notes.all == ["begin 1", "gone"] && desk.done == ["close 10"])
-        #expect(desk.now - desk.start >= .milliseconds(400))
-    }
-
-    @Test func aFullscreenWindowLeavesFullscreenFirst() async {
-        desk.open = []
-        await closer.close(entry(10, isFullscreen: true))?.value
-        #expect(desk.done == ["leave fullscreen", "close 10"])
-    }
-
-    @Test func oneThatAsksToSaveIsStaying() async {
-        desk.events = [(.milliseconds(250), { $0.surfaces.insert(99) })]
-        await closer.close(entry(10))?.value
-        #expect(notes.all == ["begin 1", "stay 1"] && desk.now - desk.start < .seconds(1))
-        #expect(!desk.done.contains("beep"))
-    }
-
-    @Test func oneThatDoesNothingIsStayingAfterAWhile() async {
-        await closer.close(entry(10))?.value
-        #expect(notes.all == ["begin 1", "stay 1"] && desk.now - desk.start == .seconds(2))
-    }
-
-    @Test func whatCannotBeDoneBeeps() async {
-        #expect(closer.close(SwitcherEntry(app: app, hasNoWindow: true)) == nil)
-        #expect(desk.done == ["beep"] && notes.all.isEmpty)
-        desk.closeWorks = false
-        await closer.close(entry(10))?.value
-        #expect(desk.done == ["beep", "close 10", "beep"] && notes.all == ["begin 1", "stay 1"])
-    }
-
-    @Test func finderAndGaugeAreNotQuit() {
-        for (pid, bundleID) in [(1, RunningApp.finderID), (OwnWindows.pid, "gauge")] {
-            desk.done = []
-            let app = RunningApp(pid: pid, bundleID: bundleID, name: "", isHidden: false)
-            #expect(closer.quit(SwitcherEntry(app: app, hasNoWindow: true), all: []) == nil)
-            #expect(desk.done == ["beep"] && notes.all.isEmpty)
-        }
-    }
-
-    @Test func anAppMayTakeSecondsToQuit() async {
-        desk.events = [
-            (.seconds(2), { $0.surfaces.insert(99) }), (.milliseconds(2500), { $0.surfaces.remove(99) }),
-            (.seconds(9), { $0.running.remove(1) }),
-        ]
-        await closer.quit(entry(10), all: [.window(10), .window(11)])?.value
-        #expect(notes.all == ["begin 2", "gone"] && desk.done == ["quit 1"])
-    }
-
-    @Test func anAppThatAsksSomethingIsStaying() async {
-        desk.events = [(.seconds(1), { $0.surfaces.insert(99) })]
-        await closer.quit(entry(10), all: [.window(10), .window(11)])?.value
-        #expect(notes.all == ["begin 2", "stay 2"] && desk.now - desk.start < .seconds(3))
     }
 }

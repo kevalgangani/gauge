@@ -70,7 +70,7 @@ final class WindowActivator {
         cancel()
         guard let window = entry.window else { return desk.reopen(entry.app) }
         let isOwn = window.process == OwnWindows.pid
-        if window.id == focused, window.isInView, desk.frontProcess == window.process { return }
+        if window.id == focused, window.isInView, Self.isOf(desk.frontProcess, window) { return }
         guard !isOwn, window.isMinimized || desk.isHidden(window.app.pid) else { return go(to: window) }
         task = Task {
             // Replaced before it began?
@@ -133,7 +133,7 @@ final class WindowActivator {
             guard isStillWanted(window, from: earlier, since: start) else { return }
             let focused = await desk.focusedWindow(of: window.process)
             guard !Task.isCancelled, isStillWanted(window, from: earlier, since: start) else { return }
-            let isActive = desk.frontProcess == window.process
+            let isActive = Self.isOf(desk.frontProcess, window)
             if isActive, focused == window.id { hasArrived = true }
             // One that says nothing is taken at the window server's word.
             if isActive, focused == window.id || focused == nil { continue }
@@ -153,6 +153,12 @@ final class WindowActivator {
         let elapsed = clock() - start
         guard desk.sinceLastClick >= elapsed, desk.sinceLastKey >= elapsed else { return false }
         guard let front = desk.frontProcess else { return true }
-        return front == window.process || front == earlier
+        return Self.isOf(front, window) || front == earlier
+    }
+
+    /// Whether `process` is the one `window` is of. When that is a helper, macOS may name the app it
+    /// works for instead.
+    private static func isOf(_ process: pid_t?, _ window: ListedWindow) -> Bool {
+        process == window.process || process == window.app.pid
     }
 }

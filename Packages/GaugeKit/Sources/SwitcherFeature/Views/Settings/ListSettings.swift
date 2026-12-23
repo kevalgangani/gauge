@@ -19,7 +19,7 @@ struct ListSettings: View {
                 Text("At the end", bundle: .module).tag(MinimizedPlacement.end)
                 Text("Not at all", bundle: .module).tag(MinimizedPlacement.hidden)
             } label: {
-                Text("List minimised windows", bundle: .module)
+                Text("List minimized windows", bundle: .module)
             }
             // By last use is where they are anyway.
             if settings.minimizedPlacement != .normal {

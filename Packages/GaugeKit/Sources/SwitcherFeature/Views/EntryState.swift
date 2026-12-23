@@ -42,7 +42,7 @@ enum EntryState: CaseIterable {
     var name: LocalizedStringResource {
         switch self {
         case .noWindow: LocalizedStringResource("no window", bundle: .switcherFeature)
-        case .minimized: LocalizedStringResource("minimised", bundle: .switcherFeature)
+        case .minimized: LocalizedStringResource("minimized", bundle: .switcherFeature)
         case .fullscreen: LocalizedStringResource("fullscreen", bundle: .switcherFeature)
         case .hidden: LocalizedStringResource("hidden", bundle: .switcherFeature)
         case .elsewhere: LocalizedStringResource("on another Space", bundle: .switcherFeature)
@@ -64,15 +64,21 @@ enum EntryState: CaseIterable {
     // MARK: - For VoiceOver
 
     /// An entry in words: its title, its app if the title doesn't tell, and its states.
-    static func spoken(_ entry: SwitcherEntry) -> String {
-        let app = entry.window == nil || entry.titleNamesApp ? [] : [entry.app.name]
-        return ([entry.title] + app + states(of: entry).map { String(localized: $0.name) }).joined(separator: ", ")
-    }
+    static func spoken(_ entry: SwitcherEntry) -> String { list(phrases(for: entry)) }
 
     /// An app's icon in words: the entry it stands for, and how many windows there are.
     static func spoken(_ group: AppGroup, standingFor entry: SwitcherEntry) -> String {
-        guard group.windows.count > 1 else { return spoken(entry) }
-        return spoken(entry) + ", " + String(localized: count(of: group))
+        list(phrases(for: entry) + (group.windows.count > 1 ? [String(localized: count(of: group))] : []))
+    }
+
+    private static func phrases(for entry: SwitcherEntry) -> [String] {
+        let app = entry.window == nil || entry.titleNamesApp ? [] : [entry.app.name]
+        return [entry.title] + app + states(of: entry).map { String(localized: $0.name) }
+    }
+
+    /// `phrases` one after the other, separated as the user's language does it.
+    private static func list(_ phrases: [String]) -> String {
+        phrases.formatted(.list(type: .and, width: .narrow))
     }
 
     /// The typed text and the number of matches.

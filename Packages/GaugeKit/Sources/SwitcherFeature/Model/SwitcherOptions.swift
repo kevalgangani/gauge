@@ -16,7 +16,7 @@ enum PreviewSize: String, CaseIterable, Sendable {
     case small, normal, large, extraLarge
 }
 
-/// Where minimised windows go in the list.
+/// Where minimized windows go in the list.
 enum MinimizedPlacement: String, CaseIterable, Sendable {
     /// By last use, like any other window.
     case normal

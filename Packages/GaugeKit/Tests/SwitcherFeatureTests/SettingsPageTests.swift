@@ -20,6 +20,7 @@ struct SettingsPageTests {
         settings.previewPausedApps = ["com.apple.Safari"]
         if layout == .icons {
             settings.replacesSystemSwitcher = false
+            settings.setShortcut(ShortcutSlot.allWindows.standard, for: .apps)
             settings.isAllWindowsEnabled = true
             settings.minimizedPlacement = .end
         }
@@ -42,12 +43,17 @@ struct SettingsPageTests {
         let image = try #require(
             PanelRenderTests.render(page, size: CGSize(width: 620, height: 1700), isDark: scheme == .dark))
         try PanelRenderTests.write(image, "settings-\(layout.rawValue)-\(scheme == .dark ? "dark" : "light")")
+        // Each of the page's rows is well under 150 points tall, so there is something everywhere.
+        for top in stride(from: CGFloat(0), to: 1200, by: 150) {
+            let part = CGRect(x: 0, y: top, width: 620, height: 150)
+            #expect(PanelRenderTests.isDrawnOn(image, part, of: CGSize(width: 620, height: 1700)), "\(top)")
+        }
     }
 
     @Test func everyReasonForStandingAsideIsExplained() {
-        let reasons: [StandingAside] = [.needsAccessibility, .secureInput, .game]
+        let reasons = StandingAside.allCases
         let texts = Set(reasons.map { String(localized: PermissionSettings.explanation(of: $0)) })
-        #expect(texts.count == 3 && !texts.contains(""))
+        #expect(texts.count == 4 && !texts.contains(""))
     }
 
     @Test func anAppThatIsGoneIsListedByItsIdentifier() {
@@ -56,13 +62,13 @@ struct SettingsPageTests {
         #expect(apps[0].name == "com.example.gone" && apps[1].name == "Finder")
     }
 
-    /// Each text of the module has to be in its catalogue, or it can't be translated.
-    @Test func everyTextIsInTheCatalogue() throws {
+    /// Each text of the module has to be in its catalog, or it can't be translated.
+    @Test func everyTextIsInTheCatalog() throws {
         let folder = URL(filePath: #filePath).deletingLastPathComponent()
             .appending(path: "../../Sources/SwitcherFeature").standardized
         let data = try Data(contentsOf: folder.appending(path: "Resources/Localizable.xcstrings"))
-        let catalogue = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
-        let keys = Set(try #require(catalogue["strings"] as? [String: Any]).keys)
+        let catalog = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+        let keys = Set(try #require(catalog["strings"] as? [String: Any]).keys)
         let files = try #require(FileManager.default.enumerator(at: folder, includingPropertiesForKeys: nil))
         var found = 0
         for case let file as URL in files where file.pathExtension == "swift" {

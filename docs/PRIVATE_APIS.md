@@ -171,7 +171,7 @@ The process lists in CPU, Memory, Network and Battery add an app's helpers to it
 |---|---|---|---|
 | `CGSMainConnectionID` | CoreGraphics | Gauge's connection to the window server, which the calls about Spaces take | no Spaces, see the next two rows |
 | `CGSCopySpacesForWindows` | CoreGraphics | the Spaces a window is on; one on none has closed | a window on another Space can't be told from a closed one its app keeps for later, so some closed ones may be listed |
-| `CGSCopyManagedDisplaySpaces` | CoreGraphics | each display's Spaces from left to right and which one is showing | fullscreen Spaces are known only from what apps say, and there is no travelling to a Space macOS doesn't go to by itself |
+| `CGSCopyManagedDisplaySpaces` | CoreGraphics | each display's Spaces from left to right and which one is showing | fullscreen Spaces are known only from what apps say, and there is no traveling to a Space macOS doesn't go to by itself |
 | `CGSIsSymbolicHotKeyEnabled` | CoreGraphics | whether macOS acts on one of its shortcuts | macOS's shortcuts are left alone, so ⌘Tab stays macOS's |
 | `CGSGetSymbolicHotKeyValue` | CoreGraphics | the keys of that shortcut | the same |
 | `CGSSetSymbolicHotKeyEnabled` | CoreGraphics | turning it off and on | the same |
@@ -180,12 +180,12 @@ The process lists in CPU, Memory, Network and Battery add an app's helpers to it
 | `SLPSPostEventRecordTo` | SkyLight | telling the app which window gets the keyboard | the same |
 | `SLSEventRecordLength` | SkyLight | the length of such an event, 288 bytes; with any other, none is sent | the same |
 | `CGSNewConnection` | CoreGraphics | a second connection for pictures, so taking one doesn't hold up Gauge's own windows | no pictures, only app icons |
-| `CGSHWCaptureWindowList` | CoreGraphics | a picture of a window that is minimised, covered or on another Space | the same |
+| `CGSHWCaptureWindowList` | CoreGraphics | a picture of a window that is minimized, covered or on another Space | the same |
 | `_AXUIElementGetWindow` | ApplicationServices | which entry in macOS's window list an Accessibility window is | what apps say about their windows can't be matched with the list, so only what the list itself tells is known |
 
 It also reads `CGSSessionScreenIsLocked`, an undocumented key of the public `CGSessionCopyCurrentDictionary()` that is there while the screen is locked. Without it, the public key that tells whether this user has the screen is all that keeps pictures from being taken.
 
-**macOS's shortcuts.** Only four are ever touched: 1 (next app), 2 (previous app), 27 (next window) and 220 (previous window). Turning one off lasts until the user logs out, even past the end of the process that did it. So `SystemShortcutKeeper` writes its number to `switcher.suppressedSystemShortcuts` first, and takes it out only when macOS has accepted turning the shortcut on again. That happens when the switcher is off or stands aside, when Gauge quits or gets `SIGTERM`, `SIGINT` or `SIGHUP`, and, after a crash, at the next launch. No other code may call `WindowServer.setSymbolicHotKey`.
+**macOS's shortcuts.** Only four are ever touched: 1 (next app), 2 (previous app), 27 (next window) and 220 (previous window). Turning one off lasts until the user logs out, even past the end of the process that did it. So `SystemShortcutKeeper` writes its number to `switcher.suppressedSystemShortcuts` first, and takes it out only when macOS has accepted turning the shortcut on again. That happens when the switcher is off or stands aside, also because macOS has stopped the event tap, when Gauge quits or gets `SIGTERM`, `SIGINT` or `SIGHUP`, and, after a crash, at the next launch. No other code may call `WindowServer.setSymbolicHotKey`.
 
 **The event record.** `SLPSPostEventRecordTo` takes an event in the window server's own format. The switcher fills in four fields: the length at 0x04, the type 13 (`NSEvent.EventType.appKitDefined`) at 0x08, the window at 0x3C and the subtype 19 at 0x8A. It is what an app gets from macOS when another of its windows is to have the keyboard, and no click or key. Apps run by Wine get none, since what they make of it isn't known.
 

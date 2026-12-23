@@ -130,7 +130,7 @@ private struct WindowPicture: View {
                 .interpolation(.high)
                 .scaledToFit()
                 .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
-                // A window's own edge can be the same colour as the panel.
+                // A window's own edge can be the same color as the panel.
                 .shadow(color: .black.opacity(0.25), radius: 2, y: 1)
                 // A small window isn't blown up beyond its real size.
                 .frame(maxWidth: entry.window?.frame?.width, maxHeight: entry.window?.frame?.height)

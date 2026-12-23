@@ -37,7 +37,7 @@ final class TerminationGuard: Sendable {
         }
     }
 
-    /// Afterwards the signals end the process again as they normally do.
+    /// Afterward the signals end the process again as they normally do.
     deinit {
         for number in signals { signal(number, SIG_DFL) }
         for source in sources { source.cancel() }

@@ -22,6 +22,7 @@ final class SwitcherEngine {
     private var termination: TerminationGuard?
     private var layoutObserver: LayoutObserver?
     private var observers: [any NSObjectProtocol] = []
+    private var appsObserver: NSKeyValueObservation?
     private var layout: KeyboardLayout?
     private var hasLaunched = false
 
@@ -50,7 +51,10 @@ final class SwitcherEngine {
 
     private func connect() {
         signals.receive = { [weak self] in self?.handle($0) }
-        roster.onChange = { [controller] in controller.windowsChanged() }
+        roster.onChange = { [controller, weak gate] in
+            controller.windowsChanged()
+            gate?.windowsChanged()
+        }
         roster.onClose = { [pictures] in pictures.forget($0) }
         gate.onStart = { [roster] in roster.start() }
         gate.onStandAside = { [controller] in controller.close() }
@@ -100,7 +104,7 @@ final class SwitcherEngine {
     private func startObserving() {
         guard poller == nil else { return }
         let poller = ConditionsPoller(
-            onRound: { [keys] in keys.revive() },
+            checkKeys: { [keys] in keys.revive() },
             onChange: { [weak self] conditions in
                 DispatchQueue.main.async { MainActor.assumeIsolated { self?.gate.conditionsChanged(to: conditions) } }
             })
@@ -113,6 +117,15 @@ final class SwitcherEngine {
                 workspace.addObserver(forName: name, object: nil, queue: .main) { [poller] _ in
                     poller.frontChanged(to: NSWorkspace.shared.frontmostApplication?.processIdentifier)
                 })
+        }
+        observers.append(
+            workspace.addObserver(
+                forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main
+            ) { [weak self] _ in MainActor.assumeIsolated { self?.gate.checkShortcuts() } })
+        // No notification tells of the end of an app without a Dock icon, as most other switchers
+        // are, but the list of apps does.
+        appsObserver = NSWorkspace.shared.observe(\.runningApplications) { [weak self] _, _ in
+            DispatchQueue.main.async { MainActor.assumeIsolated { self?.gate.checkShortcuts() } }
         }
         observers.append(
             NotificationCenter.default.addObserver(
@@ -129,6 +142,7 @@ final class SwitcherEngine {
         poller = nil
         termination = nil
         layoutObserver = nil
+        appsObserver = nil
         layout = nil
         for observer in observers {
             NSWorkspace.shared.notificationCenter.removeObserver(observer)

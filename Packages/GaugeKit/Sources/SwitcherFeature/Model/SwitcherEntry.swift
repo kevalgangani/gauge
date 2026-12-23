@@ -32,12 +32,24 @@ struct SwitcherEntry: Identifiable, Equatable, Sendable {
     var title: String { window?.title ?? app.name }
 
     /// Whether the title already tells which app it is, so its name needn't be shown as well.
-    var titleNamesApp: Bool { title.range(of: app.name, options: SearchText.leniently) != nil }
+    var titleNamesApp: Bool { SearchText.isWord(app.name, in: title) }
 }
 
 /// How typed text is compared: whatever the case, the accents and the width of the characters.
 enum SearchText {
     static let leniently: String.CompareOptions = [.caseInsensitive, .diacriticInsensitive, .widthInsensitive]
+
+    /// Whether `word`, which can be several, is in `text` by itself: “Arc” is in “Arc – News”, but
+    /// not in “Search”.
+    static func isWord(_ word: String, in text: String) -> Bool {
+        var rest = text[...]
+        while let found = rest.range(of: word, options: leniently) {
+            let neighbors = [text[..<found.lowerBound].last, text[found.upperBound...].first]
+            if !neighbors.contains(where: { $0?.isLetter == true || $0?.isNumber == true }) { return true }
+            rest = rest[found.upperBound...]
+        }
+        return false
+    }
 }
 
 /// The entries of one app, for the layouts that show an icon per app.

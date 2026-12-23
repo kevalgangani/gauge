@@ -85,7 +85,7 @@ extension WindowServer {
         return connect?(nil, &connection) == .success && connection != 0 ? connection : nil
     }()
 
-    /// A picture of `window` in full resolution, without its shadow, even while it is minimised,
+    /// A picture of `window` in full resolution, without its shadow, even while it is minimized,
     /// covered or on another Space. Nil without Screen Recording permission. It takes hundredths of
     /// a second, or much longer on a busy Mac, so never call it on the main thread.
     static func picture(of window: CGWindowID) -> CGImage? {

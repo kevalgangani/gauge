@@ -8,7 +8,7 @@ struct ScrollEvent: Equatable, Sendable {
         case began, moved, ended
     }
 
-    /// How far to scroll, positive towards the start.
+    /// How far to scroll, positive toward the start.
     var horizontal: Double = 0
     var vertical: Double = 0
     /// Whether it comes from a trackpad or a smooth mouse rather than a wheel with notches.
@@ -19,7 +19,7 @@ struct ScrollEvent: Equatable, Sendable {
     /// In seconds, from any start.
     var time: Double = 0
 
-    /// How far it goes along its main axis, positive towards the end of a list.
+    /// How far it goes along its main axis, positive toward the end of a list.
     var forward: Double { -(abs(horizontal) > abs(vertical) ? horizontal : vertical) }
 }
 
@@ -33,7 +33,7 @@ struct ScrollStepper: Equatable, Sendable {
     static let rest = 0.12
 
     /// How far the present movement has gone since it last made a step or turned round.
-    private var travelled = 0.0
+    private var traveled = 0.0
     /// Which way the present movement has made its step; zero before it has.
     private var stepped = 0.0
     private var lastTime = -Double.infinity
@@ -44,17 +44,17 @@ struct ScrollStepper: Equatable, Sendable {
         let distance = event.forward
         guard event.isContinuous else { return distance == 0 ? 0 : (distance > 0 ? 1 : -1) }
         if event.phase == .began || event.time - lastTime > Self.rest {
-            travelled = 0
+            traveled = 0
             stepped = 0
         }
         guard distance != 0 else { return 0 }
         lastTime = event.time
         // Only what goes one way adds up.
-        travelled = travelled * distance < 0 ? distance : travelled + distance
-        let direction = travelled > 0 ? 1.0 : -1.0
-        guard abs(travelled) >= Self.deliberate, direction != stepped else { return 0 }
+        traveled = traveled * distance < 0 ? distance : traveled + distance
+        let direction = traveled > 0 ? 1.0 : -1.0
+        guard abs(traveled) >= Self.deliberate, direction != stepped else { return 0 }
         stepped = direction
-        travelled = 0
+        traveled = 0
         return Int(direction)
     }
 }

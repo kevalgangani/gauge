@@ -53,6 +53,21 @@ struct PanelPlanTests {
         #expect(grid.offset(from: 300, toShow: 8) == 300)
     }
 
+    /// As with Extra Large on a display of 1280 by 720 points.
+    @Test(arguments: [0, 4, 13, 30] as [CGFloat])
+    func aCardIsWholeEvenWithoutRoomBesideIt(spare: CGFloat) {
+        let height = card.height + spare
+        let grid = GridPlan(count: 40, card: card, available: CGSize(width: 1100, height: height), maximumColumns: 0)
+        #expect(grid.rows > 1 && grid.size.height < 2 * card.height)
+        var offset: CGFloat = 0
+        for place in Array(0..<40) + (0..<40).reversed() {
+            offset = grid.offset(from: offset, toShow: place)
+            let frame = grid.frame(at: place).offsetBy(dx: 0, dy: -offset)
+            #expect(frame.minY >= 0 && frame.maxY <= grid.size.height)
+        }
+        #expect(offset == 0)
+    }
+
     @Test func aLongRowScrollsToo() {
         let row = RowPlan(widths: Array(repeating: 100, count: 20), height: 50, available: 500, apartFrom: 18)
         #expect(row.width == 500 && row.contentWidth > 2000)
@@ -168,12 +183,14 @@ struct EntryStateTests {
     @Test func anEntrySaysWhatItIs() {
         #expect(EntryState.spoken(SwitcherSessionTests.entry(1, "Letter", name: "Pages")) == "Letter, Pages")
         #expect(EntryState.spoken(SwitcherSessionTests.entry(1, "Inbox — Mail", name: "Mail")) == "Inbox — Mail")
+        #expect(
+            EntryState.spoken(SwitcherSessionTests.entry(1, "Google Search", name: "Arc")) == "Google Search, Arc")
         let hidden = RunningApp(pid: 1, bundleID: nil, name: "Notes", isHidden: true)
         var window = ListedWindow(id: 1, app: hidden, process: 1, title: "Notes")
         window.isMinimized = true
         window.isElsewhere = true
         let entry = SwitcherEntry(window: window)
-        #expect(EntryState.spoken(entry) == "Notes, minimised, hidden, on another Space")
+        #expect(EntryState.spoken(entry) == "Notes, minimized, hidden, on another Space")
         #expect(EntryState.spoken(SwitcherEntry(app: hidden, hasNoWindow: true)) == "Notes, no window, hidden")
     }
 

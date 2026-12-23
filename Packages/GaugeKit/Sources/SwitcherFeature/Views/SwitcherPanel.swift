@@ -39,11 +39,17 @@ final class SwitcherPanel: NSPanel {
     }
 }
 
+/// A title that is cut short, and where it can be pointed at to read it in full.
+struct ToolTip: Equatable {
+    let title: String
+    let frame: CGRect
+}
+
 /// Holds the panel's views and follows the pointer over them.
 final class SwitcherPanelContent: NSView {
     /// Called when the pointer moved, with where it is on the screen.
     var onMove: (() -> Void)?
-    /// The titles that are cut short, with where they can be pointed at.
+    private(set) var toolTips: [ToolTip] = []
     private var titles: [NSString] = []
 
     override var isFlipped: Bool { true }
@@ -62,7 +68,8 @@ final class SwitcherPanelContent: NSView {
     override func mouseExited(with event: NSEvent) { onMove?() }
 
     /// Shows each title in full while the pointer rests on its frame.
-    func setToolTips(_ tips: [(title: String, frame: CGRect)]) {
+    func setToolTips(_ tips: [ToolTip]) {
+        toolTips = tips
         removeAllToolTips()
         // AppKit doesn't keep the texts itself.
         titles = tips.map { $0.title as NSString }

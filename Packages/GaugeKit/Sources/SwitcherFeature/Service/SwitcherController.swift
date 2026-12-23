@@ -3,16 +3,19 @@ import AppKit
 /// What the open switcher asks about windows. ``WindowRoster`` is the real one; tests use a fake.
 @MainActor
 protocol WindowSource: AnyObject {
-    /// The app in front, and the window its typing goes to.
+    /// The app in front, and the window its typing goes to. A window that was just chosen counts
+    /// as that window from the start, since its app can be slow to say so.
     var frontApp: pid_t? { get }
     var focusedWindow: CGWindowID? { get }
+    /// Whether that window was chosen a moment ago and its app hasn't said yet that it has focus.
+    var isFocusExpected: Bool { get }
     /// Which windows and apps were used last, up to this moment.
     func currentOrder() -> UseOrder
     func survey() -> WindowSurvey
     /// Asks apps for what may have been missed.
     func catchUp(with surfaces: [Surface])
     /// The user chose `window`.
-    func chose(_ window: CGWindowID)
+    func chose(_ window: ListedWindow)
 }
 
 /// What the open switcher needs of its panel. ``PanelController`` is the real one.
@@ -71,6 +74,7 @@ final class SwitcherController {
         let options: ListOptions
         let frontApp: pid_t?
         let focused: CGWindowID?
+        let isFocusExpected: Bool
         let display: CGRect
     }
 
@@ -94,7 +98,7 @@ final class SwitcherController {
         let focused = windows.focusedWindow
         let opening = Opening(
             number: number, options: settings.listOptions, frontApp: windows.frontApp, focused: focused,
-            display: display(focused: focused, in: survey))
+            isFocusExpected: windows.isFocusExpected, display: display(focused: focused, in: survey))
         let list = list(for: match.slot, from: survey, opening)
         parts.pictures.forgetAll(except: Set(survey.surfaces.map(\.id)))
         guard !list.entries.isEmpty else {
@@ -115,7 +119,8 @@ final class SwitcherController {
     ) -> SwitcherList {
         ListBuilder(
             survey: survey, options: opening.options, order: parts.windows.currentOrder(),
-            frontApp: opening.frontApp, focused: opening.focused, panelDisplay: opening.display
+            frontApp: opening.frontApp, focused: opening.focused, isFocusExpected: opening.isFocusExpected,
+            panelDisplay: opening.display
         )
         .list(for: slot, keeping: kept)
     }
@@ -224,6 +229,8 @@ final class SwitcherController {
         let list = list(for: session.slot, from: parts.windows.survey(), opening, keeping: known)
         change { $0.update(list.entries) }
         guard let entries = self.session?.entries, !entries.isEmpty else { return close() }
+        // After W or Q, for example, when the marked entry has gone.
+        if self.session?.mark != session.mark { speakMark() }
         if isShown, takesPictures(opening) {
             parts.pictures.add(entries.filter { !known.contains($0.id) }.compactMap(\.window?.id))
         }
@@ -249,9 +256,10 @@ final class SwitcherController {
         guard let session else { return }
         close()
         guard let entry = session.markedEntry, !session.closing.contains(entry.id) else { return }
-        // Before it is noted as used, which is what focus is compared with.
-        let focused = parts.windows.focusedWindow
-        if let window = entry.window { parts.windows.chose(window.id) }
+        // Before it is noted as used, which is what focus is compared with. One that is only expected
+        // to have focus may need another push.
+        let focused = parts.windows.isFocusExpected ? nil : parts.windows.focusedWindow
+        if let window = entry.window { parts.windows.chose(window) }
         parts.activator.bringForward(entry, focused: focused)
     }
 
