@@ -9,7 +9,8 @@ import SystemKit
 ///
 /// - Only connecting and disconnecting switch. Picking another device by hand stays until the
 ///   next one comes or goes, and so does the one in use when this is turned on or Gauge starts.
-/// - The list is made when this is first turned on, and kept up from then on.
+/// - The list is made when this is first turned on, and kept up from then on. A list saved
+///   before that is ignored: Gauge 1.6.6 made one for everybody, which nobody put in order.
 /// - A device seen for the first time waits ``settleDelay``, to see whether macOS switches to
 ///   it, before ``PriorityList/add(_:macOSChose:connected:)`` gives it its place. While it
 ///   waits, priority doesn't switch away from it.
@@ -44,7 +45,10 @@ final class DevicePriorityModel {
     var isEnabled: Bool {
         didSet {
             defaults.set(isEnabled, forKey: key("enabled"))
-            if isEnabled { startListIfNeeded() }
+            guard isEnabled else { return }
+            startListIfNeeded()
+            // Even with no devices read yet, so a list from before the first time never returns.
+            save()
         }
     }
 
@@ -72,12 +76,12 @@ final class DevicePriorityModel {
         self.defaults = defaults
         self.after = after
         self.select = select
+        let prefix = "sound.priority.\(scope == .output ? "output" : "input")"
+        // Saved only when the switch is used.
+        let wasEverUsed = defaults.object(forKey: "\(prefix).enabled") != nil
         list = PriorityList(
-            StoredJSON.array(
-                PriorityEntry.self, forKey: "sound.priority.\(scope == .output ? "output" : "input").list",
-                in: defaults))
-        isEnabled = defaults.flag(
-            forKey: "sound.priority.\(scope == .output ? "output" : "input").enabled", default: false)
+            wasEverUsed ? StoredJSON.array(PriorityEntry.self, forKey: "\(prefix).list", in: defaults) : [])
+        isEnabled = defaults.flag(forKey: "\(prefix).enabled", default: false)
     }
 
     /// The devices were read: notes what is connected and in use, makes room for new devices,
