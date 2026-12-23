@@ -1,14 +1,32 @@
 import SwiftUI
 
-/// The top of every dropdown: feature name and context on the left, the headline value on the right.
+extension EnvironmentValues {
+    /// The module's own command, such as "Open Activity Monitor": the button at the left of a
+    /// ``DropdownHeader``. The app sets it; `nil` leaves the button out.
+    @Entry public var dropdownCommand: DropdownMenuItem?
+    /// Opens the Settings page of the module whose dropdown is shown: the gear at the right of a
+    /// ``DropdownHeader``. The app sets it; `nil` leaves the button out.
+    public var openModuleSettings: (@MainActor () -> Void)? {
+        get { self[OpenModuleSettingsKey.self] }
+        set { self[OpenModuleSettingsKey.self] = newValue }
+    }
+}
+
+/// Written out because `@Entry` warns about closures: a new one updates every reader. Here that is
+/// one header, set when the dropdown opens.
+private struct OpenModuleSettingsKey: EnvironmentKey {
+    static let defaultValue: (@MainActor () -> Void)? = nil
+}
+
+/// The title bar of every dropdown: the feature's name in the middle, its command
+/// (`\.dropdownCommand`) on the left and a gear (`\.openModuleSettings`) on the right.
 ///
-/// Typography follows spec §5.1: name in `.headline`, context in `.caption` `.secondary`,
-/// value in ≈26 pt light monospaced digits with the unit smaller and `.secondary`.
-/// A missing value shows "—" (read as "No data"), or a small spinner while ``isLoading``.
-/// VoiceOver reads the name once, as a heading. While monitoring is paused
-/// (`\.isMonitoringPaused`) the context line ends with "Paused".
+/// The value isn't drawn here, because the dropdown's ``OverviewSection`` shows it. The header
+/// publishes it through ``DropdownHeadlineKey`` for the Combined dropdown.
+/// VoiceOver reads the name as a heading. While monitoring is paused (`\.isMonitoringPaused`)
+/// "Paused" stands under the name.
 public struct DropdownHeader: View {
-    /// One of several values stacked on the right of the header, such as the network download rate.
+    /// One of several values of a header's reading, such as the network download rate.
     public struct StackedValue: Sendable {
         /// The SF Symbol drawn before the value, for example "arrow.down".
         public let symbol: String
@@ -25,115 +43,102 @@ public struct DropdownHeader: View {
         }
     }
 
-    private enum Values {
-        case single(value: String?, unit: String?, isLoading: Bool)
-        case stacked([StackedValue])
-    }
-
     private let title: LocalizedStringResource
-    private let context: String?
-    private let values: Values
+    /// The reading the Combined dropdown shows beside the module's name.
+    let headline: DropdownHeadline?
     @Environment(\.isMonitoringPaused) private var isPaused
+    @Environment(\.dropdownCommand) private var command
+    @Environment(\.openModuleSettings) private var openSettings
 
-    /// The context line to show: `context`, followed by "Paused" while monitoring is paused.
-    static func contextText(_ context: String?, isPaused: Bool) -> String? {
-        guard isPaused else { return context }
-        let paused = String(localized: "Paused", bundle: .module)
-        guard let context else { return paused }
-        return String(localized: "\(context) · \(paused)", bundle: .module)
+    /// The side of a button's clickable square.
+    private static let buttonSide: CGFloat = 26
+    /// How far the buttons reach into the dropdown's inset, so their symbols, not their
+    /// squares, line up with the sections' edges.
+    private static let buttonOutset: CGFloat = 6
+
+    /// The line under the title: "Paused" while monitoring is paused, else none.
+    static func statusText(isPaused: Bool) -> String? {
+        isPaused ? String(localized: "Paused", bundle: .module) : nil
     }
 
-    /// Creates a header with one headline value.
+    /// Creates a header for a dropdown with one headline value.
     ///
     /// - Parameters:
     ///   - title: The feature name, for example "CPU".
-    ///   - context: A short line under the name, already localized, for example "Apple M4 Max · 14 cores".
-    ///   - value: The formatted value without its unit, for example "38"; `nil` shows "—".
-    ///   - unit: The unit drawn smaller after the value, for example "%".
-    ///   - isLoading: `true` while no data has arrived yet and nothing has failed: a `nil` value then
-    ///     shows a spinner instead of "—". Ignored when `value` is non-nil. Defaults to `false`.
+    ///   - context: What the feature runs on, for example "Apple M4 Max · 14 cores". Not drawn:
+    ///     the overview has a row for it.
+    ///   - value: The formatted value without its unit, for example "38"; `nil` for none.
+    ///   - unit: The value's unit, for example "%".
+    ///   - isLoading: Whether no data has arrived yet. Not drawn: the overview shows it.
     public init(
         title: LocalizedStringResource, context: String?, value: String?, unit: String?, isLoading: Bool = false
     ) {
         self.title = title
-        self.context = context
-        self.values = .single(value: value, unit: unit, isLoading: isLoading)
+        self.headline = .single(value: value, unit: unit)
     }
 
-    /// Creates a header with several values stacked on the right, such as network ↓ and ↑.
+    /// Creates a header for a dropdown with several headline values, such as network ↓ and ↑.
     ///
     /// - Parameters:
     ///   - title: The feature name.
-    ///   - context: A short line under the name, already localized.
-    ///   - values: The values, top to bottom.
+    ///   - context: What the feature runs on. Not drawn: the overview has a row for it.
+    ///   - values: The values, in order.
     public init(title: LocalizedStringResource, context: String?, values: [StackedValue]) {
         self.title = title
-        self.context = context
-        self.values = .stacked(values)
+        self.headline = .stacked(values)
     }
 
     /// The header.
     public var body: some View {
-        HStack(alignment: .center, spacing: 8) {
-            VStack(alignment: .leading, spacing: 2) {
+        HStack(spacing: 0) {
+            commandButton.frame(width: Self.buttonSide)
+            VStack(spacing: 0) {
                 Text(title).font(.headline).accessibilityAddTraits(.isHeader)
-                if let context = Self.contextText(context, isPaused: isPaused) {
-                    Text(verbatim: context).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                if let status = Self.statusText(isPaused: isPaused) {
+                    Text(verbatim: status).font(.subheadline).foregroundStyle(.secondary)
                 }
             }
-            Spacer(minLength: 8)
-            valueView
+            .lineLimit(1)
+            .frame(maxWidth: .infinity)
+            settingsButton.frame(width: Self.buttonSide)
         }
+        .frame(minHeight: Self.buttonSide)
+        .padding(.horizontal, -Self.buttonOutset)
         .preference(key: DropdownHeadlineKey.self, value: headline)
     }
 
-    /// The headline reading the Combined dropdown shows beside the module's name.
-    var headline: DropdownHeadline? {
-        switch values {
-        case .single(let value, let unit, _): DropdownHeadline.single(value: value, unit: unit)
-        case .stacked(let rows): DropdownHeadline.stacked(rows)
+    @ViewBuilder private var commandButton: some View {
+        if let command {
+            button(command.title, symbolName: command.symbolName, action: command.action)
+                .keyboardShortcut(command.shortcut)
+        } else {
+            Color.clear.frame(height: 0)
         }
     }
 
-    @ViewBuilder private var valueView: some View {
-        switch values {
-        case .single(let value, let unit, let isLoading):
-            if value == nil, isLoading {
-                // As tall as the 26 pt value, so the header doesn't grow when the value arrives.
-                LoadingIndicator().frame(height: 32)
-            } else {
-                singleValue(value, unit: unit)
-            }
-        case .stacked(let rows):
-            VStack(alignment: .trailing, spacing: 0) {
-                ForEach(rows.indices, id: \.self) { index in
-                    stackedRow(rows[index])
-                }
-            }
+    @ViewBuilder private var settingsButton: some View {
+        if let openSettings {
+            button(
+                LocalizedStringResource("Gauge Settings", bundle: .gaugeUI), symbolName: "gearshape",
+                action: openSettings)
+        } else {
+            Color.clear.frame(height: 0)
         }
     }
 
-    private func singleValue(_ value: String?, unit: String?) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 2) {
-            Text(verbatim: value ?? "—").font(.system(size: 26, weight: .light))
-            if value != nil, let unit {
-                Text(verbatim: unit).font(.title3.weight(.light)).foregroundStyle(.secondary)
-            }
+    private func button(
+        _ title: LocalizedStringResource, symbolName: String, action: @escaping @MainActor () -> Void
+    ) -> some View {
+        Button(action: action) {
+            Image(systemName: symbolName)
+                .font(.system(size: 14))
+                .frame(width: Self.buttonSide, height: Self.buttonSide)
+                .contentShape(.rect)
         }
-        .monospacedDigit()
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(
-            value.map { Text(verbatim: $0 + (unit ?? "")) } ?? Text("No data", bundle: .module))
-    }
-
-    private func stackedRow(_ row: StackedValue) -> some View {
-        HStack(spacing: 4) {
-            Image(systemName: row.symbol).foregroundStyle(.secondary).font(.caption)
-            Text(verbatim: row.value).font(.system(size: 15, weight: .light))
-        }
-        .monospacedDigit()
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(row.label))
-        .accessibilityValue(Text(verbatim: row.value))
+        .buttonStyle(.borderless)
+        .foregroundStyle(.secondary)
+        .highlightsOnHover()
+        .help(Text(title))
+        .accessibilityLabel(Text(title))
     }
 }

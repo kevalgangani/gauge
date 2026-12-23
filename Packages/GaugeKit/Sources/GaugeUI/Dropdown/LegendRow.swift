@@ -41,7 +41,7 @@ public struct LegendRow: View {
     private func entry(_ item: LegendItem) -> some View {
         HStack(spacing: 4) {
             if let color = item.color {
-                Circle().fill(color).frame(width: 7, height: 7)
+                SeriesDot(color: color)
             }
             Text(item.label)
             if !item.value.isEmpty {
