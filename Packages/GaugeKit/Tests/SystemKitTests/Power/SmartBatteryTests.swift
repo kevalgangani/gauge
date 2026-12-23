@@ -69,6 +69,36 @@ import Testing
         #expect(SmartBattery.parse(["PowerTelemetryData": 9485]).systemWatts == nil)
     }
 
+    /// `PSTR` as the Mac this was written on gives it: `flt `, 11.75 W.
+    @Test func smcSystemPowerIsWatts() throws {
+        #expect(SmartBattery.systemWatts(from: try smcPower("flt ", [0, 0, 0x3c, 0x41])) == 11.75)
+        #expect(SmartBattery.systemWatts(from: try smcPower("sp78", [0x0b, 0xc0])) == 11.75)
+    }
+
+    @Test(arguments: [0, 0.4, 300.5, -7.4, .nan, .infinity] as [Float])
+    func implausibleSMCSystemPowerIsNoReading(watts: Float) throws {
+        let bytes = withUnsafeBytes(of: watts.bitPattern.littleEndian) { Array($0) }
+        #expect(SmartBattery.systemWatts(from: try smcPower("flt ", bytes)) == nil)
+    }
+
+    @Test func missingOrUnreadableSMCSystemPowerIsNoReading() throws {
+        #expect(SmartBattery.systemWatts(from: nil) == nil)
+        #expect(SmartBattery.systemWatts(from: try smcPower("ch8*", [0x31, 0x32])) == nil)
+    }
+
+    private func smcPower(_ type: String, _ bytes: [UInt8]) throws -> SMCValue {
+        SMCValue(
+            key: try #require(SMCKey(SmartBattery.smcSystemPowerKey)), type: try #require(SMCKey(type)), bytes: bytes)
+    }
+
+    /// Not every Mac need have the key, but where it exists `SMCValue` must decode it.
+    @Test(.tags(.hardware), .enabled(if: !skipHardware && PowerSources.internalBattery() != nil))
+    func realSMCSystemPowerIsPlausible() throws {
+        let smc = try SMCConnection()
+        guard (try? smc.read(try #require(SMCKey(SmartBattery.smcSystemPowerKey)))) != nil else { return }
+        #expect(SmartBattery.smcSystemWatts(smc) != nil)
+    }
+
     @Test func emptyPropertiesGiveNoValues() {
         #expect(
             SmartBattery.parse([:])

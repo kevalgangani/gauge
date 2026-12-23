@@ -25,9 +25,10 @@ private func battery(
 }
 
 private func snapshot(
-    _ status: PowerSourceStatus, battery: SmartBatteryProperties? = battery(), smc: Double? = nil
+    _ status: PowerSourceStatus, battery: SmartBatteryProperties? = battery(), smc: Double? = nil,
+    smcWatts: Double? = nil
 ) -> BatterySnapshot {
-    makeSnapshot(status: status, battery: battery, adapter: nil, smcTemperature: smc)
+    makeSnapshot(status: status, battery: battery, adapter: nil, smcTemperature: smc, smcSystemWatts: smcWatts)
 }
 
 @Suite struct BatterySnapshotBuilderTests {
@@ -76,12 +77,14 @@ private func snapshot(
         #expect(snapshot(status(), battery: nil).batteryWatts == nil)
     }
 
-    @Test func theWholeMacsDrawComesFromTheRegistry() {
+    @Test func theWholeMacsDrawPrefersTheSMCThenTheRegistry() {
         let properties = SmartBatteryProperties(
             cycleCount: nil, designCapacity: nil, nominalChargeCapacity: nil, voltageMillivolts: nil,
             amperageMilliamps: nil, temperatureCelsius: nil, systemWatts: 9.485)
+        #expect(snapshot(status(), battery: properties, smcWatts: 26.5).systemWatts == 26.5)
+        #expect(snapshot(status(ac: false), battery: properties, smcWatts: 26.5).systemWatts == 26.5)
+        #expect(snapshot(status(), battery: nil, smcWatts: 26.5).systemWatts == 26.5)
         #expect(snapshot(status(), battery: properties).systemWatts == 9.485)
-        #expect(snapshot(status(ac: false), battery: properties).systemWatts == 9.485)
         #expect(snapshot(status(), battery: battery()).systemWatts == nil)
         #expect(snapshot(status(), battery: nil).systemWatts == nil)
     }
@@ -112,7 +115,8 @@ private func snapshot(
 
     @Test func adapterIsPassedThrough() {
         let adapter = PowerAdapterDetails(watts: 140, name: "140W USB-C Power Adapter")
-        let snap = makeSnapshot(status: status(), battery: nil, adapter: adapter, smcTemperature: nil)
+        let snap = makeSnapshot(
+            status: status(), battery: nil, adapter: adapter, smcTemperature: nil, smcSystemWatts: nil)
         #expect(snap.adapter == adapter)
     }
 }

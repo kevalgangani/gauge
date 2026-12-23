@@ -15,8 +15,9 @@ public struct SmartBatteryProperties: Sendable, Equatable {
     public let amperageMilliamps: Int?
     /// Battery temperature in degrees Celsius, if the registry reports one.
     public let temperatureCelsius: Double?
-    /// What the whole Mac draws, in watts, from the adapter, the battery or both; `nil` when
-    /// the registry has no plausible figure.
+    /// What the whole Mac drew, in watts, from the adapter, the battery or both; `nil` when
+    /// the registry has no plausible figure. One moment, up to a minute ago:
+    /// ``SmartBattery/smcSystemWatts(_:)`` is current.
     public let systemWatts: Double?
 
     /// Creates a set of properties.
@@ -45,6 +46,8 @@ public enum SmartBattery {
     static let smcTemperatureKey = "TB0T"
     /// The hottest plausible battery reading, in °C; anything hotter is a sensor fault.
     static let maximumPlausibleCelsius = 100.0
+    /// The SMC key of what the whole Mac draws, in watts. Undocumented; see docs/PRIVATE_APIS.md.
+    static let smcSystemPowerKey = "PSTR"
     /// Nested dictionary that holds the power readings, and the Mac's own draw in it. Neither
     /// is documented; see docs/PRIVATE_APIS.md.
     static let powerTelemetryKey = "PowerTelemetryData"
@@ -57,7 +60,8 @@ public enum SmartBattery {
     /// only while it sleeps. Above: the largest adapter gives 140 W and a full battery holds
     /// about 100 Wh, so even both at once, the battery emptied within the hour, stay well
     /// under 300 W. A negative number, which the registry stores as a huge unsigned one, falls
-    /// outside too, as would another unit, should a later macOS use one.
+    /// outside too, as would another unit, should a later macOS use one. The SMC's figure for
+    /// the same draw is held to the same limits.
     static let plausibleSystemWatts = 0.5...300.0
 
     /// Whether `celsius` is a real battery reading: above 0 (an unpopulated sensor reads
@@ -115,5 +119,17 @@ public enum SmartBattery {
             isPlausible(celsius: celsius)
         else { return nil }
         return celsius
+    }
+
+    /// What the whole Mac draws now, in watts, from the SMC (key `PSTR`), or `nil` if absent
+    /// or not in ``plausibleSystemWatts``. The SMC measures it anew every second.
+    public static func smcSystemWatts(_ smc: SMCConnection) -> Double? {
+        SMCKey(smcSystemPowerKey).flatMap { systemWatts(from: try? smc.read($0)) }
+    }
+
+    /// The draw in the SMC's `value`, in any number type ``SMCValue`` decodes; `flt ` on the
+    /// Mac this was measured on.
+    static func systemWatts(from value: SMCValue?) -> Double? {
+        value?.number.flatMap { plausibleSystemWatts.contains($0) ? $0 : nil }
     }
 }

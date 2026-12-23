@@ -16,6 +16,14 @@ public final class BatteryModel {
     /// percent over weeks, and reading it costs a child process.
     static let maximumCapacityInterval: Duration = .seconds(3600)
 
+    /// How long the Mac's draw is averaged over. The SMC gives a new figure every second. Under
+    /// a steady load of four busy cores it typically moved by 1.6 W from one second to the next,
+    /// by over 3.7 W one time in ten, and between 24 and 34 W in all; at rest, around 9.5 W,
+    /// single seconds reached 17 W. That is hard to read in a row that changes every second.
+    /// Over 5 s the steps came down to 0.3 and 1.1 W. 3 s left them half as large again, and
+    /// 10 s would take twice as long to follow a real change.
+    static let systemWattsWindow: Duration = .seconds(5)
+
     /// The most recent successful snapshot.
     public private(set) var snapshot: BatterySnapshot?
     /// Recent charge fractions, oldest first.
@@ -28,6 +36,11 @@ public final class BatteryModel {
 
     /// The snapshot views should display: `nil` when data is unavailable, so they show "—".
     var displayedSnapshot: BatterySnapshot? { status == .unavailable ? nil : snapshot }
+
+    /// What the whole Mac draws, in watts, averaged over the last ``systemWattsWindow``. Views
+    /// should display this: `nil` when it is unknown or data is unavailable.
+    var displayedSystemWatts: Double? { status == .unavailable ? nil : recentSystemWatts.value }
+    private var recentSystemWatts = RecentAverage(window: BatteryModel.systemWattsWindow)
 
     /// The maximum capacity macOS shows, once read; the last one is kept when a later read fails.
     private(set) var reportedMaximumCapacity: Double?
@@ -89,6 +102,7 @@ public final class BatteryModel {
 
     private func record(_ snapshot: BatterySnapshot) {
         self.snapshot = snapshot
+        recentSystemWatts.add(snapshot.systemWatts, at: now())
         history.append(snapshot.charge)
         sampleStamp += 1
         consecutiveFailures = 0

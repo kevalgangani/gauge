@@ -10,9 +10,11 @@ private let microwattsPerWatt = 1_000_000.0
 ///   - battery: The `AppleSmartBattery` registry properties, if they could be read.
 ///   - adapter: The connected power adapter, if any.
 ///   - smcTemperature: The SMC's battery temperature, used only when the registry has none.
+///   - smcSystemWatts: What the whole Mac draws by the SMC, which is current; without it, the
+///     registry's figure, up to a minute old, stands in.
 func makeSnapshot(
     status: PowerSourceStatus, battery: SmartBatteryProperties?, adapter: PowerAdapterDetails?,
-    smcTemperature: Double?
+    smcTemperature: Double?, smcSystemWatts: Double?
 ) -> BatterySnapshot {
     let state = chargingState(status)
     return BatterySnapshot(
@@ -21,7 +23,8 @@ func makeSnapshot(
         condition: status.healthCondition == nil ? .normal : .serviceRecommended,
         maximumCapacity: battery.flatMap(maximumCapacity), cycleCount: battery?.cycleCount, adapter: adapter,
         batteryWatts: battery.flatMap(batteryWatts),
-        temperatureCelsius: battery?.temperatureCelsius ?? smcTemperature, systemWatts: battery?.systemWatts)
+        temperatureCelsius: battery?.temperatureCelsius ?? smcTemperature,
+        systemWatts: smcSystemWatts ?? battery?.systemWatts)
 }
 
 /// Charging when on AC and charging, discharging off AC; otherwise full or holding.

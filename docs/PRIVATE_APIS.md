@@ -36,7 +36,7 @@ The public `IOHIDEventSystemClientCreateSimpleClient` was tried as a replacement
 
 **What.** The System Management Controller, reached by opening the `AppleSMC` IOKit service and calling its struct method with key-info and read-key commands. The interface is undocumented but has been stable for many years and is widely used by monitoring tools.
 
-**Why.** Fan speeds and many temperatures are only available through SMC keys.
+**Why.** Fan speeds, many temperatures and what the whole Mac draws right now (key `PSTR`, see [Whole-Mac power](#whole-mac-power-undocumented-smc-key-and-registry-key)) are only available through SMC keys.
 
 **Where.** `Packages/GaugeKit/Sources/SystemKit/SMC/` (`SMCConnection`, `SMCParam`, `SMCKey`, `SMCValue`, `SMCValueDecoder`). It uses the public IOKit calls `IOServiceOpen` and `IOConnectCallStructMethod` with an undocumented struct layout.
 
@@ -67,19 +67,23 @@ The public `IOHIDEventSystemClientCreateSimpleClient` was tried as a replacement
 
 **If it changes.** The Health tile shows the quotient above, rounded down, as before macOS's figure is first read. Nothing crashes.
 
-## Whole-Mac power (undocumented registry key)
+## Whole-Mac power (undocumented SMC key and registry key)
 
-**What.** `PowerTelemetryData` → `SystemLoad` in the `AppleSmartBattery` entry of the IOKit registry, read with the public `IORegistryEntryCreateCFProperties` along with the battery's other properties. It is what the whole Mac draws, in milliwatts, whether from the adapter or the battery. No private symbol and no permission are involved. Checked December 2026 on macOS 27.3, M4 Max:
+**What.** What the whole Mac draws, whether from the adapter or the battery. No private symbol and no permission are involved. Two sources, checked in December 2026 on macOS 27.3, M4 Max:
 
-- It is one momentary reading, not an average. macOS updates the record about once a minute, and Gauge shows that reading until the next one. When the record changed, it equalled the SMC's own system power (key `PSTR`) at that second: 13,430 against 13.4 W and 16,774 against 16.8 W.
-- On the adapter with the battery idle it equals `SystemPowerIn` in the same dictionary.
+- The SMC key `PSTR`, in watts (type `flt `, 4 bytes), read with every battery sample. The SMC gives a new figure about once a second and follows a change in load after 2 to 3 seconds. It is restless: under a steady load of four busy cores, single seconds ranged from 24 to 34 W. The Power tile therefore shows the average of the last 5 seconds (`BatteryModel.systemWattsWindow`, which says why). One read takes 0.2 ms, of which 0.02 ms is processor time.
+- `PowerTelemetryData` → `SystemLoad` in the `AppleSmartBattery` entry of the IOKit registry, in milliwatts, the fallback when `PSTR` is missing or implausible. It is read with the public `IORegistryEntryCreateCFProperties` along with the battery's other properties. It is one momentary reading that macOS replaces about once a minute, so it can be up to a minute old.
+
+The two are the same measurement: when the record changed, `SystemLoad` equalled `PSTR` at that second (13,430 mW against 13.4 W and 16,774 mW against 16.8 W). What it covers was worked out from the record:
+
+- On the adapter with the battery idle, `SystemLoad` equals `SystemPowerIn` in the same dictionary.
 - While the battery charges, or the Mac runs on it, it still counts only what the Mac itself uses. The running totals in the dictionary show it: `AccumulatedSystemLoad` was exactly `AccumulatedSystemPowerIn` − `AccumulatedBatteryPower` (into the battery) − `AccumulatedBatteryDischarge` (out of it, negative), over 69,000 readings of which 183 were taken while charging and 2 on battery. It has not been watched live on battery.
 
 **Why.** No public API reports the Mac's power use. The battery's own voltage and current give it only on battery power.
 
-**Where.** `Packages/GaugeKit/Sources/SystemKit/Power/SmartBattery.swift` (`SmartBatteryProperties.systemWatts`), shown as This Mac in the Battery dropdown's Power tile.
+**Where.** `Packages/GaugeKit/Sources/SystemKit/Power/SmartBattery.swift` (`SmartBattery.smcSystemWatts(_:)` and `SmartBatteryProperties.systemWatts`), shown as This Mac in the Battery dropdown's Power tile.
 
-**If it changes.** A missing value, one that isn't a number, or one outside 0.5 to 300 W (`SmartBattery.plausibleSystemWatts`, which says why) hides the row. Nothing crashes.
+**If it changes.** A missing value, one that isn't a number, or one outside 0.5 to 300 W (`SmartBattery.plausibleSystemWatts`, which says why) counts as no reading. Without `PSTR` the row shows `SystemLoad`; without either it is hidden. Nothing crashes.
 
 ## Process energy counters (undocumented meaning)
 

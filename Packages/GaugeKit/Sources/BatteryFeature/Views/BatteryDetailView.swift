@@ -65,7 +65,9 @@ struct BatteryDetailView: View {
                     BatteryHealthTile(
                         snapshot: snapshot, maximumCapacity: model.displayedMaximumCapacity, loadState: loadState)
                 case .power:
-                    BatteryPowerTile(snapshot: snapshot, loadState: loadState, temperatureUnit: temperatureUnit())
+                    BatteryPowerTile(
+                        snapshot: snapshot, systemWatts: model.displayedSystemWatts, loadState: loadState,
+                        temperatureUnit: temperatureUnit())
                 case .energy:
                     BatteryEnergyTile(rows: energy?.rows ?? [], loadState: energy?.loadState ?? .loading)
                 case .devices:
