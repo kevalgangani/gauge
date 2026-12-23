@@ -1,7 +1,7 @@
 import GaugeUI
 import SwiftUI
 
-/// The Bluetooth dropdown: every connected device with its level.
+/// The Bluetooth dropdown: every connected device with its batteries.
 struct BluetoothDetailView: View {
     let devices: DeviceBatteryModel
     /// The user's section order, colours and apps row.
@@ -10,29 +10,30 @@ struct BluetoothDetailView: View {
     @Environment(\.isDropdownSummary) private var isSummary
 
     var body: some View {
-        DropdownContainer {
+        SectionedDropdown(
+            customization: customization, sections: BluetoothDropdown.sections,
+            present: [DropdownSection.overview.id]
+        ) {
             DropdownHeader(title: BluetoothMonitor.displayName, context: nil, values: [])
-        } content: {
-            ForEach(DropdownSummary.tiles(customization.visibleSectionIDs, isSummary: isSummary), id: \.self) {
-                section($0)
-            }
+        } section: { id in
+            if id == DropdownSection.overview.id { overview }
         }
-        .environment(\.dropdownPalette, customization.palette)
     }
 
-    @ViewBuilder
-    private func section(_ id: String) -> some View {
-        switch id {
-        case "overview":
+    private var overview: some View {
+        // In a Combined summary the blocks have no space of their own.
+        VStack(spacing: isSummary ? 8 : 0) {
             if devices.connected.isEmpty {
-                Text("Connected Bluetooth devices that report a battery appear here.", bundle: .module)
-                    .foregroundStyle(.secondary)
+                Tile(title: nil) {
+                    Text("Connected Bluetooth devices that report a battery appear here.", bundle: .module)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             } else {
-                BluetoothDevicesTile(devices: devices.connected)
+                ForEach(devices.connected) { device in
+                    Tile(title: nil) { DeviceBlock(devices: devices, device: device) }
+                }
             }
-        case DropdownSection.appsID:
-            if !customization.apps.isEmpty { DropdownAppsTile(bundleIDs: customization.apps) }
-        default: EmptyView()
         }
     }
 }

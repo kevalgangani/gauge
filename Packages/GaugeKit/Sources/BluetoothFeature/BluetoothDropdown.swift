@@ -6,7 +6,7 @@ import SwiftUI
 enum BluetoothDropdown {
     /// The sections, top to bottom by default.
     static let sections = [
-        DropdownSection(id: "overview", title: LocalizedStringResource("Overview", bundle: .bluetoothFeature)),
+        DropdownSection.overview,
         DropdownSection.apps,
     ]
 

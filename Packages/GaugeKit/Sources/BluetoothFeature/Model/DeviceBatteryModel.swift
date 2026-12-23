@@ -29,7 +29,7 @@ final class DeviceBatteryModel {
     @ObservationIgnored private var reportTime: ContinuousClock.Instant?
     /// The report being read, if one is.
     @ObservationIgnored private var reportTask: Task<Void, Never>?
-    /// Bumped by `setChosen`, so views reading ``chosenIDs`` update.
+    /// Bumped by `setChosen` and `settingsDidChange`, so views reading saved settings update.
     private var choiceStamp = 0
 
     init(
@@ -86,9 +86,20 @@ final class DeviceBatteryModel {
     /// Whether any device is watched.
     var hasWatchedDevices: Bool { settings.knownDevices.keys.contains(where: isWatched) }
 
+    /// Whether `level` is at or below the limit every device shares; never with that warning off.
+    func isLow(_ level: Double) -> Bool {
+        _ = choiceStamp
+        let rule = DeviceMenuBarItems.warningRule
+        let id = DeviceMenuBarItems.warningSettingsID
+        return rule.isTriggered(
+            value: level, threshold: settings.warningThreshold(itemID: id, rule: rule),
+            enabled: settings.warningEnabled(itemID: id, default: rule.defaultEnabled))
+    }
+
     /// Tells the app a device setting changed, such as the shared warning, so the menu bar
     /// redraws.
     func settingsDidChange() {
+        choiceStamp += 1
         onChange?()
     }
 

@@ -116,7 +116,8 @@ public final class BluetoothMonitor: Feature {
     public var menuItems: [DropdownMenuItem] {
         let openSettings = DropdownMenuItem(
             id: "bluetoothSettings",
-            title: LocalizedStringResource("Open Bluetooth Settings", bundle: .bluetoothFeature)
+            title: LocalizedStringResource("Open Bluetooth Settings", bundle: .bluetoothFeature),
+            symbolName: "headphones"
         ) {
             if !NSWorkspace.shared.open(Self.bluetoothSettingsURL) {
                 Self.logger.error("Couldn't open Bluetooth Settings")
