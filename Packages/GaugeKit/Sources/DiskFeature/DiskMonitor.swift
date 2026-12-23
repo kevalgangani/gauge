@@ -52,9 +52,7 @@ public final class DiskMonitor: Feature {
     private var subscription: SamplerSubscription?
     private var observers: [any NSObjectProtocol] = []
     private var freshness = HistoryFreshness()
-    /// How many views show the detail, such as the dropdown and a preview of it; it is open
-    /// while this is above 0.
-    private var openDetailCount = 0
+    private var openDetails = DetailOpenCount()
 
     /// Creates the feature. Pass a custom `reader` only in tests or previews.
     public convenience init(reader: any DiskReading = SystemDiskReader()) {
@@ -208,7 +206,7 @@ public final class DiskMonitor: Feature {
 
     /// Reads the full volume list now, then every 30 seconds while the dropdown is open.
     public func detailDidOpen() {
-        openDetailCount += 1
+        openDetails.open()
         model.isDetailOpen = true
         sampleNow()
     }
@@ -216,8 +214,7 @@ public final class DiskMonitor: Feature {
     /// Goes back to reading only the startup volume, every 30 seconds, and forgets the rows'
     /// questions and failures. An eject in progress goes on.
     public func detailDidClose() {
-        openDetailCount = max(openDetailCount - 1, 0)
-        guard openDetailCount == 0 else { return }
+        guard openDetails.close() else { return }
         model.isDetailOpen = false
         actions.detailDidClose()
     }
