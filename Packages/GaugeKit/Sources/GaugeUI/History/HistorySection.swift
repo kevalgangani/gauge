@@ -49,11 +49,17 @@ public enum LiveGraph {
 /// Every module's main graph is one of these. Its lines have the user's colours in every range. When
 /// the `\.historySource` doesn't have the graph's chart, or there is none because history is off, the
 /// menu has only the last ten minutes.
+///
+/// A section can open at a longer range than the live one. It does while the user has picked none and
+/// something of that range is recorded.
 public struct HistorySection: View {
     private let title: LocalizedStringResource
     private let graph: LiveGraph
     private let label: LocalizedStringResource
     private let isAvailable: Bool
+    private let opensAt: GraphRange
+    /// Whether something is recorded to draw at ``opensAt``.
+    @State private var hasRecorded = false
     @Environment(\.historySource) private var source
     @Environment(\.samplingInterval) private var samplingInterval
     @Environment(\.dropdownPalette) private var palette
@@ -67,11 +73,16 @@ public struct HistorySection: View {
     ///   - graph: The lines, live and recorded.
     ///   - label: What VoiceOver calls the live graph, for example "CPU history".
     ///   - isAvailable: `false` dims the live graph and reads "No data".
-    public init(title: LocalizedStringResource, graph: LiveGraph, label: LocalizedStringResource, isAvailable: Bool) {
+    ///   - opensAt: The range drawn until the user picks one, if something of it is recorded.
+    public init(
+        title: LocalizedStringResource, graph: LiveGraph, label: LocalizedStringResource, isAvailable: Bool,
+        opensAt: GraphRange = .live
+    ) {
         self.title = title
         self.graph = graph
         self.label = label
         self.isAvailable = isAvailable
+        self.opensAt = opensAt
     }
 
     /// The graph's chart if `source` has its history.
@@ -84,10 +95,20 @@ public struct HistorySection: View {
         chart(in: source) == nil ? [.live] : GraphRange.allCases
     }
 
-    /// The range drawn with `source`: the one the user picked, as long as it can be shown.
+    /// The range drawn with `source`: the one the user picked, as long as it can be shown. Without a
+    /// pick, ``opensAt`` once the section has found something of it, and live until then.
     func range(in source: DropdownHistorySource?) -> GraphRange {
         guard let source, let chart = chart(in: source) else { return .live }
-        return source.selection.range(of: chart.id)
+        return source.selection.pickedRange(of: chart.id) ?? (hasRecorded ? opensAt : .live)
+    }
+
+    /// Looks whether something of ``opensAt`` is recorded, while the user has picked no range.
+    private func lookForRecorded() async {
+        guard let stored = opensAt.stored, let source, let chart = chart(in: source),
+            source.selection.pickedRange(of: chart.id) == nil,
+            case .points(let points) = await source.load(chart.seriesKeys, stored)
+        else { return }
+        hasRecorded = points.values.contains { !$0.isEmpty }
     }
 
     /// The lines of `chart` with the last `count` samples of `live`, in the order and the colours the
@@ -122,6 +143,7 @@ public struct HistorySection: View {
                     liveGraph
                 }
             }
+            .task(id: chart(in: source)?.id) { await lookForRecorded() }
         }
     }
 
