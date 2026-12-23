@@ -137,6 +137,62 @@ struct AlertCenterTests {
         #expect(notifier.shown.count == 1)
     }
 
+    // MARK: - Opening Gauge again
+
+    /// A disk that stays full is reported once, not after every login.
+    @Test func isNotSentAgainAfterALoginWhileStillPast() async {
+        await harness.sendFirst()
+        for _ in 0..<3 {
+            clock.restart(offFor: .seconds(12 * 60 * 60))
+            harness.relaunch()
+            await run(60 * 60, at: 0.95)
+        }
+        #expect(notifier.shown.count == 1)
+    }
+
+    @Test func isSentAgainAfterAReturnSeenByTheNextLaunch() async {
+        await harness.sendFirst()
+        clock.restart(offFor: .seconds(12 * 60 * 60))
+        harness.relaunch()
+        await run(10, at: 0.5)
+        await run(32, at: 0.95)
+        #expect(notifier.shown.count == 2)
+    }
+
+    @Test func aReturnBeforeQuittingIsRemembered() async {
+        await harness.sendFirst()
+        await run(2, at: 0.5)
+        clock.wait(.seconds(10 * 60))
+        harness.relaunch()
+        await run(15 * 60, at: 0.95)
+        #expect(notifier.shown.count == 1)
+        await run(6 * 60, at: 0.95)
+        #expect(notifier.shown.count == 2)
+    }
+
+    /// macOS didn't take it, so the next launch owes it still.
+    @Test func aRefusedAlertIsNotRemembered() async {
+        notifier.status = .refused
+        await run(32)
+        #expect(notifier.refusedCount == 1)
+        notifier.status = .allowed
+        harness.relaunch()
+        await run(32)
+        #expect(notifier.shown.count == 1)
+    }
+
+    /// Turning it off and on asks to be told again.
+    @Test func turningItOffIsRemembered() async {
+        await harness.sendFirst()
+        settings.setAlertEnabled(false, itemID: LevelFeature.itemID)
+        await run(2)
+        clock.restart(offFor: .seconds(60 * 60))
+        settings.setAlertEnabled(true, itemID: LevelFeature.itemID)
+        harness.relaunch()
+        await run(32)
+        #expect(notifier.shown.count == 2)
+    }
+
     // MARK: - Permission and lifecycle
 
     /// Refused, an alert doesn't count as sent: it comes once the user allows it, if the value

@@ -1,3 +1,5 @@
+import Foundation
+
 /// A moment on two clocks: one that stops while the Mac sleeps and one that doesn't.
 public struct AlertTime: Sendable, Equatable {
     /// The clock that stops while the Mac sleeps.
@@ -17,6 +19,20 @@ public struct AlertTime: Sendable, Equatable {
     /// Whether the Mac slept between `earlier` and this moment, for a second or more.
     public func sleptSince(_ earlier: AlertTime) -> Bool {
         (total - earlier.total) - (awake - earlier.awake) >= .seconds(1)
+    }
+}
+
+/// What has to outlast Gauge about an item's last alert, or a login would send it again.
+public struct AlertRecord: Sendable, Equatable {
+    /// When it was sent, by the wall clock; the other clocks start over with the Mac.
+    public let lastSent: Date
+    /// Whether the value is known to have returned to normal since.
+    public let hasReturned: Bool
+
+    /// Creates a record.
+    public init(lastSent: Date, hasReturned: Bool) {
+        self.lastSent = lastSent
+        self.hasReturned = hasReturned
     }
 }
 
@@ -45,6 +61,23 @@ public struct AlertCountdown: Sendable, Equatable {
 
     /// Creates a countdown that hasn't started.
     public init() {}
+
+    /// Creates one that goes on from `record`, where `date` is the wall clock at `now`. What the
+    /// value did while Gauge wasn't running is unknown, which is no return to normal.
+    public init(restoring record: AlertRecord, at now: AlertTime, date: Date) {
+        // Never in the future, should the clock have been set back since.
+        lastSent = now.total - .seconds(max(date.timeIntervalSince(record.lastSent), 0))
+        hasReturned = record.hasReturned
+    }
+
+    /// What to keep for the next launch, where `date` is the wall clock at `now`; nil once the
+    /// last alert no longer holds up the next one.
+    public func record(at now: AlertTime, date: Date) -> AlertRecord? {
+        guard let lastSent else { return nil }
+        let elapsed = now.total - lastSent
+        guard !hasReturned || elapsed < Self.repeatInterval else { return nil }
+        return AlertRecord(lastSent: date.addingTimeInterval(-(elapsed / .seconds(1))), hasReturned: hasReturned)
+    }
 
     /// Takes whether the value is past `limit` at `now` and returns whether an alert is due.
     /// It stays due until ``sent(at:)`` or until the value returns.

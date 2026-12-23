@@ -1,3 +1,4 @@
+import Foundation
 import GaugeCore
 import Testing
 
@@ -126,6 +127,45 @@ import Testing
         countdown.sent(at: now)
         countdown.sendFailed()
         #expect(dueCount(past: true, seconds: 31) == 1)
+    }
+
+    // MARK: - Kept for the next launch
+
+    @Test mutating func nothingIsKeptBeforeAnAlertOrOnceItNoLongerCounts() {
+        #expect(countdown.record(at: now, date: .now) == nil)
+        sendFirst()
+        #expect(countdown.record(at: now, date: .now)?.hasReturned == false)
+        #expect(dueCount(past: false, seconds: 30 * 60 - 1) == 0)
+        #expect(countdown.record(at: now, date: .now)?.hasReturned == true)
+        wait(.seconds(1))
+        #expect(countdown.record(at: now, date: .now) == nil)
+    }
+
+    @Test mutating func aRecordHoldsTheTimeOfTheAlert() {
+        let sent = Date(timeIntervalSince1970: 1_000_000)
+        sendFirst()
+        wait(.seconds(90))
+        let record = countdown.record(at: now, date: sent + 90)
+        #expect(record == AlertRecord(lastSent: sent, hasReturned: false))
+    }
+
+    @Test mutating func aRestoredCountdownGoesOnWhereItWas() {
+        let sent = Date(timeIntervalSince1970: 1_000_000)
+        let returned = AlertRecord(lastSent: sent, hasReturned: true)
+        countdown = AlertCountdown(restoring: returned, at: now, date: sent + 29 * 60)
+        #expect(dueCount(past: true, seconds: 59) == 0)
+        #expect(dueCount(past: true, seconds: 1) == 1)
+        let past = AlertRecord(lastSent: sent, hasReturned: false)
+        countdown = AlertCountdown(restoring: past, at: now, date: sent + 24 * 60 * 60)
+        #expect(dueCount(past: true, seconds: 60 * 60) == 0)
+    }
+
+    /// The clock was set back: the alert counts as just sent, not as sent in the future.
+    @Test mutating func aDateInTheFutureHoldsUpNothingForLong() {
+        let record = AlertRecord(lastSent: .now + 1_000_000, hasReturned: true)
+        countdown = AlertCountdown(restoring: record, at: now, date: .now)
+        #expect(dueCount(past: true, seconds: 30 * 60 - 1) == 0)
+        #expect(dueCount(past: true, seconds: 1) == 1)
     }
 
     @Test mutating func sleepIsToldFromWaiting() {

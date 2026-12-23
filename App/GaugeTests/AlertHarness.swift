@@ -16,7 +16,7 @@ final class AlertHarness {
     let notifier = FakeAlertNotifier()
     let feature = LevelFeature(value: 0.95)
     let controller: StatusBarController
-    let center: AlertCenter
+    private(set) var center: AlertCenter
     private let defaults: UserDefaults
     private let suiteName: String
 
@@ -31,7 +31,9 @@ final class AlertHarness {
         controller = StatusBarController(
             features: [feature], settings: settings, sampler: Sampler(interval: .seconds(60)),
             activator: CombinedQuietActivator())
-        center = AlertCenter(controller: controller, notifier: notifier, clock: { [clock] in clock.now })
+        center = AlertCenter(
+            controller: controller, notifier: notifier, clock: { [clock] in clock.now },
+            date: { [clock] in clock.date })
         controller.reload()
         // The first reading of an item is left out.
         center.tick()
@@ -40,6 +42,14 @@ final class AlertHarness {
     isolated deinit {
         controller.sampler.stop()
         defaults.removePersistentDomain(forName: suiteName)
+    }
+
+    /// Quits Gauge and opens it again: nothing but the settings is left of the alerts.
+    func relaunch() {
+        center = AlertCenter(
+            controller: controller, notifier: notifier, clock: { [clock] in clock.now },
+            date: { [clock] in clock.date })
+        center.tick()
     }
 
     /// Ticks every 2 seconds for `seconds`, with `value` as the reading if given.

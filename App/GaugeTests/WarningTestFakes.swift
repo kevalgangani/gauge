@@ -1,3 +1,4 @@
+import Foundation
 import GaugeCore
 import GaugeUI
 import Observation
@@ -114,14 +115,23 @@ final class FakeAlertNotifier: AlertNotifying {
 @MainActor
 final class FakeAlertClock {
     private(set) var now = AlertTime.now
+    private(set) var date = Date.now
 
     func wait(_ duration: Duration) {
         now.awake += duration
-        now.total += duration
+        sleep(duration)
     }
 
     /// Time the Mac spends asleep.
     func sleep(_ duration: Duration) {
         now.total += duration
+        date += duration / .seconds(1)
+    }
+
+    /// The Mac restarts and is off for `duration`: both clocks start over, and only the date
+    /// tells how long it was.
+    func restart(offFor duration: Duration) {
+        now = AlertTime(awake: .now, total: .now)
+        date += duration / .seconds(1)
     }
 }
