@@ -96,11 +96,10 @@ final class WindowPictures {
     private func takeNext() async -> Bool {
         guard !wanted.isEmpty else { return false }
         let window = wanted.removeFirst()
-        let start = now()
         let picture = await taker.picture(of: window, longestSide: longestSide)
         // It may have been forgotten meanwhile: the window closed or the switcher was turned off.
-        if let picture, asked.contains(window) { pictures[window] = picture }
-        guard now() - start < Self.slow else {
+        if let image = picture.image, asked.contains(window) { pictures[window] = image }
+        guard picture.time < Self.slow else {
             restsUntil = now() + Self.rest
             wanted = []
             return false

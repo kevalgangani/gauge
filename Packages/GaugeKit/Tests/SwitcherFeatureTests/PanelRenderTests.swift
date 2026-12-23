@@ -126,7 +126,9 @@ private struct MadeUpPictures: PictureTaking {
     let images: [CGWindowID: CGImage]
 
     func isAllowed() async -> Bool { true }
-    func picture(of window: CGWindowID, longestSide: Int) async -> CGImage? { images[window] }
+    func picture(of window: CGWindowID, longestSide: Int) async -> TakenPicture {
+        TakenPicture(image: images[window], time: .zero)
+    }
 
     static func picture(_ entry: SwitcherEntry) -> CGImage? {
         guard let frame = entry.window?.frame, let id = entry.window?.id,

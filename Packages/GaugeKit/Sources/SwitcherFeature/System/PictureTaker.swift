@@ -5,8 +5,15 @@ import Foundation
 protocol PictureTaking: Sendable {
     /// Whether pictures may be taken at all now.
     func isAllowed() async -> Bool
-    /// A picture of `window`, no side longer than `longestSide` pixels; nil when there is none.
-    func picture(of window: CGWindowID, longestSide: Int) async -> CGImage?
+    /// Takes a picture of `window`, no side longer than `longestSide` pixels.
+    func picture(of window: CGWindowID, longestSide: Int) async -> TakenPicture
+}
+
+struct TakenPicture: Sendable {
+    /// Nil when there is none.
+    let image: CGImage?
+    /// How long macOS took, without any wait for one of Gauge's threads.
+    let time: Duration
 }
 
 /// Takes pictures one after another on a thread of its own, which is the only one that ever waits
@@ -22,11 +29,14 @@ struct PictureTaker: PictureTaking {
         await onQueue { CGPreflightScreenCaptureAccess() }
     }
 
-    func picture(of window: CGWindowID, longestSide: Int) async -> CGImage? {
+    func picture(of window: CGWindowID, longestSide: Int) async -> TakenPicture {
         await onQueue {
+            let start = ContinuousClock.now
             // Asked each time, since the screen can be locked at any moment.
-            guard Self.isUserAtScreen(CGSessionCopyCurrentDictionary() as? [String: Any]) else { return nil }
-            return WindowServer.picture(of: window).map { Self.scaled($0, longestSide: longestSide) }
+            let isAllowed = Self.isUserAtScreen(CGSessionCopyCurrentDictionary() as? [String: Any])
+            let picture = isAllowed ? WindowServer.picture(of: window) : nil
+            let time = ContinuousClock.now - start
+            return TakenPicture(image: picture.map { Self.scaled($0, longestSide: longestSide) }, time: time)
         }
     }
 

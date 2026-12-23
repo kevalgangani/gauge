@@ -41,7 +41,9 @@ private final class FakePanel: PanelShowing {
 
 private struct NoPictures: PictureTaking {
     func isAllowed() async -> Bool { false }
-    func picture(of window: CGWindowID, longestSide: Int) async -> CGImage? { nil }
+    func picture(of window: CGWindowID, longestSide: Int) async -> TakenPicture {
+        TakenPicture(image: nil, time: .zero)
+    }
 }
 
 /// From the press of a shortcut to the window that comes forward.

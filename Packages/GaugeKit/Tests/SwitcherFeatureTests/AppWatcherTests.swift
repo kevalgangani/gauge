@@ -213,7 +213,7 @@ struct WindowRosterTests {
             ]
             .filter { $0.0 == true }.map(\.1).joined(separator: ", ")
             var picture: CGImage?
-            if let window { picture = await PictureTaker().picture(of: window.id, longestSide: 640) }
+            if let window { picture = await PictureTaker().picture(of: window.id, longestSide: 640).image }
             let size = picture.map { "\($0.width) x \($0.height)" } ?? "no picture"
             print(entry.number, entry.app.name, "|", entry.title, "|", window?.frame ?? .zero, "|", size, "|", state)
         }

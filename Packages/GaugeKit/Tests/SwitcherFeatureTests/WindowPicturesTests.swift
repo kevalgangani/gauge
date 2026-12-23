@@ -15,12 +15,12 @@ private final class FakeTaker: PictureTaking {
     var during: (CGWindowID) -> Void = { _ in }
 
     func isAllowed() async -> Bool { allowed }
-    func picture(of window: CGWindowID, longestSide: Int) async -> CGImage? {
+    func picture(of window: CGWindowID, longestSide: Int) async -> TakenPicture {
         asked.append(window)
         await Task.yield()
         clock += duration
         during(window)
-        return image(longestSide, 10)
+        return TakenPicture(image: image(longestSide, 10), time: duration)
     }
 }
 
