@@ -63,7 +63,7 @@ public final class NetworkModel {
     @ObservationIgnored private let logger = Log.logger(category: "network")
 
     /// Creates a model reading from `reader`, keeping `historyCapacity` samples for the graph.
-    public init(reader: any NetworkReading, historyCapacity: Int = 300) {
+    public init(reader: any NetworkReading, historyCapacity: Int = 600) {
         self.reader = reader
         self.downloadHistory = RingBuffer(capacity: historyCapacity)
         self.uploadHistory = RingBuffer(capacity: historyCapacity)

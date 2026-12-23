@@ -92,7 +92,7 @@ public final class CPUModel {
     /// keeping `historyCapacity` samples for the graph.
     public init(
         reader: any CPUReading, gpuReader: (any GPUReading)? = nil, topology: CPUTopology = .current(),
-        historyCapacity: Int = 300
+        historyCapacity: Int = 600
     ) {
         self.reader = reader
         self.gpuReader = gpuReader

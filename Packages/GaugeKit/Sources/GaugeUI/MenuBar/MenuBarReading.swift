@@ -6,7 +6,7 @@ public struct MenuBarReading: Sendable, Equatable {
     public var valueText: String?
     /// The value as a 0...1 fraction for rings and bars; `nil` draws an empty meter.
     public var fraction: Double?
-    /// Recent values, oldest first, for the graph style.
+    /// Recent values, oldest first, for the graph style: at most the ``historyLength`` newest.
     public var history: [Double]
     /// The range the graph plots `history` in.
     public var historyRange: ClosedRange<Double>
@@ -47,7 +47,16 @@ public struct MenuBarReading: Sendable, Equatable {
     /// doesn't change width as the value changes.
     public var reservedValueTexts: [String]
 
-    /// Creates a reading.
+    /// How many samples ``history`` holds. The live buffers keep more, for the dropdown's graphs.
+    public static let historyLength = 300
+
+    /// The newest ``historyLength`` of `samples`: the part ``history`` keeps. A graph range
+    /// worked out from the samples must be worked out from these.
+    public static func recent<Sample>(_ samples: [Sample]) -> [Sample] {
+        samples.count > historyLength ? Array(samples.suffix(historyLength)) : samples
+    }
+
+    /// Creates a reading, keeping the ``recent(_:)`` part of `history`.
     public init(
         valueText: String?,
         fraction: Double?,
@@ -67,7 +76,7 @@ public struct MenuBarReading: Sendable, Equatable {
     ) {
         self.valueText = valueText
         self.fraction = fraction
-        self.history = history
+        self.history = Self.recent(history)
         self.historyRange = historyRange
         self.warningValue = warningValue
         self.warningApplies = warningApplies
@@ -90,7 +99,9 @@ public struct MenuBarReading: Sendable, Equatable {
 public struct MenuBarPair: Sendable, Equatable {
     /// One of the two values: its symbol, spoken label, text and meter fraction.
     public struct Half: Sendable, Equatable {
-        /// SF Symbol drawn before the value, for example "arrow.down".
+        /// SF Symbol drawn before the value, for example "arrow.down". Empty for a pair that is
+        /// only for the Stack style, such as a clock's city and time: Symbol & Value and Label &
+        /// Value then draw the reading's own value.
         public var symbol: String
         /// What VoiceOver reads before the value, for example "Download".
         public var label: LocalizedStringResource
@@ -124,6 +135,9 @@ public struct MenuBarPair: Sendable, Equatable {
         self.bottom = bottom
         self.reservedValueTexts = reservedValueTexts
     }
+
+    /// Whether both halves have a symbol to draw before their value.
+    var hasSymbols: Bool { !top.symbol.isEmpty && !bottom.symbol.isEmpty }
 }
 
 /// Two on/off indicators, such as memory paging in (top) and out (bottom).

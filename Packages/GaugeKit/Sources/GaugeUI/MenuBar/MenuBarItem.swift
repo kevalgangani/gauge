@@ -24,6 +24,15 @@ public struct MenuBarItem: Identifiable {
     public let defaultEnabled: Bool
     /// Display styles the item can render; never empty, and the first is the default.
     public let supportedStyles: [MenuBarStyle]
+    /// The id of the item whose style grid in Settings lists this item's styles too, so the two
+    /// read as one item there; `nil` for an item with a grid of its own. See ``StyleChoices``.
+    public let presentedUnder: String?
+    /// Names that replace a style's ``MenuBarStyle/displayName`` for this item, such as "Speed"
+    /// for the two lines a pair draws in Symbol & Value.
+    public let styleNames: [MenuBarStyle: LocalizedStringResource]
+    /// Styles this item draws exactly like another one, by the style they look like. Settings
+    /// offers only the other one; a saved one keeps working.
+    public let sameDrawing: [MenuBarStyle: MenuBarStyle]
     /// When the item turns red, or `nil` if it has no meaningful limit.
     public let warningRule: WarningRule?
     /// The Settings switch title for a switch-only rule (one without
@@ -56,7 +65,8 @@ public struct MenuBarItem: Identifiable {
     /// `@Observable` model keep the label live.
     public let reading: @MainActor () -> MenuBarReading
 
-    /// Creates a menu bar item. An empty `supportedStyles` falls back to `[.value]`.
+    /// Creates a menu bar item. An empty `supportedStyles` falls back to `[.value]`; left out, it
+    /// is ``MenuBarStyle/standard``.
     public init(
         id: String,
         title: LocalizedStringResource,
@@ -65,7 +75,10 @@ public struct MenuBarItem: Identifiable {
         symbolName: String,
         tint: Color,
         defaultEnabled: Bool,
-        supportedStyles: [MenuBarStyle] = MenuBarStyle.allCases,
+        supportedStyles: [MenuBarStyle] = MenuBarStyle.standard,
+        presentedUnder: String? = nil,
+        styleNames: [MenuBarStyle: LocalizedStringResource] = [:],
+        sameDrawing: [MenuBarStyle: MenuBarStyle] = [:],
         warningRule: WarningRule? = nil,
         warningSwitchTitle: LocalizedStringResource? = nil,
         alertReason: LocalizedStringResource? = nil,
@@ -84,6 +97,9 @@ public struct MenuBarItem: Identifiable {
         self.tint = tint
         self.defaultEnabled = defaultEnabled
         self.supportedStyles = supportedStyles.isEmpty ? [.value] : supportedStyles
+        self.presentedUnder = presentedUnder
+        self.styleNames = styleNames
+        self.sameDrawing = sameDrawing
         self.warningRule = warningRule
         self.warningSwitchTitle = warningSwitchTitle
         self.alertReason = alertReason

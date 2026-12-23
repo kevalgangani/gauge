@@ -15,6 +15,11 @@ public final class KeepAwakeMonitor: Feature {
     public static let displayName = LocalizedStringResource("Keep Awake", bundle: .keepAwakeFeature)
     /// SF Symbol shown in Settings, and in the menu bar while the Mac is kept awake.
     public static let symbolName = "cup.and.saucer.fill"
+    /// Colour of its tile in Settings.
+    public static let tint = Color.brown
+    /// The line under its name in Settings.
+    public static let summary = LocalizedStringResource(
+        "Keeps the Mac awake for a while, or until you turn it off.", bundle: .keepAwakeFeature)
 
     /// The menu bar symbol while it's off.
     static let offSymbolName = "cup.and.saucer"

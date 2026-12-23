@@ -54,6 +54,7 @@
     "Temperature Graph" : {},
     "Temperature history" : {},
     "Temperatures" : {},
+    "Temperatures, fan speeds and when they turn red." : {},
     "The hottest CPU, GPU or SoC sensor." : {},
     "The speed of the fastest fan." : {},
     "avg of %lld" : {

@@ -18,6 +18,24 @@ private func snapshot(load: Double, at seconds: Int, bootTime: Date? = nil) -> C
 private let fourCores = CPUTopology(chipName: "Test", performanceCores: 2, efficiencyCores: 2)
 
 @Suite @MainActor struct CPULoadAverageTests {
+    /// The live buffers keep 600 samples for the dropdown; the menu bar draws the last 300, on a
+    /// scale of those alone.
+    @Test func theMenuBarDrawsTheLast300OfTheLiveSamples() async {
+        // The first sample is only a baseline. The peak is in the buffer but not in the menu bar.
+        let results = (0...700).map { second -> Result<CPUSnapshot, any Error> in
+            .success(snapshot(load: second == 250 ? 9 : 1, at: second))
+        }
+        let model = CPUModel(
+            reader: FakeCPUReader(results), gpuReader: FakeGPUReader(gpu(0.3)), topology: fourCores)
+        for _ in results { await model.sample() }
+        #expect(model.history.count == 600 && model.loadHistory.count == 600)
+        #expect(model.loadAverageHistory.count == 600 && model.gpuHistory.count == 600)
+        #expect(CPUMonitor.menuBarReading(model).history.count == 300)
+        #expect(CPUMonitor.gpuReading(model).history.count == 300)
+        let load = CPUMonitor.loadReading(model)
+        #expect(load.history == Array(repeating: 1, count: 300) && load.historyRange == 0...4)
+    }
+
     @Test func loadAverageIsShownFromTheFirstSampleAndRecordedWithEachLoad() async {
         let boot = Date(timeIntervalSince1970: 1_000_000)
         let model = CPUModel(

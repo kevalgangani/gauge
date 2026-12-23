@@ -12,6 +12,10 @@ public protocol Feature: AnyObject, HistorySource {
     static var displayName: LocalizedStringResource { get }
     /// SF Symbol name representing the feature, shown beside its name in Settings.
     static var symbolName: String { get }
+    /// Colour of the feature's tile in Settings. Never used in the menu bar.
+    static var tint: Color { get }
+    /// One sentence saying what the feature is for, under its name in Settings.
+    static var summary: LocalizedStringResource { get }
     /// Whether the feature can run on this machine.
     var isAvailable: Bool { get }
     /// Items this feature contributes to the menu bar.
@@ -49,6 +53,10 @@ public protocol Feature: AnyObject, HistorySource {
     func observeMenuBarItems(_ onChange: @escaping @MainActor () -> Void)
     /// Extra sections appended to `itemID`'s Settings page, after "Dropdown".
     func settingsSections(for itemID: String) -> AnyView?
+    /// The feature's own rows in `tab` of its Settings page, or nil for none. Return whole
+    /// `Section`s, without a `Form`: the app asks once per feature, not once per item, and adds
+    /// what every feature has (items, sections, colours, limits, shortcut) itself.
+    func settingsSections(in tab: SettingsTab) -> AnyView?
     /// A Settings page of the feature's own, listed under Menu Bar Items when none of its
     /// items has a page (``MenuBarItem/hasSettingsPage``).
     var settingsPage: FeatureSettingsPage? { get }
@@ -59,6 +67,11 @@ public protocol Feature: AnyObject, HistorySource {
     /// ``detailView`` drawn as a summary (`\.isDropdownSummary`): its first shown section, by
     /// the user's Edit Dropdown layout, without its header.
     var combinedSummary: AnyView { get }
+    /// Other modules the feature's dropdown shows one line of, each as a section.
+    var relatedModules: [RelatedModule] { get }
+    /// The value other modules' dropdowns show for this feature, for example "17%"; nil for none.
+    /// Read while rendering, like a menu bar item's reading.
+    var relatedValue: String? { get }
     /// Begins sampling by subscribing to the shared sampler.
     func start(sampler: Sampler)
     /// Stops sampling and releases subscriptions.
@@ -85,6 +98,12 @@ public protocol Feature: AnyObject, HistorySource {
 extension Feature {
     /// The conforming type's `id`, reachable from an `any Feature` value.
     public var featureID: FeatureID { Self.id }
+
+    /// Grey, like a page without a colour of its own.
+    public static var tint: Color { .gray }
+
+    /// No description.
+    public static var summary: LocalizedStringResource { "" }
 
     /// No extra menu items: the dropdown shows only the app's own "Gauge Settings".
     public var menuItems: [DropdownMenuItem] { [] }
@@ -122,6 +141,9 @@ extension Feature {
     /// No sections beyond "Dropdown".
     public func settingsSections(for itemID: String) -> AnyView? { nil }
 
+    /// No rows of the feature's own in any tab.
+    public func settingsSections(in tab: SettingsTab) -> AnyView? { nil }
+
     /// No page of the feature's own.
     public var settingsPage: FeatureSettingsPage? { nil }
 
@@ -129,6 +151,12 @@ extension Feature {
     public var combinedSummary: AnyView {
         AnyView(detailView.environment(\.isDropdownSummary, true))
     }
+
+    /// The dropdown shows no other module.
+    public var relatedModules: [RelatedModule] { [] }
+
+    /// Nothing for other modules to show.
+    public var relatedValue: String? { nil }
 
     /// The dropdown can't be edited.
     public var dropdownCustomization: DropdownCustomization? { nil }
