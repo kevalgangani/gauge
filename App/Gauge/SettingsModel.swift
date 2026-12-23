@@ -60,7 +60,8 @@ final class SettingsModel {
     /// The Combined item's page.
     @ObservationIgnored let combined: CombinedSettingsModel
 
-    @ObservationIgnored private let features: [any Feature]
+    /// Every feature, also those that can't run on this Mac.
+    @ObservationIgnored let features: [any Feature]
     @ObservationIgnored let settings: SettingsStore
     @ObservationIgnored private let sampler: Sampler
     @ObservationIgnored let controller: StatusBarController

@@ -40,9 +40,7 @@ public final class SoundMonitor: Feature {
     let inputPriority: DevicePriorityModel
     private let hud = SoundHUD()
     private let volumeKeys = VolumeKeySteps()
-    /// How many views show the detail, such as the dropdown and a preview of it; it is open
-    /// while this is above 0.
-    private var openDetailCount = 0
+    private var openDetails = DetailOpenCount()
     /// The dropdown's sections and apps row, edited in Edit Dropdown.
     public let dropdownCustomization: DropdownCustomization?
 
@@ -194,7 +192,7 @@ public final class SoundMonitor: Feature {
     }
 
     public func detailDidOpen() {
-        openDetailCount += 1
+        openDetails.open()
         model.refresh()
         microphone.refresh()
         appAudio.setDetailOpen(true)
@@ -206,8 +204,7 @@ public final class SoundMonitor: Feature {
     }
 
     public func detailDidClose() {
-        openDetailCount = max(openDetailCount - 1, 0)
-        guard openDetailCount == 0 else { return }
+        guard openDetails.close() else { return }
         appAudio.setDetailOpen(false)
     }
 
