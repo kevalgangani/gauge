@@ -56,8 +56,8 @@ private func clampedRatio(_ part: UInt64, _ whole: UInt64) -> Double {
 /// Computes memory use from page counts; every count is pages × page size.
 ///
 /// With `countsInactiveAsFree`, app memory the system hasn't used recently counts as free:
-/// only as much app memory as there are active pages counts as used. The App row of the
-/// breakdown is the same either way.
+/// only as much app memory as there are active pages counts as used, and the dropdown's App
+/// shows that part. `appBytes` stays all of it.
 func memoryUsage(
     from statistics: VMStatistics, physicalBytes: UInt64, countsInactiveAsFree: Bool = false
 ) -> MemoryUsage {
@@ -100,34 +100,12 @@ func pageRates(from old: VMStatistics, to new: VMStatistics, seconds: Double) ->
         pageOutsPerSecond: rate(old.pageouts, new.pageouts) + rate(old.swapouts, new.swapouts))
 }
 
-/// The memory of a row in the process list, by both measures.
-public struct ProcessMemoryAmount: Sendable, Equatable {
-    /// Physical footprint, in bytes.
-    public let footprint: UInt64
-    /// Resident size, in bytes.
-    public let resident: UInt64
-
-    /// Creates an amount.
-    public init(footprint: UInt64, resident: UInt64) {
-        self.footprint = footprint
-        self.resident = resident
-    }
-
-    /// Both measures added up. Resident sizes count memory the processes share once for each.
-    static func + (lhs: Self, rhs: Self) -> Self {
-        Self(footprint: lhs.footprint + rhs.footprint, resident: lhs.resident + rhs.resident)
-    }
-}
-
-/// The `limit` largest processes by `measure`, or apps with their helpers when `groupsByApp`
-/// is on, largest first; ties broken by pid so the order is stable.
+/// The `limit` largest processes by physical footprint, as Activity Monitor's Memory column shows
+/// it, or apps with their helpers when `groupsByApp` is on, largest first; ties broken by pid so
+/// the order is stable.
 func topProcesses(
-    _ footprints: [ProcessMemoryFootprint], owners: ProcessOwners = .none, groupsByApp: Bool = false, limit: Int,
-    by measure: ProcessMemory = .footprint
-) -> [ProcessListRow<ProcessMemoryAmount>] {
-    let samples = footprints.map {
-        ProcessSample(
-            pid: $0.pid, name: $0.name, value: ProcessMemoryAmount(footprint: $0.bytes, resident: $0.residentBytes))
-    }
-    return owners.rows(for: samples, byApp: groupsByApp, limit: limit, adding: +, rankedBy: measure.bytes)
+    _ footprints: [ProcessMemoryFootprint], owners: ProcessOwners = .none, groupsByApp: Bool = false, limit: Int
+) -> [ProcessListRow<UInt64>] {
+    let samples = footprints.map { ProcessSample(pid: $0.pid, name: $0.name, value: $0.bytes) }
+    return owners.rows(for: samples, byApp: groupsByApp, limit: limit, adding: +, rankedBy: { $0 })
 }

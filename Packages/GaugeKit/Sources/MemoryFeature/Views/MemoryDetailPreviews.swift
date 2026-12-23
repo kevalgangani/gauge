@@ -52,6 +52,7 @@ private final class PreviewMemoryReader: MemoryReading {
 /// The Memory dropdown fed by a ``PreviewMemoryReader`` until it has some history.
 private struct MemoryDetailPreview: View {
     let model: MemoryModel
+    private let preferences = MemoryPreferences(defaults: UserDefaults(suiteName: "preview.memory") ?? .standard)
     private let sampleCount = 60
 
     init(pressure: MemoryPressure = .normal, hasSwap: Bool = true, fails: Bool = false) {
@@ -60,7 +61,7 @@ private struct MemoryDetailPreview: View {
     }
 
     var body: some View {
-        MemoryDetailView(model: model, topProcessCount: 5)
+        MemoryDetailView(model: model, preferences: preferences, customization: nil)
             .task {
                 for _ in 0..<sampleCount {
                     await model.sample()

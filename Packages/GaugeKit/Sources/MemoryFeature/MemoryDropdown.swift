@@ -2,29 +2,43 @@ import GaugeCore
 import GaugeUI
 import SwiftUI
 
-/// What Edit Dropdown can change in the Memory dropdown: its sections, in today's order,
-/// and the colours of its graph and breakdown.
+/// What the Memory dropdown is made of: its sections, the colours of its ring, graph and breakdown,
+/// and the chart of its recorded history.
 enum MemoryDropdown {
-    /// The sections, top to bottom by default. The graph keeps the id "pressure", which it
-    /// showed at first, so saved layouts still find it.
+    /// The graph keeps the id "pressure", which it showed at first, so saved layouts still find it.
+    static let historyID = "pressure"
+    static let breakdownID = "breakdown"
+    static let pagesID = "pages"
+    static let processesID = "processes"
+
+    /// The sections, top to bottom by default.
     static let sections = [
-        DropdownSection(id: "pressure", title: resource("Graph")),
-        DropdownSection(id: "breakdown", title: resource("Breakdown")),
-        DropdownSection(id: "pages", title: resource("Pages")),
-        DropdownSection(id: "processes", title: resource("Top Processes")),
+        DropdownSection.overview,
+        DropdownSection(id: historyID, title: resource("Usage history")),
+        DropdownSection(id: breakdownID, title: resource("Breakdown")),
+        DropdownSection(id: pagesID, title: resource("Pages")),
+        DropdownSection(id: processesID, title: resource("Top processes")),
         DropdownSection.apps,
     ]
 
-    /// App memory in the graph and the breakdown.
+    /// App memory.
     static let app = DropdownColorWell(id: "app", title: resource("App"), defaultColor: GaugeColor.memoryApp)
-    /// Wired memory in the graph and the breakdown.
+    /// Wired memory.
     static let wired = DropdownColorWell(id: "wired", title: resource("Wired"), defaultColor: GaugeColor.memoryWired)
-    /// Compressed memory in the graph and the breakdown.
+    /// Compressed memory.
     static let compressed = DropdownColorWell(
         id: "compressed", title: resource("Compressed"), defaultColor: GaugeColor.memoryCompressed)
 
-    /// Every colour Edit Dropdown offers.
+    /// Every colour Settings offers.
     static let colorWells = [app, wired, compressed, .sectionTitles]
+
+    /// The recorded history: used memory on a fixed 0 to 100% axis.
+    static var historyChart: HistoryChartSpec {
+        let used = HistoryLine(seriesKey: "memory.used", label: resource("Used"), color: GaugeColor.memoryUsed)
+        return HistoryChartSpec(
+            id: "memory", title: resource("Memory"), layout: .lines([used]), scale: .fixed(0...1),
+            format: { Formatters.percent($0) })
+    }
 
     /// The Memory dropdown's customization, read from `settings`, with Activity Monitor in the apps row.
     @MainActor static func customization(settings: SettingsStore = SettingsStore()) -> DropdownCustomization {
