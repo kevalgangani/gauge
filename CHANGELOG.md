@@ -19,6 +19,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- An app whose volume, mute or output Gauge couldn't apply, for example because an output wasn't ready yet, is tried again: once after half a second, when the outputs change, and when the Mac wakes. Before, it played at full volume until you changed it again.
 - An output picked with Next Sound Output, or in the dropdown, is no longer switched away from a moment later by the priority list. It stays until the next device connects or disconnects.
 - Reordering Combined's readings no longer moves those of a module that is off to the end.
 - A Combined reading for a disk that isn't connected can be removed in Settings, where it says it isn't available.
