@@ -29,10 +29,7 @@ public final class MemoryMonitor: Feature {
     /// The dropdown's sections, colours and apps row, edited in Edit Dropdown.
     public let dropdownCustomization: DropdownCustomization?
     private var subscription: SamplerSubscription?
-    /// How many views show the detail, such as the dropdown and a preview of it; it is open
-    /// while this is above 0.
-    private var openDetailCount = 0
-    private var isDetailOpen: Bool { openDetailCount > 0 }
+    private var openDetails = DetailOpenCount()
     private var freshness = HistoryFreshness()
 
     /// Creates the feature. Pass a custom `reader` only in tests or previews.
@@ -239,15 +236,14 @@ public final class MemoryMonitor: Feature {
     /// Starts collecting per-process footprints while the detail view is visible, unless the
     /// Top Processes tile is turned off.
     public func detailDidOpen() {
-        openDetailCount += 1
+        openDetails.open()
         applyPreferences()
         sampleNow()
     }
 
     /// Stops collecting per-process footprints, which are only shown in the detail view.
     public func detailDidClose() {
-        openDetailCount = max(openDetailCount - 1, 0)
-        guard openDetailCount == 0 else { return }
+        guard openDetails.close() else { return }
         applyPreferences()
     }
 
@@ -258,7 +254,7 @@ public final class MemoryMonitor: Feature {
         model.processMemory = preferences.processMemory
         model.groupsProcesses = preferences.groupsProcesses
         model.countsInactiveAsFree = preferences.countsInactiveAsFree
-        model.includeProcesses = isDetailOpen && preferences.topProcessCount > 0
+        model.includeProcesses = openDetails.isOpen && preferences.topProcessCount > 0
     }
 
     /// Applies changed options; samples right away when used memory is now counted

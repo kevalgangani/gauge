@@ -62,7 +62,9 @@ final class WelcomeModel {
         for item in WelcomeItem.all {
             let entry = unavailableItemIDs.contains(item.id) ? nil : settingsModel.entry(id: item.id)
             guard let entry else {
-                if item.id != WelcomeItem.batteryID { rows.append(Self.unavailableRow(item)) }
+                if item.id != WelcomeItem.batteryID {
+                    rows.append(Self.unavailableRow(item, in: settingsModel.features))
+                }
                 continue
             }
             rows.append(Self.row(item, entry.item))
@@ -122,9 +124,10 @@ final class WelcomeModel {
             tint: appearance.tint, isAvailable: true)
     }
 
-    private static func unavailableRow(_ item: WelcomeItem) -> Row {
-        Row(
+    private static func unavailableRow(_ item: WelcomeItem, in features: [any Feature]) -> Row {
+        let module = features.first { $0.featureID == item.featureID }
+        return Row(
             id: item.id, title: item.title, subtitle: "Not available on this Mac", symbolName: item.symbolName,
-            tint: item.tint, isAvailable: false)
+            tint: module.map { type(of: $0).tint } ?? .gray, isAvailable: false)
     }
 }
