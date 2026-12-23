@@ -57,6 +57,9 @@ public struct HistoryChartSpec: Identifiable, Sendable {
     /// How the value axis is chosen. A `.fixed` range used with `.mirrored` must be symmetric
     /// around zero (such as `-1...1`), because the lower half plots negated values.
     public let scale: HistoryScale
+    /// Whether the areas below the lines are filled, in every range. `false` is for values that cross
+    /// and aren't parts of anything, such as the load averages.
+    public let isFilled: Bool
     /// Formats a raw value for the axis, legend, annotation and VoiceOver.
     public let format: @Sendable (Double) -> String
 
@@ -79,13 +82,14 @@ public struct HistoryChartSpec: Identifiable, Sendable {
 
     /// Creates a chart description.
     public init(
-        id: String, title: LocalizedStringResource, layout: Layout, scale: HistoryScale,
+        id: String, title: LocalizedStringResource, layout: Layout, scale: HistoryScale, isFilled: Bool = true,
         format: @escaping @Sendable (Double) -> String
     ) {
         self.id = id
         self.title = title
         self.layout = layout
         self.scale = scale
+        self.isFilled = isFilled
         self.format = format
     }
 }
@@ -99,7 +103,8 @@ extension HistoryChartSpec {
             case .mirrored(let upper, let lower):
                 .mirrored(up: upper.colored(by: palette), down: lower.colored(by: palette))
             }
-        return HistoryChartSpec(id: id, title: title, layout: layout, scale: scale, format: format)
+        return HistoryChartSpec(
+            id: id, title: title, layout: layout, scale: scale, isFilled: isFilled, format: format)
     }
 }
 
