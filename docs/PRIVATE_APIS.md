@@ -99,7 +99,7 @@ The public `IOHIDEventSystemClientCreateSimpleClient` was tried as a replacement
 
 **Where.** `Packages/GaugeKit/Sources/SystemKit/Audio/ProcessOwner.swift` (`ProcessOwner.responsiblePID(for:)`) looks the symbol up with `dlsym` at first use; `SystemAppAudio.identity(of:)` in the Sound module is the only caller.
 
-**If Apple removes or changes it.** `dlsym` finds nothing and `responsiblePID(for:)` returns nil, so the mixer falls back to the app around the helper's executable and to bundle-id prefixes. Chrome's helpers still resolve that way; WebKit processes would then be listed under their own name.
+**If Apple removes or changes it.** `dlsym` finds nothing and `responsiblePID(for:)` returns nil, so the mixer finds an app only among a process's parents. Chrome's helpers still resolve that way; WebKit's processes, which `launchd` starts, are then counted under Other Audio.
 
 ## IOAVServiceCreateWithService, IOAVServiceReadI2C, IOAVServiceWriteI2C (private)
 

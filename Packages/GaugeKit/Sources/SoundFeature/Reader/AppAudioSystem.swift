@@ -67,10 +67,9 @@ final class SystemAppAudio: AppAudioSystem {
         return AudioProcesses.all().filter { $0.pid != ownPID }
     }
 
-    /// The Dock app `process` plays for: the process itself, the app macOS holds responsible
-    /// for it (a browser for its audio helper, Safari or Mail for a WebKit process), or an app
-    /// up its parent chain. Daemons, agents and menu bar helpers have none and are counted
-    /// under Other Audio.
+    /// The Dock app `process` plays for: the process itself, the app that started it (a browser
+    /// for its audio helper), or the one macOS holds responsible for it (Safari or Mail for a
+    /// WebKit process). Daemons and menu bar apps have none and are counted under Other Audio.
     func identity(of process: AudioProcess) -> AppIdentity? {
         let owner = ProcessOwner.regularAppOwner(
             of: process.pid, responsible: ProcessOwner.responsiblePID(for: process.pid),
