@@ -29,7 +29,7 @@ import Testing
         let (defaults, name) = try testDefaults(test)
         suiteNames.append(name)
         let preferences = MemoryPreferences(defaults: defaults)
-        preferences.topProcessCount = topProcessCount
+        preferences.processes.topProcessCount = topProcessCount
         return preferences
     }
 
@@ -45,7 +45,7 @@ import Testing
         #expect(item.warningRule == .onOff(defaultEnabled: true))
         #expect(item.defaultEnabled)
         let switchTitle = try #require(item.warningSwitchTitle)
-        #expect(String(localized: switchTitle) == "Highlight when memory pressure is high")
+        #expect(String(localized: switchTitle) == "Turn red when pressure is high")
         #expect(String(localized: item.summary) == "Memory in use. Turns red when memory pressure is high.")
         #expect(monitor.isAvailable)
     }
@@ -151,10 +151,10 @@ import Testing
         monitor.detailDidOpen()
         #expect(await waitUntil { reader.readCount == 1 })
 
-        preferences.topProcessCount = 3
+        preferences.processes.topProcessCount = 3
         #expect(await waitUntil { reader.includeProcessesRequests == [false, true] })
         #expect(monitor.model.processLimit == 3)
-        preferences.topProcessCount = 10
+        preferences.processes.topProcessCount = 10
         #expect(await waitUntil { reader.readCount == 3 })
         monitor.detailDidClose()
     }
@@ -163,6 +163,5 @@ import Testing
         let monitor = MemoryMonitor(reader: FakeMemoryReader([]), preferences: try preferences(topProcessCount: 5))
         #expect(monitor.menuItems.map(\.id) == ["activityMonitor"])
         #expect(monitor.menuItems.map { String(localized: $0.title) } == ["Open Activity Monitor"])
-        #expect(monitor.settingsView != nil)
     }
 }

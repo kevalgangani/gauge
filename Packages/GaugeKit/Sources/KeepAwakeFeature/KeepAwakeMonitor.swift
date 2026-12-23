@@ -88,15 +88,20 @@ public final class KeepAwakeMonitor: Feature {
         AnyView(KeepAwakeDetailView(model: model, preferences: preferences))
     }
 
-    public var settingsView: AnyView? {
-        AnyView(KeepAwakeSettingsView(preferences: preferences, model: model))
+    /// Nil: the options are in ``settingsSections(in:)``.
+    public var settingsView: AnyView? { nil }
+
+    /// What happens while it's on, on the Options tab. The app adds both shortcuts below.
+    public func settingsSections(in tab: SettingsTab) -> AnyView? {
+        tab == .options ? AnyView(KeepAwakeSettingsView(preferences: preferences, model: model)) : nil
     }
 
     /// Toggle Keep Awake: on until turned off, or off. It does nothing without the menu bar
     /// item, which is what shows that the Mac is kept awake.
     public var shortcuts: [FeatureShortcut] {
         let toggle = FeatureShortcut(
-            id: Self.toggleShortcutID, title: LocalizedStringResource("Toggle Keep Awake", bundle: .keepAwakeFeature)
+            id: Self.toggleShortcutID,
+            title: LocalizedStringResource("Turn Keep Awake on or off", bundle: .keepAwakeFeature)
         ) { [weak self] in self?.model.toggle() }
         return [toggle]
     }

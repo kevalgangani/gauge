@@ -3,95 +3,108 @@ import GaugeUI
 import SwiftUI
 import SystemKit
 
-/// The Memory dropdown: used memory in the header and as a stacked graph, then the breakdown
-/// with swap, paging rates and the largest processes (spec §5.1, §5.2). Copies `CPUDetailView`'s structure.
+/// The Memory dropdown: the overview, usage history, breakdown, paging rates, the largest processes
+/// and the apps row, in the order the user chose.
 struct MemoryDetailView: View {
-    /// The tiles the dropdown can show, top to bottom.
-    enum TileKind: String, Equatable {
-        /// Saved layouts know the graph as "pressure", which it showed at first.
-        case graph = "pressure"
-        case breakdown, pages, processes, apps
-    }
-
     let model: MemoryModel
-    /// How many processes the Top Processes tile lists; 0 hides it.
-    let topProcessCount: Int
-    /// Which memory the Top Processes tile shows.
-    let processMemory: ProcessMemory
+    let preferences: MemoryPreferences
     /// The user's section order, colours and apps row; nil for the defaults and no apps.
     let customization: DropdownCustomization?
-
-    init(
-        model: MemoryModel, topProcessCount: Int, processMemory: ProcessMemory = .footprint,
-        customization: DropdownCustomization? = nil
-    ) {
-        self.model = model
-        self.topProcessCount = topProcessCount
-        self.processMemory = processMemory
-        self.customization = customization
-    }
 
     private var usage: MemoryUsage? { model.displayedUsage }
     /// Loading until the first sample arrives; unavailable only on a failed read.
     private var loadState: LoadState { LoadState(status: model.status, hasData: usage != nil) }
-
-    @Environment(\.isDropdownSummary) private var isSummary
+    private var processCount: Int { preferences.processes.topProcessCount }
 
     var body: some View {
-        DropdownContainer {
+        SectionedDropdown(
+            customization: customization, sections: MemoryDropdown.sections, present: present
+        ) {
             DropdownHeader(
-                title: LocalizedStringResource("Memory", bundle: .memoryFeature),
-                context: usage.map(Self.context(for:)),
+                title: MemoryMonitor.displayName, context: nil,
                 value: usage.map { Formatters.percent($0.usedFraction) }, unit: nil,
                 isLoading: loadState == .loading)
-        } content: {
-            ForEach(
-                DropdownSummary.tiles(
-                    Self.visibleTiles(
-                        topProcessCount: topProcessCount, hasApps: !(customization?.apps.isEmpty ?? true),
-                        order: customization?.visibleSectionIDs ?? Self.defaultOrder), isSummary: isSummary),
-                id: \.self
-            ) { tile in
-                switch tile {
-                case .graph:
-                    MemoryGraphTile(
-                        usage: usage, pressure: model.displayedPressure, history: model.usageHistory.elements,
-                        loadState: loadState)
-                case .breakdown:
-                    MemoryBreakdownTile(usage: usage, swap: model.displayedSwap, loadState: loadState)
-                case .pages:
-                    MemoryPagesTile(
-                        rates: model.displayedPageRates,
-                        loadState: LoadState(status: model.status, hasData: model.pageRates != nil))
-                case .processes:
-                    MemoryProcessesTile(
-                        processes: Array(model.topProcesses.prefix(topProcessCount)), processMemory: processMemory,
-                        loadState: model.processesLoadState)
-                case .apps:
-                    DropdownAppsTile(bundleIDs: customization?.apps ?? [])
-                }
-            }
+        } section: { id in
+            section(id)
         }
-        .environment(\.dropdownPalette, customization?.palette ?? DropdownPalette())
     }
 
-    /// Every section's id in the default order.
-    static let defaultOrder = MemoryDropdown.sections.map(\.id)
-
-    /// The tiles to show, in the shown sections' `order`: the graph, breakdown and pages
-    /// always, Top Processes when `topProcessCount` is above 0, the apps row when `hasApps`.
-    static func visibleTiles(
-        topProcessCount: Int, hasApps: Bool = false, order: [String] = defaultOrder
-    ) -> [TileKind] {
-        let present: Set<TileKind> = Set(
-            [.graph, .breakdown, .pages] + (topProcessCount > 0 ? [.processes] : []) + (hasApps ? [.apps] : []))
-        return order.compactMap(TileKind.init(rawValue:)).filter(present.contains)
+    /// Every Mac has all of these; the process list only when it has rows to hold.
+    private var present: Set<String> {
+        let always = [
+            DropdownSection.overview.id, MemoryDropdown.historyID, MemoryDropdown.breakdownID, MemoryDropdown.pagesID,
+        ]
+        return Set(always + (processCount > 0 ? [MemoryDropdown.processesID] : []))
     }
 
-    /// The header's context line, for example "7 GB of 16 GB used".
-    static func context(for usage: MemoryUsage) -> String {
-        let used = Formatters.bytes(Int64(clamping: usage.usedBytes), style: .memory)
-        let total = Formatters.bytes(Int64(clamping: usage.physicalBytes), style: .memory)
-        return String(localized: "\(used) of \(total) used", bundle: .module)
+    @ViewBuilder private func section(_ id: String) -> some View {
+        switch id {
+        case DropdownSection.overview.id: MemoryOverview(model: model, loadState: loadState)
+        case MemoryDropdown.historyID: MemoryHistory(history: model.usageHistory.elements, isAvailable: usage != nil)
+        case MemoryDropdown.breakdownID: MemoryBreakdown(usage: usage, loadState: loadState)
+        case MemoryDropdown.pagesID: MemoryPages(model: model)
+        case MemoryDropdown.processesID: processes
+        default: EmptyView()
+        }
+    }
+
+    private var processes: some View {
+        let column = ProcessColumn<UInt64>(title: LocalizedStringResource("Memory", bundle: .memoryFeature)) {
+            memoryText($0)
+        }
+        return ProcessSection(
+            title: LocalizedStringResource("Top processes", bundle: .memoryFeature),
+            rows: Array(model.topProcesses.prefix(processCount)),
+            columns: [column],
+            loadState: model.processesLoadState,
+            emptyText: LocalizedStringResource("No processes to show", bundle: .memoryFeature),
+            // Without privileges, proc_pid_rusage fails for other users' and system processes.
+            note: LocalizedStringResource(
+                "Processes of other users and the system aren't shown.", bundle: .memoryFeature))
+    }
+}
+
+/// App, wired and compressed memory, stacked over time: the top of the stack is memory used. Longer
+/// ranges show the recorded total.
+private struct MemoryHistory: View {
+    let history: [MemoryUsage]
+    let isAvailable: Bool
+    @Environment(\.dropdownPalette) private var palette
+
+    var body: some View {
+        HistorySection(
+            title: LocalizedStringResource("Usage history", bundle: .memoryFeature),
+            graph: .parts(
+                MemoryPart.series(for: history, palette: palette), legend: [], range: 0...1, stacked: true,
+                format: { Formatters.percent($0) }, recordedAs: MemoryDropdown.historyChart),
+            label: LocalizedStringResource("Memory history", bundle: .memoryFeature), isAvailable: isAvailable)
+    }
+}
+
+/// Pages read in from disk and written out to disk per second.
+private struct MemoryPages: View {
+    let model: MemoryModel
+
+    var body: some View {
+        let rates = model.displayedPageRates
+        // The rates need two samples.
+        let state = LoadState(status: model.status, hasData: model.pageRates != nil)
+        Tile(title: LocalizedStringResource("Pages", bundle: .memoryFeature)) {
+            PairRow(
+                (
+                    LocalizedStringResource("Page-ins", bundle: .memoryFeature),
+                    state.text(rates.map { rateText($0.pageInsPerSecond) })
+                ),
+                (
+                    LocalizedStringResource("Page-outs", bundle: .memoryFeature),
+                    state.text(rates.map { rateText($0.pageOutsPerSecond) })
+                ))
+        }
+    }
+
+    /// Whole pages per second, for example "30/s".
+    private func rateText(_ pagesPerSecond: Double) -> String {
+        let count = max(pagesPerSecond, 0).formatted(.number.precision(.fractionLength(0)))
+        return String(localized: "\(count)/s", bundle: .module)
     }
 }
