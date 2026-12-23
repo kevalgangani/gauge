@@ -38,8 +38,11 @@ public struct SectionedDropdown<Header: View, Section: View>: View {
     }
 
     /// The ids of the sections to show: those of `order` that are `present`, and the apps row when it
-    /// `hasApps`. A summary shows only the first.
+    /// `hasApps`. A summary shows only the overview, wherever the user put it and even when they hid it
+    /// in the module's own dropdown; without one the first of the others.
     static func visible(order: [String], present: Set<String>, hasApps: Bool, isSummary: Bool) -> [String] {
+        let overview = DropdownSection.overview.id
+        if isSummary, present.contains(overview) { return [overview] }
         let shown = order.filter { $0 == DropdownSection.appsID ? hasApps : present.contains($0) }
         return DropdownSummary.tiles(shown, isSummary: isSummary)
     }

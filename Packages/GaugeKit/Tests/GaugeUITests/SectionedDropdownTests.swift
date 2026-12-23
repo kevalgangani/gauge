@@ -24,7 +24,19 @@ import Testing
                 == ["graph"])
     }
 
-    @Test func aSummaryIsTheFirstShownSection() {
+    /// Whatever its place in the module's own dropdown, and even when it is hidden there: the Combined
+    /// dropdown always draws the ring and the readings beside it.
+    @Test(arguments: [["graph", "overview"], ["graph"], []])
+    func aSummaryIsTheOverviewWhereverItIs(order: [String]) {
+        #expect(
+            Dropdown.visible(order: order, present: ["overview", "graph"], hasApps: true, isSummary: true)
+                == ["overview"])
+        #expect(
+            Dropdown.visible(order: order, present: ["overview", "graph"], hasApps: false, isSummary: false) == order)
+    }
+
+    /// A module without an overview, or whose overview has nothing to show.
+    @Test func withoutAnOverviewASummaryIsTheFirstShownSection() {
         #expect(
             Dropdown.visible(
                 order: ["overview", "graph"], present: ["overview", "graph"], hasApps: true, isSummary: true)

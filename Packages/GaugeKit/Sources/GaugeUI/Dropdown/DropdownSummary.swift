@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// A dropdown drawn as a summary block of the Combined dropdown: its first shown section only,
-/// without its header (the Combined dropdown draws the module's name above it).
+/// A dropdown drawn as a summary block of the Combined dropdown: its overview, or the first shown
+/// section of one without, and no header.
 ///
 /// The Combined dropdown sets `\.isDropdownSummary` on ``Feature/combinedSummary``; a detail view
 /// passes its visible tiles through ``tiles(_:isSummary:)``, ``DropdownContainer`` leaves out

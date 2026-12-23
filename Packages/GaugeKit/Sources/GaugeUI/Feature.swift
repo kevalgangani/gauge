@@ -77,8 +77,8 @@ public protocol Feature: AnyObject, HistorySource {
     /// Dropdown tab of its Settings page; nil when the dropdown can't be changed.
     var dropdownCustomization: DropdownCustomization? { get }
     /// The feature's block in the Combined dropdown, under the module's name. Defaults to
-    /// ``detailView`` drawn as a summary (`\.isDropdownSummary`): its first shown section, by
-    /// the user's own order, without its header.
+    /// ``detailView`` drawn as a summary (`\.isDropdownSummary`): its overview, or the first shown
+    /// section of one without, and no header.
     var combinedSummary: AnyView { get }
     /// Other modules the feature's dropdown shows one line of, each as a section.
     var relatedModules: [RelatedModule] { get }
@@ -166,7 +166,7 @@ extension Feature {
     /// No page of the feature's own.
     public var settingsPage: FeatureSettingsPage? { nil }
 
-    /// The detail view's first shown section; see ``DropdownSummary``.
+    /// The detail view's overview or first shown section; see ``DropdownSummary``.
     public var combinedSummary: AnyView {
         AnyView(detailView.environment(\.isDropdownSummary, true))
     }
