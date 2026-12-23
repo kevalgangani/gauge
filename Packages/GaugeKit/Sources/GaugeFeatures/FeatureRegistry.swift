@@ -30,7 +30,12 @@ public enum FeatureRegistry {
         migrating defaults: UserDefaults, make: () -> [any Feature]
     ) -> [any Feature] {
         SettingsMigration.run(defaults)
-        return make()
+        let features = make()
+        let settings = SettingsStore(defaults: defaults)
+        for feature in features where !type(of: feature).isOnByDefault {
+            settings.registerModuleDefault(false, feature.featureID)
+        }
+        return features
     }
 
     /// Creates one instance of every feature, in menu bar order.

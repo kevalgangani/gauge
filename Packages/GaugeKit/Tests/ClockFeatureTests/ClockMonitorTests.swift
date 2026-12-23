@@ -34,7 +34,7 @@ private func plain(_ text: String?) -> String? {
 }
 
 @Suite @MainActor struct ClockMonitorTests {
-    @Test func everyItemIsOffByDefaultAndKeepsRunningWhilePaused() throws {
+    @Test func onlyTheLocalTimeIsOnByDefaultAndEveryItemKeepsRunningWhilePaused() throws {
         let harness = try Harness(cities: ["America/New_York", "Nowhere/Unknown", "Asia/Tokyo"])
         defer { harness.store.cleanUp() }
         let monitor = harness.monitor
@@ -42,7 +42,8 @@ private func plain(_ text: String?) -> String? {
         #expect(monitor.isAvailable && monitor.startsWhilePaused)
         let items = monitor.menuBarItems
         #expect(items.map(\.id) == ["clock", "clock.city.America/New_York", "clock.city.Asia/Tokyo"])
-        #expect(items.allSatisfy { !$0.defaultEnabled && !$0.dimsWhenPaused && $0.warningRule == nil })
+        #expect(items.map(\.defaultEnabled) == [true, false, false])
+        #expect(items.allSatisfy { !$0.dimsWhenPaused && $0.warningRule == nil })
         #expect(items[0].supportedStyles == [.text, .stack, .value])
         #expect(items[1].supportedStyles == [.stack, .text, .value])
         #expect(String(localized: items[0].title) == "Local time")

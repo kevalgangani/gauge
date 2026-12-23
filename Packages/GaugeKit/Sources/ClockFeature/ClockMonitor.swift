@@ -20,6 +20,9 @@ public final class ClockMonitor: Feature {
     public static let summary = LocalizedStringResource(
         "The time, a calendar and world clocks.", bundle: .clockFeature)
 
+    /// Off until the user turns it on, so no one gets a second clock unasked.
+    public static let isOnByDefault = false
+
     let model: ClockModel
     let preferences: ClockPreferences
     let place: ClockPlace
@@ -58,7 +61,7 @@ public final class ClockMonitor: Feature {
     /// The time isn't monitoring, so pausing that doesn't keep the clock from starting.
     public var startsWhilePaused: Bool { true }
 
-    /// The local time, then one item per world clock; all off until added.
+    /// The local time, on with the module, then one item per world clock, off until added.
     public var menuBarItems: [MenuBarItem] {
         [localItem] + ClockCity.known(preferences.cities, locale: place.locale).map(item(for:))
     }

@@ -14,7 +14,7 @@ extension ClockMonitor {
     var localItem: MenuBarItem {
         item(
             id: Self.localItemID, title: LocalizedStringResource("Local time", bundle: .clockFeature),
-            styles: [.text, .stack, .value],
+            styles: [.text, .stack, .value], isOnByDefault: true,
             reading: { [model, preferences, place] in
                 Self.reading(
                     at: model.now, city: Self.localCity(place), format: preferences.format,
@@ -26,18 +26,19 @@ extension ClockMonitor {
     func item(for city: ClockCity) -> MenuBarItem {
         item(
             id: Self.cityItemID(city), title: .verbatim(city.name), styles: [.stack, .text, .value],
+            isOnByDefault: false,
             reading: { [model, preferences, place] in
                 Self.reading(at: model.now, city: city, format: .time, seconds: preferences.showsSeconds, place: place)
             })
     }
 
     private func item(
-        id: String, title: LocalizedStringResource, styles: [MenuBarStyle],
+        id: String, title: LocalizedStringResource, styles: [MenuBarStyle], isOnByDefault: Bool,
         reading: @escaping @MainActor () -> MenuBarReading
     ) -> MenuBarItem {
         MenuBarItem(
             id: id, title: title, caption: title, symbolName: Self.symbolName, tint: Self.tint,
-            defaultEnabled: false, supportedStyles: styles, dimsWhenPaused: false, reading: reading)
+            defaultEnabled: isOnByDefault, supportedStyles: styles, dimsWhenPaused: false, reading: reading)
     }
 
     /// The city of the local time zone.

@@ -161,9 +161,16 @@ public final class SettingsStore {
     }
 
     /// Whether the module (feature) `id` is on. A module that is off shows none of its
-    /// items and doesn't run, but keeps its instances for when it is turned on. Defaults to on.
+    /// items and doesn't run, but keeps its instances for when it is turned on. Defaults to on,
+    /// unless registered otherwise (``registerModuleDefault(_:_:)``).
     public func isModuleEnabled(_ id: FeatureID) -> Bool {
         defaults.flag(forKey: Self.moduleEnabledKey(id), default: true)
+    }
+
+    /// Sets what ``isModuleEnabled(_:)`` answers for a module nobody has switched. Nothing is
+    /// saved: it is registered for this run.
+    public func registerModuleDefault(_ isOn: Bool, _ id: FeatureID) {
+        defaults.register(defaults: [Self.moduleEnabledKey(id): isOn])
     }
 
     /// Persists whether the module `id` is on.
