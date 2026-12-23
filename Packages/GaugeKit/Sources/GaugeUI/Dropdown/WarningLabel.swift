@@ -4,6 +4,9 @@ import SwiftUI
 public struct WarningLabel: View {
     private let text: Text
 
+    /// The triangle that stands for a warning.
+    static let symbolName = "exclamationmark.triangle.fill"
+
     /// Creates a warning that says `text`.
     public init(_ text: Text) {
         self.text = text
@@ -14,7 +17,7 @@ public struct WarningLabel: View {
         Label {
             text.fixedSize(horizontal: false, vertical: true)
         } icon: {
-            Image(systemName: "exclamationmark.triangle.fill")
+            Image(systemName: Self.symbolName)
                 .foregroundStyle(.yellow)
                 .accessibilityHidden(true)
         }
