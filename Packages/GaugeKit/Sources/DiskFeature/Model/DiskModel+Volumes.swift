@@ -8,9 +8,9 @@ extension DiskModel {
     /// The startup volume, with purgeable space counted as the options say.
     public var startupVolume: Volume? { readStartupVolume?.countingPurgeable(countsPurgeableAsFree) }
 
-    /// Whether volume reads take the full list: while the dropdown is open or another
-    /// volume is tracked for the menu bar.
-    var readsFullList: Bool { isDetailOpen || !trackedVolumeIDs.isEmpty }
+    /// Whether volume reads take the full list: while the dropdown is open, another volume
+    /// is tracked for the menu bar or the list is wanted once.
+    var readsFullList: Bool { isDetailOpen || wantsVolumeList || !trackedVolumeIDs.isEmpty }
 
     /// The listed volume with `uuid`, as views should display it: `nil` when it isn't
     /// mounted (not in the last full list) or volumes are unavailable.

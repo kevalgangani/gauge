@@ -1,30 +1,21 @@
 import Foundation
 import GaugeCore
-import Observation
 
-/// Which volumes have a menu bar item of their own, and the names of volumes seen.
+/// The volumes seen, by the UUID that names each one's menu bar item, and which are shown.
 ///
-/// The startup volume's item is the feature's `disk` item; any other volume with a UUID can
-/// have one, `disk.volume.<uuid>`, chosen when that item is enabled. Names are remembered
-/// in ``DiskPreferences/knownVolumes``, like the Battery feature's known devices, so a
-/// chosen volume keeps its name while it isn't mounted.
+/// The startup volume's item is the feature's `disk` item; every other volume with a UUID has
+/// one of its own, `disk.volume.<uuid>`, off until it is added. Names are remembered in
+/// ``DiskPreferences/knownVolumes``, like Bluetooth's known devices, so a volume keeps its item
+/// and its name while it isn't mounted.
 @MainActor
-@Observable
 final class VolumeChoices {
     /// The most volumes remembered at once. Past it, volumes that are neither mounted nor
-    /// chosen are forgotten, so the saved list can't grow for good.
+    /// shown are forgotten, so the saved list can't grow for good.
     static let maxRemembered = 32
-    /// The startup volume's item id.
-    static let startupItemID = "disk"
     private static let itemPrefix = "disk.volume."
 
-    /// Called when a volume is chosen or no longer chosen, or the startup item turned on or off.
-    @ObservationIgnored var onChange: (@MainActor () -> Void)?
-
-    @ObservationIgnored private let settings: SettingsStore
-    @ObservationIgnored private let preferences: DiskPreferences
-    /// Bumped by every change of choice, so views reading the choices update.
-    private var choiceStamp = 0
+    private let settings: SettingsStore
+    private let preferences: DiskPreferences
 
     init(settings: SettingsStore, preferences: DiskPreferences) {
         self.settings = settings
@@ -39,11 +30,9 @@ final class VolumeChoices {
         itemID.hasPrefix(itemPrefix) ? String(itemID.dropFirst(itemPrefix.count)) : nil
     }
 
-    /// UUIDs of the chosen volumes that have a remembered name, sorted by name.
-    var chosenIDs: [String] {
-        _ = choiceStamp
-        return preferences.knownVolumes
-            .filter { isChosen($0.key) }
+    /// UUIDs of the known volumes, sorted by name.
+    var knownIDs: [String] {
+        preferences.knownVolumes
             .sorted { lhs, rhs in
                 let order = lhs.value.localizedStandardCompare(rhs.value)
                 return order == .orderedSame ? lhs.key < rhs.key : order == .orderedAscending
@@ -51,34 +40,19 @@ final class VolumeChoices {
             .map(\.key)
     }
 
+    /// UUIDs of the volumes shown in the menu bar or read in Combined, sorted by name: they are
+    /// read while the dropdown is closed, and their alerts apply.
+    var watchedIDs: [String] { knownIDs.filter(isWatched) }
+
+    /// Whether the volume with `uuid` is shown in the menu bar or read in Combined.
+    func isWatched(_ uuid: String) -> Bool {
+        let itemID = Self.itemID(uuid)
+        return settings.isEnabled(itemID: itemID, default: false)
+            || (settings.isCombinedEnabled && settings.combinedEntries.contains { $0.templateID == itemID })
+    }
+
     /// The remembered name of the volume with `uuid`.
     func name(_ uuid: String) -> String? { preferences.knownVolumes[uuid] }
-
-    /// Whether the volume with `uuid` has its own menu bar item.
-    func isChosen(_ uuid: String) -> Bool {
-        _ = choiceStamp
-        return settings.isEnabled(itemID: Self.itemID(uuid), default: false)
-    }
-
-    /// Gives the volume with `uuid` its own menu bar item, or takes it away.
-    func setChosen(_ isOn: Bool, _ uuid: String) {
-        guard isChosen(uuid) != isOn else { return }
-        settings.setEnabled(isOn, itemID: Self.itemID(uuid))
-        didChange()
-    }
-
-    /// Whether the startup volume's `disk` item is in the menu bar.
-    var showsStartup: Bool {
-        get {
-            _ = choiceStamp
-            return settings.isEnabled(itemID: Self.startupItemID, default: false)
-        }
-        set {
-            guard showsStartup != newValue else { return }
-            settings.setEnabled(newValue, itemID: Self.startupItemID)
-            didChange()
-        }
-    }
 
     /// Saves the name of every listed volume with a UUID (not the startup volume, whose item
     /// is `disk`), and forgets the oldest-sorting unused ones past ``maxRemembered``.
@@ -94,53 +68,10 @@ final class VolumeChoices {
         let excess = known.count - Self.maxRemembered
         if excess > 0 {
             let listed = Set(volumes.compactMap(\.uuid))
-            let unused = known.keys.filter { !listed.contains($0) && !isChosen($0) }.sorted()
+            let unused = known.keys.filter { !listed.contains($0) && !isWatched($0) }.sorted()
             for uuid in unused.prefix(excess) { known[uuid] = nil }
         }
         if known != saved { preferences.knownVolumes = known }
         return renamed
-    }
-
-    private func didChange() {
-        choiceStamp += 1
-        onChange?()
-    }
-}
-
-/// One row of the "Disks in the Menu Bar" list.
-struct VolumeChoiceRow: Identifiable, Equatable {
-    /// The volume UUID, or ``VolumeChoiceRows/startupRowID`` for the startup volume.
-    let id: String
-    let name: String
-    /// Whether the volume is mounted now.
-    let isMounted: Bool
-}
-
-/// Which volumes the "Disks in the Menu Bar" list offers.
-@MainActor
-enum VolumeChoiceRows {
-    /// The startup volume's row id.
-    static let startupRowID = "startup"
-
-    /// The startup volume first, then every listed volume with a UUID and every chosen one
-    /// (named from what was remembered while it isn't mounted), sorted by name so a row never
-    /// moves when its switch changes.
-    static func rows(volumes: [Volume], choices: VolumeChoices) -> [VolumeChoiceRow] {
-        var rows: [String: VolumeChoiceRow] = [:]
-        for uuid in choices.chosenIDs {
-            rows[uuid] = VolumeChoiceRow(id: uuid, name: choices.name(uuid) ?? uuid, isMounted: false)
-        }
-        for volume in volumes where !volume.isStartup {
-            guard let uuid = volume.uuid else { continue }
-            rows[uuid] = VolumeChoiceRow(id: uuid, name: volume.name, isMounted: true)
-        }
-        let startupName =
-            volumes.first(where: \.isStartup)?.name ?? String(localized: "Startup Disk", bundle: .module)
-        let startup = VolumeChoiceRow(id: startupRowID, name: startupName, isMounted: true)
-        return [startup]
-            + rows.values.sorted {
-                let order = $0.name.localizedStandardCompare($1.name)
-                return order == .orderedSame ? $0.id < $1.id : order == .orderedAscending
-            }
     }
 }

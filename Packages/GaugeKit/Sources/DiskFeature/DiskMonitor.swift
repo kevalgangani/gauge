@@ -21,6 +21,8 @@ public final class DiskMonitor: Feature {
     /// The line under its name in Settings.
     public static let summary = LocalizedStringResource("Startup disk space and mounted volumes.", bundle: .diskFeature)
 
+    /// The startup volume's item id.
+    static let startupItemID = "disk"
     /// Bundle identifier of the app "Open Disk Utility" opens.
     static let diskUtilityBundleID = "com.apple.DiskUtility"
     /// Workspace notifications after which the volume list is re-read at once.
@@ -37,18 +39,18 @@ public final class DiskMonitor: Feature {
     let preferences: DiskPreferences
     /// Where the chosen volumes' menu bar items are saved.
     let settings: SettingsStore
-    /// The dropdown's sections, colours and apps row, edited in Edit Dropdown and, for the
-    /// optional volume sections, in Options.
+    /// The dropdown's sections, colours and apps row, edited on the Dropdown tab.
     public let dropdownCustomization: DropdownCustomization?
     /// The same customization, never nil.
     let dropdown: DropdownCustomization
-    /// Which volumes have a menu bar item of their own.
+    /// The volumes known, and which are shown.
     let choices: VolumeChoices
     private let notificationCenter: NotificationCenter
-    /// Called when the menu bar items change on their own: a chosen volume comes or goes.
+    /// Called when the menu bar items change on their own: a volume comes, goes or is renamed,
+    /// or another one is shown.
     var onItemsChange: (@MainActor () -> Void)?
-    /// The names of the chosen volumes that are mounted, by UUID, as last reported.
-    var presentVolumes: [String: String] = [:]
+    /// What the volume items were made of, as last reported.
+    var reportedItems: VolumeItemsState?
     private var subscription: SamplerSubscription?
     private var observers: [any NSObjectProtocol] = []
     private var freshness = HistoryFreshness()
@@ -80,10 +82,9 @@ public final class DiskMonitor: Feature {
         self.choices = VolumeChoices(settings: settings, preferences: preferences)
         applyPreferences()
         preferences.onChange = { [weak self] in self?.applyPreferences() }
-        choices.onChange = { [weak self] in self?.choicesDidChange() }
         model.onVolumeList = { [weak self] in self?.volumesListed($0) }
-        model.trackedVolumeIDs = Set(choices.chosenIDs)
-        presentVolumes = presentChosenVolumes()
+        model.trackedVolumeIDs = Set(choices.watchedIDs)
+        reportedItems = volumeItemsState()
     }
 
     /// Copies the options into the model.
@@ -95,19 +96,19 @@ public final class DiskMonitor: Feature {
     public var isAvailable: Bool { true }
 
     /// The "Disk" item showing how full the startup volume is, Read and Write, and Disk
-    /// Activity, all off by default, then one item per volume chosen in Options.
+    /// Activity, then one item per known volume, all off by default.
     public var menuBarItems: [MenuBarItem] {
         [startupItem, activityItem, activityDotsItem] + volumeItems
     }
 
-    /// Reports chosen volumes mounting, unmounting or being renamed, and choices changing.
+    /// Reports volumes mounting, unmounting or being renamed, and which are shown changing.
     public func observeMenuBarItems(_ onChange: @escaping @MainActor () -> Void) {
         onItemsChange = onChange
     }
 
     private var startupItem: MenuBarItem {
         MenuBarItem(
-            id: "disk", title: Self.displayName, caption: Self.displayName,
+            id: Self.startupItemID, title: Self.displayName, caption: Self.displayName,
             summary: LocalizedStringResource("How full the startup disk is.", bundle: .diskFeature),
             symbolName: Self.symbolName, tint: .gray, defaultEnabled: false,
             warningRule: Self.usedWarningRule,
@@ -122,15 +123,20 @@ public final class DiskMonitor: Feature {
 
     /// The popover detail view.
     public var detailView: AnyView {
-        AnyView(DiskDetailContainer(model: model, actions: actions, preferences: preferences, customization: dropdown))
+        AnyView(DiskDetailView(model: model, actions: actions, preferences: preferences, customization: dropdown))
     }
 
-    /// The options: purgeable space, activity and the dropdown's sections.
-    public var settingsView: AnyView? { AnyView(DiskSettingsView(preferences: preferences, customization: dropdown)) }
+    /// Every option has its place in ``settingsRows(in:)``.
+    public var settingsView: AnyView? { nil }
 
-    /// The options appear once, under the Disk item.
-    public func settingsView(for itemID: String) -> AnyView? {
-        itemID == "disk" ? settingsView : nil
+    /// What disks show and purgeable space in the Disk item's options, and how activity is shown
+    /// among the dropdown's contents.
+    public func settingsRows(in group: SettingsRowGroup) -> AnyView? {
+        switch group {
+        case .itemOptions(Self.startupItemID): AnyView(DiskItemOptions(preferences: preferences, model: model))
+        case .dropdownContents: AnyView(DiskActivityOptions(preferences: preferences))
+        default: nil
+        }
     }
 
     /// "Open Disk Utility".
@@ -142,17 +148,19 @@ public final class DiskMonitor: Feature {
     }
 
     /// The disk history chart: reads above the zero line, writes below. Volume fullness is never recorded.
-    public var historyCharts: [HistoryChartSpec] {
+    public var historyCharts: [HistoryChartSpec] { [Self.activityChart] }
+
+    /// The activity graph, live and recorded.
+    static var activityChart: HistoryChartSpec {
         let read = HistoryLine(
             seriesKey: "disk.read", label: LocalizedStringResource("Read", bundle: .diskFeature),
-            color: GaugeColor.diskRead)
+            color: GaugeColor.diskRead, wellID: DiskDropdown.read.id)
         let write = HistoryLine(
             seriesKey: "disk.write", label: LocalizedStringResource("Write", bundle: .diskFeature),
-            color: GaugeColor.diskWrite)
-        let chart = HistoryChartSpec(
-            id: "disk", title: Self.displayName, layout: .mirrored(up: read, down: write),
-            scale: .peak(floor: DiskActivityTile.peakFloor), format: { Formatters.bytesPerSecond($0) })
-        return [chart]
+            color: GaugeColor.diskWrite, wellID: DiskDropdown.write.id)
+        return HistoryChartSpec(
+            id: "disk", title: displayName, layout: .mirrored(up: read, down: write),
+            scale: .peak(floor: DiskActivity.peakFloor), format: { Formatters.bytesPerSecond($0) })
     }
 
     /// Read and write rates once per sample; nothing while stopped, stale, unavailable or still on the baseline.
@@ -166,28 +174,39 @@ public final class DiskMonitor: Feature {
         ]
     }
 
-    /// Samples on every tick of `sampler`, starting right away from a fresh baseline, and
-    /// re-reads the volume list whenever one mounts, unmounts or is renamed while the
-    /// dropdown is open (while closed, the list is only marked stale). Calling it again
-    /// replaces the previous subscription and observers.
+    /// Samples on every tick of `sampler`, starting right away from a fresh baseline with the
+    /// volume list, and lists the volumes again whenever one mounts, unmounts or is renamed,
+    /// since each is a menu bar item. Calling it again replaces the previous subscription and
+    /// observers.
     public func start(sampler: Sampler) {
         stop()
         model.reset()
-        subscription = sampler.subscribe { [weak model] in
-            await model?.sample()
+        model.listVolumesOnNextSample()
+        subscription = sampler.subscribe { [weak self] in
+            await self?.sample()
         }
         observers = Self.volumeNotifications.map { name in
-            notificationCenter.addObserver(forName: name, object: nil, queue: .main) { [weak model] _ in
-                MainActor.assumeIsolated {
-                    guard let model else { return }
-                    model.volumesDidChange()
-                    if model.readsFullList {
-                        Task { await model.sample() }
-                    }
-                }
+            notificationCenter.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.volumesDidChange() }
             }
         }
         sampleNow()
+    }
+
+    /// One tick: reads the volumes shown now, then reports items that changed. The app saves a
+    /// newly added item without telling the feature, so this is where it is noticed.
+    func sample() async {
+        model.trackedVolumeIDs = Set(choices.watchedIDs)
+        await model.sample()
+        reportItemChanges()
+    }
+
+    private func volumesDidChange() {
+        model.volumesDidChange()
+        model.listVolumesOnNextSample()
+        Task { [weak self, model] in
+            if model.isDetailOpen { await self?.sample() } else { await model.refreshVolumeList() }
+        }
     }
 
     /// Stops sampling and observing mounts.
@@ -196,6 +215,9 @@ public final class DiskMonitor: Feature {
         subscription = nil
         observers.forEach(notificationCenter.removeObserver)
         observers = []
+        // The last disk item may just have been removed. Later, since the app is stopping the
+        // feature from the middle of its own reload.
+        Task { [weak self] in self?.reportItemChanges() }
     }
 
     /// Measures the next rates from the next sample, not from the one before a pause; the
@@ -221,20 +243,6 @@ public final class DiskMonitor: Feature {
 
     /// Takes a sample now instead of waiting up to one interval for the next tick.
     private func sampleNow() {
-        Task { [model] in await model.sample() }
-    }
-}
-
-/// Reads the options, so the dropdown follows changes made while it is open.
-private struct DiskDetailContainer: View {
-    let model: DiskModel
-    let actions: DiskActions
-    let preferences: DiskPreferences
-    let customization: DropdownCustomization
-
-    var body: some View {
-        DiskDetailView(
-            model: model, actions: actions, activityMode: preferences.activityMode,
-            sectionOptions: DiskDropdown.sectionOptions(customization), customization: customization)
+        Task { [weak self] in await self?.sample() }
     }
 }

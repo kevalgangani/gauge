@@ -1,67 +1,186 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "%@ free" : {},
-    "%@ is using “%@”. Quit it or close its files, then try again." : {},
-    "%@ of %@" : {},
-    "%@ used" : {},
-    "%@ · %@ free" : {},
-    "%@, %@" : {},
-    "A disk image stored on “%@” is open. Eject it first, then try again." : {},
-    "Activity" : {},
-    "Activity Dots" : {},
-    "Also ejects %@, on the same disk." : {},
-    "Cancel" : {},
-    "Count purgeable space as free" : {},
-    "Disconnect %@" : {},
-    "Disk" : {},
-    "Disk Activity" : {},
-    "Disk Image" : {},
-    "Disk activity" : {},
-    "Disks" : {},
-    "Disks in the Menu Bar" : {},
-    "Eject %@" : {},
-    "Eject All" : {},
-    "External" : {},
-    "Free Space" : {},
-    "How full %@ is." : {},
-    "How full the startup disk is." : {},
-    "Menu bar shows" : {},
-    "Mount" : {},
-    "Mount %@" : {},
-    "Network" : {},
-    "Network Disks" : {},
-    "Not Mounted" : {},
-    "Not reading or writing" : {},
-    "Open Disk Utility" : {},
-    "Per disk" : {},
-    "Read" : {},
-    "Read %@, write %@" : {},
-    "Read and Write" : {},
-    "Reading and writing" : {},
-    "Reading, not writing" : {},
-    "Removable" : {},
-    "Show disks not mounted" : {},
-    "Show network disks" : {},
-    "Show removable disks" : {},
-    "Space macOS can clear when it's needed, such as caches, counts as free, as in Finder." : {},
-    "Speed" : {},
-    "Startup Disk" : {},
-    "Startup disk space and mounted volumes." : {},
-    "The read rate over the write rate, on two lines." : {},
-    "Total" : {},
-    "Turn a disk on to show how full it is in the menu bar." : {},
-    "Two dots: the top fills while the disk is read, the bottom while it is written." : {},
-    "Used" : {},
-    "Write" : {},
-    "Writing, not reading" : {},
-    "macOS says you don't have permission to do this." : {},
-    "“%@” couldn't be disconnected." : {},
-    "“%@” couldn't be ejected." : {},
-    "“%@” couldn't be mounted." : {},
-    "“%@” is encrypted. Unlock it in Disk Utility first." : {},
-    "“%@” is in use. Close its files, then try again." : {},
-    "“%@” is no longer connected." : {}
+    "%@ free" : {
+      "comment" : "Disk dropdown, right of a disk's name, and said for a menu bar item showing free space: the space left, such as \"382 GB\"."
+    },
+    "%@ is using “%@”. Quit it or close its files, then try again." : {
+      "comment" : "Under a disk that could not be ejected. First an app name, then the disk's name."
+    },
+    "%@ of %@ used" : {
+      "comment" : "Disk dropdown, under a disk's bar: the space used, then the disk's size."
+    },
+    "%@, peak %@" : {
+      "comment" : "Legend of the activity graph: the rate now, then the highest of the last ten minutes."
+    },
+    "A disk image stored on “%@” is open. Eject it first, then try again." : {
+      "comment" : "Under a disk that could not be ejected; the placeholder is its name."
+    },
+    "Activity" : {
+      "comment" : "Disk dropdown section: the graph of reading and writing. Also the Settings choice between Total and Per Disk."
+    },
+    "Activity Dots" : {
+      "comment" : "Name of a menu bar style: two dots for reading and writing."
+    },
+    "Also ejects %@, on the same disk." : {
+      "comment" : "Asked before ejecting; the placeholder lists the names of the other disks."
+    },
+    "Cancel" : {
+      "comment" : "Button that takes back the question before ejecting."
+    },
+    "Count purgeable space as free" : {
+      "comment" : "Settings switch among the options of the Disk menu bar item. \"Purgeable\" is Apple's word in Disk Utility."
+    },
+    "Disconnect %@" : {
+      "comment" : "Said by VoiceOver and shown as help for the button that disconnects a network share; the placeholder is its name."
+    },
+    "Disk" : {
+      "comment" : "Name of the module, and what a physical disk without a name is called."
+    },
+    "Disk Activity" : {
+      "comment" : "Name of a menu bar item: two dots for reading and writing."
+    },
+    "Disk activity" : {
+      "comment" : "Said by VoiceOver for the activity graph."
+    },
+    "Disk Image" : {
+      "comment" : "Kind of disk, under its bar: a mounted disk image file."
+    },
+    "Disk used" : {
+      "comment" : "Said by VoiceOver for the ring, before the percentage."
+    },
+    "Disks" : {
+      "comment" : "Disk dropdown section: the mounted disks."
+    },
+    "Disks show" : {
+      "comment" : "Settings choice among the options of the Disk menu bar item: Used or Free Space."
+    },
+    "Eject %@" : {
+      "comment" : "Said by VoiceOver and shown as help for a disk's Eject button; the placeholder is its name."
+    },
+    "Eject All" : {
+      "comment" : "Button that ejects a disk with every volume on it."
+    },
+    "External" : {
+      "comment" : "Kind of disk, under its bar."
+    },
+    "Free" : {
+      "comment" : "Label under the free space in the dropdown while the disk's size is not known."
+    },
+    "Free of %@" : {
+      "comment" : "Label under the free space in the dropdown; the placeholder is the size of the disk, such as \"995 GB\"."
+    },
+    "Free Space" : {
+      "comment" : "Choice for what disks show in the menu bar: the space left."
+    },
+    "How full %@ is." : {
+      "comment" : "Description of a disk's menu bar item; the placeholder is the disk's name."
+    },
+    "How full the startup disk is." : {
+      "comment" : "Description of the Disk menu bar item."
+    },
+    "Internal" : {
+      "comment" : "Kind of disk, under its bar."
+    },
+    "macOS says you don't have permission to do this." : {
+      "comment" : "Under a disk that could not be ejected or mounted."
+    },
+    "Mount" : {
+      "comment" : "Button that mounts a disk that is attached but not mounted."
+    },
+    "Mount %@" : {
+      "comment" : "Said by VoiceOver for the Mount button; the placeholder is the disk's name."
+    },
+    "Network" : {
+      "comment" : "Kind of disk, under its bar: a share on the network."
+    },
+    "Network disks" : {
+      "comment" : "Disk dropdown section, and its switch in Settings."
+    },
+    "Not mounted" : {
+      "comment" : "Disk dropdown section: disks attached but not mounted. Also its switch in Settings."
+    },
+    "Not reading or writing" : {
+      "comment" : "Said by VoiceOver for the Disk Activity menu bar item."
+    },
+    "Open Disk Utility" : {
+      "comment" : "Button and menu item that opens Apple's Disk Utility."
+    },
+    "peak %@" : {
+      "comment" : "Legend of the activity graph: the highest rate of the last ten minutes."
+    },
+    "Per Disk" : {
+      "comment" : "Choice for Activity: a read and write rate for each disk."
+    },
+    "Read" : {
+      "comment" : "Bytes read from disk: a label in the dropdown, graph, legend and colour in Settings."
+    },
+    "Read %@, write %@" : {
+      "comment" : "Said by VoiceOver for one disk's rates."
+    },
+    "Read and Write" : {
+      "comment" : "Name of a menu bar item."
+    },
+    "Reading and writing" : {
+      "comment" : "Said by VoiceOver for the Disk Activity menu bar item."
+    },
+    "Reading, not writing" : {
+      "comment" : "Said by VoiceOver for the Disk Activity menu bar item."
+    },
+    "Removable" : {
+      "comment" : "Kind of disk, under its bar: a memory stick or card."
+    },
+    "Removable disks" : {
+      "comment" : "Disk dropdown section, and its switch in Settings."
+    },
+    "Size unknown" : {
+      "comment" : "Said by VoiceOver instead of the size of a disk that is not mounted."
+    },
+    "Space macOS can clear when it's needed, such as caches, counts as free, as in Finder." : {
+      "comment" : "Help tag of \"Count purgeable space as free\"."
+    },
+    "Speed" : {
+      "comment" : "Name of a menu bar style: the read and write rates."
+    },
+    "Startup disk space and mounted volumes." : {
+      "comment" : "The line under the module's name in Settings."
+    },
+    "The read rate over the write rate, on two lines." : {
+      "comment" : "Description of the Read and Write menu bar item."
+    },
+    "Total" : {
+      "comment" : "Choice for Activity: one read and write rate for every disk together."
+    },
+    "Two dots: the top fills while the disk is read, the bottom while it is written." : {
+      "comment" : "Description of the Disk Activity menu bar item."
+    },
+    "Used" : {
+      "comment" : "Choice for what disks show in the menu bar, and the colour in Settings of the used part."
+    },
+    "Write" : {
+      "comment" : "Bytes written to disk: a label in the dropdown, graph, legend and colour in Settings."
+    },
+    "Writing, not reading" : {
+      "comment" : "Said by VoiceOver for the Disk Activity menu bar item."
+    },
+    "“%@” couldn't be disconnected." : {
+      "comment" : "Under a network share; the placeholder is its name."
+    },
+    "“%@” couldn't be ejected." : {
+      "comment" : "Under a disk; the placeholder is its name."
+    },
+    "“%@” couldn't be mounted." : {
+      "comment" : "Under a disk that is not mounted; the placeholder is its name."
+    },
+    "“%@” is encrypted. Unlock it in Disk Utility first." : {
+      "comment" : "Under a disk that could not be mounted; the placeholder is its name."
+    },
+    "“%@” is in use. Close its files, then try again." : {
+      "comment" : "Under a disk that could not be ejected; the placeholder is its name."
+    },
+    "“%@” is no longer connected." : {
+      "comment" : "Under a disk that went away; the placeholder is its name."
+    }
   },
   "version" : "1.0"
 }

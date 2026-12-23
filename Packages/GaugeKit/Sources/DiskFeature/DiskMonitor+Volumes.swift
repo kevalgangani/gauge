@@ -10,20 +10,24 @@ extension DiskMonitor {
         comparison: .above, range: 0.5...1, step: 0.05, defaultThreshold: 0.9, defaultEnabled: false,
         margin: 0.01)
 
-    /// One item per chosen volume, in name order, present while the volume is mounted.
+    /// One item per known volume, in name order, present while the volume is mounted.
     var volumeItems: [MenuBarItem] {
-        choices.chosenIDs.map { uuid in
+        choices.knownIDs.map { uuid in
             volumeItem(uuid: uuid, name: model.volume(uuid: uuid)?.name ?? choices.name(uuid) ?? uuid)
         }
     }
 
+    /// Only a shown volume has a warning, so Alerts lists a limit for those and no others.
     private func volumeItem(uuid: String, name: String) -> MenuBarItem {
         let title = LocalizedStringResource.verbatim(name)
+        let isWatched = choices.isWatched(uuid)
         return MenuBarItem(
             id: VolumeChoices.itemID(uuid), title: title, caption: title,
             summary: LocalizedStringResource("How full \(name) is.", bundle: .diskFeature),
-            symbolName: "gauge.disk.volume", tint: .gray, defaultEnabled: false, warningRule: Self.usedWarningRule,
+            symbolName: "gauge.disk.volume", tint: .gray, defaultEnabled: false,
+            warningRule: isWatched ? Self.usedWarningRule : nil,
             formatThreshold: { Formatters.percent($0) }, isPresent: model.volume(uuid: uuid) != nil,
+            isWatched: isWatched,
             reading: { [model, preferences] in
                 Self.volumeReading(model, uuid: uuid, shows: preferences.menuBarValue)
             })
@@ -54,36 +58,32 @@ extension DiskMonitor {
         return reading
     }
 
-    /// "Disks in the Menu Bar", below the Disk item's options.
-    public func settingsSections(for itemID: String) -> AnyView? {
-        guard itemID == VolumeChoices.startupItemID else { return nil }
-        return AnyView(DiskVolumesSettingsSection(model: model, choices: choices))
+    /// What the volume items are made of now.
+    func volumeItemsState() -> VolumeItemsState {
+        VolumeItemsState(
+            names: preferences.knownVolumes, present: Set(model.volumes.compactMap(\.uuid)),
+            watched: Set(choices.watchedIDs))
     }
 
-    /// The names of the chosen volumes that are mounted, by UUID.
-    func presentChosenVolumes() -> [String: String] {
-        var present: [String: String] = [:]
-        for uuid in choices.chosenIDs {
-            if let volume = model.volume(uuid: uuid) { present[uuid] = volume.name }
-        }
-        return present
-    }
-
-    /// Tracks the chosen volumes and tells the app its items changed.
-    func choicesDidChange() {
-        model.trackedVolumeIDs = Set(choices.chosenIDs)
-        presentVolumes = presentChosenVolumes()
+    /// Tells the app when the volume items changed since it was last told.
+    func reportItemChanges() {
+        let state = volumeItemsState()
+        guard state != reportedItems else { return }
+        reportedItems = state
         onItemsChange?()
     }
 
-    /// Remembers the listed volumes' names, and tells the app when a chosen volume mounted,
-    /// unmounted or was renamed.
+    /// Remembers the listed volumes' names, and tells the app what changed.
     func volumesListed(_ volumes: [Volume]) {
         choices.remember(volumes)
         actions.volumesListed()
-        let present = presentChosenVolumes()
-        guard present != presentVolumes else { return }
-        presentVolumes = present
-        onItemsChange?()
+        reportItemChanges()
     }
+}
+
+/// What decides the volume items: the names known, and which of them are mounted and shown.
+struct VolumeItemsState: Equatable {
+    let names: [String: String]
+    let present: Set<String>
+    let watched: Set<String>
 }

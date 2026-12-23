@@ -66,6 +66,8 @@ public final class DiskModel {
             if isDetailOpen && !oldValue { volumesInvalidated = true }
         }
     }
+    /// Whether the next read should list every volume, though none is shown or looked at.
+    private(set) var wantsVolumeList = false
     /// Whether a volume read is running; no other starts until it finishes.
     private(set) var isReadingVolumes = false
     /// How many samples each volume history keeps.
@@ -137,6 +139,12 @@ public final class DiskModel {
 
     /// Re-reads volumes on the next sample.
     public func invalidateVolumes() {
+        volumesInvalidated = true
+    }
+
+    /// Lists every volume on the next sample, and again until that works.
+    func listVolumesOnNextSample() {
+        wantsVolumeList = true
         volumesInvalidated = true
     }
 
@@ -252,6 +260,7 @@ public final class DiskModel {
                 readVolumes = snapshot.volumes
                 unmountedVolumes = snapshot.unmounted
                 volumeListIsStale = false
+                wantsVolumeList = false
                 onVolumeList?(snapshot.volumes)
             }
         case .failure(let error):

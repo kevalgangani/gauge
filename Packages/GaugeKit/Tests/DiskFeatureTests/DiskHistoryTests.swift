@@ -76,7 +76,7 @@ private let busier = [drive(1, read: 12_000_000, written: 3_000_000)]
         #expect(monitor.historyCharts.count == 1)
         #expect(spec.id == "disk")
         #expect(String(localized: spec.title) == "Disk")
-        #expect(spec.scale == .peak(floor: DiskActivityTile.peakFloor))
+        #expect(spec.scale == .peak(floor: DiskActivity.peakFloor))
         #expect(spec.seriesKeys == ["disk.read", "disk.write"])
         #expect(spec.lines.map { String(localized: $0.label) } == ["Read", "Write"])
         #expect(spec.lines.map(\.color) == [GaugeColor.diskRead, GaugeColor.diskWrite])

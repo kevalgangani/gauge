@@ -1,33 +1,47 @@
 import Foundation
 
-/// The dropdown's volume sections: Disks, Network Disks, Removable and Not Mounted, each
-/// empty when it has nothing to show or the options hide it.
+/// The mounted volumes of each volume section: Disks, Removable disks and Network disks.
 struct DiskSections: Equatable {
-    /// Which optional sections the options show.
-    struct Options: Equatable {
-        var showsRemovable: Bool
-        var showsNetwork: Bool
-        var showsNotMounted: Bool
-
-        /// The defaults: removable and network shown, not mounted hidden.
-        static let standard = Options(showsRemovable: true, showsNetwork: true, showsNotMounted: false)
-    }
-
     /// Internal and external local volumes, and disk images, startup first.
     let disks: [Volume]
     /// Network shares.
     let network: [Volume]
     /// Removable media.
     let removable: [Volume]
-    /// Attached volumes that aren't mounted.
-    let notMounted: [UnmountedVolume]
 
-    /// Splits `volumes`, in their order, and `unmounted` by the `options`.
-    init(volumes: [Volume], unmounted: [UnmountedVolume], options: Options) {
+    /// Splits `volumes`, in their order.
+    init(volumes: [Volume]) {
         disks = volumes.filter { VolumeList.section(of: $0) == .disks }
-        network = options.showsNetwork ? volumes.filter { VolumeList.section(of: $0) == .network } : []
-        removable = options.showsRemovable ? volumes.filter { VolumeList.section(of: $0) == .removable } : []
-        notMounted = options.showsNotMounted ? unmounted : []
+        network = volumes.filter { VolumeList.section(of: $0) == .network }
+        removable = volumes.filter { VolumeList.section(of: $0) == .removable }
+    }
+
+    /// The volumes of the section `id`; none for any other section.
+    func volumes(in id: String) -> [Volume] {
+        switch id {
+        case DiskDropdown.volumesID: disks
+        case DiskDropdown.removableID: removable
+        case DiskDropdown.networkID: network
+        default: []
+        }
+    }
+
+    /// The volume sections of `visible` that follow each other, keyed by the first of each run.
+    /// Each run is drawn as one group, as the disks of the board are.
+    static func groups(_ visible: [String]) -> [String: [String]] {
+        let volumeSections = [DiskDropdown.volumesID, DiskDropdown.removableID, DiskDropdown.networkID]
+        var groups: [String: [String]] = [:]
+        var first: String?
+        for id in visible {
+            guard volumeSections.contains(id) else {
+                first = nil
+                continue
+            }
+            let key = first ?? id
+            first = key
+            groups[key, default: []].append(id)
+        }
+        return groups
     }
 
     /// What the per-disk activity row calls `drive`: the names of the listed volumes on it,

@@ -1,3 +1,4 @@
+import GaugeCore
 import SwiftUI
 import SystemKit
 import os
@@ -94,29 +95,22 @@ private let manyVolumes =
 
 /// The Disk dropdown fed by a ``PreviewDiskReader`` until it has some history.
 private struct DiskDetailPreview: View {
-    let model: DiskModel
-    private let actions: DiskActions
+    private let monitor: DiskMonitor
     private let sampleCount: Int
-    private let activityMode: DiskActivityMode
-    private let sectionOptions: DiskSections.Options
 
-    init(
-        volumes: [Volume] = typicalVolumes, fails: Bool = false, sampleCount: Int = 60,
-        activityMode: DiskActivityMode = .total, sectionOptions: DiskSections.Options = .standard
-    ) {
-        self.activityMode = activityMode
-        self.sectionOptions = sectionOptions
+    init(volumes: [Volume] = typicalVolumes, fails: Bool = false, sampleCount: Int = 60) {
         self.sampleCount = sampleCount
-        model = DiskModel(reader: PreviewDiskReader(volumes: volumes, fails: fails))
-        actions = DiskActions(model: model, system: PreviewVolumeActions())
-        model.isDetailOpen = true
+        monitor = DiskMonitor(
+            reader: PreviewDiskReader(volumes: volumes, fails: fails), volumeActions: PreviewVolumeActions(),
+            notificationCenter: NotificationCenter(), settings: SettingsStore(), preferences: DiskPreferences())
+        monitor.model.isDetailOpen = true
     }
 
     var body: some View {
-        DiskDetailView(model: model, actions: actions, activityMode: activityMode, sectionOptions: sectionOptions)
+        monitor.detailView
             .task {
                 for _ in 0..<sampleCount {
-                    await model.sample()
+                    await monitor.model.sample()
                 }
             }
     }
@@ -125,12 +119,6 @@ private struct DiskDetailPreview: View {
 #Preview("Normal, light") { DiskDetailPreview().preferredColorScheme(.light) }
 
 #Preview("Normal, dark") { DiskDetailPreview().preferredColorScheme(.dark) }
-
-#Preview("Per disk, every section") {
-    DiskDetailPreview(
-        activityMode: .perDisk,
-        sectionOptions: DiskSections.Options(showsRemovable: true, showsNetwork: true, showsNotMounted: true))
-}
 
 #Preview("Unavailable") { DiskDetailPreview(fails: true) }
 
