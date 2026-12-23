@@ -24,9 +24,8 @@ import Testing
     @Test(arguments: UserOf170.allCases)
     func theMenuBarStaysAsItWas(user: UserOf170) async throws {
         defer { store.cleanUp() }
-        for (key, value) in user.settings(from: try SavedSettings.from170()) {
-            store.defaults.set(value, forKey: key)
-        }
+        let saved = user.settings(from: try SavedSettings.from170())
+        for (key, value) in saved { store.defaults.set(value, forKey: key) }
         let settings = SettingsStore(defaults: store.defaults)
         let mac = await PretendedMac(defaults: store.defaults)
         let features = FeatureRegistry.makeAll(migrating: store.defaults) { mac.features() }
@@ -37,7 +36,12 @@ import Testing
         // So is the overview at the top of a dropdown.
         let sections = features.first?.dropdownCustomization?.visibleSectionIDs.filter { $0 != "overview" } ?? []
         lines.append("CPU's dropdown: \(sections.joined(separator: " "))")
-        #expect(lines == Self.menuBar[user])
+        var expected = Self.menuBar[user]
+        if saved["dropdown.cpu.sections"] == nil {
+            // The redesign has the cores above the load average until someone moves them.
+            expected = expected?.map { $0.replacing("loadAverage cores", with: "cores loadAverage") }
+        }
+        #expect(lines == expected)
     }
 
     /// The one known difference: settings brought along from a Mac with fans to one without. 1.7.0 knew

@@ -27,7 +27,7 @@ public final class GPUMonitor: Feature {
 
     /// The feature's observable state.
     let model: GPUModel
-    /// The dropdown's sections, colours and apps row, edited in Edit Dropdown.
+    /// The dropdown's sections, colours and apps row, changed on the Dropdown tab of Settings.
     public let dropdownCustomization: DropdownCustomization?
     private let customization: DropdownCustomization
     private let reader: any GPUReading
@@ -52,8 +52,9 @@ public final class GPUMonitor: Feature {
         wait: @escaping @Sendable (Duration) async -> Void = { try? await Task.sleep(for: $0) }
     ) {
         self.reader = reader
-        self.model = GPUModel(reader: reader)
-        self.found = reader.read() != nil
+        let first = reader.read()
+        self.model = GPUModel(reader: reader, known: first)
+        self.found = first != nil
         self.retryDelays = retryDelays
         self.wait = wait
         let customization = GPUDropdown.customization(settings: settings)
@@ -67,8 +68,9 @@ public final class GPUMonitor: Feature {
     /// The "GPU" item, off by default.
     public var menuBarItems: [MenuBarItem] { found ? [item] : [] }
 
-    /// Utilisation, for the modules that show a line about the GPU.
-    public var relatedValue: String? { model.statistics.map { Formatters.percent($0.deviceUtilization) } }
+    /// Utilisation, for the modules that show a line about the GPU. While loading it is empty rather
+    /// than nil, so the line is there from the start and nothing moves when the value comes.
+    public var relatedValue: String? { found ? model.text(model.statistics?.deviceUtilization) : nil }
 
     /// Asks a GPU missing so far again after each of the retry delays, and reports the items
     /// changed when it answers. An unavailable module is never started, so it can't use the
@@ -93,8 +95,9 @@ public final class GPUMonitor: Feature {
 
     private var item: MenuBarItem {
         MenuBarItem(
-            id: Self.itemID, title: Self.displayName, caption: Self.displayName, summary: Self.summary,
-            symbolName: Self.symbolName, tint: .purple, defaultEnabled: false,
+            id: Self.itemID, title: Self.displayName,
+            caption: Self.displayName, summary: Self.summary, symbolName: Self.symbolName, tint: .purple,
+            defaultEnabled: false,
             supportedStyles: [.value, .labelValue, .graph, .histogram, .ring, .bar],
             // A steady load still moves a few points between readings: off 5 points below.
             warningRule: WarningRule(
@@ -123,17 +126,17 @@ public final class GPUMonitor: Feature {
     /// "Open Activity Monitor".
     public var menuItems: [DropdownMenuItem] { [.openActivityMonitor] }
 
-    /// The GPU history chart: utilisation on a fixed 0 to 100% axis.
-    public var historyCharts: [HistoryChartSpec] {
-        guard found else { return [] }
-        let line = HistoryLine(
-            seriesKey: Self.itemID, label: LocalizedStringResource("Utilization", bundle: .gpuFeature),
-            color: GaugeColor.gpu)
-        let chart = HistoryChartSpec(
-            id: Self.itemID, title: Self.displayName, layout: .lines([line]), scale: .fixed(0...1),
-            format: { Formatters.percent($0) })
-        return [chart]
-    }
+    private static let usageLine = HistoryLine(
+        seriesKey: itemID, label: GPUDropdown.usage.title, color: GPUDropdown.usage.defaultColor,
+        wellID: GPUDropdown.usage.id)
+
+    /// The utilisation on a fixed 0 to 100% axis.
+    static let usageChart = HistoryChartSpec(
+        id: itemID, title: displayName, layout: .lines([usageLine]), scale: .fixed(0...1),
+        format: { Formatters.percent($0) })
+
+    /// The utilisation.
+    public var historyCharts: [HistoryChartSpec] { found ? [Self.usageChart] : [] }
 
     /// Utilisation once per sample; nothing while stopped or after a failed read.
     public func historyValues() -> [HistoryValue] {

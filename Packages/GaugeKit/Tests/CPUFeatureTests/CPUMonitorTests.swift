@@ -1,5 +1,6 @@
 import Foundation
 import GaugeCore
+import GaugeTestSupport
 import GaugeUI
 import Testing
 
@@ -23,12 +24,9 @@ import Testing
 }
 
 @Suite @MainActor final class CPUMonitorTests {
-    /// Suites handed out by this test's helpers; cleared when the test's suite instance goes away.
-    private var suiteNames: [String] = []
+    private let store = TestDefaults()
 
-    isolated deinit {
-        for name in suiteNames { UserDefaults(suiteName: name)?.removePersistentDomain(forName: name) }
-    }
+    isolated deinit { store.cleanUp() }
 
     @Test func detailVisibilityTogglesProcessSampling() {
         let monitor = CPUMonitor(reader: FakeCPUReader([]))
@@ -47,6 +45,8 @@ import Testing
         #expect(String(localized: CPUMonitor.displayName) == "CPU")
         #expect(monitor.menuBarItems.map(\.id) == ["cpu", "cpu.load"])
         let item = monitor.menuBarItems.first
+        // Also its name in alerts, menus and Combined, so it stays 1.7.0's.
+        #expect(item.map { String(localized: $0.title) } == "CPU")
         #expect(item?.supportedStyles == MenuBarStyle.standard)
         #expect(
             item?.warningRule
@@ -147,17 +147,16 @@ import Testing
         #expect(await waitUntil { reader.includeProcessesRequests == [true] })
         monitor.detailDidClose()
     }
-    private func preferences(topProcessCount: Int, _ test: String = #function) throws -> CPUPreferences {
-        let (defaults, name) = try testDefaults(test)
-        suiteNames.append(name)
-        let preferences = CPUPreferences(defaults: defaults)
-        preferences.topProcessCount = topProcessCount
+
+    private func preferences(topProcessCount: Int) -> CPUPreferences {
+        let preferences = CPUPreferences(defaults: store.defaults)
+        preferences.processes.topProcessCount = topProcessCount
         return preferences
     }
 
     /// The dropdown and a preview of it can be open at once: closing one keeps the other going.
-    @Test func theDetailStaysOnUntilItsLastViewCloses() throws {
-        let monitor = CPUMonitor(reader: FakeCPUReader([]), preferences: try preferences(topProcessCount: 5))
+    @Test func theDetailStaysOnUntilItsLastViewCloses() {
+        let monitor = CPUMonitor(reader: FakeCPUReader([]), preferences: preferences(topProcessCount: 5))
         monitor.detailDidOpen()
         monitor.detailDidOpen()
         monitor.detailDidClose()
@@ -171,61 +170,61 @@ import Testing
         monitor.detailDidClose()
     }
 
-    @Test func noProcessSamplingWhenTileHidden() async throws {
+    @Test func noProcessSamplingWhenTileHidden() async {
         let reader = FakeCPUReader([])
-        let monitor = CPUMonitor(reader: reader, preferences: try preferences(topProcessCount: 0))
+        let monitor = CPUMonitor(reader: reader, preferences: preferences(topProcessCount: 0))
         monitor.detailDidOpen()
         #expect(monitor.model.includeProcesses == false)
         #expect(await waitUntil { reader.readCount >= 1 })
         #expect(reader.includeProcessesRequests.allSatisfy { !$0 })
     }
 
-    @Test func hidingTheProcessesTileWhileOpenStopsProcessSampling() async throws {
-        let preferences = try preferences(topProcessCount: 5)
+    @Test func hidingTheProcessesTileWhileOpenStopsProcessSampling() async {
+        let preferences = preferences(topProcessCount: 5)
         let monitor = CPUMonitor(reader: FakeCPUReader([]), preferences: preferences)
         monitor.detailDidOpen()
         #expect(monitor.model.includeProcesses)
 
-        preferences.topProcessCount = 0
+        preferences.processes.topProcessCount = 0
         #expect(await waitUntil { !monitor.model.includeProcesses })
 
-        preferences.topProcessCount = 3
+        preferences.processes.topProcessCount = 3
         #expect(await waitUntil { monitor.model.includeProcesses })
         monitor.detailDidClose()
         #expect(!monitor.model.includeProcesses)
     }
 
-    @Test func processLimitFollowsTheTopProcessCount() async throws {
-        let preferences = try preferences(topProcessCount: 10)
+    @Test func processLimitFollowsTheTopProcessCount() async {
+        let preferences = preferences(topProcessCount: 10)
         let monitor = CPUMonitor(reader: FakeCPUReader([]), preferences: preferences)
         #expect(monitor.model.processLimit == 10)
-        preferences.topProcessCount = 3
+        preferences.processes.topProcessCount = 3
         #expect(await waitUntil { monitor.model.processLimit == 3 })
     }
 
-    @Test func turningProcessesOnWhileOpenSamplesRightAway() async throws {
+    @Test func turningProcessesOnWhileOpenSamplesRightAway() async {
         let reader = FakeCPUReader([])
-        let preferences = try preferences(topProcessCount: 0)
+        let preferences = preferences(topProcessCount: 0)
         let monitor = CPUMonitor(reader: reader, preferences: preferences)
         monitor.detailDidOpen()
         #expect(await waitUntil { reader.readCount == 1 })
 
-        preferences.topProcessCount = 5
+        preferences.processes.topProcessCount = 5
         #expect(await waitUntil { reader.includeProcessesRequests == [false, true] })
         monitor.detailDidClose()
     }
 
     @Test func growingTheLimitWhileOpenSamplesRightAway() async throws {
         let reader = FakeCPUReader([])
-        let preferences = try preferences(topProcessCount: 3)
+        let preferences = preferences(topProcessCount: 3)
         let monitor = CPUMonitor(reader: reader, preferences: preferences)
         monitor.detailDidOpen()
         #expect(await waitUntil { reader.readCount == 1 })
 
-        preferences.topProcessCount = 10
+        preferences.processes.topProcessCount = 10
         #expect(await waitUntil { reader.readCount == 2 })
         // Shrinking the list needs no new sample: the view shows fewer rows.
-        preferences.topProcessCount = 5
+        preferences.processes.topProcessCount = 5
         try await Task.sleep(for: .milliseconds(50))
         #expect(reader.readCount == 2)
         monitor.detailDidClose()
@@ -233,22 +232,17 @@ import Testing
 
     @Test func changingProcessesWhileClosedDoesNotSample() async throws {
         let reader = FakeCPUReader([])
-        let preferences = try preferences(topProcessCount: 0)
+        let preferences = preferences(topProcessCount: 0)
         // Kept alive to the end: a released monitor never sees the change.
         let monitor = CPUMonitor(reader: reader, preferences: preferences)
-        preferences.topProcessCount = 10
+        preferences.processes.topProcessCount = 10
         try await Task.sleep(for: .milliseconds(50))
         #expect(reader.readCount == 0)
         withExtendedLifetime(monitor) {}
     }
 
-    @Test func offersActivityMonitorMenuItem() throws {
-        let monitor = CPUMonitor(reader: FakeCPUReader([]), preferences: try preferences(topProcessCount: 5))
+    @Test func offersActivityMonitorMenuItem() {
+        let monitor = CPUMonitor(reader: FakeCPUReader([]), preferences: preferences(topProcessCount: 5))
         #expect(monitor.menuItems.map(\.id) == ["activityMonitor"])
-    }
-
-    @Test func settingsViewIsProvided() throws {
-        let monitor = CPUMonitor(reader: FakeCPUReader([]), preferences: try preferences(topProcessCount: 5))
-        #expect(monitor.settingsView != nil)
     }
 }

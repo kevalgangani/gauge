@@ -1,8 +1,8 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "% CPU" : {},
-    "%@ · %lld cores" : {
+    "%lld Efficiency" : {
+      "comment" : "Legend under the bars of the cores: how many efficiency cores there are. Their load follows, for example \"42%\".",
       "localizations" : {
         "en" : {
           "variations" : {
@@ -10,13 +10,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%1$@ · %2$lld core"
+                  "value" : "%lld Efficiency"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%1$@ · %2$lld cores"
+                  "value" : "%lld Efficiency"
                 }
               }
             }
@@ -24,51 +24,22 @@
         }
       }
     },
-    "%lld Performance · %lld Efficiency" : {
+    "%lld Performance" : {
+      "comment" : "Legend under the bars of the cores: how many performance cores there are. Their load follows, for example \"17%\".",
       "localizations" : {
         "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%#@performance@ · %#@efficiency@"
-          },
-          "substitutions" : {
-            "performance" : {
-              "argNum" : 1,
-              "formatSpecifier" : "lld",
-              "variations" : {
-                "plural" : {
-                  "one" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg Performance"
-                    }
-                  },
-                  "other" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg Performance"
-                    }
-                  }
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Performance"
                 }
-              }
-            },
-            "efficiency" : {
-              "argNum" : 2,
-              "formatSpecifier" : "lld",
-              "variations" : {
-                "plural" : {
-                  "one" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg Efficiency"
-                    }
-                  },
-                  "other" : {
-                    "stringUnit" : {
-                      "state" : "translated",
-                      "value" : "%arg Efficiency"
-                    }
-                  }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Performance"
                 }
               }
             }
@@ -76,41 +47,165 @@
         }
       }
     },
-    "1 min" : {},
-    "1 · 5 · 15 min" : {},
-    "15 min" : {},
-    "5 min" : {},
-    "CPU" : {},
-    "CPU history" : {},
-    "Core %lld" : {},
-    "Cores" : {},
-    "Efficiency" : {},
-    "Efficiency core %lld" : {},
-    "GPU" : {},
-    "Graph" : {},
-    "Group by app" : {},
-    "Group cores as Performance and Efficiency" : {},
-    "Idle" : {},
-    "Lists each app once, with its helpers added in." : {},
-    "Load" : {},
-    "Load Average" : {},
-    "Load average history" : {},
-    "No data" : {},
-    "No processes to show" : {},
-    "None" : {},
-    "Performance" : {},
-    "Performance core %lld" : {},
-    "Processes of other users and the system aren't shown." : {},
-    "Processor load, cores and the busiest processes." : {},
-    "Runnable threads averaged over the last minute; the CPU is full at its core count." : {},
-    "Show cores" : {},
-    "System" : {},
-    "Top Processes" : {},
-    "Top processes" : {},
-    "Total" : {},
-    "Total processor load across all cores." : {},
-    "Uptime" : {},
-    "User" : {}
+    "%lld cores" : {
+      "comment" : "Beside the ring: the number of processor cores. The chip's name is under it.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld core"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld cores"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "1 min" : {
+      "comment" : "Legend and colour of the load average over the last minute. A short form of \"1 minute\"."
+    },
+    "1 min load" : {
+      "comment" : "Beside the ring, under the load average over the last minute, for example 2.07. In the Combined dropdown before it on the same line: \"1 min load  2.07\". Room for about 20 characters."
+    },
+    "15 min" : {
+      "comment" : "Legend and colour of the load average over the last 15 minutes."
+    },
+    "5 min" : {
+      "comment" : "Legend and colour of the load average over the last five minutes."
+    },
+    "CPU" : {
+      "comment" : "Name of the module and of its menu bar item, and heading of the column with each process's share. An abbreviation most languages keep."
+    },
+    "CPU history" : {
+      "comment" : "VoiceOver: name of the graph of the CPU load over the last ten minutes."
+    },
+    "CPU load" : {
+      "comment" : "VoiceOver: name of the ring that shows how busy the processor is. The value follows, for example \"24%\"."
+    },
+    "Core %lld" : {
+      "comment" : "VoiceOver: name of one core's bar, by its number."
+    },
+    "Cores" : {
+      "comment" : "Dropdown section: a bar for each processor core."
+    },
+    "Efficiency core %lld" : {
+      "comment" : "VoiceOver: name of one efficiency core's bar, by its number."
+    },
+    "Efficiency, %lld cores" : {
+      "comment" : "Row under the bars of the cores, with the load of the efficiency cores at its end.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Efficiency, %lld core"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Efficiency, %lld cores"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "GPU" : {
+      "comment" : "Name of the dropdown section that leads to the GPU's own dropdown. An abbreviation most languages keep."
+    },
+    "Group cores by type" : {
+      "comment" : "Settings, CPU, Dropdown: switch. Gives the efficiency and the performance cores a row each under their bars."
+    },
+    "Idle" : {
+      "comment" : "Legend: the share of the processor's time in which it did nothing. Activity Monitor uses the same word."
+    },
+    "Load" : {
+      "comment" : "Short label above the load average in the menu bar, so as short as can be."
+    },
+    "Load Average" : {
+      "comment" : "Name of the menu bar item with the load average, in Settings, alerts and Combined."
+    },
+    "Load average" : {
+      "comment" : "Dropdown section and chart in the history window: the Unix load average, the number of threads running or waiting to run."
+    },
+    "Load average history" : {
+      "comment" : "VoiceOver: name of the graph of the load averages over the last ten minutes."
+    },
+    "No data" : {
+      "comment" : "VoiceOver: value of a core's bar after the load couldn't be read."
+    },
+    "No processes to show" : {
+      "comment" : "In the dropdown in place of an empty list of processes."
+    },
+    "Performance core %lld" : {
+      "comment" : "VoiceOver: name of one performance core's bar, by its number."
+    },
+    "Performance, %lld cores" : {
+      "comment" : "Row under the bars of the cores, with the load of the performance cores at its end.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Performance, %lld core"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Performance, %lld cores"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Processes of other users and the system aren't shown." : {
+      "comment" : "Note under the list of the busiest processes."
+    },
+    "Processor load, cores and the busiest processes." : {
+      "comment" : "What the CPU module shows, in Settings."
+    },
+    "Runnable threads averaged over the last minute; the CPU is full at its core count." : {
+      "comment" : "What the menu bar item \"Load Average\" shows, in Settings."
+    },
+    "System" : {
+      "comment" : "Legend under the graph or the ring, and colour, of the share of the processor's time spent on macOS itself. Activity Monitor uses the same word."
+    },
+    "Top processes" : {
+      "comment" : "Dropdown section, and the option for how many apps or processes it lists."
+    },
+    "Total" : {
+      "comment" : "Legend of the recorded CPU load: system and user together."
+    },
+    "Total processor load across all cores." : {
+      "comment" : "What the menu bar item \"CPU\" shows, in Settings."
+    },
+    "Uptime" : {
+      "comment" : "Beside the ring, under how long the Mac has been running since it last started, for example \"4 days, 18 hr\". In the Combined dropdown before it on the same line: \"Uptime  4 days, 18 hr\"."
+    },
+    "Usage history" : {
+      "comment" : "Dropdown section: graph of how busy the processor was."
+    },
+    "User" : {
+      "comment" : "Legend under the graph or the ring, and colour, of the share of the processor's time spent on apps. Activity Monitor uses the same word."
+    }
   },
   "version" : "1.0"
 }

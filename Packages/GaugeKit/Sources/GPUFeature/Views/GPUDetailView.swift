@@ -9,87 +9,70 @@ struct GPUDetailView: View {
     /// The user's section order, colours and apps row.
     let customization: DropdownCustomization
 
-    @Environment(\.isDropdownSummary) private var isSummary
-
     var body: some View {
-        DropdownContainer {
+        SectionedDropdown(
+            customization: customization, sections: GPUDropdown.sections,
+            present: GPUDropdown.present(hasDetails: !model.reportedStages.isEmpty)
+        ) {
+            // The value isn't drawn here: Combined shows it beside the module's name.
             DropdownHeader(
-                title: GPUMonitor.displayName, context: Self.context(for: model.statistics),
-                value: model.statistics.map { Formatters.percent($0.deviceUtilization) }, unit: nil,
-                isLoading: model.loadState == .loading)
-        } content: {
-            ForEach(DropdownSummary.tiles(customization.visibleSectionIDs, isSummary: isSummary), id: \.self) {
-                section($0)
+                title: GPUMonitor.displayName, context: nil,
+                value: model.statistics.map { Formatters.percent($0.deviceUtilization) }, unit: nil)
+        } section: { id in
+            switch id {
+            case DropdownSection.overview.id: GPUOverview(model: model)
+            case GPUDropdown.graph.id: graph
+            case GPUDropdown.details.id: details
+            default: EmptyView()
             }
-        }
-        .environment(\.dropdownPalette, customization.palette)
-    }
-
-    /// The header's context line, for example "Apple M4 Max · 32 cores"; either part alone
-    /// when only one is known, `nil` when neither is.
-    static func context(for statistics: GPUStatistics?) -> String? {
-        let model = statistics?.model
-        let cores = statistics?.coreCount
-        switch (model, cores) {
-        case (let model?, let cores?): return String(localized: "\(model) · \(cores) cores", bundle: .module)
-        case (let model?, nil): return model
-        case (nil, let cores?): return String(localized: "\(cores) cores", bundle: .module)
-        case (nil, nil): return nil
-        }
-    }
-
-    @ViewBuilder
-    private func section(_ id: String) -> some View {
-        switch id {
-        case "overview": overview
-        case "graph": graph
-        case "details": details
-        case DropdownSection.appsID:
-            if !customization.apps.isEmpty { DropdownAppsTile(bundleIDs: customization.apps) }
-        default: EmptyView()
-        }
-    }
-
-    private var color: Color { customization.palette.color(GPUDropdown.gpu) }
-
-    private var overview: some View {
-        Tile(title: nil) {
-            row(Self.resource("Utilization"), model.statistics?.deviceUtilization)
-            CapacityBar(fraction: model.statistics?.deviceUtilization, color: color)
-                .accessibilityHidden(true)
         }
     }
 
     private var graph: some View {
-        let utilization = ChartSeries(
-            id: "gpu", color: color, label: Self.resource("Utilization"), values: model.history.elements)
-        return Tile(title: nil) {
-            HistoryChart(
-                series: [utilization], range: 0...1, stacked: false, label: Self.resource("GPU history"),
-                isAvailable: model.statistics != nil
-            )
-            .showsHistoryOnHover(of: GPUMonitor.id)
+        let live = LiveLine(
+            seriesKey: GPUMonitor.itemID, samples: model.history.elements,
+            text: model.text(model.statistics?.deviceUtilization))
+        return HistorySection(
+            title: GPUDropdown.graph.title, graph: .recorded(GPUMonitor.usageChart, [live]),
+            label: LocalizedStringResource("GPU history", bundle: .gpuFeature), isAvailable: model.statistics != nil)
+    }
+
+    private var details: some View {
+        Tile(title: GPUDropdown.details.title) {
+            ForEach(model.reportedStages) { ValueRow(label: $0.title, value: model.text($0)) }
+        }
+    }
+}
+
+/// The first section of the dropdown: the ring of the utilisation, beside the GPU's stages and the
+/// chip.
+struct GPUOverview: View {
+    let model: GPUModel
+    @Environment(\.dropdownPalette) private var palette
+
+    var body: some View {
+        OverviewSection(rows: rows) {
+            let utilization = model.statistics?.deviceUtilization
+            RingView(
+                parts: [RingPart(fraction: utilization ?? 0, color: palette.color(GPUDropdown.usage))],
+                valueText: model.text(utilization), label: LocalizedStringResource("GPU load", bundle: .gpuFeature),
+                isAvailable: model.loadState != .unavailable)
         }
     }
 
-    /// The renderer's and tiler's own shares, on a GPU that reports them.
-    @ViewBuilder private var details: some View {
-        let renderer = model.statistics?.rendererUtilization
-        let tiler = model.statistics?.tilerUtilization
-        if renderer != nil || tiler != nil {
-            Tile(title: nil) {
-                if let renderer { row(Self.resource("Renderer"), renderer) }
-                if let tiler { row(Self.resource("Tiler"), tiler) }
-            }
-        }
+    private var rows: [OverviewRow] {
+        model.reportedStages.map {
+            OverviewRow(id: $0.id, symbolName: $0.symbolName, value: model.text($0), label: $0.title)
+        } + [chip].compactMap(\.self)
     }
 
-    /// A name and its share: empty while loading, "—" when unavailable.
-    private func row(_ title: LocalizedStringResource, _ fraction: Double?) -> ValueRow {
-        ValueRow(label: title, value: model.loadState.text(fraction.map { Formatters.percent($0) }))
-    }
-
-    private static func resource(_ key: String.LocalizationValue) -> LocalizedStringResource {
-        LocalizedStringResource(key, bundle: .gpuFeature)
+    /// The number of cores over the chip's name; with one of them unknown, the other over "GPU".
+    private var chip: OverviewRow? {
+        let cores = model.known?.coreCount.map { String(localized: "\($0) cores", bundle: .module) }
+        let name = model.known?.model
+        guard let value = cores ?? name else { return nil }
+        return OverviewRow(
+            id: "chip", symbolName: GPUMonitor.symbolName, value: value,
+            label: cores == nil ? GPUMonitor.displayName : name.map { .verbatim($0) } ?? GPUMonitor.displayName)
     }
 }
