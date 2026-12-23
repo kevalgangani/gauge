@@ -5,7 +5,7 @@ import Observation
 /// The Network dropdown's options, stored in `UserDefaults`.
 ///
 /// Keys never change once shipped: `network.showWiFiName`, `network.showInactiveAdapters`,
-/// `network.showPublicAddress`, `network.publicAddressService`, `network.rateInterface`,
+/// `network.showPublicAddress`, `network.rateInterface`,
 /// `network.rateAllInterfaces`, `network.rateUnit`, `network.rateDecimals`,
 /// `network.showBSDNames`, `network.graphLayout` and `network.groupsProcesses`.
 /// Owned by the monitor, passed to the detail and settings views; the monitor reacts to
@@ -17,7 +17,6 @@ final class NetworkPreferences {
         static let showWiFiName = "network.showWiFiName"
         static let showInactiveAdapters = "network.showInactiveAdapters"
         static let showPublicAddress = "network.showPublicAddress"
-        static let publicAddressService = "network.publicAddressService"
         static let rateInterface = "network.rateInterface"
         static let addsAllInterfaces = "network.rateAllInterfaces"
         static let rateUnit = "network.rateUnit"
@@ -48,20 +47,11 @@ final class NetworkPreferences {
     }
 
     /// Whether the dropdown shows the public IPv4 and IPv6 addresses. Off by default: it is
-    /// the only option that sends requests, to ``publicAddressService``, every 10 minutes and
+    /// the only option that sends requests, to geojs.io, every 10 minutes and
     /// after a network change while it is on.
     var showPublicAddress: Bool {
         didSet {
             defaults.set(showPublicAddress, forKey: Key.showPublicAddress)
-            onChange?()
-        }
-    }
-
-    /// The service the public address is asked of: freeipapi.com by default. An unknown
-    /// stored value reads as the default.
-    var publicAddressService: PublicAddressService {
-        didSet {
-            defaults.set(publicAddressService.rawValue, forKey: Key.publicAddressService)
             onChange?()
         }
     }
@@ -145,9 +135,6 @@ final class NetworkPreferences {
         self.showWiFiName = defaults.flag(forKey: Key.showWiFiName, default: false)
         self.showInactiveAdapters = defaults.flag(forKey: Key.showInactiveAdapters, default: true)
         self.showPublicAddress = defaults.flag(forKey: Key.showPublicAddress, default: false)
-        self.publicAddressService =
-            defaults.string(forKey: Key.publicAddressService).flatMap(PublicAddressService.init(rawValue:))
-            ?? .freeIPAPI
         self.addsAllInterfaces = defaults.flag(forKey: Key.addsAllInterfaces, default: true)
         self.rateInterface = defaults.string(forKey: Key.rateInterface).flatMap { $0.isEmpty ? nil : $0 }
         self.rateUnit = defaults.string(forKey: Key.rateUnit).flatMap(RateUnit.init(rawValue:)) ?? .automatic

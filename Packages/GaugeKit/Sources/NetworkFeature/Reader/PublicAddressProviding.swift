@@ -7,9 +7,6 @@ public enum IPFamily: Sendable, Hashable, CaseIterable {
     /// IPv6.
     case ipv6
 
-    /// The `ipVersion` the service reports for this family.
-    var version: Int { self == .ipv4 ? 4 : 6 }
-
     /// Whether `text` is a literal address of this family, with no scope or port.
     func parses(_ text: String) -> Bool {
         // Only digits, hex letters, dots and colons: no scope ("%en0"), port or brackets.
@@ -32,7 +29,7 @@ public enum IPFamily: Sendable, Hashable, CaseIterable {
 
 /// The Mac's public address in one family, with where the service places it and who runs it.
 ///
-/// Every field comes from the network, so each has already been validated and capped.
+/// Every field a service sent has already been validated and capped.
 public struct PublicAddressInfo: Sendable, Equatable {
     /// The family the address belongs to.
     public let family: IPFamily
@@ -48,11 +45,14 @@ public struct PublicAddressInfo: Sendable, Equatable {
     public let asn: String?
     /// The organisation that runs the autonomous system, usually the provider.
     public let organization: String?
+    /// Whether the address was read from this Mac, so no service was asked and nothing says
+    /// where it is.
+    public let isReadLocally: Bool
 
     /// Creates the information for one family.
     public init(
         family: IPFamily, address: String, countryCode: String?, countryName: String?, regionName: String?,
-        asn: String?, organization: String?
+        asn: String?, organization: String?, isReadLocally: Bool = false
     ) {
         self.family = family
         self.address = address
@@ -61,6 +61,7 @@ public struct PublicAddressInfo: Sendable, Equatable {
         self.regionName = regionName
         self.asn = asn
         self.organization = organization
+        self.isReadLocally = isReadLocally
     }
 }
 
@@ -78,17 +79,15 @@ public enum PublicAddressError: Error, Equatable, Sendable {
     case rateLimited
     /// The response wasn't valid HTTP or JSON, or was too large.
     case malformedResponse
-    /// The service reported a different family from the one asked for.
-    case wrongFamily
     /// The reported address isn't a valid address of the requested family.
     case invalidAddress
 }
 
 /// Looks up the Mac's public address in one family.
 ///
-/// ``NetworkMonitor`` asks only while the Network dropdown is open and "Show public IP
-/// address" is on. The app uses ``FreeIPAPIClient``; tests inject a fake, so they make no
-/// requests. Nothing else in the Network feature makes requests.
+/// ``NetworkMonitor`` asks only while "Show public IP address" is on. The app uses
+/// ``GeoJSClient`` through ``SingleRequestPublicAddress``; tests inject a fake, so they make
+/// no requests. Nothing else in the Network feature makes requests.
 public protocol PublicAddressProviding: Sendable {
     /// The public address seen when connecting over `family`. Throws a ``PublicAddressError``.
     func lookUp(_ family: IPFamily) async throws -> PublicAddressInfo

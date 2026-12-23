@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Changed
 
 - Combined's settings list only the readings you show, each with a menu for its style, its options and a remove button, and an Add Reading menu for the rest. Before, every reading was listed once for each of its styles, over sixty switches in all. Your readings, their order and their look are kept, and changing a reading's style now keeps its place and its look. To show one reading in two styles, right-click it and choose Add in Another Style.
+- Network: "Show public IP address" now sends one request to one service instead of two or three to two services. Gauge asks geojs.io, which is open source and keeps no access logs, in place of freeipapi.com and api64.ipify.org, and reads the IPv6 address from your Mac, which already knows it. It asks over IPv6 as well only on some VPNs, whose address isn't the public one, and on networks without IPv4. The Service menu is gone from Network Options, and with it ipinfo.io and ipify.org: if you had chosen one of them, Gauge now asks geojs.io.
 
 ### Fixed
 

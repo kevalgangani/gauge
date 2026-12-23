@@ -9,8 +9,6 @@ import SwiftUI
 /// hover, a context menu and VoiceOver.
 struct NetworkPublicAddressTile: View {
     let section: PublicAddressSection
-    /// The service asked, for the footnote.
-    let service: PublicAddressService
     /// When an answer last arrived; `nil` before the first.
     let updatedAt: Date?
     /// Looks both families up again.
@@ -19,12 +17,12 @@ struct NetworkPublicAddressTile: View {
     /// How often the footnote's relative time is brought up to date.
     private static let footnoteRefresh: TimeInterval = 30
 
-    /// The footnote, for example "From freeipapi.com · 2 min. ago"; just the service before
+    /// The footnote, for example "From geojs.io · 2 min. ago"; just the service before
     /// the first answer.
     nonisolated static func sourceLine(
-        service: PublicAddressService, updatedAt: Date?, now: Date = Date(), locale: Locale = .autoupdatingCurrent
+        updatedAt: Date?, now: Date = Date(), locale: Locale = .autoupdatingCurrent
     ) -> String {
-        let from = String(localized: "From \(service.name)", bundle: .module, locale: locale)
+        let from = String(localized: "From \(GeoJSClient.name)", bundle: .module, locale: locale)
         guard let updatedAt else { return from }
         let formatter = RelativeDateTimeFormatter()
         formatter.dateTimeStyle = .named
@@ -54,7 +52,7 @@ struct NetworkPublicAddressTile: View {
     private var footnote: some View {
         TimelineView(.periodic(from: .now, by: Self.footnoteRefresh)) { context in
             HStack(spacing: 0) {
-                Text(verbatim: Self.sourceLine(service: service, updatedAt: updatedAt, now: context.date) + " · ")
+                Text(verbatim: Self.sourceLine(updatedAt: updatedAt, now: context.date) + " · ")
                 Button(action: onRefresh) { Text("Refresh", bundle: .module) }
                     .buttonStyle(.link)
                     .accessibilityHint(Text("Looks up the public addresses again", bundle: .module))

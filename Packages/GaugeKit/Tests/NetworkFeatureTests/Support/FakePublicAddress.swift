@@ -48,23 +48,21 @@ extension PublicAddressInfo {
         asn: "55836", organization: "Reliance Jio Infocomm Limited")
 }
 
-/// The service's answers as recorded on a real Mac, with documentation addresses.
+/// geojs.io's answers as recorded, with documentation addresses and without the real place.
 enum PublicAddressFixtures {
     static let ipv4 = Data(
         #"""
-        {"ipVersion":4,"ipAddress":"203.0.113.7","latitude":19.1258,"longitude":73.0004,"countryName":"India",\#
-        "countryCode":"IN","capital":"New Delhi","phoneCodes":[91],"timeZones":["Asia\/Kolkata"],"zipCode":"395005",\#
-        "cityName":"Navi Mumbai (Ghansoli)","regionName":"Maharashtra","regionCode":null,"continent":"Asia",\#
-        "continentCode":"AS","currencies":["INR"],"languages":["hi","en"],"asn":"55836",\#
-        "asnOrganization":"Reliance Jio Infocomm Limited","isProxy":false}
+        {"accuracy":100,"area_code":"0","asn":55836,"city":"Example","continent_code":"AS","country":"India",\#
+        "country_code":"IN","country_code3":"IND","ip":"203.0.113.7","latitude":"0.0000","longitude":"0.0000",\#
+        "organization":"AS55836 Reliance Jio Infocomm Limited","organization_name":"Reliance Jio Infocomm Limited",\#
+        "region":"Maharashtra","timezone":"Asia\/Kolkata"}
         """#.utf8)
 
     static let ipv6 = Data(
         #"""
-        {"ipVersion":6,"ipAddress":"2001:db8::1","latitude":21.17,"longitude":72.83,"countryName":"India",\#
-        "countryCode":"IN","capital":"New Delhi","phoneCodes":[91],"timeZones":["Asia\/Kolkata"],"zipCode":"395005",\#
-        "cityName":"Utrān","regionName":"Gujarat","regionCode":null,"continent":"Asia","continentCode":"AS",\#
-        "currencies":["INR"],"languages":["hi","en"],"asn":"55836","asnOrganization":"Reliance Jio Infocomm Limited",\#
-        "isProxy":false}
+        {"accuracy":50,"area_code":"0","asn":55836,"city":"Example","continent_code":"AS","country":"India",\#
+        "country_code":"IN","country_code3":"IND","ip":"2001:db8::1","latitude":"0.0000","longitude":"0.0000",\#
+        "organization":"AS55836 Reliance Jio Infocomm Limited","organization_name":"Reliance Jio Infocomm Limited",\#
+        "region":"Gujarat","timezone":"Asia\/Kolkata"}
         """#.utf8)
 }

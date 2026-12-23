@@ -5,13 +5,13 @@ import Observation
 /// whether or not the dropdown is open, so the country flag item has something to show.
 ///
 /// It looks both families up when it becomes active, then every ``interval`` and, after a
-/// network change, once ``debounce`` has passed with no further change. When a round of
-/// lookups finds no address at all, the next one waits ``initialBackoff``, doubling after
+/// network change, once ``debounce`` has passed with no further change. When the service
+/// doesn't answer a round of lookups, the next one waits ``initialBackoff``, doubling after
 /// each failure up to ``maximumBackoff``; a success goes back to ``interval``. Turning it
 /// off cancels the timers and any lookup in flight and forgets the answers. Pausing
 /// (``setPaused(_:)``) cancels the timers and asks nothing, keeping the answers, the country
 /// and the backoff; resuming asks at once if the next lookup came due meanwhile, else waits
-/// for the rest of it. Switching services keeps the country until the new one answers. It raises
+/// for the rest of it. It raises
 /// ``NetworkEvent/publicAddressChanged(_:_:)`` when an address differs from the last one
 /// found, never for the first.
 @MainActor
@@ -94,16 +94,6 @@ final class PublicAddressRefresher {
         }
     }
 
-    /// Switches to another service: forgets the old answers and asks the new one at once
-    /// (on resume, while paused). The country and the last addresses stay until it answers.
-    func use(_ provider: any PublicAddressProviding) {
-        cancelTimers()
-        model.use(provider)
-        nextBackoff = Self.initialBackoff
-        nextLookupAt = nil
-        if isActive, !isPaused { model.refreshNow() }
-    }
-
     private func networkDidChange(_ event: NetworkEvent) {
         switch event {
         case .publicAddressChanged, .internetStatusChanged(isOnline: false): return
@@ -139,15 +129,19 @@ final class PublicAddressRefresher {
         let answers = IPFamily.allCases.compactMap { family -> PublicAddressInfo? in
             (family == .ipv4 ? model.ipv4 : model.ipv6).info
         }
+        record(answers)
+        // An IPv6 address read from the Mac says nothing about the service, so on its own it
+        // neither ends the backoff nor takes the country away.
+        let served = answers.filter { !$0.isReadLocally }
         let delay: Duration
-        if answers.isEmpty {
+        if served.isEmpty {
             delay = nextBackoff
             nextBackoff = min(nextBackoff * 2, Self.maximumBackoff)
-            logger.info("No public address found; asking again in \(delay, privacy: .public)")
+            logger.info("The service didn't answer; asking again in \(delay, privacy: .public)")
         } else {
             delay = Self.interval
             nextBackoff = Self.initialBackoff
-            record(answers)
+            setCountry(served.first?.countryCode)
         }
         nextLookupAt = scheduler.now + delay
         guard !isPaused else { return }
@@ -164,7 +158,7 @@ final class PublicAddressRefresher {
         }
     }
 
-    /// Raises a change event per family whose address moved, and keeps the country.
+    /// Raises a change event per family whose address moved.
     private func record(_ answers: [PublicAddressInfo]) {
         for info in answers {
             if let previous = lastAddresses[info.family], previous != info.address {
@@ -172,7 +166,6 @@ final class PublicAddressRefresher {
             }
             lastAddresses[info.family] = info.address
         }
-        setCountry(answers.first?.countryCode)
     }
 
     private func setCountry(_ code: String?) {

@@ -34,6 +34,22 @@ private func network(_ address: String, primary: String? = "en0") -> NetworkIden
         #expect(model.section.ipv6 == "2001:db8::1")
     }
 
+    /// "From geojs.io · 2 min. ago" is about the service, not an address read from the Mac.
+    @Test func onlyTheServicesAnswerCountsAsAnUpdate() async {
+        let client = FakePublicAddress([.ipv6: .success(.init(readLocally: "2001:db8::1"))])
+        let model = PublicAddressModel(provider: client)
+        model.open(network: network("192.168.1.20"))
+        #expect(await waitUntil { !model.section.isLoading })
+        #expect(model.section.ipv6 == "2001:db8::1")
+        #expect(model.section.ipv4 == nil)
+        #expect(model.section.location == nil)
+        #expect(model.updatedAt == nil)
+        client.answer(.ipv4, with: .success(.fixtureV4))
+        model.refresh()
+        #expect(await waitUntil { !model.isLookingUp })
+        #expect(model.updatedAt != nil)
+    }
+
     @Test func reopeningUsesTheCache() async {
         let client = FakePublicAddress.both()
         let model = PublicAddressModel(provider: client)

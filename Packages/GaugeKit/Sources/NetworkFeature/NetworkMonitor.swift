@@ -9,10 +9,9 @@ import os
 /// address and the totals for this session.
 ///
 /// Everything is read locally (`getifaddrs`, SystemConfiguration, CoreWLAN). The one
-/// exception is opt-in: with "Show public IP address" on, the chosen service (freeipapi.com
-/// by default, see ``PublicAddressService``) is asked for the public IPv4 and IPv6
-/// addresses every 10 minutes and after a network change while the feature runs, and when
-/// the dropdown opens (see ``PublicAddressRefresher`` and ``PublicAddressModel``).
+/// exception is opt-in: with "Show public IP address" on, geojs.io (``GeoJSClient``) is asked
+/// for the public address every 10 minutes and after a network change while the feature
+/// runs, and when the dropdown opens (see ``PublicAddressRefresher`` and ``PublicAddressModel``).
 public final class NetworkMonitor: Feature {
     /// Stable identifier, `"network"`.
     public static let id: FeatureID = "network"
@@ -37,10 +36,6 @@ public final class NetworkMonitor: Feature {
     let publicAddresses: PublicAddressModel
     /// Keeps the public address current while the feature runs with the option on.
     let refresher: PublicAddressRefresher
-    /// Makes the client for a service; tests answer with a fake.
-    let makeProvider: @MainActor (PublicAddressService) -> any PublicAddressProviding
-    /// The service as last seen, so switching services is noticed.
-    var usedService: PublicAddressService
     /// The routing state and its changes, watched while the feature runs.
     let localNetwork: LocalNetworkModel
     /// The busiest processes, sampled only while the dropdown is open.
@@ -58,8 +53,8 @@ public final class NetworkMonitor: Feature {
     private var showedWiFiName: Bool
     private let logger = Log.logger(category: "network")
 
-    /// Creates the feature. Pass a custom `reader` or `publicAddress` (answering for every
-    /// service) only in tests or previews; `nil` asks the service chosen in Settings.
+    /// Creates the feature. Pass a custom `reader` or `publicAddress` only in tests or
+    /// previews; `nil` asks geojs.io.
     public convenience init(
         reader: any NetworkReading = SystemNetworkReader(), publicAddress: (any PublicAddressProviding)? = nil
     ) {
@@ -85,13 +80,9 @@ public final class NetworkMonitor: Feature {
         self.localNetwork = LocalNetworkModel(watcher: changeWatcher, reader: configurationReader, events: events)
         self.preferences = preferences
         self.locationAccess = locationAccess
-        let makeProvider: @MainActor (PublicAddressService) -> any PublicAddressProviding = { service in
-            publicAddress ?? service.makeProvider()
-        }
-        self.makeProvider = makeProvider
-        self.usedService = preferences.publicAddressService
         let publicAddresses = PublicAddressModel(
-            provider: makeProvider(preferences.publicAddressService), now: { [scheduler] in scheduler.now })
+            provider: publicAddress ?? SingleRequestPublicAddress(service: GeoJSClient()),
+            now: { [scheduler] in scheduler.now })
         self.publicAddresses = publicAddresses
         self.refresher = PublicAddressRefresher(model: publicAddresses, scheduler: scheduler, events: events)
         self.showedWiFiName = preferences.showWiFiName
@@ -246,7 +237,6 @@ public final class NetworkMonitor: Feature {
     private func preferencesDidChange() {
         processes.groupsProcesses = preferences.groupsProcesses
         publicAddressOptionDidChange()
-        publicAddressServiceDidChange()
         let turnedOn = preferences.showWiFiName && !showedWiFiName
         showedWiFiName = preferences.showWiFiName
         guard turnedOn, !locationAccess.isAuthorized else { return }
