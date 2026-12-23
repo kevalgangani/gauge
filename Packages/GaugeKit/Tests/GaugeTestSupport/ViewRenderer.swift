@@ -11,6 +11,11 @@ public enum ViewRenderer {
         let name: String
     }
 
+    /// Where the pictures go: the folder in GAUGE_RENDER_DIR; nil when it isn't set, for none.
+    static var folder: URL? {
+        ProcessInfo.processInfo.environment["GAUGE_RENDER_DIR"].map { URL(filePath: $0, directoryHint: .isDirectory) }
+    }
+
     /// `view` at `width` points in the light or dark appearance, or nil if it can't be drawn.
     /// Without a `height`, the view takes its own.
     public static func image(
@@ -31,8 +36,7 @@ public enum ViewRenderer {
     public static func write(
         _ view: some View, named name: String, width: CGFloat, height: CGFloat? = nil
     ) throws {
-        guard let path = ProcessInfo.processInfo.environment["GAUGE_RENDER_DIR"] else { return }
-        let folder = URL(filePath: path, directoryHint: .isDirectory)
+        guard let folder else { return }
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         for isDark in [false, true] {
             let file = "\(name)-\(isDark ? "dark" : "light").png"

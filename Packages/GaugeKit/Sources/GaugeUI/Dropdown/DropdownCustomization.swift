@@ -2,11 +2,11 @@ import GaugeCore
 import Observation
 import SwiftUI
 
-/// A part of a feature's dropdown the user can show, hide and move in Edit Dropdown.
+/// A part of a feature's dropdown the user can show, hide and move in Settings.
 public struct DropdownSection: Identifiable, Sendable {
     /// Stable id, saved in settings; never changes once shipped.
     public let id: String
-    /// The section's name in Edit Dropdown.
+    /// The section's name in Settings.
     public let title: LocalizedStringResource
     /// Whether the section is shown until the user hides it.
     public let isShownByDefault: Bool
@@ -37,11 +37,11 @@ public struct DropdownSection: Identifiable, Sendable {
     }
 }
 
-/// A colour of a feature's dropdown the user can change in Edit Dropdown.
+/// A colour of a feature's dropdown the user can change in Settings.
 public struct DropdownColorWell: Identifiable, Sendable {
     /// Stable id, saved in settings; never changes once shipped.
     public let id: String
-    /// The colour's name in Edit Dropdown, for example "User".
+    /// The colour's name in Settings, for example "User".
     public let title: LocalizedStringResource
     /// The colour used until the user picks another, from ``GaugeColor``.
     public let defaultColor: Color
@@ -60,23 +60,6 @@ public struct DropdownColorWell: Identifiable, Sendable {
 
     /// The section titles' id.
     public static let sectionTitlesID = "sectionTitles"
-}
-
-/// Everything Edit Dropdown changes for one feature, saved together.
-public struct DropdownEdit: Equatable, Sendable {
-    /// Every section in order, with whether it is shown.
-    public var sections: [DropdownSectionState]
-    /// The colours the user picked, by well id; a well missing here uses its default.
-    public var colors: [String: RGBAColor]
-    /// The apps row's bundle identifiers, in order.
-    public var apps: [String]
-
-    /// Creates an edit.
-    public init(sections: [DropdownSectionState], colors: [String: RGBAColor], apps: [String]) {
-        self.sections = sections
-        self.colors = colors
-        self.apps = apps
-    }
 }
 
 /// The colours a dropdown draws with: the user's choice or the well's default.
@@ -104,8 +87,8 @@ extension EnvironmentValues {
 }
 
 /// One feature's dropdown layout, colours and apps row, read from ``SettingsStore`` and kept
-/// current: the feature's dropdown observes it, and Edit Dropdown saves through it, so an open
-/// dropdown follows a save at once.
+/// current. The Dropdown tab of the feature's Settings page changes it: each change is saved at
+/// once, and only what changed, and the feature's dropdown observes it, so an open one follows.
 @MainActor
 @Observable
 public final class DropdownCustomization {
@@ -147,10 +130,14 @@ public final class DropdownCustomization {
 
     /// Reads everything again from the store.
     public func reload() {
-        let edit = savedEdit
-        if sectionStates != edit.sections { sectionStates = edit.sections }
-        if palette.overrides != edit.colors { palette = DropdownPalette(overrides: edit.colors) }
-        if apps != edit.apps { apps = edit.apps }
+        let sections = settings.dropdownSections(featureID: featureID, sections: layoutDefaults)
+        let colors = colorWells.reduce(into: [String: RGBAColor]()) { result, well in
+            result[well.id] = settings.dropdownColor(featureID: featureID, wellID: well.id)
+        }
+        let apps = settings.dropdownApps(featureID: featureID) ?? defaultApps
+        if sectionStates != sections { sectionStates = sections }
+        if palette.overrides != colors { palette = DropdownPalette(overrides: colors) }
+        if self.apps != apps { self.apps = apps }
     }
 
     /// The ids of the shown sections, in order.
@@ -161,7 +148,7 @@ public final class DropdownCustomization {
         sectionStates.first { $0.id == id }?.isShown ?? false
     }
 
-    /// Shows or hides one section now, as an Options toggle does.
+    /// Shows or hides one section.
     public func setShown(_ isShown: Bool, sectionID: String) {
         settings.setDropdownSectionShown(isShown, sectionID: sectionID, featureID: featureID, sections: layoutDefaults)
         reload()
@@ -172,30 +159,52 @@ public final class DropdownCustomization {
         Binding(get: { self.isShown(id) }, set: { self.setShown($0, sectionID: id) })
     }
 
-    /// The choices as saved.
-    public var savedEdit: DropdownEdit {
-        let colors = colorWells.reduce(into: [String: RGBAColor]()) { result, well in
-            result[well.id] = settings.dropdownColor(featureID: featureID, wellID: well.id)
-        }
-        return DropdownEdit(
-            sections: settings.dropdownSections(featureID: featureID, sections: layoutDefaults), colors: colors,
-            apps: settings.dropdownApps(featureID: featureID) ?? defaultApps)
+    /// Puts the sections in the order of `ids`; each stays shown or hidden. Sections `ids` leaves
+    /// out follow in their present order.
+    public func setOrder(_ ids: [String]) {
+        settings.setDropdownSections(
+            MenuBarOrder.arrange(sectionStates, id: \.id, savedOrder: ids), featureID: featureID,
+            sections: layoutDefaults)
+        reload()
     }
 
-    /// The choices a new user has.
-    public var defaultEdit: DropdownEdit {
-        DropdownEdit(
-            sections: DropdownLayout.merge(order: nil, hidden: [], sections: layoutDefaults), colors: [:],
-            apps: defaultApps)
+    /// Draws the colour `wellID` in `color`; nil goes back to its default.
+    public func setColor(_ color: RGBAColor?, wellID: String) {
+        settings.setDropdownColor(color, featureID: featureID, wellID: wellID)
+        reload()
     }
 
-    /// Saves `edit` and applies it to the dropdown.
-    public func save(_ edit: DropdownEdit) {
-        settings.setDropdownSections(edit.sections, featureID: featureID, sections: layoutDefaults)
-        for well in colorWells {
-            settings.setDropdownColor(edit.colors[well.id], featureID: featureID, wellID: well.id)
-        }
-        settings.setDropdownApps(edit.apps, featureID: featureID)
+    /// Lists the apps with these bundle identifiers in the apps row.
+    public func setApps(_ ids: [String]) {
+        settings.setDropdownApps(ids, featureID: featureID)
+        reload()
+    }
+
+    /// Adds the apps at `urls` to the end of the apps row, except those that are in it already or
+    /// aren't in an Applications folder.
+    public func addApps(at urls: [URL], resolver: any ApplicationResolving = WorkspaceApplications()) {
+        let added = urls.filter(Self.isInApplicationsFolder).compactMap(resolver.bundleID(ofAppAt:))
+        guard added.contains(where: { !apps.contains($0) }) else { return }
+        setApps(apps + added)
+    }
+
+    /// /Applications and macOS's own apps, which Finder shows in it.
+    private static func isInApplicationsFolder(_ url: URL) -> Bool {
+        let path = url.standardizedFileURL.path(percentEncoded: false)
+        return url.pathExtension == "app"
+            && ["/Applications/", "/System/Applications/"].contains { path.hasPrefix($0) }
+    }
+
+    /// Whether the user has changed nothing, so there is nothing to reset.
+    public var isStandard: Bool {
+        sectionStates == DropdownLayout.merge(order: nil, hidden: [], sections: layoutDefaults)
+            && palette.overrides.isEmpty && apps == defaultApps
+    }
+
+    /// Puts the sections, colours and apps back to what a new user has.
+    public func resetToStandard() {
+        settings.removeDropdownChoices(
+            featureID: featureID, sections: layoutDefaults, wellIDs: colorWells.map(\.id))
         reload()
     }
 

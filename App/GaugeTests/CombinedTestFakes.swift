@@ -27,7 +27,9 @@ final class CombinedTestFeature<ID: CombinedTestID>: Feature {
     static var displayName: LocalizedStringResource { LocalizedStringResource(stringLiteral: ID.id.rawValue) }
     static var symbolName: String { "circle" }
 
-    let itemIDs: [String]
+    var itemIDs: [String]
+    /// The items Settings shows as styles of another one, by id.
+    var presentedUnder: [String: String] = [:]
     private(set) var startCount = 0
     private(set) var stopCount = 0
     private(set) var openCount = 0
@@ -43,7 +45,7 @@ final class CombinedTestFeature<ID: CombinedTestID>: Feature {
         itemIDs.map { id in
             MenuBarItem(
                 id: id, title: "Item", caption: "Item", symbolName: "circle", tint: .gray, defaultEnabled: true,
-                supportedStyles: [.value, .graph],
+                supportedStyles: [.value, .graph], presentedUnder: presentedUnder[id],
                 isPresent: isPresent, reading: { MenuBarReading(valueText: "1", fraction: 0.1, warningValue: nil) })
         }
     }

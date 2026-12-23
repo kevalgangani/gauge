@@ -59,11 +59,8 @@ import Testing
         let customization = DropdownCustomization(
             featureID: "cpu", sections: Self.sections, colorWells: [.sectionTitles],
             settings: SettingsStore(defaults: store.defaults))
-        var edit = customization.savedEdit
-        edit.sections = ["graph", "overview", "details", "apps"].map {
-            DropdownSectionState(id: $0, isShown: $0 != "details")
-        }
-        customization.save(edit)
+        customization.setOrder(["graph", "overview", "details", "apps"])
+        customization.setShown(false, sectionID: "details")
         let spoken = try await AccessibilityTree(dropdown(customization)).elements().map(\.spoken)
         #expect(spoken == ["CPU", "Section graph", "Section overview"])
     }

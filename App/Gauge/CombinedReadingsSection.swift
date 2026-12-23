@@ -17,13 +17,12 @@ struct CombinedReadingsSection: View {
     var body: some View {
         Section {
             if !combined.readings.isEmpty {
-                DraggableRows(ids: combined.readings.map(\.id), rowHeight: CombinedSettingsPane.rowHeight) { id in
-                    if let reading = combined.readings.first(where: { $0.id == id }) {
-                        row(reading)
-                    }
-                }
-                .onMoveRow { combined.moveReading($0, to: $1) }
-                .formListRows()
+                ReorderableList(
+                    ids: combined.readings.map(\.id), onMove: combined.moveReading, onRemove: remove,
+                    name: { id in reading(id).map(name) ?? Text(verbatim: "") },
+                    row: { id in
+                        if let reading = reading(id) { row(reading) }
+                    })
             }
             HStack {
                 CombinedAddReadingMenu(combined: combined)
@@ -38,39 +37,42 @@ struct CombinedReadingsSection: View {
         }
     }
 
+    private func reading(_ id: String) -> CombinedSettingsModel.Reading? {
+        combined.readings.first { $0.id == id }
+    }
+
     private func row(_ reading: CombinedSettingsModel.Reading) -> some View {
         HStack(spacing: 8) {
-            DragHandle()
-            CombinedReadingName(item: reading.item)
+            CombinedReadingName(reading: reading)
             Spacer(minLength: 8)
             stylePicker(reading)
             Button("Options") { optionsRowID = reading.id }
-                .controlSize(.small)
                 .accessibilityLabel(Text("\(name(reading)) Options"))
                 .popover(isPresented: optionsBinding(reading.id), arrowEdge: .bottom) {
-                    InstanceOptionsView(model: model, combinedEntryID: reading.entryID)
+                    ReadingOptions(model: model, readingID: reading.id)
                 }
-            removeButton(reading)
         }
         .contextMenu {
             Button("Options") { optionsRowID = reading.id }
             Button("Add in Another Style") { combined.add(reading.item) }
-                .disabled(combined.nextStyle(for: reading.item) == nil)
+                .disabled(combined.nextChoice(for: reading.item) == nil)
             Divider()
-            Button("Remove") { remove(reading) }
+            Button("Remove") { remove(reading.id) }
         }
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(name(reading))
-        .accessibilityActions { accessibilityActions(reading) }
     }
 
     /// The reading's style. The menu is dimmed when there is nothing else to choose: the item has
     /// one style, like VPN, or its other readings have the rest.
     private func stylePicker(_ reading: CombinedSettingsModel.Reading) -> some View {
-        let selection = Binding(get: { reading.style }, set: { combined.setStyle($0, of: reading) })
+        let choices = reading.availableChoices
+        let selection = Binding(
+            get: { reading.choice?.id },
+            set: { id in
+                if let choice = choices.first(where: { $0.id == id }) { combined.setChoice(choice, of: reading) }
+            })
         return Picker(selection: selection) {
-            ForEach(reading.styles) { style in
-                Text(style.displayName).tag(style)
+            ForEach(choices) { choice in
+                Text(choice.name).tag(Optional(choice.id))
             }
         } label: {
             Text("\(Text(reading.item.title)) Style")
@@ -78,44 +80,18 @@ struct CombinedReadingsSection: View {
         .pickerStyle(.menu)
         .labelsHidden()
         .fixedSize()
-        .disabled(reading.styles.count == 1)
+        .disabled(choices.count == 1)
     }
 
-    private func removeButton(_ reading: CombinedSettingsModel.Reading) -> some View {
-        Button {
-            remove(reading)
-        } label: {
-            Image(systemName: "minus.circle.fill")
-                .symbolRenderingMode(.hierarchical)
-                .imageScale(.large)
-                .foregroundStyle(.secondary)
-                .contentShape(.circle)
-        }
-        .buttonStyle(.plain)
-        .help(Text("Remove"))
-        .accessibilityLabel(Text("Remove \(name(reading))"))
-    }
-
-    @ViewBuilder private func accessibilityActions(_ reading: CombinedSettingsModel.Reading) -> some View {
-        if let index = combined.readings.firstIndex(where: { $0.id == reading.id }) {
-            if index > 0 {
-                Button("Move Up") { combined.moveReading(reading.id, to: index - 1) }
-            }
-            if index < combined.readings.count - 1 {
-                Button("Move Down") { combined.moveReading(reading.id, to: index + 1) }
-            }
-        }
-        Button("Remove") { remove(reading) }
-    }
-
-    private func remove(_ reading: CombinedSettingsModel.Reading) {
-        if optionsRowID == reading.id { optionsRowID = nil }
+    private func remove(_ id: String) {
+        guard let reading = reading(id) else { return }
+        if optionsRowID == id { optionsRowID = nil }
         withAnimation(.snappy(duration: 0.2)) { combined.remove(reading) }
     }
 
     /// "CPU, Graph": two readings of one item differ only in style.
     private func name(_ reading: CombinedSettingsModel.Reading) -> Text {
-        Text("\(Text(reading.item.title)), \(Text(reading.style.displayName))")
+        Text("\(Text(reading.item.title)), \(Text(reading.choice?.name ?? reading.label.options.style.displayName))")
     }
 
     private func optionsBinding(_ id: String) -> Binding<Bool> {
@@ -125,26 +101,46 @@ struct CombinedReadingsSection: View {
 
 /// A reading's icon and name, dimmed while there is nothing to draw, such as an ejected disk.
 private struct CombinedReadingName: View {
-    let item: MenuBarItem
+    let reading: CombinedSettingsModel.Reading
 
     var body: some View {
+        let item = reading.item
         let appearance = SettingsPageAppearance.item(item)
         HStack(spacing: 8) {
             SidebarIcon(symbolName: appearance.symbolName, tint: appearance.tint)
-                .saturation(item.isPresent ? 1 : 0)
+                .saturation(reading.isPresent ? 1 : 0)
             Text(item.title)
                 .lineLimit(1)
-                .foregroundStyle(item.isPresent ? .primary : .secondary)
-            if !item.isPresent {
+                .foregroundStyle(reading.isPresent ? .primary : .secondary)
+            if !reading.isPresent {
                 Text("Not Available")
                     .foregroundStyle(.secondary)
             }
         }
-        .opacity(item.isPresent ? 1 : Self.absentOpacity)
+        .opacity(reading.isPresent ? 1 : Self.absentOpacity)
         .accessibilityElement(children: .combine)
     }
 
     private static let absentOpacity = 0.6
+}
+
+/// The popover of a reading: its look beyond its style.
+private struct ReadingOptions: View {
+    let model: SettingsModel
+    let readingID: String
+
+    var body: some View {
+        Form {
+            ItemOptions(model: model, target: .reading(readingID))
+            HStack {
+                Spacer()
+                ItemOptionsResetButton(model: model, target: .reading(readingID))
+            }
+        }
+        .formStyle(.grouped)
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(width: 400)
+    }
 }
 
 /// Add Reading: a menu of the modules that are on, each with its items. One already shown is
@@ -189,7 +185,7 @@ struct CombinedAddReadingMenu: View {
                 .disabled(true)
         } else {
             Button {
-                withAnimation(.snappy(duration: 0.2)) { combined.add(item) }
+                withAnimation(.snappy(duration: 0.2)) { _ = combined.add(item) }
             } label: {
                 label()
             }

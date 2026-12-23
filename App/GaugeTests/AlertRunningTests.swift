@@ -130,7 +130,7 @@ final class AlertRunningTests {
         // Clicking another alert about it leaves it open.
         model.open(target)
         #expect(controller.shownDropdownIDs == [LevelFeature.itemID])
-        #expect(model.requestedModule == nil)
+        #expect(model.destination == .general)
         controller.closeAllDropdowns(nil)
         #expect(await settles { controller.shownDropdownIDs.isEmpty })
     }
@@ -163,13 +163,13 @@ final class AlertRunningTests {
         #expect(!controller.openDropdown(for: AlertTarget(featureID: "gone", itemID: "gone")))
     }
 
-    /// Without an item in the menu bar it asks Settings for the module's page. The menu bar isn't
+    /// Without an item in the menu bar it asks Settings for the module's Alerts. The menu bar isn't
     /// loaded here, so the test host opens no window.
     @Test func opensTheModulesPageWhenTheMenuBarDoesNotShowIt() {
         settings.setEnabled(false, itemID: LevelFeature.itemID)
         let model = makeModel(makeController())
         model.open(target)
-        #expect(model.requestedModule == LevelFeature.id)
+        #expect(model.destination == .module(LevelFeature.id, .alerts))
     }
 
     /// Settings goes to the requested page, whether it was open already or opens for it. The view
@@ -178,7 +178,8 @@ final class AlertRunningTests {
     func settingsShowsTheRequestedPage(wasOpen: Bool) async {
         let controller = makeController()
         let model = makeModel(controller)
-        if !wasOpen { model.requestedModule = LevelFeature.id }
+        let alerts = SettingsDestination.module(LevelFeature.id, .alerts)
+        if !wasOpen { model.destination = alerts }
         let hotkeys = DropdownHotkeys(featureIDs: [LevelFeature.id], store: MemoryHotkeyStore(), setActions: { _ in })
         let updates = UpdatesModel(updater: FakeUpdater(), isConfigured: false, appVersion: "1")
         let welcome = WelcomeWindowController {
@@ -188,18 +189,18 @@ final class AlertRunningTests {
             rootView: SettingsView(model: model, appSwitcher: IdleTool())
                 .environment(hotkeys).environment(updates).environment(welcome)
                 .environment(AlertPermission(provider: FakeAlertNotifier())))
-        view.frame = NSRect(x: 0, y: 0, width: 780, height: 514)
+        view.frame = NSRect(x: 0, y: 0, width: 900, height: 588)
         view.layoutSubtreeIfNeeded()
         if wasOpen {
             #expect(feature.settingsViewReads == 0)
-            model.requestedModule = LevelFeature.id
+            model.destination = alerts
         }
         #expect(
             await settles {
                 view.layoutSubtreeIfNeeded()
                 return feature.settingsViewReads > 0
             })
-        #expect(model.requestedModule == nil)
+        #expect(model.openTab(of: model.modules[0]) == .alerts)
     }
 }
 

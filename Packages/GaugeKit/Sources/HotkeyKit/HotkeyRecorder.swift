@@ -9,17 +9,27 @@ import SwiftUI
 /// warns, with an alert, about one macOS already uses (offering to use it anyway).
 public struct HotkeyRecorder: View {
     private let model: HotkeyEditModel
+    private let onRecord: @MainActor (Hotkey?) -> Void
 
-    /// A recorder feeding `model`.
+    /// A recorder feeding `model`'s draft.
     public init(model: HotkeyEditModel) {
+        self.init(model: model, onRecord: model.record)
+    }
+
+    /// A recorder showing `model`'s draft and handing what is recorded to `onRecord`.
+    init(model: HotkeyEditModel, onRecord: @escaping @MainActor (Hotkey?) -> Void) {
         self.model = model
+        self.onRecord = onRecord
     }
 
     /// The recorder field.
     public var body: some View {
-        KeyboardShortcuts.Recorder(
+        // The field keeps a refused shortcut in itself, so it must be updated after a refusal
+        // although the draft didn't change.
+        _ = model.refusal
+        return KeyboardShortcuts.Recorder(
             shortcut: Binding(
                 get: { model.draft?.shortcut },
-                set: { model.record($0.map(Hotkey.init)) }))
+                set: { onRecord($0.map(Hotkey.init)) }))
     }
 }
