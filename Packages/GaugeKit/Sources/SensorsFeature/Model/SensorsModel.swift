@@ -23,6 +23,8 @@ public final class SensorsModel {
     public private(set) var history: RingBuffer<Double>
     /// Recent fastest-fan speeds in rpm, oldest first.
     public private(set) var fanHistory: RingBuffer<Double>
+    /// Recent averages of the CPU, GPU and SoC groups in °C, for the graph's lines.
+    private var groupHistories: [SensorCategory: RingBuffer<Double>] = [:]
     /// Recent speeds of each fan in rpm, oldest first, keyed by fan index.
     private var fanHistories: [Int: RingBuffer<Double>] = [:]
     /// Health of the data: `.stale` before the first read and after a failed read,
@@ -51,6 +53,9 @@ public final class SensorsModel {
 
     /// Recent speeds of the fan at `index` in rpm, oldest first; empty for a fan never read.
     func fanSamples(index: Int) -> [Double] { fanHistories[index]?.elements ?? [] }
+
+    /// Recent averages of the group `category` in °C, oldest first; empty for one not recorded.
+    func samples(of category: SensorCategory) -> [Double] { groupHistories[category]?.elements ?? [] }
 
     /// The hottest sensor views should show: `nil` when data is unavailable, so they show "—".
     var displayedHottest: Sensor? { status == .unavailable ? nil : hottest }
@@ -96,6 +101,7 @@ public final class SensorsModel {
         if let hottest { history.append(hottest.celsius) }
         if let fastest = fastestFan(snapshot.fans) { fanHistory.append(fastest.rpm) }
         recordFanSamples(snapshot.fans)
+        recordGroupSamples(snapshot.sensors)
         sampleStamp += 1
         consecutiveFailures = 0
         if status != .ok {
@@ -113,6 +119,16 @@ public final class SensorsModel {
         }
         for fan in fans {
             fanHistories[fan.index, default: RingBuffer(capacity: historyCapacity)].append(fan.rpm)
+        }
+    }
+
+    /// Appends each group's average to its own history, for the groups the graph can show: those
+    /// read with the dropdown closed too.
+    private func recordGroupSamples(_ sensors: [Sensor]) {
+        for group in sensorGroups(sensors, hidden: [])
+        where SensorCategory.hottestCategories.contains(group.category) {
+            groupHistories[group.category, default: RingBuffer(capacity: historyCapacity)]
+                .append(group.averageCelsius)
         }
     }
 

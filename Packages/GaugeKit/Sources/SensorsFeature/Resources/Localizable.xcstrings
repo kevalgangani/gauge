@@ -1,44 +1,46 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "%@ rpm" : {},
-    "Battery" : {},
-    "Battery 1" : {},
-    "Battery 2" : {},
-    "Battery 3" : {},
-    "Battery {n}" : {},
-    "CPU" : {},
-    "CPU Die {n}" : {},
-    "Collapsed" : {},
-    "Expanded" : {},
-    "Fan %lld" : {},
-    "Fans" : {},
-    "Fans Graph" : {},
-    "Fans history" : {},
-    "Fastest: %@" : {},
-    "GPU" : {},
-    "Hottest" : {},
-    "Hottest: %@" : {},
-    "Memory" : {},
-    "No data" : {},
-    "Other" : {},
-    "SSD {n}" : {},
-    "Sensors" : {},
-    "Show all %lld sensors" : {
+    "%@ rpm" : {
+      "comment" : "A fan's speed. %@ is the number."
+    },
+    "%@ to %@ rpm" : {
+      "comment" : "The lowest and highest speed of the fans, beside the Fans title or under a fan's bar.",
       "localizations" : {
         "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Show all %lld sensor"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Show all %lld sensors"
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ to %2$@ rpm"
+          }
+        }
+      }
+    },
+    "%@, average of %lld" : {
+      "comment" : "A group of temperature sensors: the group's name and how many sensors its average covers.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, average of %2$#@count@"
+          },
+          "substitutions" : {
+            "count" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg"
+                    }
+                  }
                 }
               }
             }
@@ -46,18 +48,14 @@
         }
       }
     },
-    "SoC" : {},
-    "SoC Sensor {n}" : {},
-    "Storage" : {},
-    "Temp" : {},
-    "Temperature" : {},
-    "Temperature Graph" : {},
-    "Temperature history" : {},
-    "Temperatures" : {},
-    "Temperatures, fan speeds and when they turn red." : {},
-    "The hottest CPU, GPU or SoC sensor." : {},
-    "The speed of the fastest fan." : {},
-    "avg of %lld" : {
+    "%@, fastest" : {
+      "comment" : "Under the fastest fan's speed, when the list of fans is hidden. %@ is the fan's name, such as Fan 2."
+    },
+    "%@°" : {
+      "comment" : "A temperature without its unit letter, in the middle of the ring. %@ is the number."
+    },
+    "%lld more sensors" : {
+      "comment" : "A row that opens to list the sensors of the groups the user hid.",
       "localizations" : {
         "en" : {
           "variations" : {
@@ -65,13 +63,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "avg of %lld"
+                  "value" : "%lld more sensor"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "avg of %lld"
+                  "value" : "%lld more sensors"
                 }
               }
             }
@@ -79,7 +77,105 @@
         }
       }
     },
-    "rpm" : {}
+    "Battery" : {
+      "comment" : "Group of temperature sensors, and the sensor of the battery."
+    },
+    "Battery 1" : {
+      "comment" : "A temperature sensor's name."
+    },
+    "Battery 2" : {
+      "comment" : "A temperature sensor's name."
+    },
+    "Battery 3" : {
+      "comment" : "A temperature sensor's name."
+    },
+    "Battery {n}" : {
+      "comment" : "A temperature sensor's name; {n} is its number."
+    },
+    "CPU" : {
+      "comment" : "Group of temperature sensors: the processor."
+    },
+    "CPU Die {n}" : {
+      "comment" : "A temperature sensor's name; {n} is its number."
+    },
+    "Fan %lld" : {
+      "comment" : "A fan's name, with its number."
+    },
+    "Fan history" : {
+      "comment" : "Title of the dropdown's graph of fan speeds, and its name in Settings."
+    },
+    "Fans" : {
+      "comment" : "The Fans item, the dropdown's list of fans and the history chart of fan speeds."
+    },
+    "Fans history" : {
+      "comment" : "What VoiceOver calls the graph of fan speeds."
+    },
+    "Fastest fan" : {
+      "comment" : "Under the speed of the fastest fan, beside the ring and in the Combined dropdown."
+    },
+    "GPU" : {
+      "comment" : "Group of temperature sensors: the graphics processor."
+    },
+    "GPU average" : {
+      "comment" : "Under the average temperature of the graphics processor, beside the ring."
+    },
+    "Hottest" : {
+      "comment" : "The graph's line of the hottest sensor."
+    },
+    "Hottest sensor" : {
+      "comment" : "Under the name of the hottest sensor, beside the ring and in the Combined dropdown."
+    },
+    "Hottest temperature" : {
+      "comment" : "What VoiceOver calls the ring."
+    },
+    "Memory" : {
+      "comment" : "Group of temperature sensors: the memory."
+    },
+    "No data" : {
+      "comment" : "Said instead of a value that can't be read."
+    },
+    "Other" : {
+      "comment" : "Group of temperature sensors that belong to no other."
+    },
+    "SSD {n}" : {
+      "comment" : "A temperature sensor's name; {n} is its number."
+    },
+    "Sensors" : {
+      "comment" : "The module's name."
+    },
+    "SoC" : {
+      "comment" : "Group of temperature sensors: the rest of the chip (system on a chip)."
+    },
+    "SoC Sensor {n}" : {
+      "comment" : "A temperature sensor's name; {n} is its number."
+    },
+    "Storage" : {
+      "comment" : "Group of temperature sensors: the internal drive."
+    },
+    "Temp" : {
+      "comment" : "Short for Temperature, above the value in the menu bar."
+    },
+    "Temperature" : {
+      "comment" : "The Temperature item, its colour and the history chart of temperatures."
+    },
+    "Temperature history" : {
+      "comment" : "Title of the dropdown's graph of temperatures, its name in Settings and for VoiceOver."
+    },
+    "Temperatures" : {
+      "comment" : "Title of the dropdown's list of temperatures, and its name in Settings."
+    },
+    "Temperatures to show" : {
+      "comment" : "Settings, Sensors, Dropdown: above a checkbox for each group of temperature sensors."
+    },
+    "Temperatures, fan speeds and when they turn red." : {
+      "comment" : "Under the module's name in Settings."
+    },
+    "The hottest CPU, GPU or SoC sensor." : {
+      "comment" : "What the Temperature item shows."
+    },
+    "The speed of the fastest fan." : {
+      "comment" : "What the Fans item shows."
+    }
   },
   "version" : "1.0"
 }
