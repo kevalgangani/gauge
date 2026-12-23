@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.6.6] - 2026-12-23
+
 ### Changed
 
 - The Memory graph is stacked like CPU's: App, Wired and Compressed memory, each in its breakdown colour, with their percentages and what's free under it. Its top is the memory used shown in the menu bar, and the percentages always add up to it. "Pressure: Normal" is under the graph; at Warning or Critical it gets a yellow or red dot. Edit Dropdown's App, Wired and Compressed colours now colour the graph too, in place of the separate Used colour.
@@ -321,7 +323,8 @@ The first stable release. It has everything in the 1.0.0 betas below.
 - Temperature unit (Celsius or Fahrenheit) in Settings → General.
 - Added: Sparkle 2.10.1 update checks with consent on second launch; Settings → General → Updates; release workflow producing an unsigned .dmg and an EdDSA-signed appcast.
 
-[Unreleased]: https://github.com/kevalgangani/gauge/compare/v1.6.5...HEAD
+[Unreleased]: https://github.com/kevalgangani/gauge/compare/v1.6.6...HEAD
+[1.6.6]: https://github.com/kevalgangani/gauge/compare/v1.6.5...v1.6.6
 [1.6.5]: https://github.com/kevalgangani/gauge/compare/v1.6.4...v1.6.5
 [1.6.4]: https://github.com/kevalgangani/gauge/compare/v1.6.3...v1.6.4
 [1.6.3]: https://github.com/kevalgangani/gauge/compare/v1.6.2...v1.6.3
