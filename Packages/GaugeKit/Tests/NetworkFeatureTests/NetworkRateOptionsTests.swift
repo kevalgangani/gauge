@@ -84,6 +84,29 @@ private func twoAdapters() -> [Result<NetworkSnapshot, any Error>] {
         #expect(NSHostingView(rootView: tile).fittingSize.height > 0)
     }
 
+    /// Every value within a unit's usual range is as wide as the next.
+    @Test(arguments: [RateUnit.bitsAutomatic, .megabits], [nil, 0, 1, 2])
+    func bitRatesKeepTheItemsWidth(unit: RateUnit, decimals: Int?) {
+        let options = RateFormatOptions(unit: unit, decimals: decimals)
+        var widths: Set<CGFloat> = []
+        for megabits in [0, 0.004, 0.25, 0.999, 1, 9.94, 9.96, 55, 99.9, 100, 940, 999.4] {
+            let text = RateFormat.rate(megabits * 125_000, options: options)
+            let pair = MenuBarPair(
+                top: MenuBarPair.Half(symbol: "arrow.down", label: "Download", valueText: text, fraction: nil),
+                bottom: MenuBarPair.Half(symbol: "arrow.up", label: "Upload", valueText: text, fraction: nil),
+                reservedValueTexts: RateFormat.steadyWidthTexts(options: options))
+            let reading = MenuBarReading(valueText: text, fraction: nil, warningValue: nil, pair: pair)
+            let item = MenuBarItem(
+                id: "network", title: "Network", caption: "Network", symbolName: NetworkMonitor.symbolName,
+                tint: .blue, defaultEnabled: true, reading: { reading })
+            let label = MenuBarLabel(
+                item: item, reading: reading,
+                options: MenuBarOptions(style: .value, showValue: true, warningEnabled: false, warningThreshold: 0))
+            widths.insert(NSHostingView(rootView: label).fittingSize.width)
+        }
+        #expect(widths.count == 1)
+    }
+
     @Test func theMenuBarUsesTheChosenFormat() async {
         let model = NetworkModel(reader: FakeNetworkReader(twoAdapters()))
         await model.sample()

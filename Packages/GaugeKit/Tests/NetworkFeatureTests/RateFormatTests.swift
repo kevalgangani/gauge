@@ -75,5 +75,56 @@ import Testing
     @Test func steadyWidthsFollowTheOptions() {
         let options = RateFormatOptions(unit: .megabytes, decimals: 2)
         #expect(RateFormat.steadyWidthTexts(options: options, locale: en) == ["1.00 MB/s", "99.90 MB/s"])
+        let bits = RateFormatOptions(unit: .bitsAutomatic, decimals: nil)
+        #expect(RateFormat.steadyWidthTexts(options: bits, locale: en) == ["999 kbps", "99.9 Mbps", "999 Mbps"])
+        let megabits = RateFormatOptions(unit: .megabits, decimals: 2)
+        #expect(
+            RateFormat.steadyWidthTexts(options: megabits, locale: en) == ["1.00 Mbps", "99.90 Mbps", "999.00 Mbps"])
+    }
+
+    /// Bytes per second in, bits per second out; at most three digits, and the next unit
+    /// once the text would reach 1,000.
+    @Test(arguments: [
+        (0, "0 kbps"), (-5, "0 kbps"), (118, "0 kbps"), (119, "1.0 kbps"), (150, "1.2 kbps"), (1_243, "9.9 kbps"),
+        (1_244, "10 kbps"), (117_500, "940 kbps"), (124_937, "999 kbps"), (124_938, "1.0 Mbps"),
+        (1_250_000, "10.0 Mbps"), (12_493_000, "99.9 Mbps"), (12_494_000, "100 Mbps"), (124_937_000, "999 Mbps"),
+        (124_938_000, "1.00 Gbps"), (156_250_000, "1.25 Gbps"), (1_250_000_000, "10.0 Gbps"),
+        (12_500_000_000, "100 Gbps"),
+    ])
+    func automaticBitsKeepThreeDigits(rate: Double, text: String) {
+        #expect(
+            RateFormat.rate(rate, options: RateFormatOptions(unit: .bitsAutomatic, decimals: nil), locale: en) == text)
+    }
+
+    @Test func automaticBitsWithChosenDecimals() {
+        let none = RateFormatOptions(unit: .bitsAutomatic, decimals: 0)
+        #expect(RateFormat.rate(1_543_210, options: none, locale: en) == "12 Mbps")
+        #expect(RateFormat.rate(124_938, options: none, locale: en) == "1 Mbps")
+        let two = RateFormatOptions(unit: .bitsAutomatic, decimals: 2)
+        #expect(RateFormat.rate(124_938, options: two, locale: en) == "999.50 kbps")
+        #expect(RateFormat.rate(124_999.5, options: two, locale: en) == "1.00 Mbps")
+        #expect(RateFormat.rate(.nan, options: two, locale: en) == "—")
+    }
+
+    @Test func megabitsAlwaysInMegabits() {
+        let options = RateFormatOptions(unit: .megabits, decimals: nil)
+        #expect(RateFormat.rate(1_000, options: options, locale: en) == "0.0 Mbps")
+        #expect(RateFormat.rate(1_000_000, options: options, locale: en) == "8.0 Mbps")
+        #expect(RateFormat.rate(12_345_678, options: options, locale: en) == "99 Mbps")
+        #expect(RateFormat.rate(124_938_000, options: options, locale: en) == "1,000 Mbps")
+        let two = RateFormatOptions(unit: .megabits, decimals: 2)
+        #expect(RateFormat.rate(12_345_678, options: two, locale: en) == "98.77 Mbps")
+    }
+
+    @Test func bitRatesFollowTheLocalesNumbers() {
+        let options = RateFormatOptions(unit: .bitsAutomatic, decimals: nil)
+        #expect(RateFormat.rate(11_787_500, options: options, locale: Locale(identifier: "de_DE")) == "94,3 Mbps")
+    }
+
+    /// Stored raw values never change, and an older Gauge reads a newer one as Automatic.
+    @Test func rawValuesNeverChange() {
+        #expect(
+            RateUnit.allCases.map(\.rawValue)
+                == ["automatic", "kilobytes", "megabytes", "bitsAutomatic", "megabits"])
     }
 }
