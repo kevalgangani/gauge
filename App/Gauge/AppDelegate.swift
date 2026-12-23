@@ -23,6 +23,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let statusBarController: StatusBarController
     /// Which items are past their warning limit, for Settings' previews.
     var warnings: WarningStates { statusBarController.warnings }
+    /// Sends the notifications of items whose "Notify Me" is on.
+    private let alerts: AlertCenter
+    /// Whether macOS lets Gauge show them, for Settings.
+    let alertPermission: AlertPermission
     /// Records history in the background. It opens its store off the main actor, and only
     /// while history is on, so it may not be available yet (`isAvailable`).
     let historyRecorder: HistoryRecorder
@@ -51,6 +55,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             features: features, settings: settings, sampler: sampler, controller: controller,
             historyRecorder: historyRecorder)
         self.settingsModel = settingsModel
+        let notifier = Self.makeAlertNotifier()
+        self.alerts = AlertCenter(controller: controller, notifier: notifier)
+        self.alertPermission = AlertPermission(provider: notifier)
         controller.onItemsChange = { [weak settingsModel] in settingsModel?.refreshEntries() }
         self.settings = settings
         self.welcome = WelcomeWindowController {
@@ -76,6 +83,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             // saves the choices and reloads the menu bar.
             welcome.show()
         }
+        alerts.start(sampler: sampler) { [weak settingsModel] in settingsModel?.open($0) }
         sampler.start()
         if !Self.isRunningTests { appSwitcher.apply() }
         dropdownHotkeys.register { [weak statusBarController] featureID in
@@ -92,6 +100,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         historyRecorder.start(sampler: sampler)
         updater.start()
         observeSleepAndWake()
+    }
+
+    /// Notifications through macOS, or none at all under unit tests, which must neither show one
+    /// nor ask for the permission.
+    static func makeAlertNotifier() -> any AlertNotifying {
+        isRunningTests ? SilentAlertNotifier() : SystemAlertNotifier()
     }
 
     /// `-welcome.unavailableItems fans,battery` (DEBUG builds only) makes the Welcome window
@@ -191,6 +205,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationWillTerminate(_ notification: Notification) {
         historyRecorder.stop()
+        alerts.stop()
         sampler.stop()
     }
 }

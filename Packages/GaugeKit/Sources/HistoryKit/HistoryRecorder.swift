@@ -35,6 +35,9 @@ public final class HistoryRecorder {
     @ObservationIgnored private static let logger = Log.logger(category: "history")
 
     @ObservationIgnored private let sources: [any HistorySource]
+    /// Whether a source's readings are kept, asked on every tick; all are by default. The app
+    /// leaves out a module that samples only for an alert, with nothing in the menu bar.
+    @ObservationIgnored public var isRecorded: @MainActor (any HistorySource) -> Bool = { _ in true }
     @ObservationIgnored private let clock: HistoryClock
     /// Opens the store, or returns nil (having logged why) if it can't. It must not do its disk
     /// I/O on the main actor.
@@ -196,8 +199,12 @@ public final class HistoryRecorder {
         let uptime = clock.uptime()
         let movedBack = clockMovedBack(now: now, uptime: uptime)
         previousTick = (now, uptime)
-        // Always ask, so a skipped tick's values aren't handed out again on the next one.
-        let values = sources.flatMap { $0.historyValues() }
+        // Always ask, so a skipped tick's values aren't handed out again on the next one, nor a
+        // left out source's once it is recorded.
+        let values = sources.flatMap { source in
+            let values = source.historyValues()
+            return isRecorded(source) ? values : []
+        }
         if movedBack { purgeAfterClockMovedBack(to: now) }
         guard isEnabled else { return }
         if skipsNextTick {

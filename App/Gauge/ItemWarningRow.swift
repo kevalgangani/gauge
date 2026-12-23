@@ -3,7 +3,8 @@ import GaugeUI
 import SwiftUI
 
 /// When a menu bar item turns red, shared by all its instances: a switch with a threshold
-/// slider, or just a switch for a rule without a threshold.
+/// slider, or just a switch for a rule without a threshold. Below it, "Notify Me" for the
+/// same limit, which works with the red warning off too.
 struct ItemWarningRow: View {
     /// Space between the warning switch, its label, the slider and the value.
     private static let warningSpacing: CGFloat = 10
@@ -27,6 +28,7 @@ struct ItemWarningRow: View {
                 Text(item.warningSwitchTitle ?? "Highlight in red")
             }
         }
+        NotifyMeRow(isOn: alertBinding, hasLimit: rule.hasAdjustableThreshold)
     }
 
     /// "Highlight in red above" with its switch first, then the threshold slider and value.
@@ -47,7 +49,7 @@ struct ItemWarningRow: View {
                     .frame(minWidth: Self.thresholdValueWidth, alignment: .trailing)
                     .accessibilityHidden(true)
             }
-            .disabled(!options.warningEnabled)
+            .disabled(!options.warningEnabled && !model.isAlertOn(item))
         } label: {
             HStack(spacing: Self.warningSpacing) {
                 // The same small switch the form gives its own toggle rows.
@@ -78,6 +80,10 @@ struct ItemWarningRow: View {
 
     private var warningEnabledBinding: Binding<Bool> {
         Binding(get: { options.warningEnabled }, set: { model.setWarningEnabled($0, item) })
+    }
+
+    private var alertBinding: Binding<Bool> {
+        Binding(get: { model.isAlertOn(item) }, set: { model.setAlertEnabled($0, item) })
     }
 
     /// Saved on every step; the menu bar follows when the drag ends, or at once for

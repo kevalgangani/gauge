@@ -79,12 +79,14 @@ private struct DeviceSwitchRow: View {
     }
 }
 
-/// "Highlight in red below" for every device, with its switch and threshold slider.
+/// "Highlight in red below" for every device, with its switch and threshold slider, and
+/// "Notify Me" for the same limit.
 private struct DeviceWarningRow: View {
     let devices: DeviceBatteryModel
     let settings: SettingsStore
 
     @State private var isOn = false
+    @State private var notifies = false
     @State private var threshold = DeviceMenuBarItems.warningRule.defaultThreshold
 
     private static let id = DeviceMenuBarItems.warningSettingsID
@@ -106,7 +108,7 @@ private struct DeviceWarningRow: View {
                     .frame(minWidth: 44, alignment: .trailing)
                     .accessibilityHidden(true)
             }
-            .disabled(!isOn)
+            .disabled(!isOn && !notifies)
         } label: {
             HStack(spacing: 10) {
                 Toggle(isOn: $isOn) { title }
@@ -119,6 +121,7 @@ private struct DeviceWarningRow: View {
         }
         .onAppear {
             isOn = settings.warningEnabled(itemID: Self.id, default: Self.rule.defaultEnabled)
+            notifies = settings.alertEnabled(itemID: Self.id)
             threshold = settings.warningThreshold(itemID: Self.id, rule: Self.rule)
         }
         .onChange(of: isOn) { _, newValue in
@@ -128,6 +131,17 @@ private struct DeviceWarningRow: View {
             settings.setWarningEnabled(newValue, itemID: Self.id)
             devices.settingsDidChange()
         }
+        NotifyMeRow(isOn: notifiesBinding, hasLimit: true)
+    }
+
+    private var notifiesBinding: Binding<Bool> {
+        Binding(
+            get: { notifies },
+            set: { newValue in
+                notifies = newValue
+                settings.setAlertEnabled(newValue, itemID: Self.id)
+                devices.settingsDidChange()
+            })
     }
 
     /// Saves the threshold and redraws the menu bar when the slider is let go.

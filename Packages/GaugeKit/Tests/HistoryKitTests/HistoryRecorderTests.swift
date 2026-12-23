@@ -62,6 +62,28 @@ import Testing
         }
     }
 
+    /// A module that samples only for an alert isn't recorded, and what it read meanwhile isn't
+    /// written once it is.
+    @Test func leavesOutSourcesTheAppDoesNotRecord() async throws {
+        try await withTemporaryDirectory { directory in
+            let clock = ManualClock(now: recorderTestStart)
+            let source = FakeSource(values: [upload(1), upload(2)])
+            let (recorder, store) = try makeRecorder(directory, clock: clock, source: source)
+            var asked: [FeatureID] = []
+            recorder.isRecorded = { source in
+                asked.append(source.historySourceID)
+                return false
+            }
+            await recorder.tick()
+            #expect(asked == ["network"])
+            recorder.isRecorded = { _ in true }
+            clock.advance(by: 2)
+            await recorder.tick()
+            await recorder.flush()
+            #expect(try await storedPoints(store).map(\.average) == [2])
+        }
+    }
+
     @Test func flushesOnSleep() async throws {
         try await withTemporaryDirectory { directory in
             let clock = ManualClock(now: recorderTestStart)

@@ -33,6 +33,8 @@ import Testing
             guard let rule = item.warningRule else { continue }
             guard rule.hasAdjustableThreshold else {
                 #expect(rule.margin == 0, "\(item.id)")
+                // With no limit to name, its alert says what is wrong.
+                #expect(item.alertReason != nil, "\(item.id)")
                 continue
             }
             #expect(rule.margin > 0, "\(item.id)")

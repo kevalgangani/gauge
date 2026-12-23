@@ -102,6 +102,20 @@ private func deviceDefaults() -> UserDefaults {
         #expect(item.options(in: settings).warningEnabled)
     }
 
+    /// Devices share one alert like they share one warning, and a device that goes away has no
+    /// value rather than a normal one.
+    @Test func devicesShareOneAlert() async throws {
+        let (monitor, settings) = await monitorWithBuds()
+        let id = "battery.device.\(BluetoothReportFixture.budsAddress)"
+        #expect(monitor.alertItems(in: settings).isEmpty)
+        settings.setAlertEnabled(true, itemID: DeviceMenuBarItems.warningSettingsID)
+        #expect(monitor.alertItems(in: settings).map(\.id) == [id])
+        let away = DeviceMenuBarItems.reading(nil, kind: .other, name: "Buds")
+        #expect(away.warningValue == nil && away.warningApplies)
+        monitor.devices.setChosen(false, BluetoothReportFixture.budsAddress)
+        #expect(monitor.alertItems(in: settings).isEmpty)
+    }
+
     @Test func deviceItemTurnsRedBelowTheSharedThreshold() async throws {
         let (monitor, settings) = await monitorWithBuds()
         settings.setWarningThreshold(0.4, itemID: DeviceMenuBarItems.warningSettingsID)

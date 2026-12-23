@@ -67,6 +67,8 @@ public final class MemoryMonitor: Feature {
             warningRule: .onOff(defaultEnabled: true),
             warningSwitchTitle: LocalizedStringResource(
                 "Highlight when memory pressure is high", bundle: .memoryFeature),
+            alertReason: LocalizedStringResource(
+                "Memory pressure has been high for 30 seconds.", bundle: .memoryFeature),
             reading: { [model] in Self.menuBarReading(model) })
     }
 

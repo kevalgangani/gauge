@@ -75,7 +75,7 @@ public final class CPUMonitor: Feature {
         preferences.onChange = { [weak self] in
             self?.preferencesDidChange()
         }
-        model.readsGPU = { [weak self] in self?.showsGPU ?? false }
+        model.readsGPU = { [weak self] in self?.needsGPU ?? false }
     }
 
     /// CPU counters exist on every supported Mac.
@@ -101,8 +101,12 @@ public final class CPUMonitor: Feature {
         return foundGPU
     }
 
+    /// Whether anything needs the GPU now: something shows it, or its alert is on. Only then is
+    /// it read.
+    private var needsGPU: Bool { showsGPU || (settings.alertEnabled(itemID: Self.gpuItemID) && hasGPU) }
+
     /// Whether anything shows the GPU now: one of its items in the menu bar, a GPU reading
-    /// in the Combined item, or the open dropdown. Only then is it read (and recorded).
+    /// in the Combined item, or the open dropdown. Only then is it recorded.
     private var showsGPU: Bool {
         let inMenuBar = !settings.instanceIDs(templateID: Self.gpuItemID, default: false).isEmpty
         let inCombined =
@@ -245,7 +249,7 @@ public final class CPUMonitor: Feature {
             freshness.isFresh(model.sampleStamp)
         else { return [] }
         let load = model.loadAverage.map { [HistoryValue("cpu.load1", $0.oneMinute)] } ?? []
-        let gpu = model.gpu.map { [HistoryValue(Self.gpuItemID, $0.deviceUtilization)] } ?? []
+        let gpu = (showsGPU ? model.gpu : nil).map { [HistoryValue(Self.gpuItemID, $0.deviceUtilization)] } ?? []
         return [HistoryValue("cpu.total", total)] + load + gpu
     }
 

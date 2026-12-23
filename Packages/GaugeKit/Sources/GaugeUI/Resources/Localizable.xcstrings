@@ -34,6 +34,9 @@
     "%@: average %@, peak %@" : {
 
     },
+    "Allow…" : {
+
+    },
     "Apps" : {
 
     },
@@ -50,6 +53,9 @@
 
     },
     "Force Quit…" : {
+
+    },
+    "Gauge isn’t allowed to send notifications yet." : {
 
     },
     "Graph" : {
@@ -79,10 +85,19 @@
     "No data" : {
 
     },
+    "Notifications are turned off for Gauge." : {
+
+    },
+    "Notify Me" : {
+
+    },
     "Open" : {
 
     },
     "Open Settings" : {
+
+    },
+    "Open System Settings" : {
 
     },
     "Paused" : {
@@ -116,6 +131,12 @@
 
     },
     "Value" : {
+
+    },
+    "When it lasts for 30 seconds." : {
+
+    },
+    "When it stays past this limit for 30 seconds." : {
 
     },
     "You will lose any unsaved changes." : {

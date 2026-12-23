@@ -61,9 +61,9 @@ final class SettingsModel {
     @ObservationIgnored let combined: CombinedSettingsModel
 
     @ObservationIgnored private let features: [any Feature]
-    @ObservationIgnored private let settings: SettingsStore
+    @ObservationIgnored let settings: SettingsStore
     @ObservationIgnored private let sampler: Sampler
-    @ObservationIgnored private let controller: StatusBarController
+    @ObservationIgnored let controller: StatusBarController
 
     /// Records history. Observable itself, so `isHistoryAvailable` updates the view.
     @ObservationIgnored private let historyRecorder: HistoryRecorder
@@ -75,7 +75,11 @@ final class SettingsModel {
     private var instanceOptions: [String: MenuBarOptions] = [:]
     private var spacerWidths: [String: MenuBarSpacerWidth] = [:]
     /// Each item's own options, for its shared warning.
-    private var itemOptions: [String: MenuBarOptions] = [:]
+    private(set) var itemOptions: [String: MenuBarOptions] = [:]
+    /// The items whose alert is on.
+    private(set) var alertItemIDs: Set<String> = []
+    /// The module whose page the Settings window shows next, for a clicked alert.
+    var requestedModule: FeatureID?
 
     /// Display unit for temperatures. Changing it redraws the menu bar, whose items read
     /// the unit when they are rebuilt.
@@ -165,10 +169,11 @@ final class SettingsModel {
         spacerWidths = widths
         itemOptions = Dictionary(
             entries.map { ($0.id, $0.item.options(in: settings)) }, uniquingKeysWith: { first, _ in first })
+        alertItemIDs = Set(entries.filter { $0.item.isAlertOn(in: settings) }.map(\.id))
     }
 
     /// Re-reads the settings and redraws the menu bar with them unless told not to.
-    private func apply(updatesMenuBar: Bool = true) {
+    func apply(updatesMenuBar: Bool = true) {
         readSettings()
         if updatesMenuBar {
             controller.reload()
@@ -351,27 +356,6 @@ final class SettingsModel {
     func setSpacerWidth(_ width: MenuBarSpacerWidth, id: String) {
         settings.setSpacerWidth(width, id: id)
         apply()
-    }
-
-    // MARK: - Warnings
-
-    /// `item`'s own options, which hold the warning every instance of it shares.
-    func options(_ item: MenuBarItem) -> MenuBarOptions {
-        itemOptions[item.id] ?? item.options(in: settings)
-    }
-
-    /// Turns `item`'s red warning on or off, for all its instances.
-    func setWarningEnabled(_ isOn: Bool, _ item: MenuBarItem) {
-        settings.setWarningEnabled(isOn, itemID: item.warningSettingsID)
-        apply()
-    }
-
-    /// Changes the value at which `item` turns red. The value is saved and the Settings
-    /// previews update at once; pass `updatesMenuBar: false` while a slider is being
-    /// dragged and call `updateMenuBar()` when the drag ends.
-    func setWarningThreshold(_ threshold: Double, _ item: MenuBarItem, updatesMenuBar: Bool = true) {
-        settings.setWarningThreshold(threshold, itemID: item.warningSettingsID)
-        apply(updatesMenuBar: updatesMenuBar)
     }
 
     // MARK: - History
