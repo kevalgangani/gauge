@@ -1,5 +1,6 @@
 import Foundation
 import GaugeCore
+import GaugeTestSupport
 import GaugeUI
 import HistoryKit
 import SwiftUI
@@ -9,27 +10,17 @@ import Testing
 
 /// Pins the Combined page: the readings it lists and offers, their styles, looks and order, and
 /// the modules its dropdown stacks.
-///
-/// Serialized because every test shares one stable defaults suite, cleared in `init` and `deinit`.
 @MainActor
 @Suite(.serialized)
 final class CombinedSettingsTests {
-    private let defaults: UserDefaults
+    private let defaults = TestDefaults().defaults
     private let settings: SettingsStore
     private let alpha = CombinedTestFeature<AlphaID>(itemIDs: ["a1", "a2"])
     private let beta = CombinedTestFeature<BetaID>(itemIDs: ["b1"])
 
     init() {
-        defaults = UserDefaults(suiteName: Self.suiteName) ?? .standard
-        defaults.removePersistentDomain(forName: Self.suiteName)
         settings = SettingsStore(defaults: defaults)
     }
-
-    isolated deinit {
-        defaults.removePersistentDomain(forName: Self.suiteName)
-    }
-
-    private nonisolated static let suiteName = "test.gauge.CombinedSettingsTests"
 
     private var features: [any Feature] { [alpha, beta] }
 

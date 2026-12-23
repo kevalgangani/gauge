@@ -1,5 +1,6 @@
 import Foundation
 import GaugeCore
+import GaugeTestSupport
 import SystemKit
 import Testing
 
@@ -142,14 +143,8 @@ import Testing
     }
 }
 
-/// Empty defaults. Every test shares one stable suite, as a new one each leaves a file in
-/// ~/Library/Preferences; they run on the main actor without pausing, so never at the same time.
-@MainActor func emptyDefaults() throws -> UserDefaults {
-    let name = "test.gauge.KeepAwake"
-    let defaults = try #require(UserDefaults(suiteName: name))
-    defaults.removePersistentDomain(forName: name)
-    return defaults
-}
+/// Empty settings. `throws` keeps the `try` of the callers valid.
+@MainActor func emptyDefaults() throws -> UserDefaults { TestDefaults().defaults }
 
 /// A Keep Awake module on fakes, with its item shown, and options of its own.
 @MainActor final class Harness {

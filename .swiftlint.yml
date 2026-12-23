@@ -22,3 +22,14 @@ opening_brace:
   ignore_multiline_function_signatures: true
   ignore_multiline_statement_conditions: true
   ignore_multiline_type_headers: true
+custom_rules:
+  # macOS keeps a file for every suite a test writes, even once its domain is removed.
+  test_settings_in_memory:
+    name: "Test Settings in Memory"
+    included: "(Packages/GaugeKit/Tests|App/GaugeTests)/.*\\.swift"
+    # Compiled against the code of 1.7.0 by hand; its one file is in the temporary folder.
+    excluded: "Answers170/"
+    regex: 'UserDefaults\s*(\.init\s*)?\(\s*suiteName'
+    match_kinds: [identifier, typeidentifier]
+    message: "Use TestDefaults() or testDefaults() of GaugeTestSupport, which stay in memory"
+    severity: error

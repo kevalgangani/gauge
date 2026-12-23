@@ -74,19 +74,8 @@ import Testing
 
     @Test func containerHeightCap() {
         typealias Container = DropdownContainer<EmptyView, EmptyView>
-        #expect(Container.maxHeight(forVisibleHeight: 1000, menuItemCount: 2) == 920)
-        #expect(Container.maxHeight(forVisibleHeight: 1000, menuItemCount: 5) == 854)
-        #expect(Container.maxHeight(forVisibleHeight: 150, menuItemCount: 2) == 200)
-    }
-
-    @Test func shortcutTextShowsModifierGlyphsInMenuOrder() {
-        #expect(MenuItemRow.shortcutText(KeyboardShortcut(",", modifiers: .command)) == "⌘,")
-        #expect(MenuItemRow.shortcutText(KeyboardShortcut("q", modifiers: [.command, .option])) == "⌥⌘Q")
-        #expect(
-            MenuItemRow.shortcutText(KeyboardShortcut("k", modifiers: [.command, .shift, .control, .option]))
-                == "⌃⌥⇧⌘K")
-        #expect(MenuItemRow.shortcutText(KeyboardShortcut(.return, modifiers: [])) == "↩")
-        #expect(MenuItemRow.shortcutText(KeyboardShortcut(.escape, modifiers: .command)) == "⌘⎋")
+        #expect(Container.maxHeight(forVisibleHeight: 1000) == 964)
+        #expect(Container.maxHeight(forVisibleHeight: 150) == 200)
     }
 }
 
@@ -111,25 +100,13 @@ import Testing
     }
 
     @Test func nilMaxHeightUsesTheInjectedVisibleHeight() {
-        let view = DropdownContainer(maxHeight: nil, menuItemCount: 2) {
+        let view = DropdownContainer(maxHeight: nil) {
             Text(verbatim: "Header").frame(height: 30)
         } content: {
             ForEach(0..<40, id: \.self) { _ in Color.clear.frame(height: 50) }
         }
         .environment(\.dropdownVisibleHeight, 400)
-        let expected = DropdownContainer<EmptyView, EmptyView>.maxHeight(forVisibleHeight: 400, menuItemCount: 2)
-        #expect(NSHostingView(rootView: view).fittingSize.height == expected)
-    }
-
-    @Test func menuItemCountComesFromTheEnvironmentWhenNotGiven() {
-        let view = DropdownContainer {
-            Text(verbatim: "Header").frame(height: 30)
-        } content: {
-            ForEach(0..<40, id: \.self) { _ in Color.clear.frame(height: 50) }
-        }
-        .environment(\.dropdownVisibleHeight, 600)
-        .environment(\.dropdownMenuItemCount, 5)
-        let expected = DropdownContainer<EmptyView, EmptyView>.maxHeight(forVisibleHeight: 600, menuItemCount: 5)
+        let expected = DropdownContainer<EmptyView, EmptyView>.maxHeight(forVisibleHeight: 400)
         #expect(NSHostingView(rootView: view).fittingSize.height == expected)
     }
 

@@ -5,16 +5,14 @@ import Testing
 
 @Suite @MainActor struct DiskPreferencesTests {
     @Test func defaultsKeepTodaysBehaviour() throws {
-        let (defaults, name) = try testDefaults()
-        defer { defaults.removePersistentDomain(forName: name) }
+        let (defaults, _) = try testDefaults()
         let p = DiskPreferences(defaults: defaults)
         #expect(p.countsPurgeableAsFree)
         #expect(p.activityMode == .total && p.knownVolumes.isEmpty)
     }
 
     @Test func changesAreStoredAndReported() throws {
-        let (defaults, name) = try testDefaults()
-        defer { defaults.removePersistentDomain(forName: name) }
+        let (defaults, _) = try testDefaults()
         let p = DiskPreferences(defaults: defaults)
         var changes = 0
         p.onChange = { changes += 1 }
@@ -29,8 +27,7 @@ import Testing
     }
 
     @Test func unreadableValuesFallBack() throws {
-        let (defaults, name) = try testDefaults()
-        defer { defaults.removePersistentDomain(forName: name) }
+        let (defaults, _) = try testDefaults()
         defaults.set("sideways", forKey: "disk.activityMode")
         defaults.set(Data("nope".utf8), forKey: "disk.knownVolumes")
         let p = DiskPreferences(defaults: defaults)

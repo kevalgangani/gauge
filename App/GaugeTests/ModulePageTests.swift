@@ -11,24 +11,13 @@ import Testing
 @testable import Gauge
 
 /// What the tests of a module's page start from: settings of their own, and the page in a window.
-///
-/// Suites of it are serialized, because the tests of one share a stable defaults suite, cleared in
-/// `init` and `deinit`.
 @MainActor
 class ModulePageTests {
     let settings: SettingsStore
-    let defaults: UserDefaults
-    private let suiteName: String
+    let defaults = TestDefaults().defaults
 
     init() throws {
-        suiteName = "test.gauge.\(Self.self)"
-        defaults = try #require(UserDefaults(suiteName: suiteName))
-        defaults.removePersistentDomain(forName: suiteName)
         settings = SettingsStore(defaults: defaults)
-    }
-
-    isolated deinit {
-        defaults.removePersistentDomain(forName: suiteName)
     }
 
     func makeModel(_ features: [any Feature]) -> SettingsModel {

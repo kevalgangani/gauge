@@ -29,9 +29,10 @@ public protocol Feature: AnyObject, HistorySource {
     /// that doesn't sort them into tabs yet: return nil once they are in ``settingsSections(in:)``
     /// and ``settingsRows(in:)``, or they show twice.
     var settingsView: AnyView? { get }
-    /// Commands shown below the dropdown's tiles, such as "Open Activity Monitor".
+    /// The module's own command, such as "Open Activity Monitor": the button at the left of the
+    /// dropdown's title bar, and a line of the items' right-click menu. Only the first is shown.
     ///
-    /// The app appends its own "Gauge Settings" item, so don't include one.
+    /// The app adds "Gauge Settings" to both itself, so don't include one.
     var menuItems: [DropdownMenuItem] { get }
     /// Keyboard shortcuts for the feature's own actions, listed under Shortcuts on the Options tab
     /// and under Hotkeys in General.
@@ -41,7 +42,7 @@ public protocol Feature: AnyObject, HistorySource {
     /// The dropdown the menu bar item `itemID` opens. Defaults to ``detailView``; override it
     /// when the feature's items open different dropdowns.
     func detailView(for itemID: String) -> AnyView
-    /// The commands below `itemID`'s dropdown. Defaults to ``menuItems``.
+    /// The command of `itemID`'s dropdown and menu. Defaults to ``menuItems``.
     func menuItems(for itemID: String) -> [DropdownMenuItem]
     /// The history charts shown on hover over the graph of `itemID`'s dropdown. Defaults to
     /// ``historyCharts``.
@@ -120,7 +121,7 @@ extension Feature {
     /// A module is on until switched off.
     public static var isOnByDefault: Bool { true }
 
-    /// No extra menu items: the dropdown shows only the app's own "Gauge Settings".
+    /// No command of its own.
     public var menuItems: [DropdownMenuItem] { [] }
 
     /// No shortcuts of its own.
@@ -132,7 +133,7 @@ extension Feature {
     /// Every item opens the feature's one dropdown.
     public func detailView(for itemID: String) -> AnyView { detailView }
 
-    /// Every item's dropdown shows the feature's commands.
+    /// Every item's dropdown has the feature's command.
     public func menuItems(for itemID: String) -> [DropdownMenuItem] { menuItems }
 
     /// Every item's dropdown shows all of the feature's history charts.

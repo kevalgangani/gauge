@@ -60,8 +60,7 @@ import Testing
     private let features: [any Feature] = [CombinedFeature(["a", "b"], absent: ["b"]), SecondFeature()]
 
     @Test func presentItemsOfModulesThatAreOnCanBeAdded() throws {
-        let (d, name) = try testDefaults()
-        defer { d.removePersistentDomain(forName: name) }
+        let (d, _) = try testDefaults()
         let s = SettingsStore(defaults: d)
         let all = CombinedLayout.addableItems(features: features, settings: s)
         #expect(all.map { $0.items.map(\.id) } == [["a"], ["net"]])
@@ -71,8 +70,7 @@ import Testing
 
     /// Settings lists an absent reading, so it can be removed; the menu bar doesn't draw it.
     @Test func readingsIncludeTheAbsentOnesTheLabelLeavesOut() throws {
-        let (d, name) = try testDefaults()
-        defer { d.removePersistentDomain(forName: name) }
+        let (d, _) = try testDefaults()
         let s = SettingsStore(defaults: d)
         s.combinedEntries = ["b", "gone", "a"].map { CombinedEntry(templateID: $0, style: .value) }
         #expect(CombinedLayout.readings(features: features, settings: s).map(\.id) == ["b:value", "a:value"])
@@ -80,8 +78,7 @@ import Testing
     }
 
     @Test func aChangedStyleTakesTheLookAlong() throws {
-        let (d, name) = try testDefaults()
-        defer { d.removePersistentDomain(forName: name) }
+        let (d, _) = try testDefaults()
         let s = SettingsStore(defaults: d)
         s.setCombinedShowValue(true, entryID: "a:graph")
         s.setCombinedAppearance(MenuBarAppearance(graphWidth: .wide), entryID: "a:graph")
@@ -95,8 +92,7 @@ import Testing
     }
 
     @Test func labelShowsSavedEntriesOfModulesThatAreOnAndItemsThatArePresent() throws {
-        let (d, name) = try testDefaults()
-        defer { d.removePersistentDomain(forName: name) }
+        let (d, _) = try testDefaults()
         let s = SettingsStore(defaults: d)
         s.isCombinedEnabled = true
         s.combinedEntries = [
@@ -114,8 +110,7 @@ import Testing
     }
 
     @Test func spokenValueJoinsEachEntry() throws {
-        let (d, name) = try testDefaults()
-        defer { d.removePersistentDomain(forName: name) }
+        let (d, _) = try testDefaults()
         let s = SettingsStore(defaults: d)
         s.combinedEntries = [
             CombinedEntry(templateID: "a", style: .value), CombinedEntry(templateID: "net", style: .value),
@@ -125,8 +120,7 @@ import Testing
     }
 
     @Test func featuresRunForTheLabelAndTheDropdownOnlyWhileOn() throws {
-        let (d, name) = try testDefaults()
-        defer { d.removePersistentDomain(forName: name) }
+        let (d, _) = try testDefaults()
         let s = SettingsStore(defaults: d)
         s.combinedEntries = [CombinedEntry(templateID: "a", style: .value)]
         #expect(CombinedLayout.featureIDsToRun(features: features, settings: s).isEmpty)
@@ -139,8 +133,7 @@ import Testing
     }
 
     @Test func dropdownDefaultsToTheModulesOfTheEntriesInOrder() throws {
-        let (d, name) = try testDefaults()
-        defer { d.removePersistentDomain(forName: name) }
+        let (d, _) = try testDefaults()
         let s = SettingsStore(defaults: d)
         s.combinedEntries = [
             CombinedEntry(templateID: "net", style: .value), CombinedEntry(templateID: "a", style: .value),
@@ -154,8 +147,7 @@ import Testing
     }
 
     @Test func theMenuBarListsCombinedOnlyWhileItIsOn() throws {
-        let (d, name) = try testDefaults()
-        defer { d.removePersistentDomain(forName: name) }
+        let (d, _) = try testDefaults()
         let s = SettingsStore(defaults: d)
         #expect(!MenuBarLayout.instances(features: features, settings: s).contains { $0.isCombined })
         s.isCombinedEnabled = true
@@ -172,8 +164,7 @@ import Testing
 
     /// Regression: Combined turned on with no readings was on but missing from the menu bar.
     @Test func starterEntriesAreTheFirstPresentItemOfEachModuleThatIsOn() throws {
-        let (d, name) = try testDefaults()
-        defer { d.removePersistentDomain(forName: name) }
+        let (d, _) = try testDefaults()
         let s = SettingsStore(defaults: d)
         let starters = CombinedLayout.starterEntries(features: features, settings: s)
         #expect(starters.map(\.id) == ["a:value", "net:value"])
@@ -193,8 +184,7 @@ import Testing
     /// An item the menu bar doesn't show by default, such as the GPU, isn't a starter, unless
     /// there is nothing else to draw.
     @Test func starterEntriesAreItemsShownByDefault() throws {
-        let (d, name) = try testDefaults()
-        defer { d.removePersistentDomain(forName: name) }
+        let (d, _) = try testDefaults()
         let s = SettingsStore(defaults: d)
         let gpuLike: [any Feature] = [CombinedFeature(["a", "b"], off: ["a", "b"]), SecondFeature()]
         #expect(CombinedLayout.starterEntries(features: gpuLike, settings: s).map(\.id) == ["net:value"])
@@ -205,8 +195,7 @@ import Testing
     }
 
     @Test func starterEntriesStopAtTheLimit() throws {
-        let (d, name) = try testDefaults()
-        defer { d.removePersistentDomain(forName: name) }
+        let (d, _) = try testDefaults()
         let s = SettingsStore(defaults: d)
         let many: [any Feature] = Array(repeating: SecondFeature(), count: CombinedLayout.starterLimit + 2)
         #expect(CombinedLayout.starterEntries(features: many, settings: s).count == CombinedLayout.starterLimit)

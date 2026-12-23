@@ -10,23 +10,13 @@ import Testing
 @testable import Gauge
 
 /// Pins how Settings shows a tool, which isn't a module: its rows, without a header card above them.
-///
-/// Serialized because every test shares one stable defaults suite, cleared in `init` and `deinit`.
 @MainActor
 @Suite(.serialized)
 final class AppSwitcherPageTests {
-    private let defaults: UserDefaults
+    private let defaults = TestDefaults().defaults
 
     init() throws {
-        defaults = try #require(UserDefaults(suiteName: Self.suiteName))
-        defaults.removePersistentDomain(forName: Self.suiteName)
     }
-
-    isolated deinit {
-        defaults.removePersistentDomain(forName: Self.suiteName)
-    }
-
-    private nonisolated static let suiteName = "test.gauge.AppSwitcherPageTests"
 
     @Test func thePageStartsWithTheToolsOwnRows() async throws {
         let settings = SettingsStore(defaults: defaults)

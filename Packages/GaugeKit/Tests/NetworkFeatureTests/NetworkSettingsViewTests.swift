@@ -6,20 +6,13 @@ import Testing
 @testable import NetworkFeature
 
 @Suite @MainActor final class NetworkSettingsViewTests {
-    /// Suites handed out by this test's helpers; cleared when the test's suite instance goes away.
-    private var suiteNames: [String] = []
-
-    isolated deinit {
-        for name in suiteNames { UserDefaults(suiteName: name)?.removePersistentDomain(forName: name) }
-    }
 
     private let location = FakeLocationAccess()
 
     private func makeView(
         showWiFiName: Bool, denied: Bool, test: String = #function
     ) throws -> NetworkSettingsView {
-        let (defaults, name) = try testDefaults(test, variant: "\(showWiFiName)\(denied)")
-        suiteNames.append(name)
+        let (defaults, _) = try testDefaults(test, variant: "\(showWiFiName)\(denied)")
         let preferences = NetworkPreferences(defaults: defaults)
         preferences.showWiFiName = showWiFiName
         location.isDenied = denied

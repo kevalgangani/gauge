@@ -1,21 +1,13 @@
 import Foundation
 import GaugeCore
+import GaugeTestSupport
 import Testing
 
 @testable import BatteryFeature
 
-/// An empty defaults suite named after the calling test.
-func batteryTestDefaults(_ test: String = #function) throws -> (UserDefaults, String) {
-    let name = "test.gauge.BatteryFeatureTests." + test.filter { $0.isLetter || $0.isNumber }
-    let defaults = try #require(UserDefaults(suiteName: name))
-    defaults.removePersistentDomain(forName: name)
-    return (defaults, name)
-}
-
 @Suite @MainActor struct BatteryPreferencesTests {
     @Test func defaultsKeepTodaysBehaviour() throws {
-        let (defaults, name) = try batteryTestDefaults()
-        defer { defaults.removePersistentDomain(forName: name) }
+        let (defaults, _) = try testDefaults()
         let p = BatteryPreferences(defaults: defaults)
         #expect(!p.looksPerPowerState)
         #expect(p.styles.isEmpty)
@@ -23,8 +15,7 @@ func batteryTestDefaults(_ test: String = #function) throws -> (UserDefaults, St
     }
 
     @Test func changesAreStored() throws {
-        let (defaults, name) = try batteryTestDefaults()
-        defer { defaults.removePersistentDomain(forName: name) }
+        let (defaults, _) = try testDefaults()
         let p = BatteryPreferences(defaults: defaults)
         p.looksPerPowerState = true
         p.menuBarValue = .timeRemaining
@@ -67,8 +58,7 @@ func batteryTestDefaults(_ test: String = #function) throws -> (UserDefaults, St
     }
 
     @Test func batteryItemOverridesItsStyleOnlyWhileOn() async throws {
-        let (defaults, name) = try batteryTestDefaults()
-        defer { defaults.removePersistentDomain(forName: name) }
+        let (defaults, _) = try testDefaults()
         let preferences = BatteryPreferences(defaults: defaults)
         let reader = FakeBatteryReader(Array(repeating: .success(batterySnapshot(state: .charging)), count: 5))
         let monitor = BatteryMonitor(

@@ -81,8 +81,8 @@ final class ProcessActions {
         self.control = control
     }
 
-    /// Does `action` to what `subject` stands for. Returns whether it was told to end; false when the
-    /// user said no.
+    /// Does `action` to what `subject` stands for. Returns whether that is over: it was told to end, or
+    /// had already ended. False when the user said no.
     @discardableResult
     func perform(_ action: ProcessAction, on subject: ProcessSubject) -> Bool {
         switch action {
@@ -103,7 +103,7 @@ final class ProcessActions {
     /// Asks first when work would be lost, and when a single click would end several processes.
     private func quit(_ subject: ProcessSubject, force: Bool) -> Bool {
         let count = subject.quitTargets.count(where: control.isRunning)
-        guard count > 0 else { return false }
+        guard count > 0 else { return true }
         if force || count > 1 {
             guard control.confirmQuit(of: subject.name, count: count, force: force) else { return false }
         }

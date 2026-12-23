@@ -37,6 +37,7 @@ extension StatusBarController {
             guard let self, let item else { return }
             item.lifecycle.close()
             item.popoverContent.content.rootView.openRow.close()
+            self.stopReadingHistory(in: item.popoverContent)
             self.dropdownDidClose(in: item.popover)
             self.dropdownDidClose()
         }
@@ -92,6 +93,21 @@ extension StatusBarController {
         } window: {
             combined.popover.contentViewController?.view.window
         }
+    }
+
+    /// Makes the Combined dropdown show the module `featureID`, opening it if it isn't open. Returns
+    /// false, doing nothing, when there is none or it doesn't have the module.
+    func openCombinedDropdown(showing featureID: FeatureID) -> Bool {
+        guard let combined, let feature = combinedDropdownFeatures.first(where: { $0.featureID == featureID })
+        else { return false }
+        if combined.popover.isClosing {
+            openOnceClosed(combined.popover) { [weak self] in _ = self?.openCombinedDropdown(showing: featureID) }
+        } else if !combined.popover.isOpen {
+            toggleCombinedDropdown()
+        } else if let focused = combined.lifecycle.focused, focused !== feature {
+            showModuleInCombined(feature)
+        }
+        return true
     }
 
     /// Replaces the open Combined dropdown with `feature`'s full dropdown.
