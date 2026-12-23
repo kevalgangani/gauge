@@ -41,7 +41,7 @@ final class SettingsModel {
             self.entries = entries
         }
 
-        /// The items set up as instances in the Menu Bar Items strips; device items are
+        /// The items set up on the module's page; device items are
         /// switched on and off in the feature's own options instead.
         @MainActor var templates: [Entry] { entries.filter(\.item.hasSettingsPage) }
     }
@@ -72,12 +72,16 @@ final class SettingsModel {
     @ObservationIgnored private(set) var historyWork: Task<Void, Never>?
 
     private var moduleEnabled: [FeatureID: Bool] = [:]
-    private var instanceOptions: [String: MenuBarOptions] = [:]
-    private var spacerWidths: [String: MenuBarSpacerWidth] = [:]
+    /// How each instance is drawn, by its id.
+    private(set) var instanceOptions: [String: MenuBarOptions] = [:]
+    /// How wide each spacer is, by its id.
+    private(set) var spacerWidths: [String: MenuBarSpacerWidth] = [:]
     /// Each item's own options, for its shared warning.
     private(set) var itemOptions: [String: MenuBarOptions] = [:]
     /// The items whose alert is on.
     private(set) var alertItemIDs: Set<String> = []
+    /// The redraw waiting for changes to stop coming; see ``updateMenuBarWhenSettled()``.
+    @ObservationIgnored var settledUpdate: Task<Void, Never>?
     /// The module whose page the Settings window shows next, for a clicked alert.
     var requestedModule: FeatureID?
 
@@ -222,142 +226,6 @@ final class SettingsModel {
         apply()
     }
 
-    // MARK: - Instances
-
-    /// The instance or spacer with `id`.
-    func instance(id: String) -> MenuBarInstance? {
-        instances.first { $0.id == id }
-    }
-
-    /// The module's instances in its Menu Bar Items strip, in menu bar order: those of its
-    /// items with a page of their own, each followed by the spacers placed right after it.
-    func strip(of module: Module) -> [MenuBarInstance] {
-        let templateIDs = Set(module.templates.map(\.id))
-        let members = Set(instances.filter { templateIDs.contains($0.templateID) }.map(\.id))
-        let ids = MenuBarOrder.group(members, in: instances.map(\.id), isSpacer: MenuBarInstanceID.isSpacer)
-        return ids.compactMap(instance(id:))
-    }
-
-    /// Adds an instance of `item` in `style` at `index` of `module`'s strip, saves the menu
-    /// bar order and redraws the menu bar. Returns the new instance's id.
-    @discardableResult
-    func addInstance(of item: MenuBarItem, style: MenuBarStyle, at index: Int, in module: Module) -> String {
-        var ids = instances.filter { $0.templateID == item.id }.map(\.id)
-        let id = MenuBarInstanceID.next(for: item.id, taken: ids)
-        // The item's own instance keeps the look it had when last removed; a copy starts plain.
-        if id != item.id { settings.removeInstanceSettings(itemID: id) }
-        settings.setStyle(item.resolvedStyle(style), itemID: id)
-        ids.append(id)
-        settings.setInstanceIDs(ids, templateID: item.id)
-        place(id, at: index, among: strip(of: module).map(\.id))
-        return id
-    }
-
-    /// Adds a spacer at `index` of `module`'s strip, or at the end of the menu bar without
-    /// a module. Returns its id.
-    @discardableResult
-    func addSpacer(at index: Int = .max, in module: Module? = nil) -> String {
-        let id = MenuBarInstanceID.next(for: MenuBarInstanceID.spacerTemplateID, taken: settings.spacerIDs)
-        settings.removeInstanceSettings(itemID: id)
-        settings.spacerIDs += [id]
-        place(id, at: index, among: module.map { strip(of: $0).map(\.id) } ?? [])
-        return id
-    }
-
-    /// Removes the instance or spacer `id` from the menu bar, with its own settings. The
-    /// item's own instance (the template's id) keeps its style, value and appearance, as
-    /// turning the item off does, so it comes back as it was.
-    func removeInstance(_ id: String) {
-        guard let instance = instance(id: id), !instance.isCombined else { return }
-        if instance.isSpacer {
-            settings.spacerIDs = settings.spacerIDs.filter { $0 != id }
-        } else {
-            let remaining = instances.filter { $0.templateID == instance.templateID && $0.id != id }.map(\.id)
-            settings.setInstanceIDs(remaining, templateID: instance.templateID)
-        }
-        if instance.isSpacer || id != instance.templateID { settings.removeInstanceSettings(itemID: id) }
-        settings.menuBarOrder = instances.map(\.id).filter { $0 != id }
-        apply()
-    }
-
-    /// Moves the instance `id` to `index` of `module`'s strip, saves the order and redraws
-    /// the menu bar.
-    func moveInstance(_ id: String, to index: Int, in module: Module) {
-        place(id, at: index, among: strip(of: module).map(\.id))
-    }
-
-    /// Saves the menu bar order with `id` placed at `index` among `siblings`, and applies it.
-    private func place(_ id: String, at index: Int, among siblings: [String]) {
-        let current = instances.map(\.id)
-        let order = MenuBarOrder.placing(id, at: index, among: siblings, in: current)
-        settings.menuBarOrder = order
-        apply()
-    }
-
-    /// Moves the instance `id` to where `target` is in the menu bar, as when its row is
-    /// dragged onto that row, saves the new order and redraws the menu bar. Instances of
-    /// modules that are off keep their place in the order. Unknown ids are ignored.
-    func moveItem(_ id: String, onto target: String) {
-        reorder(MenuBarOrder.moving(id, onto: target, in: instances.map(\.id)))
-    }
-
-    /// Moves the instance `id` to `index` in the menu bar order, saves it and redraws the
-    /// menu bar. An unknown id is ignored.
-    func moveItem(_ id: String, to index: Int) {
-        reorder(MenuBarOrder.moving(id, to: index, in: instances.map(\.id)))
-    }
-
-    /// Saves `moved` as the menu bar order and applies it, unless nothing changed.
-    private func reorder(_ moved: [String]) {
-        guard moved != instances.map(\.id) else { return }
-        settings.menuBarOrder = moved
-        entries = MenuBarOrder.arrange(entries, id: \.id, savedOrder: moved)
-        apply()
-    }
-
-    // MARK: - Instance options
-
-    /// How the instance `id` is drawn in the menu bar; nil for a spacer or an unknown id.
-    func options(instanceID id: String) -> MenuBarOptions? {
-        instanceOptions[id] ?? instance(id: id)?.item?.options(in: settings, instanceID: id)
-    }
-
-    /// Changes the display style of the instance `id`.
-    func setStyle(_ style: MenuBarStyle, instanceID id: String) {
-        settings.setStyle(style, itemID: id)
-        apply()
-    }
-
-    /// Shows or hides the value next to the instance's graph or meter.
-    func setShowValue(_ isOn: Bool, instanceID id: String) {
-        settings.setShowValue(isOn, itemID: id)
-        apply()
-    }
-
-    /// Changes the instance's colour, graph width or text.
-    func setAppearance(_ appearance: MenuBarAppearance, instanceID id: String) {
-        settings.setAppearance(appearance, itemID: id)
-        apply()
-    }
-
-    /// Puts the instance's value, colour, width and text back to the defaults; its style stays.
-    func resetOptions(instanceID id: String) {
-        settings.setShowValue(false, itemID: id)
-        settings.setAppearance(.standard, itemID: id)
-        apply()
-    }
-
-    /// How wide the spacer `id` is.
-    func spacerWidth(id: String) -> MenuBarSpacerWidth {
-        spacerWidths[id] ?? settings.spacerWidth(id: id)
-    }
-
-    /// Changes how wide the spacer `id` is.
-    func setSpacerWidth(_ width: MenuBarSpacerWidth, id: String) {
-        settings.setSpacerWidth(width, id: id)
-        apply()
-    }
-
     // MARK: - History
 
     /// Deletes all recorded history.
@@ -368,6 +236,14 @@ final class SettingsModel {
     /// Redraws the menu bar with the saved settings.
     func updateMenuBar() {
         controller.reload()
+    }
+
+    /// Saves `moved` as the menu bar order and applies it, unless nothing changed.
+    func reorder(_ moved: [String]) {
+        guard moved != instances.map(\.id) else { return }
+        settings.menuBarOrder = moved
+        entries = MenuBarOrder.arrange(entries, id: \.id, savedOrder: moved)
+        apply()
     }
 
     /// Runs `work` on the recorder after every recorder call queued before it.

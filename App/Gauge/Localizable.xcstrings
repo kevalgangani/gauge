@@ -40,13 +40,13 @@
     "Add in Another Style" : {
 
     },
+    "Add Item" : {
+
+    },
     "Add Reading" : {
 
     },
     "Add Spacer" : {
-
-    },
-    "Adds it to the menu bar." : {
 
     },
     "Already used by the %@ dropdown. Choose another shortcut." : {
@@ -61,10 +61,10 @@
     "Apps shown at the bottom of the dropdown; click one there to open it." : {
 
     },
-    "Automatically check for updates" : {
+    "Automatic" : {
 
     },
-    "Available" : {
+    "Automatically check for updates" : {
 
     },
     "Below your %@ limit for 30 seconds." : {
@@ -106,15 +106,6 @@
     "Clear all recorded history?" : {
 
     },
-    "Click a style below to show it in the menu bar." : {
-
-    },
-    "Click a style to add it. To remove an item, hover it and click ×, or drag it back to Available. Click an item for its options." : {
-
-    },
-    "Click to add it to the menu bar, or drag it to a place in Shown." : {
-
-    },
     "Colour" : {
 
     },
@@ -140,9 +131,6 @@
 
     },
     "Drag sections to reorder them." : {
-
-    },
-    "Drop here to remove" : {
 
     },
     "Each module shows its first dropdown section. Click a module's name there for its full dropdown." : {
@@ -190,9 +178,6 @@
     "Go back to the standard sections, colours and apps. Nothing changes until you save." : {
 
     },
-    "Graph width" : {
-
-    },
     "Highlight in red" : {
 
     },
@@ -217,12 +202,6 @@
     "In the Menu Bar" : {
 
     },
-    "In the menu bar" : {
-
-    },
-    "Its options are kept for when you add it again." : {
-
-    },
     "Keep history" : {
 
     },
@@ -235,13 +214,7 @@
     "Medium" : {
 
     },
-    "Menu Bar Items" : {
-
-    },
     "Menu Bar Order" : {
-
-    },
-    "Menu bar text" : {
 
     },
     "Modules" : {
@@ -274,6 +247,9 @@
     "Not Connected" : {
 
     },
+    "Nothing here is in the menu bar." : {
+
+    },
     "Off" : {
 
     },
@@ -289,6 +265,9 @@
     "Options" : {
 
     },
+    "Options for %@" : {
+
+    },
     "Pause" : {
 
     },
@@ -299,6 +278,9 @@
 
     },
     "Paused. Menu bar items show their last values, dimmed, and history isn't recorded." : {
+
+    },
+    "Pick a ticked one to add it again in another style." : {
 
     },
     "Press a module's shortcut anywhere to open or close its dropdown." : {
@@ -322,13 +304,7 @@
     "Remove" : {
 
     },
-    "Remove %@" : {
-
-    },
     "Remove App" : {
-
-    },
-    "Remove Spacer" : {
 
     },
     "Reset" : {
@@ -352,19 +328,13 @@
     "Shortcut" : {
 
     },
-    "Show value" : {
+    "Show the value next to it" : {
 
     },
-    "Shown" : {
+    "Shown in the menu bar" : {
 
     },
     "Shown left to right; drag to reorder. Modules that are off are left out." : {
-
-    },
-    "Shows its options." : {
-
-    },
-    "Size" : {
 
     },
     "Slow" : {
@@ -388,7 +358,13 @@
     "Stored only on this Mac, for up to 30 days." : {
 
     },
+    "Style" : {
+
+    },
     "Temperature unit" : {
+
+    },
+    "Text size" : {
 
     },
     "This can't be undone." : {

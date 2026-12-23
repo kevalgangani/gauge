@@ -120,6 +120,18 @@ import Testing
         #expect(root.first(.button) == nil)
     }
 
+    @Test func aRowIsSelectedByPressingIt() throws {
+        let (window, root) = AccessibilityElement.host(SelectingListHost(model: model))
+        defer { window.close() }
+        let selected = {
+            root.all.filter { $0.role == NSAccessibility.Role.group.rawValue && $0.isSelected }.map(\.label)
+        }
+        #expect(selected() == ["One"])
+        try #require(root.first(.group, label: "Two")).press()
+        #expect(model.selectedID == "two")
+        #expect(selected() == ["Two"])
+    }
+
     // MARK: - Trash button
 
     /// The symbol's strokes are about a point wide and never reach their full colour, so in dark,
@@ -157,6 +169,7 @@ private final class RowsModel {
     var threshold = 0.9
     var endCount = 0
     var ids = ["one", "two", "three"]
+    var selectedID = "one"
 }
 
 private struct LimitHost: View {
@@ -192,5 +205,17 @@ private struct ListHost: View {
             canRemove: { $0 != "two" },
             name: { Text(verbatim: $0.capitalized) },
             row: { Text(verbatim: $0.capitalized) })
+    }
+}
+
+private struct SelectingListHost: View {
+    @Bindable var model: RowsModel
+
+    var body: some View {
+        ReorderableList(
+            ids: model.ids, onMove: { _, _ in }, name: { Text(verbatim: $0.capitalized) },
+            row: { Text(verbatim: $0.capitalized) }
+        )
+        .onSelect(selected: model.selectedID) { model.selectedID = $0 }
     }
 }

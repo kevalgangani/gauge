@@ -16,6 +16,8 @@ let package = Package(
         .library(name: "GaugeUI", targets: ["GaugeUI", "HotkeyKit"]),
         .library(name: "GaugeFeatures", targets: ["GaugeFeatures"]),
         .library(name: "HistoryKit", targets: ["HistoryKit"]),
+        // For the app's tests, which draw and check whole pages.
+        .library(name: "GaugeTestSupport", targets: ["GaugeTestSupport"]),
         .executable(name: "sensor-probe", targets: ["sensor-probe"]),
     ],
     dependencies: [
@@ -39,7 +41,7 @@ let package = Package(
         .target(
             name: "HotkeyKit",
             dependencies: [.product(name: "KeyboardShortcuts", package: "KeyboardShortcuts")]),
-        .testTarget(name: "HotkeyKitTests", dependencies: ["HotkeyKit"]),
+        .testTarget(name: "HotkeyKitTests", dependencies: ["HotkeyKit", "GaugeTestSupport"]),
         .target(
             name: "HistoryKit", dependencies: ["GaugeCore"],
             linkerSettings: [.linkedLibrary("sqlite3")]),

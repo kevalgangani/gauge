@@ -16,7 +16,6 @@ struct ModuleSettingsPane: View {
     @Environment(DropdownHotkeys.self) private var hotkeys
 
     private var templates: [SettingsModel.Entry] { module.templates }
-    private var isModuleOn: Bool { model.isModuleEnabled(module.id) }
 
     var body: some View {
         Form {
@@ -24,13 +23,9 @@ struct ModuleSettingsPane: View {
                 SettingsPageHeader(appearance: .module(module.feature))
             }
             if !templates.isEmpty {
+                ItemEditor(model: model, module: module)
                 Section {
-                    MenuBarItemsEditor(model: model, module: module)
                     moduleActions
-                } header: {
-                    Text("Menu Bar Items")
-                } footer: {
-                    itemsFooter
                 }
             }
             options
@@ -62,22 +57,6 @@ struct ModuleSettingsPane: View {
                 moduleName: type(of: module.feature).displayName, model: edit,
                 moduleNameForHotkey: model.moduleName(forHotkey:))
         }
-    }
-
-    @ViewBuilder private var itemsFooter: some View {
-        Group {
-            if isModuleOn {
-                Text(
-                    """
-                    Click a style to add it. To remove an item, hover it and click ×, \
-                    or drag it back to Available. Click an item for its options.
-                    """)
-            } else {
-                Text("This module is off. Turn it on in the sidebar to show its items.")
-            }
-        }
-        .font(.callout)
-        .foregroundStyle(.secondary)
     }
 
     /// Each item's options (under its name when the module has several), the feature's

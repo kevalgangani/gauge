@@ -1,4 +1,5 @@
 import AppKit
+import GaugeTestSupport
 import KeyboardShortcuts
 import SwiftUI
 import Testing
@@ -77,6 +78,13 @@ import Testing
             model.recordAndSave(optionM)
             #expect(await waitUntil { field.stringValue == commandK.displayText })
         }
+    }
+
+    /// Writes shortcut-rows-{light,dark}.png when GAUGE_RENDER_DIR is set.
+    @Test func rendersTheRows() async throws {
+        let image = try #require(ViewRenderer.image(of: ShortcutRowSample(), width: 648, isDark: false))
+        #expect(image.size.height > 100)
+        try await WindowRenderer.write(ShortcutRowSample(), named: "shortcut-rows", width: 648)
     }
 
     private func waitUntil(_ condition: () -> Bool) async -> Bool {

@@ -5,6 +5,9 @@ import SwiftUI
 /// content and, where it can be removed, a trash button. VoiceOver gets Move Up, Move Down and
 /// Remove instead.
 ///
+/// With ``onSelect(selected:perform:)`` one row is selected, as in a table: a click, the arrow keys
+/// and VoiceOver choose it, and Delete removes it.
+///
 /// It fills one row of a grouped `Form`, so don't use it elsewhere.
 public struct ReorderableList<Row: View>: View {
     private let ids: [String]
@@ -14,6 +17,8 @@ public struct ReorderableList<Row: View>: View {
     private let canRemove: (_ id: String) -> Bool
     private let name: (_ id: String) -> Text
     private let row: (_ id: String) -> Row
+    private var selectedID: String?
+    private var select: ((_ id: String) -> Void)?
 
     /// Creates the list.
     ///
@@ -39,23 +44,79 @@ public struct ReorderableList<Row: View>: View {
         self.row = row
     }
 
+    /// Shows the row `selected` as the selected one and calls `action` with the id of the row the
+    /// user selects.
+    public func onSelect(selected: String?, perform action: @escaping (_ id: String) -> Void) -> Self {
+        var copy = self
+        copy.selectedID = selected
+        copy.select = action
+        return copy
+    }
+
     /// The list.
     public var body: some View {
-        DraggableRows(ids: ids, rowHeight: rowHeight) { id in
-            HStack(spacing: 8) {
-                DragHandle()
-                row(id)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                if let remove = removal(of: id) {
-                    RemoveButton(name(id), action: remove)
+        if let select {
+            rows
+                // Like a button: reached with Tab only when keyboard navigation is on.
+                .focusable(interactions: .activate)
+                .onMoveCommand { direction in
+                    if let id = neighbour(towards: direction) { select(id) }
                 }
-            }
-            .accessibilityElement(children: .contain)
-            .accessibilityLabel(name(id))
-            .accessibilityActions { actions(for: id) }
+                .onDeleteCommand { selectedID.flatMap(removal)?() }
+        } else {
+            rows
+        }
+    }
+
+    private var rows: some View {
+        DraggableRows(ids: ids, rowHeight: rowHeight) { id in
+            listRow(id)
+                .accessibilityElement(children: .contain)
+                .accessibilityLabel(name(id))
+                .accessibilityAddTraits(id == selectedID ? .isSelected : [])
+                .accessibilityAction { select?(id) }
+                .accessibilityActions { actions(for: id) }
         }
         .onMoveRow(perform: onMove)
         .formListRows()
+    }
+
+    private func listRow(_ id: String) -> some View {
+        let isSelected = id == selectedID
+        return HStack(spacing: 8) {
+            DragHandle()
+            row(id)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            if let remove = removal(of: id) {
+                RemoveButton(name(id), action: remove)
+            }
+        }
+        .frame(maxHeight: .infinity)
+        .background {
+            if isSelected {
+                RoundedRectangle(cornerRadius: 7, style: .continuous)
+                    .fill(Color.accentColor.opacity(0.16))
+                    .padding(.horizontal, -Self.selectionInset)
+                    .padding(.vertical, 3)
+            }
+        }
+        .contentShape(.rect)
+        .onTapGesture { select?(id) }
+    }
+
+    /// How far the selection reaches past a row's content on each side.
+    private static var selectionInset: CGFloat { 6 }
+
+    /// The row above or below the selected one.
+    private func neighbour(towards direction: MoveCommandDirection) -> String? {
+        guard let index = ids.firstIndex(where: { $0 == selectedID }) else { return ids.first }
+        let next =
+            switch direction {
+            case .up: index - 1
+            case .down: index + 1
+            default: index
+            }
+        return ids.indices.contains(next) ? ids[next] : nil
     }
 
     /// What removes the row with `id`, or nil when it stays.

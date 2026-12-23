@@ -1,4 +1,6 @@
 import AppKit
+import GaugeCore
+import GaugeUI
 import SwiftUI
 
 /// Sizes shared by the menu bar previews in Settings.
@@ -7,6 +9,71 @@ enum MenuBarPreview {
     static let cornerRadius: CGFloat = 7
     /// Point size of menu bar text and symbols in the previews: the system menu bar font's size.
     static var fontSize: CGFloat { NSFont.menuBarFont(ofSize: 0).pointSize }
+}
+
+/// Gauge's part of the menu bar as it looks now, at the right end of a strip, as on the screen.
+/// The items a page is about stand out and the others are dimmed.
+///
+/// It fills a section of a grouped form, whose card it covers.
+struct MenuBarStrip: View {
+    let model: SettingsModel
+    /// Whether the page is about an item.
+    let isHighlighted: (MenuBarInstance) -> Bool
+    @Environment(\.colorScheme) private var colorScheme
+
+    init(model: SettingsModel, isHighlighted: @escaping (MenuBarInstance) -> Bool) {
+        self.model = model
+        self.isHighlighted = isHighlighted
+    }
+
+    private static let height: CGFloat = 24
+
+    var body: some View {
+        HStack(spacing: 6) {
+            ForEach(model.instances.filter(\.isShown)) { instance in
+                item(instance)
+            }
+        }
+        .fixedSize()
+        .font(.system(size: MenuBarPreview.fontSize))
+        .frame(maxWidth: .infinity, minHeight: Self.height, alignment: .trailing)
+        // Too many items run out at the left, like behind the notch.
+        .clipped()
+        .background {
+            // As tall and wide as the card, which clips it.
+            ZStack {
+                Color.gray.opacity(0.14)
+                Color.cyan.opacity(0.14)
+            }
+            .padding(-40)
+        }
+        // The list below says the same.
+        .accessibilityHidden(true)
+    }
+
+    @ViewBuilder private func item(_ instance: MenuBarInstance) -> some View {
+        let isHighlighted = isHighlighted(instance)
+        content(instance)
+            .padding(.horizontal, 7)
+            .frame(height: Self.height)
+            .background {
+                if isHighlighted {
+                    RoundedRectangle(cornerRadius: 5, style: .continuous)
+                        .fill(Color.white.opacity(colorScheme == .dark ? 0.16 : 0.75))
+                }
+            }
+            .opacity(isHighlighted ? 1 : 0.45)
+    }
+
+    @ViewBuilder private func content(_ instance: MenuBarInstance) -> some View {
+        if let item = instance.item, let options = model.options(instanceID: instance.id) {
+            LiveMenuBarLabel(item: item, options: options, followsStyleOverride: true)
+        } else if instance.isCombined {
+            CombinedMenuBarLabel(entries: model.combined.labelEntries, followsStyleOverride: true)
+        } else {
+            Color.clear.frame(width: model.spacerWidth(id: instance.id).points, height: 1)
+        }
+    }
 }
 
 extension View {
