@@ -33,6 +33,24 @@ import Testing
         #expect(!monitor.energy.isOpen)
     }
 
+    /// The dropdown and a preview of it can be open at once: closing one keeps the other going.
+    @Test func theDetailStaysOnUntilItsLastViewCloses() throws {
+        let (defaults, name) = try batteryTestDefaults()
+        defer { defaults.removePersistentDomain(forName: name) }
+        let monitor = monitor(defaults)
+        monitor.detailDidOpen()
+        monitor.detailDidOpen()
+        monitor.detailDidClose()
+        #expect(monitor.isDetailOpen && monitor.energy.isOpen)
+        monitor.detailDidClose()
+        #expect(!monitor.isDetailOpen && !monitor.energy.isOpen)
+        // A close without an open doesn't swallow the next open.
+        monitor.detailDidClose()
+        monitor.detailDidOpen()
+        #expect(monitor.isDetailOpen && monitor.energy.isOpen)
+        monitor.detailDidClose()
+    }
+
     /// Without a battery there is no Battery dropdown, only the devices' own.
     @Test func neverReadsOnAMacWithoutABattery() async throws {
         let (defaults, name) = try batteryTestDefaults()

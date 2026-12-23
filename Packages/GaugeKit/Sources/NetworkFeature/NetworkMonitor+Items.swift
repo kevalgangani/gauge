@@ -24,7 +24,9 @@ extension NetworkMonitor {
             id: "network", title: Self.displayName, caption: Self.displayName,
             summary: LocalizedStringResource(
                 "Download and upload rates across Wi-Fi and Ethernet.", bundle: .networkFeature),
-            symbolName: Self.symbolName, tint: .blue, defaultEnabled: true,
+            symbolName: Self.symbolName, tint: Self.tint, defaultEnabled: true,
+            styleNames: [.value: LocalizedStringResource("Speed", bundle: .networkFeature)],
+            sameDrawing: [.labelValue: .value],
             warningRule: nil,
             formatThreshold: { RateFormat.rate($0) },
             reading: { [model, preferences] in Self.menuBarReading(model, options: preferences.rateFormat) })
@@ -37,6 +39,7 @@ extension NetworkMonitor {
             summary: LocalizedStringResource(
                 "A closed lock while a VPN is connected, an open one, dimmed, while not.", bundle: .networkFeature),
             symbolName: "gauge.vpn", tint: .blue, defaultEnabled: false, supportedStyles: [.value],
+            styleNames: [.value: LocalizedStringResource("Symbol", bundle: .networkFeature)],
             reading: { [localNetwork] in
                 Self.vpnReading(isKnown: localNetwork.configuration != nil, interface: localNetwork.vpnInterface)
             })
@@ -64,6 +67,7 @@ extension NetworkMonitor {
                 "The flag of the country your public IP address is in. Needs \"Show public IP address\".",
                 bundle: .networkFeature),
             symbolName: "gauge.country", tint: .blue, defaultEnabled: false, supportedStyles: [.value],
+            styleNames: [.value: LocalizedStringResource("Flag", bundle: .networkFeature)],
             isPresent: preferences.showPublicAddress && refresher.countryCode != nil,
             reading: { [refresher] in Self.countryReading(refresher.countryCode) })
     }
@@ -78,17 +82,18 @@ extension NetworkMonitor {
     }
 
     /// The menu bar reading for `model`: ↓ download over ↑ upload, each as a fraction of
-    /// the chart's peak. The single value, meter and graph use the larger direction
+    /// the graph's peak. The single value, meter and graph use the larger direction
     /// (native-ui spec: a single value shows the larger rate). Never a warning.
     static func menuBarReading(_ model: NetworkModel, options: RateFormatOptions = .standard) -> MenuBarReading {
         let usage = model.displayedUsage
-        let peak = model.chartPeak
+        let rates = zip(model.downloadHistory.elements, model.uploadHistory.elements).map { max($0, $1) }
+        let history = MenuBarReading.recent(rates)
+        let peak = history.reduce(NetworkModel.chartFloor, max)
         let reserved = RateFormat.steadyWidthTexts(options: options)
         let pair = MenuBarPair(
             top: half(symbol: "arrow.down", label: "Download", rate: usage?.download, peak: peak, options: options),
             bottom: half(symbol: "arrow.up", label: "Upload", rate: usage?.upload, peak: peak, options: options),
             reservedValueTexts: reserved)
-        let history = zip(model.downloadHistory.elements, model.uploadHistory.elements).map { max($0, $1) }
         return MenuBarReading(
             valueText: usage.map { RateFormat.rate(max($0.download, $0.upload), options: options) },
             fraction: usage.map { max($0.download, $0.upload) / peak },

@@ -59,7 +59,7 @@ private func deviceDefaults() -> UserDefaults {
         #expect(monitor.isAvailable)
         let item = try #require(monitor.menuBarItems.first)
         #expect(monitor.menuBarItems.map(\.id) == ["battery"])
-        #expect(item.supportedStyles == MenuBarStyle.allCases)
+        #expect(item.supportedStyles == MenuBarStyle.standard)
         #expect(item.defaultEnabled)
         #expect(String(localized: item.summary) == "Battery charge.")
         #expect(
@@ -202,6 +202,14 @@ private func deviceDefaults() -> UserDefaults {
         sampler.stop()
         #expect(reader.readCount == reads)
         probe.cancel()
+    }
+
+    /// The live buffer keeps 600 samples for the dropdown; the menu bar draws the last 300.
+    @Test func theMenuBarDrawsTheLast300OfTheLiveSamples() async {
+        let model = BatteryModel(reader: repeating(batterySnapshot()))
+        for _ in 0..<700 { await model.sample() }
+        #expect(model.history.count == 600)
+        #expect(BatteryMonitor.menuBarReading(model).history.count == 300)
     }
 
     @Test func detailDidOpenSamplesNow() async {

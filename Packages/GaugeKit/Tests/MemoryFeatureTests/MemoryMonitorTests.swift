@@ -41,7 +41,7 @@ import Testing
         #expect(String(localized: MemoryMonitor.displayName) == "Memory")
         #expect(monitor.menuBarItems.map(\.id) == ["memory", "memory.pages", "memory.usedFree"])
         let item = try #require(monitor.menuBarItems.first)
-        #expect(item.supportedStyles == MenuBarStyle.allCases)
+        #expect(item.supportedStyles == MenuBarStyle.standard)
         #expect(item.warningRule == .onOff(defaultEnabled: true))
         #expect(item.defaultEnabled)
         let switchTitle = try #require(item.warningSwitchTitle)
@@ -107,6 +107,31 @@ import Testing
         #expect(monitor.model.includeProcesses == true)
         monitor.detailDidClose()
         #expect(monitor.model.includeProcesses == false)
+    }
+
+    /// The dropdown and a preview of it can be open at once: closing one keeps the other going.
+    @Test func theDetailStaysOnUntilItsLastViewCloses() throws {
+        let monitor = MemoryMonitor(reader: FakeMemoryReader([]), preferences: try preferences(topProcessCount: 5))
+        monitor.detailDidOpen()
+        monitor.detailDidOpen()
+        monitor.detailDidClose()
+        #expect(monitor.model.includeProcesses)
+        monitor.detailDidClose()
+        #expect(!monitor.model.includeProcesses)
+        // A close without an open doesn't swallow the next open.
+        monitor.detailDidClose()
+        monitor.detailDidOpen()
+        #expect(monitor.model.includeProcesses)
+        monitor.detailDidClose()
+    }
+
+    /// The live buffers keep 600 samples for the dropdown; the menu bar draws the last 300.
+    @Test func theMenuBarDrawsTheLast300OfTheLiveSamples() async {
+        let model = MemoryModel(reader: FakeMemoryReader((0..<700).map { .success(memorySnapshot(at: $0)) }))
+        for _ in 0..<700 { await model.sample() }
+        #expect(model.history.count == 600 && model.usageHistory.count == 600)
+        #expect(MemoryMonitor.menuBarReading(model).history.count == 300)
+        #expect(MemoryMonitor.usedFreeReading(model).history.count == 300)
     }
 
     @Test func zeroTopProcessesNeverSamplesProcesses() async throws {

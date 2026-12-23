@@ -21,7 +21,7 @@ import Testing
         #expect(String(localized: item.title) == "Backup" && !item.isPresent && item.hasSettingsPage)
         // The user's own name, never looked up in a string catalog.
         #expect(item.title.table == LocalizedStringResource.verbatimTable)
-        #expect(item.supportedStyles == MenuBarStyle.allCases && !item.defaultEnabled)
+        #expect(item.supportedStyles == MenuBarStyle.standard && !item.defaultEnabled)
         #expect(item.symbolName == "gauge.disk.volume")
 
         await m.model.sample()

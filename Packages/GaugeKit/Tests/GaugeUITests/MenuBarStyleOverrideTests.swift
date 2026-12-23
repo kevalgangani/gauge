@@ -8,7 +8,7 @@ import Testing
 @Suite @MainActor struct MenuBarStyleOverrideTests {
     private let options = MenuBarOptions(style: .graph, showValue: true, warningEnabled: false, warningThreshold: 0)
 
-    private func item(supportedStyles: [MenuBarStyle] = MenuBarStyle.allCases, override: MenuBarStyle?)
+    private func item(supportedStyles: [MenuBarStyle] = MenuBarStyle.standard, override: MenuBarStyle?)
         -> MenuBarItem
     {
         MenuBarItem(

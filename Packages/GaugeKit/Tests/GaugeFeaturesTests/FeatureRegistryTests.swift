@@ -1,6 +1,7 @@
 import GaugeCore
 import GaugeTestSupport
 import GaugeUI
+import SwiftUI
 import Testing
 
 @testable import GaugeFeatures
@@ -54,6 +55,78 @@ import Testing
             #expect(rule.margin > 0, "\(item.id)")
             #expect(rule.margin < rule.range.upperBound - rule.range.lowerBound, "\(item.id)")
             if rule.comparison == .above { #expect(rule.range.lowerBound - rule.margin > 0, "\(item.id)") }
+        }
+    }
+
+    /// What each module's Settings page says under its name, and its colour.
+    @Test func everyFeatureHasASummaryAndAColour() {
+        let expected: [FeatureID: (summary: String, tint: Color)] = [
+            "cpu": ("Processor load, cores and the busiest processes.", .blue),
+            "memory": ("Memory use, pressure and the busiest processes.", .green),
+            "sensors": ("Temperatures, fan speeds and when they turn red.", .orange),
+            "network": ("Upload and download speeds.", .purple),
+            "disk": ("Startup disk space and mounted volumes.", .gray),
+            "battery": ("Charge level, health, time remaining and Bluetooth devices.", .green),
+            "sound": ("Output devices, microphones and the volume of each app.", .gray),
+            "keepAwake": ("Keeps the Mac awake for a while, or until you turn it off.", .brown),
+        ]
+        for feature in FeatureRegistry.makeAll() {
+            let module = type(of: feature)
+            #expect(String(localized: module.summary) == expected[feature.featureID]?.summary)
+            #expect(module.tint == expected[feature.featureID]?.tint, "\(feature.featureID)")
+        }
+    }
+
+    /// The main items have their module's colour, so Settings reads as one set.
+    @Test func theMainItemsHaveTheirModulesColour() {
+        let tints = Dictionary(
+            uniqueKeysWithValues: FeatureRegistry.makeAll().flatMap { feature in
+                feature.menuBarItems.map { ($0.id, (item: $0.tint, module: type(of: feature).tint)) }
+            })
+        for id in ["cpu", "memory", "temperature", "fans", "network", "disk", "battery"] {
+            guard let tint = tints[id] else { continue }
+            #expect(tint.item == tint.module, "\(id)")
+        }
+    }
+
+    /// An item presented under one that isn't listed itself would be nowhere in Settings.
+    @Test func itemsArePresentedUnderAListedItemOfTheirFeature() {
+        for feature in FeatureRegistry.makeAll() {
+            let listed = StyleChoices.listed(feature.menuBarItems).map(\.id)
+            for item in feature.menuBarItems {
+                guard let parent = item.presentedUnder else { continue }
+                #expect(listed.contains(parent), "\(item.id) is under \(parent)")
+            }
+        }
+    }
+
+    @Test func styleGridsNameTheStylesTheirItemsDraw() {
+        let items = FeatureRegistry.makeAll().flatMap(\.menuBarItems)
+        func names(_ id: String) -> [String] {
+            guard let item = items.first(where: { $0.id == id }) else { return [] }
+            return StyleChoices.choices(for: item, among: items).map { "\($0.id) \(String(localized: $0.name))" }
+        }
+        #expect(
+            names("memory") == [
+                "memory:value Symbol & Value", "memory:labelValue Label & Value", "memory:graph Graph",
+                "memory:ring Ring", "memory:bar Bar", "memory:histogram Histogram", "memory.pages:value Activity Dots",
+                "memory.usedFree:value Stack", "memory.usedFree:bar Two Bars",
+            ])
+        #expect(names("disk.activity") == ["disk.activity:value Speed", "disk.activityDots:value Activity Dots"])
+        #expect(
+            names("network") == [
+                "network:value Speed", "network:graph Graph", "network:ring Ring", "network:bar Bar",
+                "network:histogram Histogram",
+            ])
+        #expect(names("network.vpn") == ["network.vpn:value Symbol"])
+        #expect(names("network.country") == ["network.country:value Flag"])
+        #expect(names("sound.mic") == ["sound.mic:value Symbol"])
+    }
+
+    /// Text and Stack are for items made for them; none is yet.
+    @Test func noItemOffersTextOrStack() {
+        for item in FeatureRegistry.makeAll().flatMap(\.menuBarItems) {
+            #expect(!item.supportedStyles.contains(.text) && !item.supportedStyles.contains(.stack), "\(item.id)")
         }
     }
 

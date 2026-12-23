@@ -6,10 +6,23 @@ import Testing
 @testable import GaugeUI
 
 @Suite @MainActor struct MenuBarItemTests {
-    @Test func itemsOfferAllStylesByDefault() {
-        let item = MenuBarItem.fixture()
-        #expect(item.supportedStyles == MenuBarStyle.allCases)
+    @Test func itemsOfferTheStandardStylesByDefault() {
+        let item = MenuBarItem(
+            id: "x", title: "X", caption: "X", symbolName: "cpu", tint: .blue, defaultEnabled: true,
+            reading: { MenuBarReading(valueText: nil, fraction: nil, warningValue: nil) })
+        #expect(item.supportedStyles == MenuBarStyle.standard)
         #expect(item.resolvedStyle(nil) == .value)
+        #expect(item.resolvedStyle(.text) == .value && item.resolvedStyle(.stack) == .value)
+        #expect(item.presentedUnder == nil && item.styleNames.isEmpty && item.sameDrawing.isEmpty)
+    }
+
+    /// The graph keeps the span it had when the live buffers were 300 long.
+    @Test func aReadingsHistoryIsItsLast300Samples() {
+        let samples = (0..<700).map(Double.init)
+        let reading = MenuBarReading(valueText: nil, fraction: nil, history: samples, warningValue: nil)
+        #expect(reading.history == Array(samples[400...]))
+        #expect(MenuBarReading.recent(samples) == reading.history)
+        #expect(MenuBarReading.recent([1.0, 2]) == [1, 2])
     }
 
     /// A name the user gave (a volume, a device) reads as written, percent signs included.

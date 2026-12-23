@@ -1,7 +1,8 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-
+    "Output devices, microphones and the volume of each app." : {},
+    "Symbol" : {}
   },
   "version" : "1.0"
 }

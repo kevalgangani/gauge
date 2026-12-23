@@ -21,7 +21,8 @@ extension DiskMonitor {
             id: Self.activityItemID, title: Self.resource("Read and Write"), caption: Self.displayName,
             summary: Self.resource("The read rate over the write rate, on two lines."),
             symbolName: "gauge.disk.activity", tint: .gray, defaultEnabled: false,
-            supportedStyles: [.value, .labelValue],
+            supportedStyles: [.value, .labelValue], styleNames: [.value: Self.resource("Speed")],
+            sameDrawing: [.labelValue: .value],
             reading: { [model] in Self.activityReading(model) })
     }
 
@@ -32,14 +33,15 @@ extension DiskMonitor {
             id: Self.activityDotsItemID, title: Self.resource("Disk Activity"), caption: Self.displayName,
             summary: Self.resource("Two dots: the top fills while the disk is read, the bottom while it is written."),
             symbolName: "gauge.disk.activity", tint: .gray, defaultEnabled: false, supportedStyles: [.value],
+            presentedUnder: Self.activityItemID, styleNames: [.value: Self.resource("Activity Dots")],
             reading: { [model] in Self.activityDotsReading(model) })
     }
 
-    /// The Read and Write reading: read over write, each also as a fraction of the graph's
-    /// peak for the meters, and the busier of the two as the value and history.
+    /// The Read and Write reading: read over write, each also as a fraction of the menu
+    /// bar graph's peak for the meters, and the busier of the two as the value and history.
     static func activityReading(_ model: DiskModel) -> MenuBarReading {
         let rates = model.displayedRates
-        let history = model.rateHistory.elements
+        let history = MenuBarReading.recent(model.rateHistory.elements)
         let peak = DiskActivityTile.peak(history)
         func half(_ symbol: String, _ label: String.LocalizationValue, _ rate: Double?) -> MenuBarPair.Half {
             MenuBarPair.Half(

@@ -7,7 +7,7 @@ private struct MenuBarLabelGallery: View {
 
     private let item = MenuBarItem(
         id: "preview", title: "CPU", caption: "CPU", symbolName: "cpu", tint: .blue,
-        defaultEnabled: true,
+        defaultEnabled: true, supportedStyles: MenuBarStyle.allCases,
         warningRule: WarningRule(
             comparison: .above, range: 0.5...1, step: 0.05, defaultThreshold: 0.9, defaultEnabled: true),
         reading: { MenuBarReading(valueText: nil, fraction: nil, warningValue: nil) })
