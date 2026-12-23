@@ -40,6 +40,12 @@ public final class ProcessIconCache {
         return icon
     }
 
+    /// The icon of the app running as `pid`, for lists that have no ``ProcessSubject``, such as the
+    /// App Switcher's.
+    public func icon(for pid: Int32) -> NSImage {
+        icon(for: .process(pid: pid, startedAt: nil))
+    }
+
     /// Drops every cached icon whose id isn't in `ids`.
     public func retain(_ ids: some Sequence<ProcessSubject.RowID>) {
         let live = Set(ids)
