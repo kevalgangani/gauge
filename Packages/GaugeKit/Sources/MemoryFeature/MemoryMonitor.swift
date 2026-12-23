@@ -229,6 +229,12 @@ public final class MemoryMonitor: Feature {
         sampleNow()
     }
 
+    /// Samples at once, without processes: the summary has no list of them.
+    public func summaryDidOpen() { sampleNow() }
+
+    /// Nothing went on for it.
+    public func summaryDidClose() {}
+
     /// Stops collecting per-process footprints, which are only shown in the detail view.
     public func detailDidClose() {
         guard openDetails.close() else { return }

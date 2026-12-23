@@ -102,6 +102,20 @@ import Testing
         #expect(monitor.model.includeProcesses == false)
     }
 
+    /// The Combined dropdown lists no processes until Memory's block is opened.
+    @Test func aSummaryReadsNoProcesses() async throws {
+        let reader = FakeMemoryReader([])
+        let monitor = MemoryMonitor(reader: reader, preferences: try preferences(topProcessCount: 5))
+        monitor.summaryDidOpen()
+        #expect(await waitUntil { reader.readCount == 1 })
+        #expect(reader.includeProcessesRequests == [false])
+        monitor.detailDidOpen()
+        #expect(monitor.model.includeProcesses)
+        monitor.detailDidClose()
+        #expect(!monitor.model.includeProcesses)
+        monitor.summaryDidClose()
+    }
+
     /// The dropdown and a preview of it can be open at once: closing one keeps the other going.
     @Test func theDetailStaysOnUntilItsLastViewCloses() throws {
         let monitor = MemoryMonitor(reader: FakeMemoryReader([]), preferences: try preferences(topProcessCount: 5))
