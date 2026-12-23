@@ -114,28 +114,21 @@ struct ListOrderTests {
 @MainActor
 struct FocusHistoryTests {
     /// Pauses that end only when the test says so.
-    private final class Clock: @unchecked Sendable {
-        private let lock = NSLock()
-        private var waiting: [(Duration, CheckedContinuation<Void, any Error>)] = []
+    @MainActor
+    private final class Clock {
+        private var waiting: [(duration: Duration, end: CheckedContinuation<Void, any Error>)] = []
 
         func pause(_ duration: Duration) async throws {
-            try await withCheckedThrowingContinuation { continuation in
-                lock.withLock { waiting.append((duration, continuation)) }
-            }
+            try Task.checkCancellation()
+            try await withCheckedThrowingContinuation { waiting.append((duration, $0)) }
         }
 
         /// Ends every pause of `duration`, once there is one.
         func pass(_ duration: Duration) async {
-            var done: [CheckedContinuation<Void, any Error>] = []
-            while done.isEmpty {
-                await Task.yield()
-                done = lock.withLock {
-                    let done = waiting.filter { $0.0 == duration }.map(\.1)
-                    waiting.removeAll { $0.0 == duration }
-                    return done
-                }
-            }
-            for continuation in done { continuation.resume() }
+            while !waiting.contains(where: { $0.duration == duration }) { await Task.yield() }
+            let done = waiting.filter { $0.duration == duration }
+            waiting.removeAll { $0.duration == duration }
+            for pause in done { pause.end.resume() }
             for _ in 0..<10 { await Task.yield() }
         }
     }

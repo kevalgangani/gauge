@@ -57,8 +57,12 @@ struct AppWatcherTests {
         Issue.record("It never happened")
     }
 
+    /// Watchers are found by process, and tests run side by side.
+    private static var lastPid: pid_t = 0
+
     private func watcher(_ app: FakeApp, pauses: @escaping @Sendable (Duration) -> Void = { _ in }) -> AppWatcher {
-        AppWatcher(pid: 1, probe: app) { duration in
+        Self.lastPid += 1
+        return AppWatcher(pid: Self.lastPid, probe: app) { duration in
             pauses(duration)
             try Task.checkCancellation()
             await Task.yield()
@@ -120,7 +124,7 @@ struct AppWatcherTests {
         let before = await app.questions
         var changes = 0
         watcher.onChange = { changes += 1 }
-        for _ in 0..<1000 { AppWatcher.deliver(.windowRenamed(1), from: 1) }
+        for _ in 0..<1000 { AppWatcher.deliver(.windowRenamed(1), from: watcher.pid) }
         for _ in 0..<50 { await Task.yield() }
         #expect(await app.questions == before)
         #expect(changes == 0 && watcher.report.windows[1]?.title == "Old")
@@ -155,7 +159,7 @@ struct AppWatcherTests {
         watcher.start()
         await wait { watcher.report.hasAnswered }
         watcher.stop()
-        AppWatcher.deliver(.windowClosed(1), from: 1)
+        AppWatcher.deliver(.windowClosed(1), from: watcher.pid)
         #expect(watcher.report.windows[1] != nil)
         await wait { await app.questions["detach"] == 1 }
     }
