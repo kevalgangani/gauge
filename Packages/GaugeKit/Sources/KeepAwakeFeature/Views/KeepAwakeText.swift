@@ -14,7 +14,7 @@ enum KeepAwakeText {
         return String(localized: "\(time) left", bundle: .module)
     }
 
-    /// The menu bar item's and the header's value: the time left, "On" or "Off".
+    /// The menu bar item's value: the time left, "On" or "Off".
     @MainActor static func value(_ model: KeepAwakeModel) -> String {
         if let left = model.timeLeft { return time(left) }
         return String(localized: model.isOn ? "On" : "Off", bundle: .module)
@@ -29,6 +29,14 @@ enum KeepAwakeText {
         case .fiveHours: LocalizedStringResource("5 Hours", bundle: .keepAwakeFeature)
         case .untilTurnedOff: LocalizedStringResource("Until I Turn It Off", bundle: .keepAwakeFeature)
         }
+    }
+
+    /// What Combined shows beside the module's name: "1:05 left" as one text, so each language
+    /// places its own word, else "On" or "Off".
+    @MainActor static func header(_ model: KeepAwakeModel) -> String {
+        guard let left = model.timeLeft else { return value(model) }
+        let time = time(left)
+        return String(localized: "\(time) left", bundle: .module)
     }
 
     /// Why it's off although it was turned on.

@@ -13,8 +13,7 @@ struct KeepAwakeDetailView: View {
         DropdownContainer {
             // The value isn't drawn here: Combined shows it beside the module's name.
             DropdownHeader(
-                title: KeepAwakeMonitor.displayName, context: nil, value: KeepAwakeText.value(model),
-                unit: model.timeLeft == nil ? nil : String(localized: "left", bundle: .module))
+                title: KeepAwakeMonitor.displayName, context: nil, value: KeepAwakeText.header(model), unit: nil)
         } content: {
             // In a Combined summary the sections have no space of their own.
             VStack(spacing: isSummary ? 8 : 0) {

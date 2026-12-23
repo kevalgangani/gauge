@@ -2,7 +2,7 @@
   "sourceLanguage" : "en",
   "strings" : {
     "%@ left" : {
-      "comment" : "Time left of Keep Awake; the placeholder is hours and minutes, such as \"4:40 left\"."
+      "comment" : "Time left of Keep Awake, shown beside its name and said by VoiceOver; the placeholder is the time, such as \"4:40\"."
     },
     "1 Hour" : {
       "comment" : "Choice in the dropdown: keep the Mac awake for this long."
@@ -56,9 +56,6 @@
     },
     "hours" : {
       "comment" : "Unit under the number in the ring, such as 5 or 4:40: time left."
-    },
-    "left" : {
-      "comment" : "Unit after the time left, such as \"4:40 left\", at the right of \"Keep Awake\" in the Combined dropdown."
     },
     "min" : {
       "comment" : "Short for minutes: the unit under the number in the ring."
