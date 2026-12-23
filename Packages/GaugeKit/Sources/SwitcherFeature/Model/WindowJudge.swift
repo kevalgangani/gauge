@@ -20,6 +20,9 @@ struct WindowJudge {
     static let smallestUnconfirmed = CGSize(width: 100, height: 100)
     /// Below this a surface can't be made out against what is behind it.
     static let faintest = 0.05
+    /// More than the strip beside a MacBook's camera, which is some 30 to 40 points high with the
+    /// scaling macOS offers, and less than a menu bar with a toolbar below it.
+    static let cameraStrip: CGFloat = 50
 
     /// What is known about one window or surface.
     struct Evidence {
@@ -55,6 +58,12 @@ struct WindowJudge {
         displays.contains { frame.contains($0) }
     }
 
+    /// Whether `frame` covers one of the displays, perhaps but for the strip beside the camera,
+    /// which fullscreen windows normally leave free.
+    private func fillsBelowCamera(_ frame: CGRect) -> Bool {
+        displays.contains { frame.contains($0.divided(atDistance: Self.cameraStrip, from: .minYEdge).remainder) }
+    }
+
     /// Whether it is worth finding out which Spaces it is on, which means asking the window
     /// server again for each: the strips and tiny surfaces most apps make by the dozen aren't.
     func isWorthAskingAbout(_ evidence: Evidence) -> Bool {
@@ -70,6 +79,8 @@ struct WindowJudge {
         guard let frame = evidence.surface?.frame ?? facts.frame, isAtLeast(Self.smallestWindow, frame) else {
             return false
         }
+        // No palette or dialog has a Space of its own, whatever the app calls it.
+        if facts.isFullscreen { return true }
         if fillsDisplay(frame), facts.kind != .dialog { return true }
         guard (evidence.surface?.level ?? 0) == 0 else { return false }
         switch facts.kind {
@@ -84,13 +95,15 @@ struct WindowJudge {
     /// Space, or the app draws its own windows and says nothing about them.
     private func isWindow(_ surface: Surface, _ evidence: Evidence) -> Bool {
         guard couldBeWindow(surface) else { return false }
+        let fillsItsSpace = evidence.isOnFullscreenSpace && fillsBelowCamera(surface.frame)
+        guard surface.level == 0 || fillsItsSpace || fillsDisplay(surface.frame) else { return false }
         if surface.isOnScreen {
             // Beside windows the app does describe, it is only a helper of theirs.
             return !evidence.appHasAnswered || !evidence.appShowsOtherWindows
         }
         // Off screen without a name is nearly always a helper, unless names can't be read or it
         // fills a fullscreen Space.
-        let isNamed = surface.name?.isEmpty == false || (evidence.isOnFullscreenSpace && fillsDisplay(surface.frame))
+        let isNamed = surface.name?.isEmpty == false || fillsItsSpace
         if !evidence.isOnVisibleSpace { return isNamed || !namesAreReadable }
         // Its Space is showing but it isn't: minimised, or its app is hidden. An app that has
         // answered would have mentioned it.
@@ -98,9 +111,10 @@ struct WindowJudge {
         return isNamed || (evidence.app.isHidden && !namesAreReadable)
     }
 
+    /// Whether it might be a window on some Space or other.
     private func couldBeWindow(_ surface: Surface) -> Bool {
         isAtLeast(Self.smallestUnconfirmed, surface.frame)
-            && (surface.level == 0 || (surface.level > 0 && fillsDisplay(surface.frame)))
+            && (surface.level == 0 || (surface.level > 0 && fillsBelowCamera(surface.frame)))
     }
 
     private func isAtLeast(_ size: CGSize, _ frame: CGRect) -> Bool {

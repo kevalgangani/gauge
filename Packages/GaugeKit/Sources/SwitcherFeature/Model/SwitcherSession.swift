@@ -117,7 +117,8 @@ struct SwitcherSession: Equatable, Sendable {
     // MARK: - Changes to the list
 
     /// Takes the list as it is now: entries keep their places, closed ones go and new ones join
-    /// at the end. When the marked one has gone, the mark moves to its neighbour.
+    /// at the end. When the marked one has gone, the mark moves to its neighbour; when it was an
+    /// app without a window that has one now, to that window.
     mutating func update(_ current: [SwitcherEntry]) {
         let now = Dictionary(current.map { ($0.id, $0) }) { first, _ in first }
         let known = Set(entries.map(\.id))
@@ -135,7 +136,13 @@ struct SwitcherSession: Equatable, Sendable {
         closing.formIntersection(now.keys)
         matches = isFiltering ? entries.filter { Self.matches($0, filter) } : entries
         guard markedPlace == nil else { return }
-        mark = neighbour(of: place, in: old) ?? matches.first?.id
+        mark = firstWindow(ofMarked: mark) ?? neighbour(of: place, in: old) ?? matches.first?.id
+    }
+
+    /// The first window of the app that `mark` stood for.
+    private func firstWindow(ofMarked mark: EntryID?) -> EntryID? {
+        guard case .app(let pid) = mark else { return nil }
+        return matches.first { $0.app.pid == pid }?.id
     }
 
     /// The nearest entry still there after the one at `place` in `old`, or else before it.

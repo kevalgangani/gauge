@@ -101,6 +101,23 @@ struct WindowSurveyTests {
         #expect(desktop.listed == [1, 2, 3])
     }
 
+    /// Beside a MacBook's camera the display is left free, so nothing covers all of it.
+    @Test func aFullscreenWindowBelowTheCamera() {
+        let below = CGRect(x: 0, y: 32, width: whole.width, height: whole.height - 32)
+        var desktop = desktop()
+        desktop.window(2, of: 100, kind: .floating, frame: below, level: 3) { $0.isFullscreen = true }
+        desktop.window(3, of: 100, kind: .dialog, frame: below) { $0.isFullscreen = true }
+        desktop.window(4, of: 100, kind: .other, frame: below) { $0.isFullscreen = true }
+        desktop.window(5, of: 100, kind: .floating, frame: below, level: 3)
+        #expect(desktop.listed == [1, 2, 3])
+        // On a Space of its own that isn't showing, the app hasn't described it.
+        desktop.surface(6, of: 100, frame: below, space: 3, isOnScreen: false)
+        desktop.surface(7, of: 100, frame: below, space: 3, level: 3, isOnScreen: false)
+        desktop.surface(8, of: 100, frame: below, space: 2, level: 3, isOnScreen: false)
+        desktop.surface(9, of: 100, frame: below.insetBy(dx: 100, dy: 0), space: 3, isOnScreen: false)
+        #expect(desktop.listed == [1, 2, 3, 6, 7])
+    }
+
     @Test func aGameThatDrawsItsOwnFrame() {
         var desktop = MadeUpDesktop()
         desktop.app("Game", 200)

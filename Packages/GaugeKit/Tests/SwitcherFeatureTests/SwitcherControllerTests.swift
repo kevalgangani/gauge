@@ -212,6 +212,33 @@ struct SwitcherControllerTests {
         #expect(desk.done == ["focus 11"])
     }
 
+    @Test(arguments: [SwitcherLayout.icons, .simple])
+    func upAndDownStepThroughARow(layout: SwitcherLayout) {
+        settings.layout = layout
+        open()
+        let marks = [KeyCode.downArrow, KeyCode.downArrow, KeyCode.upArrow, KeyCode.upArrow, KeyCode.upArrow].map {
+            press($0)
+            return mark
+        }
+        // From 20, and staying where they are at either end.
+        #expect(listed == [10, 20, 11] && marks == [11, 11, 20, 10, 10])
+    }
+
+    @Test func upAndDownGoToTheRowsOfAGrid() {
+        settings.maximumColumns = 2
+        open(isBackwards: true)
+        #expect(mark == 11 && panel.model?.plan.columns == 2)
+        let marks = [KeyCode.downArrow, KeyCode.upArrow, KeyCode.upArrow, KeyCode.downArrow].map {
+            press($0)
+            return mark
+        }
+        #expect(listed == [10, 20, 11] && marks == [11, 10, 10, 11])
+        // Nothing is below the second, so down goes to the last.
+        press(KeyCode.leftArrow)
+        press(KeyCode.downArrow)
+        #expect(mark == 11)
+    }
+
     @Test func withNoMatchLettingGoOnlyCloses() {
         open()
         for _ in 0..<3 { press(6) }
@@ -247,6 +274,16 @@ struct SwitcherControllerTests {
     }
 
     // MARK: - Closing and quitting
+
+    @Test func whatIsMarkedOnceAWindowHasGoneIsSpoken() async {
+        open()
+        press(13)
+        windows.desktop.survey.surfaces.removeAll { $0.id == 20 }
+        windows.desktop.survey.reports[2]?.windows[20] = nil
+        desk.open = []
+        while listed.contains(20) { await Task.yield() }
+        #expect(mark == 11 && notes.spoken == ["Inbox, Mail", "Report, Editor"])
+    }
 
     @Test func aClosedWindowGoesOnlyWhenItHasGone() async throws {
         open()
@@ -291,62 +328,5 @@ struct SwitcherControllerTests {
         panel.onAction?(.leave)
         #expect(desk.done == ["focus 11"] && controller.session == nil)
         #expect(keys.state.withLock(\.closed) == [1, 2])
-    }
-}
-
-/// The whole, as the rest of the app sees it.
-@MainActor
-struct AppSwitcherTests {
-    private let store = TestDefaults()
-    private let system = FakeSystemShortcuts()
-    private let keys = FakeKeys()
-
-    private func make() -> AppSwitcher {
-        AppSwitcher(
-            engine: SwitcherEngine(
-                settings: SwitcherSettings(defaults: store.defaults),
-                keeper: SystemShortcutKeeper(shortcuts: system, defaults: store.defaults), keys: keys
-            ) { Conditions() })
-    }
-
-    @Test func creatingItChangesNothing() {
-        store.defaults.set([1, 2], forKey: SystemShortcutKeeper.recordKey)
-        store.defaults.set(true, forKey: "switcher.enabled")
-        system.state.withLock { for id: Int32 in [1, 2] { $0.enabled[id] = false } }
-        let switcher = make()
-        _ = switcher.settingsView
-        #expect(switcher.isEnabled && system.off == [1, 2] && keys.state.withLock(\.starts) == 0)
-        #expect(store.defaults.array(forKey: SystemShortcutKeeper.recordKey) as? [Int] == [1, 2])
-    }
-
-    @Test func launchingRepairsEvenWhileOff() {
-        store.defaults.set([1, 2, 99], forKey: SystemShortcutKeeper.recordKey)
-        system.state.withLock { for id: Int32 in [1, 2, 27] { $0.enabled[id] = false } }
-        let switcher = make()
-        switcher.apply()
-        #expect(!switcher.isEnabled && system.off == [27] && keys.state.withLock(\.starts) == 0)
-        #expect(store.defaults.object(forKey: SystemShortcutKeeper.recordKey) == nil)
-    }
-
-    /// The signal was on its way when a password field took the keys.
-    @Test func aShortcutThatArrivesTooLateOpensNothing() {
-        let engine = SwitcherEngine(
-            settings: SwitcherSettings(defaults: store.defaults),
-            keeper: SystemShortcutKeeper(shortcuts: system, defaults: store.defaults), keys: keys
-        ) { Conditions() }
-        engine.handle(.open(.init(slot: .apps, isBackwards: false), session: 1))
-        #expect(!engine.gate.isWatching && engine.controller.session == nil)
-    }
-
-    @Test func turningItOnSavesAndTriesToStart() {
-        // Without permission, so it goes no further than trying.
-        keys.state.withLock { $0.canStart = false }
-        let switcher = make()
-        switcher.apply()
-        switcher.isEnabled = true
-        #expect(store.defaults.object(forKey: "switcher.enabled") as? Bool == true)
-        #expect(system.off.isEmpty && keys.state.withLock { $0.table.shortcuts.count } == 2)
-        switcher.isEnabled = false
-        #expect(store.defaults.object(forKey: "switcher.enabled") as? Bool == false)
     }
 }

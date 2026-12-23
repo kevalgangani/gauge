@@ -101,6 +101,24 @@ struct PanelControllerTests {
         #expect(notes.actions.last == .leave)
     }
 
+    @Test func aToolTipHasTheTitleAsItIsNow() throws {
+        let long = String(repeating: "A title that is cut short. ", count: 10)
+        let model = show(.previews)
+        let content = try #require(controller.panel?.contentView as? SwitcherPanelContent)
+        #expect(content.toolTips.isEmpty)
+        for title in [long + "1", long + "2"] {
+            var session = model.session
+            session.update([
+                SwitcherSessionTests.entry(1, app: 1, title), SwitcherSessionTests.entry(2, app: 1),
+                SwitcherSessionTests.entry(3, app: 2),
+            ])
+            model.show(session)
+            controller.refresh()
+            #expect(content.toolTips.map(\.title) == [title])
+        }
+        #expect(content.toolTips.first?.frame == model.plan.cards.first?.frame)
+    }
+
     @Test func thePanelFollowsTheSession() throws {
         let model = show(.previews)
         let width = try #require(controller.panel?.frame.width)

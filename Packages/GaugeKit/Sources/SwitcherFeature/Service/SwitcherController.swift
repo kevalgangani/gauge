@@ -224,6 +224,8 @@ final class SwitcherController {
         let list = list(for: session.slot, from: parts.windows.survey(), opening, keeping: known)
         change { $0.update(list.entries) }
         guard let entries = self.session?.entries, !entries.isEmpty else { return close() }
+        // After W or Q, for example, when the marked entry has gone.
+        if self.session?.mark != session.mark { speakMark() }
         if isShown, takesPictures(opening) {
             parts.pictures.add(entries.filter { !known.contains($0.id) }.compactMap(\.window?.id))
         }

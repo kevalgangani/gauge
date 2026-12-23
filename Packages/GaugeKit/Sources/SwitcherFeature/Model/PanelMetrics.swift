@@ -96,14 +96,16 @@ struct PanelMetrics: Equatable, Sendable {
     // MARK: - Scrolling
 
     /// Where to scroll to, moving as little as possible from `offset`, so that `range` can be seen
-    /// in `visible` out of `content`, with a bit of what comes next.
+    /// in `visible` out of `content`, with a bit of what comes next if there is room for that too.
     static func offset(
         from offset: CGFloat, toShow range: ClosedRange<CGFloat>?, visible: CGFloat, content: CGFloat
     ) -> CGFloat {
         var offset = offset
         if let range {
-            offset = min(offset, range.lowerBound - gap)
-            offset = max(offset, range.upperBound + gap - visible)
+            let spare = max(visible - (range.upperBound - range.lowerBound), 0)
+            let margin = min(gap, spare / 2)
+            offset = min(offset, range.lowerBound - margin)
+            offset = max(offset, range.upperBound + margin - visible)
         }
         return min(max(offset, 0), max(content - visible, 0))
     }

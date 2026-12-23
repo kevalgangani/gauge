@@ -154,6 +154,20 @@ struct SwitcherSessionTests {
         #expect(session.mark == nil && session.entries.isEmpty)
     }
 
+    @Test func aMarkedAppsFirstWindowIsMarked() {
+        let app = RunningApp(pid: 7, bundleID: nil, name: "Pages")
+        let entries = [Self.entry(1), SwitcherEntry(app: app, hasNoWindow: true), Self.entry(2)]
+        var session = session(entries)
+        session.mark(.app(7))
+        let opened = [Self.entry(8, app: 7), Self.entry(9, app: 7)]
+        session.update([Self.entry(1), Self.entry(2)] + opened)
+        #expect(session.entries.map(\.id) == [1, 2, 8, 9].map(EntryID.window) && session.mark == .window(8))
+        // Another app's doesn't take the mark along.
+        session = self.session(entries, mark: 1)
+        session.update([Self.entry(1), Self.entry(2)] + opened)
+        #expect(session.mark == .window(1))
+    }
+
     @Test func aFilterAppliesToNewEntriesToo() {
         var session = session(documents, mark: 2)
         session.type("letter")

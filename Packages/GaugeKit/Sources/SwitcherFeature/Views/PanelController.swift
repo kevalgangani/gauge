@@ -29,7 +29,7 @@ final class PanelController: PanelShowing {
     private var restingPoint: CGPoint?
     /// What was pressed; a click counts when it is let go of on the same.
     private var pressed: PanelPlan.Hit?
-    private var toolTips: [EntryID: CGRect] = [:]
+    private var toolTips: [EntryID: ToolTip] = [:]
 
     /// How far the pointer has to move to mean it. A nudge of the table moves it a point or two.
     static let restingRadius: CGFloat = 3
@@ -118,13 +118,15 @@ final class PanelController: PanelShowing {
             return PanelText.width(entry.title, PanelText.title) > room
         }
         let area = model.plan.cardArea
-        let frames = Dictionary(cards.map { ($0.id, $0.frame.intersection(area)) }) { first, _ in first }
-            .filter { !$0.value.isEmpty }
+        let tips = cards.reduce(into: [EntryID: ToolTip]()) { tips, card in
+            let frame = card.frame.intersection(area)
+            guard !frame.isEmpty, let entry = model.session.entry(card.id) else { return }
+            tips[card.id] = ToolTip(title: entry.title, frame: frame)
+        }
         // Set again only when they changed: that takes away one being shown.
-        guard frames != toolTips else { return }
-        toolTips = frames
-        content?.setToolTips(
-            frames.compactMap { id, frame in model.session.entry(id).map { (title: $0.title, frame: frame) } })
+        guard tips != toolTips else { return }
+        toolTips = tips
+        content?.setToolTips(Array(tips.values))
     }
 
     // MARK: - The pointer
