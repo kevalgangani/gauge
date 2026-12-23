@@ -1,4 +1,5 @@
 import Foundation
+import GaugeTestSupport
 import Testing
 
 @testable import GaugeCore
@@ -6,13 +7,6 @@ import Testing
 /// Pins how the Combined item's switch, readings, dropdown modules and per-reading looks are
 /// saved under `combined.*`.
 @Suite @MainActor struct SettingsStoreCombinedTests {
-    private func makeDefaults(_ test: String = #function) throws -> (UserDefaults, String) {
-        let name = "test.gauge.SettingsStoreCombinedTests.\(test.filter { $0.isLetter || $0.isNumber })"
-        let defaults = try #require(UserDefaults(suiteName: name))
-        defaults.removePersistentDomain(forName: name)
-        return (defaults, name)
-    }
-
     @Test func entryIDsRoundTrip() {
         let entry = CombinedEntry(templateID: "memory.pages", style: .graph)
         #expect(entry.id == "memory.pages:graph")
@@ -23,8 +17,7 @@ import Testing
     }
 
     @Test func offWithNoEntriesUntilSet() throws {
-        let (d, name) = try makeDefaults()
-        defer { d.removePersistentDomain(forName: name) }
+        let (d, _) = try testDefaults()
         let s = SettingsStore(defaults: d)
         #expect(!s.isCombinedEnabled)
         #expect(s.combinedEntries.isEmpty)
@@ -32,8 +25,7 @@ import Testing
     }
 
     @Test func persistsTheSwitchEntriesAndModules() throws {
-        let (d, name) = try makeDefaults()
-        defer { d.removePersistentDomain(forName: name) }
+        let (d, _) = try testDefaults()
         let s = SettingsStore(defaults: d)
         s.isCombinedEnabled = true
         s.combinedEntries = [
@@ -50,16 +42,14 @@ import Testing
     }
 
     @Test func dropsUnreadableAndRepeatedEntries() throws {
-        let (d, name) = try makeDefaults()
-        defer { d.removePersistentDomain(forName: name) }
+        let (d, _) = try testDefaults()
         d.set(["cpu:graph", "junk", "cpu:graph", "disk:ring"], forKey: "combined.entries")
         let s = SettingsStore(defaults: d)
         #expect(s.combinedEntries.map(\.id) == ["cpu:graph", "disk:ring"])
     }
 
     @Test func eachEntryHasItsOwnLook() throws {
-        let (d, name) = try makeDefaults()
-        defer { d.removePersistentDomain(forName: name) }
+        let (d, _) = try testDefaults()
         let s = SettingsStore(defaults: d)
         let look = MenuBarAppearance(color: RGBAColor(red: 1, green: 0, blue: 0), graphWidth: .wide)
         s.setCombinedAppearance(look, entryID: "cpu:graph")

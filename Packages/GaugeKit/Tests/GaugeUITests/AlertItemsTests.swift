@@ -10,8 +10,7 @@ import Testing
     private let rule = WarningRule.onOff(defaultEnabled: true)
 
     @Test func alertsAreOffUntilTurnedOn() throws {
-        let (defaults, name) = try testDefaults()
-        defer { defaults.removePersistentDomain(forName: name) }
+        let (defaults, _) = try testDefaults()
         let settings = SettingsStore(defaults: defaults)
         let item = MenuBarItem.fixture(id: "cpu", warningRule: rule)
         #expect(!item.isAlertOn(in: settings))
@@ -25,8 +24,7 @@ import Testing
 
     /// It has its own switch: the red warning says nothing about it.
     @Test func theRedWarningAndTheAlertAreIndependent() throws {
-        let (defaults, name) = try testDefaults()
-        defer { defaults.removePersistentDomain(forName: name) }
+        let (defaults, _) = try testDefaults()
         let settings = SettingsStore(defaults: defaults)
         let item = MenuBarItem.fixture(id: "cpu", warningRule: rule)
         settings.setWarningEnabled(false, itemID: "cpu")
@@ -36,8 +34,7 @@ import Testing
     }
 
     @Test func anItemWithoutARuleHasNoAlert() throws {
-        let (defaults, name) = try testDefaults()
-        defer { defaults.removePersistentDomain(forName: name) }
+        let (defaults, _) = try testDefaults()
         let settings = SettingsStore(defaults: defaults)
         settings.setAlertEnabled(true, itemID: "network")
         #expect(!MenuBarItem.fixture(id: "network").isAlertOn(in: settings))

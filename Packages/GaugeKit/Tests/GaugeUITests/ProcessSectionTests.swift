@@ -72,6 +72,47 @@ import Testing
         #expect(try await tree.element("Mail") == nil)
     }
 
+    /// Only while it is open: any other row, of any section, takes its place away.
+    @Test func openingAnotherRowForgetsTheOneThatDroppedOut() async throws {
+        let mail = row("Mail", 0.1)
+        let model = RowsModel(rows: [mail])
+        let selection = DisclosureSelection(openID: mail.subject.disclosureID)
+        let tree = HostedView(
+            RowsView(model: model) { section($0) }.environment(\.disclosureSelection, selection))
+        #expect(try await tree.element("Mail") != nil)
+        model.rows = [row("Safari", 0.4)]
+        #expect(try await tree.element("Mail") != nil)
+        selection.toggle("a row of another section")
+        #expect(try await tree.element("Mail") == nil)
+    }
+
+    /// What it shows is from before it dropped out.
+    @Test func aRowThatDroppedOutIsDimmed() async throws {
+        let mail = row("Mail", 0.88)
+        func darkest(rows: [Row]) async throws -> CGFloat {
+            let selection = DisclosureSelection(openID: mail.subject.disclosureID)
+            selection.openContent = mail
+            let tree = HostedView(
+                section(rows).environment(\.disclosureSelection, selection).background(.white))
+            let image = try #require(try await tree.picture())
+            let element = try #require(try await tree.element("Mail"))
+            let height = tree.window.frame.height
+            let scale = CGFloat(image.pixelsWide) / image.size.width
+            var darkest: CGFloat = 1
+            for row in Int((height - element.frame.maxY) * scale)..<Int((height - element.frame.minY) * scale) {
+                for column in Int(270 * scale)..<Int(305 * scale) {
+                    let color = image.colorAt(x: column, y: row)?.usingColorSpace(.sRGB)
+                    darkest = min(darkest, color?.brightnessComponent ?? 1)
+                }
+            }
+            return darkest
+        }
+        let current = try await darkest(rows: [mail])
+        let old = try await darkest(rows: [])
+        #expect(current < 0.6)
+        #expect(old > current + 0.1)
+    }
+
     // MARK: What a row shows
 
     @Test func anOpenRowNamesItsProcessesAndOffersItsActions() async throws {
@@ -109,6 +150,27 @@ import Testing
         #expect(try await spoken(section([plain])).contains("launchd, 10%"))
     }
 
+    /// A right click anywhere on the row, asked for as macOS does.
+    @Test func aRightClickOffersTheActions() async throws {
+        let tree = HostedView(
+            section([row("Mail", 0.1)]).environment(\.disclosureSelection, DisclosureSelection()))
+        let frame = try #require(try await tree.element("Mail")).frame
+        let window = tree.window
+        func titles(at point: CGPoint) throws -> [String]? {
+            let click = try #require(
+                NSEvent.mouseEvent(
+                    with: .rightMouseDown, location: window.convertPoint(fromScreen: point), modifierFlags: [],
+                    timestamp: 0, windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1,
+                    pressure: 1))
+            return window.contentView?.menu(for: click)?.items.filter { !$0.isSeparatorItem }.map(\.title)
+        }
+        let actions = ["Show", "Show in Finder", "Quit", "Force Quit…"]
+        #expect(try titles(at: CGPoint(x: frame.minX + 12, y: frame.midY)) == actions)
+        #expect(try titles(at: CGPoint(x: frame.maxX - 12, y: frame.midY)) == actions)
+        // Not above the list, on the section's title.
+        #expect(try titles(at: CGPoint(x: frame.midX, y: window.frame.maxY - 12)) == nil)
+    }
+
     /// The right-click menu's items, which VoiceOver has as actions, keep their titles.
     @Test func theMenuStays() async throws {
         let several = row("Xcode", 1, quits: [Self.identity, ProcessIdentity(pid: 11, startedAt: 1)])
@@ -128,6 +190,19 @@ import Testing
             section([mail], actions: ProcessActions(control: control)).environment(\.disclosureSelection, selection))
         try #require(try await tree.elements().first { $0.label == "Quit" }).press()
         #expect(control.calls == [.quit(10)])
+        #expect(selection.openID == nil)
+    }
+
+    /// An open row stays when its process has dropped out of the list, perhaps because it ended.
+    @Test(arguments: ["Quit", "Force Quit"])
+    func quittingWhatHasAlreadyEndedClosesTheRow(button: String) async throws {
+        let control = FakeProcessControl(running: [])
+        let mail = row("Mail", 0.1)
+        let selection = DisclosureSelection(openID: mail.subject.disclosureID)
+        let tree = HostedView(
+            section([mail], actions: ProcessActions(control: control)).environment(\.disclosureSelection, selection))
+        try #require(try await tree.elements().first { $0.label == button }).press()
+        #expect(control.calls.isEmpty)
         #expect(selection.openID == nil)
     }
 

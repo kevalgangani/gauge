@@ -7,10 +7,4 @@ extension EnvironmentValues {
     /// ``DropdownContainer`` created with a `nil` `maxHeight` caps itself for the right
     /// display. When it is `nil` the container falls back to the main screen.
     @Entry public var dropdownVisibleHeight: CGFloat?
-
-    /// How many ``MenuItemRow``s the app shows below the dropdown, including its own items.
-    ///
-    /// The app sets this with the popover's menu items, so a ``DropdownContainer`` created
-    /// without a `menuItemCount` leaves room for them. When it is `nil` the container assumes 2.
-    @Entry public var dropdownMenuItemCount: Int?
 }

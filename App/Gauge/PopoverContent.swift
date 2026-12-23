@@ -46,7 +46,8 @@ struct PopoverContent: View {
             .onGeometryChange(for: CGFloat.self, of: \.size.height) { height in heightChanged?(height) }
             .frame(maxHeight: .infinity, alignment: .top)
             .environment(\.dropdownVisibleHeight, visibleHeight)
-            .environment(\.dropdownMenuItemCount, 0)
+            .environment(\.dropdownCommand, closingCommand)
+            .environment(\.openModuleSettings, showSettings)
             .environment(\.disclosureSelection, openRow)
             .modifier(
                 DropdownEnvironment(

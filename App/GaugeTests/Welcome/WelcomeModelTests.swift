@@ -1,6 +1,7 @@
 import Foundation
 import GaugeCore
 import GaugeFeatures
+import GaugeTestSupport
 import GaugeUI
 import HistoryKit
 import SwiftUI
@@ -10,27 +11,16 @@ import Testing
 
 /// Pins the Welcome window's choices: which rows it lists, what they start as, and what
 /// Continue writes.
-///
-/// Serialized because every test shares one stable defaults suite (a UUID suite would leave a
-/// new file in ~/Library/Preferences on every run). Each test clears it in `init` and `deinit`.
 @MainActor
 @Suite(.serialized)
 final class WelcomeModelTests {
-    private let defaults: UserDefaults
+    private let defaults = TestDefaults().defaults
     private let settings: SettingsStore
     private let loginItem = FakeLoginItem()
 
     init() throws {
-        defaults = try #require(UserDefaults(suiteName: Self.suiteName))
-        defaults.removePersistentDomain(forName: Self.suiteName)
         settings = SettingsStore(defaults: defaults)
     }
-
-    isolated deinit {
-        defaults.removePersistentDomain(forName: Self.suiteName)
-    }
-
-    private nonisolated static let suiteName = "test.gauge.WelcomeModelTests"
     private static let everyItem = ["cpu", "memory", "temperature", "fans", "network", "disk", "battery"]
 
     private var controller: StatusBarController?

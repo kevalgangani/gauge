@@ -1,5 +1,6 @@
 import Foundation
 import GaugeCore
+import GaugeTestSupport
 import GaugeUI
 import HistoryKit
 import SwiftUI
@@ -9,27 +10,16 @@ import Testing
 
 /// Pins how Settings reorders the menu bar: the list it shows, what a move saves, and the
 /// menu bar following it.
-///
-/// Serialized because every test shares one stable defaults suite (a UUID suite would leave a
-/// new file in ~/Library/Preferences on every run). Each test clears it in `init` and `deinit`.
 @MainActor
 @Suite(.serialized)
 final class MenuBarOrderSettingsTests {
-    private let defaults: UserDefaults
+    private let defaults = TestDefaults().defaults
     private let settings: SettingsStore
     private var controller: StatusBarController?
 
     init() throws {
-        defaults = try #require(UserDefaults(suiteName: Self.suiteName))
-        defaults.removePersistentDomain(forName: Self.suiteName)
         settings = SettingsStore(defaults: defaults)
     }
-
-    isolated deinit {
-        defaults.removePersistentDomain(forName: Self.suiteName)
-    }
-
-    private nonisolated static let suiteName = "test.gauge.MenuBarOrderSettingsTests"
 
     private func makeModel(_ features: [any Feature]? = nil) -> SettingsModel {
         let sampler = Sampler()

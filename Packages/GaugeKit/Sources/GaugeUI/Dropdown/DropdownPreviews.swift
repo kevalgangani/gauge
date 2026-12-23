@@ -18,48 +18,36 @@ private struct SampleDropdown: View {
         SampleProcess(pid: 2, name: "WindowServer", value: "38%"),
         SampleProcess(pid: 3, name: "kernel_task", value: "12%"),
     ]
-    private let menuItems = [
-        DropdownMenuItem(id: "monitor", title: "Open Activity Monitor") {},
-        DropdownMenuItem(id: "app.settings", title: "Gauge Settings", shortcut: KeyboardShortcut(",")) {},
-    ]
 
     var body: some View {
-        VStack(spacing: 0) {
-            DropdownContainer(maxHeight: maxHeight, menuItemCount: menuItems.count) {
-                DropdownHeader(title: "CPU", context: "Apple M4 Max · 14 cores", value: "38", unit: "%")
-            } content: {
-                Tile(title: nil) {
-                    HistoryChart(
-                        series: [
-                            ChartSeries(id: "user", color: GaugeColor.userLoad, label: "User", values: user),
-                            ChartSeries(id: "system", color: GaugeColor.systemLoad, label: "System", values: system),
-                        ],
-                        range: 0...1, stacked: true, label: "CPU history")
-                    LegendRow(items: [
-                        LegendItem(color: GaugeColor.systemLoad, label: "System", value: "11%"),
-                        LegendItem(color: GaugeColor.userLoad, label: "User", value: "27%"),
-                    ])
-                }
-                Tile(title: "Network", qualifier: "Peak 4.2 MB/s") {
-                    MirroredChart(
-                        up: ChartSeries(id: "down", color: GaugeColor.download, label: "Download", values: user),
-                        down: ChartSeries(id: "up", color: GaugeColor.upload, label: "Upload", values: system),
-                        peak: 1, label: "Network history", format: HistoryChart.percentText)
-                }
-                Tile(title: "Top Processes") {
-                    ForEach(processes, id: \.pid) { process in
-                        ProcessRow(
-                            subject: ProcessSubject(pid: process.pid, name: process.name), value: process.value)
-                    }
-                }
+        DropdownContainer(maxHeight: maxHeight) {
+            DropdownHeader(title: "CPU", context: "Apple M4 Max · 14 cores", value: "38", unit: "%")
+        } content: {
+            Tile(title: nil) {
+                HistoryChart(
+                    series: [
+                        ChartSeries(id: "user", color: GaugeColor.userLoad, label: "User", values: user),
+                        ChartSeries(id: "system", color: GaugeColor.systemLoad, label: "System", values: system),
+                    ],
+                    range: 0...1, stacked: true, label: "CPU history")
+                LegendRow(items: [
+                    LegendItem(color: GaugeColor.systemLoad, label: "System", value: "11%"),
+                    LegendItem(color: GaugeColor.userLoad, label: "User", value: "27%"),
+                ])
             }
-            Divider().padding(.horizontal, 14).padding(.bottom, 5)
-            ForEach(menuItems) { item in
-                MenuItemRow(item: item) {}
+            Tile(title: "Network", qualifier: "Peak 4.2 MB/s") {
+                MirroredChart(
+                    up: ChartSeries(id: "down", color: GaugeColor.download, label: "Download", values: user),
+                    down: ChartSeries(id: "up", color: GaugeColor.upload, label: "Upload", values: system),
+                    peak: 1, label: "Network history", format: HistoryChart.percentText)
+            }
+            Tile(title: "Top Processes") {
+                ForEach(processes, id: \.pid) { process in
+                    ProcessRow(
+                        subject: ProcessSubject(pid: process.pid, name: process.name), value: process.value)
+                }
             }
         }
-        .padding(.bottom, 5)
-        .frame(width: DropdownContainer<EmptyView, EmptyView>.width)
     }
 }
 
