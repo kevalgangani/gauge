@@ -94,6 +94,38 @@ import Testing
         #expect(elements.map(\.isButton) == [true, true])
     }
 
+    // MARK: Where it reacts
+
+    /// Rows in a section are 7 pt apart. Their buttons reach over that space and past the text on
+    /// both sides, as far as an open row's background.
+    @Test func theButtonIsAsLargeAsTheRowsBackground() async throws {
+        let tree = AccessibilityTree(rows(DisclosureSelection(openID: "b")).padding(14))
+        let first = try #require(try await tree.element("Row a")).frame
+        let second = try #require(try await tree.element("Row b")).frame
+        #expect(first.width >= 292 + 16)
+        #expect(first.height >= 21)
+        #expect(second.width == first.width)
+        // No more than a hairline between them reacts to neither.
+        #expect(abs(first.minY - second.maxY) <= 1)
+    }
+
+    /// The label's button leaves the controls beside it alone.
+    @Test func controlsAreOutsideTheButton() async throws {
+        let view = DisclosureRow(id: "a", trailingHasControls: true) {
+            Text(verbatim: "Music")
+        } trailing: {
+            Button("Mute") {}
+        } detail: {
+            EmptyView()
+        }
+        .environment(\.disclosureSelection, DisclosureSelection())
+        let tree = AccessibilityTree(view.padding(14))
+        let label = try #require(try await tree.element("Music")).frame
+        let control = try #require(try await tree.element("Mute")).frame
+        #expect(label.maxX <= control.minX)
+        #expect(label.height >= 21)
+    }
+
     private func image(_ selection: DisclosureSelection) throws -> NSBitmapImageRep {
         let view = rows(selection).padding(.horizontal, 14)
         return try #require(ViewRenderer.image(of: view, width: 320, isDark: false))

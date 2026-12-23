@@ -141,6 +141,14 @@ import Testing
         .environment(\.dropdownMenuItemCount, 0)
     }
 
+    /// The Combined dropdown opens a module as a whole, not a row inside its summary.
+    @Test func rowsCannotOpenInASummary() async throws {
+        let view = long(DisclosureSelection(openID: "row0")).environment(\.isDropdownSummary, true)
+        let elements = try await AccessibilityTree(view).elements()
+        #expect(elements.map(\.spoken) == ["row0, 5%"])
+        #expect(elements.allSatisfy { !$0.isButton })
+    }
+
     @Test func aLongDropdownStaysOnScreen() {
         for openID in [nil, "row0", "row11"] {
             let view = long(DisclosureSelection(openID: openID))

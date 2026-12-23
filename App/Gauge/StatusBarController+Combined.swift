@@ -93,7 +93,7 @@ extension StatusBarController {
         combined.lifecycle.focus(on: feature, isPaused: pause.isPaused)
         let content = PopoverContent(
             detail: feature.detailView, menuItems: feature.menuItems, visibleHeight: combined.visibleHeight,
-            historyHover: historyHoverAction(for: feature), pause: pause
+            history: historySource(for: feature), samplingInterval: samplingInterval, pause: pause
         ) { [weak popover = combined.popover] in
             popover?.performClose(nil)
         }
@@ -106,8 +106,8 @@ extension StatusBarController {
             self?.showModuleInCombined(feature)
         }
         return PopoverContent(
-            detail: AnyView(detail), menuItems: [], visibleHeight: combined?.visibleHeight, historyHover: nil,
-            pause: pause
+            detail: AnyView(detail), menuItems: [], visibleHeight: combined?.visibleHeight,
+            samplingInterval: samplingInterval, pause: pause
         ) { [weak self] in
             self?.combined?.popover.performClose(nil)
         }

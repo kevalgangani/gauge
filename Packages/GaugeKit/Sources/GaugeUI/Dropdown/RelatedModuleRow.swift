@@ -34,21 +34,17 @@ public struct RelatedModuleRow: View {
     }
 
     private func line(_ summary: RelatedSummary) -> some View {
-        HStack(spacing: 7) {
-            GaugeSymbol(summary.symbolName)
-                .foregroundStyle(.secondary)
-                .frame(width: 16, height: 16)
-                .accessibilityHidden(true)
-            Text(summary.title).lineLimit(1)
-            Spacer(minLength: 1)
-            Text(verbatim: ValueRow.displayText(summary.value))
-                .accessibilityLabel(Text(verbatim: ValueRow.spokenText(summary.value)))
-                .dropdownValue()
-                .layoutPriority(1)
-            Image(systemName: "chevron.right")
-                .font(.system(size: 9, weight: .semibold))
-                .foregroundStyle(.secondary)
-                .accessibilityHidden(true)
+        RowLineLayout {
+            HStack(alignment: .firstTextBaseline, spacing: 7) {
+                DropdownSymbol(name: summary.symbolName)
+                    .foregroundStyle(.secondary)
+                    // Centred on the capitals, about 8 pt tall, that stand on the baseline.
+                    .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 4 }
+                    .accessibilityHidden(true)
+                Text(summary.title).lineLimit(1)
+                RowChevron(direction: .right).padding(.leading, -2)
+            }
+            RowValue(text: summary.value)
         }
         .padding(.horizontal, RowOutset.horizontal)
         .padding(.vertical, RowOutset.vertical)

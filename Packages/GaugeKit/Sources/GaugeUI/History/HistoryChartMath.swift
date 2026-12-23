@@ -54,6 +54,12 @@ enum HistoryChartMath {
         }
     }
 
+    /// The average, highest and lowest reading in `buckets`; nil without any.
+    static func figures(_ buckets: [HistoryPoint]) -> HistoryFigures? {
+        guard let highest = buckets.map(\.max).max(), let lowest = buckets.map(\.min).min() else { return nil }
+        return HistoryFigures(average: mean(buckets), highest: highest, lowest: lowest)
+    }
+
     /// Hour and minute, plus weekday and day for the ranges that span several days.
     static func timeStyle(for range: HistoryRange) -> Date.FormatStyle {
         switch range {
@@ -69,6 +75,13 @@ enum HistoryChartMath {
         guard total > 0 else { return 0 }
         return zip(buckets, weights).map { $0.average * $1 }.reduce(0, +) / total
     }
+}
+
+/// What a series comes to over a range.
+struct HistoryFigures: Equatable {
+    let average: Double
+    let highest: Double
+    let lowest: Double
 }
 
 extension HistoryChartSpec {

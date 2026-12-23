@@ -30,6 +30,12 @@ struct HistoryChartModel {
         self.summary = HistoryChartMath.summary(spec, points: buckets)
     }
 
+    /// The figures of a chart with a single series; nil for more, where they would need a table.
+    var figures: HistoryFigures? {
+        guard spec.lines.count == 1, let line = spec.lines.first else { return nil }
+        return HistoryChartMath.figures(buckets[line.seriesKey] ?? [])
+    }
+
     var isMirrored: Bool {
         if case .mirrored = spec.layout { return true }
         return false

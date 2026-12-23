@@ -1,0 +1,52 @@
+import AppKit
+import GaugeUI
+
+// MARK: - Dropdowns opening and closing
+
+extension StatusBarController: NSPopoverDelegate {
+    private func feature(for popover: NSPopover) -> (any Feature)? {
+        entries.values.first { $0.popover === popover }?.feature
+    }
+
+    func popoverDidShow(_ notification: Notification) {
+        guard let popover = notification.object as? NSPopover, !pause.isPaused,
+            let feature = feature(for: popover)
+        else { return }
+        openDetails.insert(ObjectIdentifier(popover))
+        feature.detailDidOpen()
+    }
+
+    func popoverDidClose(_ notification: Notification) {
+        guard let popover = notification.object as? NSPopover else { return }
+        if openDetails.remove(ObjectIdentifier(popover)) != nil {
+            feature(for: popover)?.detailDidClose()
+        }
+        dropdownDidClose()
+    }
+
+    /// After any dropdown closed: rebuilds the menu bar if it waited for that, and gives focus
+    /// back unless another Gauge dropdown opened.
+    func dropdownDidClose() {
+        if isRebuildPending { reload() }
+        // Wait a turn: a click on another Gauge item closes this dropdown first and opens
+        // its own right after, and focus should stay with Gauge then.
+        Task { @MainActor [weak self] in
+            guard let self, !self.isAnyDropdownOpen else { return }
+            self.activator.returnFocus()
+        }
+    }
+
+    /// Whether a dropdown, a module's or the Combined one, is open.
+    var isAnyDropdownOpen: Bool {
+        entries.values.contains { $0.popover.isShown } || combined?.popover.isShown == true
+    }
+
+    /// Closes every open dropdown: one at a time, as a click on another Gauge item doesn't
+    /// count as a click outside a transient popover.
+    func closeAllDropdowns(_ sender: Any?) {
+        for other in entries.values where other.popover.isShown {
+            other.popover.performClose(sender)
+        }
+        if let combined, combined.popover.isShown { combined.popover.performClose(sender) }
+    }
+}

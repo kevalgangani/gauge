@@ -40,12 +40,14 @@ enum HistoryPreviewData {
     }
 
     /// A window already showing `range`.
-    @MainActor static func window(_ range: HistoryRange, now: Date = .now) -> HistoryWindowView {
+    @MainActor static func window(
+        _ range: HistoryRange, charts: [HistoryChartSpec] = charts, now: Date = .now
+    ) -> HistoryWindowView {
         let points = points(range, now: now)
         return HistoryWindowView(
-            charts: charts, range: .constant(range), load: { _, _ in .points(points) }, openSettings: {},
-            loaded: HistoryWindowView.Loaded(
-                result: .points(points), key: HistoryRefreshKey(range: range, charts: charts), now: now))
+            name: "CPU", charts: charts, range: .constant(range), load: { _, _ in .points(points) }, openSettings: {},
+            feed: HistoryFeed(
+                loaded: .init(result: .points(points), key: HistoryRefreshKey(range: range, charts: charts), now: now)))
     }
 }
 

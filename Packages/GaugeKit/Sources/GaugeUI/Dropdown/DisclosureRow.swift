@@ -6,7 +6,12 @@ import SwiftUI
 @Observable
 public final class DisclosureSelection {
     /// The open row's id; nil when all are closed.
-    public private(set) var openID: String?
+    public private(set) var openID: String? {
+        didSet { openContent = nil }
+    }
+    /// What the open row showed last, for a list whose rows come and go. It lives here because the
+    /// state of a section is lost when the dropdown starts or stops scrolling.
+    @ObservationIgnored var openContent: Any?
 
     /// Creates a selection, with a row already open for a picture or a preview.
     public init(openID: String? = nil) {
@@ -28,8 +33,6 @@ extension EnvironmentValues {
     /// Which ``DisclosureRow`` is open. ``SectionedDropdown`` sets it, unless it is set from outside;
     /// without it rows can't open.
     @Entry public var disclosureSelection: DisclosureSelection?
-    /// Whether a row is part of what an open ``DisclosureRow`` shows, under its own line.
-    @Entry var isDisclosureDetail = false
 }
 
 /// How a row opens and closes: as long as, and on the same curve as, the dropdown's own resize, so
@@ -64,7 +67,8 @@ public struct DisclosureRow<Label: View, Trailing: View, Detail: View>: View {
     ///   - trailingHasControls: Whether `trailing` holds something to click or drag, such as a
     ///     slider. The button then covers only the label.
     ///   - label: The label at the left edge.
-    ///   - trailing: The value at the right edge, drawn as in a ``ValueRow``.
+    ///   - trailing: What stands at the right edge, in the type of a ``ValueRow``'s value. For a plain
+    ///     value pass the text itself, so a missing one is read properly.
     ///   - detail: What opening the row shows, in smaller type.
     public init(
         id: String, canOpen: Bool = true, trailingHasControls: Bool = false, @ViewBuilder label: () -> Label,
@@ -84,14 +88,15 @@ public struct DisclosureRow<Label: View, Trailing: View, Detail: View>: View {
     /// The row.
     public var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            header.padding(.vertical, RowOutset.vertical)
+            header
             // Always there and clipped, so the detail slides out from under the header line.
             VStack(alignment: .leading, spacing: 0) {
                 if isOpen {
                     detail
                         .font(.subheadline)
-                        .environment(\.isDisclosureDetail, true)
+                        .environment(\.isQuietRow, true)
                         .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, RowOutset.horizontal)
                         .padding(.top, RowOutset.vertical)
                         .padding(.bottom, 9)
                         .transition(.move(edge: .top))
@@ -99,10 +104,10 @@ public struct DisclosureRow<Label: View, Trailing: View, Detail: View>: View {
             }
             .clipped()
         }
-        .padding(.horizontal, RowOutset.horizontal)
         .background {
             RoundedRectangle(cornerRadius: 8, style: .continuous).fill(.quinary).opacity(isOpen ? 1 : 0)
         }
+        // The background reaches past the text, which stays in line with that of other rows.
         .padding(.horizontal, -RowOutset.horizontal)
         .padding(.top, -RowOutset.vertical)
         // The next row keeps its distance from an open row's background.
@@ -111,44 +116,62 @@ public struct DisclosureRow<Label: View, Trailing: View, Detail: View>: View {
     }
 
     @ViewBuilder private var header: some View {
-        if !isOpenable {
-            line(hasChevron: false) { value }.accessibilityElement(children: trailingHasControls ? .contain : .combine)
-        } else if trailingHasControls {
+        if trailingHasControls {
             HStack(spacing: 8) {
-                button { line(hasChevron: true) { EmptyView() } }
-                trailing
+                if isOpenable {
+                    button { labelLine.padding(.leading, RowOutset.horizontal) }
+                } else {
+                    labelLine.padding(.leading, RowOutset.horizontal)
+                }
+                Spacer(minLength: 0)
+                trailing.rowValueStyle().padding(.trailing, RowOutset.horizontal)
             }
+        } else if isOpenable {
+            button { line }
         } else {
-            button { line(hasChevron: true) { value } }
+            line.accessibilityElement(children: .combine)
         }
     }
 
-    private var value: some View { trailing.dropdownValue().layoutPriority(1) }
+    private var line: some View {
+        RowLineLayout {
+            labelLine
+            trailing.rowValueStyle()
+        }
+        .padding(.horizontal, RowOutset.horizontal)
+    }
 
-    private func line(hasChevron: Bool, @ViewBuilder trailing: () -> some View) -> some View {
+    private var labelLine: some View {
         HStack(alignment: .firstTextBaseline, spacing: 5) {
             label.lineLimit(1)
-            if hasChevron {
-                Image(systemName: "chevron.down")
-                    .font(.system(size: 8, weight: .semibold))
-                    .foregroundStyle(.secondary)
-                    .rotationEffect(.degrees(isOpen ? 180 : 0))
-                    .accessibilityHidden(true)
-            }
-            Spacer(minLength: 3)
-            trailing()
+            if isOpenable { RowChevron(direction: isOpen ? .up : .down) }
         }
-        .contentShape(.rect)
+        .padding(.vertical, RowOutset.vertical)
     }
 
     private func button(@ViewBuilder _ line: () -> some View) -> some View {
         Button {
             withAnimation(DisclosureMotion.animation(reduceMotion: reduceMotion)) { selection?.toggle(id) }
         } label: {
-            line()
+            // The space around the text reacts too, up to the next row's.
+            line().contentShape(Rectangle().inset(by: -0.5))
         }
         .buttonStyle(.plain)
         .accessibilityValue(
             isOpen ? Text("Expanded", bundle: .module) : Text("Collapsed", bundle: .module))
+    }
+}
+
+extension DisclosureRow where Trailing == RowValue {
+    /// Creates a row with a plain value, drawn and read like that of a ``ValueRow``: `nil` shows "—"
+    /// and reads "No data", an empty text reads "Loading".
+    ///
+    /// The other parameters are those of
+    /// ``init(id:canOpen:trailingHasControls:label:trailing:detail:)``.
+    public init(
+        id: String, canOpen: Bool = true, trailing value: String?, @ViewBuilder label: () -> Label,
+        @ViewBuilder detail: () -> Detail
+    ) {
+        self.init(id: id, canOpen: canOpen, label: label, trailing: { RowValue(text: value) }, detail: detail)
     }
 }

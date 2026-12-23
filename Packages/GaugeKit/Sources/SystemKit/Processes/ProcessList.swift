@@ -17,19 +17,65 @@ public struct ProcessSample<Value: Sendable>: Sendable {
 
 extension ProcessSample: Equatable where Value: Equatable {}
 
+/// The processes whose readings an app's row adds up: the highest by name, the others together.
+public struct ProcessBreakdown<Value: Sendable>: Sendable {
+    /// One process of the app.
+    public struct Member: Sendable, Identifiable {
+        /// Its process identifier.
+        public let id: Int32
+        /// Its own name, such as a helper's.
+        public let name: String
+        /// Its reading.
+        public let value: Value
+
+        /// Creates a member.
+        public init(id: Int32, name: String, value: Value) {
+            self.id = id
+            self.name = name
+            self.value = value
+        }
+    }
+
+    /// How many processes are named.
+    static var memberLimit: Int { 3 }
+
+    /// The highest processes, highest first; empty when the row is a single process.
+    public let members: [Member]
+    /// How many more processes there are.
+    public let otherCount: Int
+    /// Their readings added up; nil when there are no more.
+    public let otherValue: Value?
+
+    /// Whether there is nothing the row itself doesn't say.
+    public var isEmpty: Bool { members.isEmpty }
+
+    /// Creates a breakdown; without arguments, that of a single process.
+    public init(members: [Member] = [], otherCount: Int = 0, otherValue: Value? = nil) {
+        self.members = members
+        self.otherCount = otherCount
+        self.otherValue = otherValue
+    }
+}
+
+extension ProcessBreakdown: Equatable where Value: Equatable {}
+extension ProcessBreakdown.Member: Equatable where Value: Equatable {}
+
 /// One row of a process list: what it stands for, and its reading.
 public struct ProcessListRow<Value: Sendable>: Sendable, Identifiable {
     /// The app or process.
     public let subject: ProcessSubject
     /// Its reading; for an app, its processes' readings added up.
     public let value: Value
+    /// The processes behind `value`; empty for a single process.
+    public let breakdown: ProcessBreakdown<Value>
     /// The subject's id.
     public var id: ProcessSubject.RowID { subject.id }
 
     /// Creates a row.
-    public init(subject: ProcessSubject, value: Value) {
+    public init(subject: ProcessSubject, value: Value, breakdown: ProcessBreakdown<Value> = ProcessBreakdown()) {
         self.subject = subject
         self.value = value
+        self.breakdown = breakdown
     }
 }
 
@@ -121,8 +167,7 @@ public struct ProcessOwners: Sendable, Equatable {
         guard limit > 0 else { return [] }
         var groups: [Key: (first: ProcessSample<Value>, value: Value)] = [:]
         for sample in samples {
-            let app = byApp ? processes[sample.pid]?.appPath : nil
-            let key = app.map(Key.app) ?? .process(sample.pid)
+            let key = key(for: sample.pid, byApp: byApp)
             if let group = groups[key] {
                 groups[key] = (sample.pid < group.first.pid ? sample : group.first, add(group.value, sample.value))
             } else {
@@ -133,7 +178,38 @@ public struct ProcessOwners: Sendable, Equatable {
             (key: $0.key, first: $0.value.first, value: $0.value.value, rank: rank($0.value.value))
         }
         .sorted { $0.rank != $1.rank ? $0.rank > $1.rank : $0.first.pid < $1.first.pid }
-        return ranked.prefix(limit).map { ProcessListRow(subject: subject($0.key, $0.first), value: $0.value) }
+        let kept = ranked.prefix(limit)
+        let breakdowns = breakdowns(
+            of: Set(kept.map(\.key)), in: samples, byApp: byApp, adding: add, rankedBy: rank)
+        return kept.map {
+            ProcessListRow(
+                subject: subject($0.key, $0.first), value: $0.value,
+                breakdown: breakdowns[$0.key] ?? ProcessBreakdown())
+        }
+    }
+
+    /// The processes behind each of the apps `keys`, for those with more than one. Only for the
+    /// rows a list keeps: the names of hundreds of other processes would be sorted for nothing.
+    private func breakdowns<Value: Sendable, Rank: Comparable>(
+        of keys: Set<Key>, in samples: [ProcessSample<Value>], byApp: Bool, adding add: (Value, Value) -> Value,
+        rankedBy rank: (Value) -> Rank
+    ) -> [Key: ProcessBreakdown<Value>] {
+        let groups = Dictionary(grouping: samples) { key(for: $0.pid, byApp: byApp) }
+        return groups.filter { keys.contains($0.key) && $0.value.count > 1 }.mapValues { samples in
+            let ranked = samples.map { (sample: $0, rank: rank($0.value)) }
+                .sorted { $0.rank != $1.rank ? $0.rank > $1.rank : $0.sample.pid < $1.sample.pid }
+                .map(\.sample)
+            let limit = ProcessBreakdown<Value>.memberLimit
+            let others = ranked.dropFirst(limit)
+            return ProcessBreakdown(
+                members: ranked.prefix(limit).map { .init(id: $0.pid, name: $0.name, value: $0.value) },
+                otherCount: others.count,
+                otherValue: others.first.map { first in others.dropFirst().reduce(first.value) { add($0, $1.value) } })
+        }
+    }
+
+    private func key(for pid: Int32, byApp: Bool) -> Key {
+        (byApp ? processes[pid]?.appPath : nil).map(Key.app) ?? .process(pid)
     }
 
     private enum Key: Hashable {

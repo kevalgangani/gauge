@@ -16,8 +16,7 @@ struct DropdownContentHeightTests {
 
     private func makeController(_ screens: Screens) -> DropdownPopoverController {
         let content = PopoverContent(
-            detail: AnyView(Color.clear.frame(width: 200, height: 100)), menuItems: [], visibleHeight: nil,
-            historyHover: nil, dismiss: {})
+            detail: AnyView(Color.clear.frame(width: 200, height: 100)), menuItems: [], dismiss: {})
         return DropdownPopoverController(
             content: NSHostingController(rootView: content), popover: NSPopover(), screenHeights: { screens.heights })
     }

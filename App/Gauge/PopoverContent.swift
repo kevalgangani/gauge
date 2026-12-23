@@ -9,12 +9,14 @@ import SwiftUI
 /// the popover opens on, read from `visibleHeight`, leaving room for the menu items, whose
 /// count (the feature's plus the app's) it reads from `dropdownMenuItemCount`.
 struct PopoverContent: View {
-    let detail: AnyView
-    let menuItems: [DropdownMenuItem]
+    var detail: AnyView
+    var menuItems: [DropdownMenuItem]
     /// The visible height of the status item's screen, set each time the popover is shown.
-    let visibleHeight: CGFloat?
-    /// Shows the feature's history on hover over its graph; nil while it can't be shown.
-    let historyHover: ShowHistoryOnHoverAction?
+    var visibleHeight: CGFloat?
+    /// The module's recorded history, for its graphs' range menus; nil while it can't be shown.
+    var history: DropdownHistorySource?
+    /// Seconds between two samples, set each time the popover is shown.
+    var samplingInterval = 2.0
     /// Pause Monitoring; nil leaves its menu item out.
     var pause: MonitoringPause?
     /// Told the content's height whenever it changes, so the popover can follow it.
@@ -29,26 +31,11 @@ struct PopoverContent: View {
     /// Space below the last menu item, like the inset at the end of an `NSMenu`.
     private static let bottomPadding: CGFloat = 5
 
-    /// A copy of this content for a popover opening on a screen `visibleHeight` points tall.
-    func onScreen(ofVisibleHeight visibleHeight: CGFloat?) -> PopoverContent {
-        PopoverContent(
-            detail: detail, menuItems: menuItems, visibleHeight: visibleHeight, historyHover: historyHover,
-            pause: pause, heightChanged: heightChanged, dismiss: dismiss)
-    }
-
-    /// A copy of this content whose graph shows history on hover with `historyHover`, or
-    /// doesn't when nil.
-    func showingHistory(_ historyHover: ShowHistoryOnHoverAction?) -> PopoverContent {
-        PopoverContent(
-            detail: detail, menuItems: menuItems, visibleHeight: visibleHeight, historyHover: historyHover,
-            pause: pause, heightChanged: heightChanged, dismiss: dismiss)
-    }
-
-    /// A copy of this content that tells `heightChanged` its height whenever it changes.
-    func reportingHeight(to heightChanged: @escaping @MainActor (CGFloat) -> Void) -> PopoverContent {
-        PopoverContent(
-            detail: detail, menuItems: menuItems, visibleHeight: visibleHeight, historyHover: historyHover,
-            pause: pause, heightChanged: heightChanged, dismiss: dismiss)
+    /// A copy of this content with some of it changed.
+    func with(_ change: (inout PopoverContent) -> Void) -> PopoverContent {
+        var copy = self
+        change(&copy)
+        return copy
     }
 
     var body: some View {
@@ -72,7 +59,8 @@ struct PopoverContent: View {
         .environment(\.dropdownVisibleHeight, visibleHeight)
         .environment(\.dropdownMenuItemCount, menuItems.count + appItems.count)
         .environment(\.isMonitoringPaused, pause?.isPaused ?? false)
-        .environment(\.showHistoryOnHover, historyHover)
+        .environment(\.historySource, history)
+        .environment(\.samplingInterval, samplingInterval)
         .background { quitShortcut }
     }
 

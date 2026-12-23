@@ -2,14 +2,13 @@ import AppKit
 import Foundation
 import GaugeCore
 import GaugeUI
-import HistoryKit
 import SwiftUI
 import Testing
 
 @testable import Gauge
 
-/// Pins that each menu bar item's dropdown shows the history of that item only, for a
-/// feature (like Sensors) whose items open different dropdowns.
+/// Pins that each menu bar item opens its own dropdown, for a feature (like Sensors) whose items
+/// have different ones.
 @MainActor
 @Suite(.serialized)
 final class ItemDropdownTests {
@@ -28,27 +27,6 @@ final class ItemDropdownTests {
 
     private nonisolated static let suiteName = "test.gauge.ItemDropdownTests"
 
-    /// A recorder with history on whose store has been opened.
-    private func openRecorder() async -> HistoryRecorder {
-        let recorder = HistoryRecorder(sources: [], isEnabled: true) { NoRowsHistoryStore() }
-        recorder.start(sampler: Sampler())
-        _ = await recorder.points(seriesKeys: [], range: .hour)
-        return recorder
-    }
-
-    @Test func eachItemsHoverShowsOnlyItsOwnCharts() async {
-        let recorder = await openRecorder()
-        let feature = TwoItemFeature()
-        let controller = StatusBarController(
-            features: [feature], settings: settings, sampler: Sampler(), historyRecorder: recorder)
-        #expect(controller.historyHoverAction(for: feature, itemID: "left")?.charts.map(\.id) == ["left"])
-        #expect(controller.historyHoverAction(for: feature, itemID: "right")?.charts.map(\.id) == ["right"])
-        #expect(controller.historyHoverAction(for: feature, itemID: "left")?.feature == TwoItemFeature.id)
-        // Without an item, the hover shows every chart of the feature, as before.
-        #expect(controller.historyHoverAction(for: feature)?.charts.map(\.id) == ["left", "right"])
-        recorder.stop()
-    }
-
     /// Each status item's popover is built from its own item's dropdown.
     @Test func eachStatusItemBuildsItsOwnItemsDropdown() {
         let feature = TwoItemFeature()
@@ -63,31 +41,9 @@ final class ItemDropdownTests {
         settings.setEnabled(false, itemID: "right")
         controller.reload()
     }
-
-    @Test func anItemWithoutChartsHasNoHover() async {
-        let recorder = await openRecorder()
-        let feature = TwoItemFeature()
-        let controller = StatusBarController(
-            features: [feature], settings: settings, sampler: Sampler(), historyRecorder: recorder)
-        #expect(controller.historyHoverAction(for: feature, itemID: "none") == nil)
-        recorder.stop()
-    }
 }
 
-/// A store with no rows.
-private actor NoRowsHistoryStore: HistoryStoring {
-    func write(_ buckets: [SeriesBucket], flushedThrough: Int64, now: Int64) {}
-    func points(seriesKeys: [String], range: HistoryRange, from start: Int64, to end: Int64)
-        -> [String: [HistoryPoint]]
-    { [:] }
-    func purge(after now: Int64) {}
-    func lastWriteTime() -> Int64? { nil }
-    func clear() {}
-    func deleteFiles() {}
-}
-
-/// A feature whose "left" and "right" items each have their own history chart, recording
-/// which item each dropdown is built for.
+/// A feature with a "left" and a "right" item, recording which item each dropdown is built for.
 @MainActor
 private final class TwoItemFeature: Feature {
     static let id: FeatureID = "twoItems"
@@ -95,19 +51,6 @@ private final class TwoItemFeature: Feature {
     static let symbolName = "circle"
 
     let isAvailable = true
-
-    var historyCharts: [HistoryChartSpec] { [chart("left"), chart("right")] }
-
-    func historyCharts(for itemID: String) -> [HistoryChartSpec] {
-        historyCharts.filter { $0.id == itemID }
-    }
-
-    private func chart(_ id: String) -> HistoryChartSpec {
-        HistoryChartSpec(
-            id: id, title: "Chart",
-            layout: .lines([HistoryLine(seriesKey: "twoItems.\(id)", label: "Line", color: .blue)]),
-            scale: .peak(floor: 1), format: { "\($0)" })
-    }
 
     /// The item ids `detailView(for:)` was asked for, in order.
     private(set) var detailRequests: [String] = []

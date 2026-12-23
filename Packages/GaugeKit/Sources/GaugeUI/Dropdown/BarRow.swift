@@ -25,7 +25,7 @@ public struct BarRow<Accessory: View>: View {
     ///   - color: The bar's colour; use a ``GaugeColor`` member or the dropdown's palette.
     ///   - leading: A caption under the bar's start, for example "External".
     ///   - trailing: A caption under the bar's end, for example "1.86 of 2 TB used".
-    ///   - symbolName: The SF Symbol before the name.
+    ///   - symbolName: The symbol before the name.
     ///   - accessory: The button after the name.
     public init(
         name: String, value: String, fraction: Double?, color: Color, leading: String? = nil,
@@ -79,8 +79,7 @@ public struct BarRow<Accessory: View>: View {
     private var nameLine: some View {
         HStack(spacing: 7) {
             if let symbolName {
-                Image(systemName: symbolName)
-                    .font(.system(size: 14))
+                DropdownSymbol(name: symbolName)
                     .foregroundStyle(.secondary)
                     .frame(width: 18, height: 18)
             }
@@ -88,7 +87,7 @@ public struct BarRow<Accessory: View>: View {
         }
     }
 
-    private var valueText: some View { Text(verbatim: value).dropdownValue() }
+    private var valueText: some View { RowValue(text: value) }
 
     private var bar: some View { CapacityBar(fraction: fraction, color: color).accessibilityHidden(true) }
 

@@ -13,7 +13,7 @@ public struct DropdownMenuItem: Identifiable, Sendable {
     public let id: String
     /// The item's title; end it with "…" when the action opens another window or app.
     public let title: LocalizedStringResource
-    /// The SF Symbol of the button in the ``DropdownHeader``.
+    /// The symbol of the button in the ``DropdownHeader``.
     public let symbolName: String
     /// The keyboard shortcut shown on the right and bound while the dropdown is open.
     public let shortcut: KeyboardShortcut?

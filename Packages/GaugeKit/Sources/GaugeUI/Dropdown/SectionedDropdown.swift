@@ -66,6 +66,7 @@ public struct SectionedDropdown<Header: View, Section: View>: View {
             }
         }
         .environment(\.dropdownPalette, customization?.palette ?? DropdownPalette())
-        .environment(\.disclosureSelection, givenSelection ?? ownSelection)
+        // The Combined dropdown opens a module as a whole, not the rows inside its summary.
+        .environment(\.disclosureSelection, isSummary ? nil : givenSelection ?? ownSelection)
     }
 }

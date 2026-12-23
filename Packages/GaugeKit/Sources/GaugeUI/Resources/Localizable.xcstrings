@@ -10,6 +10,9 @@
     "%@ (%@–%@)" : {
 
     },
+    "%@ history" : {
+
+    },
     "%@ history, last 24 hours" : {
 
     },
@@ -31,10 +34,35 @@
     "%@: average %@, peak %@" : {
 
     },
+    "%lld others" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld other"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld others"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Allow…" : {
 
     },
     "Apps" : {
+
+    },
+    "Average" : {
 
     },
     "Bar" : {
@@ -70,10 +98,10 @@
     "Graph" : {
 
     },
-    "Histogram" : {
+    "Highest" : {
 
     },
-    "History" : {
+    "Histogram" : {
 
     },
     "History Is Off" : {
@@ -85,7 +113,25 @@
     "Label & Value" : {
 
     },
+    "Last 10 min" : {
+
+    },
+    "Last 24 hours" : {
+
+    },
+    "Last 30 days" : {
+
+    },
+    "Last 7 days" : {
+
+    },
+    "Last hour" : {
+
+    },
     "Loading" : {
+
+    },
+    "Lowest" : {
 
     },
     "No History Yet" : {
@@ -103,7 +149,12 @@
     "Open" : {
 
     },
-    "Open Activity Monitor" : {},
+    "Open Activity Monitor" : {
+
+    },
+    "Open in Window" : {
+
+    },
     "Open Settings" : {
 
     },
@@ -117,6 +168,9 @@
 
     },
     "Paused" : {
+
+    },
+    "Process" : {
 
     },
     "Quit" : {
@@ -153,6 +207,9 @@
 
     },
     "Time" : {
+
+    },
+    "Time range" : {
 
     },
     "Trend" : {
