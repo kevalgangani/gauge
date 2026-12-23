@@ -1,5 +1,6 @@
 import Foundation
 import GaugeCore
+import SystemKit
 import Testing
 
 @testable import DiskFeature
@@ -21,13 +22,14 @@ func testDefaults(
 }
 
 /// A Disk feature with its settings and options in an empty defaults suite named after the
-/// calling test, observing mounts on `notificationCenter`.
+/// calling test, observing mounts on `notificationCenter`. It ejects and mounts nothing.
 @MainActor func diskMonitor(
-    reader: any DiskReading, notificationCenter: NotificationCenter = NotificationCenter(),
+    reader: any DiskReading, volumeActions: any VolumeActing = FakeVolumeActions(),
+    notificationCenter: NotificationCenter = NotificationCenter(),
     _ test: String = #function, variant: String = ""
 ) throws -> DiskMonitor {
     let (defaults, _) = try testDefaults(test, variant: variant)
     return DiskMonitor(
-        reader: reader, notificationCenter: notificationCenter, settings: SettingsStore(defaults: defaults),
-        preferences: DiskPreferences(defaults: defaults))
+        reader: reader, volumeActions: volumeActions, notificationCenter: notificationCenter,
+        settings: SettingsStore(defaults: defaults), preferences: DiskPreferences(defaults: defaults))
 }

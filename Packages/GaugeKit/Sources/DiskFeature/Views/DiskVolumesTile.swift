@@ -2,12 +2,12 @@ import GaugeCore
 import GaugeUI
 import SwiftUI
 
-/// One section of listed volumes: name, kind, "used of total" and a capacity bar.
+/// One section of listed volumes, a ``DiskVolumeRow`` each.
 struct DiskVolumesTile: View {
     let title: LocalizedStringResource
     let volumes: [Volume]
     let loadState: LoadState
-    @Environment(\.dropdownPalette) private var palette
+    let actions: DiskActions
 
     var body: some View {
         Tile(title: title) {
@@ -17,29 +17,13 @@ struct DiskVolumesTile: View {
                 Text(verbatim: "—").foregroundStyle(.secondary)
             } else {
                 // Volumes from before repeated failures stay listed, dimmed like other stale data.
+                let reservesButton = volumes.contains { actions.action(for: $0) != nil }
                 ForEach(volumes) { volume in
-                    row(volume)
+                    DiskVolumeRow(volume: volume, reservesButton: reservesButton, actions: actions)
                 }
                 .dimmedWhenUnavailable(loadState == .unavailable)
             }
         }
-    }
-
-    private func row(_ volume: Volume) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text(verbatim: volume.name).lineLimit(1).truncationMode(.middle)
-                if let tag = Self.tag(for: volume.kind) {
-                    Text(tag).font(.caption).foregroundStyle(.secondary).lineLimit(1)
-                }
-                Spacer(minLength: 8)
-                Text(verbatim: Self.usageText(volume)).monospacedDigit().foregroundStyle(.secondary).lineLimit(1)
-            }
-            CapacityBar(fraction: volume.usedFraction, color: palette.color(DiskDropdown.used))
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(verbatim: Self.accessibilityLabel(volume)))
-        .accessibilityValue(Text(verbatim: Self.accessibilityValue(volume)))
     }
 
     /// "<used> of <total>", for example "370 GB of 494 GB"; "—" when the total is unknown.

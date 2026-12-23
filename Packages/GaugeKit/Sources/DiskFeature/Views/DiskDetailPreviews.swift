@@ -2,6 +2,25 @@ import SwiftUI
 import SystemKit
 import os
 
+/// Pretends to eject and mount: nothing happens to a disk, and every other attempt fails.
+private struct PreviewVolumeActions: VolumeActing {
+    private let attempts = OSAllocatedUnfairLock(initialState: 0)
+
+    func unmount(mountPoint: String, ejectingDisk: Bool) async throws(VolumeActionError) {
+        try? await Task.sleep(for: .seconds(2))
+        let attempt = attempts.withLock { count in
+            defer { count += 1 }
+            return count
+        }
+        if attempt.isMultiple(of: 2) { throw .inUse(pid: nil, mountPoint: mountPoint) }
+    }
+
+    func mount(bsdName: String) async throws(VolumeActionError) {
+        try? await Task.sleep(for: .seconds(2))
+        throw .locked
+    }
+}
+
 /// A reader for previews that makes up plausible, repeatable activity and returns a fixed
 /// volume list, or fails every read when `fails` is set.
 private final class PreviewDiskReader: DiskReading {
@@ -76,8 +95,8 @@ private let manyVolumes =
 /// The Disk dropdown fed by a ``PreviewDiskReader`` until it has some history.
 private struct DiskDetailPreview: View {
     let model: DiskModel
+    private let actions: DiskActions
     private let sampleCount: Int
-
     private let activityMode: DiskActivityMode
     private let sectionOptions: DiskSections.Options
 
@@ -89,11 +108,12 @@ private struct DiskDetailPreview: View {
         self.sectionOptions = sectionOptions
         self.sampleCount = sampleCount
         model = DiskModel(reader: PreviewDiskReader(volumes: volumes, fails: fails))
+        actions = DiskActions(model: model, system: PreviewVolumeActions())
         model.isDetailOpen = true
     }
 
     var body: some View {
-        DiskDetailView(model: model, activityMode: activityMode, sectionOptions: sectionOptions)
+        DiskDetailView(model: model, actions: actions, activityMode: activityMode, sectionOptions: sectionOptions)
             .task {
                 for _ in 0..<sampleCount {
                     await model.sample()

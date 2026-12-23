@@ -2,8 +2,10 @@ import AppKit
 import GaugeCore
 import GaugeUI
 import SwiftUI
+import SystemKit
 
-/// How full the startup disk is, plus disk activity and every mounted volume.
+/// How full the startup disk is, plus disk activity and every mounted volume, which the
+/// dropdown can eject, disconnect or mount.
 ///
 /// Off by default. Laid out like ``CPUMonitor``'s module: `Reader/` turns `SystemKit`
 /// readings into snapshots, `Model/` keeps observable state, `Views/` render it.
@@ -25,6 +27,8 @@ public final class DiskMonitor: Feature {
 
     /// The feature's observable state.
     let model: DiskModel
+    /// Ejects, disconnects and mounts volumes for the dropdown's rows.
+    let actions: DiskActions
     /// The options, shared by the dropdown and settings views.
     let preferences: DiskPreferences
     /// Where the chosen volumes' menu bar items are saved.
@@ -48,17 +52,20 @@ public final class DiskMonitor: Feature {
     /// Creates the feature. Pass a custom `reader` only in tests or previews.
     public convenience init(reader: any DiskReading = SystemDiskReader()) {
         self.init(
-            reader: reader, notificationCenter: NSWorkspace.shared.notificationCenter, settings: SettingsStore(),
+            reader: reader, volumeActions: SystemVolumeActions(),
+            notificationCenter: NSWorkspace.shared.notificationCenter, settings: SettingsStore(),
             preferences: DiskPreferences())
     }
 
-    /// Creates the feature, observing mounts on `notificationCenter`, with its options in
-    /// `preferences` and chosen volumes in `settings`.
+    /// Creates the feature, ejecting and mounting through `volumeActions` and observing mounts
+    /// on `notificationCenter`, with its options in `preferences` and chosen volumes in `settings`.
     init(
-        reader: any DiskReading, notificationCenter: NotificationCenter, settings: SettingsStore,
-        preferences: DiskPreferences
+        reader: any DiskReading, volumeActions: any VolumeActing, notificationCenter: NotificationCenter,
+        settings: SettingsStore, preferences: DiskPreferences
     ) {
-        self.model = DiskModel(reader: reader)
+        let model = DiskModel(reader: reader)
+        self.model = model
+        self.actions = DiskActions(model: model, system: volumeActions)
         self.notificationCenter = notificationCenter
         self.settings = settings
         let dropdown = DiskDropdown.customization(settings: settings)
@@ -110,7 +117,7 @@ public final class DiskMonitor: Feature {
 
     /// The popover detail view.
     public var detailView: AnyView {
-        AnyView(DiskDetailContainer(model: model, preferences: preferences, customization: dropdown))
+        AnyView(DiskDetailContainer(model: model, actions: actions, preferences: preferences, customization: dropdown))
     }
 
     /// The options: purgeable space, activity and the dropdown's sections.
@@ -198,9 +205,11 @@ public final class DiskMonitor: Feature {
         sampleNow()
     }
 
-    /// Goes back to reading only the startup volume, every 30 seconds.
+    /// Goes back to reading only the startup volume, every 30 seconds, and forgets the rows'
+    /// questions and failures. An eject in progress goes on.
     public func detailDidClose() {
         model.isDetailOpen = false
+        actions.detailDidClose()
     }
 
     /// Takes a sample now instead of waiting up to one interval for the next tick.
@@ -212,12 +221,13 @@ public final class DiskMonitor: Feature {
 /// Reads the options, so the dropdown follows changes made while it is open.
 private struct DiskDetailContainer: View {
     let model: DiskModel
+    let actions: DiskActions
     let preferences: DiskPreferences
     let customization: DropdownCustomization
 
     var body: some View {
         DiskDetailView(
-            model: model, activityMode: preferences.activityMode,
+            model: model, actions: actions, activityMode: preferences.activityMode,
             sectionOptions: DiskDropdown.sectionOptions(customization), customization: customization)
     }
 }

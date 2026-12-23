@@ -3,7 +3,8 @@ import GaugeUI
 import SwiftUI
 
 /// The Disk dropdown (spec §5.2): how full the startup volume is, a mirrored read/write
-/// graph and the volumes in sections: Disks, Network Disks, Removable and Not Mounted.
+/// graph and the volumes in sections: Disks, Network Disks, Removable and Not Mounted, whose
+/// rows eject, disconnect and mount.
 struct DiskDetailView: View {
     /// The tiles the dropdown can show, top to bottom by default.
     enum TileKind: String, Equatable {
@@ -11,6 +12,7 @@ struct DiskDetailView: View {
     }
 
     let model: DiskModel
+    let actions: DiskActions
     var activityMode: DiskActivityMode = .total
     var sectionOptions: DiskSections.Options = .standard
     /// The user's section order, colours and apps row; nil for the defaults and no apps.
@@ -40,21 +42,24 @@ struct DiskDetailView: View {
                 case .activity:
                     DiskActivityTile(model: model, mode: activityMode)
                 case .volumes:
-                    DiskVolumesTile(title: Self.resource("Disks"), volumes: sections.disks, loadState: loadState)
+                    volumesTile("Disks", sections.disks)
                 case .networkDisks:
-                    DiskVolumesTile(
-                        title: Self.resource("Network Disks"), volumes: sections.network, loadState: loadState)
+                    volumesTile("Network Disks", sections.network)
                 case .removable:
-                    DiskVolumesTile(
-                        title: Self.resource("Removable"), volumes: sections.removable, loadState: loadState)
+                    volumesTile("Removable", sections.removable)
                 case .notMounted:
-                    DiskUnmountedTile(volumes: sections.notMounted)
+                    DiskUnmountedTile(volumes: sections.notMounted, actions: actions)
                 case .apps:
                     DropdownAppsTile(bundleIDs: customization?.apps ?? [])
                 }
             }
         }
         .environment(\.dropdownPalette, customization?.palette ?? DropdownPalette())
+    }
+
+    private func volumesTile(_ title: String.LocalizationValue, _ volumes: [Volume]) -> some View {
+        DiskVolumesTile(
+            title: Self.resource(title), volumes: volumes, loadState: model.volumesLoadState, actions: actions)
     }
 
     /// Every section's id in the default order.

@@ -77,6 +77,7 @@ extension DiskMonitor {
     /// unmounted or was renamed.
     func volumesListed(_ volumes: [Volume]) {
         choices.remember(volumes)
+        actions.volumesListed()
         let present = presentChosenVolumes()
         guard present != presentVolumes else { return }
         presentVolumes = present
