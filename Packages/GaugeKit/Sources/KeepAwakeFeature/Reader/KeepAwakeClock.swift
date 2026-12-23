@@ -1,4 +1,5 @@
 import AppKit
+import GaugeCore
 
 /// Something running until it is cancelled: work due later, or an observation.
 @MainActor
@@ -6,6 +7,8 @@ protocol KeepAwakeTask {
     /// Stops it. Does nothing the second time.
     func cancel()
 }
+
+extension NotificationObservation: KeepAwakeTask {}
 
 /// The time Keep Awake counts in.
 ///
@@ -15,6 +18,8 @@ protocol KeepAwakeTask {
 protocol KeepAwakeClock: AnyObject {
     /// The current time.
     var now: ContinuousClock.Instant { get }
+    /// The wall clock, to say when something ends.
+    var date: Date { get }
     /// Runs `action` at `instant`, or once the Mac wakes if it was asleep then.
     func schedule(at instant: ContinuousClock.Instant, _ action: @escaping @MainActor () -> Void) -> any KeepAwakeTask
     /// Calls `action` each time the Mac wakes from sleep.
@@ -29,12 +34,9 @@ final class SystemKeepAwakeClock: KeepAwakeClock {
         func cancel() { task.cancel() }
     }
 
-    private struct WakeObservation: KeepAwakeTask {
-        let observer: any NSObjectProtocol
-        func cancel() { NSWorkspace.shared.notificationCenter.removeObserver(observer) }
-    }
-
     var now: ContinuousClock.Instant { ContinuousClock.now }
+
+    var date: Date { Date() }
 
     func schedule(at instant: ContinuousClock.Instant, _ action: @escaping @MainActor () -> Void) -> any KeepAwakeTask {
         Sleeper(
@@ -46,9 +48,7 @@ final class SystemKeepAwakeClock: KeepAwakeClock {
     }
 
     func onWake(_ action: @escaping @MainActor () -> Void) -> any KeepAwakeTask {
-        WakeObservation(
-            observer: NSWorkspace.shared.notificationCenter.addObserver(
-                forName: NSWorkspace.didWakeNotification, object: nil, queue: .main
-            ) { _ in MainActor.assumeIsolated { action() } })
+        NotificationObservation(
+            NSWorkspace.didWakeNotification, center: NSWorkspace.shared.notificationCenter, action: action)
     }
 }

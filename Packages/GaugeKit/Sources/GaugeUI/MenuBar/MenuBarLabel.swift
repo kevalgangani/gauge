@@ -43,6 +43,11 @@ public struct MenuBarLabel: View {
         self.wasWarning = wasWarning
     }
 
+    /// The label's opacity: dimmed while monitoring is paused, unless the item doesn't monitor.
+    static func opacity(of item: MenuBarItem, isPaused: Bool) -> Double {
+        isPaused && item.dimsWhenPaused ? pausedOpacity : 1
+    }
+
     /// Whether `style` shows the value text: always for Symbol & Value and Label & Value,
     /// otherwise only when the user turned `showValue` on.
     public nonisolated static func showsValueText(style: MenuBarStyle, showValue: Bool) -> Bool {
@@ -52,10 +57,10 @@ public struct MenuBarLabel: View {
     /// What VoiceOver reads as the value: the value text, or "No data" when unavailable
     /// (the visible "—" would be read as "em dash"). A pair reads both halves, for example
     /// "Download 1.2 MB/s, Upload 80 kB/s". A ``MenuBarReading/spokenValue`` replaces the
-    /// value text. A live value is followed by the reading's
-    /// ``MenuBarReading/spokenStatus``, for example "80%, charging".
+    /// value text, and also a pair without symbols, which only arranges the Stack style. A live
+    /// value is followed by the reading's ``MenuBarReading/spokenStatus``, for example "80%, charging".
     public static func accessibilityValueText(for reading: MenuBarReading) -> String {
-        guard let pair = reading.pair else {
+        guard let pair = reading.pair, pair.hasSymbols || reading.spokenValue == nil else {
             let value = spokenValue(reading.valueText.map { reading.spokenValue ?? $0 })
             guard reading.valueText != nil, let status = reading.spokenStatus else { return value }
             return String(localized: "\(value), \(status)", bundle: .module)
@@ -90,7 +95,7 @@ public struct MenuBarLabel: View {
             .menuBarTextCentre(isEnabled: isOneLineOfText)
             .foregroundStyle(customColor.map(AnyShapeStyle.init) ?? AnyShapeStyle(.primary))
             // Paused: the last value stays, dimmed like an unavailable one.
-            .opacity(isPaused ? Self.pausedOpacity : 1)
+            .opacity(Self.opacity(of: item, isPaused: isPaused))
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text(item.title))
             .accessibilityValue(Text(verbatim: Self.accessibilityValueText(for: reading)))

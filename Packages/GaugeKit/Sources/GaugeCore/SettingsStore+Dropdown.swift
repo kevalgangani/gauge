@@ -76,6 +76,17 @@ extension SettingsStore {
         defaults.set(bundleIDs.filter { seen.insert($0).inserted }, forKey: Self.dropdownAppsKey(featureID))
     }
 
+    /// Forgets everything chosen for the dropdown, so its sections, the colours `wellIDs` and its
+    /// apps are the defaults again.
+    public func removeDropdownChoices(
+        featureID: FeatureID, sections: [DropdownSectionDefault], wellIDs: [String]
+    ) {
+        let keys =
+            [Self.dropdownSectionsKey(featureID), Self.dropdownHiddenKey(featureID), Self.dropdownAppsKey(featureID)]
+            + sections.compactMap(\.visibilityKey) + wellIDs.map { Self.dropdownColorKey(featureID, $0) }
+        for key in keys { defaults.removeObject(forKey: key) }
+    }
+
     private static func dropdownSectionsKey(_ id: FeatureID) -> String { "dropdown.\(id.rawValue).sections" }
 
     private static func dropdownHiddenKey(_ id: FeatureID) -> String { "dropdown.\(id.rawValue).hidden" }

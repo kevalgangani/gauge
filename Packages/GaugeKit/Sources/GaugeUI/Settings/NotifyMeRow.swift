@@ -37,31 +37,15 @@ public struct NotifyMeRow: View {
         }
     }
 
-    private func permissionRow(_ permission: AlertPermission, isRefused: Bool) -> some View {
-        LabeledContent {
-            if isRefused {
-                Button {
-                    permission.openSystemSettings()
-                } label: {
-                    Text("Open System Settings", bundle: .module)
-                }
-            } else {
-                Button {
-                    Task { await permission.ask() }
-                } label: {
-                    Text("Allow…", bundle: .module)
-                }
-            }
-        } label: {
-            Label {
-                if isRefused {
-                    Text("Notifications are turned off for Gauge.", bundle: .module)
-                } else {
-                    Text("Gauge isn’t allowed to send notifications yet.", bundle: .module)
-                }
-            } icon: {
-                Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.yellow)
-            }
+    @ViewBuilder private func permissionRow(_ permission: AlertPermission, isRefused: Bool) -> some View {
+        if isRefused {
+            PermissionRow(
+                Text("Notifications are turned off for Gauge.", bundle: .module),
+                button: Text("Open System Settings", bundle: .module), action: permission.openSystemSettings)
+        } else {
+            PermissionRow(
+                Text("Gauge isn’t allowed to send notifications yet.", bundle: .module),
+                button: Text("Allow", bundle: .module), action: { Task { await permission.ask() } })
         }
     }
 

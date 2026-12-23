@@ -10,6 +10,9 @@
     "%@ (%@–%@)" : {
 
     },
+    "%@ history" : {
+
+    },
     "%@ history, last 24 hours" : {
 
     },
@@ -25,19 +28,44 @@
     "%@, %@" : {
 
     },
-    "%@ · %@" : {
-
-    },
     "%@: %@" : {
 
     },
     "%@: average %@, peak %@" : {
 
     },
-    "Allow…" : {
+    "%lld others" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld other"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld others"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Add" : {
+
+    },
+    "Allow" : {
 
     },
     "Apps" : {
+
+    },
+    "Average" : {
 
     },
     "Bar" : {
@@ -46,10 +74,16 @@
     "Cancel" : {
 
     },
+    "Collapsed" : {
+
+    },
     "Do you want to force “%@” to quit?" : {
 
     },
     "Do you want to quit “%@”?" : {
+
+    },
+    "Expanded" : {
 
     },
     "Force Quit" : {
@@ -61,13 +95,19 @@
     "Gauge isn’t allowed to send notifications yet." : {
 
     },
+    "Gauge Settings" : {
+
+    },
     "Graph" : {
 
     },
-    "Histogram" : {
+    "Group by app" : {
 
     },
-    "History" : {
+    "Highest" : {
+
+    },
+    "Histogram" : {
 
     },
     "History Is Off" : {
@@ -79,13 +119,46 @@
     "Label & Value" : {
 
     },
+    "Last 10 min" : {
+
+    },
+    "Last 24 hours" : {
+
+    },
+    "Last 30 days" : {
+
+    },
+    "Last 7 days" : {
+
+    },
+    "Last hour" : {
+
+    },
+    "Limit" : {
+
+    },
+    "Lists each app once, with its helpers added in." : {
+
+    },
     "Loading" : {
+
+    },
+    "Lowest" : {
+
+    },
+    "Move Down" : {
+
+    },
+    "Move Up" : {
 
     },
     "No History Yet" : {
 
     },
     "No data" : {
+
+    },
+    "None" : {
 
     },
     "Notifications are turned off for Gauge." : {
@@ -97,19 +170,40 @@
     "Open" : {
 
     },
+    "Open Activity Monitor" : {
+
+    },
+    "Open in Window" : {
+
+    },
     "Open Settings" : {
 
     },
     "Open System Settings" : {
 
     },
+    "Opens its dropdown." : {
+
+    },
+    "Overview" : {
+
+    },
     "Paused" : {
+
+    },
+    "Process" : {
 
     },
     "Quit" : {
 
     },
     "Quit…" : {
+
+    },
+    "Remove" : {
+
+    },
+    "Remove %@" : {
 
     },
     "Ring" : {
@@ -140,6 +234,9 @@
 
     },
     "Time" : {
+
+    },
+    "Time range" : {
 
     },
     "Trend" : {

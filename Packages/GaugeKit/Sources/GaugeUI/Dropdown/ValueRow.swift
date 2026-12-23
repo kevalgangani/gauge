@@ -1,40 +1,79 @@
 import SwiftUI
 
-/// A label leading and a value trailing in monospaced digits and `.secondary`; nil shows "—".
+/// A label and its value at the right edge, on one line: the plain row of every dropdown.
+///
+/// A long label is cut short, never the value. VoiceOver reads the row as one element, a missing
+/// value as "No data". In the detail of a ``DisclosureRow`` and in a Combined summary it is drawn
+/// quieter.
 public struct ValueRow: View {
     private let label: Text
     private let value: String?
+    private let dot: Color?
+    private let wraps: Bool
+    private let isLoading: Bool
+    @Environment(\.isQuietRow) private var isQuiet
 
     /// Creates a row whose label is looked up in a String Catalog.
-    public init(label: LocalizedStringResource, value: String?) {
-        self.label = Text(label)
-        self.value = value
+    ///
+    /// - Parameters:
+    ///   - label: What the value is, for example "Router".
+    ///   - value: The formatted value; `nil` shows "—". ``GaugeCore/LoadState/text(_:)`` leaves it
+    ///     empty while loading.
+    ///   - dot: The colour of the value's part in a ring, bar or graph, shown as a dot before the label.
+    ///   - wraps: Whether a value too long for the line takes a second one, as an IPv6 address does.
+    ///   - isLoading: Whether a spinner stands in for the value, for one that takes a while.
+    public init(
+        label: LocalizedStringResource, value: String?, dot: Color? = nil, wraps: Bool = false,
+        isLoading: Bool = false
+    ) {
+        self.init(text: Text(label), value: value, dot: dot, wraps: wraps, isLoading: isLoading)
     }
 
     /// Creates a row whose label is already localized, such as a formatted rate.
-    public init(label: String, value: String?) {
-        self.label = Text(verbatim: label)
+    public init(
+        label: String, value: String?, dot: Color? = nil, wraps: Bool = false, isLoading: Bool = false
+    ) {
+        self.init(text: Text(verbatim: label), value: value, dot: dot, wraps: wraps, isLoading: isLoading)
+    }
+
+    private init(text: Text, value: String?, dot: Color?, wraps: Bool, isLoading: Bool) {
+        self.label = text
         self.value = value
+        self.dot = dot
+        self.wraps = wraps
+        self.isLoading = isLoading
     }
 
     /// The text shown for `value`: the value itself, or "—" when there is none.
-    static func displayText(_ value: String?) -> String {
+    nonisolated static func displayText(_ value: String?) -> String {
         value ?? placeholder
+    }
+
+    /// What VoiceOver reads for a value as shown: "—" would read "em dash", and nothing at all
+    /// while it is still loading.
+    nonisolated static func spokenText(_ value: String?) -> String {
+        guard let value, value != placeholder else { return String(localized: "No data", bundle: .module) }
+        return value.isEmpty ? String(localized: "Loading", bundle: .module) : value
     }
 
     /// The row.
     public var body: some View {
-        HStack(spacing: Self.spacing) {
-            label
-            Spacer(minLength: Self.spacing)
-            Text(verbatim: Self.displayText(value))
-                .monospacedDigit()
-                .foregroundStyle(.secondary)
+        RowLineLayout(wraps: wraps) {
+            HStack(alignment: .firstTextBaseline, spacing: 7) {
+                if let dot { SeriesDot(color: dot) }
+                label
+                    .foregroundStyle(isQuiet ? AnyShapeStyle(.secondary) : AnyShapeStyle(.primary))
+                    .lineLimit(1)
+            }
+            if isLoading {
+                // Shorter than a line of text, so the row doesn't move when the value arrives.
+                LoadingIndicator().frame(height: 8).alignmentGuide(.firstTextBaseline) { $0[.bottom] }
+            } else {
+                RowValue(text: value, lines: wraps ? 2 : 1)
+            }
         }
-        .lineLimit(1)
         .accessibilityElement(children: .combine)
     }
 
-    private static let placeholder = "—"
-    private static let spacing: CGFloat = 8
+    private nonisolated static let placeholder = "—"
 }

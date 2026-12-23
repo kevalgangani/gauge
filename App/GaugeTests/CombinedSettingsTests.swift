@@ -73,7 +73,7 @@ final class CombinedSettingsTests {
         let look = MenuBarAppearance(color: RGBAColor(red: 1, green: 0, blue: 0))
         model.setAppearance(look, entryID: "b1:value")
         let rows = model.readings.map(\.id)
-        model.setStyle(.graph, of: model.readings[1])
+        model.setChoice(StyleChoice(itemID: "b1", style: .graph, name: "Graph"), of: model.readings[1])
         #expect(model.readings.map(\.entryID) == ["a1:value", "b1:graph", "a2:value"])
         #expect(model.readings.map(\.id) == rows)
         #expect(model.options(entryID: "b1:graph")?.appearance == look)
@@ -88,19 +88,42 @@ final class CombinedSettingsTests {
     @Test func twoReadingsOfOneItemNeverShareAStyle() throws {
         let model = CombinedSettingsModel(features: features, settings: settings)
         let cpu = try item("a1")
-        #expect(model.nextStyle(for: cpu) == .value)
-        model.add(cpu)
-        #expect(model.readings[0].styles == [.value, .graph])
-        #expect(model.nextStyle(for: cpu) == .graph)
-        model.add(cpu)
+        #expect(model.nextChoice(for: cpu)?.style == .value)
+        let first = model.add(cpu)
+        #expect(model.readings[0].id == first)
+        #expect(model.readings[0].availableChoices.map(\.style) == [.value, .graph])
+        #expect(model.nextChoice(for: cpu)?.style == .graph)
+        #expect(model.add(cpu) == model.readings[1].id)
         #expect(model.readings.map(\.entryID) == ["a1:value", "a1:graph"])
-        #expect(model.readings.map(\.styles) == [[.value], [.graph]])
-        #expect(model.nextStyle(for: cpu) == nil)
-        model.add(cpu)
-        model.setStyle(.graph, of: model.readings[0])
+        #expect(model.readings.map { $0.availableChoices.map(\.style) } == [[.value], [.graph]])
+        #expect(model.readings[0].unavailable == ["a1:graph"])
+        #expect(model.nextChoice(for: cpu) == nil)
+        #expect(model.add(cpu) == nil)
+        model.setChoice(StyleChoice(itemID: "a1", style: .graph, name: "Graph"), of: model.readings[0])
         #expect(model.readings.map(\.entryID) == ["a1:value", "a1:graph"])
         model.remove(model.readings[0])
-        #expect(model.readings[0].styles == [.value, .graph])
+        #expect(model.readings[0].availableChoices.map(\.style) == [.value, .graph])
+    }
+
+    /// "Used and Free" is a style of Memory here too: picked and offered with Memory's own.
+    @Test func theStylesOfAnItemPresentedUnderAnotherAreOffered() throws {
+        beta.itemIDs = ["b1", "b1.pair"]
+        beta.presentedUnder = ["b1.pair": "b1"]
+        let model = CombinedSettingsModel(features: features, settings: settings)
+        #expect(model.addable.map { $0.items.map(\.id) } == [["a1", "a2"], ["b1"]])
+        model.add(try item("b1"))
+        let look = MenuBarAppearance(color: RGBAColor(red: 1, green: 0, blue: 0))
+        model.setAppearance(look, entryID: "b1:value")
+        let row = model.readings[0].id
+        #expect(model.readings[0].choices.all.map(\.id) == ["b1:value", "b1:graph", "b1.pair:value", "b1.pair:graph"])
+        model.setChoice(StyleChoice(itemID: "b1.pair", style: .graph, name: "Two"), of: model.readings[0])
+        #expect(model.readings.map(\.entryID) == ["b1.pair:graph"])
+        #expect(model.readings[0].id == row)
+        #expect(model.options(entryID: "b1.pair:graph")?.appearance == look)
+        #expect(model.isShown(itemID: "b1"))
+        for _ in 0..<3 { model.add(try item("b1")) }
+        #expect(model.readings.map(\.entryID) == ["b1.pair:graph", "b1:value", "b1:graph", "b1.pair:value"])
+        #expect(model.add(try item("b1")) == nil)
     }
 
     /// Settings saved by the old page, with several styles of one item, open unchanged.
@@ -115,9 +138,9 @@ final class CombinedSettingsTests {
         let model = CombinedSettingsModel(features: features, settings: settings)
         #expect(model.readings.map(\.entryID) == ["b1:graph", "a1:graph", "a1:value", "a2:ring"])
         #expect(model.readings.map(\.entryID) == model.labelEntries.map(\.id))
-        #expect(model.readings[3].style == .value)
+        #expect(model.readings[3].choice?.style == .value)
         #expect(settings.combinedEntries == saved)
-        model.setStyle(.graph, of: model.readings[3])
+        model.setChoice(StyleChoice(itemID: "a2", style: .graph, name: "Graph"), of: model.readings[3])
         #expect(model.readings.map(\.entryID) == ["b1:graph", "a1:graph", "a1:value", "a2:graph"])
     }
 

@@ -53,6 +53,12 @@ public struct MenuBarItem: Identifiable {
     /// connected. An item that is not present stays off the menu bar but keeps its
     /// settings and its place in the order.
     public let isPresent: Bool
+    /// Whether the item's alert applies: false for an item listed only so it can be chosen,
+    /// such as a Bluetooth device nothing shows.
+    public let isWatched: Bool
+    /// Whether the label is dimmed while monitoring is paused: false for one that shows
+    /// nothing monitored, such as the time.
+    public let dimsWhenPaused: Bool
     /// Whether the item gets its own page in Settings. Items without one are set up on
     /// their feature's ``Feature/settingsPage``.
     public let hasSettingsPage: Bool
@@ -86,6 +92,8 @@ public struct MenuBarItem: Identifiable {
         warningSettingsID: String? = nil,
         isPresent: Bool = true,
         hasSettingsPage: Bool = true,
+        isWatched: Bool = true,
+        dimsWhenPaused: Bool = true,
         styleOverride: (@MainActor () -> MenuBarStyle?)? = nil,
         reading: @escaping @MainActor () -> MenuBarReading
     ) {
@@ -107,6 +115,8 @@ public struct MenuBarItem: Identifiable {
         self.warningSettingsID = warningSettingsID ?? id
         self.isPresent = isPresent
         self.hasSettingsPage = hasSettingsPage
+        self.isWatched = isWatched
+        self.dimsWhenPaused = dimsWhenPaused
         self.styleOverride = styleOverride
         self.reading = reading
     }

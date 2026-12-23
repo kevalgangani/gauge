@@ -1,6 +1,11 @@
 import BatteryFeature
+import BluetoothFeature
 import CPUFeature
+import ClockFeature
 import DiskFeature
+import Foundation
+import GPUFeature
+import GaugeCore
 import GaugeUI
 import KeepAwakeFeature
 import MemoryFeature
@@ -15,11 +20,29 @@ import SwitcherFeature
 /// `GaugeCore`, `GaugeUI` and `GaugeFeatures`. To add a feature, add its target to
 /// this target's dependencies in `Package.swift` and one line to `makeAll()`.
 public enum FeatureRegistry {
+    /// Carries the settings in `defaults` over to this version, then creates the features. The
+    /// app makes them only this way, because they read their settings as they are made.
+    @MainActor public static func makeAll(migrating defaults: UserDefaults) -> [any Feature] {
+        makeAll(migrating: defaults) { makeAll() }
+    }
+
+    @MainActor static func makeAll(
+        migrating defaults: UserDefaults, make: () -> [any Feature]
+    ) -> [any Feature] {
+        SettingsMigration.run(defaults)
+        let features = make()
+        let settings = SettingsStore(defaults: defaults)
+        for feature in features where !type(of: feature).isOnByDefault {
+            settings.registerModuleDefault(false, feature.featureID)
+        }
+        return features
+    }
+
     /// Creates one instance of every feature, in menu bar order.
-    @MainActor public static func makeAll() -> [any Feature] {
+    @MainActor static func makeAll() -> [any Feature] {
         [
-            CPUMonitor(), MemoryMonitor(), SensorsMonitor(), NetworkMonitor(), DiskMonitor(), BatteryMonitor(),
-            SoundMonitor(), KeepAwakeMonitor(),
+            CPUMonitor(), GPUMonitor(), MemoryMonitor(), SensorsMonitor(), NetworkMonitor(), DiskMonitor(),
+            BatteryMonitor(), BluetoothMonitor(), SoundMonitor(), KeepAwakeMonitor(), ClockMonitor(),
         ]
     }
 

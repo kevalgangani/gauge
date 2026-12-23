@@ -9,6 +9,8 @@ struct HistoryPlot: View {
     let model: HistoryChartModel
     /// The right edge of the time axis.
     let now: Date
+    /// Whether the grid lines' values stand to the right of the plot.
+    var showsValues = true
     let hover: HistoryHoverTracker
     @Environment(\.calendar) private var calendar
 
@@ -50,8 +52,10 @@ struct HistoryPlot: View {
                         .frame(width: geometry.rect.width, height: geometry.rect.height)
                 }
             }
-            valueLabels(valueTicks)
-                .padding(.bottom, Self.timeAxisHeight)
+            if showsValues {
+                valueLabels(valueTicks)
+                    .padding(.bottom, Self.timeAxisHeight)
+            }
         }
         .font(.caption)
         .foregroundStyle(.secondary)

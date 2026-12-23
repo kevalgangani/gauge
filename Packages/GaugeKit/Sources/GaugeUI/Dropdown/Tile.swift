@@ -1,60 +1,116 @@
 import SwiftUI
 
-/// A rounded group inside a dropdown, with an optional small-caps title.
+extension CoordinateSpaceProtocol where Self == NamedCoordinateSpace {
+    /// The column of sections in a ``DropdownContainer``.
+    static var dropdownSections: Self { .named("dropdownSections") }
+}
+
+extension View {
+    /// Draws the hairline between this section and the one above it, from edge to edge.
+    ///
+    /// The first section has none above it but the header. There the hairline shows only with
+    /// `showsBelowHeader`: a section title is set off from the dropdown's own, while a ring or a
+    /// slider carries straight on.
+    func sectionHairline(showsBelowHeader: Bool) -> some View {
+        overlay(alignment: .top) {
+            Divider()
+                .padding(.horizontal, -DropdownContainer<EmptyView, EmptyView>.inset)
+                .visualEffect { content, proxy in
+                    let isFirst = proxy.frame(in: .dropdownSections).minY < 1
+                    return content.opacity(isFirst && !showsBelowHeader ? 0 : 1)
+                }
+        }
+    }
+}
+
+/// A section of a dropdown: a hairline from edge to edge, a small title with an optional control
+/// or note at its right, and the content, straight on the popover's own material.
 ///
-/// Geometry follows spec §5.1: ≈10 pt continuous corners, the quaternary system fill on the
-/// popover's own material, 11 pt inner padding, and no shadow or border. The 10 pt inset
-/// and 8 pt gap between tiles come from ``DropdownContainer``.
-public struct Tile<Content: View>: View {
+/// The space at its sides comes from ``DropdownContainer``. Right under the header a section without a
+/// title has no hairline. In a Combined summary
+/// (`\.isDropdownSummary`) the Combined dropdown separates the modules, so the hairline and the
+/// space above and below are left out.
+public struct Tile<Accessory: View, Content: View>: View {
     private let title: LocalizedStringResource?
-    private let qualifier: String?
+    /// Whether there is a title row at all.
+    private let hasTitleRow: Bool
+    private let accessory: Accessory
     private let content: Content
     @Environment(\.dropdownPalette) private var palette
+    @Environment(\.isDropdownSummary) private var isSummary
 
-    /// Creates a tile.
-    ///
-    /// - Parameters:
-    ///   - title: The tile's caption, for example "Top Processes"; `nil` for none.
-    ///   - qualifier: Optional right-aligned text beside the title, already localized.
-    ///   - content: The tile's contents.
-    public init(
-        title: LocalizedStringResource?, qualifier: String? = nil, @ViewBuilder content: () -> Content
-    ) {
+    private init(title: LocalizedStringResource?, hasTitleRow: Bool, accessory: Accessory, content: Content) {
         self.title = title
-        self.qualifier = qualifier
-        self.content = content()
+        self.hasTitleRow = hasTitleRow
+        self.accessory = accessory
+        self.content = content
     }
 
-    /// The tile.
+    /// Creates a section with a control beside its title, such as a graph's range menu.
+    ///
+    /// - Parameters:
+    ///   - title: The section's title, for example "Top processes"; `nil` for none.
+    ///   - accessory: The control at the right of the title, in the title's size and colour.
+    ///   - content: The section's contents.
+    public init(
+        title: LocalizedStringResource?, @ViewBuilder accessory: () -> Accessory, @ViewBuilder content: () -> Content
+    ) {
+        self.init(title: title, hasTitleRow: true, accessory: accessory(), content: content())
+    }
+
+    /// The section.
     public var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            if title != nil || qualifier != nil {
+        if isSummary {
+            section
+        } else {
+            section
+                .padding(.top, 9)
+                .padding(.bottom, 11)
+                .sectionHairline(showsBelowHeader: hasTitleRow)
+        }
+    }
+
+    private var section: some View {
+        VStack(alignment: .leading, spacing: 7) {
+            if hasTitleRow {
                 titleRow
             }
             content
         }
-        .padding(11)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.fill.quaternary, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
     }
 
     private var titleRow: some View {
-        HStack(alignment: .firstTextBaseline) {
+        HStack(spacing: 0) {
             if let title {
-                Text(title)
-                    .font(.caption.smallCaps().weight(.semibold))
-                    .accessibilityAddTraits(.isHeader)
+                Text(title).fontWeight(.semibold).accessibilityAddTraits(.isHeader)
             }
             Spacer(minLength: 8)
-            if let qualifier {
-                Text(verbatim: qualifier).font(.caption).lineLimit(1)
-            }
+            accessory
         }
+        .font(.subheadline)
+        .lineLimit(1)
         .foregroundStyle(titleStyle)
     }
 
     /// The secondary label colour, or the user's Section Titles colour.
     private var titleStyle: AnyShapeStyle {
         palette.override(DropdownColorWell.sectionTitlesID).map { AnyShapeStyle($0) } ?? AnyShapeStyle(.secondary)
+    }
+}
+
+extension Tile where Accessory == Text? {
+    /// Creates a section with an optional note beside its title.
+    ///
+    /// - Parameters:
+    ///   - title: The section's title, for example "Top processes"; `nil` for none.
+    ///   - qualifier: Optional right-aligned text beside the title, already localized.
+    ///   - content: The section's contents.
+    public init(
+        title: LocalizedStringResource?, qualifier: String? = nil, @ViewBuilder content: () -> Content
+    ) {
+        self.init(
+            title: title, hasTitleRow: title != nil || qualifier != nil,
+            accessory: qualifier.map { Text(verbatim: $0) }, content: content())
     }
 }

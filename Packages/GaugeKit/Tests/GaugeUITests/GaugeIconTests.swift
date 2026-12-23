@@ -11,7 +11,7 @@ struct GaugeIconTests {
         "gauge.fans", "gauge.network", "gauge.vpn", "gauge.vpn.off", "gauge.country", "gauge.disk",
         "gauge.disk.volume", "gauge.disk.activity", "gauge.combined", "gauge.battery.full", "gauge.battery.half",
         "gauge.battery.low", "gauge.battery.charging", "gauge.battery.plugged", "gauge.general", "gauge.about",
-        "gauge.app",
+        "gauge.app", "gauge.clock", "gauge.bluetooth",
     ]
 
     @Test("Every Gauge icon has an outline", arguments: names)

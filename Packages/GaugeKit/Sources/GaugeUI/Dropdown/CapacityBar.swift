@@ -37,7 +37,7 @@ public struct CapacityBar: View {
     }
 
     /// The share of the track to fill: `fraction` clamped to 0...1; 0 for `nil` or non-finite input.
-    static func fillFraction(_ fraction: Double?) -> Double {
+    nonisolated static func fillFraction(_ fraction: Double?) -> Double {
         guard let fraction, fraction.isFinite else { return 0 }
         return min(max(fraction, 0), 1)
     }

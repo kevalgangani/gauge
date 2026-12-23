@@ -16,10 +16,20 @@ final class KeepAwakeModel {
     private(set) var duration: KeepAwakeDuration?
     /// The time left in whole minutes, rounded up; `nil` while off or on until turned off.
     private(set) var timeLeft: Duration?
+    /// The time left as the ring shows it: ``timeLeft``, but to the second in the last minute
+    /// while the dropdown is open.
+    private(set) var ringTimeLeft: Duration?
+    /// The wall-clock time it ends; `nil` while off or on until turned off.
+    private(set) var endDate: Date?
     /// Why it's off when the user wanted it on.
     private(set) var notice: KeepAwakeNotice?
     /// Whether the Mac has a battery, and so a lid to close and a limit to stop at.
     private(set) var hasBattery: Bool
+
+    /// Whether a dropdown shows the ring.
+    @ObservationIgnored var isShown = false {
+        didSet { if isShown != oldValue { update() } }
+    }
 
     /// Whether the Mac is being kept awake.
     var isOn: Bool { duration != nil }
@@ -127,18 +137,34 @@ final class KeepAwakeModel {
         nextUpdate = nil
         guard let end else {
             timeLeft = nil
+            ringTimeLeft = nil
+            endDate = nil
             return
         }
-        let minutes = Self.minutes(roundingUp: end - clock.now)
+        let remaining = end - clock.now
+        // Read again each time: the wall clock may have been set.
+        endDate = clock.date + remaining / .seconds(1)
+        let minutes = Self.minutes(roundingUp: remaining)
         let left = Duration.seconds(minutes * 60)
         if left != timeLeft { timeLeft = left }
-        nextUpdate = clock.schedule(at: end - .seconds((minutes - 1) * 60)) { [weak self] in self?.update() }
+        // The ring moves once a second only where someone can see it move.
+        let countsSeconds = isShown && minutes == 1
+        let step: Int64 = countsSeconds ? 1 : 60
+        let steps = countsSeconds ? Self.seconds(roundingUp: remaining) : minutes
+        let shown = Duration.seconds(steps * step)
+        if shown != ringTimeLeft { ringTimeLeft = shown }
+        nextUpdate = clock.schedule(at: end - .seconds((steps - 1) * step)) { [weak self] in self?.update() }
     }
 
     /// `duration` in whole minutes, a started minute counting as one.
     static func minutes(roundingUp duration: Duration) -> Int64 {
+        (seconds(roundingUp: duration) + 59) / 60
+    }
+
+    /// `duration` in whole seconds, a started second counting as one.
+    private static func seconds(roundingUp duration: Duration) -> Int64 {
         let (seconds, attoseconds) = duration.components
-        return (seconds + (attoseconds > 0 ? 1 : 0) + 59) / 60
+        return seconds + (attoseconds > 0 ? 1 : 0)
     }
 
     private func observe() {
@@ -195,6 +221,8 @@ final class KeepAwakeModel {
         end = nil
         duration = nil
         timeLeft = nil
+        ringTimeLeft = nil
+        endDate = nil
         self.notice = notice
     }
 }

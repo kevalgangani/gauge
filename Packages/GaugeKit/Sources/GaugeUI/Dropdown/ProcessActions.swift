@@ -29,11 +29,21 @@ enum ProcessAction: CaseIterable {
     /// The menu item's title for `subject`; one that asks first ends in an ellipsis.
     func title(for subject: ProcessSubject) -> LocalizedStringResource {
         switch self {
+        case .quit where subject.quitTargets.count > 1: LocalizedStringResource("Quit…", bundle: .gaugeUI)
+        case .forceQuit: LocalizedStringResource("Force Quit…", bundle: .gaugeUI)
+        case .show, .showInFinder, .quit: buttonTitle
+        }
+    }
+}
+
+extension ProcessAction {
+    /// The title of its button in an open row, which has no ellipsis: Gauge's buttons never do.
+    var buttonTitle: LocalizedStringResource {
+        switch self {
         case .show: LocalizedStringResource("Show", bundle: .gaugeUI)
         case .showInFinder: LocalizedStringResource("Show in Finder", bundle: .gaugeUI)
-        case .quit where subject.quitTargets.count > 1: LocalizedStringResource("Quit…", bundle: .gaugeUI)
         case .quit: LocalizedStringResource("Quit", bundle: .gaugeUI)
-        case .forceQuit: LocalizedStringResource("Force Quit…", bundle: .gaugeUI)
+        case .forceQuit: LocalizedStringResource("Force Quit", bundle: .gaugeUI)
         }
     }
 }
@@ -71,35 +81,38 @@ final class ProcessActions {
         self.control = control
     }
 
-    /// Does `action` to what `subject` stands for.
-    func perform(_ action: ProcessAction, on subject: ProcessSubject) {
+    /// Does `action` to what `subject` stands for. Returns whether it was told to end; false when the
+    /// user said no.
+    @discardableResult
+    func perform(_ action: ProcessAction, on subject: ProcessSubject) -> Bool {
         switch action {
         case .show:
             // Only while it runs: opening it would start it again.
-            guard let path = subject.appPath, subject.showTargets.contains(where: control.isRunning) else { return }
-            control.openApp(at: path)
+            if let path = subject.appPath, subject.showTargets.contains(where: control.isRunning) {
+                control.openApp(at: path)
+            }
+            return false
         case .showInFinder:
-            guard let path = subject.filePath else { return }
-            control.revealInFinder(path)
-        case .quit:
-            quit(subject, force: false)
-        case .forceQuit:
-            quit(subject, force: true)
+            if let path = subject.filePath { control.revealInFinder(path) }
+            return false
+        case .quit: return quit(subject, force: false)
+        case .forceQuit: return quit(subject, force: true)
         }
     }
 
     /// Asks first when work would be lost, and when a single click would end several processes.
-    private func quit(_ subject: ProcessSubject, force: Bool) {
+    private func quit(_ subject: ProcessSubject, force: Bool) -> Bool {
         let count = subject.quitTargets.count(where: control.isRunning)
-        guard count > 0 else { return }
+        guard count > 0 else { return false }
         if force || count > 1 {
-            guard control.confirmQuit(of: subject.name, count: count, force: force) else { return }
+            guard control.confirmQuit(of: subject.name, count: count, force: force) else { return false }
         }
         for process in subject.quitTargets where control.isRunning(process) {
             if !control.quit(process.pid, force: force) {
                 Self.logger.error("Couldn't quit pid \(process.pid)")
             }
         }
+        return true
     }
 }
 

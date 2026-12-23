@@ -3,8 +3,7 @@ import GaugeUI
 import SwiftUI
 import SystemKit
 
-/// The CPU dropdown: total load, a user/system history graph, GPU utilisation (when the
-/// GPU reports it), the load averages and
+/// The CPU dropdown: total load, a user/system history graph, the load averages and
 /// uptime, per-core load and the busiest processes, built from the shared GaugeUI parts (spec §5.1, §5.2).
 ///
 /// This is the reference dropdown: other features copy its structure.
@@ -12,13 +11,11 @@ struct CPUDetailView: View {
     /// The tiles the dropdown can show, top to bottom.
     enum TileKind: String, Equatable {
         case history = "graph"
-        case gpu, loadAverage, cores, processes, apps
+        case loadAverage, cores, processes, apps
     }
 
     let model: CPUModel
     let preferences: CPUPreferences
-    /// Whether to show the GPU tile: only when the GPU reports statistics.
-    let showsGPU: Bool
     /// The user's section order, colours and apps row; nil for the defaults and no apps.
     var customization: DropdownCustomization?
 
@@ -41,17 +38,13 @@ struct CPUDetailView: View {
                 DropdownSummary.tiles(
                     Self.visibleTiles(
                         showCores: preferences.showCores, topProcessCount: preferences.topProcessCount,
-                        showsGPU: showsGPU, hasApps: !(customization?.apps.isEmpty ?? true),
+                        hasApps: !(customization?.apps.isEmpty ?? true),
                         order: customization?.visibleSectionIDs ?? Self.defaultOrder), isSummary: isSummary),
                 id: \.self
             ) { tile in
                 switch tile {
                 case .history:
                     historyTile
-                case .gpu:
-                    CPUGPUTile(
-                        statistics: model.displayedGPU, history: model.gpuHistory.elements,
-                        loadState: LoadState(status: model.status, hasData: model.gpu != nil))
                 case .loadAverage:
                     CPULoadTile(
                         loadAverage: model.displayedLoadAverage, history: model.loadAverageHistory.elements,
@@ -77,14 +70,14 @@ struct CPUDetailView: View {
     static let defaultOrder = CPUDropdown.sections.map(\.id)
 
     /// The tiles to show, in the shown sections' `order`: the graph and Load Average
-    /// always, GPU when `showsGPU`, Cores when `showCores`, Top Processes when
+    /// always, Cores when `showCores`, Top Processes when
     /// `topProcessCount` is above 0 and the apps row when `hasApps`.
     static func visibleTiles(
-        showCores: Bool, topProcessCount: Int, showsGPU: Bool = false, hasApps: Bool = false,
+        showCores: Bool, topProcessCount: Int, hasApps: Bool = false,
         order: [String] = defaultOrder
     ) -> [TileKind] {
         let present: Set<TileKind> = Set(
-            [.history, .loadAverage] + (showsGPU ? [.gpu] : []) + (showCores ? [.cores] : [])
+            [.history, .loadAverage] + (showCores ? [.cores] : [])
                 + (topProcessCount > 0 ? [.processes] : []) + (hasApps ? [.apps] : []))
         return order.compactMap(TileKind.init(rawValue:)).filter(present.contains)
     }

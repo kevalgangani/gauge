@@ -16,6 +16,8 @@ public protocol Feature: AnyObject, HistorySource {
     static var tint: Color { get }
     /// One sentence saying what the feature is for, under its name in Settings.
     static var summary: LocalizedStringResource { get }
+    /// Whether the module is on until the user says otherwise. Defaults to `true`.
+    static var isOnByDefault: Bool { get }
     /// Whether the feature can run on this machine.
     var isAvailable: Bool { get }
     /// Items this feature contributes to the menu bar.
@@ -104,6 +106,9 @@ extension Feature {
 
     /// No description.
     public static var summary: LocalizedStringResource { "" }
+
+    /// A module is on until switched off.
+    public static var isOnByDefault: Bool { true }
 
     /// No extra menu items: the dropdown shows only the app's own "Gauge Settings".
     public var menuItems: [DropdownMenuItem] { [] }

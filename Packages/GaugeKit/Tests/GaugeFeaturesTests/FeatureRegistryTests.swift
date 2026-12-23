@@ -1,18 +1,33 @@
 import GaugeCore
-import GaugeFeatures
+import GaugeTestSupport
 import GaugeUI
 import SwiftUI
 import Testing
 
+@testable import GaugeFeatures
+
 @Suite @MainActor struct FeatureRegistryTests {
+    /// Features read their settings as they are made, so 1.7.0's must be carried over by then.
+    @Test func theSettingsAreMigratedBeforeTheFeaturesAreMade() {
+        let store = TestDefaults()
+        defer { store.cleanUp() }
+        var versionWhenMade = 0
+        _ = FeatureRegistry.makeAll(migrating: store.defaults) {
+            versionWhenMade = store.defaults.integer(forKey: "settings.version")
+            return []
+        }
+        #expect(versionWhenMade == SettingsMigration.current)
+    }
+
     @Test func registersTheCPUFeature() {
         #expect(FeatureRegistry.makeAll().map(\.featureID).contains("cpu"))
     }
 
-    @Test func registryOrderIsCPUMemorySensorsNetworkDiskBatterySoundKeepAwake() {
+    @Test func registryOrderPutsTheGPUAfterTheCPU() {
         #expect(
             FeatureRegistry.makeAll().map(\.featureID.rawValue) == [
-                "cpu", "memory", "sensors", "network", "disk", "battery", "sound", "keepAwake",
+                "cpu", "gpu", "memory", "sensors", "network", "disk", "battery", "bluetooth", "sound", "keepAwake",
+                "clock",
             ])
     }
 
@@ -48,12 +63,15 @@ import Testing
     @Test func everyFeatureHasASummaryAndAColour() {
         let expected: [FeatureID: (summary: String, tint: Color)] = [
             "cpu": ("Processor load, cores and the busiest processes.", .blue),
+            "gpu": ("How busy the graphics processor is.", .purple),
             "memory": ("Memory use, pressure and the busiest processes.", .green),
             "sensors": ("Temperatures, fan speeds and when they turn red.", .orange),
             "network": ("Upload and download speeds.", .purple),
             "disk": ("Startup disk space and mounted volumes.", .gray),
             "battery": ("Charge level, health, time remaining and Bluetooth devices.", .green),
+            "bluetooth": ("Bluetooth device batteries.", .blue),
             "sound": ("Output devices, microphones and the volume of each app.", .gray),
+            "clock": ("The time, a calendar and world clocks.", .red),
             "keepAwake": ("Keeps the Mac awake for a while, or until you turn it off.", .brown),
         ]
         for feature in FeatureRegistry.makeAll() {
@@ -72,8 +90,8 @@ import Testing
         for id in ["cpu", "memory", "network", "disk"] {
             #expect(tints[id] != nil, "\(id) is missing")
         }
-        // The last three are absent on a Mac without the hardware.
-        for id in ["cpu", "memory", "network", "disk", "temperature", "fans", "battery"] {
+        // The last four are absent on a Mac without the hardware.
+        for id in ["cpu", "memory", "network", "disk", "cpu.gpu", "temperature", "fans", "battery"] {
             guard let tint = tints[id] else { continue }
             #expect(tint.item == tint.module, "\(id)")
         }
@@ -113,19 +131,21 @@ import Testing
         #expect(names("sound.mic") == ["sound.mic:value Symbol"])
     }
 
-    /// Text and Stack are for items made for them; none is yet.
-    @Test func noItemOffersTextOrStack() {
-        for item in FeatureRegistry.makeAll().flatMap(\.menuBarItems) {
-            #expect(!item.supportedStyles.contains(.text) && !item.supportedStyles.contains(.stack), "\(item.id)")
+    /// Text and Stack are for items made for them: the clock's.
+    @Test func onlyTheClockOffersTextOrStack() {
+        for feature in FeatureRegistry.makeAll() where feature.featureID != "clock" {
+            for item in feature.menuBarItems {
+                #expect(!item.supportedStyles.contains(.text) && !item.supportedStyles.contains(.stack), "\(item.id)")
+            }
         }
     }
 
-    /// Every feature can be set up in Settings: it lists its items, or, like Battery on a Mac
-    /// without a battery before any Bluetooth device is chosen, has a page of its own.
+    /// Every feature can be set up in Settings: it lists its items, or, like Bluetooth before
+    /// any device is known, has a section of its own.
     @Test func everyFeatureHasItemsWithStylesOrAPage() {
         for feature in FeatureRegistry.makeAll() {
             #expect(
-                !feature.menuBarItems.isEmpty || feature.settingsPage != nil,
+                !feature.menuBarItems.isEmpty || feature.settingsSections(in: .menuBar) != nil || !feature.isAvailable,
                 "\(feature.featureID) has no menu bar items and no Settings page")
             for item in feature.menuBarItems {
                 #expect(!item.supportedStyles.isEmpty, "\(item.id) has no styles")

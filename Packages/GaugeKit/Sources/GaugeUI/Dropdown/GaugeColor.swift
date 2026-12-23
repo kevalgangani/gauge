@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 /// The one system colour for each meaning inside a dropdown (spec §5.1).
@@ -6,6 +7,22 @@ import SwiftUI
 /// than picking a colour per chart. They are SwiftUI system colours, so they adapt to
 /// light, dark and Increase Contrast. Never add custom hex colours here.
 public enum GaugeColor {
+    /// Today in the Clock's calendar.
+    public static let today = Color.red
+    /// A city's day, on its Clock bar: a warm yellow, between the system's yellow and orange.
+    public static let cityDay = Color(
+        nsColor: NSColor(name: nil) { appearance in
+            var color = NSColor.systemYellow
+            appearance.performAsCurrentDrawingAppearance {
+                color = NSColor.systemOrange.blended(withFraction: 0.5, of: .systemYellow) ?? color
+            }
+            let isDark = appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+            return color.withAlphaComponent(isDark ? 0.85 : 0.6)
+        })
+    /// A city's night, on its Clock bar.
+    public static let cityNight = Color.indigo.opacity(0.3)
+    /// The Clock face's second hand.
+    public static let secondHand = Color.orange
     /// CPU time spent in user processes.
     public static let userLoad = Color.blue
     /// CPU time spent in the kernel.

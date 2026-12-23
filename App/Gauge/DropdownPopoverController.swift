@@ -57,8 +57,8 @@ final class DropdownPopoverController: NSViewController {
     }
 
     private func reportHeights() {
-        content.rootView = content.rootView.reportingHeight { [weak self] height in
-            self?.contentHeightChanged(height)
+        content.rootView = content.rootView.with {
+            $0.heightChanged = { [weak self] height in self?.contentHeightChanged(height) }
         }
     }
 

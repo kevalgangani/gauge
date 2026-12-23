@@ -19,9 +19,6 @@ public final class MemoryMonitor: Feature {
     public static let summary = LocalizedStringResource(
         "Memory use, pressure and the busiest processes.", bundle: .memoryFeature)
 
-    /// Bundle identifier of the app "Open Activity Monitor" opens.
-    static let activityMonitorBundleID = "com.apple.ActivityMonitor"
-
     /// The feature's observable state.
     let model: MemoryModel
     /// The dropdown's options, shared by the detail and settings views.
@@ -186,12 +183,7 @@ public final class MemoryMonitor: Feature {
     }
 
     /// "Open Activity Monitor".
-    public var menuItems: [DropdownMenuItem] {
-        let openActivityMonitor = DropdownMenuItem.openApplication(
-            id: "activityMonitor", title: LocalizedStringResource("Open Activity Monitor", bundle: .memoryFeature),
-            bundleIdentifier: Self.activityMonitorBundleID)
-        return [openActivityMonitor]
-    }
+    public var menuItems: [DropdownMenuItem] { [.openActivityMonitor] }
 
     /// The memory history chart: used memory on a fixed 0 to 100% axis.
     public var historyCharts: [HistoryChartSpec] {

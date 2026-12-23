@@ -29,44 +29,21 @@ import Testing
         #expect(!view(model).isGraphAvailable)
     }
 
-    @Test func devicesTileListsConnectedDevices() async {
-        let reader = FakeDeviceBatteryReader()
-        reader.reportData = BluetoothReportFixture.report(connected: [BluetoothReportFixture.mouse])
-        reader.hid = [BluetoothReportFixture.mouseHID()]
-        let devices = DeviceBatteryModel(reader: reader, settings: SettingsStore(defaults: Self.emptyDefaults()))
-        await devices.refresh(forceReport: true)
-        let view = BatteryDetailView(
-            model: BatteryModel(reader: FakeBatteryReader([])), devices: devices, temperatureUnit: { .celsius })
-        #expect(view.devices.map(\.name) == [BluetoothReportFixture.mouseName])
-        #expect(view.devices.map(\.level) == [0.5])
-    }
-
     @Test func defaultSectionsAreTodaysTilesInTodaysOrder() {
         #expect(BatteryDropdown.sections.map(\.id) == ["graph", "health", "power", "energy", "devices", "apps"])
         let order = BatteryDropdown.sections.map(\.id)
         #expect(
-            BatteryDetailView.visibleTiles(showsEnergy: true, hasDevices: true, hasApps: true, order: order)
-                == [.history, .health, .power, .energy, .devices, .apps])
+            BatteryDetailView.visibleTiles(showsEnergy: true, hasApps: true, order: order)
+                == [.history, .health, .power, .energy, .apps])
         #expect(
-            BatteryDetailView.visibleTiles(showsEnergy: false, hasDevices: false, hasApps: false, order: order)
+            BatteryDetailView.visibleTiles(showsEnergy: false, hasApps: false, order: order)
                 == [.history, .health, .power])
     }
 
     @Test func hiddenSectionsAreLeftOutAndOrderIsKept() {
         #expect(
             BatteryDetailView.visibleTiles(
-                showsEnergy: true, hasDevices: true, hasApps: false, order: ["devices", "power", "apps"])
-                == [.devices, .power])
-    }
-
-    @Test func devicesTileHiddenWithoutDevices() {
-        #expect(view(BatteryModel(reader: FakeBatteryReader([]))).devices.isEmpty)
-    }
-
-    private static func emptyDefaults() -> UserDefaults {
-        let name = "test.gauge.BatteryDetailViewTests"
-        let defaults = UserDefaults(suiteName: name) ?? .standard
-        defaults.removePersistentDomain(forName: name)
-        return defaults
+                showsEnergy: true, hasApps: false, order: ["devices", "power", "apps"])
+                == [.power])
     }
 }

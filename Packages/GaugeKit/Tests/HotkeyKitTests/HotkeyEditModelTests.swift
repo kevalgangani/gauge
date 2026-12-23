@@ -3,7 +3,7 @@ import Testing
 @testable import HotkeyKit
 
 /// Keeps hotkeys in memory and logs every write.
-@MainActor private final class FakeHotkeyStore: HotkeyStoring {
+@MainActor final class FakeHotkeyStore: HotkeyStoring {
     var hotkeys: [String: Hotkey] = [:]
     private(set) var writes: [String] = []
 

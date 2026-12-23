@@ -67,22 +67,6 @@ final class SettingsWindowTrackerView: NSView {
     private var closeObserver: (any NSObjectProtocol)?
     private var styleObservation: NSKeyValueObservation?
 
-    /// Gives the window an empty unified toolbar, as System Settings has: the toolbar
-    /// strip with the page name, the window buttons inside the sidebar and the larger
-    /// window corners. A `Settings` scene's window has no toolbar of its own, so without
-    /// one it gets a plain title bar. macOS draws the toolbar; it holds no items.
-    ///
-    /// The toolbar shows icons only. A new toolbar defaults to icons and labels, and even
-    /// with no items it keeps room for a row of labels: the strip is 66 pt instead of
-    /// 52 pt, with the page name at its top and empty space below it on every page.
-    private static func adoptUnifiedToolbar(_ window: NSWindow) {
-        guard window.toolbar == nil else { return }
-        let toolbar = NSToolbar(identifier: "io.github.gauge.settings")
-        toolbar.displayMode = .iconOnly
-        window.toolbarStyle = .unified
-        window.toolbar = toolbar
-    }
-
     /// Keeps the window resizable. Its content sets the limits (as wide as it opens, no
     /// shorter, as tall as the screen allows), but SwiftUI takes `.resizable` off a
     /// `Settings` scene's window after configuring it, so it is put back whenever it goes.
@@ -99,7 +83,9 @@ final class SettingsWindowTrackerView: NSView {
         super.viewDidMoveToWindow()
         stopObserving()
         guard let window else { return }
-        Self.adoptUnifiedToolbar(window)
+        // The toolbar strip with the page's name and the window buttons inside the sidebar, as in
+        // System Settings. `SettingsView` puts the toolbar itself there.
+        window.toolbarStyle = .unified
         keepResizable(window)
         NSApp.setActivationPolicy(.regular)
         NSApp.activate()

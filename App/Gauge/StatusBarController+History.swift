@@ -1,0 +1,41 @@
+import GaugeCore
+import GaugeUI
+
+// MARK: - History
+
+extension StatusBarController {
+    /// Where `feature`'s dropdown finds its recorded history, or nil (its graphs show only the last
+    /// ten minutes) while history is off, the store isn't open, or the feature has no charts.
+    ///
+    /// It has all of the feature's charts: a graph picks its own by id, and the window shows them all.
+    func historySource(for feature: any Feature) -> DropdownHistorySource? {
+        let charts = feature.historyCharts
+        guard let historyRecorder, historyRecorder.isEnabled, historyRecorder.isAvailable, !charts.isEmpty else {
+            return nil
+        }
+        return DropdownHistorySource(
+            feature: feature.featureID, charts: charts, selection: historySelection,
+            load: HistoryLoading.loader(recorder: historyRecorder)
+        ) { [weak self] in
+            self?.showHistoryWindow(for: feature)
+        } openSettings: { [weak self] in
+            self?.openSettings()
+        }
+    }
+
+    /// Opens the history window on `feature`'s charts. The dropdown closes by itself, as with any
+    /// click outside it.
+    func showHistoryWindow(for feature: any Feature) {
+        guard let source = historySource(for: feature) else { return }
+        historyWindow.show(feature, source: source)
+    }
+
+    /// Re-reads what history `entry`'s graphs offer, after it was turned on or off.
+    func refreshHistory(_ entry: Entry) {
+        entry.popoverContent.setRootView(
+            entry.popoverContent.content.rootView.with { $0.history = historySource(for: entry.feature) })
+    }
+
+    /// Seconds between two samples now.
+    var samplingInterval: Double { sampler.interval / .seconds(1) }
+}

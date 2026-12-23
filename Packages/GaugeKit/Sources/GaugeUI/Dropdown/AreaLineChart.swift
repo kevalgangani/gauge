@@ -39,10 +39,7 @@ struct AreaLineChart: View {
     var body: some View {
         let xDomain = 0...Double(max(sampleCount - 1, 1))
         ZStack {
-            if showsCentreLine {
-                RuleShape(value: 0, domain: domain)
-                    .stroke(Color(nsColor: .separatorColor), lineWidth: 1)
-            }
+            guides
             ForEach(Self.grouped(points), id: \.series) { series, points in
                 let color = colors[series] ?? .accentColor
                 let shape = SeriesShape(points: points, xDomain: xDomain, yDomain: domain)
@@ -55,6 +52,20 @@ struct AreaLineChart: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(label))
         .accessibilityValue(accessibilityValue)
+    }
+}
+
+extension AreaLineChart {
+    /// A line for zero, and for a graph that grows from the bottom dashed ones at the top and halfway.
+    @ViewBuilder private var guides: some View {
+        let color = Color(nsColor: .separatorColor)
+        RuleShape(value: showsCentreLine ? 0 : domain.lowerBound, domain: domain).stroke(color, lineWidth: 1)
+        if !showsCentreLine {
+            ForEach([(domain.lowerBound + domain.upperBound) / 2, domain.upperBound], id: \.self) { value in
+                RuleShape(value: value, domain: domain)
+                    .stroke(color, style: StrokeStyle(lineWidth: 1, dash: [2, 3]))
+            }
+        }
     }
 }
 
@@ -93,7 +104,9 @@ private struct RuleShape: Shape {
     let domain: ClosedRange<Double>
 
     func path(in rect: CGRect) -> Path {
-        let height = ChartGeometry.point(x: 0, y: value, xDomain: 0...1, yDomain: domain, in: rect).y
+        let place = ChartGeometry.point(x: 0, y: value, xDomain: 0...1, yDomain: domain, in: rect).y
+        // Half a point in, so a 1 pt line at the edge isn't cut in half.
+        let height = min(max(place, rect.minY + 0.5), rect.maxY - 0.5)
         var path = Path()
         path.move(to: CGPoint(x: rect.minX, y: height))
         path.addLine(to: CGPoint(x: rect.maxX, y: height))

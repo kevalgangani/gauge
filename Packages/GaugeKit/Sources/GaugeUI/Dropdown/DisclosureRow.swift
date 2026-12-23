@@ -1,0 +1,177 @@
+import Observation
+import SwiftUI
+
+/// Which row of a dropdown is open; one at a time. ``SectionedDropdown`` owns it.
+@MainActor
+@Observable
+public final class DisclosureSelection {
+    /// The open row's id; nil when all are closed.
+    public private(set) var openID: String? {
+        didSet { openContent = nil }
+    }
+    /// What the open row showed last, for a list whose rows come and go. It lives here because the
+    /// state of a section is lost when the dropdown starts or stops scrolling.
+    @ObservationIgnored var openContent: Any?
+
+    /// Creates a selection, with a row already open for a picture or a preview.
+    public init(openID: String? = nil) {
+        self.openID = openID
+    }
+
+    /// Opens the row `id` and closes any other, or closes it when it is open.
+    public func toggle(_ id: String) {
+        openID = openID == id ? nil : id
+    }
+
+    /// Closes the open row.
+    public func close() {
+        openID = nil
+    }
+}
+
+extension EnvironmentValues {
+    /// Which ``DisclosureRow`` is open. ``SectionedDropdown`` sets it, unless it is set from outside;
+    /// without it rows can't open.
+    @Entry public var disclosureSelection: DisclosureSelection?
+}
+
+/// How a row opens and closes: as long as, and on the same curve as, the dropdown's own resize, so
+/// the two move together.
+enum DisclosureMotion {
+    /// The animation; nil, so instant, with Reduce Motion.
+    static func animation(reduceMotion: Bool) -> Animation? {
+        reduceMotion ? nil : .easeInOut(duration: 0.25)
+    }
+}
+
+/// A row that opens in place to show more, with a chevron after its label.
+///
+/// Open, the row and its detail share a light background that reaches past the text without moving
+/// it. The header line is one button, which VoiceOver reads as "Expanded" or "Collapsed"; the
+/// detail's own buttons aren't part of it.
+public struct DisclosureRow<Label: View, Trailing: View, Detail: View>: View {
+    private let id: String
+    private let canOpen: Bool
+    private let trailingHasControls: Bool
+    private let label: Label
+    private let trailing: Trailing
+    private let detail: Detail
+    @Environment(\.disclosureSelection) private var selection
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    /// Creates a row.
+    ///
+    /// - Parameters:
+    ///   - id: Tells the rows of one dropdown apart, across all its sections.
+    ///   - canOpen: Whether there is more to show; `false` leaves a plain row without a chevron.
+    ///   - trailingHasControls: Whether `trailing` holds something to click or drag, such as a
+    ///     slider. The button then covers only the label.
+    ///   - label: The label at the left edge.
+    ///   - trailing: What stands at the right edge, in the type of a ``ValueRow``'s value. For a plain
+    ///     value pass the text itself, so a missing one is read properly.
+    ///   - detail: What opening the row shows, in smaller type.
+    public init(
+        id: String, canOpen: Bool = true, trailingHasControls: Bool = false, @ViewBuilder label: () -> Label,
+        @ViewBuilder trailing: () -> Trailing, @ViewBuilder detail: () -> Detail
+    ) {
+        self.id = id
+        self.canOpen = canOpen
+        self.trailingHasControls = trailingHasControls
+        self.label = label()
+        self.trailing = trailing()
+        self.detail = detail()
+    }
+
+    private var isOpenable: Bool { canOpen && selection != nil }
+    private var isOpen: Bool { isOpenable && selection?.openID == id }
+
+    /// The row.
+    public var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            header
+            // Always there and clipped, so the detail slides out from under the header line.
+            VStack(alignment: .leading, spacing: 0) {
+                if isOpen {
+                    detail
+                        .font(.subheadline)
+                        .environment(\.isQuietRow, true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, RowOutset.horizontal)
+                        .padding(.top, RowOutset.vertical)
+                        .padding(.bottom, 9)
+                        .transition(.move(edge: .top))
+                }
+            }
+            .clipped()
+        }
+        .background {
+            RoundedRectangle(cornerRadius: 8, style: .continuous).fill(.quinary).opacity(isOpen ? 1 : 0)
+        }
+        // The background reaches past the text, which stays in line with that of other rows.
+        .padding(.horizontal, -RowOutset.horizontal)
+        .padding(.top, -RowOutset.vertical)
+        // The next row keeps its distance from an open row's background.
+        .padding(.bottom, isOpen ? 0 : -RowOutset.vertical)
+        .id(id)
+    }
+
+    @ViewBuilder private var header: some View {
+        if trailingHasControls {
+            HStack(spacing: 8) {
+                if isOpenable {
+                    button { labelLine.padding(.leading, RowOutset.horizontal) }
+                } else {
+                    labelLine.padding(.leading, RowOutset.horizontal)
+                }
+                Spacer(minLength: 0)
+                trailing.rowValueStyle().padding(.trailing, RowOutset.horizontal)
+            }
+        } else if isOpenable {
+            button { line }
+        } else {
+            line.accessibilityElement(children: .combine)
+        }
+    }
+
+    private var line: some View {
+        RowLineLayout {
+            labelLine
+            trailing.rowValueStyle()
+        }
+        .padding(.horizontal, RowOutset.horizontal)
+    }
+
+    private var labelLine: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 5) {
+            label.lineLimit(1)
+            if isOpenable { RowChevron(direction: isOpen ? .up : .down) }
+        }
+        .padding(.vertical, RowOutset.vertical)
+    }
+
+    private func button(@ViewBuilder _ line: () -> some View) -> some View {
+        Button {
+            withAnimation(DisclosureMotion.animation(reduceMotion: reduceMotion)) { selection?.toggle(id) }
+        } label: {
+            // The space around the text reacts too, up to the next row's.
+            line().contentShape(Rectangle().inset(by: -0.5))
+        }
+        .buttonStyle(.plain)
+        .accessibilityValue(
+            isOpen ? Text("Expanded", bundle: .module) : Text("Collapsed", bundle: .module))
+    }
+}
+
+extension DisclosureRow where Trailing == RowValue {
+    /// Creates a row with a plain value, drawn and read like that of a ``ValueRow``: `nil` shows "—"
+    /// and reads "No data", an empty text reads "Loading".
+    ///
+    /// The other parameters are those of
+    /// ``init(id:canOpen:trailingHasControls:label:trailing:detail:)``.
+    public init(
+        id: String, canOpen: Bool = true, trailing value: String?, @ViewBuilder label: () -> Label,
+        @ViewBuilder detail: () -> Detail
+    ) {
+        self.init(id: id, canOpen: canOpen, label: label, trailing: { RowValue(text: value) }, detail: detail)
+    }
+}

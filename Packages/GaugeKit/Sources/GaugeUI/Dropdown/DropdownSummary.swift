@@ -4,8 +4,9 @@ import SwiftUI
 /// without its header (the Combined dropdown draws the module's name above it).
 ///
 /// The Combined dropdown sets `\.isDropdownSummary` on ``Feature/combinedSummary``; a detail view
-/// passes its visible tiles through ``tiles(_:isSummary:)`` and ``DropdownContainer`` leaves out
-/// the header and the scrolling.
+/// passes its visible tiles through ``tiles(_:isSummary:)``, ``DropdownContainer`` leaves out
+/// the header, the insets and the scrolling, ``Tile`` its hairline, and ``OverviewSection`` and
+/// ``RingView`` are smaller.
 public enum DropdownSummary {
     /// `tiles` as the dropdown shows them: all of them, or only the first in a summary.
     public static func tiles<Tile>(_ tiles: [Tile], isSummary: Bool) -> [Tile] {
@@ -19,7 +20,7 @@ extension EnvironmentValues {
 }
 
 /// A dropdown's headline reading as the Combined dropdown shows it beside the module's name:
-/// the same value the dropdown's header (and usually the menu bar item) shows, so the two never
+/// the same value the dropdown's overview (and usually the menu bar item) shows, so the two never
 /// disagree. ``DropdownHeader`` publishes it through ``DropdownHeadlineKey``.
 public struct DropdownHeadline: Equatable, Sendable {
     /// One value of the reading, such as "56%" or the network download rate.
