@@ -10,17 +10,13 @@ public enum GaugeColor {
     /// Today in the Clock's calendar.
     public static let today = Color.red
     /// A city's day, on its Clock bar: a warm yellow, between the system's yellow and orange.
-    public static let cityDay = Color(
-        nsColor: NSColor(name: nil) { appearance in
-            var color = NSColor.systemYellow
-            appearance.performAsCurrentDrawingAppearance {
-                color = NSColor.systemOrange.blended(withFraction: 0.5, of: .systemYellow) ?? color
-            }
-            let isDark = appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
-            return color.withAlphaComponent(isDark ? 0.85 : 0.6)
-        })
+    public static let cityDay = warmYellow(light: 0.6, dark: 0.85)
+    /// ``cityDay`` with Increase Contrast.
+    public static let cityDayIncreased = warmYellow(light: 1, dark: 1)
     /// A city's night, on its Clock bar.
     public static let cityNight = Color.indigo.opacity(0.3)
+    /// ``cityNight`` with Increase Contrast.
+    public static let cityNightIncreased = Color.indigo.opacity(0.7)
     /// The Clock face's second hand.
     public static let secondHand = Color.orange
     /// CPU time spent in user processes.
@@ -65,4 +61,16 @@ public enum GaugeColor {
     public static let loadAverages: [Color] = [.blue, .purple, .teal]
     /// GPU utilisation, beside CPU load in ``userLoad``.
     public static let gpu = Color.purple
+
+    private static func warmYellow(light: Double, dark: Double) -> Color {
+        Color(
+            nsColor: NSColor(name: nil) { appearance in
+                var color = NSColor.systemYellow
+                appearance.performAsCurrentDrawingAppearance {
+                    color = NSColor.systemOrange.blended(withFraction: 0.5, of: .systemYellow) ?? color
+                }
+                let isDark = appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+                return color.withAlphaComponent(isDark ? dark : light)
+            })
+    }
 }

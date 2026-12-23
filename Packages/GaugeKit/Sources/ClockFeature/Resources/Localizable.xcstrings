@@ -1,10 +1,11 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%@ ahead" : {},
+    "%@ behind" : {},
     "%@ of the day passed" : {},
+    "%@%@ hr" : {},
     "%@%lld hr" : {},
-    "%@%lld hr %lld min" : {},
-    "%@%lld min" : {},
     "%@, %@" : {},
     "%@, today" : {},
     "%@, week %lld" : {},
@@ -21,6 +22,8 @@
     "Local time" : {},
     "Next month" : {},
     "Previous month" : {},
+    "Same time" : {},
+    "same time" : {},
     "Show seconds" : {},
     "The time, a calendar and world clocks." : {},
     "Time" : {},

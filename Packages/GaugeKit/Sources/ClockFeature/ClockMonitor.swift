@@ -70,11 +70,6 @@ public final class ClockMonitor: Feature {
         onItemsChange = onChange
     }
 
-    /// The rows of the chosen world clocks.
-    var rows: [ClockRow] {
-        ClockRow.rows(at: model.now, preferences: preferences, place: place)
-    }
-
     /// The popover detail view.
     public var detailView: AnyView {
         AnyView(ClockDetailView(model: model, preferences: preferences, place: place, customization: customization))

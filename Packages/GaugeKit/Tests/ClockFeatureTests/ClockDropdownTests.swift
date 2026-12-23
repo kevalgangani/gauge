@@ -85,8 +85,8 @@ private func plain(_ text: String) -> String { text.replacingOccurrences(of: "\u
         let harness = try ClockHarness(cities: ["Asia/Tokyo", "America/New_York"])
         defer { harness.store.cleanUp() }
         #expect(
-            harness.monitor.rows.map { plain($0.spoken) } == [
-                "Tokyo, 2:41 AM, tomorrow, night", "New York, 12:41 PM, day",
+            harness.rows.map { plain($0.spoken) } == [
+                "Tokyo, 2:41 AM, 17 hours ahead, tomorrow, night", "New York, 12:41 PM, 3 hours ahead, day",
             ])
     }
 

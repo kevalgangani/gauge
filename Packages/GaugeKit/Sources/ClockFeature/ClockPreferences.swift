@@ -84,9 +84,10 @@ final class ClockPreferences {
         cityStyle = defaults.string(forKey: Key.cityStyle).flatMap(ClockCityStyle.init) ?? .bars
     }
 
-    /// `system` with its weeks starting on the chosen day.
-    func calendar(from system: Calendar) -> Calendar {
-        var calendar = system
+    /// The calendar of `place`, in its time zone, with its weeks starting on the chosen day.
+    func calendar(in place: ClockPlace) -> Calendar {
+        var calendar = place.calendar
+        calendar.timeZone = place.timeZone
         if firstWeekday != 0 { calendar.firstWeekday = firstWeekday }
         return calendar
     }
