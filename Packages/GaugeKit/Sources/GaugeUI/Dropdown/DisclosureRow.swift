@@ -134,11 +134,7 @@ public struct DisclosureRow<Label: View, Trailing: View, Detail: View>: View {
         HStack(alignment: .firstTextBaseline, spacing: 5) {
             label.lineLimit(1)
             if hasChevron {
-                Image(systemName: "chevron.down")
-                    .font(.system(size: 8, weight: .semibold))
-                    .foregroundStyle(.secondary)
-                    .rotationEffect(.degrees(isOpen ? 180 : 0))
-                    .accessibilityHidden(true)
+                RowChevron(isUp: isOpen)
             }
             Spacer(minLength: 3)
             trailing()
@@ -155,5 +151,18 @@ public struct DisclosureRow<Label: View, Trailing: View, Detail: View>: View {
         .buttonStyle(.plain)
         .accessibilityValue(
             isOpen ? Text("Expanded", bundle: .module) : Text("Collapsed", bundle: .module))
+    }
+}
+
+/// The small chevron after something that opens; it turns over while it is open.
+struct RowChevron: View {
+    var isUp = false
+
+    var body: some View {
+        Image(systemName: "chevron.down")
+            .font(.system(size: 8, weight: .semibold))
+            .foregroundStyle(.secondary)
+            .rotationEffect(.degrees(isUp ? 180 : 0))
+            .accessibilityHidden(true)
     }
 }

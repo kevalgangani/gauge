@@ -9,12 +9,21 @@ public struct HistoryLine: Sendable {
     public let label: LocalizedStringResource
     /// The series colour; use a ``GaugeColor`` member.
     public let color: Color
+    /// The ``DropdownColorWell`` whose colour the user can change it with; nil for one that is fixed.
+    public let wellID: String?
 
     /// Creates a series.
-    public init(seriesKey: String, label: LocalizedStringResource, color: Color) {
+    public init(seriesKey: String, label: LocalizedStringResource, color: Color, wellID: String? = nil) {
         self.seriesKey = seriesKey
         self.label = label
         self.color = color
+        self.wellID = wellID
+    }
+
+    /// The line in the colour the user picked for it, if any.
+    func colored(by palette: DropdownPalette) -> HistoryLine {
+        let color = wellID.flatMap(palette.override) ?? color
+        return HistoryLine(seriesKey: seriesKey, label: label, color: color, wellID: wellID)
     }
 }
 
@@ -72,6 +81,19 @@ public struct HistoryChartSpec: Identifiable, Sendable {
         self.layout = layout
         self.scale = scale
         self.format = format
+    }
+}
+
+extension HistoryChartSpec {
+    /// The chart with its lines in the user's colours, so history matches the live graph.
+    func colored(by palette: DropdownPalette) -> HistoryChartSpec {
+        let layout: Layout =
+            switch layout {
+            case .lines(let lines): .lines(lines.map { $0.colored(by: palette) })
+            case .mirrored(let upper, let lower):
+                .mirrored(up: upper.colored(by: palette), down: lower.colored(by: palette))
+            }
+        return HistoryChartSpec(id: id, title: title, layout: layout, scale: scale, format: format)
     }
 }
 

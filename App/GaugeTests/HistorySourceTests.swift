@@ -1,6 +1,7 @@
 import AppKit
 import Foundation
 import GaugeCore
+import GaugeFeatures
 import GaugeUI
 import HistoryKit
 import SwiftUI
@@ -8,12 +9,12 @@ import Testing
 
 @testable import Gauge
 
-/// Pins how the dropdowns show history on hover: only while history is on, the store is open
-/// and the feature has charts; one range for the whole session; and the recorder's answer
-/// mapped onto what the history view draws.
+/// Pins where the dropdowns' graphs find recorded history: only while history is on, the store is
+/// open and the feature has charts; ranges kept for the whole session; the window with all of a
+/// module's charts; and the recorder's answer mapped onto what the history views draw.
 @MainActor
 @Suite(.serialized)
-final class HistoryHoverWiringTests {
+final class HistorySourceTests {
     private let defaults: UserDefaults
     private let settings: SettingsStore
 
@@ -27,10 +28,15 @@ final class HistoryHoverWiringTests {
         defaults.removePersistentDomain(forName: Self.suiteName)
     }
 
-    private nonisolated static let suiteName = "test.gauge.HistoryHoverWiringTests"
+    private nonisolated static let suiteName = "test.gauge.HistorySourceTests"
+
+    /// The windows shown, none of which come on screen.
+    private var presented: [NSWindow] = []
 
     private func makeController(recorder: HistoryRecorder?) -> StatusBarController {
-        StatusBarController(features: [], settings: settings, sampler: Sampler(), historyRecorder: recorder)
+        StatusBarController(
+            features: [], settings: settings, sampler: Sampler(interval: .seconds(5)), historyRecorder: recorder,
+            historyWindow: HistoryWindowController { [weak self] in self?.presented.append($0) })
     }
 
     /// A recorder with history on whose store has been opened.
@@ -41,60 +47,102 @@ final class HistoryHoverWiringTests {
         return recorder
     }
 
-    @Test func hoverShowsHistoryOnlyOnceTheStoreIsOpen() async {
+    @Test func historyIsOfferedOnlyOnceTheStoreIsOpen() async {
         let recorder = HistoryRecorder(sources: [], isEnabled: true) { EmptyHistoryStore() }
         let controller = makeController(recorder: recorder)
-        #expect(controller.historyHoverAction(for: ChartFeature(chartCount: 1)) == nil)
+        #expect(controller.historySource(for: ChartFeature(chartCount: 1)) == nil)
         recorder.start(sampler: Sampler())
         _ = await recorder.points(seriesKeys: [], range: .hour)
         #expect(recorder.isAvailable)
-        let action = controller.historyHoverAction(for: ChartFeature(chartCount: 1))
-        #expect(action?.feature == ChartFeature.id)
-        #expect(action?.charts.count == 1)
+        let source = controller.historySource(for: ChartFeature(chartCount: 1))
+        #expect(source?.feature == ChartFeature.id)
+        #expect(source?.charts.count == 1)
         recorder.stop()
     }
 
-    @Test func hoverDoesNothingForAFeatureWithoutCharts() async {
+    @Test func aFeatureWithoutChartsHasNoHistory() async {
         let recorder = await openRecorder()
-        #expect(makeController(recorder: recorder).historyHoverAction(for: ChartFeature(chartCount: 0)) == nil)
+        #expect(makeController(recorder: recorder).historySource(for: ChartFeature(chartCount: 0)) == nil)
         recorder.stop()
     }
 
-    @Test func hoverDoesNothingWhileHistoryIsOff() {
+    @Test func thereIsNoneWhileHistoryIsOff() {
         let recorder = HistoryRecorder(sources: [], isEnabled: false) { EmptyHistoryStore() }
-        #expect(makeController(recorder: recorder).historyHoverAction(for: ChartFeature(chartCount: 1)) == nil)
+        #expect(makeController(recorder: recorder).historySource(for: ChartFeature(chartCount: 1)) == nil)
     }
 
-    @Test func hoverDoesNothingWithoutARecorder() {
-        #expect(makeController(recorder: nil).historyHoverAction(for: ChartFeature(chartCount: 1)) == nil)
+    @Test func thereIsNoneWithoutARecorder() {
+        #expect(makeController(recorder: nil).historySource(for: ChartFeature(chartCount: 1)) == nil)
     }
 
-    /// One range for the session: 24 Hours at first, and a pick in one dropdown's popover is
-    /// what every other dropdown's popover opens at.
-    @Test func everyDropdownSharesTheSessionsRange() async throws {
+    /// A pick in one dropdown is still there when it opens again.
+    @Test func theRangesAreKeptForTheSession() async throws {
         let recorder = await openRecorder()
         let controller = makeController(recorder: recorder)
-        let first = try #require(controller.historyHoverAction(for: ChartFeature(chartCount: 1)))
-        let second = try #require(controller.historyHoverAction(for: OtherChartFeature()))
-        #expect(first.selection === second.selection)
-        #expect(first.selection.range == .day)
-        first.selection.range = .week
-        #expect(controller.historyHoverAction(for: OtherChartFeature())?.selection.range == .week)
+        let first = try #require(controller.historySource(for: ChartFeature(chartCount: 1)))
+        first.selection.setRange(.week, of: "chart0")
+        let second = try #require(controller.historySource(for: ChartFeature(chartCount: 1)))
+        #expect(second.selection.range(of: "chart0") == .week)
+        recorder.stop()
+    }
+
+    @Test func theUpdateSpeedReachesTheGraphs() {
+        #expect(makeController(recorder: nil).samplingInterval == 5)
+    }
+
+    // MARK: The window
+
+    @Test func theWindowShowsOneModuleAtATime() async throws {
+        let recorder = await openRecorder()
+        let controller = makeController(recorder: recorder)
+        controller.showHistoryWindow(for: ChartFeature(chartCount: 1))
+        let window = try #require(controller.historyWindow.window)
+        #expect(window.title == "Charts history")
+        #expect(controller.historyWindow.featureID == ChartFeature.id)
+        try #require(controller.historySource(for: OtherChartFeature())).openWindow()
+        #expect(controller.historyWindow.window === window)
+        #expect(window.title == "Others history")
+        #expect(presented.count == 2)
+        window.close()
+        #expect(controller.historyWindow.window == nil)
+        recorder.stop()
+    }
+
+    @Test func theWindowGrowsWithItsCharts() {
+        #expect(HistoryWindowController.size(chartCount: 1, visibleHeight: 1_000) == CGSize(width: 660, height: 330))
+        #expect(HistoryWindowController.size(chartCount: 3, visibleHeight: 1_000).height == 730)
+        #expect(HistoryWindowController.size(chartCount: 5, visibleHeight: 700).height == 620)
+    }
+
+    @Test func withoutHistoryNoWindowOpens() {
+        let controller = makeController(recorder: nil)
+        controller.showHistoryWindow(for: ChartFeature(chartCount: 1))
+        #expect(controller.historyWindow.window == nil)
+    }
+
+    /// Battery's charge and power, and Sensors' temperatures and fans, which 1.7.0 showed on hover.
+    @Test(arguments: ["battery", "sensors"] as [FeatureID])
+    func theWindowHasEveryChartOfTheModule(id: FeatureID) async throws {
+        let recorder = await openRecorder()
+        let feature = try #require(FeatureRegistry.makeAll().first { $0.featureID == id })
+        let source = try #require(makeController(recorder: recorder).historySource(for: feature))
+        #expect(source.charts.map(\.id) == feature.historyCharts.map(\.id))
+        if id == "battery" { #expect(source.charts.map(\.id) == ["battery.charge", "battery.power"]) }
         recorder.stop()
     }
 
     @Test func loadResultMapsTheRecorderOutcome() {
         let points = ["a": [HistoryPoint(time: 0, min: 1, average: 1, max: 1, count: 1)]]
-        guard case .points(let mapped) = HistoryHoverLoading.loadResult(.success(points)) else {
+        guard case .points(let mapped) = HistoryLoading.loadResult(.success(points)) else {
             Issue.record("Expected points")
             return
         }
         #expect(mapped == points)
-        guard case .off = HistoryHoverLoading.loadResult(.failure(.off)) else {
+        guard case .off = HistoryLoading.loadResult(.failure(.off)) else {
             Issue.record("Expected off")
             return
         }
-        guard case .unavailable = HistoryHoverLoading.loadResult(.failure(.unavailable)) else {
+        guard case .unavailable = HistoryLoading.loadResult(.failure(.unavailable)) else {
             Issue.record("Expected unavailable")
             return
         }
@@ -102,12 +150,12 @@ final class HistoryHoverWiringTests {
 
     @Test func theLoaderReadsTheRecorder() async {
         let off = HistoryRecorder(sources: [], isEnabled: false) { EmptyHistoryStore() }
-        guard case .off = await HistoryHoverLoading.loader(recorder: off)(["a"], .day) else {
+        guard case .off = await HistoryLoading.loader(recorder: off)(["a"], .day) else {
             Issue.record("Expected off")
             return
         }
         let recorder = await openRecorder()
-        guard case .points(let points) = await HistoryHoverLoading.loader(recorder: recorder)(["a"], .day) else {
+        guard case .points(let points) = await HistoryLoading.loader(recorder: recorder)(["a"], .day) else {
             Issue.record("Expected points")
             return
         }
