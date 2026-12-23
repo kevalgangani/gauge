@@ -32,7 +32,7 @@ public struct DropdownSection: Identifiable, Sendable {
 
     /// The apps row, the last section of every dropdown that has one.
     public static let apps = DropdownSection(
-        id: appsID, title: LocalizedStringResource("Apps", bundle: .gaugeUI))
+        id: appsID, title: LocalizedStringResource("App shortcuts", bundle: .gaugeUI))
 
     /// The apps row's id.
     public static let appsID = "apps"

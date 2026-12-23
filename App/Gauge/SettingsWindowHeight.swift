@@ -21,6 +21,10 @@ struct SettingsWindowHeight {
     private var page: Page?
     /// Whether the window has the height for that page, and not one the user gave it since.
     private var isFitted = false
+    /// The frame the window was given last. Another one now is the user's doing, or macOS's.
+    private var placed: CGRect?
+    /// How far above the user's own place the window was put, for want of room below it.
+    private var lift: CGFloat = 0
 
     /// Whether the window is as high as the user has it.
     var isUsersOwn: Bool { given == usual }
@@ -43,7 +47,6 @@ struct SettingsWindowHeight {
         self.page = page
         guard var page else {
             given = open == nil ? now : usual
-            if open == nil { self.usual = now }
             isFitted = false
             return given ?? now
         }
@@ -63,13 +66,26 @@ struct SettingsWindowHeight {
         return height
     }
 
-    /// `window` made `height` high. Its title bar stays where it is, unless the window would then
-    /// grow over the end of the screen, whose free part is `screen`.
-    static func frame(of window: CGRect, height: CGFloat, on screen: CGRect) -> CGRect {
+    /// `window` made `height` high. Its title bar stays where the user has it, unless a window grown for
+    /// a page would then reach over the end of the screen, whose free part is `screen`: that one is
+    /// moved up, and back down as soon as it takes less room, if the user hasn't moved it since.
+    mutating func frame(of window: CGRect, height: CGFloat, on screen: CGRect) -> CGRect {
+        if placed.map({ !$0.isAbout(window) }) ?? true { lift = 0 }
+        let top = window.maxY - lift
         var frame = window
         frame.size.height = height
-        frame.origin.y = window.maxY - height
-        if height > window.height { frame.origin.y = max(frame.minY, screen.minY) }
+        frame.origin.y = top - height
+        if height > window.height || (lift > 0 && !isUsersOwn) { frame.origin.y = max(frame.minY, screen.minY) }
+        lift = frame.maxY - top
+        placed = frame
         return frame
+    }
+}
+
+extension CGRect {
+    /// Whether it is the same as `other`, but for the part of a point that AppKit may round.
+    fileprivate func isAbout(_ other: CGRect) -> Bool {
+        abs(minX - other.minX) < 1 && abs(minY - other.minY) < 1 && abs(width - other.width) < 1
+            && abs(height - other.height) < 1
     }
 }

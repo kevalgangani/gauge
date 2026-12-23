@@ -59,6 +59,31 @@ import Testing
         #expect(reached(.up) == [nil, nil, nil, 0, 1])
     }
 
+    /// With nothing picked yet, or something that is no tile any more, the keys must still lead in.
+    @Test func withoutAChoiceTheArrowsStartAtAnEnd() {
+        let layout = PicturePickerLayout(count: 5, columns: 3, unavailable: [0, 4])
+        let reached = { (direction: MoveCommandDirection) in layout.index(from: nil, towards: direction) }
+        #expect([reached(.right), reached(.down)] == [1, 1])
+        #expect([reached(.left), reached(.up)] == [3, 3])
+        let mirrored = PicturePickerLayout(count: 5, columns: 3, unavailable: [], direction: .rightToLeft)
+        #expect(mirrored.index(from: nil, towards: .left) == 0)
+        #expect(mirrored.index(from: nil, towards: .right) == 4)
+        #expect(PicturePickerLayout(count: 0, columns: 3, unavailable: []).index(from: nil, towards: .right) == nil)
+    }
+
+    @Test func fewerThanOneColumnAreOne() {
+        let layout = PicturePickerLayout(count: 3, columns: 0, unavailable: [])
+        #expect(layout.index(from: 0, towards: .down) == 1)
+        #expect(layout.index(from: 1, towards: .up) == 0)
+        func height(columns: Int) -> CGFloat {
+            let picker = PicturePicker(
+                Text(verbatim: "Style"), choices: ["one", "two"].map(PickerHost.Choice.init), selected: nil,
+                columns: columns, name: { Text(verbatim: $0.id) }, select: { _ in }, picture: { _ in Color.gray })
+            return NSHostingView(rootView: picker.frame(width: 100)).fittingSize.height
+        }
+        #expect(height(columns: 0) == height(columns: 1))
+    }
+
     @Test func aRowUpOntoATileThatCannotBePickedStays() {
         #expect(PicturePickerLayout(count: 6, columns: 3, unavailable: [2]).index(from: 5, towards: .up) == nil)
     }

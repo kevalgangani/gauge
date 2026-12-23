@@ -28,17 +28,12 @@ extension StatusBarController {
         let open = displayedItemIDs.filter { entries[$0]?.popover.isOpen == true }
         let own = displayedItemIDs.filter { entries[$0]?.itemID == target.itemID }
         if let id = own.first(where: open.contains) ?? own.first {
-            showModule(featureID, atItem: id)
-            return true
+            return showModule(featureID, atItem: id)
         }
         if open.contains(where: { moduleShown(inDropdownOf: $0)?.featureID == featureID }) { return true }
-        if let id = firstShownInstance(of: featureID) {
-            showModule(featureID, atItem: id)
-            return true
-        }
+        if let id = firstShownInstance(of: featureID) { return showModule(featureID, atItem: id) }
         if openCombinedDropdown(showing: featureID) { return true }
         guard moduleOn(featureID) != nil, let id = firstShownInstance(withLineOf: featureID) else { return false }
-        showModule(featureID, atItem: id)
-        return true
+        return showModule(featureID, atItem: id)
     }
 }

@@ -41,7 +41,7 @@ public struct DropdownMenuItem: Identifiable, Sendable {
     public static var openActivityMonitor: DropdownMenuItem {
         openApplication(
             id: "activityMonitor", title: LocalizedStringResource("Open Activity Monitor", bundle: .gaugeUI),
-            bundleIdentifier: activityMonitorBundleID)
+            symbolName: "chart.bar", bundleIdentifier: activityMonitorBundleID)
     }
 
     /// An item that launches the app with `bundleIdentifier`, or brings it to the front if

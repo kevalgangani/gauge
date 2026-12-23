@@ -25,6 +25,18 @@ import Testing
         #expect(rows[0].spokenValue == "2.07")
     }
 
+    /// The dropdown must not jump when the first reading arrives.
+    @Test(arguments: [false, true])
+    func aRowThatIsStillLoadingIsAsHighAsOneWithAValue(isSummary: Bool) {
+        func height(_ value: String?) -> CGFloat {
+            let rows = (1...2).map { OverviewRow(id: "\($0)", symbolName: "clock", value: value, label: "Uptime") }
+            let view = OverviewSection(rows: rows) { EmptyView() }.environment(\.isDropdownSummary, isSummary)
+            return NSHostingView(rootView: view.frame(width: 292)).fittingSize.height
+        }
+        #expect(height("") == height("4 days"))
+        #expect(height(nil) == height("4 days"))
+    }
+
     /// How many points of the picture are of the warning's red.
     private func redPoints(_ row: OverviewRow, isSummary: Bool) throws -> Int {
         let view = OverviewSection(rows: [row]) { Color.clear.frame(width: 50, height: 50) }
