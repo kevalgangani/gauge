@@ -7,7 +7,7 @@ import Testing
 @testable import MemoryFeature
 
 /// Pins what Memory adds to its Settings page, and where.
-@Suite(.serialized) @MainActor struct MemorySettingsTests {
+@Suite(.serialized, .survivesRunLoopStops) @MainActor struct MemorySettingsTests {
     private let store = TestDefaults()
 
     private func monitor() -> MemoryMonitor {

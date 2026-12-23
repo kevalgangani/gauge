@@ -4,8 +4,8 @@
     "%@ left" : {
       "comment" : "Time left of Keep Awake, shown beside its name and said by VoiceOver; the placeholder is the time, such as \"4:40\"."
     },
-    "%@, %@, %@ or never." : {
-      "comment" : "Settings, under \"Stop when the battery reaches\": the three battery percentages offered, then that there is also \"never\"."
+    "%@ or never." : {
+      "comment" : "Settings, under \"Stop when the battery reaches\": the list of battery percentages offered, such as \"10%, 20%, 30%\", then that there is also \"never\"."
     },
     "1 Hour" : {
       "comment" : "Choice in the dropdown: keep the Mac awake for this long."

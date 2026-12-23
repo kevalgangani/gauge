@@ -53,7 +53,8 @@ enum KeepAwakeText {
     /// The line below the battery limit's name, for example "10%, 20%, 30% or never.".
     static var batteryLimitChoices: String {
         let percents = KeepAwakeBatteryLimit.allCases.filter { $0 != .never }.map { percentText($0.rawValue) }
-        return String(localized: "\(percents[0]), \(percents[1]), \(percents[2]) or never.", bundle: .module)
+        let listed = percents.formatted(.list(type: .and, width: .narrow))
+        return String(localized: "\(listed) or never.", bundle: .module)
     }
 
     /// The limit's choice in Settings.

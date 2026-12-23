@@ -40,7 +40,10 @@ struct MemoryDetailView: View {
     @ViewBuilder private func section(_ id: String) -> some View {
         switch id {
         case DropdownSection.overview.id: MemoryOverview(model: model, loadState: loadState)
-        case MemoryDropdown.historyID: MemoryHistory(history: model.usageHistory.elements, isAvailable: usage != nil)
+        case MemoryDropdown.historyID:
+            MemoryHistory(
+                history: model.usageHistory.elements, usage: usage, loadState: loadState,
+                showsLegend: !(customization?.visibleSectionIDs.contains(MemoryDropdown.breakdownID) ?? true))
         case MemoryDropdown.breakdownID: MemoryBreakdown(usage: usage, loadState: loadState)
         case MemoryDropdown.pagesID: MemoryPages(model: model)
         case MemoryDropdown.processesID: processes
@@ -68,16 +71,34 @@ struct MemoryDetailView: View {
 /// ranges show the recorded total.
 private struct MemoryHistory: View {
     let history: [MemoryUsage]
-    let isAvailable: Bool
+    let usage: MemoryUsage?
+    let loadState: LoadState
+    /// Whether the graph says what its colours are: the breakdown, which does, is hidden.
+    let showsLegend: Bool
     @Environment(\.dropdownPalette) private var palette
 
     var body: some View {
         HistorySection(
             title: LocalizedStringResource("Usage history", bundle: .memoryFeature),
             graph: .parts(
-                MemoryPart.series(for: history, palette: palette), legend: [], range: 0...1, stacked: true,
+                MemoryPart.series(for: history, palette: palette), legend: legend, range: 0...1, stacked: true,
                 format: { Formatters.percent($0) }, recordedAs: MemoryDropdown.historyChart),
-            label: LocalizedStringResource("Memory history", bundle: .memoryFeature), isAvailable: isAvailable)
+            label: LocalizedStringResource("Memory history", bundle: .memoryFeature), isAvailable: usage != nil)
+    }
+
+    /// Each part's share of the Mac's memory, and what is free.
+    private var legend: [LegendItem] {
+        guard showsLegend else { return [] }
+        let shares = usage.flatMap(MemoryShares.init)
+        func value(_ percent: Int?) -> String {
+            loadState.text(percent.map { Formatters.percent(Double($0) / 100) })
+        }
+        let percents = [shares?.app, shares?.wired, shares?.compressed]
+        let parts = zip(MemoryPart.allCases, percents).map { part, percent in
+            LegendItem(color: palette.color(part.well), label: part.well.title, value: value(percent))
+        }
+        let free = LocalizedStringResource("Free", bundle: .memoryFeature)
+        return parts + [LegendItem(color: nil, label: free, value: value(shares?.free))]
     }
 }
 

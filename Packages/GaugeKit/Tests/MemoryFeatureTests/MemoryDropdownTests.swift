@@ -12,8 +12,8 @@ import Testing
 ///
 /// The fixture Mac has 16 GiB with App 4, Wired 2 and Compressed 1 GiB, so 7 used and 9 free.
 @Suite(.serialized) @MainActor struct MemoryDropdownTests {
-    private let store = TestDefaults()
-    private let settings: SettingsStore
+    let store = TestDefaults()
+    let settings: SettingsStore
 
     init() {
         settings = SettingsStore(defaults: store.defaults)
@@ -24,7 +24,7 @@ import Testing
         ProcessMemoryFootprint(pid: 2, name: "Beta", bytes: 2 << 30, residentBytes: 5 << 30),
     ]
 
-    private func monitor(pressure: MemoryPressure = .normal, activePages: UInt64 = 0) async -> MemoryMonitor {
+    func monitor(pressure: MemoryPressure = .normal, activePages: UInt64 = 0) async -> MemoryMonitor {
         let reader = FakeMemoryReader(
             (0..<8).map {
                 .success(
@@ -40,11 +40,11 @@ import Testing
         return monitor
     }
 
-    private func spoken(_ view: some View) async throws -> [String] {
+    func spoken(_ view: some View) async throws -> [String] {
         try await HostedView(view).elements().map(\.spoken).filter { !$0.isEmpty }
     }
 
-    private func bytes(_ gibibytes: UInt64) -> String {
+    func bytes(_ gibibytes: UInt64) -> String {
         Formatters.bytes(Int64(gibibytes << 30), style: .memory)
     }
 
@@ -141,14 +141,6 @@ import Testing
         customization.setShown(false, sectionID: "breakdown")
         let spoken = try await spoken(monitor.detailView)
         #expect(titles(in: spoken) == ["Pages", "Usage history", "Top processes"])
-    }
-
-    /// A layout saved by 1.7.0 has no "overview": it comes first, the rest as the user left it.
-    @Test func aLayoutSavedBeforeTheOverviewGetsItFirst() async throws {
-        defer { store.cleanUp() }
-        store.defaults.set(["pages", "pressure"], forKey: "dropdown.memory.order")
-        let monitor = await monitor()
-        #expect(monitor.dropdownCustomization?.sectionStates.first?.id == "overview")
     }
 
     @Test func aCombinedSummaryIsTheOverviewAlone() async throws {

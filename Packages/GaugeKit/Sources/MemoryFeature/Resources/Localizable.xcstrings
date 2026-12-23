@@ -69,14 +69,14 @@
       "comment" : "Said by VoiceOver for the Page Activity menu bar item."
     },
     "Pressure" : {
-      "comment" : "Label under the memory pressure level in the dropdown, such as \"Normal\"."
+      "comment" : "Label under the memory pressure level in the dropdown, such as \"Normal\". In Combined it stands on one line before the level."
     },
     "Processes of other users and the system aren't shown." : {},
     "Stack" : {
       "comment" : "Name of a menu bar style: used over free on two lines."
     },
     "Swap used" : {
-      "comment" : "Label under the amount of swap in use in the dropdown."
+      "comment" : "Label under the amount of swap in use in the dropdown. In Combined it stands on one line before the amount."
     },
     "Top processes" : {
       "comment" : "Memory dropdown section and Settings picker: the processes using the most memory."
@@ -92,7 +92,7 @@
       "comment" : "Memory dropdown section: the graph of used memory over time."
     },
     "Used" : {
-      "comment" : "Memory in use: in the menu bar item \"Used and Free\", the recorded history, and under the amount while loading."
+      "comment" : "Memory in use: in the menu bar item \"Used and Free\", the recorded history, and under the amount while loading (also in Combined, on one line)."
     },
     "Used and Free" : {
       "comment" : "Name of a menu bar item."
@@ -101,7 +101,7 @@
       "comment" : "Help tag of \"Count inactive memory as free\"."
     },
     "Used of %@" : {
-      "comment" : "Label under the amount of memory in use; the placeholder is all of the Mac's memory, such as \"36 GB\"."
+      "comment" : "Label under the amount of memory in use; the placeholder is all of the Mac's memory, such as \"36 GB\". In Combined it stands on one line before the amount."
     },
     "Warning" : {
       "comment" : "Memory pressure level, shown above the word \"Pressure\"."

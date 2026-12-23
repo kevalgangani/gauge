@@ -56,8 +56,8 @@ private func clampedRatio(_ part: UInt64, _ whole: UInt64) -> Double {
 /// Computes memory use from page counts; every count is pages × page size.
 ///
 /// With `countsInactiveAsFree`, app memory the system hasn't used recently counts as free:
-/// only as much app memory as there are active pages counts as used. The App row of the
-/// breakdown is the same either way.
+/// only as much app memory as there are active pages counts as used, and the dropdown's App
+/// shows that part. `appBytes` stays all of it.
 func memoryUsage(
     from statistics: VMStatistics, physicalBytes: UInt64, countsInactiveAsFree: Bool = false
 ) -> MemoryUsage {

@@ -10,6 +10,15 @@ extension MemoryPressure {
         }
     }
 
+    /// The colour that marks a level needing attention; `nil` while normal.
+    var alertColor: Color? {
+        switch self {
+        case .normal: nil
+        case .warning: .yellow
+        case .critical: .red
+        }
+    }
+
     /// The symbol beside the level. A level that needs attention gets a warning triangle.
     var symbolName: String {
         switch self {

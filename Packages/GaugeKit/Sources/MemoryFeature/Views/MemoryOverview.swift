@@ -32,7 +32,7 @@ struct MemoryOverview: View {
             OverviewRow(
                 id: "pressure", symbolName: (pressure ?? .normal).symbolName,
                 value: loadState.text(pressure.map { String(localized: $0.title) }),
-                label: LocalizedStringResource("Pressure", bundle: .memoryFeature)),
+                label: LocalizedStringResource("Pressure", bundle: .memoryFeature), warning: pressure?.alertColor),
             OverviewRow(
                 id: "swap", symbolName: "arrow.clockwise",
                 value: loadState.text(model.displayedSwap.map { memoryText($0.usedBytes) }),

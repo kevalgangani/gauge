@@ -28,15 +28,26 @@ public struct LegendRow: View {
     }
 
     /// The legend; nothing without entries, so a section doesn't leave space for it either.
+    /// Entries too wide for one line take two.
     @ViewBuilder public var body: some View {
         if !items.isEmpty {
-            HStack(spacing: 12) {
-                ForEach(items.indices, id: \.self) { index in
-                    entry(items[index])
+            ViewThatFits(in: .horizontal) {
+                line(items[...])
+                VStack(alignment: .leading, spacing: 2) {
+                    line(items.prefix((items.count + 1) / 2))
+                    line(items.dropFirst((items.count + 1) / 2))
                 }
-                Spacer(minLength: 0)
             }
             .font(.caption)
+        }
+    }
+
+    private func line(_ entries: ArraySlice<LegendItem>) -> some View {
+        HStack(spacing: 12) {
+            ForEach(entries.indices, id: \.self) { index in
+                entry(entries[index])
+            }
+            Spacer(minLength: 0)
         }
     }
 
