@@ -1,9 +1,23 @@
 import GaugeCore
-import GaugeFeatures
+import GaugeTestSupport
 import GaugeUI
 import Testing
 
+@testable import GaugeFeatures
+
 @Suite @MainActor struct FeatureRegistryTests {
+    /// Features read their settings as they are made, so 1.7.0's must be carried over by then.
+    @Test func theSettingsAreMigratedBeforeTheFeaturesAreMade() {
+        let store = TestDefaults()
+        defer { store.cleanUp() }
+        var versionWhenMade = 0
+        _ = FeatureRegistry.makeAll(migrating: store.defaults) {
+            versionWhenMade = store.defaults.integer(forKey: "settings.version")
+            return []
+        }
+        #expect(versionWhenMade == SettingsMigration.current)
+    }
+
     @Test func registersTheCPUFeature() {
         #expect(FeatureRegistry.makeAll().map(\.featureID).contains("cpu"))
     }

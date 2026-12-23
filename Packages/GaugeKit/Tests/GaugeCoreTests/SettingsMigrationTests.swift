@@ -85,21 +85,51 @@ import Testing
 
     @Test func combinedOwnersFollowTheReadings() {
         let entries = [
-            "fans:value", "memory.pages:graph", "nonsense", "disk.volume.1A2B:bar", "network:graph",
+            "fans:value", "memory.pages:graph", "nonsense", "disk.volume.1A2B:bar", "cpu.gpu:ring", "network:graph",
             "sound.mic:value", "keepAwake:value", "temperature:value",
         ]
-        withStore(["combined.enabled": true, "combined.entries": entries]) { _, defaults in
+        let saved: [String: Any] = [
+            "combined.enabled": true, "combined.entries": entries, "item.disk.volume.1A2B.enabled": true,
+        ]
+        withStore(saved) { _, defaults in
             SettingsMigration.run(defaults)
             #expect(
                 defaults.stringArray(forKey: "combined.dropdown")
-                    == ["sensors", "memory", "disk", "network", "sound", "keepAwake"])
+                    == ["sensors", "memory", "disk", "cpu", "network", "sound", "keepAwake"])
+        }
+    }
+
+    /// 1.7.0 kept a removed volume or device in Combined's readings, but showed no block for it.
+    @Test func readingsOfRemovedVolumesAndDevicesDoNotCount() {
+        let saved: [String: Any] = [
+            "combined.enabled": true,
+            "combined.entries": [
+                "disk.volume.GONE:bar", "battery.device.gone:value", "cpu.gpu:ring", "battery.device.kept:value",
+            ],
+            "item.disk.volume.GONE.enabled": false, "item.battery.device.kept.enabled": true,
+        ]
+        withStore(saved) { _, defaults in
+            SettingsMigration.run(defaults)
+            #expect(defaults.stringArray(forKey: "combined.dropdown") == ["cpu", "battery"])
+        }
+    }
+
+    /// While every reading stays in its module, the list can keep following the readings.
+    @Test(arguments: [
+        ["cpu:graph", "memory:value"],
+        ["cpu:graph", "battery:value", "battery.device.gone:value"],
+    ])
+    func combinedWhoseReadingsStayPutSavesNoList(entries: [String]) {
+        withStore(["combined.enabled": true, "combined.entries": entries]) { _, defaults in
+            SettingsMigration.run(defaults)
+            #expect(defaults.object(forKey: "combined.dropdown") == nil)
         }
     }
 
     @Test(
         arguments: [
-            ["combined.entries": ["cpu:graph"]],
-            ["combined.enabled": false, "combined.entries": ["cpu:graph"]],
+            ["combined.entries": ["cpu.gpu:ring"]],
+            ["combined.enabled": false, "combined.entries": ["cpu.gpu:ring"]],
             ["combined.enabled": true],
         ] as [[String: any Sendable]])
     func combinedWithoutADropdownToKeepGetsNone(saved: [String: any Sendable]) {
@@ -114,7 +144,7 @@ import Testing
             "module.cpu.enabled": false, "module.gpu.enabled": true,
             "module.battery.enabled": false, "module.bluetooth.enabled": true,
             "dropdown.cpu.color.gpu": "#111111FF", "dropdown.gpu.color.gpu": "#222222FF",
-            "combined.enabled": true, "combined.entries": ["cpu:graph"], "combined.dropdown": [String](),
+            "combined.enabled": true, "combined.entries": ["cpu.gpu:ring"], "combined.dropdown": [String](),
         ]
         withStore(saved) { store, defaults in
             SettingsMigration.run(defaults)
@@ -133,6 +163,15 @@ import Testing
             let before = domain(store)
             SettingsMigration.run(defaults)
             #expect(isSame(domain(store), before))
+        }
+    }
+
+    /// A later version's steps must not repeat these: the user may have shown the cores since.
+    @Test func aLaterVersionDoesNotRepeatTheFirstOnesSteps() {
+        withStore(["settings.version": 1, "cpu.showCores": false, "module.cpu.enabled": false]) { store, defaults in
+            SettingsMigration.run(defaults, upTo: 2)
+            let expected: [String: Any] = ["settings.version": 2, "cpu.showCores": false, "module.cpu.enabled": false]
+            #expect(isSame(domain(store), expected))
         }
     }
 
