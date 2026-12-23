@@ -31,7 +31,7 @@ struct BluetoothDetailView: View {
                 }
             } else {
                 ForEach(devices.connected) { device in
-                    Tile(title: nil) { DeviceBlock(devices: devices, device: device) }
+                    Tile(title: nil, isSetOffFromHeader: true) { DeviceBlock(devices: devices, device: device) }
                 }
             }
         }

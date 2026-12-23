@@ -67,17 +67,13 @@ import Testing
 
     // MARK: Hairlines
 
-    /// The rows of the picture that are one line from edge to edge.
     private func hairlines(@ViewBuilder _ sections: () -> some View) throws -> [Int] {
         let view = DropdownContainer(maxHeight: 900) {
             Color.clear.frame(height: 20)
         } content: {
             sections()
         }
-        let image = try #require(ViewRenderer.image(of: view, width: 320, isDark: false))
-        return (0..<Int(image.size.height)).filter { y in
-            [1, 100, 318].allSatisfy { (image.color(x: $0, y: CGFloat(y))?.alphaComponent ?? 0) > 0.02 }
-        }
+        return try #require(ViewRenderer.image(of: view, width: 320, isDark: false)).hairlineRows
     }
 
     private var overview: some View {
@@ -110,6 +106,19 @@ import Testing
         #expect(try hairlines { overview }.isEmpty)
         #expect(try hairlines { untitled }.isEmpty)
         #expect(try hairlines { Tile(title: "Usage history") { Color.clear.frame(height: 20) } }.count == 1)
+    }
+
+    /// A list without a title, such as the Bluetooth devices, can ask to be set off too.
+    @Test func anUntitledSectionCanAskForTheHairlineUnderTheHeader() throws {
+        let list = Tile(title: nil, isSetOffFromHeader: true) { Color.clear.frame(height: 20) }
+        #expect(try hairlines { list }.count == 1)
+        // Between two sections there is one anyway.
+        #expect(
+            try hairlines {
+                overview
+                list
+            }.count == 1)
+        #expect(try hairlines { list.environment(\.isDropdownSummary, true) }.isEmpty)
     }
 
     // MARK: Opening rows

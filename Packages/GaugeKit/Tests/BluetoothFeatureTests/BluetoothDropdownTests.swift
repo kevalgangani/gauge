@@ -1,6 +1,8 @@
 import Foundation
 import GaugeCore
 import GaugeTestSupport
+import GaugeUI
+import SwiftUI
 import Testing
 
 @testable import BluetoothFeature
@@ -47,6 +49,26 @@ import Testing
         let states = [keyboard, buds, mouse].map { String(localized: DeviceBlock.state($0, devices: devices)) }
         #expect(states == ["Low battery", "Low battery", "Connected"])
         store.cleanUp()
+    }
+
+    /// A line under the header and one between two devices, none in a Combined block.
+    @Test func eachDeviceIsSetOffByAHairline() async throws {
+        defer { store.cleanUp() }
+        let reader = FakeDeviceBatteryReader()
+        reader.reportData = BluetoothReportFixture.report(
+            connected: [BluetoothReportFixture.buds(), BluetoothReportFixture.mouse])
+        reader.hid = [BluetoothReportFixture.mouseHID()]
+        let monitor = BluetoothMonitor(
+            reader: reader, settings: SettingsStore(defaults: store.defaults),
+            preferences: BluetoothPreferences(defaults: store.defaults))
+        await monitor.devices.refresh(forceReport: true)
+        monitor.dropdownCustomization?.setShown(false, sectionID: DropdownSection.appsID)
+        try #require(monitor.devices.connected.count == 2)
+        func hairlines(_ view: some View) throws -> Int {
+            try #require(ViewRenderer.image(of: view, width: 320, isDark: false)).hairlineRows.count
+        }
+        #expect(try hairlines(monitor.detailView) == 2)
+        #expect(try hairlines(monitor.combinedSummary.padding(.horizontal, 14)) == 0)
     }
 
     /// The button at the left of the header, which the app fills from the module's command.

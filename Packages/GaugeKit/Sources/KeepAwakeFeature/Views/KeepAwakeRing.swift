@@ -4,16 +4,13 @@ import SwiftUI
 /// What the dropdown's ring shows.
 @MainActor
 enum KeepAwakeRing {
-    /// Keep Awake's colour in its dropdown.
-    static let color = Color.orange
-
     /// The share of the chosen time that is left; full until turned off, nothing while off.
     static func parts(_ model: KeepAwakeModel) -> [RingPart] {
         guard let duration = model.duration else { return [] }
         guard let length = duration.length, let left = model.ringTimeLeft else {
-            return [RingPart(fraction: 1, color: color)]
+            return [RingPart(fraction: 1, color: GaugeColor.keepAwake)]
         }
-        return [RingPart(fraction: left / length, color: color)]
+        return [RingPart(fraction: left / length, color: GaugeColor.keepAwake)]
     }
 
     /// What stands in the middle of the ring: a number over its unit, or a word alone.

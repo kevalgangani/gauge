@@ -64,6 +64,52 @@ import Testing
         #expect(Set(edges).count == 1, "\(edges)")
     }
 
+    // MARK: A bar beside its name
+
+    /// Where the bars of rows with these names start in a dropdown, in points, top to bottom.
+    private func barStarts(_ names: [String]) async throws -> [CGFloat] {
+        let view = HostedView(
+            DropdownContainer {
+                EmptyView()
+            } content: {
+                ForEach(names, id: \.self) { name in
+                    BarRow(inline: name, value: "80%", fraction: 1, color: .red).frame(height: 20)
+                }
+            })
+        let image = try #require(try await view.picture())
+        let top = image.size.height - CGFloat(names.count * 20)
+        return try names.indices.map { index in
+            let y = top + CGFloat(index * 20) + 10
+            return try #require(
+                stride(from: 0, to: 320, by: 0.5).first { x in
+                    image.color(x: x, y: y).map { $0.redComponent > 0.8 && $0.greenComponent < 0.5 } ?? false
+                })
+        }
+    }
+
+    private func width(of name: String) -> CGFloat {
+        NSHostingView(rootView: Text(verbatim: name).font(.callout).fixedSize()).fittingSize.width
+    }
+
+    @Test func barsStartInOneColumnUnderEachOther() async throws {
+        let starts = try await barStarts(["Left", "Right", "Case"])
+        #expect(Set(starts).count == 1)
+        #expect(abs(starts[0] - (14 + 292 * 0.2)) <= 1)
+    }
+
+    /// "Battery" is longer in other languages, and a name cut short says nothing.
+    @Test func theColumnIsAsWideAsTheWidestName() async throws {
+        let long = "Linker Ohrhörer"
+        let starts = try await barStarts(["Left", long, "Case"])
+        #expect(Set(starts).count == 1, "\(starts)")
+        #expect(starts[0] >= 14 + width(of: long) + 7)
+    }
+
+    @Test func anEndlessNameLeavesRoomForTheBar() async throws {
+        let starts = try await barStarts(["Left", Self.longName])
+        #expect(starts[0] <= 14 + 292 * 0.5)
+    }
+
     // MARK: Two readings on one line
 
     /// The widths two readings take, and whether the first one's label is drawn in full.

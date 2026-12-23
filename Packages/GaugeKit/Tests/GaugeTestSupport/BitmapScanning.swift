@@ -45,6 +45,13 @@ extension NSBitmapImageRep {
         points((0..<pixelsHigh).filter { y in (0..<pixelsWide).contains { isDrawn($0, y) } })
     }
 
+    /// The point rows that are drawn from edge to edge, as a dropdown's hairlines are.
+    public var hairlineRows: [Int] {
+        (0..<Int(size.height)).filter { y in
+            [1, size.width / 3, size.width - 2].allSatisfy { (color(x: $0, y: CGFloat(y))?.alphaComponent ?? 0) > 0.02 }
+        }
+    }
+
     private func points(_ pixels: [Int]) -> ClosedRange<CGFloat>? {
         guard let first = pixels.first, let last = pixels.last else { return nil }
         return (CGFloat(first) / scale).rounded(.down)...(CGFloat(last) / scale).rounded(.down)
