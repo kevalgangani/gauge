@@ -95,7 +95,8 @@ struct ClockWorldClocksSettings: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private var search: some View {
+    /// What both popovers show.
+    var search: some View {
         CitySearchView(
             finder: finder, model: model, place: place, pick: { finder.pick($0, into: preferences) },
             close: finder.close)

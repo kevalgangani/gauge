@@ -42,7 +42,7 @@ import Testing
             #expect(said.contains(part), "\(part): \(said)")
         }
         let denver = try #require(elements.first { $0.isButton && $0.spoken.contains("Denver") })
-        inOwnRunLoop { denver.press() }
+        denver.press()
         #expect(picked == ["America/Denver"])
         #expect(try #require(elements.first { $0.isButton && $0.spoken.contains("Chicago") }).isEnabled == false)
     }
@@ -60,8 +60,9 @@ import Testing
         #expect(!said.contains("Chatham Time"), "\(said)")
     }
 
-    /// A long zone name is cut off in its line, so the whole line is the help tag.
-    @Test func aResultsHelpIsItsWholeLine() async throws {
+    /// A long zone name is cut off in its line, so the whole line is the pointer's help tag. VoiceOver
+    /// has the whole line in the result's name already, and mustn't read it again as the help.
+    @Test func aResultsLineIsReadOnce() async throws {
         let harness = try ClockHarness()
         defer { harness.store.cleanUp() }
         let finder = CityFinder()
@@ -69,7 +70,8 @@ import Testing
         finder.query = "honolulu"
         let row = try #require(
             try await popover(finder, harness).elements().first { $0.isButton && $0.spoken.contains("Honolulu") })
-        #expect(row.help == "United States, Hawaii-Aleutian Standard Time")
+        #expect(row.spoken.contains("United States, Hawaii-Aleutian Standard Time"), "\(row.spoken)")
+        #expect(row.help.isEmpty, "\(row.help)")
     }
 
     @Test func aSpinnerStandsWhereNothingIsReadYet() async throws {

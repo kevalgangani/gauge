@@ -121,6 +121,8 @@ struct CitySearchView: View {
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         // The whole line, as a long zone name is cut off.
         .help(Text(verbatim: placeLine(result)))
+        // Or VoiceOver reads the line twice, as part of the name and again as the help.
+        .accessibilityHint(Text(verbatim: ""))
         .onContinuousHover { phase in
             if case .active = phase { finder.hover(result, at: NSEvent.mouseLocation) }
         }
