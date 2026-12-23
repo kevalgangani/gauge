@@ -6,8 +6,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Keep Awake, a new module that stops your Mac from sleeping for 30 minutes, 1, 2 or 5 hours, or until you turn it off. While it's on, a cup in the menu bar shows the time left. It can keep the display on too, and you can give it a shortcut. On battery it stops at 20% unless you choose another limit. Closing the lid still puts the Mac to sleep. The module is off until you turn it on in Settings.
+- Notify Me: under each item's warning in Settings, a switch sends a notification when the value stays past your limit for 30 seconds, such as "CPU at 96%". It is off by default, works with the red warning off or the item hidden, and repeats only after the value was back to normal and 30 minutes passed. Clicking it opens the module's dropdown, or its Settings page when the menu bar doesn't show it.
+- Right-click an app in CPU's, Memory's or Network's process list to show it, find it in Finder, quit it or force it to quit. Force Quit asks first. Gauge itself, other users' processes and those macOS needs to keep you logged in can't be quit from there.
+- The Battery dropdown has an Energy Use tile: the apps using the most energy right now, in watts, each with its helpers added in. Right-click one to show it, find it in Finder or quit it. It covers the processor energy of your own processes, not the display, graphics or system processes, so it doesn't add up to what the whole Mac uses. It is measured only while the dropdown is open. Battery's options set how many rows it lists and whether they are grouped by app, and Edit Dropdown can hide or move it.
+- Battery's Power tile shows what the whole Mac draws, as This Mac, on Macs that report it.
+- The Disk dropdown can eject external disks and disk images, disconnect network volumes and mount volumes that aren't mounted. It never forces a disk out: if one is in use, it says so, and names the app when macOS tells. If other volumes are on the same disk, it asks first.
+- The menu bar can show the battery's time remaining instead of the charge, and a disk's free space instead of how full it is. Choose it under "Menu bar shows" in each module's options.
+- Network's rates can be shown in bits, such as Mbps, as internet providers advertise them.
+
 ### Changed
 
+- The process lists in CPU, Memory and Network show each app once, with its helpers added in, so a browser is one row instead of a dozen. Turn off "Group by app" in the module's options to list every process again.
 - Combined's settings list only the readings you show, each with a menu for its style, its options and a remove button, and an Add Reading menu for the rest. Before, every reading was listed once for each of its styles, over sixty switches in all. Your readings, their order and their look are kept, and changing a reading's style now keeps its place and its look. To show one reading in two styles, right-click it and choose Add in Another Style.
 - Network: "Show public IP address" now sends one request to one service instead of two or three to two services. Gauge asks geojs.io, which is open source and keeps no access logs, in place of freeipapi.com and api64.ipify.org, and reads the IPv6 address from your Mac, which already knows it. It asks over IPv6 as well only on some VPNs, whose address isn't the public one, and on networks without IPv4. The Service menu is gone from Network Options, and with it ipinfo.io and ipify.org: if you had chosen one of them, Gauge now asks geojs.io.
 
@@ -15,6 +27,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - Reordering Combined's readings no longer moves those of a module that is off to the end.
 - A Combined reading for a disk that isn't connected can be removed in Settings, where it says it isn't available.
+- A red warning no longer flickers when the value hovers around its limit. It turns off once the value is clearly back inside, such as 85% for a 90% CPU limit.
+- Battery's maximum capacity is the one System Settings shows. Gauge worked it out itself before, which could be a percent off.
 
 ## [1.6.6] - 2026-12-23
 
