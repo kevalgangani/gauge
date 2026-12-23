@@ -109,15 +109,15 @@ struct BluetoothOutputKindsTests {
     }
 
     @Test func theClassIsFoundByAddressThenByName() {
-        func kind(_ name: String, _ uid: String) -> BluetoothAudioKind {
+        func kind(_ name: String, _ uid: String) -> BluetoothAudioKind? {
             BluetoothOutputKinds.kind(of: output(name, uid: uid), in: Self.report)
         }
         #expect(kind("Renamed", "A8-91-3D-11-22-33:output") == .headphones)
         #expect(kind("Pair", "00-81-2A-9C-7C-07:output") == .speaker)
         #expect(kind("Call", "something else") == .headphones)
-        #expect(kind("Plain", "00-81-2A-9C-7C-09:output") == .unknown)
-        #expect(kind("Stranger", "something else") == .unknown)
-        #expect(BluetoothOutputKinds.kind(of: output("Pair", uid: ""), in: Data("?".utf8)) == .unknown)
+        #expect(kind("Plain", "00-81-2A-9C-7C-09:output") == nil)
+        #expect(kind("Stranger", "something else") == nil)
+        #expect(BluetoothOutputKinds.kind(of: output("Pair", uid: ""), in: Data("?".utf8)) == nil)
     }
 
     @Test func eachOutputIsLookedUpOnceAndAnnounced() async {
@@ -140,16 +140,48 @@ struct BluetoothOutputKindsTests {
         #expect(count == 1)
     }
 
-    @Test func aReportThatFailsLeavesTheNameToDecide() async {
-        let device = output("AirPods", uid: "A8-91-3D-11-22-33:output")
+    /// The report fails, or doesn't mention the device, and then answers.
+    @Test(.timeLimit(.minutes(1)), arguments: [nil, Data(#"{"SPBluetoothDataType": []}"#.utf8)])
+    func aLookupThatFindsNothingIsMadeAgainWhenTheOutputReturns(first: Data?) async {
+        let headset = output("Mine", uid: "A8-91-3D-11-22-33:output")
+        let speakers = AudioDevice(
+            id: 1, uid: "BuiltInSpeakerDevice", name: "Speakers", transport: .builtIn, hasOutput: true, hasInput: false)
+        let reports = Reports([first, Self.report])
         let (answers, found) = AsyncStream.makeStream(of: Void.self)
         let kinds = BluetoothOutputKinds {
-            throw SystemKitError.commandFailed("system_profiler")
+            try await reports.next()
         } onFound: {
             found.yield()
         }
-        _ = kinds.kind(of: device)
-        for await _ in answers { break }
-        #expect(kinds.kind(of: device) == .unknown)
+        var answer = answers.makeAsyncIterator()
+        #expect(kinds.kind(of: headset) == .lookingUp)
+        await answer.next()
+        // The model asks again after every answer: that must not start another lookup.
+        for _ in 0..<3 { #expect(kinds.kind(of: headset) == .unknown) }
+        #expect(await reports.count == 1)
+
+        #expect(kinds.kind(of: speakers) == .unknown)
+        #expect(kinds.kind(of: headset) == .lookingUp)
+        await answer.next()
+        #expect(kinds.kind(of: headset) == .headphones)
+        #expect(kinds.kind(of: speakers) == .unknown)
+        #expect(kinds.kind(of: headset) == .headphones)
+        #expect(await reports.count == 2)
+    }
+
+    /// Reports given one after another; nil fails.
+    private actor Reports {
+        private var left: [Data?]
+        private(set) var count = 0
+
+        init(_ reports: [Data?]) { left = reports }
+
+        func next() throws -> Data {
+            count += 1
+            guard !left.isEmpty, let report = left.removeFirst() else {
+                throw SystemKitError.commandFailed("system_profiler")
+            }
+            return report
+        }
     }
 }
