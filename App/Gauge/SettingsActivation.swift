@@ -57,15 +57,26 @@ struct SettingsOpenerView: View {
 /// Placed in the Settings view hierarchy: brings its window to the front when it is
 /// shown and returns the app to `.accessory` when it closes.
 struct SettingsWindowTracker: NSViewRepresentable {
-    func makeNSView(context: Context) -> SettingsWindowTrackerView { SettingsWindowTrackerView() }
+    let sizer: SettingsWindowSizer
+
+    func makeNSView(context: Context) -> SettingsWindowTrackerView { SettingsWindowTrackerView(sizer: sizer) }
 
     func updateNSView(_ nsView: SettingsWindowTrackerView, context: Context) {}
 }
 
 /// The AppKit side of `SettingsWindowTracker`.
 final class SettingsWindowTrackerView: NSView {
+    private let sizer: SettingsWindowSizer
     private var closeObserver: (any NSObjectProtocol)?
     private var styleObservation: NSKeyValueObservation?
+
+    init(sizer: SettingsWindowSizer) {
+        self.sizer = sizer
+        super.init(frame: .zero)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
 
     /// Keeps the window resizable. Its content sets the limits (as wide as it opens, no
     /// shorter, as tall as the screen allows), but SwiftUI takes `.resizable` off a
@@ -82,6 +93,7 @@ final class SettingsWindowTrackerView: NSView {
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
         stopObserving()
+        sizer.follow(window)
         guard let window else { return }
         // The toolbar strip with the page's name and the window buttons inside the sidebar, as in
         // System Settings. `SettingsView` puts the toolbar itself there.

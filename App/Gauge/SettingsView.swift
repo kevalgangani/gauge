@@ -17,13 +17,15 @@ struct SettingsView: View {
     private static let sidebarWidth: CGFloat = 214
     /// The content's size, below the toolbar, when the window opens: with the 52 pt unified
     /// toolbar the window is 900 × 640. The width is fixed, as in System Settings; the
-    /// height is the smallest the window gets, and it can be dragged taller for long pages.
+    /// height is the smallest the window gets. It can be dragged taller, and grows by itself for a
+    /// long dropdown (`SettingsWindowSizer`).
     private static let windowSize = CGSize(width: 900, height: 588)
 
     let model: SettingsModel
     let appSwitcher: any SettingsTool
     /// The open tab of the App Switcher's page.
     @State private var toolTabID: String?
+    @State private var sizer = SettingsWindowSizer()
     @FocusState private var isSidebarFocused: Bool
     /// Whether the sidebar had keyboard focus when the app was last deactivated.
     @State private var sidebarHadFocus = true
@@ -50,11 +52,12 @@ struct SettingsView: View {
                 .overlay(alignment: .top) { Divider() }
         }
         .overlay(alignment: .topLeading) {
-            SettingsWindowTracker()
+            SettingsWindowTracker(sizer: sizer)
                 .frame(width: 0, height: 0)
         }
         .frame(width: Self.windowSize.width)
         .frame(minHeight: Self.windowSize.height, idealHeight: Self.windowSize.height, maxHeight: .infinity)
+        .environment(\.settingsWindowSizer, sizer)
     }
 
     private var sidebar: some View {

@@ -13,7 +13,6 @@ struct DropdownPreview: View {
     /// Whether anything of a window can be seen.
     let canBeSeen: (NSWindow) -> Bool
     @State private var detail: PreviewedDetail
-    @State private var height: CGFloat = 0
 
     /// How wide the preview is.
     static let width: CGFloat = 246
@@ -40,10 +39,8 @@ struct DropdownPreview: View {
             .environment(\.isMonitoringPaused, isPaused)
             // As tall as it likes: the page scrolls.
             .environment(\.dropdownVisibleHeight, 10_000)
-            .fixedSize()
-            .onGeometryChange(for: CGFloat.self, of: \.size.height) { height = $0 }
             .scaleEffect(Self.scale, anchor: .topLeading)
-            .frame(width: Self.width, height: height * Self.scale, alignment: .topLeading)
+            .modifier(ScaledSize(scale: Self.scale))
             .background(.background, in: Self.shape)
             .clipShape(Self.shape)
             .overlay { Self.shape.strokeBorder(.separator) }
@@ -54,6 +51,28 @@ struct DropdownPreview: View {
             .onChange(of: !isPaused && model.isModuleEnabled(module.id), initial: true) { _, isRunning in
                 detail.isRunning = isRunning
             }
+    }
+}
+
+/// Takes only the room that a view drawn at `scale`, from its top left corner, fills.
+private struct ScaledSize: ViewModifier {
+    let scale: CGFloat
+
+    func body(content: Content) -> some View {
+        ScaledLayout(scale: scale) { content }
+    }
+}
+
+private struct ScaledLayout: Layout {
+    let scale: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let size = subviews.first?.sizeThatFits(.unspecified) ?? .zero
+        return CGSize(width: size.width * scale, height: size.height * scale)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.first?.place(at: bounds.origin, proposal: .unspecified)
     }
 }
 
@@ -89,7 +108,7 @@ final class PreviewedDetail {
 
 /// An invisible view that knows whether it is in a window that can be seen, which `onAppear` and
 /// `onDisappear` don't say for a window that was closed or is covered.
-private struct WindowPresence: NSViewRepresentable {
+struct WindowPresence: NSViewRepresentable {
     let detail: PreviewedDetail
     let canBeSeen: (NSWindow) -> Bool
 
