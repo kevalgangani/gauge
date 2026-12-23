@@ -82,9 +82,10 @@ public final class GPUMonitor: Feature {
         recheck = Task { [weak self, retryDelays] in
             for delay in retryDelays {
                 await wait(delay)
-                let answered = await Task.detached(priority: .utility) { reader.read() != nil }.value
+                let answer = await Task.detached(priority: .utility) { reader.read() }.value
                 guard let self, !Task.isCancelled else { return }
-                if answered {
+                if let answer {
+                    self.model.learn(answer)
                     self.found = true
                     onChange()
                     return

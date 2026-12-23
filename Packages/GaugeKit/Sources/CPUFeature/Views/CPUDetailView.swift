@@ -29,7 +29,9 @@ struct CPUDetailView: View {
         } section: { id in
             switch id {
             case DropdownSection.overview.id:
-                CPUOverview(model: model, showsShares: customization?.isShown(CPUDropdown.graph.id) == false)
+                CPUOverview(
+                    model: model, showsCoreKinds: customization?.isShown(CPUDropdown.cores.id) == false,
+                    showsShares: customization?.isShown(CPUDropdown.graph.id) == false)
             case CPUDropdown.graph.id: CPUUsageSection(model: model)
             case CPUDropdown.gpu.id: RelatedModuleRow(CPUDropdown.gpuModule.featureID)
             case CPUDropdown.cores.id: CPUCoresSection(model: model, preferences: preferences)

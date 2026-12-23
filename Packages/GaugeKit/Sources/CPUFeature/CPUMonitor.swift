@@ -57,6 +57,9 @@ public final class CPUMonitor: Feature {
         preferences.processes.onChange = { [weak self] in
             self?.processOptionsDidChange()
         }
+        dropdownCustomization?.onSectionsChange = { [weak self] in
+            self?.processOptionsDidChange()
+        }
     }
 
     /// CPU counters exist on every supported Mac.
@@ -195,7 +198,7 @@ public final class CPUMonitor: Feature {
     }
 
     /// Starts collecting per-process times while the detail view is visible, unless the
-    /// process list is turned off.
+    /// process list is turned off or its section hidden.
     public func detailDidOpen() {
         openDetails.open()
         applyPreferences()
@@ -209,11 +212,13 @@ public final class CPUMonitor: Feature {
     }
 
     /// Copies the process options into the model: sample processes only while the
-    /// detail view is open and the list has at least one.
+    /// detail view is open and shows a list with at least one.
     private func applyPreferences() {
         model.processLimit = preferences.processes.topProcessCount
         model.groupsProcesses = preferences.processes.groupsProcesses
-        model.includeProcesses = openDetails.isOpen && preferences.processes.topProcessCount > 0
+        model.includeProcesses =
+            openDetails.isOpen && preferences.processes.topProcessCount > 0
+            && dropdownCustomization?.isShown(CPUDropdown.processes.id) != false
     }
 
     /// Applies changed options; samples right away when the open dropdown now needs more or

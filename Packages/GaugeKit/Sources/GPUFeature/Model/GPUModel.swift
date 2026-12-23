@@ -36,6 +36,11 @@ public final class GPUModel {
     /// Loading until the first reading arrives; unavailable after a failed one.
     var loadState: LoadState { LoadState(status: status, hasData: statistics != nil) }
 
+    /// Keeps what a GPU says of itself, asked before it is sampled. It isn't a reading.
+    func learn(_ answer: GPUStatistics) {
+        known = answer
+    }
+
     /// Forgets the last reading, so it isn't shown once reading has stopped. The history stays.
     func clear() {
         generation += 1

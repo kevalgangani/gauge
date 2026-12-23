@@ -7,6 +7,9 @@ import SwiftUI
 /// uptime and the chip.
 struct CPUOverview: View {
     let model: CPUModel
+    /// Whether the kinds of cores stand under the ring, as the key to its colours: for someone who hid
+    /// the Cores section, where they are otherwise.
+    var showsCoreKinds = false
     /// Whether the system's and the user's share stand under the ring, which doesn't tell them apart:
     /// for someone who hid the Usage history, where they are otherwise.
     var showsShares = false
@@ -18,10 +21,23 @@ struct CPUOverview: View {
         TimelineView(.periodic(from: .now, by: 60)) { context in
             VStack(spacing: 0) {
                 OverviewSection(rows: rows(at: context.date)) { CPURing(model: model) }
-                if showsShares, !isSummary {
-                    LegendRow(items: CPUUsageSection.legend(of: model, palette: palette)).padding(.bottom, 12)
-                }
+                legends
             }
+        }
+    }
+
+    /// The legends of the hidden sections, for which Combined has no room.
+    @ViewBuilder private var legends: some View {
+        let kinds = showsCoreKinds ? CPUCoreGroup.legend(of: model) : []
+        // Without their dots, whose colours mean something else in the ring.
+        let shares = showsShares ? CPUUsageSection.legend(of: model, palette: palette).map(\.withoutDot) : []
+        if !isSummary, !kinds.isEmpty || !shares.isEmpty {
+            VStack(alignment: .leading, spacing: 4) {
+                LegendRow(items: kinds)
+                LegendRow(items: shares)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.bottom, 12)
         }
     }
 
@@ -65,7 +81,7 @@ struct CPURing: View {
     var body: some View {
         let load = model.displayedLoad
         RingView(
-            parts: CPUCoreGroup.ringParts(CPUCoreGroup.groups(perCore: load?.perCore, topology: model.topology)),
+            parts: CPUCoreGroup.ringParts(CPUCoreGroup.groups(of: model)),
             valueText: model.loadState.text(load.map { Formatters.percent($0.total) }),
             label: LocalizedStringResource("CPU load", bundle: .cpuFeature),
             isAvailable: model.loadState != .unavailable)
@@ -80,4 +96,9 @@ extension CPUCoreGroup {
             RingPart(fraction: Double($0.cores.count) / Double(count), color: $0.color, fill: $0.load)
         }
     }
+}
+
+extension LegendItem {
+    /// The same name and value without a colour.
+    fileprivate var withoutDot: LegendItem { LegendItem(color: nil, label: label, value: value) }
 }

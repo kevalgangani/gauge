@@ -44,6 +44,18 @@ import os
         #expect(reader.readCount == 2)
     }
 
+    /// Then its rows are there before its first reading, as when it answers at launch.
+    @Test func whatALateAnswerSaysIsKept() async {
+        let reader = FakeGPUReader(nil)
+        let monitor = monitor(reader, retryDelays: [.seconds(1)])
+        reader.statistics = SampleGPU.busy(0.17)
+        monitor.observeMenuBarItems {}
+        await monitor.recheck?.value
+        #expect(monitor.model.reportedStages.count == 2 && monitor.model.known?.coreCount == 32)
+        // It isn't a reading: nothing samples the GPU yet.
+        #expect(monitor.model.statistics == nil && monitor.model.history.count == 0 && monitor.relatedValue == "")
+    }
+
     @Test func aMacWithoutAReadableGPUIsAskedOnlyAFewTimes() async {
         let reader = FakeGPUReader(nil)
         let monitor = monitor(reader, retryDelays: [.seconds(1), .seconds(2), .seconds(3)])

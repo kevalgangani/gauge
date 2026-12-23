@@ -67,6 +67,18 @@ import Testing
         try await HostedView(view).elements().map(\.spoken)
     }
 
+    /// For a graph whose one value stands beside it already.
+    @Test func aRecordedGraphCanBeWithoutItsLegend() async throws {
+        func view(showsLegend: Bool) -> HistorySection {
+            let live = [LiveLine(seriesKey: "network.download", samples: [2e6], text: "2 MB/s")]
+            return HistorySection(
+                title: "Traffic", graph: .recorded(HistoryPreviewData.charts[1], live, showsLegend: showsLegend),
+                label: "Network history", isAvailable: true)
+        }
+        #expect(try await spoken(view(showsLegend: true)).contains("Download, 2 MB/s"))
+        #expect(try await spoken(view(showsLegend: false)).last?.hasPrefix("Network history") == true)
+    }
+
     // MARK: The menu
 
     @Test func theMenuListsEveryRangeWhileHistoryIsRecorded() {

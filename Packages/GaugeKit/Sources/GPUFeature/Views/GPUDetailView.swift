@@ -28,16 +28,16 @@ struct GPUDetailView: View {
         }
     }
 
-    /// Without a legend: the ring has the value of its one line.
+    /// Without a legend: the ring has the value of its one line, unless the overview is hidden.
     private var graph: some View {
-        let usage = ChartSeries(
-            id: GPUDropdown.usage.id, color: customization.palette.color(GPUDropdown.usage),
-            label: GPUDropdown.usage.title, values: model.history.elements)
+        let usage = LiveLine(
+            seriesKey: GPUMonitor.itemID, samples: model.history.elements,
+            text: model.text(model.statistics?.deviceUtilization))
         return HistorySection(
             title: GPUDropdown.graph.title,
-            graph: .parts(
-                [usage], legend: [], range: 0...1, stacked: false, format: { Formatters.percent($0) },
-                recordedAs: GPUMonitor.usageChart),
+            graph: .recorded(
+                GPUMonitor.usageChart, [usage],
+                showsLegend: !customization.isShown(DropdownSection.overview.id)),
             label: LocalizedStringResource("GPU history", bundle: .gpuFeature), isAvailable: model.statistics != nil)
     }
 

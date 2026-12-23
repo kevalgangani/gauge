@@ -9,34 +9,21 @@ struct CPUCoresSection: View {
     let preferences: CPUPreferences
 
     var body: some View {
-        let load = model.displayedLoad
         Tile(title: CPUDropdown.cores.title) {
             // After a failed read the bars stay, dimmed, as a graph does.
             LoadStateView(model.loadState == .loading ? .loading : .ready, minHeight: CPUCoreBars.height) {
-                let groups = CPUCoreGroup.groups(perCore: load?.perCore, topology: model.topology)
-                CPUCoreBars(groups: groups, isAvailable: load != nil)
+                let groups = CPUCoreGroup.groups(of: model)
+                CPUCoreBars(groups: groups, isAvailable: model.displayedLoad != nil)
                 // One kind needs no name: the ring says how busy it is.
-                if groups.count > 1 {
-                    if preferences.groupsCoresByKind {
-                        ForEach(groups, id: \.kind, content: row)
-                    } else {
-                        LegendRow(items: groups.map(legendItem))
+                if preferences.groupsCoresByKind, groups.count > 1 {
+                    ForEach(groups, id: \.kind) { group in
+                        ValueRow(label: group.title, value: group.text(in: model), dot: group.color)
                     }
+                } else {
+                    LegendRow(items: CPUCoreGroup.legend(of: model))
                 }
             }
         }
-    }
-
-    private func row(_ group: CPUCoreGroup) -> some View {
-        ValueRow(label: group.title, value: text(group), dot: group.color)
-    }
-
-    private func legendItem(_ group: CPUCoreGroup) -> LegendItem {
-        LegendItem(color: group.color, label: group.countedName, value: text(group))
-    }
-
-    private func text(_ group: CPUCoreGroup) -> String {
-        model.loadState.text(model.displayedLoad == nil ? nil : Formatters.percent(group.load))
     }
 }
 
@@ -68,7 +55,7 @@ struct CPUCoreBars: View {
                         .accessibilityLabel(name(of: core, in: group))
                         .accessibilityValue(
                             isAvailable
-                                ? Text(verbatim: Formatters.percent(core.load)) : Text("No data", bundle: .module))
+                                ? Text(verbatim: Formatters.percent(core.load ?? 0)) : Text("No data", bundle: .module))
                 }
             }
         }
@@ -79,7 +66,7 @@ struct CPUCoreBars: View {
     private func bar(_ core: CPUCoreGroup.Core, color: Color) -> some View {
         Self.shape.fill(.quaternary)
             .overlay(alignment: .bottom) {
-                Self.shape.fill(color).frame(height: max(Self.height * core.load, Self.shortest))
+                Self.shape.fill(color).frame(height: max(Self.height * (core.load ?? 0), Self.shortest))
             }
     }
 

@@ -50,6 +50,9 @@ final class SampleCPU {
         return self
     }
 
+    /// What VoiceOver reads of the GPU's line in ``dropdown(gpu:open:)``.
+    nonisolated static let gpuLine = "GPU, 17%"
+
     /// The dropdown as the app shows it, with the GPU's line when the GPU has a `gpu` reading.
     func dropdown(gpu: String? = "17%", open: @escaping @MainActor (FeatureID) -> Void = { _ in }) -> some View {
         monitor.detailView.environment(

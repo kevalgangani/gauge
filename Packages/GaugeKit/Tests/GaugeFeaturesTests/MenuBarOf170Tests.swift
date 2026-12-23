@@ -158,6 +158,15 @@ import Testing
             "cpu lists graph gpu loadAverage processes apps",
             "disk lists activity volumes networkDisks removable apps",
         ],
+        .arrangedTheSections: [
+            "cpu value",
+            "memory value red at 1.0",
+            "temperature value red at 95.0",
+            "network value",
+            "battery value red at 0.2",
+            "cpu lists processes loadAverage cores graph gpu apps",
+            "disk lists activity volumes networkDisks removable apps",
+        ],
         .hasBrokenSettings: [
             "(cpu) value red at 0.9",
             "memory value red at 1.0",

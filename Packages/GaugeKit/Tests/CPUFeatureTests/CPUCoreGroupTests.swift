@@ -20,6 +20,15 @@ import Testing
         #expect(groups.map { ($0.load * 1_000).rounded() } == [420, 170])
     }
 
+    /// macOS puts cores to sleep: one that didn't run at all says nothing about how busy the others are.
+    @Test func aSleepingCoreDoesNotCountInItsGroup() {
+        let groups = CPUCoreGroup.groups(perCore: [0.5, nil, 0.3, nil], topology: SampleCPU.ungrouped)
+        #expect(groups.map { ($0.load * 100).rounded() } == [40])
+        #expect(groups.first?.cores.map(\.load) == [0.5, nil, 0.3, nil])
+        let asleep = CPUCoreGroup.groups(perCore: [nil, nil], topology: SampleCPU.ungrouped)
+        #expect(asleep.map(\.load) == [0])
+    }
+
     @Test func coresThatCannotBeToldApartAreOneGroup() {
         let groups = CPUCoreGroup.groups(perCore: [0.1, 0.2, 0.3, 0.4], topology: SampleCPU.ungrouped)
         #expect(groups.map(\.kind) == [.unknown])

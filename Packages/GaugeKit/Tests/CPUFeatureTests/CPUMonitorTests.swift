@@ -180,6 +180,25 @@ import Testing
         #expect(!monitor.model.includeProcesses)
     }
 
+    /// Reading every process costs the most of all, so it is done only while the list is on screen.
+    @Test func hidingTheSectionStopsProcessSampling() async {
+        let reader = FakeCPUReader([])
+        let monitor = CPUMonitor(
+            reader: reader, preferences: preferences(topProcessCount: 5),
+            settings: SettingsStore(defaults: store.defaults))
+        monitor.dropdownCustomization?.setShown(false, sectionID: "processes")
+        monitor.detailDidOpen()
+        #expect(!monitor.model.includeProcesses)
+        #expect(await waitUntil { reader.readCount == 1 })
+        // Shown again while the dropdown is open, it fills at once.
+        monitor.dropdownCustomization?.setShown(true, sectionID: "processes")
+        #expect(monitor.model.includeProcesses)
+        #expect(await waitUntil { reader.includeProcessesRequests == [false, true] })
+        monitor.dropdownCustomization?.setShown(false, sectionID: "processes")
+        #expect(!monitor.model.includeProcesses)
+        monitor.detailDidClose()
+    }
+
     @Test func processLimitFollowsTheTopProcessCount() async {
         let preferences = preferences(topProcessCount: 10)
         let monitor = CPUMonitor(reader: FakeCPUReader([]), preferences: preferences)

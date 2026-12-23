@@ -17,7 +17,8 @@ import os
 
     /// The dropdown up to the apps row, which has this Mac's icons.
     private func spoken(_ gpu: SampleGPU) async throws -> [String] {
-        Array(try await spoken(gpu.monitor.detailView).prefix { $0 != "Apps" })
+        let apps = String(localized: DropdownSection.apps.title)
+        return Array(try await spoken(gpu.monitor.detailView).prefix { $0 != apps })
     }
 
     @Test func theSectionsAreTheDesigns() {
@@ -26,7 +27,7 @@ import os
             GPUDropdown.sections.dropLast().map { String(localized: $0.title) } == [
                 "Overview", "Usage history", "Details",
             ])
-        #expect(GPUDropdown.sections.allSatisfy { $0.isShownByDefault })
+        #expect(GPUDropdown.sections.filter { !$0.isShownByDefault }.map(\.id) == ["details"])
     }
 
     @Test func everySectionIsDrawnInItsPlace() async throws {
@@ -34,8 +35,27 @@ import os
             try await spoken(await SampleGPU().sampled()) == [
                 "GPU", "GPU load, 17%", "Renderer, 17%", "Tiler, 9%", "Apple M4 Max, 32 cores",
                 "Usage history", "Time range, Last 10 min", "GPU history, Usage: 17%",
-                "Details", "Renderer, 17%", "Tiler, 9%",
             ])
+    }
+
+    /// Until it has more to say than the overview, Details is there only for who wants it.
+    @Test func detailsCanBeSwitchedOn() async throws {
+        let gpu = await SampleGPU().sampled()
+        gpu.customization?.setShown(true, sectionID: "details")
+        #expect(try await spoken(gpu).suffix(3) == ["Details", "Renderer, 17%", "Tiler, 9%"])
+    }
+
+    /// The ring has the graph's value. Without it, the graph's legend does.
+    @Test func withoutTheOverviewTheGraphHasItsLegend() async throws {
+        let gpu = await SampleGPU().sampled()
+        gpu.customization?.setShown(false, sectionID: "overview")
+        #expect(
+            try await spoken(gpu) == [
+                "GPU", "Usage history", "Time range, Last 10 min", "GPU history, Usage: 17%", "Usage, 17%",
+            ])
+        gpu.reader.statistics = nil
+        await gpu.monitor.model.sample()
+        #expect(try await spoken(gpu).suffix(2) == ["GPU history, No data", "Usage, No data"])
     }
 
     @Test func theUsersOrderIsKept() async throws {
@@ -106,6 +126,7 @@ import os
                 "GPU", "GPU load, 17%", "Usage history", "Time range, Last 10 min", "GPU history, Usage: 17%",
             ])
         let half = await SampleGPU(SampleGPU.busy(0.17, tiler: nil)).sampled()
+        half.customization?.setShown(true, sectionID: "details")
         #expect(try await spoken(half).suffix(2) == ["Details", "Renderer, 17%"])
     }
 
@@ -124,8 +145,10 @@ import os
     /// The launch asked the GPU once, so its rows are there at once and nothing moves when the first
     /// reading comes.
     @Test func beforeTheFirstReadingTheRowsAreThere() async throws {
+        let gpu = SampleGPU()
+        gpu.customization?.setShown(true, sectionID: "details")
         #expect(
-            try await spoken(SampleGPU()) == [
+            try await spoken(gpu) == [
                 "GPU", "GPU load, Loading", "Renderer, Loading", "Tiler, Loading", "Apple M4 Max, 32 cores",
                 "Usage history", "Time range, Last 10 min", "GPU history, No data",
                 "Details", "Renderer, Loading", "Tiler, Loading",
@@ -139,7 +162,6 @@ import os
         #expect(
             try await spoken(gpu).filter { $0.hasSuffix("No data") } == [
                 "GPU load, No data", "Renderer, No data", "Tiler, No data", "GPU history, No data",
-                "Renderer, No data", "Tiler, No data",
             ])
     }
 
@@ -177,6 +199,10 @@ import os
         }
         let gpu = await SampleGPU().sampled(300)
         try write(gpu.monitor.detailView, "gpu")
+        gpu.customization?.setShown(true, sectionID: "details")
+        gpu.customization?.setShown(false, sectionID: "overview")
+        try write(gpu.monitor.detailView, "gpu-details-without-overview")
+        gpu.customization?.resetToStandard()
         try write(gpu.monitor.combinedSummary.padding(14), "gpu-combined")
         try write(SampleGPU().monitor.detailView, "gpu-loading")
         gpu.reader.statistics = nil

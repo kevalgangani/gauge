@@ -11,19 +11,6 @@ import os
 
 /// Pins what the dropdown shows, read as VoiceOver reads it from the drawn view.
 @Suite(.serialized, .survivesRunLoopStops) @MainActor struct CPUDropdownTests {
-    private static let gpuLine = "GPU, 17%"
-
-    private func spoken(_ view: some View) async throws -> [String] {
-        try await HostedView(view).elements().map(\.spoken)
-    }
-
-    /// What follows the element `first` in `all`, up to the one before `last`.
-    private func part(_ all: [String], from first: String, to last: String) throws -> [String] {
-        let start = try #require(all.firstIndex(of: first), "\(first) is missing in \(all)")
-        let end = try #require(all[start...].firstIndex(of: last), "\(last) is missing in \(all)")
-        return Array(all[start..<end])
-    }
-
     // MARK: Sections
 
     @Test func theSectionsAreTheDesigns() {
@@ -40,8 +27,10 @@ import os
 
     @Test func everySectionIsDrawnInItsPlace() async throws {
         let all = try await spoken(await SampleCPU().sampled().dropdown())
-        let places = ["CPU", "CPU load, 24%", "Usage history", Self.gpuLine, "Cores", "Load average", "Top processes"]
-            .map { all.firstIndex(of: $0) }
+        let places = [
+            "CPU", "CPU load, 24%", "Usage history", SampleCPU.gpuLine, "Cores", "Load average", "Top processes",
+        ]
+        .map { all.firstIndex(of: $0) }
         #expect(!places.contains(nil), "\(all)")
         #expect(places.compactMap(\.self) == places.compactMap(\.self).sorted())
     }
@@ -100,59 +89,12 @@ import os
         #expect(box.opened == ["gpu"])
     }
 
-    // MARK: Overview
-
-    @Test func theOverviewHasTheLoadTheUptimeAndTheChip() async throws {
-        let all = try await spoken(await SampleCPU().sampled().dropdown())
-        #expect(
-            try part(all, from: "CPU load, 24%", to: "Usage history") == [
-                "CPU load, 24%", "1 min load, 2.07", "Uptime, 4 days, 18 hr", "Apple M4 Max, 14 cores",
-            ])
-    }
-
-    /// The first segment is the efficiency cores', all of it in use, the second the idle others'.
-    @Test func theRingIsDrawnWithTheCoreGroups() async throws {
-        let cores = (0..<14).map { CPUTicks(user: $0 < 4 ? 100 : 0, system: 0, idle: $0 < 4 ? 0 : 100, nice: 0) }
-        let zero = cores.map { _ in CPUTicks(user: 0, system: 0, idle: 0, nice: 0) }
-        let start = ContinuousClock.now
-        let results = [zero, cores].enumerated().map { index, cores in
-            Result<CPUSnapshot, any Error>.success(
-                CPUSnapshot(cores: cores, processes: [], timestamp: start + .seconds(index)))
-        }
-        let cpu = await SampleCPU(results: results).sampled()
-        let ring = CPURing(model: cpu.monitor.model)
-        let image = try #require(ViewRenderer.image(of: ring, width: 92, height: 92, isDark: false))
-        // Near the outer edge, halfway along the first segment and halfway along the second.
-        func color(at turn: Double) throws -> NSColor {
-            let angle = (turn - 0.25) * 2 * .pi
-            return try #require(image.color(x: 46 + 42 * cos(angle), y: 46 + 42 * sin(angle)))
-        }
-        let (busy, idle) = (try color(at: 2.0 / 14), try color(at: 9.0 / 14))
-        #expect(busy.alphaComponent > 0.95 && busy.greenComponent > 0.65)
-        #expect(idle.alphaComponent > 0.1 && idle.alphaComponent < 0.5)
-        #expect(idle.blueComponent > idle.redComponent + 0.5 && idle.greenComponent < 0.62)
-    }
-
-    /// The ring doesn't tell the system's share from the user's. Without the graph and its legend they
-    /// stand under it, but not in Combined, which has no room for them.
-    @Test func withoutTheUsageHistoryTheSharesAreUnderTheRing() async throws {
-        let cpu = await SampleCPU(saved: [
-            "dropdown.cpu.sections": ["graph", "gpu", "loadAverage", "cores", "processes", "apps"],
-            "dropdown.cpu.hidden": ["graph"],
-        ]).sampled()
-        #expect(
-            try part(await spoken(cpu.dropdown()), from: "Apple M4 Max, 14 cores", to: Self.gpuLine) == [
-                "Apple M4 Max, 14 cores", "System, 8%", "User, 16%", "Idle, 76%",
-            ])
-        #expect(try await !spoken(cpu.monitor.combinedSummary).contains("System, 8%"))
-    }
-
     // MARK: Usage history
 
     @Test func theUsageHistoryHasTheSystemsAndTheUsersShare() async throws {
         let all = try await spoken(await SampleCPU().sampled().dropdown())
         #expect(
-            try part(all, from: "Usage history", to: Self.gpuLine) == [
+            try part(all, from: "Usage history", to: SampleCPU.gpuLine) == [
                 "Usage history", "Time range, Last 10 min", "CPU history, User: 16%, System: 8%", "System, 8%",
                 "User, 16%", "Idle, 76%",
             ])
@@ -177,11 +119,17 @@ import os
         #expect(system < user)
     }
 
-    /// Only the total is recorded; both graphs offer the longer ranges again.
-    @Test func longerRangesShowWhatIsRecorded() async throws {
+    /// A longer range of one graph shows what is recorded of it, and leaves the other live.
+    @Test(arguments: [
+        ("cpu", "Usage history", SampleCPU.gpuLine, "cpu.total", "Total"),
+        ("cpu.load", "Load average", "Top processes", "cpu.load1", "1 min"),
+    ])
+    func aLongerRangeShowsWhatIsRecorded(
+        chart: String, section: String, next: String, key: String, legend: String
+    ) async throws {
         let cpu = await SampleCPU().sampled()
         let selection = HistoryRangeSelection()
-        for chart in cpu.monitor.historyCharts { selection.setRange(.day, of: chart.id) }
+        selection.setRange(.day, of: chart)
         let asked = OSAllocatedUnfairLock(initialState: Set<String>())
         let source = DropdownHistorySource(
             feature: "cpu", charts: cpu.monitor.historyCharts, selection: selection,
@@ -190,10 +138,12 @@ import os
                 return .points([:])
             }, openWindow: {}, openSettings: {})
         let all = try await spoken(cpu.dropdown().environment(\.historySource, source))
-        #expect(asked.withLock { $0 } == ["cpu.total", "cpu.load1"])
-        #expect(all.filter { $0 == "Time range, Last 24 hours" }.count == 2)
-        #expect(!all.contains("System, 8%") && !all.contains("5 min, 2.56"))
-        #expect(all.contains { $0.hasPrefix("Total") } && all.contains { $0.hasPrefix("1 min") })
+        #expect(asked.withLock { $0 } == [key])
+        let recorded = try part(all, from: section, to: next)
+        #expect(recorded.contains("Time range, Last 24 hours"))
+        #expect(recorded.last?.hasPrefix(legend) == true && !recorded.contains("5 min, 2.56"), "\(recorded)")
+        #expect(all.filter { $0 == "Time range, Last 10 min" }.count == 1)
+        #expect(all.contains("System, 8%") == (chart != "cpu") && all.contains("5 min, 2.56") == (chart == "cpu"))
     }
 
     /// The colours of 1.7.0 still work, also in the recorded ranges.
@@ -257,6 +207,34 @@ import os
         #expect(!all.contains { $0.contains("Loading") }, "\(all)")
     }
 
+    /// Three failed reads after good ones: what was there last isn't shown as if it were current.
+    @Test func afterGoodReadingsAFailureLeavesNoOldValue() async throws {
+        let cpu = await SampleCPU().sampled()
+        /// How strongly the unused part of the performance cores' segment is drawn.
+        func strength() throws -> CGFloat {
+            let ring = CPURing(model: cpu.monitor.model)
+            let image = try #require(ViewRenderer.image(of: ring, width: 92, height: 92, isDark: false))
+            let angle = (9.0 / 14 - 0.25) * 2 * .pi
+            return try #require(image.color(x: 46 + 42 * cos(angle), y: 46 + 42 * sin(angle))).alphaComponent
+        }
+        let before = try strength()
+        #expect(try await spoken(cpu.dropdown()).contains("CPU history, User: 16%, System: 8%"))
+        _ = await cpu.sampled(CPUModel.failuresUntilUnavailable)
+        #expect(try strength() < before * 0.6)
+        let all = try await spoken(cpu.dropdown())
+        #expect(
+            all.filter { $0.hasSuffix("No data") && !$0.contains("core ") } == [
+                "CPU load, No data", "1 min load, No data", "CPU history, No data",
+                "System, No data", "User, No data", "Idle, No data", "4 Efficiency, No data",
+                "10 Performance, No data", "Load average history, No data", "1 min, No data", "5 min, No data",
+                "15 min, No data",
+                // The list of processes.
+                "No data",
+            ])
+        // It goes on whether or not anything can be read.
+        #expect(all.contains("Uptime, 4 days, 18 hr"))
+    }
+
     // MARK: Combined
 
     /// The Combined dropdown shows the first section and reads the headline.
@@ -295,6 +273,10 @@ import os
         try write(cpu.dropdown(), "cpu-open", open: xcode)
         cpu.customization?.setShown(false, sectionID: "graph")
         try write(cpu.dropdown(), "cpu-without-history")
+        cpu.customization?.setShown(false, sectionID: "cores")
+        try write(cpu.dropdown(), "cpu-without-history-or-cores")
+        cpu.customization?.setShown(true, sectionID: "graph")
+        try write(cpu.dropdown(), "cpu-without-cores")
         try write(SampleCPU().dropdown(gpu: ""), "cpu-loading")
         try write(await SampleCPU(results: []).sampled().dropdown(gpu: "—"), "cpu-no-data")
     }

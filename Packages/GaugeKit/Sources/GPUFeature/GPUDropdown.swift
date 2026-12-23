@@ -10,9 +10,9 @@ enum GPUDropdown {
     /// The utilisation over time.
     static let graph = DropdownSection(
         id: "graph", title: LocalizedStringResource("Usage history", bundle: .gpuFeature))
-    /// What else the GPU reports.
+    /// What else the GPU reports. Hidden until switched on, as the overview shows the same so far.
     static let details = DropdownSection(
-        id: "details", title: LocalizedStringResource("Details", bundle: .gpuFeature))
+        id: "details", title: LocalizedStringResource("Details", bundle: .gpuFeature), isShownByDefault: false)
 
     /// The sections, top to bottom.
     static let sections = [DropdownSection.overview, graph, details, .apps]

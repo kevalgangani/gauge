@@ -24,7 +24,8 @@ public enum LiveGraph {
     ///
     /// The chart is the one description of its lines for every range: their order, side, name and
     /// colour, and the scale. The live side adds only samples and texts, so the two can't differ.
-    case recorded(HistoryChartSpec, [LiveLine])
+    /// `showsLegend: false` leaves out the live legend, where its one value stands beside the graph.
+    case recorded(HistoryChartSpec, [LiveLine], showsLegend: Bool = true)
     /// Lines that aren't recorded one by one, such as CPU's user and system load, with their legend.
     /// They lie on top of each other when `stacked`. Without `isFilled` they are lines only, for values
     /// that cross and aren't parts of anything, such as the load averages. `recordedAs` is the chart of
@@ -36,7 +37,7 @@ public enum LiveGraph {
     /// The chart for the recorded ranges.
     var chart: HistoryChartSpec? {
         switch self {
-        case .recorded(let chart, _): chart
+        case .recorded(let chart, _, _): chart
         case .parts(_, _, _, _, _, _, let chart): chart
         }
     }
@@ -176,7 +177,7 @@ public struct HistorySection: View {
     @ViewBuilder private var liveGraph: some View {
         let count = GraphRange.liveSampleCount(interval: samplingInterval)
         switch graph {
-        case .recorded(let chart, let live):
+        case .recorded(let chart, let live, let showsLegend):
             let series = Self.series(of: chart, with: live, palette: palette, count: count)
             let domain = HistoryChartMath.domain(
                 chart.scale, isMirrored: chart.isMirrored, values: series.flatMap(\.values))
@@ -189,12 +190,14 @@ public struct HistorySection: View {
                     series: series, range: domain, stacked: false, label: label, format: chart.format,
                     isAvailable: isAvailable)
             }
-            LegendRow(
-                items: zip(chart.lines, series).map { line, series in
-                    LegendItem(
-                        color: series.color, label: line.label,
-                        value: live.first { $0.seriesKey == line.seriesKey }?.text ?? "")
-                })
+            if showsLegend {
+                LegendRow(
+                    items: zip(chart.lines, series).map { line, series in
+                        LegendItem(
+                            color: series.color, label: line.label,
+                            value: live.first { $0.seriesKey == line.seriesKey }?.text ?? "")
+                    })
+            }
         case .parts(let series, let legend, let range, let stacked, let isFilled, let format, _):
             HistoryChart(
                 series: series.map {

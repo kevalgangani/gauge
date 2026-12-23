@@ -88,6 +88,13 @@ import Testing
         #expect(colors == [GaugeColor.efficiencyCores, GaugeColor.capacity, GaugeColor.superCores])
     }
 
+    /// Nothing has to be told apart, whatever macOS calls them, as in a virtual Mac.
+    @Test(arguments: [CoreKind.unknown, .performance, .super, .other("Virtual")])
+    func aSingleKindHasTheStandardColour(kind: CoreKind) {
+        let topology = CPUTopology(chipName: "Test", kinds: [(kind, 4)])
+        #expect(CPUCoreGroup.groups(perCore: nil, topology: topology).map(\.color) == [GaugeColor.capacity])
+    }
+
     /// The cores of an M1 Ultra aren't in order: each bar has the load of its own core.
     @Test func coresOfAKindNeedNotBeNeighbours() {
         let topology = CPUTopology(

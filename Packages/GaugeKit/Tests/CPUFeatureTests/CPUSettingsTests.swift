@@ -10,9 +10,7 @@ import Testing
 /// Pins what CPU adds to its Settings page, and where.
 @Suite(.serialized, .survivesRunLoopStops) @MainActor struct CPUSettingsTests {
     private func page(_ cpu: SampleCPU) -> HostedView {
-        HostedView(
-            Form { Section { cpu.monitor.settingsRows(in: .dropdownContents) } }.formStyle(.grouped).frame(height: 300),
-            width: 600)
+        HostedView(form: Section { cpu.monitor.settingsRows(in: .dropdownContents) })
     }
 
     private func switches(_ page: HostedView) async throws -> [AccessibilityElement] {
