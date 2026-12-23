@@ -123,12 +123,11 @@ struct SwitcherSettingsTests {
     }
 
     @Test func rulesDropOnlyWhatCannotBeRead() {
-        let settings = settings([
-            Key.appRules: [
-                " com.apple.Safari ": "never", "com.apple.mail": "windowsOnly", "com.apple.Music": "showWithoutWindows",
-                "  ": "never", "": "never", "a.b": "sometimes", "c.d": 3,
-            ] as [String: Any]
-        ])
+        let stored: [String: Any] = [
+            " com.apple.Safari ": "never", "com.apple.mail": "windowsOnly", "com.apple.Music": "showWithoutWindows",
+            "  ": "never", "": "never", "a.b": "sometimes", "c.d": 3,
+        ]
+        let settings = settings([Key.appRules: stored])
         #expect(
             settings.appRules == [
                 "com.apple.Safari": .never, "com.apple.mail": .windowsOnly, "com.apple.Music": .showWithoutWindows,
