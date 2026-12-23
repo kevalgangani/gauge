@@ -6,9 +6,10 @@ import GaugeUI
 extension StatusBarController: NSPopoverDelegate {
     func popoverDidShow(_ notification: Notification) {
         guard let popover = notification.object as? NSPopover, openDetails[ObjectIdentifier(popover)] == nil,
-            let entry = entries.values.first(where: { $0.popover === popover })
+            let id = entries.first(where: { $0.value.popover === popover })?.key,
+            let feature = moduleShown(inDropdownOf: id)
         else { return }
-        tellDetail(of: popover, shows: entry.feature)
+        tellDetail(of: popover, shows: feature)
     }
 
     func popoverDidClose(_ notification: Notification) {

@@ -32,7 +32,7 @@ extension StatusBarController {
     }
 
     /// The module `featureID` if it can be shown: available on this Mac and turned on.
-    private func moduleOn(_ featureID: FeatureID) -> (any Feature)? {
+    func moduleOn(_ featureID: FeatureID) -> (any Feature)? {
         features.first {
             $0.featureID == featureID && $0.isAvailable && settings.isModuleEnabled(featureID)
         }
@@ -46,24 +46,41 @@ extension StatusBarController {
             title: type(of: feature).displayName, symbolName: type(of: feature).symbolName, value: value)
     }
 
+    /// The module the dropdown of the item `instanceID` shows, or would show when it opens.
+    func moduleShown(inDropdownOf instanceID: String) -> (any Feature)? {
+        otherModulesShown[instanceID] ?? entries[instanceID]?.feature
+    }
+
     /// Replaces what the open dropdown of the item `instanceID` shows with the module `featureID`.
     /// The next click on the item shows its own module again.
     func showModule(_ featureID: FeatureID, inDropdownOf instanceID: String) {
-        guard let entry = entries[instanceID], entry.popover.isShown, let feature = moduleOn(featureID) else { return }
+        guard let entry = entries[instanceID], entry.popover.isShown, let feature = moduleOn(featureID),
+            feature !== moduleShown(inDropdownOf: instanceID)
+        else { return }
         runModules(shownIn: entry.popover, with: feature)
         tellDetail(of: entry.popover, shows: feature)
-        let content = dropdownContent(of: feature, in: entry.popover) { [weak self] in
-            self?.showModule($0, inDropdownOf: instanceID)
-        }
+        setModule(feature, inDropdownOf: instanceID)
+    }
+
+    /// Puts `feature`'s dropdown into that of the item `instanceID`.
+    func setModule(_ feature: any Feature, inDropdownOf instanceID: String) {
+        guard let entry = entries[instanceID] else { return }
+        let isOwn = feature === entry.feature
+        let content =
+            isOwn
+            ? ownContent(of: feature, itemID: entry.itemID, in: entry.popover)
+            : dropdownContent(of: feature, in: entry.popover) { [weak self] in
+                self?.showModule($0, inDropdownOf: instanceID)
+            }
         let visibleHeight = entry.popoverContent.content.rootView.visibleHeight
         entry.popoverContent.setRootView(content.with { $0.visibleHeight = visibleHeight })
-        itemsShowingAnotherModule.insert(instanceID)
+        otherModulesShown[instanceID] = isOwn ? nil : feature
     }
 
     /// Puts the item's own module back into its dropdown, after it closed on another one.
     func restoreOwnModule(_ instanceID: String) {
-        guard itemsShowingAnotherModule.remove(instanceID) != nil, let entry = entries[instanceID] else { return }
-        entry.popoverContent.setRootView(ownContent(of: entry.feature, itemID: entry.itemID, in: entry.popover))
+        guard otherModulesShown[instanceID] != nil, let entry = entries[instanceID] else { return }
+        setModule(entry.feature, inDropdownOf: instanceID)
     }
 
     // MARK: Running and telling features

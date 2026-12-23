@@ -79,3 +79,20 @@ final class QuietDropdownActivator: DropdownActivating {
     func makeKey(_ window: NSWindow?) {}
     func returnFocus() {}
 }
+
+/// Notes when macOS reports that a popover is on screen, which it does only once its animation has
+/// ended, half a second after it opened.
+@MainActor
+final class PopoverReport: NSObject {
+    private(set) var hasShown = false
+
+    init(_ popover: NSPopover) {
+        super.init()
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(didShow), name: NSPopover.didShowNotification, object: popover)
+    }
+
+    @objc private func didShow() {
+        hasShown = true
+    }
+}
