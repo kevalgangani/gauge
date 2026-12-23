@@ -23,4 +23,4 @@ Out of scope: vulnerabilities in macOS itself, or in third-party dependencies th
 
 ## Privacy
 
-Gauge has no telemetry. Its only network requests are Sparkle's update check, after consent, and the opt-in public-address lookup, every 10 minutes and after network changes while it is on (freeipapi.com by default, with api64.ipify.org for IPv6 only when freeipapi.com can't answer; ipinfo.io or ipify.org when chosen instead). See the Privacy section of the [README](README.md).
+Gauge has no telemetry. Its only network requests are Sparkle's update check, after consent, and the opt-in public-address lookup, every 10 minutes and after network changes while it is on (geojs.io). See the Privacy section of the [README](README.md).

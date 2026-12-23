@@ -53,7 +53,7 @@ This runs the toolchain's `swift format lint --strict` (configured in `.swift-fo
 - Native look only: standard SwiftUI controls, SF Symbols, system fonts and semantic colors. No custom theming.
 - Never copy code, assets, names or data from closed-source apps.
 - Any new private or undocumented API must be isolated in `SystemKit`, fail gracefully, and be documented in [docs/PRIVATE_APIS.md](docs/PRIVATE_APIS.md).
-- No telemetry, and no network access except Sparkle's update check (after consent) and the opt-in public-address lookup in `NetworkFeature` (freeipapi.com, with api64.ipify.org for IPv6 only when freeipapi.com can't answer). Don't add others.
+- No telemetry, and no network access except Sparkle's update check (after consent) and the opt-in public-address lookup in `NetworkFeature` (geojs.io). Don't add others.
 
 ## Workflow
 
