@@ -4,7 +4,7 @@ Gauge reads hardware sensors, and Apple provides no public API for some of them.
 
 Rules for any such API:
 
-- Isolate it in `SystemKit`, and look private symbols up with `dlsym` so a macOS without them still launches. No other module may import `IOKit` or `CPrivateHID`.
+- Isolate it in `SystemKit`, and look private symbols up with `dlsym` so a macOS without them still launches. No other module may import `IOKit` or `CPrivateHID`. The App Switcher is the exception: its calls are about windows and shortcuts rather than hardware, nothing else needs them, and they stay in `SwitcherFeature/System`.
 - It must fail gracefully: return an empty result or throw a typed error, never crash.
 - Prefer a public API whenever one exists.
 
@@ -163,18 +163,34 @@ The process lists in CPU, Memory, Network and Battery add an app's helpers to it
 
 **If Apple removes or changes them.** `dlsym` finds nothing and no display speakers are found, so such an output shows no volume, as before. A display that doesn't answer DDC is treated the same way. Nothing crashes.
 
-## Window server calls for the App Switcher (private)
+## Window server, single windows and macOS's own shortcuts (private)
 
-**What.** `CGSMainConnectionID`, `CGSCopySpacesForWindows`, `CGSCopyManagedDisplaySpaces`, `_SLPSSetFrontProcessWithOptions`, `SLPSPostEventRecordTo`, `GetProcessForPID`, `CGSSetSymbolicHotKeyEnabled`, `CGSIsSymbolicHotKeyEnabled`, `CGSGetSymbolicHotKeyValue` and `CGSHWCaptureWindowList` from SkyLight and CoreGraphics, and `_AXUIElementGetWindow` from the Accessibility framework.
+**What.** The App Switcher lists windows on every Space, brings one window forward without the app's others, takes pictures of windows that can't be seen, and takes ⌘Tab over from macOS. The public API does none of this. Every symbol is looked up with `dlsym` when first used.
 
-**Why.**
-- `_AXUIElementGetWindow` matches an app's Accessibility windows to the window server's list, so dialogs, sheets and panels can be told from real windows.
-- The Spaces calls tell which windows are on another desktop or a fullscreen app's Space, and how far away that Space is.
-- `_SLPSSetFrontProcessWithOptions` and `SLPSPostEventRecordTo` bring one window forward, as a click on it does, without bringing the app's other windows along. The public `activate` calls only raise a whole app.
-- The symbolic hotkey calls turn macOS's own ⌘Tab and ⌘` off while Gauge's switcher uses those keys (macOS handles them before any app sees them), give them back when it stops, and read the person's "Move left/right a space" shortcuts, which Gauge presses (`SpaceTraveller`) to reach a window's Space when macOS doesn't go there by itself.
-- `CGSHWCaptureWindowList` takes pictures of windows that are minimized, covered or on another Space, which the public capture calls can't.
+| Symbol | Library | Used for | Without it |
+|---|---|---|---|
+| `CGSMainConnectionID` | CoreGraphics | Gauge's connection to the window server, which the calls about Spaces take | no Spaces, see the next two rows |
+| `CGSCopySpacesForWindows` | CoreGraphics | the Spaces a window is on; one on none has closed | a window on another Space can't be told from a closed one its app keeps for later, so some closed ones may be listed |
+| `CGSCopyManagedDisplaySpaces` | CoreGraphics | each display's Spaces from left to right and which one is showing | fullscreen Spaces are known only from what apps say, and there is no travelling to a Space macOS doesn't go to by itself |
+| `CGSIsSymbolicHotKeyEnabled` | CoreGraphics | whether macOS acts on one of its shortcuts | macOS's shortcuts are left alone, so ⌘Tab stays macOS's |
+| `CGSGetSymbolicHotKeyValue` | CoreGraphics | the keys of that shortcut | the same |
+| `CGSSetSymbolicHotKeyEnabled` | CoreGraphics | turning it off and on | the same |
+| `GetProcessForPID` | ApplicationServices (deprecated, not in Swift) | the process number the next two take | the app is brought forward through Accessibility, perhaps with its other windows |
+| `_SLPSSetFrontProcessWithOptions` | SkyLight | making an app active for just one window | the same |
+| `SLPSPostEventRecordTo` | SkyLight | telling the app which window gets the keyboard | the same |
+| `SLSEventRecordLength` | SkyLight | the length of such an event, 288 bytes; with any other, none is sent | the same |
+| `CGSNewConnection` | CoreGraphics | a second connection for pictures, so taking one doesn't hold up Gauge's own windows | no pictures, only app icons |
+| `CGSHWCaptureWindowList` | CoreGraphics | a picture of a window that is minimised, covered or on another Space | the same |
+| `_AXUIElementGetWindow` | ApplicationServices | which entry in macOS's window list an Accessibility window is | what apps say about their windows can't be matched with the list, so only what the list itself tells is known |
 
-**Where.** `Packages/GaugeKit/Sources/SwitcherFeature/System/WindowServer.swift` looks every symbol up with `dlsym` at first use. Only the App Switcher calls it, and only while it is turned on in Settings. Which macOS shortcuts were turned off is saved before they are, and any a crash left off are turned back on at the next launch.
+It also reads `CGSSessionScreenIsLocked`, an undocumented key of the public `CGSessionCopyCurrentDictionary()` that is there while the screen is locked. Without it, the public key that tells whether this user has the screen is all that keeps pictures from being taken.
 
-**If Apple removes or changes them.** `dlsym` finds nothing and each call reports that it can't help: windows are matched by the window server's list alone, Space marks are skipped, reaching a window on another Space is left to macOS, windows come forward through the public activation calls (with their app's other windows), cards show app icons instead of pictures, and macOS's own ⌘Tab stays on. Nothing crashes.
+**macOS's shortcuts.** Only four are ever touched: 1 (next app), 2 (previous app), 27 (next window) and 220 (previous window). Turning one off lasts until the user logs out, even past the end of the process that did it. So `SystemShortcutKeeper` writes its number to `switcher.suppressedSystemShortcuts` first, and takes it out only when macOS has accepted turning the shortcut on again. That happens when the switcher is off or stands aside, when Gauge quits or gets `SIGTERM`, `SIGINT` or `SIGHUP`, and, after a crash, at the next launch. No other code may call `WindowServer.setSymbolicHotKey`.
 
+**The event record.** `SLPSPostEventRecordTo` takes an event in the window server's own format. The switcher fills in four fields: the length at 0x04, the type 13 (`NSEvent.EventType.appKitDefined`) at 0x08, the window at 0x3C and the subtype 19 at 0x8A. It is what an app gets from macOS when another of its windows is to have the keyboard, and no click or key. Apps run by Wine get none, since what they make of it isn't known.
+
+**How this was found.** Signatures, options and field positions were established in December 2026 on macOS 27.3 with small test apps, by looking at what each call did to their windows. They haven't been tried on macOS 14, 15 or 26.
+
+**Where.** `Packages/GaugeKit/Sources/SwitcherFeature/System/WindowServer.swift` and `WindowServer+Windows.swift`; `_AXUIElementGetWindow` in `AccessibilityElement.swift`; the session key in `PictureTaker.swift`.
+
+**If Apple removes or changes them.** The last column of the table says what is missing then. Everything else goes on working, and nothing crashes.
