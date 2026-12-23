@@ -16,8 +16,9 @@ extension StatusBarController {
         }
     }
 
-    private var areItemsPlaced: Bool {
+    /// Whether every status item has its place.
+    var areItemsPlaced: Bool {
         let items = entries.values.map(\.statusItem) + [combined?.statusItem].compactMap(\.self)
-        return items.allSatisfy { ($0.button?.window?.frame.height ?? 0) > 0 }
+        return items.allSatisfy(Self.hasPlace)
     }
 }

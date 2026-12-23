@@ -164,6 +164,30 @@ final class AlertRunningTests {
         #expect(!controller.openDropdown(for: AlertTarget(featureID: "gone", itemID: "gone")))
     }
 
+    /// A clicked alert can start Gauge. Its item has no place in the menu bar then, and a dropdown
+    /// shown at it would not appear.
+    @Test func opensAsSoonAsItsItemHasAPlace() async {
+        let controller = makeController()
+        controller.reload()
+        #expect(!controller.areItemsPlaced)
+        #expect(controller.openDropdown(for: target))
+        #expect(await settles { controller.shownDropdownIDs == [LevelFeature.itemID] })
+        #expect(controller.waitingDropdown == nil)
+        controller.closeAllDropdowns(nil)
+        #expect(await settles { controller.shownDropdownIDs.isEmpty })
+    }
+
+    /// What the user does next counts, not what was asked for before the item had its place.
+    @Test func whatWaitsForAPlaceIsForgottenWhenItsItemGoes() async {
+        let controller = makeController()
+        controller.reload()
+        #expect(controller.openDropdown(for: target))
+        controller.hideItem(LevelFeature.itemID)
+        #expect(controller.waitingDropdown == nil)
+        await controller.waitForItems()
+        #expect(controller.shownDropdownIDs.isEmpty)
+    }
+
     /// Without an item in the menu bar it asks Settings for the module's Alerts. The menu bar isn't
     /// loaded here, so the test host opens no window.
     @Test func opensTheModulesPageWhenTheMenuBarDoesNotShowIt() {

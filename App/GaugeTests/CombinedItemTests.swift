@@ -39,6 +39,20 @@ final class CombinedItemTests {
             features: features, settings: settings, sampler: Sampler(), activator: CombinedQuietActivator())
     }
 
+    /// As an alert or a shortcut can ask right after launch.
+    @Test func itsDropdownOpensAsSoonAsItHasAPlace() async {
+        settings.combinedEntries = [CombinedEntry(templateID: "a1", style: .graph)]
+        settings.isCombinedEnabled = true
+        let controller = controller()
+        controller.reload()
+        #expect(!controller.areItemsPlaced)
+        #expect(controller.toggleCombinedDropdown())
+        #expect(await settles { controller.isCombinedDropdownShown })
+        #expect(await settles { alpha.openCount == 1 })
+        controller.closeAllDropdowns(nil)
+        #expect(await settles { !controller.isCombinedDropdownShown })
+    }
+
     // MARK: - Settings
 
     /// ⌘, in its dropdown and "Gauge Settings" in its menu, not the page Settings showed last.
