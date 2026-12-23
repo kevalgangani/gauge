@@ -33,7 +33,10 @@ struct KeepAwakeDetailView: View {
                 let reading = KeepAwakeRing.reading(model)
                 RingView(
                     parts: KeepAwakeRing.parts(model), valueText: reading.value, unitText: reading.unit,
-                    label: LocalizedStringResource("Time left", bundle: .keepAwakeFeature)
+                    // With no time to count down, the module's name suits "On" and "Off".
+                    label: model.timeLeft == nil
+                        ? KeepAwakeMonitor.displayName
+                        : LocalizedStringResource("Time left", bundle: .keepAwakeFeature)
                 )
                 .accessibilityValue(Text(verbatim: KeepAwakeRing.spokenValue(model)))
                 if let caption = KeepAwakeRing.caption(model) {
@@ -109,14 +112,14 @@ private struct KeepAwakeRow: View {
                 Text(title)
                 Spacer(minLength: 0)
             }
-            .padding(.horizontal, 7)
+            .padding(.horizontal, RowOutset.horizontal)
             .padding(.vertical, 5)
             .background(.primary.opacity(isChosen ? 0.07 : 0), in: .rect(cornerRadius: 7, style: .continuous))
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
         .highlightsOnHover()
-        .padding(.horizontal, -7)
+        .padding(.horizontal, -RowOutset.horizontal)
         .accessibilityAddTraits(isChosen ? [.isSelected] : [])
     }
 }

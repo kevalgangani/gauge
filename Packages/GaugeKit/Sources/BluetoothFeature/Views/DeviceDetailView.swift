@@ -19,7 +19,12 @@ struct DeviceDetailView: View {
                 value: device.map { Formatters.percent($0.level) }, unit: nil)
         } content: {
             if let device {
-                Tile(title: nil) { DeviceBars(devices: devices, device: device) }
+                Tile(title: nil) {
+                    DeviceBars(devices: devices, device: device)
+                    if DeviceBars.isLow(device, devices: devices) {
+                        WarningLabel(Text(DeviceBlock.state(device, devices: devices)))
+                    }
+                }
             }
         }
     }

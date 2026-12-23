@@ -26,3 +26,11 @@ public struct HostedView {
         return AccessibilityElement(of: host).all
     }
 }
+
+/// Runs `action` inside a run loop of its own, then lets it finish. AppKit's switches and
+/// segmented controls stop the run loop they are pressed in, which would be the one the whole test
+/// run waits in: it then ends at once, reporting success.
+@MainActor public func inOwnRunLoop(_ action: @escaping @MainActor () -> Void) {
+    RunLoop.main.perform { MainActor.assumeIsolated(action) }
+    RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.3))
+}

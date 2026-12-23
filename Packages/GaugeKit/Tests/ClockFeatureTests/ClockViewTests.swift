@@ -265,7 +265,8 @@ private func plain(_ text: String) -> String { text.replacingOccurrences(of: "\u
         defer { window.close() }
         try await Task.sleep(for: .milliseconds(100))
         for label in ["Day Ring", "Clock Faces"] {
-            try #require(root.first(.radioButton, label: label), "\(label)").press()
+            let segment = try #require(root.first(.radioButton, label: label), "\(label)")
+            inOwnRunLoop { segment.press() }
         }
         #expect(harness.preferences.overviewStyle == .ring)
         #expect(harness.preferences.cityStyle == .faces)
