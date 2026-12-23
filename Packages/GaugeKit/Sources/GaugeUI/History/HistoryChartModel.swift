@@ -36,10 +36,7 @@ struct HistoryChartModel {
         return HistoryChartMath.figures(buckets[line.seriesKey] ?? [])
     }
 
-    var isMirrored: Bool {
-        if case .mirrored = spec.layout { return true }
-        return false
-    }
+    var isMirrored: Bool { spec.isMirrored }
 
     /// Mirrored charts and signed scales get a zero line.
     var showsZeroRule: Bool {

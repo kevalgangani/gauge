@@ -12,8 +12,10 @@ enum HistoryPreviewData {
         HistoryChartSpec(
             id: "network", title: "Network",
             layout: .mirrored(
-                up: HistoryLine(seriesKey: "network.upload", label: "Upload", color: GaugeColor.upload),
-                down: HistoryLine(seriesKey: "network.download", label: "Download", color: GaugeColor.download)),
+                up: HistoryLine(
+                    seriesKey: "network.download", label: "Download", color: GaugeColor.download, wellID: "download"),
+                down: HistoryLine(
+                    seriesKey: "network.upload", label: "Upload", color: GaugeColor.upload, wellID: "upload")),
             scale: .peak(floor: 1e6),
             format: { "\(($0 / 1e6).formatted(.number.precision(.fractionLength(1)))) MB/s" }),
     ]

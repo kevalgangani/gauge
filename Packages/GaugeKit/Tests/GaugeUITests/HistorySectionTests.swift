@@ -17,13 +17,37 @@ import Testing
             openWindow: openWindow, openSettings: {})
     }
 
+    /// CPU's graph: its parts live, recorded only as a total.
     private func section(chartID: String? = "cpu", values: [Double] = [0.1, 0.24]) -> HistorySection {
-        HistorySection(
-            title: "Usage history", chartID: chartID,
-            live: .lines(
-                [ChartSeries(id: "user", color: .blue, label: "User", values: values)], range: 0...1, stacked: true),
-            legend: [LegendItem(color: .blue, label: "User", value: "24%")], label: "CPU history",
-            format: HistoryChart.percentText, isAvailable: true)
+        let chart = HistoryPreviewData.charts[0]
+        let recorded = chartID.map {
+            HistoryChartSpec(id: $0, title: chart.title, layout: chart.layout, scale: chart.scale, format: chart.format)
+        }
+        return HistorySection(
+            title: "Usage history",
+            graph: .parts(
+                [ChartSeries(id: "user", color: .blue, label: "User", values: values)],
+                legend: [LegendItem(color: .blue, label: "User", value: "24%")], range: 0...1, stacked: true,
+                format: HistoryChart.percentText, recordedAs: recorded),
+            label: "CPU history", isAvailable: true)
+    }
+
+    /// Network's graph, which records the lines it draws.
+    private func traffic(_ range: GraphRange, chart: HistoryChartSpec = HistoryPreviewData.charts[1]) -> some View {
+        let selection = HistoryRangeSelection()
+        selection.setRange(range, of: chart.id)
+        return HistorySection(
+            title: "Traffic",
+            // In the other order than the chart's, which must not matter.
+            graph: .recorded(
+                chart,
+                [
+                    LiveLine(seriesKey: "network.upload", samples: Array(repeating: 5e5, count: 300), text: "0.5 MB/s"),
+                    LiveLine(seriesKey: "network.download", samples: Array(repeating: 2e6, count: 300), text: "2 MB/s"),
+                ]),
+            label: "Network history", isAvailable: true
+        )
+        .environment(\.historySource, source(selection: selection))
     }
 
     private func spoken(_ view: some View) async throws -> [String] {
@@ -87,6 +111,69 @@ import Testing
         let short = HistorySection.recent([1, 2], count: 4)
         #expect(short.count == 4)
         #expect(short[0].isNaN && short[1].isNaN && short[2...] == [1, 2])
+    }
+
+    // MARK: The same lines in every range
+
+    /// The rows of the graph with something blue and with something red, from the top.
+    private func coloredRows(_ view: some View) async throws -> (blue: [Int], red: [Int]) {
+        let tree = AccessibilityTree(view)
+        let image = try #require(NSBitmapImageRep(data: try await tree.picture()))
+        let elements = try await tree.elements()
+        let height = try #require(tree.host.window).frame.height
+        let title = try #require(elements.first { $0.label == "Traffic" }).frame
+        let legend = try #require(elements.first { $0.spoken.hasPrefix("Download, ") }).frame
+        let scale = CGFloat(image.pixelsWide) / image.size.width
+        var rows: (blue: [Int], red: [Int]) = ([], [])
+        for row in Int(height - title.minY)..<Int(height - legend.maxY) {
+            let colors = stride(from: 10, to: 310, by: 7).compactMap {
+                image.colorAt(x: Int(CGFloat($0) * scale), y: Int(CGFloat(row) * scale))?.usingColorSpace(.sRGB)
+            }
+            if colors.contains(where: { $0.blueComponent > $0.redComponent + 0.1 }) { rows.blue.append(row) }
+            if colors.contains(where: { $0.redComponent > $0.blueComponent + 0.1 }) { rows.red.append(row) }
+        }
+        return rows
+    }
+
+    /// Download in blue above the line and upload in red below it, as the modules and boards have it.
+    @Test(arguments: [GraphRange.live, .hour, .day, .month])
+    func aLineKeepsItsSideAndColour(range: GraphRange) async throws {
+        let rows = try await coloredRows(traffic(range).background(.white))
+        // The two may share the row of the line between them.
+        #expect(try #require(rows.blue.last) <= #require(rows.red.first) + 1)
+        #expect(rows.blue.count > 2 && rows.red.count > 2)
+    }
+
+    @Test(arguments: [GraphRange.live, .hour, .day, .month])
+    func aLineKeepsItsNameAndPlaceInTheLegend(range: GraphRange) async throws {
+        let texts = try await spoken(traffic(range))
+        let legend = texts.filter { $0.hasPrefix("Download, ") || $0.hasPrefix("Upload, ") }
+        #expect(legend.map { $0.prefix { $0 != "," } } == ["Download", "Upload"])
+    }
+
+    /// The live graph has no lines of its own to describe: all but the samples comes from the chart.
+    @Test func theLiveLinesAreTheChartsLines() throws {
+        let chart = HistoryPreviewData.charts[1]
+        let palette = DropdownPalette(overrides: ["download": RGBAColor(red: 0, green: 1, blue: 0, alpha: 1)])
+        let series = HistorySection.series(
+            of: chart, with: [LiveLine(seriesKey: "network.upload", samples: [1], text: "1")], palette: palette,
+            count: 1)
+        let lines = chart.colored(by: palette).lines
+        #expect(series.map(\.id) == lines.map(\.seriesKey))
+        #expect(series.map(\.color) == lines.map(\.color))
+        #expect(series.map { $0.label.map { String(localized: $0) } } == lines.map { String(localized: $0.label) })
+        #expect(series[1].values == [1])
+        // Nothing sampled yet: the line keeps its place.
+        #expect(series[0].values.filter { !$0.isNaN }.isEmpty)
+    }
+
+    /// The scale follows the chart's rule live too: never below its floor.
+    @Test func theLiveScaleIsTheCharts() {
+        let math = { HistoryChartMath.domain($0, isMirrored: $1, values: $2) }
+        #expect(math(.peak(floor: 10), true, [3, 4]) == -10...10)
+        #expect(math(.peak(floor: 10), false, [3, 25, .nan]) == 0...25)
+        #expect(math(.fixed(0...1), false, [3]) == 0...1)
+        #expect(math(.signedPeak(floor: 1), false, [-5, 2]) == -5...5)
     }
 
     // MARK: Colours
