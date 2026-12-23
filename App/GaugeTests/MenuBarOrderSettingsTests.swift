@@ -133,7 +133,7 @@ final class MenuBarOrderSettingsTests {
         #expect(model.options(instanceID: "cpu")?.style == .value)
         #expect(settings.menuBarOrder == ["cpu", "cpu#2", "memory", "network"])
         #expect(try #require(controller).displayedItemIDs == ["cpu", "cpu#2", "memory", "network"])
-        #expect(model.strip(of: module).map(\.id) == ["cpu", "cpu#2", "memory"])
+        #expect(model.items(of: module).map(\.id) == ["cpu", "cpu#2", "memory"])
     }
 
     @Test func removingAnInstanceForgetsItsOwnSettings() throws {
@@ -173,7 +173,7 @@ final class MenuBarOrderSettingsTests {
         #expect(settings.appearance(itemID: "cpu") == look)
     }
 
-    @Test func movingAnInstanceWithinItsStrip() throws {
+    @Test func movingAnInstanceAmongItsModulesItems() throws {
         let model = makeModel()
         let module = try #require(model.modules.first)
         model.moveInstance("cpu", to: 1, in: module)
@@ -199,10 +199,11 @@ final class MenuBarOrderSettingsTests {
     @Test func spacersAreAddedResizedAndRemoved() throws {
         let model = makeModel()
         let module = try #require(model.modules.first)
-        let spacer = model.addSpacer(at: 1, in: module)
-        #expect(spacer == "spacer")
+        #expect(model.addSpacer() == "spacer")
+        #expect(model.instances.last?.id == "spacer")
+        model.moveItem("spacer", to: 1)
         #expect(model.instances.map(\.id) == ["cpu", "spacer", "memory", "network"])
-        #expect(model.strip(of: module).map(\.id) == ["cpu", "spacer", "memory"])
+        #expect(model.items(of: module).map(\.id) == ["cpu", "memory"])
         let controller = try #require(controller)
         #expect(controller.displayedItemIDs == ["cpu", "spacer", "memory", "network"])
         #expect(controller.spacerItem(id: "spacer")?.length == 16)
@@ -240,19 +241,6 @@ final class MenuBarOrderSettingsTests {
         #expect(!model.isEnabled(item))
         model.setEnabled(["cpu": true])
         #expect(model.instances.filter { $0.templateID == "cpu" }.map(\.id) == ["cpu", "cpu#2"])
-    }
-
-    @Test func dropIndexFollowsReadingOrder() {
-        let frames = [
-            CGRect(x: 0, y: 0, width: 40, height: 30), CGRect(x: 50, y: 0, width: 40, height: 30),
-            CGRect(x: 0, y: 40, width: 40, height: 30),
-        ]
-        #expect(StripDrop.index(at: CGPoint(x: -5, y: 10), frames: frames) == 0)
-        #expect(StripDrop.index(at: CGPoint(x: 30, y: 10), frames: frames) == 1)
-        #expect(StripDrop.index(at: CGPoint(x: 200, y: 10), frames: frames) == 2)
-        #expect(StripDrop.index(at: CGPoint(x: 5, y: 50), frames: frames) == 2)
-        #expect(StripDrop.index(at: CGPoint(x: 100, y: 50), frames: frames) == 3)
-        #expect(StripDrop.index(at: CGPoint(x: 0, y: 200), frames: frames) == 3)
     }
 }
 

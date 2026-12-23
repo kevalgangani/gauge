@@ -34,6 +34,16 @@ public struct DropdownMenuItem: Identifiable, Sendable {
         self.action = action
     }
 
+    /// Bundle identifier of the app ``openActivityMonitor`` opens.
+    public static let activityMonitorBundleID = "com.apple.ActivityMonitor"
+
+    /// "Open Activity Monitor", the command of the modules that measure the Mac's work.
+    public static var openActivityMonitor: DropdownMenuItem {
+        openApplication(
+            id: "activityMonitor", title: LocalizedStringResource("Open Activity Monitor", bundle: .gaugeUI),
+            bundleIdentifier: activityMonitorBundleID)
+    }
+
     /// An item that launches the app with `bundleIdentifier`, or brings it to the front if
     /// it is running, such as "Open Activity Monitor". Logs when the app is missing or
     /// fails to open.

@@ -90,6 +90,17 @@ final class HistorySourceTests {
         #expect(makeController(recorder: nil).samplingInterval == 5)
     }
 
+    /// Where history is turned on, when a graph or the window says that it is off.
+    @Test func itsButtonOpensTheGeneralPage() async throws {
+        let recorder = await openRecorder()
+        let controller = makeController(recorder: recorder)
+        var pages: [SettingsDestination.Page] = []
+        controller.itemActions.openSettingsPage = { pages.append($0) }
+        try #require(controller.historySource(for: ChartFeature(chartCount: 1))).openSettings()
+        #expect(pages == [.general])
+        recorder.stop()
+    }
+
     // MARK: The window
 
     @Test func theWindowShowsOneModuleAtATime() async throws {
@@ -124,7 +135,7 @@ final class HistorySourceTests {
     @Test(arguments: ["battery", "sensors"] as [FeatureID])
     func theWindowHasEveryChartOfTheModule(id: FeatureID) async throws {
         let recorder = await openRecorder()
-        let feature = try #require(FeatureRegistry.makeAll().first { $0.featureID == id })
+        let feature = try #require(FeatureRegistry.makeAll(migrating: defaults).first { $0.featureID == id })
         let source = try #require(makeController(recorder: recorder).historySource(for: feature))
         #expect(source.charts.map(\.id) == feature.historyCharts.map(\.id))
         if id == "battery" { #expect(source.charts.map(\.id) == ["battery.charge", "battery.power"]) }

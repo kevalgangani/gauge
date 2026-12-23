@@ -118,7 +118,7 @@ final class MonitoringPauseTests {
         let controller = StatusBarController(
             features: [feature], settings: settings, sampler: Sampler(), activator: SilentActivator())
         controller.reload()
-        #expect(await controller.itemsArePlaced())
+        await controller.waitForItems()
         controller.pause.toggle()
         controller.toggleDropdown(itemID: CountingFeature.itemID)
         #expect(await settles { controller.shownDropdownIDs == [CountingFeature.itemID] })

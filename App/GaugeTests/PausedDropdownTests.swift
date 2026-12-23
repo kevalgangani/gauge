@@ -33,7 +33,7 @@ final class PausedDropdownTests {
         let controller = StatusBarController(
             features: [main, side], settings: settings, sampler: Sampler(), activator: QuietDropdownActivator())
         controller.reload()
-        #expect(await controller.itemsArePlaced())
+        await controller.waitForItems()
         return controller
     }
 

@@ -91,15 +91,8 @@ import Testing
     }
 }
 
-@Suite struct MenuBarOrderGroupTests {
+@Suite struct MenuBarOrderPlacingTests {
     private let order = ["cpu", "spacer", "memory", "cpu#2", "spacer#2", "spacer#3", "network"]
-
-    @Test func groupIsTheMembersEachWithTheSpacersRightAfterIt() {
-        let group = MenuBarOrder.group(["cpu", "cpu#2"], in: order, isSpacer: MenuBarInstanceID.isSpacer)
-        #expect(group == ["cpu", "spacer", "cpu#2", "spacer#2", "spacer#3"])
-        #expect(MenuBarOrder.group(["network"], in: order, isSpacer: MenuBarInstanceID.isSpacer) == ["network"])
-        #expect(MenuBarOrder.group([], in: order, isSpacer: MenuBarInstanceID.isSpacer).isEmpty)
-    }
 
     @Test func placingBeforeASibling() {
         let placed = MenuBarOrder.placing("new", at: 1, among: ["cpu", "cpu#2"], in: ["cpu", "memory", "cpu#2"])

@@ -12,9 +12,12 @@ import Testing
     let absent: Set<String>
     var value = "5%"
 
-    init(_ itemIDs: [String], absent: Set<String> = []) {
+    let off: Set<String>
+
+    init(_ itemIDs: [String], absent: Set<String> = [], off: Set<String> = []) {
         self.itemIDs = itemIDs
         self.absent = absent
+        self.off = off
     }
 
     var isAvailable: Bool { true }
@@ -22,7 +25,7 @@ import Testing
         itemIDs.map { id in
             MenuBarItem(
                 id: id, title: "\(id.uppercased())", caption: "C", symbolName: "circle", tint: .gray,
-                defaultEnabled: false, supportedStyles: [.value, .graph], isPresent: !absent.contains(id),
+                defaultEnabled: !off.contains(id), supportedStyles: [.value, .graph], isPresent: !absent.contains(id),
                 reading: { [value] in MenuBarReading(valueText: value, fraction: 0.05, warningValue: nil) })
         }
     }
@@ -185,6 +188,20 @@ import Testing
         #expect(CombinedLayout.starterEntries(features: features, settings: s).map(\.id) == ["a:value"])
         s.setModuleEnabled(false, CombinedFeature.id)
         #expect(CombinedLayout.starterEntries(features: features, settings: s).isEmpty)
+    }
+
+    /// An item the menu bar doesn't show by default, such as the GPU, isn't a starter, unless
+    /// there is nothing else to draw.
+    @Test func starterEntriesAreItemsShownByDefault() throws {
+        let (d, name) = try testDefaults()
+        defer { d.removePersistentDomain(forName: name) }
+        let s = SettingsStore(defaults: d)
+        let gpuLike: [any Feature] = [CombinedFeature(["a", "b"], off: ["a", "b"]), SecondFeature()]
+        #expect(CombinedLayout.starterEntries(features: gpuLike, settings: s).map(\.id) == ["net:value"])
+        let secondItem: [any Feature] = [CombinedFeature(["a", "b"], off: ["a"])]
+        #expect(CombinedLayout.starterEntries(features: secondItem, settings: s).map(\.id) == ["b:value"])
+        let allOff: [any Feature] = [CombinedFeature(["a", "b"], off: ["a", "b"])]
+        #expect(CombinedLayout.starterEntries(features: allOff, settings: s).map(\.id) == ["a:value"])
     }
 
     @Test func starterEntriesStopAtTheLimit() throws {

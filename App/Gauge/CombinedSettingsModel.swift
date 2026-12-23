@@ -29,12 +29,22 @@ final class CombinedSettingsModel {
     struct Reading: Identifiable {
         nonisolated let id: String
         let label: CombinedLabelEntry
-        /// The styles its row offers: its own and those no other reading of its item has.
-        let styles: [MenuBarStyle]
+        /// The styles it can take, with the item Settings names it after.
+        let choices: ItemChoices
+        /// The one it is drawn as.
+        let choice: StyleChoice?
+        /// The ids of the choices other readings have: two readings never look the same.
+        let unavailable: Set<String>
 
         var entryID: String { label.id }
-        var item: MenuBarItem { label.item }
-        var style: MenuBarStyle { label.options.style }
+        /// The item Settings names it after.
+        var item: MenuBarItem { choices.item }
+        /// Whether what it shows is here now, unlike an ejected disk.
+        var isPresent: Bool { label.item.isPresent }
+        /// The choices it can take: its own and those no other reading has.
+        var availableChoices: [StyleChoice] {
+            choices.all.filter { $0.id == choice?.id || !unavailable.contains($0.id) }
+        }
     }
 
     /// A module in the Add Reading menu.
@@ -62,19 +72,30 @@ final class CombinedSettingsModel {
     /// Reads everything again from the store, for example after a module was turned on or off.
     func reload() {
         isEnabled = settings.isCombinedEnabled
-        let labels = CombinedLayout.readings(features: features, settings: settings)
-        readings = labels.map { label in
-            let others = labels.filter { $0.item.id == label.item.id && $0.id != label.id }.map(\.options.style)
-            let styles = label.item.supportedStyles.filter { $0 == label.options.style || !others.contains($0) }
-            return Reading(id: rowID(label.id), label: label, styles: styles)
-        }
+        readings = listedReadings()
         addable = CombinedLayout.addableItems(features: features, settings: settings).map {
-            AddableModule(id: $0.feature.featureID.rawValue, feature: $0.feature, items: $0.items)
+            AddableModule(
+                id: $0.feature.featureID.rawValue, feature: $0.feature, items: StyleChoices.listed($0.items))
         }
         let modules = features.filter { $0.isAvailable && settings.isModuleEnabled($0.featureID) }
         let chosen = CombinedLayout.dropdownFeatures(features: features, settings: settings)
         dropdownIDs = chosen.map(\.featureID)
         dropdownRows = chosen + modules.filter { !dropdownIDs.contains($0.featureID) }
+    }
+
+    private func listedReadings() -> [Reading] {
+        let resolved = CombinedLayout.readings(features: features, settings: settings).compactMap { label in
+            ItemChoices(itemID: label.item.id, among: label.feature.menuBarItems).map { choices in
+                (label, choices, choices.selected(itemID: label.item.id, style: label.options.style))
+            }
+        }
+        return resolved.map { label, choices, choice in
+            // A saved style may look like another one, which the choice then is: neither is free.
+            let others = resolved.filter { $0.0.id != label.id }.flatMap { [$0.0.id, $0.2?.id].compactMap(\.self) }
+            return Reading(
+                id: rowID(label.id), label: label, choices: choices, choice: choice,
+                unavailable: Set(others).intersection(choices.all.map(\.id)))
+        }
     }
 
     private func rowID(_ entryID: String) -> String {
@@ -115,20 +136,25 @@ final class CombinedSettingsModel {
     /// Whether a reading of the item `id` is chosen, in any style.
     func isShown(itemID id: String) -> Bool { readings.contains { $0.item.id == id } }
 
-    /// The style the next reading of `item` gets: its default, or the first none of its readings
-    /// has; nil when all are taken.
-    func nextStyle(for item: MenuBarItem) -> MenuBarStyle? {
-        let taken = readings.filter { $0.item.id == item.id }.map(\.style)
-        return ([item.resolvedStyle(nil)] + item.supportedStyles).first { !taken.contains($0) }
+    /// What the next reading of `item` is drawn as: the first of its choices no reading has; nil
+    /// when all are taken.
+    func nextChoice(for item: MenuBarItem) -> StyleChoice? {
+        let items = addable.flatMap(\.feature.menuBarItems)
+        guard let choices = ItemChoices(itemID: item.id, among: items) else { return nil }
+        let taken = readings.flatMap { [$0.entryID, $0.choice?.id].compactMap(\.self) }
+        return choices.all.first { !taken.contains($0.id) }
     }
 
-    /// Adds a reading of `item` at the end, in its next free style with the standard look.
-    func add(_ item: MenuBarItem) {
-        guard let style = nextStyle(for: item) else { return }
-        let entry = CombinedEntry(templateID: item.id, style: style)
+    /// Adds a reading of `item` at the end, as its ``nextChoice(for:)`` with the standard look.
+    /// Returns the new reading's id, or nil when every choice is taken.
+    @discardableResult
+    func add(_ item: MenuBarItem) -> Reading.ID? {
+        guard let choice = nextChoice(for: item) else { return nil }
+        let entry = CombinedEntry(templateID: choice.itemID, style: choice.style)
         settings.removeCombinedEntrySettings(entryID: entry.id)
         settings.combinedEntries.append(entry)
         apply()
+        return rowID(entry.id)
     }
 
     /// Takes the reading out, with its look.
@@ -139,12 +165,13 @@ final class CombinedSettingsModel {
         apply()
     }
 
-    /// Draws the reading in `style`, in the same place and with the same look.
-    func setStyle(_ style: MenuBarStyle, of reading: Reading) {
-        guard style != reading.style, reading.styles.contains(style),
+    /// Draws the reading as `choice`, in the same place and with the same look. Does nothing when
+    /// another reading has it.
+    func setChoice(_ choice: StyleChoice, of reading: Reading) {
+        let entry = CombinedEntry(templateID: choice.itemID, style: choice.style)
+        guard entry.id != reading.entryID, !reading.unavailable.contains(choice.id),
             let index = settings.combinedEntries.firstIndex(where: { $0.id == reading.entryID })
         else { return }
-        let entry = CombinedEntry(templateID: reading.item.id, style: style)
         settings.moveCombinedEntrySettings(from: reading.entryID, to: entry.id)
         settings.combinedEntries[index] = entry
         rowIDs[reading.entryID] = nil
@@ -202,10 +229,11 @@ final class CombinedSettingsModel {
         apply()
     }
 
-    /// Changes the reading's colour, graph width or text.
-    func setAppearance(_ appearance: MenuBarAppearance, entryID id: String) {
+    /// Changes the reading's colour, graph width or text; `updatesMenuBar` as in
+    /// ``SettingsModel/setAppearance(_:instanceID:updatesMenuBar:)``.
+    func setAppearance(_ appearance: MenuBarAppearance, entryID id: String, updatesMenuBar: Bool = true) {
         settings.setCombinedAppearance(appearance, entryID: id)
-        apply()
+        apply(updatesMenuBar: updatesMenuBar)
     }
 
     /// Puts the reading's value, colour, width and text back to the defaults.
@@ -214,9 +242,9 @@ final class CombinedSettingsModel {
         apply()
     }
 
-    private func apply() {
+    private func apply(updatesMenuBar: Bool = true) {
         reload()
-        onChange()
+        if updatesMenuBar { onChange() }
     }
 
     /// `ids` with `id` moved `offset` places, clamped to the list.

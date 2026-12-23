@@ -4,12 +4,12 @@ import GaugeUI
 extension BatteryMonitor {
     /// Copies the tile's options into the model, and starts or stops its readings: they are
     /// taken only while the dropdown is open and shows the tile. A Mac without a battery has
-    /// no Battery dropdown, only its devices' own, so it takes none.
+    /// no Battery dropdown, so it takes none.
     func updateEnergySampling() {
         energy.limit = preferences.topProcessCount
         energy.groupsProcesses = preferences.groupsProcesses
         let isShown = dropdownCustomization?.isShown(BatteryDropdown.energyID) ?? true
-        if hasBattery, isDetailOpen, isShown, preferences.topProcessCount > 0 {
+        if isAvailable, isDetailOpen, isShown, preferences.topProcessCount > 0 {
             energy.open()
         } else if energy.isOpen {
             energy.close()

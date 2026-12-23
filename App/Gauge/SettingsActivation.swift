@@ -53,30 +53,25 @@ struct SettingsOpenerView: View {
 /// Placed in the Settings view hierarchy: shows its window through ``DockPresence``, which
 /// brings it to the front and returns the app to `.accessory` once no window is open.
 struct SettingsWindowTracker: NSViewRepresentable {
-    func makeNSView(context: Context) -> SettingsWindowTrackerView { SettingsWindowTrackerView() }
+    let sizer: SettingsWindowSizer
+
+    func makeNSView(context: Context) -> SettingsWindowTrackerView { SettingsWindowTrackerView(sizer: sizer) }
 
     func updateNSView(_ nsView: SettingsWindowTrackerView, context: Context) {}
 }
 
 /// The AppKit side of `SettingsWindowTracker`.
 final class SettingsWindowTrackerView: NSView {
+    private let sizer: SettingsWindowSizer
     private var styleObservation: NSKeyValueObservation?
 
-    /// Gives the window an empty unified toolbar, as System Settings has: the toolbar
-    /// strip with the page name, the window buttons inside the sidebar and the larger
-    /// window corners. A `Settings` scene's window has no toolbar of its own, so without
-    /// one it gets a plain title bar. macOS draws the toolbar; it holds no items.
-    ///
-    /// The toolbar shows icons only. A new toolbar defaults to icons and labels, and even
-    /// with no items it keeps room for a row of labels: the strip is 66 pt instead of
-    /// 52 pt, with the page name at its top and empty space below it on every page.
-    private static func adoptUnifiedToolbar(_ window: NSWindow) {
-        guard window.toolbar == nil else { return }
-        let toolbar = NSToolbar(identifier: "io.github.gauge.settings")
-        toolbar.displayMode = .iconOnly
-        window.toolbarStyle = .unified
-        window.toolbar = toolbar
+    init(sizer: SettingsWindowSizer) {
+        self.sizer = sizer
+        super.init(frame: .zero)
     }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
 
     /// Keeps the window resizable. Its content sets the limits (as wide as it opens, no
     /// shorter, as tall as the screen allows), but SwiftUI takes `.resizable` off a
@@ -93,8 +88,11 @@ final class SettingsWindowTrackerView: NSView {
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
         styleObservation = nil
+        sizer.follow(window)
         guard let window else { return }
-        Self.adoptUnifiedToolbar(window)
+        // The toolbar strip with the page's name and the window buttons inside the sidebar, as in
+        // System Settings. `SettingsView` puts the toolbar itself there.
+        window.toolbarStyle = .unified
         keepResizable(window)
         DockPresence.shared.show(window)
     }

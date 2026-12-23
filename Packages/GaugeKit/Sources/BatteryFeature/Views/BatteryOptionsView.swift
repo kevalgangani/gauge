@@ -3,45 +3,36 @@ import GaugeUI
 import SwiftUI
 
 /// Battery's rows in the Settings page's Options: what the menu bar shows, a different look
-/// for each power state and the Energy Use tile's rows, on a Mac with a battery, and AirPods
-/// as one item.
+/// for each power state and the Energy Use tile's rows.
 struct BatteryOptionsView: View {
     @Bindable var preferences: BatteryPreferences
     let settings: SettingsStore
-    /// Whether the Mac has a battery, whose item and dropdown all but the last option apply to.
-    let hasBattery: Bool
 
     var body: some View {
-        if hasBattery {
-            SettingsPicker(selection: $preferences.menuBarValue) {
-                Text("Charge", bundle: .module).tag(BatteryMenuBarValue.charge)
-                Text("Time Remaining", bundle: .module).tag(BatteryMenuBarValue.timeRemaining)
-            } label: {
-                Text("Menu bar shows", bundle: .module)
-                Text("Without a time estimate, the menu bar shows the charge.", bundle: .module)
-            }
-            Toggle(isOn: $preferences.looksPerPowerState) {
-                Text("Different look per power state", bundle: .module)
-                Text("The Battery item takes the style chosen for charging, on battery or charged.", bundle: .module)
-            }
-            if preferences.looksPerPowerState {
-                ForEach(BatteryPowerState.allCases, id: \.self) { state in
-                    SettingsPicker(selection: styleBinding(state)) {
-                        ForEach(MenuBarStyle.standard) { style in
-                            Text(style.displayName).tag(style)
-                        }
-                    } label: {
-                        Text(state.title)
+        SettingsPicker(selection: $preferences.menuBarValue) {
+            Text("Charge", bundle: .module).tag(BatteryMenuBarValue.charge)
+            Text("Time Remaining", bundle: .module).tag(BatteryMenuBarValue.timeRemaining)
+        } label: {
+            Text("Menu bar shows", bundle: .module)
+            Text("Without a time estimate, the menu bar shows the charge.", bundle: .module)
+        }
+        Toggle(isOn: $preferences.looksPerPowerState) {
+            Text("Different look per power state", bundle: .module)
+            Text("The Battery item takes the style chosen for charging, on battery or charged.", bundle: .module)
+        }
+        if preferences.looksPerPowerState {
+            ForEach(BatteryPowerState.allCases, id: \.self) { state in
+                SettingsPicker(selection: styleBinding(state)) {
+                    ForEach(MenuBarStyle.standard) { style in
+                        Text(style.displayName).tag(style)
                     }
-                    .padding(.leading, Self.indent)
+                } label: {
+                    Text(state.title)
                 }
+                .padding(.leading, Self.indent)
             }
-            energyOptions
         }
-        Toggle(isOn: $preferences.airPodsAsOneItem) {
-            Text("AirPods as one item", bundle: .module)
-            Text("AirPods show their earbuds and their case on two lines.", bundle: .module)
-        }
+        energyOptions
     }
 
     /// The Energy Use tile's options, the same two CPU has for Top Processes.
@@ -68,7 +59,7 @@ struct BatteryOptionsView: View {
         Binding(
             get: {
                 preferences.styles[state]
-                    ?? settings.style(itemID: DeviceBatteryModel.macBatteryItemID, default: .value)
+                    ?? settings.style(itemID: BatteryMonitor.id.rawValue, default: .value)
             },
             set: { preferences.setStyle($0, for: state) })
     }

@@ -23,11 +23,11 @@ enum KeepAwakeText {
     /// The choice's row in the dropdown.
     static func title(_ duration: KeepAwakeDuration) -> LocalizedStringResource {
         switch duration {
-        case .thirtyMinutes: LocalizedStringResource("For 30 minutes", bundle: .keepAwakeFeature)
-        case .oneHour: LocalizedStringResource("For 1 hour", bundle: .keepAwakeFeature)
-        case .twoHours: LocalizedStringResource("For 2 hours", bundle: .keepAwakeFeature)
-        case .fiveHours: LocalizedStringResource("For 5 hours", bundle: .keepAwakeFeature)
-        case .untilTurnedOff: LocalizedStringResource("Until turned off", bundle: .keepAwakeFeature)
+        case .thirtyMinutes: LocalizedStringResource("30 Minutes", bundle: .keepAwakeFeature)
+        case .oneHour: LocalizedStringResource("1 Hour", bundle: .keepAwakeFeature)
+        case .twoHours: LocalizedStringResource("2 Hours", bundle: .keepAwakeFeature)
+        case .fiveHours: LocalizedStringResource("5 Hours", bundle: .keepAwakeFeature)
+        case .untilTurnedOff: LocalizedStringResource("Until I Turn It Off", bundle: .keepAwakeFeature)
         }
     }
 

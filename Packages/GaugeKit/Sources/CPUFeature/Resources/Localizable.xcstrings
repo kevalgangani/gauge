@@ -24,28 +24,6 @@
         }
       }
     },
-    "%lld cores" : {
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld core"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld cores"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "%lld Performance · %lld Efficiency" : {
       "localizations" : {
         "en" : {
@@ -109,11 +87,9 @@
     "Efficiency" : {},
     "Efficiency core %lld" : {},
     "GPU" : {},
-    "GPU history" : {},
     "Graph" : {},
     "Group by app" : {},
     "Group cores as Performance and Efficiency" : {},
-    "How busy the graphics processor is." : {},
     "Idle" : {},
     "Lists each app once, with its helpers added in." : {},
     "Load" : {},
@@ -122,7 +98,6 @@
     "No data" : {},
     "No processes to show" : {},
     "None" : {},
-    "Open Activity Monitor" : {},
     "Performance" : {},
     "Performance core %lld" : {},
     "Processes of other users and the system aren't shown." : {},
@@ -135,8 +110,7 @@
     "Total" : {},
     "Total processor load across all cores." : {},
     "Uptime" : {},
-    "User" : {},
-    "Utilization" : {}
+    "User" : {}
   },
   "version" : "1.0"
 }

@@ -17,7 +17,6 @@ final class SwitcherSettings {
         static let maximumColumns = "switcher.maximumColumns"
         static let previewSize = "switcher.previewSize"
         static let oneEntryPerApp = "switcher.oneEntryPerApp"
-        static let instantSelection = "switcher.instantSelection"
         static let ignoresHover = "switcher.ignoresHover"
         static let showsHints = "switcher.showsHints"
         static let minimalPreviews = "switcher.minimalPreviews"
@@ -54,8 +53,6 @@ final class SwitcherSettings {
     var maximumColumns: Int { didSet { save(maximumColumns, Key.maximumColumns) } }
     var previewSize: PreviewSize { didSet { save(previewSize.rawValue, Key.previewSize) } }
     var oneEntryPerApp: Bool { didSet { save(oneEntryPerApp, Key.oneEntryPerApp) } }
-    /// Whether the mark jumps to the next entry instead of gliding there.
-    var instantSelection: Bool { didSet { save(instantSelection, Key.instantSelection) } }
     var ignoresHover: Bool { didSet { save(ignoresHover, Key.ignoresHover) } }
     /// Whether the row of icons has a line with the shortcuts that apply.
     var showsHints: Bool { didSet { save(showsHints, Key.showsHints) } }
@@ -98,7 +95,6 @@ final class SwitcherSettings {
         maximumColumns = columns == 0 ? 0 : max(columns, Self.columnChoices.lowerBound)
         previewSize = defaults.stored(Key.previewSize) ?? .normal
         oneEntryPerApp = defaults.stored(Key.oneEntryPerApp) ?? false
-        instantSelection = defaults.stored(Key.instantSelection) ?? false
         ignoresHover = defaults.stored(Key.ignoresHover) ?? false
         showsHints = defaults.stored(Key.showsHints) ?? true
         minimalPreviews = defaults.stored(Key.minimalPreviews) ?? false

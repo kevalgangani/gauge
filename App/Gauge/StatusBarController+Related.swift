@@ -19,7 +19,7 @@ extension StatusBarController {
             history: historySource(for: feature), samplingInterval: samplingInterval, pause: pause,
             related: RelatedModulesAction(
                 summary: { [weak self] in self?.relatedSummary(of: $0) }, open: openModule),
-            openSettings: { [weak self] in self?.openSettings(for: featureID) },
+            openSettings: { [weak self] in self?.openSettings(at: .module(featureID)) },
             dismiss: { [weak popover] in popover?.performClose(nil) })
     }
 
@@ -89,8 +89,12 @@ extension StatusBarController {
     /// with nothing in the menu bar.
     func runModules(shownIn popover: NSPopover, with feature: any Feature) {
         // The new hold comes before the old one goes, so a module in both isn't stopped in between.
-        dropdownHolds[ObjectIdentifier(popover)] = holdRunning(
-            Set([feature.featureID] + feature.relatedModules.map(\.featureID)))
+        dropdownHolds[ObjectIdentifier(popover)] = holdDropdown(of: feature)
+    }
+
+    /// Runs `feature` and the modules its dropdown has a line of until the returned hold is let go.
+    func holdDropdown(of feature: any Feature) -> ModuleHold {
+        holdRunning(Set([feature.featureID] + feature.relatedModules.map(\.featureID)))
     }
 
     /// Tells `feature` that `popover` shows its dropdown, and the one it showed before that it no

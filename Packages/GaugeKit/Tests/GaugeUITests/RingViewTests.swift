@@ -174,7 +174,7 @@ import Testing
 
     @Test func voiceOverReadsTheMiddleNumber() async throws {
         func spoken(_ view: RingView) async throws -> [String] {
-            try await AccessibilityTree(view).elements().map(\.spoken)
+            try await HostedView(view).elements().map(\.spoken)
         }
         #expect(try await spoken(ring(Self.cores, value: "24%")) == ["CPU load, 24%"])
         #expect(try await spoken(ring([], value: nil)) == ["CPU load, No data"])
@@ -182,17 +182,78 @@ import Testing
         #expect(try await spoken(ring([], value: "")) == ["CPU load, Loading"])
     }
 
-    @Test(arguments: [false, true])
-    func oneHundredPercentFitsInTheMiddle(isSummary: Bool) throws {
-        let view = ring([], value: "100%").environment(\.isDropdownSummary, isSummary)
+    /// How wide the text in the middle of a ring is drawn, in points. The empty track is too faint
+    /// to count.
+    private func textWidth(_ value: String, isSummary: Bool) throws -> Double {
+        let view = ring([], value: value).environment(\.isDropdownSummary, isSummary)
         let side = isSummary ? 50 : 92
         let image = try #require(
             ViewRenderer.image(of: view, width: CGFloat(side), height: CGFloat(side), isDark: false))
-        let hole = Double(side) * RingSegmentShape.innerRatio / 2
+        let rows = side * 3 / 10..<side * 7 / 10
+        let columns = try #require(image.drawnColumns(in: 0...(side - 1), rows: rows, above: 0.5))
+        return Double(columns.upperBound - columns.lowerBound) + 1
+    }
+
+    /// The most the value may take: three quarters of the hole, so it stays clear of the ring.
+    private func room(isSummary: Bool) -> Double {
+        (isSummary ? 50 : 92) * RingSegmentShape.innerRatio * 0.75
+    }
+
+    @Test(arguments: [false, true], ["24%", "100%", "12:41", "42 min"])
+    func theValueKeepsClearOfTheRing(isSummary: Bool, value: String) throws {
+        #expect(try textWidth(value, isSummary: isSummary) <= room(isSummary: isSummary) + 1)
+    }
+
+    /// A long value shrinks only as far as it must.
+    @Test(arguments: ["100%", "42 min"])
+    func aLongValueFillsItsRoom(value: String) throws {
+        #expect(try textWidth(value, isSummary: false) >= room(isSummary: false) - 4)
+    }
+
+    @Test(arguments: [false, true])
+    func aShortValueKeepsItsSize(isSummary: Bool) throws {
+        let side: CGFloat = isSummary ? 50 : 92
+        let alone = Text(verbatim: "24%")
+            .font(.system(size: side * 0.2, weight: .bold, design: .rounded))
+            .monospacedDigit()
+            .frame(width: side, height: side)
+        let image = try #require(ViewRenderer.image(of: alone, width: side, height: side, isDark: false))
+        let columns = try #require(image.drawnColumns(in: 0...(Int(side) - 1), above: 0.5))
+        let natural = Double(columns.upperBound - columns.lowerBound) + 1
+        #expect(abs(try textWidth("24%", isSummary: isSummary) - natural) <= 1)
+    }
+
+    /// The columns and rows of the text in the hole, the unit's fainter ink included.
+    private func textSize(_ value: String, unit: String?, isSummary: Bool) throws -> CGSize {
+        let view = RingView(parts: [], valueText: value, unitText: unit, label: "CPU load")
+            .environment(\.isDropdownSummary, isSummary)
+        let side = isSummary ? 50 : 92
+        let image = try #require(
+            ViewRenderer.image(of: view, width: CGFloat(side), height: CGFloat(side), isDark: false))
         let columns = try #require(
-            image.drawnColumns(in: 0...(side - 1), rows: side / 2 - 2..<side / 2 + 2, above: 0.5))
-        #expect(columns.lowerBound > CGFloat(Double(side) / 2 - hole) + 1)
-        #expect(columns.upperBound < CGFloat(Double(side) / 2 + hole) - 1)
+            image.drawnColumns(in: 0...(side - 1), rows: side / 5..<side * 4 / 5, above: 0.3))
+        let rows = try #require(
+            (0..<side).filter { image.drawnColumns(in: 0...(side - 1), rows: $0..<($0 + 1), above: 0.3) != nil }
+                .nilIfEmpty)
+        return CGSize(width: columns.upperBound - columns.lowerBound + 1, height: CGFloat(rows.count))
+    }
+
+    @Test(arguments: [false, true])
+    func aUnitIsASecondLineUnderTheValue(isSummary: Bool) throws {
+        let alone = try textSize("42", unit: nil, isSummary: isSummary)
+        let withUnit = try textSize("42", unit: "min", isSummary: isSummary)
+        #expect(withUnit.height > alone.height * 1.4)
+    }
+
+    @Test(arguments: [false, true], [("42", "min"), ("4:40", "hours"), ("12:41", "minutes left")])
+    func bothLinesKeepClearOfTheRing(isSummary: Bool, text: (String, String)) throws {
+        let size = try textSize(text.0, unit: text.1, isSummary: isSummary)
+        #expect(Double(size.width) <= room(isSummary: isSummary) + 1)
+    }
+
+    @Test func voiceOverReadsTheUnitWithTheValue() async throws {
+        let view = RingView(parts: [], valueText: "4:40", unitText: "hours", label: "Time left")
+        #expect(try await HostedView(view).elements().map(\.spoken) == ["Time left, 4:40 hours"])
     }
 
     /// The colour at a point of a ring on the dropdown's background.
@@ -203,8 +264,7 @@ import Testing
             // The only way to set it: the public value is read-only and follows the Mac's setting.
             .environment(\._colorSchemeContrast, contrast)
         let image = try #require(ViewRenderer.image(of: view, width: 92, height: 92, isDark: isDark))
-        let scale = image.pixelsWide / 92
-        return try #require(image.colorAt(x: x * scale, y: y * scale)?.usingColorSpace(.sRGB))
+        return try #require(image.color(x: CGFloat(x), y: CGFloat(y)))
     }
 
     private func luminance(_ color: NSColor) -> Double {
@@ -243,4 +303,8 @@ import Testing
     @Test func rendersTheRings() throws {
         try ViewRenderer.write(RingPreviewData.rings, named: "rings", width: 340)
     }
+}
+
+extension Array {
+    fileprivate var nilIfEmpty: Self? { isEmpty ? nil : self }
 }

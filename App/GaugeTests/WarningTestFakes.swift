@@ -43,8 +43,6 @@ final class LevelFeature: Feature {
     var alertReason: LocalizedStringResource?
     private(set) var startCount = 0
     private(set) var stopCount = 0
-    /// How often its options were asked for, which only its page in Settings does.
-    private(set) var settingsViewReads = 0
 
     init(value: Double?) {
         level = Level(value)
@@ -66,10 +64,7 @@ final class LevelFeature: Feature {
     }
 
     var detailView: AnyView { AnyView(Color.clear.frame(width: 100, height: 40)) }
-    var settingsView: AnyView? {
-        settingsViewReads += 1
-        return nil
-    }
+    var settingsView: AnyView? { nil }
     func start(sampler: Sampler) { startCount += 1 }
     func stop() { stopCount += 1 }
     func detailDidOpen() {}

@@ -56,7 +56,10 @@
         }
       }
     },
-    "Allow…" : {
+    "Add" : {
+
+    },
+    "Allow" : {
 
     },
     "Apps" : {
@@ -98,6 +101,9 @@
     "Graph" : {
 
     },
+    "Group by app" : {
+
+    },
     "Highest" : {
 
     },
@@ -128,16 +134,31 @@
     "Last hour" : {
 
     },
+    "Limit" : {
+
+    },
+    "Lists each app once, with its helpers added in." : {
+
+    },
     "Loading" : {
 
     },
     "Lowest" : {
 
     },
+    "Move Down" : {
+
+    },
+    "Move Up" : {
+
+    },
     "No History Yet" : {
 
     },
     "No data" : {
+
+    },
+    "None" : {
 
     },
     "Notifications are turned off for Gauge." : {
@@ -147,6 +168,9 @@
 
     },
     "Open" : {
+
+    },
+    "Open Activity Monitor" : {
 
     },
     "Open in Window" : {
@@ -174,6 +198,12 @@
 
     },
     "Quit…" : {
+
+    },
+    "Remove" : {
+
+    },
+    "Remove %@" : {
 
     },
     "Ring" : {
@@ -207,6 +237,18 @@
 
     },
     "Trend" : {
+
+    },
+    "Turn red" : {
+      "comment" : "Settings, Alerts: switch for an item without a limit. The menu bar item turns red when something is wrong."
+    },
+    "Turn red below a limit" : {
+      "comment" : "Settings, Alerts: switch above a slider with the limit. The menu bar item turns red when its value falls below it, such as a battery's charge."
+    },
+    "Turn red past a limit" : {
+      "comment" : "Settings, Alerts: switch above a slider with the limit. The menu bar item turns red when its value rises above it, such as CPU load."
+    },
+    "Use Standard Colour" : {
 
     },
     "Value" : {

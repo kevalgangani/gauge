@@ -39,6 +39,36 @@ final class CombinedItemTests {
             features: features, settings: settings, sampler: Sampler(), activator: CombinedQuietActivator())
     }
 
+    /// As an alert or a shortcut can ask right after launch.
+    @Test func itsDropdownOpensAsSoonAsItHasAPlace() async {
+        settings.combinedEntries = [CombinedEntry(templateID: "a1", style: .graph)]
+        settings.isCombinedEnabled = true
+        let controller = controller()
+        controller.reload()
+        #expect(!controller.areItemsPlaced)
+        #expect(controller.toggleCombinedDropdown())
+        #expect(await settles { controller.isCombinedDropdownShown })
+        #expect(await settles { alpha.openCount == 1 })
+        controller.closeAllDropdowns(nil)
+        #expect(await settles { !controller.isCombinedDropdownShown })
+    }
+
+    // MARK: - Settings
+
+    /// ⌘, in its dropdown and "Gauge Settings" in its menu, not the page Settings showed last.
+    @Test func itsWaysToSettingsOpenItsOwnPage() throws {
+        settings.combinedEntries = [CombinedEntry(templateID: "a1", style: .graph)]
+        settings.isCombinedEnabled = true
+        let controller = controller()
+        controller.reload()
+        var pages: [SettingsDestination.Page] = []
+        controller.itemActions.openSettingsPage = { pages.append($0) }
+        try #require(controller.combined).popoverContent.content.rootView.openSettings()
+        #expect(pages == [.combined])
+        controller.menuActions(instanceID: MenuBarInstanceID.combinedID).openSettings()
+        #expect(pages == [.combined, .combined])
+    }
+
     // MARK: - Menu bar
 
     /// Off by default; on, one status item, and the features it shows run without items of their own.
@@ -120,7 +150,7 @@ final class CombinedItemTests {
         settings.combinedDropdownModules = [BetaID.id, AlphaID.id]
         let controller = controller()
         controller.reload()
-        #expect(await controller.itemsArePlaced())
+        await controller.waitForItems()
         #expect(controller.toggleCombinedDropdown())
         #expect(await settles { controller.isCombinedDropdownShown })
         #expect(await settles { self.alpha.openCount == 1 && self.beta.openCount == 1 })
@@ -140,7 +170,7 @@ final class CombinedItemTests {
         settings.combinedDropdownModules = [BetaID.id, AlphaID.id]
         let controller = controller()
         controller.reload()
-        #expect(await controller.itemsArePlaced())
+        await controller.waitForItems()
         controller.toggleCombinedDropdown()
         #expect(await settles { self.alpha.openCount == 1 && self.beta.openCount == 1 })
         let combined = try #require(controller.combined)
@@ -155,7 +185,7 @@ final class CombinedItemTests {
     @Test func rebuildingWhileAModulesDropdownClosesStillTellsIt() async throws {
         let controller = controller()
         controller.reload()
-        #expect(await controller.itemsArePlaced())
+        await controller.waitForItems()
         controller.toggleDropdown(itemID: "b1")
         #expect(await settles { self.beta.openCount == 1 })
         let popover = try #require(controller.entries["b1"]?.popover)
@@ -174,7 +204,7 @@ final class CombinedItemTests {
         settings.combinedDropdownModules = [AlphaID.id, BetaID.id]
         let controller = controller()
         controller.reload()
-        #expect(await controller.itemsArePlaced())
+        await controller.waitForItems()
         controller.toggleCombinedDropdown()
         #expect(await settles { self.beta.openCount == 1 })
         controller.showModuleInCombined(alpha)

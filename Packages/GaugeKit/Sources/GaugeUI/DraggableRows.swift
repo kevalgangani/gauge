@@ -41,6 +41,7 @@ public struct DraggableRows<Row: View>: View {
     }
 
     @State private var drag: Drag?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     public var body: some View {
         let order = displayedOrder
@@ -50,8 +51,11 @@ public struct DraggableRows<Row: View>: View {
             }
         }
         .coordinateSpace(.named(Self.space))
-        .animation(.snappy(duration: 0.2), value: order)
+        .animation(slide, value: order)
     }
+
+    /// How the other rows make room and the dragged one settles.
+    private var slide: Animation? { .listChange(reduceMotion: reduceMotion) }
 
     /// The order on screen: the given one, with the dragged row at the place it would drop.
     private var displayedOrder: [String] {
@@ -113,7 +117,7 @@ public struct DraggableRows<Row: View>: View {
             .onEnded { _ in
                 guard let finished = drag else { return }
                 NSCursor.openHand.set()
-                withAnimation(.snappy(duration: 0.2)) {
+                withAnimation(slide) {
                     onMove(finished.id, dropIndex(finished))
                     drag = nil
                 }
@@ -123,6 +127,14 @@ public struct DraggableRows<Row: View>: View {
     private static var space: String { "draggableRows" }
     /// How far the lifted row's card reaches past the row's content on each side.
     private static var liftInset: CGFloat { 6 }
+}
+
+extension Animation {
+    /// How a list in Settings changes when a row is moved, added or removed: at once with Reduce
+    /// Motion (`\.accessibilityReduceMotion`).
+    public static func listChange(reduceMotion: Bool) -> Animation? {
+        reduceMotion ? nil : .snappy(duration: 0.2)
+    }
 }
 
 /// The handle at the end of a draggable row, showing it can be dragged.

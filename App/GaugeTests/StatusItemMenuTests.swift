@@ -93,7 +93,7 @@ final class StatusItemMenuTests {
         let controller = StatusBarController(
             features: features, settings: settings, sampler: Sampler(), activator: QuietDropdownActivator())
         controller.reload()
-        #expect(await controller.itemsArePlaced())
+        await controller.waitForItems()
         return controller
     }
 
@@ -169,8 +169,9 @@ final class StatusItemMenuTests {
     /// The app connects the menus to Settings, which decides what hiding or a style means.
     @Test func theAppLetsTheMenusChangeSettings() {
         let model = AppDelegate().settingsModel
-        model.controller.itemActions.selectSettingsPage("memory")
-        #expect(model.requestedModule == "memory")
+        #expect(model.destination != .combined)
+        model.controller.itemActions.openSettingsPage(.combined)
+        #expect(model.destination == .combined)
     }
 
     @Test func theCombinedItemHasAMenuToo() async {

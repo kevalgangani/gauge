@@ -1,68 +1,93 @@
 import GaugeUI
 import SwiftUI
 
-/// The Keep Awake dropdown: how long to keep the Mac awake, the time left, and Turn Off.
+/// The Keep Awake dropdown: the time left in a ring, the times to choose from, whether the
+/// display stays on too, and Turn Off.
 struct KeepAwakeDetailView: View {
     let model: KeepAwakeModel
-    let preferences: KeepAwakePreferences
+    @Bindable var preferences: KeepAwakePreferences
+
+    @Environment(\.isDropdownSummary) private var isSummary
 
     var body: some View {
         DropdownContainer {
+            // The value isn't drawn here: Combined shows it beside the module's name.
             DropdownHeader(
-                title: KeepAwakeMonitor.displayName, context: context, value: KeepAwakeText.value(model),
+                title: KeepAwakeMonitor.displayName, context: nil, value: KeepAwakeText.value(model),
                 unit: model.timeLeft == nil ? nil : String(localized: "left", bundle: .module))
         } content: {
-            KeepAwakeTile(model: model)
+            // In a Combined summary the sections have no space of their own.
+            VStack(spacing: isSummary ? 8 : 0) {
+                ring
+                durations
+                controls
+            }
         }
         // Pause Monitoring doesn't end it, so the header doesn't say "Paused".
         .environment(\.isMonitoringPaused, false)
     }
 
-    /// What becomes of the display while it's on, so a dark one isn't taken for a sleeping Mac.
-    private var context: String? {
-        guard model.isOn else { return nil }
-        return String(
-            localized: preferences.keepsDisplayOn ? "Display stays on" : "Display can turn off", bundle: .module)
+    private var ring: some View {
+        Tile(title: nil) {
+            VStack(spacing: 8) {
+                let reading = KeepAwakeRing.reading(model)
+                RingView(
+                    parts: KeepAwakeRing.parts(model), valueText: reading.value, unitText: reading.unit,
+                    label: LocalizedStringResource("Time left", bundle: .keepAwakeFeature)
+                )
+                .accessibilityValue(Text(verbatim: KeepAwakeRing.spokenValue(model)))
+                if let caption = KeepAwakeRing.caption(model) {
+                    Text(verbatim: caption).font(.subheadline).foregroundStyle(.secondary)
+                }
+            }
+            .frame(maxWidth: .infinity)
+        }
     }
-}
 
-/// The times to choose from, the one in use checked, then Turn Off and what to know.
-struct KeepAwakeTile: View {
-    let model: KeepAwakeModel
+    /// The times to choose from, the one in use checked.
+    private var durations: some View {
+        Tile(title: nil) {
+            VStack(spacing: 1) {
+                ForEach(KeepAwakeDuration.allCases, id: \.self) { duration in
+                    KeepAwakeRow(title: KeepAwakeText.title(duration), isChosen: model.duration == duration) {
+                        model.turnOn(duration)
+                    }
+                }
+            }
+        }
+    }
 
-    var body: some View {
-        Tile(title: LocalizedStringResource("Keep This Mac Awake", bundle: .keepAwakeFeature)) {
-            VStack(alignment: .leading, spacing: 8) {
-                VStack(alignment: .leading, spacing: 1) {
-                    ForEach(KeepAwakeDuration.allCases, id: \.self) { duration in
-                        KeepAwakeRow(title: KeepAwakeText.title(duration), isChosen: model.duration == duration) {
-                            model.turnOn(duration)
-                        }
-                    }
-                }
-                if let notice = model.notice {
-                    Label {
-                        Text(verbatim: KeepAwakeText.notice(notice)).fixedSize(horizontal: false, vertical: true)
-                    } icon: {
-                        Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.yellow)
-                    }
-                    .font(.callout)
-                }
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    if model.hasBattery {
-                        Text("Closing the lid still puts the Mac to sleep.", bundle: .module)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    Spacer(minLength: 0)
-                    Button {
-                        model.turnOff()
-                    } label: {
-                        Text("Turn Off", bundle: .module)
-                    }
-                    .disabled(!model.isOn)
-                }
+    /// The name at one edge and the switch at the other. The switch keeps the name for VoiceOver.
+    private var displaySwitch: some View {
+        let title = Text("Keep the display on too", bundle: .module)
+        return HStack(spacing: 8) {
+            title.accessibilityHidden(true)
+            Spacer(minLength: 0)
+            Toggle(isOn: $preferences.keepsDisplayOn) { title }
+                .toggleStyle(.switch)
+                .controlSize(.small)
+                .labelsHidden()
+        }
+    }
+
+    private var controls: some View {
+        Tile(title: nil) {
+            displaySwitch
+            Button {
+                model.turnOff()
+            } label: {
+                Text("Turn Off", bundle: .module).frame(maxWidth: .infinity)
+            }
+            .controlSize(.large)
+            .disabled(!model.isOn)
+            if let notice = model.notice {
+                WarningLabel(Text(verbatim: KeepAwakeText.notice(notice)))
+            }
+            if model.hasBattery {
+                Text("Closing the lid still puts the Mac to sleep.", bundle: .module)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
     }
@@ -73,28 +98,25 @@ private struct KeepAwakeRow: View {
     let title: LocalizedStringResource
     let isChosen: Bool
     let action: () -> Void
-    @State private var isHovering = false
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 6) {
+            HStack(spacing: 8) {
                 Image(systemName: "checkmark")
-                    .font(.callout.weight(.semibold))
+                    .fontWeight(.semibold)
                     .opacity(isChosen ? 1 : 0)
                     .accessibilityHidden(true)
                 Text(title)
                 Spacer(minLength: 0)
             }
-            .padding(.horizontal, 5)
-            .padding(.vertical, 4)
-            .background {
-                RoundedRectangle(cornerRadius: 7, style: .continuous).fill(.primary.opacity(isHovering ? 0.07 : 0))
-            }
+            .padding(.horizontal, 7)
+            .padding(.vertical, 5)
+            .background(.primary.opacity(isChosen ? 0.07 : 0), in: .rect(cornerRadius: 7, style: .continuous))
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .background { HoverTracker { hovering, _ in isHovering = hovering } }
-        .padding(.horizontal, -5)
+        .highlightsOnHover()
+        .padding(.horizontal, -7)
         .accessibilityAddTraits(isChosen ? [.isSelected] : [])
     }
 }

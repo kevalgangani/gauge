@@ -85,6 +85,8 @@ final class StatusBarController: NSObject {
     /// The feature told `detailDidOpen()` for each popover, which is told when it closes too. None
     /// for a dropdown that opened on the last values, while monitoring is paused.
     var openDetails: [ObjectIdentifier: any Feature] = [:]
+    /// The dropdown that opens as soon as its item has a place in the menu bar.
+    var waitingDropdown: NotificationObservation?
     /// What the items' menus and dropdowns change in Settings.
     var itemActions = MenuBarItemActions()
     /// Opens the menu that a status item was just given; tests pass one that only reads it.
@@ -120,10 +122,11 @@ final class StatusBarController: NSObject {
         }
     }
 
-    /// Opens Settings in front of other apps, from AppKit code, on the page of `featureID` if given.
-    func openSettings(for featureID: FeatureID? = nil) {
-        if let featureID { itemActions.selectSettingsPage(featureID) }
-        settingsOpener.request()
+    /// Opens Settings in front of other apps, from AppKit code, at `page` if given.
+    func openSettings(at page: SettingsDestination.Page? = nil) {
+        guard let page else { return settingsOpener.request() }
+        // Comes back here without a page, once Settings has turned to it.
+        itemActions.openSettingsPage(page)
     }
 
     /// Re-reads settings: shows the instances of the modules that are on whose items are
@@ -316,6 +319,11 @@ final class StatusBarController: NSObject {
     /// `feature`, a related one.
     func openDropdown(itemID id: String, showing feature: (any Feature)? = nil) {
         guard let entry = entries[id], let button = entry.statusItem.button, !entry.popover.isShown else { return }
+        guard Self.hasPlace(entry.statusItem) else {
+            return openOncePlaced(
+                { [weak self] in self?.entries[id]?.statusItem },
+                open: { [weak self] in self?.openDropdown(itemID: id, showing: feature) })
+        }
         // One dropdown at a time: a click on another Gauge item doesn't count as a click
         // outside a transient popover, so the open one is closed here.
         closeAllDropdowns(button)

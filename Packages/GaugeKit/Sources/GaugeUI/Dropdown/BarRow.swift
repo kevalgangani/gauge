@@ -15,6 +15,7 @@ public struct BarRow<Accessory: View>: View {
     private let symbolName: String?
     private let isInline: Bool
     private let accessory: Accessory
+    @Environment(\.inlineNameWidth) private var inlineNameWidth
 
     /// Creates a row with a button after the name, such as a disk's Eject.
     ///
@@ -54,8 +55,8 @@ public struct BarRow<Accessory: View>: View {
     /// The row.
     public var body: some View {
         if isInline {
-            InlineBarLayout {
-                nameText
+            InlineBarLayout(widestName: inlineNameWidth) {
+                nameText.background { InlineNameWidth(name: nameText) }
                 bar
                 valueText
             }
@@ -121,7 +122,8 @@ extension BarRow where Accessory == EmptyView {
     }
 
     /// Creates a row with its bar between a short name and the value, for parts of one thing listed
-    /// together, such as a Mac's fans. The bars of such rows line up.
+    /// together, such as a Mac's fans. The bars of all such rows of a dropdown start in one column, as
+    /// wide as the widest name.
     ///
     /// - Parameters:
     ///   - name: A short name, already localized, for example "Fan 1".
@@ -146,11 +148,17 @@ private struct BarRowAccessibility: ViewModifier {
     }
 }
 
-/// Places a name, a bar and a value on one line with the bar over the middle half of the width,
-/// whatever the texts are, so the bars of a list line up.
+/// Places a name, a bar and a value on one line. The bar starts after the names' column and ends in
+/// the same place whatever the texts are, so the bars of a list line up.
 private struct InlineBarLayout: Layout {
-    private static let barStart = 0.2
-    private static let barWidth = 0.48
+    /// The widest name of the dropdown's rows; zero until they were laid out once.
+    let widestName: CGFloat
+
+    /// The names' column, in parts of the row's width: what short names take, and the most it can grow
+    /// to for long ones.
+    private static let barStart = 0.2...0.4
+    private static let barEnd = 0.68
+    private static let spacing: CGFloat = 8
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let height = subviews.map { $0.sizeThatFits(.unspecified).height }.max() ?? 0
@@ -159,17 +167,55 @@ private struct InlineBarLayout: Layout {
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
         guard subviews.count == 3 else { return }
-        let spacing: CGFloat = 8
-        let start = bounds.minX + bounds.width * Self.barStart
-        let width = bounds.width * Self.barWidth
+        let nameWidth = max(widestName, subviews[0].sizeThatFits(.unspecified).width)
+        let column = min(
+            max(nameWidth + Self.spacing, bounds.width * Self.barStart.lowerBound),
+            bounds.width * Self.barStart.upperBound)
+        let start = bounds.minX + column
+        let end = bounds.minX + bounds.width * Self.barEnd
         subviews[0].place(
             at: CGPoint(x: bounds.minX, y: bounds.midY), anchor: .leading,
-            proposal: ProposedViewSize(width: start - spacing - bounds.minX, height: bounds.height))
+            proposal: ProposedViewSize(width: column - Self.spacing, height: bounds.height))
         subviews[1].place(
             at: CGPoint(x: start, y: bounds.midY), anchor: .leading,
-            proposal: ProposedViewSize(width: width, height: nil))
+            proposal: ProposedViewSize(width: end - start, height: nil))
         subviews[2].place(
             at: CGPoint(x: bounds.maxX, y: bounds.midY), anchor: .trailing,
-            proposal: ProposedViewSize(width: bounds.maxX - start - width - spacing, height: bounds.height))
+            proposal: ProposedViewSize(width: bounds.maxX - end - Self.spacing, height: bounds.height))
+    }
+}
+
+// MARK: - One column for the names of inline rows
+
+extension EnvironmentValues {
+    /// The widest name of the dropdown's rows with a bar beside it.
+    @Entry fileprivate var inlineNameWidth: CGFloat = 0
+}
+
+/// Says how wide a row's name is when nothing cuts it.
+private struct InlineNameWidth<Name: View>: View {
+    let name: Name
+
+    var body: some View {
+        name.fixedSize().hidden().background {
+            GeometryReader { Color.clear.preference(key: WidestInlineName.self, value: $0.size.width) }
+        }
+    }
+}
+
+private struct WidestInlineName: PreferenceKey {
+    static let defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
+}
+
+/// Lets the bars of every row made with ``BarRow/init(inline:value:fraction:color:)`` in a view start
+/// in one column.
+struct InlineBarColumn: ViewModifier {
+    @State private var widestName: CGFloat = 0
+
+    func body(content: Content) -> some View {
+        content
+            .environment(\.inlineNameWidth, widestName)
+            .onPreferenceChange(WidestInlineName.self) { widestName = $0 }
     }
 }

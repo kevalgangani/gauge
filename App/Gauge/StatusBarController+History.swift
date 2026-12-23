@@ -19,7 +19,8 @@ extension StatusBarController {
         ) { [weak self] in
             self?.showHistoryWindow(for: feature)
         } openSettings: { [weak self] in
-            self?.openSettings()
+            // Where history is turned on.
+            self?.openSettings(at: .general)
         }
     }
 

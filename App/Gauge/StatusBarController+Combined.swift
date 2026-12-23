@@ -81,6 +81,10 @@ extension StatusBarController {
             combined.popover.performClose(sender)
             return
         }
+        guard Self.hasPlace(combined.statusItem) else {
+            return openOncePlaced(
+                { [weak self] in self?.combined?.statusItem }, open: { [weak self] in self?.toggleCombinedDropdown() })
+        }
         closeAllDropdowns(sender)
         combined.visibleHeight = sender.window?.screen?.visibleFrame.height
         combined.popoverContent.setRootView(combinedContent(features: combinedDropdownFeatures))
@@ -110,7 +114,7 @@ extension StatusBarController {
         }
         return PopoverContent(
             detail: AnyView(detail), visibleHeight: combined?.visibleHeight, samplingInterval: samplingInterval,
-            pause: pause, openSettings: { [weak self] in self?.openSettings() },
+            pause: pause, openSettings: { [weak self] in self?.openSettings(at: .combined) },
             dismiss: { [weak self] in self?.combined?.popover.performClose(nil) })
     }
 

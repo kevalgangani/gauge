@@ -37,7 +37,7 @@ public struct MenuBarItem: Identifiable {
     public let warningRule: WarningRule?
     /// The Settings switch title for a switch-only rule (one without
     /// ``WarningRule/hasAdjustableThreshold``), for example "Highlight in red when
-    /// pressure is critical". `nil` uses the app's "Highlight in red".
+    /// pressure is critical". `nil` for ``LimitRow``'s "Turn red".
     public let warningSwitchTitle: LocalizedStringResource?
     /// What an alert says is wrong for a switch-only rule, which has no limit to name, for
     /// example "Memory pressure has been high for 30 seconds."
@@ -47,12 +47,19 @@ public struct MenuBarItem: Identifiable {
     /// for example `Formatters.percent` for a load fraction. Defaults to a plain number.
     public let formatThreshold: @Sendable (Double) -> String
     /// The item id whose warning settings this item uses, so several items can share one
-    /// switch and threshold. Defaults to the item's own ``id``.
+    /// switch and threshold. Defaults to the item's own ``id``. With an id of no item, the module
+    /// shows the limit itself, in ``Feature/settingsSections(in:)`` for the Alerts tab.
     public let warningSettingsID: String
     /// Whether the thing the item shows is here now, such as a Bluetooth device being
     /// connected. An item that is not present stays off the menu bar but keeps its
     /// settings and its place in the order.
     public let isPresent: Bool
+    /// Whether the item's alert applies: false for an item listed only so it can be chosen,
+    /// such as a Bluetooth device nothing shows.
+    public let isWatched: Bool
+    /// Whether the label is dimmed while monitoring is paused: false for one that shows
+    /// nothing monitored, such as the time.
+    public let dimsWhenPaused: Bool
     /// Whether the item gets its own page in Settings. Items without one are set up on
     /// their feature's ``Feature/settingsPage``.
     public let hasSettingsPage: Bool
@@ -86,6 +93,8 @@ public struct MenuBarItem: Identifiable {
         warningSettingsID: String? = nil,
         isPresent: Bool = true,
         hasSettingsPage: Bool = true,
+        isWatched: Bool = true,
+        dimsWhenPaused: Bool = true,
         styleOverride: (@MainActor () -> MenuBarStyle?)? = nil,
         reading: @escaping @MainActor () -> MenuBarReading
     ) {
@@ -107,6 +116,8 @@ public struct MenuBarItem: Identifiable {
         self.warningSettingsID = warningSettingsID ?? id
         self.isPresent = isPresent
         self.hasSettingsPage = hasSettingsPage
+        self.isWatched = isWatched
+        self.dimsWhenPaused = dimsWhenPaused
         self.styleOverride = styleOverride
         self.reading = reading
     }

@@ -7,7 +7,7 @@ import Testing
 
 @testable import GaugeUI
 
-@Suite @MainActor struct ProcessSectionTests {
+@Suite(.survivesRunLoopStops) @MainActor struct ProcessSectionTests {
     private typealias Row = ProcessListRow<Double>
 
     private static let identity = ProcessIdentity(pid: 10, startedAt: 1)
@@ -42,7 +42,7 @@ import Testing
 
     private func spoken(_ view: some View, open: String? = nil) async throws -> [String] {
         let selection = DisclosureSelection(openID: open)
-        return try await AccessibilityTree(view.environment(\.disclosureSelection, selection)).elements().map(\.spoken)
+        return try await HostedView(view.environment(\.disclosureSelection, selection)).elements().map(\.spoken)
     }
 
     // MARK: Which rows
@@ -63,11 +63,11 @@ import Testing
     @Test func theOpenRowIsRememberedUntilItIsClosed() async throws {
         let model = RowsModel(rows: [row("Xcode", 1.4), row("Mail", 0.1)])
         let selection = DisclosureSelection()
-        let tree = AccessibilityTree(
+        let tree = HostedView(
             RowsView(model: model) { section($0) }.environment(\.disclosureSelection, selection))
         try #require(try await tree.element("Mail")).press()
         model.rows = [row("Xcode", 1.4), row("Safari", 0.4)]
-        #expect(try await tree.elements().contains { $0.label?.hasPrefix("Mail") == true && $0.value == "Expanded" })
+        #expect(try await tree.elements().contains { $0.label.hasPrefix("Mail") && $0.text == "Expanded" })
         try #require(try await tree.element("Mail")).press()
         #expect(try await tree.element("Mail") == nil)
     }
@@ -77,7 +77,7 @@ import Testing
         let mail = row("Mail", 0.1)
         let model = RowsModel(rows: [mail])
         let selection = DisclosureSelection(openID: mail.subject.disclosureID)
-        let tree = AccessibilityTree(
+        let tree = HostedView(
             RowsView(model: model) { section($0) }.environment(\.disclosureSelection, selection))
         #expect(try await tree.element("Mail") != nil)
         model.rows = [row("Safari", 0.4)]
@@ -92,11 +92,11 @@ import Testing
         func darkest(rows: [Row]) async throws -> CGFloat {
             let selection = DisclosureSelection(openID: mail.subject.disclosureID)
             selection.openContent = mail
-            let tree = AccessibilityTree(
+            let tree = HostedView(
                 section(rows).environment(\.disclosureSelection, selection).background(.white))
-            let image = try #require(NSBitmapImageRep(data: try await tree.picture()))
+            let image = try #require(try await tree.picture())
             let element = try #require(try await tree.element("Mail"))
-            let height = try #require(tree.host.window).frame.height
+            let height = tree.window.frame.height
             let scale = CGFloat(image.pixelsWide) / image.size.width
             var darkest: CGFloat = 1
             for row in Int((height - element.frame.maxY) * scale)..<Int((height - element.frame.minY) * scale) {
@@ -152,17 +152,17 @@ import Testing
 
     /// A right click anywhere on the row, asked for as macOS does.
     @Test func aRightClickOffersTheActions() async throws {
-        let tree = AccessibilityTree(
+        let tree = HostedView(
             section([row("Mail", 0.1)]).environment(\.disclosureSelection, DisclosureSelection()))
         let frame = try #require(try await tree.element("Mail")).frame
-        let window = try #require(tree.host.window)
+        let window = tree.window
         func titles(at point: CGPoint) throws -> [String]? {
             let click = try #require(
                 NSEvent.mouseEvent(
                     with: .rightMouseDown, location: window.convertPoint(fromScreen: point), modifierFlags: [],
                     timestamp: 0, windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1,
                     pressure: 1))
-            return tree.host.menu(for: click)?.items.filter { !$0.isSeparatorItem }.map(\.title)
+            return window.contentView?.menu(for: click)?.items.filter { !$0.isSeparatorItem }.map(\.title)
         }
         let actions = ["Show", "Show in Finder", "Quit", "Force Quit…"]
         #expect(try titles(at: CGPoint(x: frame.minX + 12, y: frame.midY)) == actions)
@@ -174,10 +174,10 @@ import Testing
     /// The right-click menu's items, which VoiceOver has as actions, keep their titles.
     @Test func theMenuStays() async throws {
         let several = row("Xcode", 1, quits: [Self.identity, ProcessIdentity(pid: 11, startedAt: 1)])
-        let tree = AccessibilityTree(
+        let tree = HostedView(
             section([several]).environment(\.disclosureSelection, DisclosureSelection()))
-        let actions = try #require(try await tree.element("Xcode")).actions
-        #expect(Set(actions) == ["Show", "Show in Finder", "Quit…", "Force Quit…"])
+        let actions = try #require(try await tree.element("Xcode")).actionNames
+        #expect(actions == ["Show", "Show in Finder", "Quit…", "Force Quit…"])
     }
 
     // MARK: Actions
@@ -186,7 +186,7 @@ import Testing
         let control = FakeProcessControl(running: [Self.identity])
         let mail = row("Mail", 0.1)
         let selection = DisclosureSelection(openID: mail.subject.disclosureID)
-        let tree = AccessibilityTree(
+        let tree = HostedView(
             section([mail], actions: ProcessActions(control: control)).environment(\.disclosureSelection, selection))
         try #require(try await tree.elements().first { $0.label == "Quit" }).press()
         #expect(control.calls == [.quit(10)])
@@ -199,7 +199,7 @@ import Testing
         let control = FakeProcessControl(running: [])
         let mail = row("Mail", 0.1)
         let selection = DisclosureSelection(openID: mail.subject.disclosureID)
-        let tree = AccessibilityTree(
+        let tree = HostedView(
             section([mail], actions: ProcessActions(control: control)).environment(\.disclosureSelection, selection))
         try #require(try await tree.elements().first { $0.label == button }).press()
         #expect(control.calls.isEmpty)
@@ -211,7 +211,7 @@ import Testing
         control.answer = false
         let mail = row("Mail", 0.1)
         let selection = DisclosureSelection(openID: mail.subject.disclosureID)
-        let tree = AccessibilityTree(
+        let tree = HostedView(
             section([mail], actions: ProcessActions(control: control)).environment(\.disclosureSelection, selection))
         try #require(try await tree.element("Force Quit")).press()
         #expect(control.calls == [.ask("Mail", count: 1, force: true)])

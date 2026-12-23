@@ -67,15 +67,3 @@ public struct FlowLayout: Layout {
         return lines
     }
 }
-
-/// Where a tile dropped on a strip of tiles lands.
-public enum StripDrop {
-    /// The index at which a tile dropped at `point` is inserted among tiles at `frames`, in
-    /// reading order: after every tile on an earlier line, and after the tiles on the
-    /// point's line whose centre is to its left.
-    public static func index(at point: CGPoint, frames: [CGRect]) -> Int {
-        frames.filter { frame in
-            frame.maxY < point.y || (frame.minY <= point.y && point.y <= frame.maxY && frame.midX < point.x)
-        }.count
-    }
-}

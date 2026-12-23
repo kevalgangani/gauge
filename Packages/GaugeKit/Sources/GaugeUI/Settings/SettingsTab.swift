@@ -1,3 +1,5 @@
+import Foundation
+
 /// A tab of a module's Settings page.
 public enum SettingsTab: String, CaseIterable, Identifiable, Sendable {
     /// The items in the menu bar and how they look.
@@ -11,4 +13,25 @@ public enum SettingsTab: String, CaseIterable, Identifiable, Sendable {
 
     /// Stable identifier, equal to the raw value.
     public var id: String { rawValue }
+}
+
+extension SettingsTab {
+    /// The tab a link in a section's note leads to (``DropdownSection/note``): `tab:options`, with
+    /// the tab's raw value. Nil for any other link.
+    public init?(link: URL) {
+        guard link.scheme == "tab" else { return nil }
+        self.init(rawValue: String(link.absoluteString.dropFirst("tab:".count)))
+    }
+}
+
+/// A group of a Settings page that the app builds, where a feature can add rows of its own; see
+/// ``Feature/settingsRows(in:)``.
+public enum SettingsRowGroup: Hashable, Sendable {
+    /// "Contents" on the Dropdown tab, above the colours and the app shortcuts: what the dropdown
+    /// shows, such as how many processes.
+    case dropdownContents
+    /// "Options for <item>" on the Menu Bar tab, below the item's look. `itemID` is the
+    /// ``MenuBarItem/id`` of the item Settings lists; one presented as a style of another
+    /// (``MenuBarItem/presentedUnder``) has the other one's rows.
+    case itemOptions(itemID: String)
 }

@@ -1,6 +1,7 @@
 import AppKit
 import Foundation
 import GaugeCore
+import GaugeTestSupport
 import GaugeUI
 import HistoryKit
 import SwiftUI
@@ -124,13 +125,13 @@ final class AlertRunningTests {
         let controller = makeController()
         let model = makeModel(controller)
         controller.reload()
-        #expect(await controller.itemsArePlaced())
+        await controller.waitForItems()
         model.open(target)
         #expect(await settles { controller.shownDropdownIDs == [LevelFeature.itemID] })
         // Clicking another alert about it leaves it open.
         model.open(target)
         #expect(controller.shownDropdownIDs == [LevelFeature.itemID])
-        #expect(model.requestedModule == nil)
+        #expect(model.destination == .general)
         controller.closeAllDropdowns(nil)
         #expect(await settles { controller.shownDropdownIDs.isEmpty })
     }
@@ -140,7 +141,7 @@ final class AlertRunningTests {
         settings.setEnabled(false, itemID: LevelFeature.itemID)
         let controller = makeController()
         controller.reload()
-        #expect(await controller.itemsArePlaced())
+        await controller.waitForItems()
         #expect(controller.openDropdown(for: target))
         #expect(await settles { controller.shownDropdownIDs == ["first"] })
         controller.closeAllDropdowns(nil)
@@ -153,7 +154,7 @@ final class AlertRunningTests {
         settings.combinedEntries = [CombinedEntry(templateID: LevelFeature.itemID, style: .value)]
         let controller = makeController()
         controller.reload()
-        #expect(await controller.itemsArePlaced())
+        await controller.waitForItems()
         #expect(controller.openDropdown(for: target))
         #expect(await settles { controller.isCombinedDropdownShown })
         #expect(controller.openDropdown(for: target))
@@ -163,13 +164,37 @@ final class AlertRunningTests {
         #expect(!controller.openDropdown(for: AlertTarget(featureID: "gone", itemID: "gone")))
     }
 
-    /// Without an item in the menu bar it asks Settings for the module's page. The menu bar isn't
+    /// A clicked alert can start Gauge. Its item has no place in the menu bar then, and a dropdown
+    /// shown at it would not appear.
+    @Test func opensAsSoonAsItsItemHasAPlace() async {
+        let controller = makeController()
+        controller.reload()
+        #expect(!controller.areItemsPlaced)
+        #expect(controller.openDropdown(for: target))
+        #expect(await settles { controller.shownDropdownIDs == [LevelFeature.itemID] })
+        #expect(controller.waitingDropdown == nil)
+        controller.closeAllDropdowns(nil)
+        #expect(await settles { controller.shownDropdownIDs.isEmpty })
+    }
+
+    /// What the user does next counts, not what was asked for before the item had its place.
+    @Test func whatWaitsForAPlaceIsForgottenWhenItsItemGoes() async {
+        let controller = makeController()
+        controller.reload()
+        #expect(controller.openDropdown(for: target))
+        controller.hideItem(LevelFeature.itemID)
+        #expect(controller.waitingDropdown == nil)
+        await controller.waitForItems()
+        #expect(controller.shownDropdownIDs.isEmpty)
+    }
+
+    /// Without an item in the menu bar it asks Settings for the module's Alerts. The menu bar isn't
     /// loaded here, so the test host opens no window.
     @Test func opensTheModulesPageWhenTheMenuBarDoesNotShowIt() {
         settings.setEnabled(false, itemID: LevelFeature.itemID)
         let model = makeModel(makeController())
         model.open(target)
-        #expect(model.requestedModule == LevelFeature.id)
+        #expect(model.destination == .module(LevelFeature.id, .alerts))
     }
 
     /// Settings goes to the requested page, whether it was open already or opens for it. The view
@@ -178,7 +203,8 @@ final class AlertRunningTests {
     func settingsShowsTheRequestedPage(wasOpen: Bool) async {
         let controller = makeController()
         let model = makeModel(controller)
-        if !wasOpen { model.requestedModule = LevelFeature.id }
+        let alerts = SettingsDestination.module(LevelFeature.id, .alerts)
+        if !wasOpen { model.destination = alerts }
         let hotkeys = DropdownHotkeys(featureIDs: [LevelFeature.id], store: MemoryHotkeyStore(), setActions: { _ in })
         let updates = UpdatesModel(updater: FakeUpdater(), isConfigured: false, appVersion: "1")
         let welcome = WelcomeWindowController {
@@ -188,18 +214,18 @@ final class AlertRunningTests {
             rootView: SettingsView(model: model, appSwitcher: IdleTool())
                 .environment(hotkeys).environment(updates).environment(welcome)
                 .environment(AlertPermission(provider: FakeAlertNotifier())))
-        view.frame = NSRect(x: 0, y: 0, width: 780, height: 514)
+        view.frame = NSRect(x: 0, y: 0, width: 900, height: 588)
         view.layoutSubtreeIfNeeded()
-        if wasOpen {
-            #expect(feature.settingsViewReads == 0)
-            model.requestedModule = LevelFeature.id
+        let showsAlerts = {
+            view.layoutSubtreeIfNeeded()
+            return AccessibilityElement(of: view).all.contains { $0.text == "Turn red past a limit" }
         }
-        #expect(
-            await settles {
-                view.layoutSubtreeIfNeeded()
-                return feature.settingsViewReads > 0
-            })
-        #expect(model.requestedModule == nil)
+        if wasOpen {
+            #expect(!showsAlerts())
+            model.destination = alerts
+        }
+        #expect(await settles(showsAlerts))
+        #expect(model.openTab(of: model.modules[0]) == .alerts)
     }
 }
 

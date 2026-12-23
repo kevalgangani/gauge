@@ -11,7 +11,7 @@ import Testing
         _ defaults: UserDefaults, reader: FakeEnergyReader = FakeEnergyReader(), hasBattery: Bool = true
     ) -> BatteryMonitor {
         BatteryMonitor(
-            reader: FakeBatteryReader([], hasBattery: hasBattery), deviceReader: FakeDeviceBatteryReader(),
+            reader: FakeBatteryReader([], hasBattery: hasBattery),
             energyReader: reader, settings: SettingsStore(defaults: defaults),
             preferences: BatteryPreferences(defaults: defaults))
     }

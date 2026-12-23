@@ -27,21 +27,26 @@ extension View {
 /// or note at its right, and the content, straight on the popover's own material.
 ///
 /// The space at its sides comes from ``DropdownContainer``. Right under the header a section without a
-/// title has no hairline. In a Combined summary
-/// (`\.isDropdownSummary`) the Combined dropdown separates the modules, so the hairline and the
-/// space above and below are left out.
+/// title has no hairline unless it asks for one. In a Combined summary (`\.isDropdownSummary`) the
+/// Combined dropdown separates the modules, so the hairline and the space above and below are left out.
 public struct Tile<Accessory: View, Content: View>: View {
     private let title: LocalizedStringResource?
     /// Whether there is a title row at all.
     private let hasTitleRow: Bool
+    /// Whether a hairline separates it from the header when it is the first section.
+    private let isSetOffFromHeader: Bool
     private let accessory: Accessory
     private let content: Content
     @Environment(\.dropdownPalette) private var palette
     @Environment(\.isDropdownSummary) private var isSummary
 
-    private init(title: LocalizedStringResource?, hasTitleRow: Bool, accessory: Accessory, content: Content) {
+    private init(
+        title: LocalizedStringResource?, hasTitleRow: Bool, isSetOffFromHeader: Bool, accessory: Accessory,
+        content: Content
+    ) {
         self.title = title
         self.hasTitleRow = hasTitleRow
+        self.isSetOffFromHeader = isSetOffFromHeader
         self.accessory = accessory
         self.content = content
     }
@@ -55,7 +60,8 @@ public struct Tile<Accessory: View, Content: View>: View {
     public init(
         title: LocalizedStringResource?, @ViewBuilder accessory: () -> Accessory, @ViewBuilder content: () -> Content
     ) {
-        self.init(title: title, hasTitleRow: true, accessory: accessory(), content: content())
+        self.init(
+            title: title, hasTitleRow: true, isSetOffFromHeader: true, accessory: accessory(), content: content())
     }
 
     /// The section.
@@ -66,7 +72,7 @@ public struct Tile<Accessory: View, Content: View>: View {
             section
                 .padding(.top, 9)
                 .padding(.bottom, 11)
-                .sectionHairline(showsBelowHeader: hasTitleRow)
+                .sectionHairline(showsBelowHeader: isSetOffFromHeader)
         }
     }
 
@@ -105,12 +111,17 @@ extension Tile where Accessory == Text? {
     /// - Parameters:
     ///   - title: The section's title, for example "Top processes"; `nil` for none.
     ///   - qualifier: Optional right-aligned text beside the title, already localized.
+    ///   - isSetOffFromHeader: Whether a hairline separates the section from the header when it is the
+    ///     first one, for a list without a title, such as the Bluetooth devices. With a title it always
+    ///     does.
     ///   - content: The section's contents.
     public init(
-        title: LocalizedStringResource?, qualifier: String? = nil, @ViewBuilder content: () -> Content
+        title: LocalizedStringResource?, qualifier: String? = nil, isSetOffFromHeader: Bool = false,
+        @ViewBuilder content: () -> Content
     ) {
         self.init(
             title: title, hasTitleRow: title != nil || qualifier != nil,
+            isSetOffFromHeader: isSetOffFromHeader || title != nil || qualifier != nil,
             accessory: qualifier.map { Text(verbatim: $0) }, content: content())
     }
 }

@@ -26,8 +26,10 @@ struct WindowRosterTests {
     @Test func aChosenWindowHasFocusUntilItsAppSaysOtherwise() async {
         let limit = Limit()
         let roster = WindowRoster(history: FocusHistory { _ in try await limit.wait() })
+        // A made-up app: the Mac's real one can change while the test waits.
+        roster.frontProcess = { 90_000 }
         let front = (roster.frontApp, roster.focusedWindow)
-        #expect(!roster.isFocusExpected)
+        #expect(front == (90_000, nil) && !roster.isFocusExpected)
         roster.chose(window(20, of: 90_002, process: 90_003))
         #expect(roster.isFocusExpected && roster.focusedWindow == 20 && roster.frontApp == 90_002)
         // Straight on to the next one.

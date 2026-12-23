@@ -62,8 +62,9 @@ public struct DropdownContainer<Header: View, Content: View>: View {
             VStack(spacing: 0) { content }
                 .font(Self.font)
                 .background { header.hidden().accessibilityHidden(true) }
+                .modifier(InlineBarColumn())
         } else {
-            dropdown
+            dropdown.modifier(InlineBarColumn())
         }
     }
 

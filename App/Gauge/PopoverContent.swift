@@ -49,10 +49,11 @@ struct PopoverContent: View {
             .environment(\.dropdownCommand, closingCommand)
             .environment(\.openModuleSettings, showSettings)
             .environment(\.disclosureSelection, openRow)
-            .environment(\.relatedModules, related)
-            .environment(\.isMonitoringPaused, pause?.isPaused ?? false)
-            .environment(\.historySource, history)
-            .environment(\.samplingInterval, samplingInterval)
+            .modifier(
+                DropdownEnvironment(
+                    command: closingCommand, history: history, samplingInterval: samplingInterval, related: related,
+                    isPaused: pause?.isPaused ?? false, openSettings: showSettings)
+            )
             .background {
                 shortcut("q") { NSApp.terminate(nil) }
                 shortcut(",", action: showSettings)

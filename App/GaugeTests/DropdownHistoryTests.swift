@@ -39,7 +39,7 @@ final class DropdownHistoryTests {
             features: [main, side], settings: settings, sampler: Sampler(), historyRecorder: recorder,
             historyWindow: HistoryWindowController(presence: .quiet()), activator: QuietDropdownActivator())
         controller.reload()
-        #expect(await controller.itemsArePlaced())
+        await controller.waitForItems()
         return controller
     }
 

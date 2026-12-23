@@ -53,11 +53,14 @@ final class DropdownHotkeys {
 
     /// The hotkey name of a module's dropdown.
     static func name(for featureID: FeatureID) -> String {
-        "dropdown.\(featureID.rawValue)"
+        dropdownPrefix + featureID.rawValue
     }
 
+    /// What the names of the shortcuts that open a dropdown start with.
+    static let dropdownPrefix = "dropdown."
+
     /// The hotkey name of the Combined dropdown.
-    static let combinedName = "dropdown.\(MenuBarInstanceID.combinedID)"
+    static let combinedName = dropdownPrefix + MenuBarInstanceID.combinedID
 
     /// Every hotkey name, the modules' then Combined's; a hotkey may be used by only one.
     var names: [String] { featureIDs.map(Self.name(for:)) + [Self.combinedName] + shortcuts.map(\.id) }
@@ -110,6 +113,16 @@ final class DropdownHotkeys {
 
     func editModel(forShortcut shortcut: FeatureShortcut) -> HotkeyEditModel {
         editModel(name: shortcut.id)
+    }
+
+    /// The shortcut `name` for a row that saves it as soon as it is recorded; `refusalText` says
+    /// that another name uses a shortcut.
+    func editModel(
+        name: String, refusalText: @escaping @MainActor (_ hotkey: Hotkey, _ owner: String) -> String
+    ) -> HotkeyEditModel {
+        HotkeyEditModel(
+            name: name, otherNames: names, store: store, onFinish: { [weak self] in self?.refresh() },
+            refusalText: refusalText)
     }
 
     private func editModel(name: String) -> HotkeyEditModel {

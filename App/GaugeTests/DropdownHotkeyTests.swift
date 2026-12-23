@@ -1,6 +1,8 @@
 import AppKit
 import Foundation
 import GaugeCore
+import GaugeFeatures
+import GaugeTestSupport
 import GaugeUI
 import HistoryKit
 import HotkeyKit
@@ -42,6 +44,19 @@ final class DropdownHotkeyTests {
         #expect(DropdownHotkeys.name(for: "cpu") == "dropdown.cpu")
     }
 
+    /// A shortcut is saved under its name, so one that lost its name would do nothing and still keep
+    /// its keys from other apps.
+    @Test func everyShortcutSavedBy170StillHasItsName() throws {
+        let prefix = "KeyboardShortcuts_"
+        let saved = try SavedSettings.from170().keys.filter { $0.hasPrefix(prefix) }.map { $0.dropFirst(prefix.count) }
+        let features = FeatureRegistry.makeAll(migrating: defaults)
+        let hotkeys = DropdownHotkeys(
+            featureIDs: features.map(\.featureID), shortcuts: features.flatMap(\.shortcuts),
+            store: MemoryHotkeyStore(), setActions: { _ in })
+        #expect(saved.count == 11)
+        #expect(saved.filter { !hotkeys.names.contains(String($0)) }.isEmpty)
+    }
+
     @Test func targetsTheModulesFirstShownInstanceInMenuBarOrder() {
         settings.setInstanceIDs(["a1", "a1#2"], templateID: "a1")
         settings.menuBarOrder = ["b1", "a2", "a1#2", "a1"]
@@ -58,7 +73,7 @@ final class DropdownHotkeyTests {
         let controller = controller()
         settings.setModuleEnabled(false, HotkeyFeatureB.id)
         controller.reload()
-        #expect(await controller.itemsArePlaced())
+        await controller.waitForItems()
         #expect(controller.hotkeyTarget(for: HotkeyFeatureB.id) == nil)
         #expect(!controller.toggleDropdown(featureID: HotkeyFeatureB.id))
         #expect(controller.shownDropdownIDs.isEmpty)
@@ -69,7 +84,7 @@ final class DropdownHotkeyTests {
     @Test func togglesTheModulesDropdown() async {
         let controller = controller()
         controller.reload()
-        #expect(await controller.itemsArePlaced())
+        await controller.waitForItems()
         controller.toggleDropdown(itemID: "b1")
         #expect(await settles { controller.shownDropdownIDs == ["b1"] })
         #expect(controller.toggleDropdown(featureID: HotkeyFeatureA.id))
@@ -82,7 +97,7 @@ final class DropdownHotkeyTests {
     @Test func closesTheModulesDropdownOpenFromAnotherInstance() async {
         let controller = controller()
         controller.reload()
-        #expect(await controller.itemsArePlaced())
+        await controller.waitForItems()
         controller.toggleDropdown(itemID: "a2")
         #expect(await settles { controller.shownDropdownIDs == ["a2"] })
         controller.toggleDropdown(featureID: HotkeyFeatureA.id)
@@ -92,7 +107,7 @@ final class DropdownHotkeyTests {
     @Test func opensWhileMonitoringIsPaused() async {
         let controller = controller()
         controller.reload()
-        #expect(await controller.itemsArePlaced())
+        await controller.waitForItems()
         controller.pause.toggle()
         controller.toggleDropdown(featureID: HotkeyFeatureB.id)
         #expect(await settles { controller.shownDropdownIDs == ["b1"] })
@@ -151,7 +166,7 @@ final class DropdownHotkeyTests {
         var reported: Set<FeatureID> = []
         controller.onShownModulesChange = { modules, _ in reported = modules }
         controller.reload()
-        #expect(await controller.itemsArePlaced())
+        await controller.waitForItems()
         #expect(controller.hotkeyTarget(for: MainFeature.id) == .related(item: "side", SideFeature.id))
         // Registered with the system, or the key would do nothing.
         #expect(reported == [MainFeature.id, SideFeature.id])

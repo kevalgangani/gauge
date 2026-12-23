@@ -10,6 +10,7 @@ import SwiftUI
 /// - A trackpad swipe belongs to the slider only if it started over it, so a list scrolling
 ///   under the pointer keeps scrolling; the momentum after a swipe that moved the slider is
 ///   swallowed, so it doesn't fling the list.
+/// - In a picture of the dropdown (`\.isPicture`) it does nothing.
 struct SliderScrolling: ViewModifier {
     @Binding var value: Double
     let range: ClosedRange<Double>
@@ -17,12 +18,15 @@ struct SliderScrolling: ViewModifier {
     let onChange: () -> Void
 
     @State private var monitor = ScrollMonitor()
+    @Environment(\.isPicture) private var isPicture
 
     func body(content: Content) -> some View {
         content
             .background {
-                HoverTracker { hovering, _ in
-                    if hovering { monitor.start(adjust) } else { monitor.stopWhenIdle() }
+                if !isPicture {
+                    HoverTracker { hovering, _ in
+                        if hovering { monitor.start(adjust) } else { monitor.stopWhenIdle() }
+                    }
                 }
             }
             .onDisappear { monitor.stop() }

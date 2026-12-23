@@ -1,13 +1,16 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%@ already opens the %@ dropdown." : {
+
+    },
     "%@ at %@" : {
 
     },
-    "%@ Dropdown" : {
+    "%@ Hotkey" : {
 
     },
-    "%@ Hotkey" : {
+    "%@ is already the shortcut for %@." : {
 
     },
     "%@ Options" : {
@@ -28,9 +31,6 @@
     "Above your %@ limit for 30 seconds." : {
 
     },
-    "Add" : {
-
-    },
     "Add App" : {
 
     },
@@ -40,31 +40,31 @@
     "Add in Another Style" : {
 
     },
+    "Add Item" : {
+
+    },
     "Add Reading" : {
 
     },
     "Add Spacer" : {
 
     },
-    "Adds it to the menu bar." : {
+    "Alerts" : {
 
     },
     "Already used by the %@ dropdown. Choose another shortcut." : {
 
     },
+    "App shortcuts" : {
+
+    },
     "Approve Gauge in System Settings → General → Login Items." : {
 
     },
-    "Apps Row" : {
-
-    },
-    "Apps shown at the bottom of the dropdown; click one there to open it." : {
+    "Automatic" : {
 
     },
     "Automatically check for updates" : {
-
-    },
-    "Available" : {
 
     },
     "Below your %@ limit for 30 seconds." : {
@@ -85,16 +85,7 @@
     "Check for Updates" : {
 
     },
-    "Choose a shortcut that opens this module's dropdown from any app." : {
-
-    },
     "Choose modules for this dropdown in Settings." : {
-
-    },
-    "Choose the dropdown's sections, colours and apps." : {
-
-    },
-    "Choose what the dropdown shows, in what order and in which colours." : {
 
     },
     "Clear" : {
@@ -107,15 +98,6 @@
 
     },
     "Clear all recorded history?" : {
-
-    },
-    "Click a style below to show it in the menu bar." : {
-
-    },
-    "Click a style to add it. To remove an item, hover it and click ×, or drag it back to Available. Click an item for its options." : {
-
-    },
-    "Click to add it to the menu bar, or drag it to a place in Shown." : {
 
     },
     "Colour" : {
@@ -133,6 +115,9 @@
     "Combined is off. Turn it on in the sidebar to show it in the menu bar." : {
 
     },
+    "Contents" : {
+
+    },
     "Custom" : {
 
     },
@@ -142,10 +127,10 @@
     "Drag an item to move it. Items of a module that is off are dimmed and keep their place." : {
 
     },
-    "Drag sections to reorder them." : {
+    "Drag to reorder. The preview follows." : {
 
     },
-    "Drop here to remove" : {
+    "Dropdown" : {
 
     },
     "Each module shows its first dropdown section. Click a module's name there for its full dropdown." : {
@@ -157,14 +142,11 @@
     "Edit Combined Hotkey" : {
 
     },
-    "Edit Dropdown" : {
-
-    },
-    "Edit Hotkey" : {
-
-    },
     "Edit" : {
 
+    },
+    "Edit Dropdown" : {
+      "comment" : "Right-click menu of a menu bar item. Opens the Dropdown tab of that module in Settings."
     },
     "Every 5 s · 3 s · 2 s · 1 s" : {
 
@@ -190,22 +172,7 @@
     "General" : {
 
     },
-    "Go back to the standard sections, colours and apps. Nothing changes until you save." : {
-
-    },
-    "Graph width" : {
-
-    },
     "Hide %@" : {
-
-    },
-    "Highlight in red" : {
-
-    },
-    "Highlight in red above" : {
-
-    },
-    "Highlight in red below" : {
 
     },
     "History is off. Recorded history was deleted." : {
@@ -223,10 +190,7 @@
     "In the Menu Bar" : {
 
     },
-    "In the menu bar" : {
-
-    },
-    "Its options are kept for when you add it again." : {
+    "Its sections, colours and app shortcuts go back to how they were at first." : {
 
     },
     "Keep history" : {
@@ -235,19 +199,16 @@
     "Launch at login" : {
 
     },
+    "Menu Bar" : {
+
+    },
     "MIT License" : {
 
     },
     "Medium" : {
 
     },
-    "Menu Bar Items" : {
-
-    },
     "Menu Bar Order" : {
-
-    },
-    "Menu bar text" : {
 
     },
     "Modules" : {
@@ -268,9 +229,6 @@
     "Narrow" : {
 
     },
-    "No apps" : {
-
-    },
     "None" : {
 
     },
@@ -280,10 +238,19 @@
     "Not Connected" : {
 
     },
+    "Nothing here is in the menu bar." : {
+
+    },
+    "now" : {
+
+    },
     "Off" : {
 
     },
     "One menu bar item that shows several readings side by side. Saves room next to the notch." : {
+
+    },
+    "Open its dropdown" : {
 
     },
     "Open Login Items" : {
@@ -292,7 +259,13 @@
     "Opens the module's full dropdown." : {
 
     },
+    "Opens this dropdown from any app." : {
+
+    },
     "Options" : {
+
+    },
+    "Options for %@" : {
 
     },
     "Pause" : {
@@ -305,6 +278,9 @@
 
     },
     "Paused. Menu bar items show their last values, dimmed, and history isn't recorded." : {
+
+    },
+    "Pick a ticked one to add it again in another style." : {
 
     },
     "Press a module's shortcut anywhere to open or close its dropdown." : {
@@ -331,13 +307,13 @@
     "Remove %@" : {
 
     },
-    "Remove App" : {
-
-    },
-    "Remove Spacer" : {
-
-    },
     "Reset" : {
+
+    },
+    "Reset the %@ dropdown?" : {
+
+    },
+    "Reset to Standard" : {
 
     },
     "Resume" : {
@@ -361,19 +337,16 @@
     "Show Menu" : {
 
     },
-    "Show value" : {
+    "Shortcuts" : {
 
     },
-    "Shown" : {
+    "Show the value next to it" : {
+
+    },
+    "Shown in the menu bar" : {
 
     },
     "Shown left to right; drag to reorder. Modules that are off are left out." : {
-
-    },
-    "Shows its options." : {
-
-    },
-    "Size" : {
 
     },
     "Slow" : {
@@ -397,7 +370,16 @@
     "Stored only on this Mac, for up to 30 days." : {
 
     },
+    "Style" : {
+
+    },
+    "Tab" : {
+
+    },
     "Temperature unit" : {
+
+    },
+    "Text size" : {
 
     },
     "This can't be undone." : {

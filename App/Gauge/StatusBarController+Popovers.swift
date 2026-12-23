@@ -43,6 +43,7 @@ extension StatusBarController: NSPopoverDelegate {
     /// Closes every open dropdown: one at a time, as a click on another Gauge item doesn't
     /// count as a click outside a transient popover.
     func closeAllDropdowns(_ sender: Any?) {
+        forgetWaitingDropdown()
         for other in entries.values where other.popover.isShown {
             other.popover.performClose(sender)
         }

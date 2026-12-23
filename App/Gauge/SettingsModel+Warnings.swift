@@ -33,11 +33,10 @@ extension SettingsModel {
         apply()
     }
 
-    /// Opens what a clicked alert is about: its dropdown, or its module's page in Settings when
+    /// Opens what a clicked alert is about: its dropdown, or its module's Alerts in Settings when
     /// the menu bar doesn't show the module.
     func open(_ target: AlertTarget) {
         guard !controller.openDropdown(for: target) else { return }
-        requestedModule = target.featureID
-        controller.openSettings()
+        open(.module(target.featureID, .alerts))
     }
 }

@@ -35,7 +35,7 @@ final class RelatedAlertTests {
         let controller = StatusBarController(
             features: [main, side], settings: settings, sampler: Sampler(), activator: QuietDropdownActivator())
         controller.reload()
-        #expect(await controller.itemsArePlaced())
+        await controller.waitForItems()
         return controller
     }
 
@@ -103,7 +103,7 @@ final class RelatedAlertTests {
         settings.setEnabled(false, itemID: "main")
         controller.reload()
         model.open(alert)
-        #expect(model.requestedModule == SideFeature.id)
+        #expect(model.destination == .module(SideFeature.id, .alerts))
         #expect(!controller.isAnyDropdownOpen)
     }
 

@@ -16,6 +16,8 @@ let package = Package(
         .library(name: "GaugeUI", targets: ["GaugeUI", "HotkeyKit"]),
         .library(name: "GaugeFeatures", targets: ["GaugeFeatures"]),
         .library(name: "HistoryKit", targets: ["HistoryKit"]),
+        // For the app's tests, which draw and check whole pages.
+        .library(name: "GaugeTestSupport", targets: ["GaugeTestSupport"]),
         .executable(name: "sensor-probe", targets: ["sensor-probe"]),
     ],
     dependencies: [
@@ -29,9 +31,11 @@ let package = Package(
             name: "GaugeCore",
             dependencies: [.product(name: "DequeModule", package: "swift-collections")],
             resources: [.process("Resources/Localizable.xcstrings")]),
-        .testTarget(name: "GaugeCoreTests", dependencies: ["GaugeCore"]),
-        // Shared by the UI and feature tests: views drawn to images, and isolated settings.
-        .target(name: "GaugeTestSupport", path: "Tests/GaugeTestSupport"),
+        .testTarget(
+            name: "GaugeCoreTests", dependencies: ["GaugeCore", "GaugeTestSupport"]),
+        // Shared by all tests: views drawn to images or read as VoiceOver does, isolated settings, and
+        // settings as 1.7.0 saved them.
+        .target(name: "GaugeTestSupport", path: "Tests/GaugeTestSupport", resources: [.copy("Fixtures")]),
         .target(
             name: "GaugeUI", dependencies: ["GaugeCore", "SystemKit"],
             resources: [.process("Resources/Localizable.xcstrings")]),
@@ -39,7 +43,7 @@ let package = Package(
         .target(
             name: "HotkeyKit",
             dependencies: [.product(name: "KeyboardShortcuts", package: "KeyboardShortcuts")]),
-        .testTarget(name: "HotkeyKitTests", dependencies: ["HotkeyKit"]),
+        .testTarget(name: "HotkeyKitTests", dependencies: ["HotkeyKit", "GaugeTestSupport"]),
         .target(
             name: "HistoryKit", dependencies: ["GaugeCore"],
             linkerSettings: [.linkedLibrary("sqlite3")]),
@@ -61,6 +65,18 @@ let package = Package(
         .testTarget(
             name: "CPUFeatureTests",
             dependencies: ["CPUFeature", "GaugeCore", "GaugeUI", "SystemKit", "GaugeTestSupport"]),
+        .target(
+            name: "BluetoothFeature", dependencies: ["GaugeCore", "GaugeUI", "SystemKit"],
+            resources: [.process("Resources/Localizable.xcstrings")]),
+        .testTarget(
+            name: "BluetoothFeatureTests",
+            dependencies: ["BluetoothFeature", "GaugeCore", "GaugeUI", "SystemKit", "GaugeTestSupport"]),
+        .target(
+            name: "GPUFeature", dependencies: ["GaugeCore", "GaugeUI", "SystemKit"],
+            resources: [.process("Resources/Localizable.xcstrings")]),
+        .testTarget(
+            name: "GPUFeatureTests",
+            dependencies: ["GPUFeature", "GaugeCore", "GaugeUI", "SystemKit", "GaugeTestSupport"]),
         .target(
             name: "MemoryFeature", dependencies: ["GaugeCore", "GaugeUI", "SystemKit"],
             resources: [.process("Resources/Localizable.xcstrings")]),
@@ -104,6 +120,11 @@ let package = Package(
         .testTarget(
             name: "KeepAwakeFeatureTests",
             dependencies: ["KeepAwakeFeature", "GaugeCore", "GaugeUI", "SystemKit", "GaugeTestSupport"]),
+        // The time, a calendar and world clocks. It reads nothing of the system, so no SystemKit.
+        .target(
+            name: "ClockFeature", dependencies: ["GaugeCore", "GaugeUI"],
+            resources: [.process("Resources/Localizable.xcstrings")]),
+        .testTarget(name: "ClockFeatureTests", dependencies: ["ClockFeature", "GaugeCore", "GaugeTestSupport"]),
         // The App Switcher tool: lists windows, takes over ⌘Tab and switches to the chosen window.
         .target(
             name: "SwitcherFeature", dependencies: ["GaugeCore", "GaugeUI", "HotkeyKit", "SystemKit"],
@@ -115,10 +136,18 @@ let package = Package(
         .target(
             name: "GaugeFeatures",
             dependencies: [
-                "GaugeUI", "CPUFeature", "MemoryFeature", "SensorsFeature", "NetworkFeature", "DiskFeature",
-                "BatteryFeature", "SoundFeature", "KeepAwakeFeature", "SwitcherFeature",
+                "GaugeUI", "CPUFeature", "GPUFeature", "MemoryFeature", "SensorsFeature", "NetworkFeature",
+                "DiskFeature", "BatteryFeature", "BluetoothFeature", "SoundFeature", "KeepAwakeFeature",
+                "ClockFeature", "SwitcherFeature",
             ]),
-        .testTarget(name: "GaugeFeaturesTests", dependencies: ["GaugeFeatures", "GaugeUI"]),
+        .testTarget(
+            name: "GaugeFeaturesTests",
+            dependencies: [
+                "GaugeFeatures", "GaugeUI", "SystemKit", "GaugeTestSupport", "CPUFeature", "GPUFeature",
+                "MemoryFeature", "SensorsFeature", "DiskFeature", "BatteryFeature", "BluetoothFeature",
+            ],
+            // Compiled against the code of 1.7.0 by the script beside it.
+            exclude: ["Answers170"]),
         .executableTarget(
             name: "sensor-probe",
             dependencies: [

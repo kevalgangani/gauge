@@ -40,9 +40,7 @@ import Testing
             .environment(\.disclosureSelection, DisclosureSelection())
             .environment(\.relatedModules, RelatedModulesAction(summary: { _ in summary }, open: { _ in }))
         let image = try #require(ViewRenderer.image(of: view, width: 292, isDark: false))
-        return (0..<image.pixelsHigh).flatMap { y in
-            (image.pixelsWide - 50..<image.pixelsWide).map { image.colorAt(x: $0, y: y) }
-        }
+        return image.colors(columns: 242..<292)
     }
 
     @Test(arguments: Kind.allCases)
@@ -66,13 +64,59 @@ import Testing
         #expect(Set(edges).count == 1, "\(edges)")
     }
 
+    // MARK: A bar beside its name
+
+    /// Where the bars of rows with these names start in a dropdown, in points, top to bottom.
+    private func barStarts(_ names: [String]) async throws -> [CGFloat] {
+        let view = HostedView(
+            DropdownContainer {
+                EmptyView()
+            } content: {
+                ForEach(names, id: \.self) { name in
+                    BarRow(inline: name, value: "80%", fraction: 1, color: .red).frame(height: 20)
+                }
+            })
+        let image = try #require(try await view.picture())
+        let top = image.size.height - CGFloat(names.count * 20)
+        return try names.indices.map { index in
+            let y = top + CGFloat(index * 20) + 10
+            return try #require(
+                stride(from: 0, to: 320, by: 0.5).first { x in
+                    image.color(x: x, y: y).map { $0.redComponent > 0.8 && $0.greenComponent < 0.5 } ?? false
+                })
+        }
+    }
+
+    private func width(of name: String) -> CGFloat {
+        NSHostingView(rootView: Text(verbatim: name).font(.callout).fixedSize()).fittingSize.width
+    }
+
+    @Test func barsStartInOneColumnUnderEachOther() async throws {
+        let starts = try await barStarts(["Left", "Right", "Case"])
+        #expect(Set(starts).count == 1)
+        #expect(abs(starts[0] - (14 + 292 * 0.2)) <= 1)
+    }
+
+    /// "Battery" is longer in other languages, and a name cut short says nothing.
+    @Test func theColumnIsAsWideAsTheWidestName() async throws {
+        let long = "Linker Ohrhörer"
+        let starts = try await barStarts(["Left", long, "Case"])
+        #expect(Set(starts).count == 1, "\(starts)")
+        #expect(starts[0] >= 14 + width(of: long) + 7)
+    }
+
+    @Test func anEndlessNameLeavesRoomForTheBar() async throws {
+        let starts = try await barStarts(["Left", Self.longName])
+        #expect(starts[0] <= 14 + 292 * 0.5)
+    }
+
     // MARK: Two readings on one line
 
     /// The widths two readings take, and whether the first one's label is drawn in full.
     private func isDownloadedCut(_ value: String, uploaded: String) throws -> Bool {
         func label(_ view: some View) throws -> [NSColor?] {
             let image = try #require(ViewRenderer.image(of: view.font(.callout), width: 292, isDark: false))
-            return (0..<image.pixelsHigh).flatMap { y in (0..<70).map { image.colorAt(x: $0, y: y) } }
+            return image.colors(columns: 0..<70)
         }
         let whole = try label(ValueRow(label: "Downloaded", value: "1 B"))
         return try label(PairRow(("Downloaded", value), ("Uploaded", uploaded))) != whole
@@ -160,7 +204,7 @@ import Testing
             opening(LoadState.unavailable.text(nil))
             WarningLabel(Text(verbatim: "Couldn't mute."))
         }
-        let elements = try await AccessibilityTree(view).elements()
+        let elements = try await HostedView(view).elements()
         #expect(
             elements.map(\.spoken) == [
                 "Used, 8 GB", "Swap, No data", "Router, Loading", "Backup, 140 GB free, External", "Eject",
@@ -203,7 +247,7 @@ import Testing
 
     @Test func aSectionShowsItsContentOnlyWhenReady() async throws {
         func spoken(_ state: LoadState) async throws -> [String] {
-            try await AccessibilityTree(LoadStateView(state) { Text(verbatim: "Rows") }).elements().map(\.spoken)
+            try await HostedView(LoadStateView(state) { Text(verbatim: "Rows") }).elements().map(\.spoken)
         }
         #expect(try await spoken(.ready) == ["Rows"])
         #expect(try await spoken(.unavailable) == ["No data"])
