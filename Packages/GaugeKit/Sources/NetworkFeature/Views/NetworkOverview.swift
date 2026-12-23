@@ -24,6 +24,9 @@ struct NetworkOverview: View {
                     usage?.upload, symbol: "arrow.up", well: NetworkDropdown.upload,
                     label: LocalizedStringResource("Upload", bundle: .networkFeature))
             }
+            // Beside short rows the rates were squeezed, shrinking one label and not the other.
+            // Combined's summary gives them a fixed width, so there they may shrink.
+            .fixedSize(horizontal: !isSummary, vertical: true)
         }
     }
 
