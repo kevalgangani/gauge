@@ -70,7 +70,7 @@ final class ItemMenuSettingsTests {
     /// Each line of the menu asks for its own thing, about its own item.
     @Test func theMenusLinesReachSettings() async throws {
         controller.reload()
-        try await Task.sleep(for: .milliseconds(300))
+        await controller.waitForItems()
         var asked: [String] = []
         controller.itemActions = MenuBarItemActions(
             hide: { asked.append("hide \($0)") }, choose: { asked.append("\($0.id) for \($1)") },

@@ -93,7 +93,7 @@ final class StatusItemMenuTests {
         let controller = StatusBarController(
             features: features, settings: settings, sampler: Sampler(), activator: QuietDropdownActivator())
         controller.reload()
-        try? await Task.sleep(for: .milliseconds(300))
+        await controller.waitForItems()
         return controller
     }
 

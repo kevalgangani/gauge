@@ -33,8 +33,7 @@ final class RelatedModuleTests {
         let controller = StatusBarController(
             features: [main, side], settings: settings, sampler: Sampler(), activator: QuietDropdownActivator())
         controller.reload()
-        // New status items are placed in the menu bar on the next turns of the run loop.
-        try? await Task.sleep(for: .milliseconds(300))
+        await controller.waitForItems()
         return controller
     }
 
