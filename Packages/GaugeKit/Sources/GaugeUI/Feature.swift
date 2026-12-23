@@ -66,8 +66,12 @@ public protocol Feature: AnyObject, HistorySource {
     /// Called when monitoring is paused (`true`) or resumed (`false`) while the feature runs.
     /// Paused, the feature does nothing in the background beyond the shared sampler (which
     /// the app stops): no timers, no lookups, no watchers. Resumed, it picks them up again
-    /// without forgetting what it knew. The app never starts a feature while paused.
+    /// without forgetting what it knew. The app never starts a feature while paused, unless
+    /// it ``startsWhilePaused``.
     func setPaused(_ paused: Bool)
+    /// Whether the feature is started even while monitoring is paused, as one that acts rather
+    /// than monitors is. Defaults to `false`: it waits for resume.
+    var startsWhilePaused: Bool { get }
     /// Drops the previous sample that rates and deltas are measured from, so the first
     /// sample after a pause starts afresh instead of averaging over the pause. Values shown
     /// are kept.
@@ -105,6 +109,9 @@ extension Feature {
 
     /// Nothing runs in the background beyond the shared sampler.
     public func setPaused(_ paused: Bool) {}
+
+    /// A feature turned on while monitoring is paused waits for resume.
+    public var startsWhilePaused: Bool { false }
 
     /// No baseline to drop.
     public func resetBaseline() {}

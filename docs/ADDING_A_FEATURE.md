@@ -90,6 +90,7 @@ Work through it in this order:
 | `func historyValues() -> [HistoryValue]` | Optional. The values to record this tick. Defaults to none. |
 | `func start(sampler:)` / `stop()` | Begin and end sampling. |
 | `func detailDidOpen()` / `detailDidClose()` | Popover visibility. |
+| `var startsWhilePaused: Bool` | Optional. `true` for a feature that acts rather than monitors (Keep Awake), so it starts even while monitoring is paused. Defaults to `false`: it waits for resume. |
 
 ### Lifecycle
 

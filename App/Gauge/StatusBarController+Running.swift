@@ -27,11 +27,11 @@ extension StatusBarController {
     }
 
     /// Starts or stops `feature`. While monitoring is paused a feature isn't started, so it
-    /// samples and looks up nothing: it waits for resume instead.
+    /// samples and looks up nothing: it waits for resume instead, unless it `startsWhilePaused`.
     func setRunning(_ running: Bool, _ feature: any Feature) {
         let id = feature.featureID
         if running, !startedFeatures.contains(id) {
-            guard !pause.isPaused else {
+            guard !pause.isPaused || feature.startsWhilePaused else {
                 featuresWaitingForResume.insert(id)
                 return
             }

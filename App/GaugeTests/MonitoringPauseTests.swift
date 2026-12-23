@@ -92,6 +92,27 @@ final class MonitoringPauseTests {
         sampler.stop()
     }
 
+    /// A feature that acts rather than monitors starts at once, and is told when it's turned off.
+    @Test func aFeatureThatStartsWhilePausedDoesNotWaitForResume() {
+        let sampler = Sampler(interval: .seconds(60))
+        let feature = CountingFeature()
+        feature.startsWhilePaused = true
+        settings.setModuleEnabled(false, CountingFeature.id)
+        let controller = StatusBarController(
+            features: [feature], settings: settings, sampler: sampler, activator: SilentActivator())
+        controller.reload()
+        controller.pause.toggle()
+        settings.setModuleEnabled(true, CountingFeature.id)
+        controller.reload()
+        #expect(feature.startCount == 1)
+        settings.setModuleEnabled(false, CountingFeature.id)
+        controller.reload()
+        #expect(feature.stopCount == 1)
+        controller.pause.toggle()
+        #expect(feature.startCount == 1)
+        sampler.stop()
+    }
+
     @Test func dropdownsOpenWithoutSamplingWhilePaused() async {
         let feature = CountingFeature()
         let controller = StatusBarController(
@@ -138,6 +159,7 @@ private final class CountingFeature: Feature {
     static let itemID = "counting.item"
 
     let isAvailable = true
+    var startsWhilePaused = false
     private(set) var startCount = 0
     private(set) var stopCount = 0
     private(set) var openCount = 0
