@@ -223,6 +223,33 @@ struct DevicePriorityModelTests {
         #expect(selection.uids == ["headset"])
     }
 
+    @Test func aPickInGaugeCallsOffASwitchThatWasWaiting() {
+        let (model, selection) = model(known: [headset, speakers, display], connected: [speakers, display])
+        model.devicesRead([headset, speakers, display], currentUID: "speakers")
+        model.devicesRead([headset, speakers, display], currentUID: "display")
+        model.pickedByHand()
+        clock.advance(aWhile)
+        #expect(selection.uids.isEmpty)
+        // The next device to go puts the list back in charge.
+        model.devicesRead([headset, display], currentUID: "display")
+        clock.advance(aWhile)
+        #expect(selection.uids == ["headset"])
+    }
+
+    @Test func aPickStaysWhenANewDeviceHasSettled() {
+        let (model, selection) = model(known: [headset, speakers], connected: [headset, speakers])
+        model.devicesRead([headset, speakers, display], currentUID: "headset")
+        model.devicesRead([headset, speakers, display], currentUID: "speakers")
+        model.pickedByHand()
+        clock.advance(aWhile * 2)
+        #expect(model.entries.map(\.uid) == ["headset", "speakers", "display"])
+        #expect(selection.uids.isEmpty)
+        // Dragging is asking for the list.
+        model.move("display", to: 0)
+        clock.advance(aWhile)
+        #expect(selection.uids == ["display"])
+    }
+
     @Test func aNewDeviceMacOSSwitchesToKeepsPlaying() {
         let (model, selection) = model(known: [speakers], connected: [speakers])
         model.devicesRead([speakers, headset], currentUID: "speakers")

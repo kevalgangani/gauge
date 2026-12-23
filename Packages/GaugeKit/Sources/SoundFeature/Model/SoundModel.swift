@@ -37,6 +37,8 @@ final class SoundModel {
 
     /// Called with the outputs and the one in use after each read, for device priority.
     @ObservationIgnored var onDevicesRead: (@MainActor ([AudioDevice], String?) -> Void)?
+    /// Called once the user has switched outputs here, after the read that follows it.
+    @ObservationIgnored var onOutputPicked: (@MainActor () -> Void)?
     /// Called when headphones are disconnected (see ``SoundRules/headphonesDisconnected``).
     @ObservationIgnored var onHeadphonesDisconnected: (@MainActor () -> Void)?
 
@@ -110,9 +112,10 @@ final class SoundModel {
 
     // MARK: - Changes
 
-    /// Plays through `device` from now on.
+    /// Plays through `device` from now on, as the user asked.
     func select(_ device: AudioDevice) {
-        perform("switch output") { try hardware.setDefaultDevice(device.id, scope: .output) }
+        let isDone = perform("switch output") { try hardware.setDefaultDevice(device.id, scope: .output) }
+        if isDone { onOutputPicked?() }
     }
 
     /// Plays alert sounds and sound effects through `device`.
@@ -182,13 +185,17 @@ final class SoundModel {
     /// Whether the current output can be muted.
     var canMute: Bool { current.map { hardware.canMute($0.id, scope: .output) } ?? false }
 
-    private func perform(_ action: String, _ change: () throws -> Void) {
+    /// Makes a change and reads everything again; returns whether it worked.
+    @discardableResult
+    private func perform(_ action: String, _ change: () throws -> Void) -> Bool {
+        defer { refresh() }
         do {
             try change()
+            return true
         } catch {
             Self.logger.error("Couldn't \(action, privacy: .public): \(String(describing: error), privacy: .public)")
+            return false
         }
-        refresh()
     }
 }
 

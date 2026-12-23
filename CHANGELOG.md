@@ -19,6 +19,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- An output picked with Next Sound Output, or in the dropdown, is no longer switched away from a moment later by the priority list. It stays until the next device connects or disconnects.
 - Reordering Combined's readings no longer moves those of a module that is off to the end.
 - A Combined reading for a disk that isn't connected can be removed in Settings, where it says it isn't available.
 

@@ -9,6 +9,7 @@ import SystemKit
 ///
 /// - Only connecting and disconnecting switch. Picking another device by hand stays until the
 ///   next one comes or goes, and so does the one in use when this is turned on or Gauge starts.
+///   A pick made in Gauge also calls off a switch that was already waiting.
 /// - The list is made when this is first turned on, and kept up from then on. A list saved
 ///   before that is ignored: Gauge 1.6.6 made one for everybody, which nobody put in order.
 /// - A device seen for the first time waits ``settleDelay``, to see whether macOS switches to
@@ -59,6 +60,8 @@ final class DevicePriorityModel {
     @ObservationIgnored private var hasRead = false
     @ObservationIgnored private var settling: Set<String> = []
     @ObservationIgnored private var switchPending = false
+    /// Whether the user picked the device in use since the last one came or went.
+    @ObservationIgnored private var isPickedByHand = false
 
     /// Runs an action once a number of seconds has passed.
     typealias Scheduler = (TimeInterval, @escaping @MainActor () -> Void) -> Void
@@ -102,6 +105,7 @@ final class DevicePriorityModel {
             return
         }
         guard connected != before else { return }
+        isPickedByHand = false
         new.forEach(settle)
         scheduleSwitch()
     }
@@ -112,9 +116,16 @@ final class DevicePriorityModel {
         list = PriorityList(connected: devices, inUse: currentUID)
     }
 
+    /// The user picked a device: it stays until the next one comes or goes, whatever else was
+    /// about to happen.
+    func pickedByHand() {
+        isPickedByHand = true
+    }
+
     /// Moves the device `uid` to `index`.
     func move(_ uid: String, to index: Int) {
         list.move(uid, to: index)
+        isPickedByHand = false
         scheduleSwitch()
     }
 
@@ -150,7 +161,7 @@ final class DevicePriorityModel {
 
     private func applyChoice() {
         let isSettling = currentUID.map(settling.contains) ?? false
-        guard isEnabled, !isSettling, let choice = list.best(among: connected),
+        guard isEnabled, !isSettling, !isPickedByHand, let choice = list.best(among: connected),
             choice != currentUID
         else { return }
         do {
