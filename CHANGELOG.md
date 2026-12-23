@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-23
+
 ### Added
 
 - Keep Awake, a new module that stops your Mac from sleeping for 30 minutes, 1, 2 or 5 hours, or until you turn it off. While it's on, a cup in the menu bar shows the time left. It can keep the display on too, and you can give it a shortcut. On battery it stops at 20% unless you choose another limit. Closing the lid still puts the Mac to sleep. The module is off until you turn it on in Settings.
@@ -41,6 +43,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Battery's maximum capacity is the one System Settings shows. Gauge worked it out itself before, which could be a percent off.
 
 ## [1.6.6] - 2026-12-23
+
+Tagged but never published. Its change comes with 1.7.0.
 
 ### Changed
 
@@ -357,7 +361,8 @@ The first stable release. It has everything in the 1.0.0 betas below.
 - Temperature unit (Celsius or Fahrenheit) in Settings → General.
 - Added: Sparkle 2.10.1 update checks with consent on second launch; Settings → General → Updates; release workflow producing an unsigned .dmg and an EdDSA-signed appcast.
 
-[Unreleased]: https://github.com/kevalgangani/gauge/compare/v1.6.6...HEAD
+[Unreleased]: https://github.com/kevalgangani/gauge/compare/v1.7.0...HEAD
+[1.7.0]: https://github.com/kevalgangani/gauge/compare/v1.6.6...v1.7.0
 [1.6.6]: https://github.com/kevalgangani/gauge/compare/v1.6.5...v1.6.6
 [1.6.5]: https://github.com/kevalgangani/gauge/compare/v1.6.4...v1.6.5
 [1.6.4]: https://github.com/kevalgangani/gauge/compare/v1.6.3...v1.6.4
