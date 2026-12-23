@@ -10,6 +10,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - Combined's settings list only the readings you show, each with a menu for its style, its options and a remove button, and an Add Reading menu for the rest. Before, every reading was listed once for each of its styles, over sixty switches in all. Your readings, their order and their look are kept, and changing a reading's style now keeps its place and its look. To show one reading in two styles, right-click it and choose Add in Another Style.
 - Sound has a new limiter, the part that keeps an app boosted above 100% from distorting. It holds steady through deep bass, gives a quiet passage its full boost back within half a second of a loud one, and delays the app's sound by 126 samples (2.6 ms at 48 kHz).
+- Sound tells headphones from speakers by what the device reports: its jack, its connection type and, new, the kind a Bluetooth device says it is. So a headset with a name of your own gets the headphones symbol and lowers the volume when it disconnects, and a Bluetooth speaker doesn't, whatever it is called. Only a device that reports nothing is judged by its name, in English or any other language of macOS.
 
 ### Fixed
 
