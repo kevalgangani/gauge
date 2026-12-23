@@ -8,12 +8,10 @@ final class FallbackStatusItem: NSObject {
     var button: NSStatusBarButton? { statusItem.button }
 
     private let statusItem: NSStatusItem
-    private let openSettings: @MainActor () -> Void
 
     /// Adds the item to the menu bar. `openSettings` runs for "Gauge Settings".
     init(openSettings: @escaping @MainActor () -> Void) {
         self.statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        self.openSettings = openSettings
         super.init()
         statusItem.autosaveName = "gauge.fallback"
         if let button = statusItem.button {
@@ -21,7 +19,8 @@ final class FallbackStatusItem: NSObject {
             button.image = Self.menuBarGlyph(accessibilityDescription: name)
             button.setAccessibilityLabel(name)
         }
-        statusItem.menu = makeMenu()
+        statusItem.menu = StatusItemMenu.menu(
+            [.settings, .separator, .quit], actions: StatusItemMenuActions(openSettings: openSettings))
     }
 
     /// The brand single-colour mark as a template image, falling back to the SF Symbol if the
@@ -44,25 +43,5 @@ final class FallbackStatusItem: NSObject {
     /// Takes the item out of the menu bar.
     func remove() {
         NSStatusBar.system.removeStatusItem(statusItem)
-    }
-
-    private func makeMenu() -> NSMenu {
-        let menu = NSMenu()
-        let settings = NSMenuItem(
-            title: String(localized: "Gauge Settings"), action: #selector(openSettingsFromMenu),
-            keyEquivalent: ",")
-        settings.target = self
-        menu.addItem(settings)
-        menu.addItem(.separator())
-        // No target: the action travels the responder chain to NSApp.
-        menu.addItem(
-            NSMenuItem(
-                title: String(localized: "Quit Gauge"), action: #selector(NSApplication.terminate(_:)),
-                keyEquivalent: "q"))
-        return menu
-    }
-
-    @objc private func openSettingsFromMenu() {
-        openSettings()
     }
 }

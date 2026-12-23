@@ -1,9 +1,11 @@
+import GaugeCore
 import GaugeUI
 
 /// Tells the features of the open Combined dropdown that their dropdown is open, as a module's
 /// own dropdown does, so each samples what its block needs (top processes and so on).
 ///
-/// While monitoring is paused the dropdown opens on the last values and no feature is told.
+/// While monitoring is paused the dropdown opens on the last values and only the features that go on
+/// then are told (``Feature/hearsOfItsDropdown(isPaused:)``).
 /// When a module's name is clicked, its full dropdown replaces the Combined one: the other
 /// features are told their dropdown closed.
 @MainActor
@@ -14,13 +16,12 @@ final class CombinedDropdownLifecycle {
     /// The Combined dropdown opened showing `features`.
     func open(_ features: [any Feature], isPaused: Bool) {
         close()
-        guard !isPaused else { return }
-        openFeatures = features
-        for feature in features { feature.detailDidOpen() }
+        openFeatures = features.filter { $0.hearsOfItsDropdown(isPaused: isPaused) }
+        for feature in openFeatures { feature.detailDidOpen() }
     }
 
     /// `feature`'s full dropdown replaced the Combined one: the others are closed, and
-    /// `feature` is told it is open if it wasn't (and monitoring isn't paused).
+    /// `feature` is told it is open if it wasn't (and it hears of it now).
     func focus(on feature: any Feature, isPaused: Bool) {
         let others = openFeatures.filter { $0 !== feature }
         let wasOpen = others.count != openFeatures.count
@@ -28,7 +29,7 @@ final class CombinedDropdownLifecycle {
         for other in others { other.detailDidClose() }
         if wasOpen {
             openFeatures = [feature]
-        } else if !isPaused {
+        } else if feature.hearsOfItsDropdown(isPaused: isPaused) {
             openFeatures = [feature]
             feature.detailDidOpen()
         }
@@ -40,4 +41,11 @@ final class CombinedDropdownLifecycle {
         openFeatures = []
         for feature in open { feature.detailDidClose() }
     }
+}
+
+extension Feature {
+    /// Whether to tell the feature that its dropdown opened. While monitoring is paused a dropdown
+    /// shows the last values and samples nothing, except for a feature that goes on then, such as the
+    /// Clock. One that was told is also told when the dropdown closes, whatever happened in between.
+    func hearsOfItsDropdown(isPaused: Bool) -> Bool { !isPaused || startsWhilePaused }
 }

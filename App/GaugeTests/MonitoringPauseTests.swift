@@ -129,14 +129,14 @@ final class MonitoringPauseTests {
         controller.pause.toggle()
     }
 
+    /// Pause Monitoring is in the menu a right click opens.
     @Test func menuItemNamesTheNextAction() {
-        let pause = MonitoringPause(sampler: Sampler())
-        #expect(PopoverContent.pauseItem(pause).id == "app.pause")
-        #expect(String(localized: PopoverContent.pauseItem(pause).title) == "Pause Monitoring")
-        pause.toggle()
-        #expect(String(localized: PopoverContent.pauseItem(pause).title) == "Resume Monitoring")
-        PopoverContent.pauseItem(pause).action()
-        #expect(!pause.isPaused)
+        let titles = [false, true].map { isPaused in
+            StatusItemMenu.entries(command: nil, choices: [], selected: nil, isPaused: isPaused, itemTitle: "CPU")
+                .map(\.title)
+        }
+        #expect(titles[0].contains("Pause Monitoring") && !titles[0].contains("Resume Monitoring"))
+        #expect(titles[1].contains("Resume Monitoring") && !titles[1].contains("Pause Monitoring"))
     }
 
     /// Waits up to two seconds, letting the run loop turn, for `condition` to hold.

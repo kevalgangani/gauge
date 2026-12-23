@@ -76,6 +76,9 @@
     "Celsius (°C)" : {
 
     },
+    "Change Style" : {
+
+    },
     "Check Now" : {
 
     },
@@ -191,6 +194,9 @@
 
     },
     "Graph width" : {
+
+    },
+    "Hide %@" : {
 
     },
     "Highlight in red" : {
@@ -350,6 +356,9 @@
 
     },
     "Shortcut" : {
+
+    },
+    "Show Menu" : {
 
     },
     "Show value" : {

@@ -22,10 +22,9 @@ struct HotkeysSettingsSection: View {
 
     var body: some View {
         Section {
-            ForEach(model.modules) { module in
-                let name = type(of: module.feature).displayName
-                row(name: name, shortcut: hotkeys.hotkeys[module.id]) {
-                    edit = Edit(name: name, model: hotkeys.editModel(for: module.id))
+            ForEach(model.modulesWithHotkeyRow(hotkeys)) { module in
+                row(name: module.name, shortcut: hotkeys.hotkeys[module.id]) {
+                    edit = Edit(name: module.name, model: hotkeys.editModel(for: module.id))
                 }
             }
             row(name: Self.combinedName, shortcut: hotkeys.combinedHotkey) {

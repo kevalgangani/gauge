@@ -23,8 +23,7 @@ extension StatusBarController {
         let hostingView = StatusItemHostingView(rootView: combinedLabel(entries, in: statusItem))
         if let button = statusItem.button {
             button.setAccessibilityLabel(String(localized: "Combined"))
-            button.target = self
-            button.action = #selector(combinedClicked(_:))
+            addMenu(to: button)
             hostingView.show(in: button)
         }
         let item = CombinedStatusItem(
@@ -35,8 +34,11 @@ extension StatusBarController {
             item.lifecycle.open(self.combinedDropdownFeatures, isPaused: self.pause.isPaused)
         }
         item.didClose = { [weak self, weak item] in
-            item?.lifecycle.close()
-            self?.dropdownDidClose()
+            guard let self, let item else { return }
+            item.lifecycle.close()
+            item.popoverContent.content.rootView.openRow.close()
+            self.dropdownDidClose(in: item.popover)
+            self.dropdownDidClose()
         }
         combined = item
         logCreation(MenuBarInstanceID.combinedID)
@@ -56,6 +58,7 @@ extension StatusBarController {
     /// Takes the Combined item out of the menu bar, closing its dropdown.
     func removeCombined() {
         combined?.remove()
+        if let popover = combined?.popover { dropdownDidClose(in: popover) }
         combined = nil
     }
 
@@ -71,7 +74,7 @@ extension StatusBarController {
         return true
     }
 
-    @objc func combinedClicked(_ sender: NSStatusBarButton) {
+    func combinedClicked(_ sender: NSStatusBarButton) {
         guard let combined else { return }
         if combined.popover.isShown {
             combined.popover.performClose(sender)
@@ -90,27 +93,24 @@ extension StatusBarController {
     /// Replaces the open Combined dropdown with `feature`'s full dropdown.
     func showModuleInCombined(_ feature: any Feature) {
         guard let combined, combined.popover.isShown else { return }
+        runModules(shownIn: combined.popover, with: feature)
         combined.lifecycle.focus(on: feature, isPaused: pause.isPaused)
-        let content = PopoverContent(
-            detail: feature.detailView, menuItems: feature.menuItems, visibleHeight: combined.visibleHeight,
-            history: historySource(for: feature), samplingInterval: samplingInterval, pause: pause
-        ) { [weak popover = combined.popover] in
-            popover?.performClose(nil)
+        let content = dropdownContent(of: feature, in: combined.popover) { [weak self] featureID in
+            guard let self, let related = self.features.first(where: { $0.featureID == featureID }) else { return }
+            self.showModuleInCombined(related)
         }
-        combined.popoverContent.setRootView(content)
+        combined.popoverContent.setRootView(content.with { $0.visibleHeight = combined.visibleHeight })
     }
 
-    /// The Combined dropdown stacking `features`, with the app's menu items.
+    /// The Combined dropdown stacking `features`.
     private func combinedContent(features: [any Feature]) -> PopoverContent {
         let detail = CombinedDropdownView(features: features) { [weak self] feature in
             self?.showModuleInCombined(feature)
         }
         return PopoverContent(
-            detail: AnyView(detail), menuItems: [], visibleHeight: combined?.visibleHeight,
-            samplingInterval: samplingInterval, pause: pause
-        ) { [weak self] in
-            self?.combined?.popover.performClose(nil)
-        }
+            detail: AnyView(detail), visibleHeight: combined?.visibleHeight, samplingInterval: samplingInterval,
+            pause: pause, openSettings: { [weak self] in self?.openSettings() },
+            dismiss: { [weak self] in self?.combined?.popover.performClose(nil) })
     }
 
     /// The Combined label: VoiceOver reads the button, named "Combined", with each reading
