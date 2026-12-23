@@ -51,8 +51,10 @@ import Testing
         try ViewRenderer.write(view, named: "history-hover-five-lines", width: 600)
     }
 
+    /// The moment all charts end at. A minute later the times under them stand elsewhere.
+    private let now = Date.now
+
     private func chart(lines count: Int, isCompact: Bool, hovered: Bool) -> some View {
-        let now = Date.now
         let colors: [Color] = [.blue, .purple, .teal, .cyan, .mint].dropLast(5 - count)
         let lines = colors.indices.map {
             HistoryLine(seriesKey: "s\($0)", label: "Sensor \($0 + 1)", color: colors[$0])
