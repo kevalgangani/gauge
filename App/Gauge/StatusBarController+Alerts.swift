@@ -15,16 +15,17 @@ extension StatusBarController {
         !featuresRunningUnseen.contains(source.historySourceID)
     }
 
-    /// Opens what a clicked alert is about: the dropdown of its item, else of its module's first
-    /// item, else the Combined dropdown if it includes the module. A dropdown that is already
-    /// open stays open. Returns false, doing nothing, when the menu bar shows none of them.
+    /// Opens what a clicked alert is about: the dropdown of its item, else its module where the
+    /// module's hotkey opens it (``hotkeyTarget(for:)``), else the Combined dropdown if it includes the
+    /// module. A dropdown that already shows it stays open. Returns false, doing nothing, when the
+    /// menu bar has no place for it.
     func openDropdown(for target: AlertTarget) -> Bool {
         let own = displayedItemIDs.filter { entries[$0]?.itemID == target.itemID }
-        if let id = own.first ?? firstShownInstance(of: target.featureID) {
-            let isOpen = shownDropdownIDs.contains { own.contains($0) || $0 == id }
-            if !isOpen { toggleDropdown(itemID: id) }
+        if let id = own.first(where: shownDropdownIDs.contains) ?? own.first {
+            showModule(target.featureID, atItem: id)
             return true
         }
+        if openModule(target.featureID) { return true }
         guard combined != nil, combinedDropdownFeatures.contains(where: { $0.featureID == target.featureID })
         else { return false }
         if !isCombinedDropdownShown { toggleCombinedDropdown() }

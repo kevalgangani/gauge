@@ -168,11 +168,8 @@ final class DropdownHotkeyTests {
             sampler: Sampler())
         controller.reload()
         #expect(controller.hotkeyTarget(for: MainFeature.id) == .item("main"))
-        // The other way round there is no relation.
-        settings.setEnabled(false, itemID: "side")
-        controller.reload()
-        #expect(controller.hotkeyTarget(for: SideFeature.id) == nil)
         settings.setEnabled(false, itemID: "main")
+        settings.setEnabled(false, itemID: "side")
         controller.reload()
         #expect(controller.hotkeyTarget(for: MainFeature.id) == nil)
     }

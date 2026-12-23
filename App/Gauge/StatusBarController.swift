@@ -52,8 +52,8 @@ final class StatusBarController: NSObject {
     var heldModules: [ObjectIdentifier: Set<FeatureID>] = [:]
     /// The holds of the open dropdowns, by popover.
     var dropdownHolds: [ObjectIdentifier: ModuleHold] = [:]
-    /// The items whose open dropdown shows a related module instead of their own.
-    var itemsShowingAnotherModule: Set<String> = []
+    /// The related module that an item's open dropdown shows instead of its own, by item.
+    var otherModulesShown: [String: any Feature] = [:]
     /// Whether the shown items changed while a dropdown was open, to rebuild once it closes.
     var isRebuildPending = false
     /// Shown only while no feature item is, so Settings and Quit stay reachable.
@@ -200,7 +200,7 @@ final class StatusBarController: NSObject {
     private func removeAllItems() {
         let removed = entries.values
         entries = [:]
-        itemsShowingAnotherModule = []
+        otherModulesShown = [:]
         removed.forEach(remove)
         spacers.values.forEach(NSStatusBar.system.removeStatusItem)
         spacers = [:]
@@ -299,31 +299,38 @@ final class StatusBarController: NSObject {
     }
 
     func togglePopover(_ sender: NSStatusBarButton) {
-        guard let entry = entries.values.first(where: { $0.statusItem.button === sender }) else {
-            return
-        }
+        guard let (id, entry) = entries.first(where: { $0.value.statusItem.button === sender }) else { return }
         if entry.popover.isShown {
             entry.popover.performClose(sender)
         } else {
-            // One dropdown at a time: a click on another Gauge item doesn't count as a click
-            // outside a transient popover, so the open one is closed here.
-            closeAllDropdowns(sender)
-            // Cap the dropdown for the screen this status item is on, not the main screen.
-            // Set synchronously on the root view so the popover opens at its final size.
-            // History is checked again on every open: the store opens after launch.
-            entry.popoverContent.setRootView(
-                entry.popoverContent.content.rootView.with {
-                    $0.visibleHeight = sender.window?.screen?.visibleFrame.height
-                    $0.history = historySource(for: entry.feature)
-                    $0.samplingInterval = samplingInterval
-                })
-            // Started before the dropdown shows, so the lines of related modules are there at once.
-            runModules(shownIn: entry.popover, with: entry.feature)
-            DropdownActivation.open(with: activator) {
-                entry.popover.show(relativeTo: sender.bounds, of: sender, preferredEdge: .minY)
-            } window: {
-                entry.popover.contentViewController?.view.window
-            }
+            openDropdown(itemID: id)
+        }
+    }
+
+    /// Opens the dropdown of the instance `id`, closing any other: on its own module, or on
+    /// `feature`, a related one.
+    func openDropdown(itemID id: String, showing feature: (any Feature)? = nil) {
+        guard let entry = entries[id], let button = entry.statusItem.button, !entry.popover.isShown else { return }
+        // One dropdown at a time: a click on another Gauge item doesn't count as a click
+        // outside a transient popover, so the open one is closed here.
+        closeAllDropdowns(button)
+        let feature = feature ?? entry.feature
+        if feature !== entry.feature { setModule(feature, inDropdownOf: id) }
+        // Cap the dropdown for the screen this status item is on, not the main screen.
+        // Set synchronously on the root view so the popover opens at its final size.
+        // History is checked again on every open: the store opens after launch.
+        entry.popoverContent.setRootView(
+            entry.popoverContent.content.rootView.with {
+                $0.visibleHeight = button.window?.screen?.visibleFrame.height
+                $0.history = historySource(for: feature)
+                $0.samplingInterval = samplingInterval
+            })
+        // Started before the dropdown shows, so the lines of related modules are there at once.
+        runModules(shownIn: entry.popover, with: feature)
+        DropdownActivation.open(with: activator) {
+            entry.popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+        } window: {
+            entry.popover.contentViewController?.view.window
         }
     }
 }

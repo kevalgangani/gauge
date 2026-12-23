@@ -57,7 +57,7 @@ final class PausedDropdownTests {
         #expect(main.openCount == 1)
     }
 
-    @Test func pausingWhileADropdownIsOpenKeepsTheCallsBalanced() async {
+    @Test func pausingWhileADropdownIsOpenKeepsTheCallsBalanced() async throws {
         let controller = await controller(SideFeature(itemIDs: ["side"]))
         controller.toggleDropdown(itemID: "main")
         #expect(await settles { main.openCount == 1 })
@@ -65,10 +65,9 @@ final class PausedDropdownTests {
         await close(controller)
         #expect(await settles { main.closeCount == 1 })
         // Opened while paused and closed after resuming, it hears of neither.
+        let report = PopoverReport(try #require(controller.entries["main"]?.popover))
         controller.toggleDropdown(itemID: "main")
-        #expect(await settles { controller.shownDropdownIDs == ["main"] })
-        // Until macOS has reported the dropdown, while monitoring is still paused.
-        try? await Task.sleep(for: .milliseconds(500))
+        #expect(await settles { report.hasShown })
         controller.pause.toggle()
         await close(controller)
         try? await Task.sleep(for: .milliseconds(100))
