@@ -58,14 +58,20 @@ import Testing
     }
 
     /// So a tick redraws it only when the day turns.
-    @Test func theCalendarTakesTheDayNotTheTime() throws {
-        let calendar = ClockFixtures.calendar(try ClockFixtures.zone("GMT"))
-        let model = try model(2026, 12, 23)
-        model.tickedAt = try ClockFixtures.date(2026, 12, 23, 9, 41, in: calendar.timeZone)
-        let before = calendarTile(model, calendar)
-        model.tickedAt = try ClockFixtures.date(2026, 12, 23, 9, 42, in: calendar.timeZone)
-        #expect(before == calendarTile(model, calendar))
-        model.tickedAt = try ClockFixtures.date(2026, 12, 24, 0, 0, in: calendar.timeZone)
-        #expect(before != calendarTile(model, calendar))
+    @Test func theDropdownGivesTheCalendarTheDayAlone() throws {
+        let harness = try ClockHarness()
+        defer { harness.store.cleanUp() }
+        let monitor = harness.monitor
+        let dropdown = ClockDetailView(
+            model: monitor.model, preferences: harness.preferences, place: monitor.place,
+            customization: try #require(monitor.dropdownCustomization))
+        let zone = monitor.place.timeZone
+        func tile(_ day: Int, _ hour: Int, _ minute: Int) throws -> ClockCalendarTile {
+            monitor.model.tickedAt = try ClockFixtures.date(2026, 12, day, hour, minute, in: zone)
+            return dropdown.calendarTile
+        }
+        let before = try tile(23, 9, 41)
+        #expect(try before == tile(23, 9, 42))
+        #expect(try before != tile(24, 0, 0))
     }
 }

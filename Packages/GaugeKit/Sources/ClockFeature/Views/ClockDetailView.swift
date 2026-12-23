@@ -15,6 +15,12 @@ struct ClockDetailView: View {
         LocalDay(date: model.now, calendar: calendar, locale: place.locale)
     }
 
+    /// Given the day alone, so a tick doesn't build the month again.
+    var calendarTile: ClockCalendarTile {
+        ClockCalendarTile(
+            model: model, calendar: calendar, locale: place.locale, today: calendar.startOfDay(for: model.now))
+    }
+
     var body: some View {
         let rows = ClockRow.rows(at: model.now, preferences: preferences, place: place)
         SectionedDropdown(
@@ -28,12 +34,7 @@ struct ClockDetailView: View {
             case DropdownSection.overview.id:
                 ClockOverviewTile(today: today, style: preferences.overviewStyle)
             case "calendar":
-                // Given the day alone, so a tick doesn't build the month again.
-                ClockCalendarTile(
-                    model: model, calendar: calendar, locale: place.locale,
-                    today: calendar.startOfDay(for: model.now)
-                )
-                .equatable()
+                calendarTile.equatable()
             case "worldClocks":
                 WorldClocksTile(rows: rows, today: today, style: preferences.cityStyle)
             default: EmptyView()

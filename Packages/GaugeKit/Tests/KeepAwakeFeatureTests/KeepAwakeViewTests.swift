@@ -65,6 +65,44 @@ import Testing
         #expect(try await ring() == "Keep Awake, On")
     }
 
+    /// The ring draws the unit on a line of its own under the number; "On" and "Off" stand alone.
+    @Test(arguments: [(KeepAwakeDuration.twoHours, 2), (.fiveHours, 2), (.untilTurnedOff, 1)])
+    func theRingDrawsTheUnitUnderTheNumber(duration: KeepAwakeDuration, lines: Int) throws {
+        let harness = try Harness()
+        harness.model.turnOn(duration)
+        let image = try #require(ViewRenderer.image(of: harness.monitor.detailView, width: 320, isDark: false))
+        #expect(try linesInTheRing(image) == lines)
+    }
+
+    /// How many lines of text stand inside the ring, found by its orange.
+    private func linesInTheRing(_ image: NSBitmapImageRep) throws -> Int {
+        var (left, right, top, bottom) = (image.pixelsWide, 0, image.pixelsHigh, 0)
+        for x in 0..<image.pixelsWide {
+            for y in 0..<image.pixelsHigh {
+                guard let color = image.colorAt(x: x, y: y)?.usingColorSpace(.sRGB), color.alphaComponent > 0.9,
+                    color.redComponent > 0.8, (0.4..<0.75).contains(color.greenComponent), color.blueComponent < 0.4
+                else { continue }
+                (left, right) = (min(left, x), max(right, x))
+                (top, bottom) = (min(top, y), max(bottom, y))
+            }
+        }
+        try #require(left < right && top < bottom, "no ring")
+        // The middle of the hole, clear of the ring itself.
+        let inset = (right - left) / 4
+        var lines = 0
+        var wasInk = false
+        for y in (top + inset)...(bottom - inset) {
+            let isInk = ((left + inset)...(right - inset)).contains { x in
+                // Visible and grey: the ring's orange has its red high.
+                guard let color = image.colorAt(x: x, y: y)?.usingColorSpace(.sRGB) else { return false }
+                return color.alphaComponent > 0.3 && color.redComponent < 0.75
+            }
+            if isInk, !wasInk { lines += 1 }
+            wasInk = isInk
+        }
+        return lines
+    }
+
     @Test func theEndTimeFollowsTheWallClockWhenItIsSet() throws {
         let harness = try Harness()
         harness.model.turnOn(.oneHour)
