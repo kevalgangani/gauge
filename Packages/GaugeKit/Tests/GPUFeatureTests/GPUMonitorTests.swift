@@ -128,6 +128,20 @@ import os
         #expect(model.history.elements == [0.2])
     }
 
+    @Test func aReadStillRunningWhenClearedIsDropped() async {
+        let hold = DispatchSemaphore(value: 0)
+        let reader = FakeGPUReader(gpu(0.5), hold: hold)
+        let model = GPUModel(reader: reader)
+        let sample = Task { await model.sample() }
+        while reader.readCount == 0 { await Task.yield() }
+        model.clear()
+        hold.signal()
+        await sample.value
+        #expect(model.statistics == nil)
+        #expect(model.history.elements.isEmpty)
+        #expect(model.status == .stale)
+    }
+
     @Test func historyIsKeptFor600Samples() async {
         let model = GPUModel(reader: FakeGPUReader(gpu(0.2)))
         for _ in 0..<601 { await model.sample() }

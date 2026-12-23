@@ -41,6 +41,7 @@ public struct ProcessSection<Value: Sendable>: View {
     /// What the buttons do; tests pass actions that only record.
     var actions = ProcessActions.shared
     @Environment(\.disclosureSelection) private var selection
+    @Environment(\.isSummaryDetail) private var isDetail
 
     /// Creates a section.
     ///
@@ -72,15 +73,37 @@ public struct ProcessSection<Value: Sendable>: View {
         return rows + [open]
     }
 
-    /// The section.
+    /// The section; in an open block of the Combined dropdown only its first rows.
     public var body: some View {
-        Tile(title: title) {
-            LoadStateView(loadState, minHeight: Self.loadingHeight) { list }
-            if let note {
-                Text(note)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
+        if isDetail {
+            LoadStateView(loadState, minHeight: ProcessSectionMetrics.briefHeight) { briefList }
+        } else {
+            Tile(title: title) {
+                LoadStateView(loadState, minHeight: Self.loadingHeight) { list }
+                if let note {
+                    Text(note)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+    }
+
+    /// The first rows with nothing to open. A single column is the module's own value.
+    @ViewBuilder private var briefList: some View {
+        if rows.isEmpty {
+            Text(emptyText).foregroundStyle(.secondary)
+        } else {
+            VStack(alignment: .leading, spacing: ProcessSectionMetrics.briefSpacing) {
+                if columns.count > 1 { headings }
+                ForEach(rows.prefix(ProcessSectionMetrics.briefCount)) { row in
+                    RowLineLayout {
+                        Text(verbatim: row.subject.name).lineLimit(1).truncationMode(.middle)
+                        ProcessValues(value: row.value, columns: columns).rowValueStyle()
+                    }
+                    .accessibilityElement(children: .combine)
+                }
             }
         }
     }
@@ -141,6 +164,37 @@ private enum ProcessSectionMetrics {
     static let columnWidth: CGFloat = 76
     /// Where a name starts, after the icon, so the processes of an app line up with its name.
     static let nameInset = ProcessRow.rowHeight + 7
+    /// How many rows an open block of the Combined dropdown has.
+    static let briefCount = 3
+    static let briefSpacing: CGFloat = 4
+    /// The room for a spinner in place of those rows.
+    static let briefHeight: CGFloat = 3 * 15 + 2 * briefSpacing
+}
+
+/// A row's value in every column.
+private struct ProcessValues<Value: Sendable>: View {
+    let value: Value
+    let columns: [ProcessColumn<Value>]
+
+    var body: some View {
+        HStack(spacing: 0) {
+            ForEach(columns.indices, id: \.self) { index in
+                let column = columns[index]
+                let text = column.text(value)
+                Text(verbatim: text)
+                    .minimumScaleFactor(0.8)
+                    .accessibilityLabel(Text(verbatim: spoken(text, in: column)))
+                    .processColumn(of: columns.count)
+            }
+        }
+    }
+
+    /// A value with its column's name when there are several to tell apart.
+    private func spoken(_ text: String, in column: ProcessColumn<Value>) -> String {
+        let value = ValueRow.spokenText(text)
+        guard columns.count > 1 else { return value }
+        return String(localized: "\(String(localized: column.title)) \(value)", bundle: .module)
+    }
 }
 
 extension View {
@@ -181,24 +235,7 @@ private struct ProcessSectionRow<Value: Sendable>: View {
 
     /// `value` in every column. An old one is dimmed, as all old readings are.
     private func values(_ value: Value) -> some View {
-        HStack(spacing: 0) {
-            ForEach(columns.indices, id: \.self) { index in
-                let column = columns[index]
-                let text = column.text(value)
-                Text(verbatim: text)
-                    .minimumScaleFactor(0.8)
-                    .accessibilityLabel(Text(verbatim: spoken(text, in: column)))
-                    .processColumn(of: columns.count)
-            }
-        }
-        .dimmedWhenUnavailable(!isCurrent)
-    }
-
-    /// A value with its column's name when there are several to tell apart.
-    private func spoken(_ text: String, in column: ProcessColumn<Value>) -> String {
-        let value = ValueRow.spokenText(text)
-        guard columns.count > 1 else { return value }
-        return String(localized: "\(String(localized: column.title)) \(value)", bundle: .module)
+        ProcessValues(value: value, columns: columns).dimmedWhenUnavailable(!isCurrent)
     }
 
     private var processes: some View {

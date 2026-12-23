@@ -10,7 +10,8 @@ public struct OverviewRow: Identifiable {
     public let value: String?
     /// What the value is, for example "Uptime".
     public let label: LocalizedStringResource
-    /// The colour of a value that is a warning, such as a high memory pressure; `nil` for none.
+    /// The colour of the symbol of a value that is a warning, such as a high memory pressure; `nil` for
+    /// none.
     public let warning: Color?
 
     /// Creates a row.
@@ -20,8 +21,9 @@ public struct OverviewRow: Identifiable {
     ///   - symbolName: The symbol before the value; a summary leaves it out.
     ///   - value: The formatted value; `nil` shows "—".
     ///   - label: What the value is.
-    ///   - warning: Colours the value and its symbol, in a summary too. Colour alone tells nobody who
-    ///     doesn't see it, so the value has to say what is wrong, as "High" does.
+    ///   - warning: Colours the symbol; in a summary, which has none, a triangle in this colour stands
+    ///     before the value. The value keeps the colour of text, as yellow words can't be read on white. It
+    ///     has to say what is wrong, as "High" does: colour alone tells nobody who doesn't see it.
     public init(
         id: String, symbolName: String, value: String?, label: LocalizedStringResource, warning: Color? = nil
     ) {
@@ -48,7 +50,10 @@ extension EnvironmentValues {
 /// with its value at the right edge, under the title it is given (`\.overviewTitle`).
 public struct OverviewSection<Leading: View>: View {
     private let rows: [OverviewRow]
+    /// Lines of the module's own, in place of rows.
+    private let texts: AnyView?
     private let leading: Leading
+    private let leadingAlignment: HorizontalAlignment
     @Environment(\.isDropdownSummary) private var isSummary
     @Environment(\.overviewTitle) private var title
 
@@ -56,9 +61,28 @@ public struct OverviewSection<Leading: View>: View {
     ///
     /// - Parameters:
     ///   - rows: The readings, top to bottom; those past the third aren't shown.
-    ///   - leading: What stands before them, usually a ``RingView``.
-    public init(rows: [OverviewRow], @ViewBuilder leading: () -> Leading) {
+    ///   - leadingAlignment: Where `leading` stands in its column: a ring in the middle, texts such as
+    ///     Network's speeds at the edge, so they don't move as they change.
+    ///   - leading: What stands before them, usually a ``RingView``. It keeps its size, and takes room from
+    ///     the readings if it is wider than its column.
+    public init(
+        rows: [OverviewRow], leadingAlignment: HorizontalAlignment = .center, @ViewBuilder leading: () -> Leading
+    ) {
+        self.leadingAlignment = leadingAlignment
         self.rows = rows
+        self.texts = nil
+        self.leading = leading()
+    }
+
+    /// Creates an overview whose readings aren't icon rows, such as the Clock's date.
+    ///
+    /// - Parameters:
+    ///   - leading: What stands before them.
+    ///   - texts: The readings; a summary shows them under its title.
+    public init(@ViewBuilder leading: () -> Leading, @ViewBuilder texts: () -> some View) {
+        self.rows = []
+        self.texts = AnyView(texts())
+        self.leadingAlignment = .center
         self.leading = leading()
     }
 
@@ -72,9 +96,10 @@ public struct OverviewSection<Leading: View>: View {
         let rows = Self.displayed(rows, isSummary: isSummary)
         if isSummary {
             HStack(spacing: Self.columnSpacing) {
-                leading
+                leading.fixedSize().frame(minWidth: Self.summaryLeadingWidth)
                 VStack(alignment: .leading, spacing: 2) {
                     if let title { title }
+                    texts
                     ForEach(rows) { ValueRow($0) }
                         .environment(\.isQuietRow, true)
                 }
@@ -82,9 +107,15 @@ public struct OverviewSection<Leading: View>: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         } else {
             HStack(spacing: Self.columnSpacing) {
-                leading.frame(width: Self.leadingWidth)
-                VStack(alignment: .leading, spacing: 8) { ForEach(rows, content: row) }
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                leading.fixedSize()
+                    .frame(
+                        minWidth: Self.leadingWidth,
+                        alignment: Alignment(horizontal: leadingAlignment, vertical: .center))
+                VStack(alignment: .leading, spacing: 8) {
+                    texts
+                    ForEach(rows, content: row)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
             .padding(.top, 6)
             .padding(.bottom, 15)
@@ -99,7 +130,6 @@ public struct OverviewSection<Leading: View>: View {
                 .frame(width: 18)
             VStack(alignment: .leading, spacing: 0) {
                 Text(verbatim: ValueRow.displayText(row.value)).font(.body.weight(.semibold)).monospacedDigit()
-                    .foregroundStyle(row.warning.map { AnyShapeStyle($0) } ?? AnyShapeStyle(.primary))
                 Text(row.label).font(.subheadline).foregroundStyle(.secondary)
             }
             .lineLimit(1)
@@ -112,6 +142,8 @@ public struct OverviewSection<Leading: View>: View {
     private static var columnSpacing: CGFloat { 14 }
     /// The ring's column, wider than the ring so the readings start near the middle.
     private static var leadingWidth: CGFloat { 120 }
+    /// The ring's width in a summary, so the modules' names stand under each other.
+    private static var summaryLeadingWidth: CGFloat { 50 }
 }
 
 extension DropdownSection {

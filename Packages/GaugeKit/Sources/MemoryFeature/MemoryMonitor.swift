@@ -21,9 +21,9 @@ public final class MemoryMonitor: Feature {
 
     /// The feature's observable state.
     let model: MemoryModel
-    /// The dropdown's options, shared by the detail and settings views.
+    /// The options, shared by the dropdown and the Settings rows.
     let preferences: MemoryPreferences
-    /// The dropdown's sections, colours and apps row, edited in Edit Dropdown.
+    /// The dropdown's sections, colours and apps row, edited on the Dropdown tab.
     public let dropdownCustomization: DropdownCustomization?
     private var subscription: SamplerSubscription?
     private var openDetails = DetailOpenCount()
@@ -70,7 +70,7 @@ public final class MemoryMonitor: Feature {
             symbolName: Self.symbolName, tint: .green, defaultEnabled: true,
             warningRule: .onOff(defaultEnabled: true),
             warningSwitchTitle: LocalizedStringResource(
-                "Highlight when memory pressure is high", bundle: .memoryFeature),
+                "Turn red when pressure is high", bundle: .memoryFeature),
             alertReason: LocalizedStringResource(
                 "Memory pressure has been high for 30 seconds.", bundle: .memoryFeature),
             reading: { [model] in Self.menuBarReading(model) })
@@ -132,7 +132,7 @@ public final class MemoryMonitor: Feature {
         func half(_ symbol: String, _ label: String.LocalizationValue, _ bytes: UInt64?) -> MenuBarPair.Half {
             MenuBarPair.Half(
                 symbol: symbol, label: LocalizedStringResource(label, bundle: .memoryFeature),
-                valueText: bytes.map(bytesText),
+                valueText: bytes.map(memoryText),
                 fraction: bytes.flatMap { bytes in physical.map { Double(bytes) / $0 } })
         }
         let reserved = usage.map { reservedBytesTexts(physicalBytes: $0.physicalBytes) } ?? []
@@ -140,7 +140,7 @@ public final class MemoryMonitor: Feature {
             top: half("square.fill", "Used", usage?.usedBytes), bottom: half("square", "Free", usage?.freeBytes),
             reservedValueTexts: reserved)
         return MenuBarReading(
-            valueText: usage.map { bytesText($0.usedBytes) }, fraction: usage?.usedFraction,
+            valueText: usage.map { memoryText($0.usedBytes) }, fraction: usage?.usedFraction,
             history: model.history.elements, historyRange: 0...1, warningValue: nil, pair: pair,
             reservedValueTexts: reserved)
     }
@@ -149,11 +149,7 @@ public final class MemoryMonitor: Feature {
     /// it ("32 GB"), just under it with two decimals ("31.97 GB"), and "999.9 MB".
     static func reservedBytesTexts(physicalBytes: UInt64) -> [String] {
         let justUnder = UInt64(Double(physicalBytes) * 0.999)
-        return [physicalBytes, justUnder, 1_048_471_552].map(bytesText)
-    }
-
-    private static func bytesText(_ bytes: UInt64) -> String {
-        Formatters.bytes(Int64(clamping: bytes), style: .memory)
+        return [physicalBytes, justUnder, 1_048_471_552].map(memoryText)
     }
 
     /// The menu bar reading for `model`: used memory and its history. The warning value is
@@ -170,31 +166,31 @@ public final class MemoryMonitor: Feature {
 
     /// The popover detail view.
     public var detailView: AnyView {
-        AnyView(
-            MemoryDetailContainer(model: model, preferences: preferences, customization: dropdownCustomization))
+        AnyView(MemoryDetailView(model: model, preferences: preferences, customization: dropdownCustomization))
     }
 
-    /// The options: counting inactive memory as free, and the Top Processes tile's rows.
-    public var settingsView: AnyView? { AnyView(MemorySettingsView(preferences: preferences)) }
+    /// Nil: the options are in ``settingsRows(in:)``.
+    public var settingsView: AnyView? { nil }
 
-    /// The options appear once, under the Memory item.
-    public func settingsView(for itemID: String) -> AnyView? {
-        itemID == Self.usedItemID ? settingsView : nil
+    /// Under the Memory item, whether inactive memory counts as free; in the dropdown's contents,
+    /// the process list's options.
+    public func settingsRows(in group: SettingsRowGroup) -> AnyView? {
+        switch group {
+        case .dropdownContents:
+            AnyView(
+                ProcessOptionsRows(
+                    preferences.processes,
+                    title: LocalizedStringResource("Top processes", bundle: .memoryFeature)))
+        case .itemOptions(Self.usedItemID): AnyView(MemoryItemRows(preferences: preferences))
+        case .itemOptions, .shortcut: nil
+        }
     }
 
     /// "Open Activity Monitor".
     public var menuItems: [DropdownMenuItem] { [.openActivityMonitor] }
 
     /// The memory history chart: used memory on a fixed 0 to 100% axis.
-    public var historyCharts: [HistoryChartSpec] {
-        let used = HistoryLine(
-            seriesKey: "memory.used", label: LocalizedStringResource("Used", bundle: .memoryFeature),
-            color: GaugeColor.memoryUsed)
-        let chart = HistoryChartSpec(
-            id: "memory", title: Self.displayName, layout: .lines([used]), scale: .fixed(0...1),
-            format: { Formatters.percent($0) })
-        return [chart]
-    }
+    public var historyCharts: [HistoryChartSpec] { [MemoryDropdown.historyChart] }
 
     /// The used fraction once per sample; nothing while stopped, stale or unavailable.
     public func historyValues() -> [HistoryValue] {
@@ -226,12 +222,18 @@ public final class MemoryMonitor: Feature {
     }
 
     /// Starts collecting per-process footprints while the detail view is visible, unless the
-    /// Top Processes tile is turned off.
+    /// process list is turned off.
     public func detailDidOpen() {
         openDetails.open()
         applyPreferences()
         sampleNow()
     }
+
+    /// Samples at once, without processes: the summary has no list of them.
+    public func summaryDidOpen() { sampleNow() }
+
+    /// Nothing went on for it.
+    public func summaryDidClose() {}
 
     /// Stops collecting per-process footprints, which are only shown in the detail view.
     public func detailDidClose() {
@@ -239,14 +241,14 @@ public final class MemoryMonitor: Feature {
         applyPreferences()
     }
 
-    /// Copies the process options into the model: sample processes only while the
-    /// detail view is open and the tile lists at least one.
+    /// Copies the options into the model: sample processes only while the detail view is open and
+    /// the list has at least one row.
     private func applyPreferences() {
-        model.processLimit = preferences.topProcessCount
-        model.processMemory = preferences.processMemory
-        model.groupsProcesses = preferences.groupsProcesses
+        let processes = preferences.processes
+        model.processLimit = processes.topProcessCount
+        model.groupsProcesses = processes.groupsProcesses
         model.countsInactiveAsFree = preferences.countsInactiveAsFree
-        model.includeProcesses = openDetails.isOpen && preferences.topProcessCount > 0
+        model.includeProcesses = openDetails.isOpen && processes.topProcessCount > 0
     }
 
     /// Applies changed options; samples right away when used memory is now counted
@@ -255,14 +257,12 @@ public final class MemoryMonitor: Feature {
     private func preferencesDidChange() {
         let wasSampling = model.includeProcesses
         let oldLimit = model.processLimit
-        let oldMeasure = model.processMemory
         let wasGrouping = model.groupsProcesses
         let oldInactive = model.countsInactiveAsFree
         applyPreferences()
         let processesChanged =
             model.includeProcesses
-            && (!wasSampling || model.processLimit > oldLimit || model.processMemory != oldMeasure
-                || model.groupsProcesses != wasGrouping)
+            && (!wasSampling || model.processLimit > oldLimit || model.groupsProcesses != wasGrouping)
         if processesChanged || model.countsInactiveAsFree != oldInactive {
             sampleNow()
         }
@@ -271,18 +271,5 @@ public final class MemoryMonitor: Feature {
     /// Takes a sample now instead of waiting up to one interval for the next tick.
     private func sampleNow() {
         Task { [model] in await model.sample() }
-    }
-}
-
-/// Reads the process count from the preferences, so the dropdown follows changes made while open.
-private struct MemoryDetailContainer: View {
-    let model: MemoryModel
-    let preferences: MemoryPreferences
-    let customization: DropdownCustomization?
-
-    var body: some View {
-        MemoryDetailView(
-            model: model, topProcessCount: preferences.topProcessCount, processMemory: preferences.processMemory,
-            customization: customization)
     }
 }

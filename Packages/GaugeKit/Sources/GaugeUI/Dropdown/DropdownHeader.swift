@@ -4,6 +4,9 @@ extension EnvironmentValues {
     /// The module's own command, such as "Open Activity Monitor": the button at the left of a
     /// ``DropdownHeader``. The app sets it; `nil` leaves the button out.
     @Entry public var dropdownCommand: DropdownMenuItem?
+    /// Leads back to the dropdown this one was opened from (``DropdownMenuItem/back(to:action:)``): the
+    /// first button of a ``DropdownHeader``. The app sets it; `nil` leaves the button out.
+    @Entry public var dropdownBack: DropdownMenuItem?
     /// Opens the Settings page of the module whose dropdown is shown: the gear at the right of a
     /// ``DropdownHeader``. The app sets it; `nil` leaves the button out.
     public var openModuleSettings: (@MainActor () -> Void)? {
@@ -19,7 +22,8 @@ private struct OpenModuleSettingsKey: EnvironmentKey {
 }
 
 /// The title bar of every dropdown: the feature's name in the middle, its command
-/// (`\.dropdownCommand`) on the left and a gear (`\.openModuleSettings`) on the right.
+/// (`\.dropdownCommand`) on the left and a gear (`\.openModuleSettings`) on the right. A dropdown opened
+/// from another one starts with a way back (`\.dropdownBack`).
 ///
 /// The value isn't drawn here, because the dropdown's ``OverviewSection`` shows it. The header
 /// publishes it through ``DropdownHeadlineKey`` for the Combined dropdown.
@@ -48,6 +52,7 @@ public struct DropdownHeader: View {
     let headline: DropdownHeadline?
     @Environment(\.isMonitoringPaused) private var isPaused
     @Environment(\.dropdownCommand) private var command
+    @Environment(\.dropdownBack) private var back
     @Environment(\.openModuleSettings) private var openSettings
 
     /// The side of a button's clickable square.
@@ -90,8 +95,14 @@ public struct DropdownHeader: View {
 
     /// The header.
     public var body: some View {
+        // The same on both sides, so the title stays in the middle.
+        let sideWidth = Self.buttonSide * (back == nil ? 1 : 2)
         HStack(spacing: 0) {
-            commandButton.frame(width: Self.buttonSide)
+            HStack(spacing: 0) {
+                if let back { button(back) }
+                if let command { button(command) }
+            }
+            .frame(width: sideWidth, alignment: .leading)
             VStack(spacing: 0) {
                 Text(title).font(.headline).accessibilityAddTraits(.isHeader)
                 if let status = Self.statusText(isPaused: isPaused) {
@@ -100,20 +111,16 @@ public struct DropdownHeader: View {
             }
             .lineLimit(1)
             .frame(maxWidth: .infinity)
-            settingsButton.frame(width: Self.buttonSide)
+            // Stacks, which take their room without a button too.
+            HStack(spacing: 0) { settingsButton }.frame(width: sideWidth, alignment: .trailing)
         }
         .frame(minHeight: Self.buttonSide)
         .padding(.horizontal, -Self.buttonOutset)
         .preference(key: DropdownHeadlineKey.self, value: headline)
     }
 
-    @ViewBuilder private var commandButton: some View {
-        if let command {
-            button(command.title, symbolName: command.symbolName, action: command.action)
-                .keyboardShortcut(command.shortcut)
-        } else {
-            Color.clear.frame(height: 0)
-        }
+    private func button(_ item: DropdownMenuItem) -> some View {
+        button(item.title, symbolName: item.symbolName, action: item.action).keyboardShortcut(item.shortcut)
     }
 
     @ViewBuilder private var settingsButton: some View {
@@ -121,8 +128,6 @@ public struct DropdownHeader: View {
             button(
                 LocalizedStringResource("Gauge Settings", bundle: .gaugeUI), symbolName: "gearshape",
                 action: openSettings)
-        } else {
-            Color.clear.frame(height: 0)
         }
     }
 

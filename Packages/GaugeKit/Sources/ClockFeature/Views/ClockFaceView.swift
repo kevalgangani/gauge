@@ -4,7 +4,8 @@ import SwiftUI
 /// A clock face, white by day and dark by night in both appearances. The large one has numerals
 /// and may have a second hand; small ones have ticks.
 ///
-/// It is drawn because macOS has no control for it.
+/// It is drawn because macOS's own clock face, `NSDatePicker` in its `clockAndCalendar` style,
+/// can't take this look.
 struct ClockFaceView: View {
     let hour: Int
     let minute: Int
@@ -13,9 +14,13 @@ struct ClockFaceView: View {
     let isDay: Bool
     let diameter: CGFloat
     var showsNumerals = false
+    var locale: Locale = .autoupdatingCurrent
 
     private var ink: Color { isDay ? .black : .white }
     private var paper: Color { isDay ? .white : Color(white: 0.11) }
+
+    /// An hour mark's number, in the locale's digits.
+    static func numeral(_ number: Int, locale: Locale) -> String { number.formatted(.number.locale(locale)) }
 
     var body: some View {
         Canvas { context, size in
@@ -52,7 +57,7 @@ struct ClockFaceView: View {
 
     private func drawNumerals(_ context: GraphicsContext, _ radius: CGFloat) {
         for number in 1...12 {
-            let text = Text(verbatim: number.formatted())
+            let text = Text(verbatim: Self.numeral(number, locale: locale))
                 .font(.system(size: diameter * 0.115, weight: .semibold, design: .rounded))
                 .foregroundStyle(ink)
             context.draw(text, at: point(Double(number) / 12, radius * 0.78, radius))

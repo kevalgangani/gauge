@@ -55,7 +55,7 @@ private func plain(_ text: String?) -> String? {
     @Test func worldClocksListTheChosenCities() throws {
         let harness = try ClockHarness(cities: ["America/New_York", "Asia/Tokyo"])
         defer { harness.store.cleanUp() }
-        let rows = harness.monitor.rows
+        let rows = harness.rows
         #expect(rows.map(\.name) == ["New York", "Tokyo"])
         #expect(rows.map(\.detail) == ["+3 hr", "+17 hr, tomorrow"])
         #expect(rows.map { plain($0.time) } == ["12:41 PM", "2:41 AM"])
@@ -164,7 +164,7 @@ private func plain(_ text: String?) -> String? {
         defer { harness.store.cleanUp() }
         harness.monitor.model.month.step(by: 3, today: harness.clock.now, calendar: ClockFixtures.calendar(.gmt))
         harness.monitor.detailDidOpen()
-        #expect(harness.monitor.model.month.isCurrent)
+        #expect(harness.monitor.model.month.isCurrent(today: harness.clock.now, calendar: ClockFixtures.calendar(.gmt)))
         harness.monitor.detailDidClose()
     }
 
@@ -193,8 +193,8 @@ private func plain(_ text: String?) -> String? {
     @Test func onlyTheLocalItemHasOptions() throws {
         let harness = try ClockHarness(cities: ["Asia/Tokyo"])
         defer { harness.store.cleanUp() }
-        #expect(harness.monitor.settingsView(for: "clock") != nil)
-        #expect(harness.monitor.settingsView(for: "clock.city.Asia/Tokyo") == nil)
+        #expect(harness.monitor.settingsRows(in: .itemOptions(itemID: "clock")) != nil)
+        #expect(harness.monitor.settingsRows(in: .itemOptions(itemID: "clock.city.Asia/Tokyo")) == nil)
         #expect(ClockDropdown.colorWells.map(\.id) == ["today", DropdownColorWell.sectionTitles.id])
     }
 }
