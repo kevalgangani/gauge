@@ -12,8 +12,9 @@ import SwiftUI
 @MainActor
 final class SampleCPU {
     /// Its efficiency cores are 42% busy, its performance cores 17%.
-    nonisolated static let grouped = CPUTopology(chipName: "Apple M4 Max", performanceCores: 10, efficiencyCores: 4)
-    nonisolated static let ungrouped = CPUTopology(chipName: "Apple Silicon", performanceCores: 4, efficiencyCores: 0)
+    nonisolated static let grouped = CPUTopology(
+        chipName: "Apple M4 Max", kinds: [(.efficiency, 4), (.performance, 10)])
+    nonisolated static let ungrouped = CPUTopology(chipName: "Apple Silicon", kinds: [(.unknown, 4)])
 
     /// The load of each core in the latest sample, in kernel order.
     nonisolated static let coreLoads = [

@@ -28,22 +28,11 @@ struct CPUCoresSection: View {
     }
 
     private func row(_ group: CPUCoreGroup) -> some View {
-        let count = group.cores.count
-        return ValueRow(
-            label: group.kind == .efficiency
-                ? LocalizedStringResource("Efficiency, \(count) cores", bundle: .cpuFeature)
-                : LocalizedStringResource("Performance, \(count) cores", bundle: .cpuFeature),
-            value: text(group), dot: group.color)
+        ValueRow(label: group.title, value: text(group), dot: group.color)
     }
 
     private func legendItem(_ group: CPUCoreGroup) -> LegendItem {
-        let count = group.cores.count
-        return LegendItem(
-            color: group.color,
-            label: group.kind == .efficiency
-                ? LocalizedStringResource("\(count) Efficiency", bundle: .cpuFeature)
-                : LocalizedStringResource("\(count) Performance", bundle: .cpuFeature),
-            value: text(group))
+        LegendItem(color: group.color, label: group.countedName, value: text(group))
     }
 
     private func text(_ group: CPUCoreGroup) -> String {
@@ -94,11 +83,8 @@ struct CPUCoreBars: View {
             }
     }
 
-    /// "Efficiency core 1", or "Core 3" when the cores can't be told apart.
+    /// "Efficiency core 1", or "Core 3" where all are of one kind.
     private func name(of core: CPUCoreGroup.Core, in group: CPUCoreGroup) -> Text {
-        guard groups.count > 1 else { return Text("Core \(core.number)", bundle: .module) }
-        return group.kind == .efficiency
-            ? Text("Efficiency core \(core.number)", bundle: .module)
-            : Text("Performance core \(core.number)", bundle: .module)
+        groups.count > 1 ? Text(group.name(of: core)) : Text("Core \(core.number)", bundle: .module)
     }
 }

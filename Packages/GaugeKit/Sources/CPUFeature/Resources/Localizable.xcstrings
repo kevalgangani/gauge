@@ -1,8 +1,37 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%@ core %lld" : {
+      "comment" : "VoiceOver: name of one core's bar, for a kind that is new to Gauge: macOS's own English name for it, and the core's number. For example \"Turbo core 1\"."
+    },
+    "%@, %lld cores" : {
+      "comment" : "Row under the bars of the cores, for a kind of core that is new to Gauge: macOS's own English name for it, and how many there are. For example \"Turbo, 2 cores\".",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$@, %2$lld core"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$@, %2$lld cores"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld %@" : {
+      "comment" : "Legend under the bars of the cores or the ring, for a kind of core that is new to Gauge: how many there are and macOS's own English name for them, for example \"2 Turbo\". Their load follows."
+    },
     "%lld Efficiency" : {
-      "comment" : "Legend under the bars of the cores: how many efficiency cores there are. Their load follows, for example \"42%\".",
+      "comment" : "Legend under the bars of the cores or the ring: how many efficiency cores there are. Their load follows, for example \"42%\".",
       "localizations" : {
         "en" : {
           "variations" : {
@@ -25,7 +54,7 @@
       }
     },
     "%lld Performance" : {
-      "comment" : "Legend under the bars of the cores: how many performance cores there are. Their load follows, for example \"17%\".",
+      "comment" : "Legend under the bars of the cores or the ring: how many performance cores there are. Their load follows, for example \"17%\".",
       "localizations" : {
         "en" : {
           "variations" : {
@@ -40,6 +69,29 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "%lld Performance"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld Super" : {
+      "comment" : "Legend under the bars of the cores or the ring: how many super cores there are, the fastest kind of the M5 family. Their load follows, for example \"17%\".",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Super"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Super"
                 }
               }
             }
@@ -127,7 +179,7 @@
       "comment" : "Name of the dropdown section that leads to the GPU's own dropdown. An abbreviation most languages keep."
     },
     "Group cores by type" : {
-      "comment" : "Settings, CPU, Dropdown: switch. Gives the efficiency and the performance cores a row each under their bars."
+      "comment" : "Settings, CPU, Dropdown: switch. Gives each kind of core, such as efficiency and performance cores, a row of its own under the bars."
     },
     "Idle" : {
       "comment" : "Legend: the share of the processor's time in which it did nothing. Activity Monitor uses the same word."
@@ -184,6 +236,32 @@
     },
     "Runnable threads averaged over the last minute; the CPU is full at its core count." : {
       "comment" : "What the menu bar item \"Load Average\" shows, in Settings."
+    },
+    "Super core %lld" : {
+      "comment" : "VoiceOver: name of one super core's bar, by its number. Super cores are the fastest kind of the M5 family."
+    },
+    "Super, %lld cores" : {
+      "comment" : "Row under the bars of the cores, with the load of the super cores at its end. Super cores are the fastest kind of the M5 family.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Super, %lld core"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Super, %lld cores"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "System" : {
       "comment" : "Legend under the graph or the ring, and colour, of the share of the processor's time spent on macOS itself. Activity Monitor uses the same word."

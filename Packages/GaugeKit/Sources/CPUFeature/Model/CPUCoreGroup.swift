@@ -1,3 +1,5 @@
+import GaugeUI
+import SwiftUI
 import SystemKit
 
 /// The cores of one kind and how busy they are: a block of bars in the dropdown and a segment of
@@ -12,27 +14,38 @@ struct CPUCoreGroup: Equatable {
     }
 
     let kind: CoreKind
+    /// The group's colour in the ring, the bars and the names under them.
+    let color: Color
     /// In kernel order; never empty.
     let cores: [Core]
 
     /// How busy the cores are on average, 0...1.
     var load: Double { cores.map(\.load).reduce(0, +) / Double(cores.count) }
 
-    /// The groups of a chip, efficiency cores first; a single one when its cores can't be told apart.
+    /// The groups of a chip, slowest cores first; a single one when its cores can't be told apart.
     ///
     /// `perCore` has each core's load in kernel order. Without it every core is there but idle, so
     /// what is drawn keeps its shape.
     static func groups(perCore: [Double]?, topology: CPUTopology) -> [CPUCoreGroup] {
-        let loads = perCore ?? Array(repeating: 0, count: topology.coreCount)
-        let byKind = Dictionary(grouping: loads.indices) { topology.coreKind(atIndex: $0) }
-        return [CoreKind.efficiency, .performance].compactMap { kind in
-            byKind[kind].map { indices in
-                CPUCoreGroup(
-                    kind: kind,
-                    cores: indices.enumerated().map { place, index in
-                        Core(number: place + 1, load: min(max(loads[index], 0), 1))
-                    })
-            }
+        var others = GaugeColor.otherCores[...]
+        return topology.groups.compactMap { group in
+            // A read can have fewer cores than the chip.
+            let loads = perCore.map { loads in group.cores.filter(loads.indices.contains).map { loads[$0] } }
+            let shown = loads ?? group.cores.map { _ in 0 }
+            guard !shown.isEmpty else { return nil }
+            return CPUCoreGroup(
+                kind: group.kind, color: color(of: group.kind, others: &others),
+                cores: shown.enumerated().map { Core(number: $0 + 1, load: min(max($1, 0), 1)) })
+        }
+    }
+
+    /// The colour of `kind`; a new one takes the next of `others`.
+    private static func color(of kind: CoreKind, others: inout ArraySlice<Color>) -> Color {
+        switch kind {
+        case .efficiency: GaugeColor.efficiencyCores
+        case .performance, .unknown: GaugeColor.capacity
+        case .super: GaugeColor.superCores
+        case .other: others.popFirst() ?? .gray
         }
     }
 }

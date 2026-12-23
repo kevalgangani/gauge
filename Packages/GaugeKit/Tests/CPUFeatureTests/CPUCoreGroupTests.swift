@@ -8,7 +8,7 @@ import Testing
 @Suite struct CPUCoreGroupTests {
     /// In kernel order, which is also the design's.
     @Test func efficiencyCoresComeFirst() {
-        let topology = CPUTopology(chipName: "Test", performanceCores: 3, efficiencyCores: 2)
+        let topology = CPUTopology(chipName: "Test", kinds: [(.efficiency, 2), (.performance, 3)])
         let groups = CPUCoreGroup.groups(perCore: [0.1, 0.2, 0.3, 0.4, 0.5], topology: topology)
         #expect(groups.map(\.kind) == [.efficiency, .performance])
         #expect(groups.map { $0.cores.map(\.load) } == [[0.1, 0.2], [0.3, 0.4, 0.5]])
@@ -22,7 +22,7 @@ import Testing
 
     @Test func coresThatCannotBeToldApartAreOneGroup() {
         let groups = CPUCoreGroup.groups(perCore: [0.1, 0.2, 0.3, 0.4], topology: SampleCPU.ungrouped)
-        #expect(groups.map(\.kind) == [.performance])
+        #expect(groups.map(\.kind) == [.unknown])
         #expect(groups.first?.cores.count == 4)
     }
 

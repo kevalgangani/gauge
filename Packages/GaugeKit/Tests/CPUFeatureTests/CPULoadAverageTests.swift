@@ -15,7 +15,7 @@ private func snapshot(load: Double, at seconds: Int, bootTime: Date? = nil) -> C
         bootTime: bootTime)
 }
 
-private let fourCores = CPUTopology(chipName: "Test", performanceCores: 2, efficiencyCores: 2)
+private let fourCores = CPUTopology(chipName: "Test", kinds: [(.efficiency, 2), (.performance, 2)])
 
 @Suite @MainActor struct CPULoadAverageTests {
     /// The live buffers keep 600 samples for the dropdown; the menu bar draws the last 300, on a

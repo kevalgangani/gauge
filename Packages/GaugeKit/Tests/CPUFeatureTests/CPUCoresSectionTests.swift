@@ -130,7 +130,7 @@ import Testing
     }
 
     @Test func oneCoreIsCountedInTheSingular() async throws {
-        let topology = CPUTopology(chipName: "Test", performanceCores: 13, efficiencyCores: 1)
+        let topology = CPUTopology(chipName: "Test", kinds: [(.efficiency, 1), (.performance, 13)])
         let cpu = await SampleCPU(topology: topology).sampled()
         cpu.preferences.groupsCoresByKind = true
         #expect(try await spoken(cpu).contains("Efficiency, 1 core, 62%"))

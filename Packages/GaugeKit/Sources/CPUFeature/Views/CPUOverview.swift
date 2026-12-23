@@ -73,9 +73,6 @@ struct CPURing: View {
 }
 
 extension CPUCoreGroup {
-    /// The group's colour in the ring, the bars and the names under them.
-    var color: Color { kind == .efficiency ? GaugeColor.efficiencyCores : GaugeColor.capacity }
-
     /// The segments of the ring for `groups`.
     static func ringParts(_ groups: [CPUCoreGroup]) -> [RingPart] {
         let count = groups.map(\.cores.count).reduce(0, +)
