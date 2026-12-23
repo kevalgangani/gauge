@@ -55,6 +55,14 @@ extension SettingsStore {
         setAppearance(appearance, keyPrefix: Self.combinedEntryPrefix(entryID))
     }
 
+    /// Gives the entry `newID` the look of `oldID`, which loses it, when a reading changes style.
+    public func moveCombinedEntrySettings(from oldID: String, to newID: String) {
+        guard oldID != newID else { return }
+        setCombinedShowValue(combinedShowValue(entryID: oldID), entryID: newID)
+        setCombinedAppearance(combinedAppearance(entryID: oldID), entryID: newID)
+        removeCombinedEntrySettings(entryID: oldID)
+    }
+
     /// Removes the entry's own look, after it left the Combined item.
     public func removeCombinedEntrySettings(entryID: String) {
         defaults.removeObject(forKey: Self.combinedEntryPrefix(entryID) + ".showValue")

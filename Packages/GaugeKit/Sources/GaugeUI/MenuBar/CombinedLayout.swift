@@ -31,15 +31,14 @@ public struct CombinedLabelEntry: Identifiable {
 /// module that is off takes no part in it.
 @MainActor
 public enum CombinedLayout {
-    /// Every reading the user can add: each style of each item with a Settings page, of the
-    /// available features whose module is on, in feature order.
-    public static func choices(features: [any Feature], settings: SettingsStore) -> [CombinedLabelEntry] {
-        modulesOn(features, settings).flatMap { feature in
-            feature.menuBarItems.filter(\.hasSettingsPage).flatMap { item in
-                item.supportedStyles.map { style in
-                    resolve(CombinedEntry(templateID: item.id, style: style), item: item, feature: feature, settings)
-                }
-            }
+    /// The items the user can add, by module: those with a Settings page that are present, of the
+    /// available features whose module is on, in feature order. Modules with none are left out.
+    public static func addableItems(
+        features: [any Feature], settings: SettingsStore
+    ) -> [(feature: any Feature, items: [MenuBarItem])] {
+        modulesOn(features, settings).compactMap { feature in
+            let items = feature.menuBarItems.filter { $0.hasSettingsPage && $0.isPresent }
+            return items.isEmpty ? nil : (feature, items)
         }
     }
 
@@ -59,14 +58,20 @@ public enum CombinedLayout {
         return Array(entries.prefix(starterLimit))
     }
 
-    /// The saved readings to draw, left to right: those whose item exists, is present and
-    /// belongs to a module that is on. A style the item doesn't support draws its default.
-    public static func labelEntries(features: [any Feature], settings: SettingsStore) -> [CombinedLabelEntry] {
+    /// The saved readings, left to right, whose item exists and belongs to a module that is on,
+    /// also those that aren't present now, such as an ejected disk. A style the item doesn't
+    /// support resolves to its default.
+    public static func readings(features: [any Feature], settings: SettingsStore) -> [CombinedLabelEntry] {
         let items = itemsByID(modulesOn(features, settings))
         return settings.combinedEntries.compactMap { entry in
-            guard let (item, feature) = items[entry.templateID], item.isPresent else { return nil }
+            guard let (item, feature) = items[entry.templateID] else { return nil }
             return resolve(entry, item: item, feature: feature, settings)
         }
+    }
+
+    /// The readings to draw: the present ones of ``readings(features:settings:)``.
+    public static func labelEntries(features: [any Feature], settings: SettingsStore) -> [CombinedLabelEntry] {
+        readings(features: features, settings: settings).filter(\.item.isPresent)
     }
 
     /// The module ids the dropdown stacks: the saved ones, or the modules of the saved

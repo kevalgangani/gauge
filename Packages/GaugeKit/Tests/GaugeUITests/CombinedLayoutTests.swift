@@ -56,15 +56,39 @@ import Testing
 @Suite @MainActor struct CombinedLayoutTests {
     private let features: [any Feature] = [CombinedFeature(["a", "b"], absent: ["b"]), SecondFeature()]
 
-    @Test func choicesAreEveryStyleOfEveryItemOfModulesThatAreOn() throws {
+    @Test func presentItemsOfModulesThatAreOnCanBeAdded() throws {
         let (d, name) = try testDefaults()
         defer { d.removePersistentDomain(forName: name) }
         let s = SettingsStore(defaults: d)
-        let all = CombinedLayout.choices(features: features, settings: s).map(\.entry.id)
-        #expect(all.prefix(4) == ["a:value", "a:graph", "b:value", "b:graph"])
-        #expect(all.contains("net:ring"))
+        let all = CombinedLayout.addableItems(features: features, settings: s)
+        #expect(all.map { $0.items.map(\.id) } == [["a"], ["net"]])
         s.setModuleEnabled(false, SecondFeature.id)
-        #expect(!CombinedLayout.choices(features: features, settings: s).contains { $0.entry.templateID == "net" })
+        #expect(CombinedLayout.addableItems(features: features, settings: s).map { $0.items.map(\.id) } == [["a"]])
+    }
+
+    /// Settings lists an absent reading, so it can be removed; the menu bar doesn't draw it.
+    @Test func readingsIncludeTheAbsentOnesTheLabelLeavesOut() throws {
+        let (d, name) = try testDefaults()
+        defer { d.removePersistentDomain(forName: name) }
+        let s = SettingsStore(defaults: d)
+        s.combinedEntries = ["b", "gone", "a"].map { CombinedEntry(templateID: $0, style: .value) }
+        #expect(CombinedLayout.readings(features: features, settings: s).map(\.id) == ["b:value", "a:value"])
+        #expect(CombinedLayout.labelEntries(features: features, settings: s).map(\.id) == ["a:value"])
+    }
+
+    @Test func aChangedStyleTakesTheLookAlong() throws {
+        let (d, name) = try testDefaults()
+        defer { d.removePersistentDomain(forName: name) }
+        let s = SettingsStore(defaults: d)
+        s.setCombinedShowValue(true, entryID: "a:graph")
+        s.setCombinedAppearance(MenuBarAppearance(graphWidth: .wide), entryID: "a:graph")
+        s.moveCombinedEntrySettings(from: "a:graph", to: "a:graph")
+        #expect(s.combinedShowValue(entryID: "a:graph"))
+        s.moveCombinedEntrySettings(from: "a:graph", to: "a:ring")
+        #expect(s.combinedShowValue(entryID: "a:ring"))
+        #expect(s.combinedAppearance(entryID: "a:ring").graphWidth == .wide)
+        #expect(!s.combinedShowValue(entryID: "a:graph"))
+        #expect(s.combinedAppearance(entryID: "a:graph") == .standard)
     }
 
     @Test func labelShowsSavedEntriesOfModulesThatAreOnAndItemsThatArePresent() throws {

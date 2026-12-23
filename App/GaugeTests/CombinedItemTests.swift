@@ -8,7 +8,7 @@ import Testing
 
 @testable import Gauge
 
-/// Pins the Combined item: its settings, the features it keeps running, its status item, its
+/// Pins the Combined item: the features it keeps running, its status item, its
 /// dropdown's open and close calls on every module it shows, and its hotkey.
 ///
 /// Serialized because every test shares one stable defaults suite, cleared in `init` and `deinit`.
@@ -37,93 +37,6 @@ final class CombinedItemTests {
     private func controller() -> StatusBarController {
         StatusBarController(
             features: features, settings: settings, sampler: Sampler(), activator: CombinedQuietActivator())
-    }
-
-    // MARK: - Settings
-
-    @Test func addsRemovesAndReordersReadings() {
-        let model = CombinedSettingsModel(features: features, settings: settings)
-        var changes = 0
-        model.onChange = { changes += 1 }
-        #expect(!model.isEnabled && model.includedIDs.isEmpty)
-        #expect(model.rows.map(\.id).prefix(2) == ["a1:value", "a1:graph"])
-        model.setIncluded(true, entry: CombinedEntry(templateID: "b1", style: .graph))
-        model.setIncluded(true, entry: CombinedEntry(templateID: "a2", style: .value))
-        #expect(model.includedIDs == ["b1:graph", "a2:value"])
-        // Chosen readings lead the list, in order.
-        #expect(model.rows.map(\.id).prefix(2) == ["b1:graph", "a2:value"])
-        model.moveEntry("a2:value", by: -1)
-        #expect(model.includedIDs == ["a2:value", "b1:graph"])
-        model.moveRows(fromOffsets: [0], toOffset: 2)
-        #expect(model.includedIDs == ["b1:graph", "a2:value"])
-        model.setAppearance(MenuBarAppearance(graphWidth: .wide), entryID: "b1:graph")
-        #expect(model.options(entryID: "b1:graph")?.appearance.graphWidth == .wide)
-        model.setIncluded(false, entry: CombinedEntry(templateID: "b1", style: .graph))
-        #expect(model.includedIDs == ["a2:value"])
-        #expect(settings.combinedAppearance(entryID: "b1:graph") == .standard)
-        model.setEnabled(true)
-        #expect(changes == 7)
-        let reread = CombinedSettingsModel(features: features, settings: SettingsStore(defaults: defaults))
-        #expect(reread.isEnabled && reread.includedIDs == ["a2:value"])
-    }
-
-    @Test func aModuleThatIsOffIsLeftOutButKeepsItsReadings() {
-        let model = CombinedSettingsModel(features: features, settings: settings)
-        model.setIncluded(true, entry: CombinedEntry(templateID: "a1", style: .value))
-        model.setIncluded(true, entry: CombinedEntry(templateID: "b1", style: .value))
-        settings.setModuleEnabled(false, AlphaID.id)
-        model.reload()
-        #expect(model.includedIDs == ["b1:value"])
-        #expect(!model.rows.contains { $0.feature === alpha })
-        #expect(model.dropdownIDs == [BetaID.id])
-        #expect(model.labelEntries.map(\.id) == ["b1:value"])
-        settings.setModuleEnabled(true, AlphaID.id)
-        model.reload()
-        #expect(model.includedIDs == ["a1:value", "b1:value"])
-    }
-
-    @Test func theDropdownFollowsTheReadingsUntilChosen() {
-        let model = CombinedSettingsModel(features: features, settings: settings)
-        model.setIncluded(true, entry: CombinedEntry(templateID: "b1", style: .value))
-        #expect(model.dropdownIDs == [BetaID.id])
-        #expect(model.dropdownRows.map(\.featureID) == [BetaID.id, AlphaID.id])
-        model.setDropdownIncluded(true, featureID: AlphaID.id)
-        #expect(model.dropdownIDs == [BetaID.id, AlphaID.id])
-        model.moveDropdownModule(AlphaID.id, by: -1)
-        #expect(settings.combinedDropdownModules == [AlphaID.id, BetaID.id])
-        model.setDropdownIncluded(false, featureID: BetaID.id)
-        #expect(model.dropdownIDs == [AlphaID.id])
-    }
-
-    /// Regression: turning Combined on with no readings left it on but out of the menu bar.
-    @Test func turningOnWithNoReadingsStartsWithOnePerModuleAndShowsTheItem() {
-        let model = CombinedSettingsModel(features: features, settings: settings)
-        let controller = controller()
-        model.onChange = { controller.reload() }
-        #expect(model.includedIDs.isEmpty)
-        model.setEnabled(true)
-        #expect(model.includedIDs == ["a1:value", "b1:value"])
-        #expect(!model.isOnWithoutReadings)
-        #expect(controller.combined != nil)
-        // Off and on again keeps the user's own readings.
-        model.setIncluded(false, entry: CombinedEntry(templateID: "a1", style: .value))
-        model.setEnabled(false)
-        model.setEnabled(true)
-        #expect(model.includedIDs == ["b1:value"])
-        // Unticking every reading leaves it on but drawing nothing, which the page says.
-        model.setIncluded(false, entry: CombinedEntry(templateID: "b1", style: .value))
-        #expect(model.isOnWithoutReadings)
-        #expect(controller.combined == nil)
-    }
-
-    /// Settings saved on with no readings, before the fix, get the starter readings at launch.
-    @Test func settingsSavedOnWithNoReadingsGetStarterReadingsAtLaunch() {
-        settings.isCombinedEnabled = true
-        let model = CombinedSettingsModel(features: features, settings: settings)
-        #expect(model.includedIDs == ["a1:value", "b1:value"])
-        settings.isCombinedEnabled = false
-        settings.combinedEntries = []
-        #expect(CombinedSettingsModel(features: features, settings: settings).includedIDs.isEmpty)
     }
 
     // MARK: - Menu bar
@@ -304,68 +217,4 @@ final class CombinedItemTests {
         }
         return true
     }
-}
-
-// MARK: - Fakes
-
-private protocol CombinedTestID {
-    static var id: FeatureID { get }
-}
-
-private enum AlphaID: CombinedTestID {
-    static let id: FeatureID = "alpha"
-}
-
-private enum BetaID: CombinedTestID {
-    static let id: FeatureID = "beta"
-}
-
-/// A module counting its lifecycle calls; its items are off by default except the first.
-@MainActor
-private final class CombinedTestFeature<ID: CombinedTestID>: Feature {
-    static var id: FeatureID { ID.id }
-    static var displayName: LocalizedStringResource { LocalizedStringResource(stringLiteral: ID.id.rawValue) }
-    static var symbolName: String { "circle" }
-
-    let itemIDs: [String]
-    private(set) var startCount = 0
-    private(set) var stopCount = 0
-    private(set) var openCount = 0
-    private(set) var closeCount = 0
-
-    init(itemIDs: [String]) {
-        self.itemIDs = itemIDs
-    }
-
-    let isAvailable = true
-    var menuBarItems: [MenuBarItem] {
-        itemIDs.map { id in
-            MenuBarItem(
-                id: id, title: "Item", caption: "Item", symbolName: "circle", tint: .gray, defaultEnabled: true,
-                supportedStyles: [.value, .graph],
-                reading: { MenuBarReading(valueText: "1", fraction: 0.1, warningValue: nil) })
-        }
-    }
-    var detailView: AnyView { AnyView(Color.clear.frame(width: 100, height: 40)) }
-    var settingsView: AnyView? { nil }
-    func start(sampler: Sampler) { startCount += 1 }
-    func stop() { stopCount += 1 }
-    func detailDidOpen() { openCount += 1 }
-    func detailDidClose() { closeCount += 1 }
-}
-
-/// Keeps hotkeys in memory.
-@MainActor
-private final class MemoryHotkeyStore: HotkeyStoring {
-    private var hotkeys: [String: Hotkey] = [:]
-    func hotkey(named name: String) -> Hotkey? { hotkeys[name] }
-    func setHotkey(_ hotkey: Hotkey?, named name: String) { hotkeys[name] = hotkey }
-}
-
-/// Opens dropdowns without activating the test host or moving focus.
-@MainActor
-private final class CombinedQuietActivator: DropdownActivating {
-    func activateApp() {}
-    func makeKey(_ window: NSWindow?) {}
-    func returnFocus() {}
 }

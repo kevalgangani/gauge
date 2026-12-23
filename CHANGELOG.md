@@ -6,6 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- Combined's settings list only the readings you show, each with a menu for its style, its options and a remove button, and an Add Reading menu for the rest. Before, every reading was listed once for each of its styles, over sixty switches in all. Your readings, their order and their look are kept, and changing a reading's style now keeps its place and its look. To show one reading in two styles, right-click it and choose Add in Another Style.
+
+### Fixed
+
+- Reordering Combined's readings no longer moves those of a module that is off to the end.
+- A Combined reading for a disk that isn't connected can be removed in Settings, where it says it isn't available.
+
 ## [1.6.6] - 2026-12-23
 
 ### Changed

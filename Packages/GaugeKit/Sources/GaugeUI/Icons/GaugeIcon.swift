@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 /// Gauge's own line icons: Lucide outlines on a 24-unit grid, named `gauge.<what>`
@@ -52,6 +53,28 @@ public enum GaugeIcon {
         }
         return path
     }
+
+    /// `name` as an image for a menu, which draws images but no shapes: one of Gauge's icons as
+    /// a template, so it follows the menu's text colour, or the SF Symbol of that name.
+    @MainActor public static func menuImage(_ name: String) -> Image {
+        guard isGaugeIcon(name) else { return Image(systemName: name) }
+        let image = NSImage(size: NSSize(width: menuSide, height: menuSide), flipped: true) { rect in
+            guard let context = NSGraphicsContext.current?.cgContext, let path = path(named: name, in: rect) else {
+                return false
+            }
+            context.addPath(path.cgPath)
+            context.setLineWidth(lineWidth(forSide: menuSide))
+            context.setLineCap(.round)
+            context.setLineJoin(.round)
+            context.strokePath()
+            return true
+        }
+        image.isTemplate = true
+        return Image(nsImage: image)
+    }
+
+    /// The side of a menu item's image.
+    private static let menuSide: CGFloat = 16
 }
 
 /// A Gauge icon's outline as a shape, for stroking.

@@ -6,6 +6,7 @@ import Observation
 /// Observable front for the Combined item's settings, used by its Settings page. Every change
 /// is saved at once and `onChange` applies it to the menu bar.
 ///
+/// The page lists only the chosen readings; ``addable`` is what its Add Reading menu offers.
 /// Only modules that are on take part: their readings are listed and drawn, and only they
 /// can be stacked in the dropdown. Readings of a module that is off stay saved for when it is
 /// turned on again.
@@ -14,18 +15,40 @@ import Observation
 final class CombinedSettingsModel {
     /// Whether the Combined item is on.
     private(set) var isEnabled = false
-    /// The readings the user can add, in Settings order: the chosen ones first, in their order
-    /// left to right, then the rest in feature order.
-    private(set) var rows: [CombinedLabelEntry] = []
-    /// The ids of the chosen readings, in order.
-    private(set) var includedIDs: [String] = []
+    /// The chosen readings, left to right.
+    private(set) var readings: [Reading] = []
+    /// What can be added, by module in feature order.
+    private(set) var addable: [AddableModule] = []
     /// The modules the dropdown can stack, chosen ones first in their order.
     private(set) var dropdownRows: [any Feature] = []
     /// The ids of the modules the dropdown stacks, top to bottom.
     private(set) var dropdownIDs: [FeatureID] = []
 
+    /// A chosen reading. Its row keeps its `id` when its style, and so its entry's id, changes.
+    @MainActor
+    struct Reading: Identifiable {
+        nonisolated let id: String
+        let label: CombinedLabelEntry
+        /// The styles its row offers: its own and those no other reading of its item has.
+        let styles: [MenuBarStyle]
+
+        var entryID: String { label.id }
+        var item: MenuBarItem { label.item }
+        var style: MenuBarStyle { label.options.style }
+    }
+
+    /// A module in the Add Reading menu.
+    struct AddableModule: Identifiable {
+        let id: String
+        let feature: any Feature
+        let items: [MenuBarItem]
+    }
+
     @ObservationIgnored private let features: [any Feature]
     @ObservationIgnored private let settings: SettingsStore
+    /// The row id of each chosen reading, by its entry's id.
+    @ObservationIgnored private var rowIDs: [String: String] = [:]
+    @ObservationIgnored private var lastRowNumber = 0
     /// Applies a saved change to the menu bar.
     @ObservationIgnored var onChange: @MainActor () -> Void = {}
 
@@ -39,15 +62,27 @@ final class CombinedSettingsModel {
     /// Reads everything again from the store, for example after a module was turned on or off.
     func reload() {
         isEnabled = settings.isCombinedEnabled
-        let choices = CombinedLayout.choices(features: features, settings: settings)
-        let saved = settings.combinedEntries.map(\.id)
-        let included = saved.compactMap { id in choices.first { $0.id == id } }
-        includedIDs = included.map(\.id)
-        rows = included + choices.filter { !saved.contains($0.id) }
+        let labels = CombinedLayout.readings(features: features, settings: settings)
+        readings = labels.map { label in
+            let others = labels.filter { $0.item.id == label.item.id && $0.id != label.id }.map(\.options.style)
+            let styles = label.item.supportedStyles.filter { $0 == label.options.style || !others.contains($0) }
+            return Reading(id: rowID(label.id), label: label, styles: styles)
+        }
+        addable = CombinedLayout.addableItems(features: features, settings: settings).map {
+            AddableModule(id: $0.feature.featureID.rawValue, feature: $0.feature, items: $0.items)
+        }
         let modules = features.filter { $0.isAvailable && settings.isModuleEnabled($0.featureID) }
         let chosen = CombinedLayout.dropdownFeatures(features: features, settings: settings)
         dropdownIDs = chosen.map(\.featureID)
         dropdownRows = chosen + modules.filter { !dropdownIDs.contains($0.featureID) }
+    }
+
+    private func rowID(_ entryID: String) -> String {
+        if let id = rowIDs[entryID] { return id }
+        lastRowNumber += 1
+        let id = "reading \(lastRowNumber)"
+        rowIDs[entryID] = id
+        return id
     }
 
     /// The readings drawn now, for the preview.
@@ -77,34 +112,55 @@ final class CombinedSettingsModel {
 
     // MARK: - Readings
 
-    /// Whether the reading `id` is in the Combined item.
-    func isIncluded(_ id: String) -> Bool { includedIDs.contains(id) }
+    /// Whether a reading of the item `id` is chosen, in any style.
+    func isShown(itemID id: String) -> Bool { readings.contains { $0.item.id == id } }
 
-    /// Adds the reading `entry` at the end, with the standard look, or removes it with its look.
-    func setIncluded(_ isOn: Bool, entry: CombinedEntry) {
-        var saved = settings.combinedEntries.filter { $0 != entry }
+    /// The style the next reading of `item` gets: its default, or the first none of its readings
+    /// has; nil when all are taken.
+    func nextStyle(for item: MenuBarItem) -> MenuBarStyle? {
+        let taken = readings.filter { $0.item.id == item.id }.map(\.style)
+        return ([item.resolvedStyle(nil)] + item.supportedStyles).first { !taken.contains($0) }
+    }
+
+    /// Adds a reading of `item` at the end, in its next free style with the standard look.
+    func add(_ item: MenuBarItem) {
+        guard let style = nextStyle(for: item) else { return }
+        let entry = CombinedEntry(templateID: item.id, style: style)
         settings.removeCombinedEntrySettings(entryID: entry.id)
-        if isOn { saved.append(entry) }
-        settings.combinedEntries = saved
+        settings.combinedEntries.append(entry)
         apply()
     }
 
-    /// Moves rows as a list's drag does; only the order of the chosen readings is saved.
-    func moveRows(fromOffsets source: IndexSet, toOffset destination: Int) {
-        var moved = rows.map(\.id)
-        moved.move(fromOffsets: source, toOffset: destination)
-        saveEntryOrder(moved.filter(includedIDs.contains))
+    /// Takes the reading out, with its look.
+    func remove(_ reading: Reading) {
+        settings.combinedEntries.removeAll { $0.id == reading.entryID }
+        settings.removeCombinedEntrySettings(entryID: reading.entryID)
+        rowIDs[reading.entryID] = nil
+        apply()
     }
 
-    /// Moves the chosen reading `id` one place left (`-1`) or right (`1`), for VoiceOver.
-    func moveEntry(_ id: String, by offset: Int) {
-        saveEntryOrder(Self.moving(id, by: offset, in: includedIDs))
+    /// Draws the reading in `style`, in the same place and with the same look.
+    func setStyle(_ style: MenuBarStyle, of reading: Reading) {
+        guard style != reading.style, reading.styles.contains(style),
+            let index = settings.combinedEntries.firstIndex(where: { $0.id == reading.entryID })
+        else { return }
+        let entry = CombinedEntry(templateID: reading.item.id, style: style)
+        settings.moveCombinedEntrySettings(from: reading.entryID, to: entry.id)
+        settings.combinedEntries[index] = entry
+        rowIDs[reading.entryID] = nil
+        rowIDs[entry.id] = reading.id
+        apply()
     }
 
-    private func saveEntryOrder(_ ids: [String]) {
-        let saved = settings.combinedEntries
-        let listed = ids.compactMap { id in saved.first { $0.id == id } }
-        settings.combinedEntries = listed + saved.filter { !ids.contains($0.id) }
+    /// Moves the reading in the row `id` to `index`. Readings of modules that are off, which the
+    /// page doesn't list, keep their places among the saved ones.
+    func moveReading(_ id: String, to index: Int) {
+        let order = MenuBarOrder.moving(id, to: index, in: readings.map(\.id))
+        var moved = order.compactMap { id in readings.first { $0.id == id }?.label.entry }[...]
+        let listed = Set(readings.map(\.entryID))
+        settings.combinedEntries = settings.combinedEntries.map { entry in
+            listed.contains(entry.id) ? moved.popFirst() ?? entry : entry
+        }
         apply()
     }
 
@@ -137,7 +193,7 @@ final class CombinedSettingsModel {
 
     /// How the reading `id` is drawn; nil when it isn't a reading of a module that is on.
     func options(entryID id: String) -> MenuBarOptions? {
-        rows.first { $0.id == id }?.options
+        readings.first { $0.entryID == id }?.label.options
     }
 
     /// Shows or hides the value next to the reading's graph or meter.

@@ -104,7 +104,7 @@ Output and input switching, per-app volume and output, priority lists for speake
 <details>
 <summary><b>Combined</b>: several readings in one item</summary>
 
-Several readings side by side in a single menu bar item, to save room next to the notch.
+Several readings side by side in a single menu bar item, to save room next to the notch. Add the readings you want, pick a style for each and drag them into order.
 </details>
 
 ## Settings

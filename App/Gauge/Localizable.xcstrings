@@ -10,6 +10,9 @@
     "%@ Options" : {
 
     },
+    "%@ Style" : {
+
+    },
     "%@, %@" : {
 
     },
@@ -23,6 +26,15 @@
 
     },
     "Add App" : {
+
+    },
+    "Add a reading below." : {
+
+    },
+    "Add in Another Style" : {
+
+    },
+    "Add Reading" : {
 
     },
     "Add Spacer" : {
@@ -73,9 +85,6 @@
     "Choose modules for this dropdown in Settings." : {
 
     },
-    "Choose readings below." : {
-
-    },
     "Choose the dropdown's sections, colours and apps." : {
 
     },
@@ -112,7 +121,7 @@
     "Combined" : {
 
     },
-    "Combined has no readings to show, so it isn't in the menu bar. Turn at least one on below." : {
+    "Combined has no readings to show, so it isn't in the menu bar. Add at least one below." : {
 
     },
     "Combined is off. Turn it on in the sidebar to show it in the menu bar." : {
@@ -262,6 +271,9 @@
     "None" : {
 
     },
+    "Not Available" : {
+
+    },
     "Not Connected" : {
 
     },
@@ -316,6 +328,9 @@
     "Remove" : {
 
     },
+    "Remove %@" : {
+
+    },
     "Remove App" : {
 
     },
@@ -347,6 +362,9 @@
 
     },
     "Shown" : {
+
+    },
+    "Shown left to right; drag to reorder. Modules that are off are left out." : {
 
     },
     "Shows its options." : {
@@ -392,9 +410,6 @@
 
     },
     "This module is off. Turn it on in the sidebar to show its items." : {
-
-    },
-    "Turn on the readings to show, left to right; drag to reorder. Modules that are off are left out." : {
 
     },
     "Update frequency" : {
