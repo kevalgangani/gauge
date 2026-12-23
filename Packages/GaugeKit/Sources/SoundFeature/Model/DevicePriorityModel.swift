@@ -5,12 +5,14 @@ import Observation
 import SystemKit
 
 /// One priority list, for outputs or microphones: while on, when a device connects or
-/// disconnects, the first connected device in the list becomes the one in use.
+/// disconnects, the highest connected device in the list becomes the one in use.
 ///
-/// - Only connecting and disconnecting switch: picking another device by hand stays until the
-///   next one comes or goes. The devices connected at launch are taken as they are.
-/// - A device seen for the first time waits 2 seconds: if macOS switched to it, it goes to the
-///   top, else above the virtual devices. While it waits, priority doesn't switch away from it.
+/// - Only connecting and disconnecting switch. Picking another device by hand stays until the
+///   next one comes or goes, and so does the one in use when this is turned on or Gauge starts.
+/// - The list is made when this is first turned on, and kept up from then on.
+/// - A device seen for the first time waits ``settleDelay``, to see whether macOS switches to
+///   it, before ``PriorityList/add(_:macOSChose:connected:)`` gives it its place. While it
+///   waits, priority doesn't switch away from it.
 /// - Unplugged devices stay in the list, remembered by name, until removed.
 @MainActor
 @Observable
@@ -23,8 +25,11 @@ final class DevicePriorityModel {
 
     /// Which side it is for.
     let scope: AudioScope
+    private var list: PriorityList {
+        didSet { if list != oldValue { save() } }
+    }
     /// The devices in order, first preferred.
-    private(set) var entries: [PriorityEntry]
+    var entries: [PriorityEntry] { list.entries }
     /// The uids connected now.
     private(set) var connected: Set<String> = []
     /// The device in use now.
@@ -33,99 +38,109 @@ final class DevicePriorityModel {
     var isEnabled: Bool {
         didSet {
             defaults.set(isEnabled, forKey: key("enabled"))
-            if isEnabled { scheduleSwitch() }
+            if isEnabled { startListIfNeeded() }
         }
     }
 
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let select: @MainActor (String) throws -> Void
+    @ObservationIgnored private let after: Scheduler
     @ObservationIgnored private var devices: [AudioDevice] = []
-    @ObservationIgnored private var baseline: Set<String>?
+    @ObservationIgnored private var hasRead = false
     @ObservationIgnored private var settling: Set<String> = []
     @ObservationIgnored private var switchPending = false
 
-    /// A list for `scope`; `select` makes the device with a uid the one in use.
-    init(scope: AudioScope, defaults: UserDefaults = .standard, select: @escaping @MainActor (String) throws -> Void) {
+    /// Runs an action once a number of seconds has passed.
+    typealias Scheduler = (TimeInterval, @escaping @MainActor () -> Void) -> Void
+
+    /// A list for `scope`; `select` makes the device with a uid the one in use, and `after` waits
+    /// (tests bring their own clock).
+    init(
+        scope: AudioScope, defaults: UserDefaults = .standard,
+        after: @escaping Scheduler = { delay, action in
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay) { MainActor.assumeIsolated(action) }
+        },
+        select: @escaping @MainActor (String) throws -> Void
+    ) {
         self.scope = scope
         self.defaults = defaults
+        self.after = after
         self.select = select
-        entries = StoredJSON.array(
-            PriorityEntry.self, forKey: "sound.priority.\(scope == .output ? "output" : "input").list", in: defaults)
+        list = PriorityList(
+            StoredJSON.array(
+                PriorityEntry.self, forKey: "sound.priority.\(scope == .output ? "output" : "input").list",
+                in: defaults))
         isEnabled = defaults.flag(
             forKey: "sound.priority.\(scope == .output ? "output" : "input").enabled", default: false)
     }
 
-    /// The devices were read: notes what is connected and in use, places new devices, and
-    /// switches if something connected or disconnected.
+    /// The devices were read: notes what is connected and in use, makes room for new devices,
+    /// and switches if something connected or disconnected.
     func devicesRead(_ devices: [AudioDevice], currentUID: String?) {
         self.devices = devices
         self.currentUID = currentUID
-        let now = Set(devices.map(\.uid))
-        connected = now
-        entries = DevicePriorityRules.renamed(entries, from: devices)
-        guard let baseline else {
-            self.baseline = now
-            if entries.isEmpty { entries = DevicePriorityRules.initial(devices, currentUID: currentUID) }
-            for device in devices where !entries.contains(where: { $0.uid == device.uid }) {
-                entries = DevicePriorityRules.placing(device, in: entries, switchedTo: false)
-            }
-            save()
+        let before = hasRead ? connected : nil
+        hasRead = true
+        connected = Set(devices.map(\.uid))
+        startListIfNeeded()
+        guard !list.entries.isEmpty else { return }
+        list.rename(from: devices)
+        let new = devices.filter { !list.contains($0.uid) && !settling.contains($0.uid) }
+        guard let before else {
+            // Already there when Gauge started, so macOS has long made its choice.
+            new.forEach(place)
             return
         }
-        guard now != baseline else { return }
-        self.baseline = now
-        let known = Set(entries.map(\.uid)).union(settling)
-        for device in devices where !known.contains(device.uid) {
-            settle(device)
-        }
+        guard connected != before else { return }
+        new.forEach(settle)
         scheduleSwitch()
+    }
+
+    /// Makes the first list, once this is on and the devices are known.
+    private func startListIfNeeded() {
+        guard isEnabled, list.entries.isEmpty else { return }
+        list = PriorityList(connected: devices, inUse: currentUID)
     }
 
     /// Moves the device `uid` to `index`.
     func move(_ uid: String, to index: Int) {
-        entries = MenuBarOrder.moving(uid, to: index, in: entries.map(\.uid)).compactMap { id in
-            entries.first { $0.uid == id }
-        }
-        save()
+        list.move(uid, to: index)
         scheduleSwitch()
     }
 
     /// Forgets an unplugged device.
     func remove(_ uid: String) {
         guard !connected.contains(uid) else { return }
-        entries.removeAll { $0.uid == uid }
-        save()
+        list.remove(uid)
     }
 
     private func settle(_ device: AudioDevice) {
         settling.insert(device.uid)
-        DispatchQueue.main.asyncAfter(deadline: .now() + Self.settleDelay) { [weak self] in
-            MainActor.assumeIsolated {
-                guard let self else { return }
-                self.settling.remove(device.uid)
-                guard self.connected.contains(device.uid) else { return }
-                let switchedTo = self.currentUID == device.uid
-                self.entries = DevicePriorityRules.placing(device, in: self.entries, switchedTo: switchedTo)
-                self.save()
-                self.scheduleSwitch()
-            }
+        after(Self.settleDelay) { [weak self] in
+            guard let self else { return }
+            settling.remove(device.uid)
+            guard connected.contains(device.uid) else { return }
+            place(device)
+            scheduleSwitch()
         }
+    }
+
+    private func place(_ device: AudioDevice) {
+        list.add(device, macOSChose: currentUID == device.uid, connected: connected)
     }
 
     private func scheduleSwitch() {
         guard isEnabled, !switchPending else { return }
         switchPending = true
-        DispatchQueue.main.asyncAfter(deadline: .now() + Self.switchDelay) { [weak self] in
-            MainActor.assumeIsolated {
-                self?.switchPending = false
-                self?.applyChoice()
-            }
+        after(Self.switchDelay) { [weak self] in
+            self?.switchPending = false
+            self?.applyChoice()
         }
     }
 
     private func applyChoice() {
         let isSettling = currentUID.map(settling.contains) ?? false
-        guard isEnabled, !isSettling, let choice = DevicePriorityRules.choice(in: entries, connected: connected),
+        guard isEnabled, !isSettling, let choice = list.best(among: connected),
             choice != currentUID
         else { return }
         do {
@@ -136,7 +151,7 @@ final class DevicePriorityModel {
     }
 
     private func save() {
-        if let data = try? JSONEncoder().encode(entries) { defaults.set(data, forKey: key("list")) }
+        if let data = try? JSONEncoder().encode(list.entries) { defaults.set(data, forKey: key("list")) }
     }
 
     private func key(_ name: String) -> String {
