@@ -24,6 +24,8 @@ public struct AccessibilityElement {
     }
     /// What VoiceOver reads: the label, then the value.
     public var spoken: String { [label, text].filter { !$0.isEmpty }.joined(separator: ", ") }
+    /// What it says for its value where that isn't the value itself, such as a slider's "None".
+    public var valueDescription: String { value("accessibilityValueDescription") as? String ?? "" }
     /// Whether it can be used now.
     public var isEnabled: Bool { object.value(forKey: "accessibilityEnabled") as? Bool ?? false }
     /// Whether it is the chosen one of several.

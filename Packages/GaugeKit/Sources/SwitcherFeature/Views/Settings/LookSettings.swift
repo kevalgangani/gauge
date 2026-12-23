@@ -1,7 +1,7 @@
 import GaugeUI
 import SwiftUI
 
-/// How the panel looks and behaves. Only what has an effect in the chosen layout is offered.
+/// How the panel looks and opens. Only what has an effect in the chosen layout is offered.
 struct LookSettings: View {
     @Bindable var settings: SwitcherSettings
 
@@ -10,22 +10,17 @@ struct LookSettings: View {
 
     var body: some View {
         Section {
-            SettingsPicker(selection: $settings.layout) {
-                Text("Pictures of windows", bundle: .module).tag(SwitcherLayout.previews)
-                Text("App icons and pictures", bundle: .module).tag(SwitcherLayout.icons)
-                Text("App icons and titles", bundle: .module).tag(SwitcherLayout.simple)
-            } label: {
-                Text("Layout", bundle: .module)
-            }
-            SettingsPicker(selection: $settings.previewSize) {
-                Text("Small", bundle: .module).tag(PreviewSize.small)
-                Text("Normal", bundle: .module).tag(PreviewSize.normal)
-                Text("Large", bundle: .module).tag(PreviewSize.large)
-                Text("Extra Large", bundle: .module).tag(PreviewSize.extraLarge)
-            } label: {
-                Text("Size", bundle: .module)
-            }
+            LayoutTiles(selection: $settings.layout)
+        } header: {
+            Text("Layout", bundle: .module)
+        }
+        Section {
+            size
             if settings.layout == .previews { grid } else { hints }
+        } header: {
+            Text("Size and contents", bundle: .module)
+        }
+        Section {
             SettingsPicker(selection: $settings.placement) {
                 Text("With the pointer", bundle: .module).tag(PanelPlacement.pointer)
                 Text("With the menu bar", bundle: .module).tag(PanelPlacement.menuBar)
@@ -34,16 +29,25 @@ struct LookSettings: View {
                 Text("Open on the display", bundle: .module)
             }
             delay
-            Toggle(isOn: $settings.instantSelection) {
-                Text("Move the highlight without animation", bundle: .module)
-            }
             Toggle(isOn: $settings.ignoresHover) {
                 Text("Ignore the pointer until it clicks", bundle: .module)
                 Text("Moving it over an entry doesn't highlight that entry.", bundle: .module)
             }
         } header: {
-            Text("Appearance", bundle: .module)
+            Text("Opening", bundle: .module)
         }
+    }
+
+    private var size: some View {
+        Picker(selection: $settings.previewSize) {
+            Text("Small", bundle: .module).tag(PreviewSize.small)
+            Text("Normal", bundle: .module).tag(PreviewSize.normal)
+            Text("Large", bundle: .module).tag(PreviewSize.large)
+            Text("Extra Large", bundle: .module).tag(PreviewSize.extraLarge)
+        } label: {
+            Text("Size", bundle: .module)
+        }
+        .pickerStyle(.segmented)
     }
 
     @ViewBuilder private var grid: some View {
@@ -65,29 +69,21 @@ struct LookSettings: View {
         }
     }
 
+    /// The shared row has one line of title, so the explanation is part of it.
     private var delay: some View {
-        LabeledContent {
-            HStack {
-                Slider(
-                    value: delayValue, in: 0...Double(SwitcherSettings.appearanceDelays.upperBound),
-                    step: Self.delayStep
-                )
-                .frame(maxWidth: 180)
-                .accessibilityLabel(Text("Wait before opening", bundle: .module))
-                .accessibilityValue(delayText)
-                delayText
-                    .monospacedDigit()
-                    .frame(minWidth: 52, alignment: .trailing)
-            }
-        } label: {
-            Text("Wait before opening", bundle: .module)
-            Text("Letting go sooner switches without showing anything.", bundle: .module)
-        }
+        let title = Text("Wait before opening", bundle: .module)
+        let detail = Text("Letting go sooner switches without showing anything.", bundle: .module)
+            .font(.subheadline)
+            .foregroundStyle(.secondary)
+        return SliderRow(
+            title: Text("\(title)\n\(detail)", bundle: .module), value: delayValue,
+            in: 0...Double(SwitcherSettings.appearanceDelays.upperBound), step: Self.delayStep, text: delayText)
     }
 
-    private var delayText: Text {
+    private var delayText: String {
         settings.appearanceDelay == 0
-            ? Text("None", bundle: .module) : Text("\(settings.appearanceDelay) ms", bundle: .module)
+            ? String(localized: "None", bundle: .module)
+            : String(localized: "\(settings.appearanceDelay) ms", bundle: .module)
     }
 
     private var delayValue: Binding<Double> {

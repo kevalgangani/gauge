@@ -18,8 +18,10 @@ The app is a thin Xcode target. Almost all code lives in the Swift package `Pack
 ## Run the tests
 
 ```sh
-swift test --package-path Packages/GaugeKit
+scripts/test-package.sh
 ```
+
+It runs `swift test`, passing on arguments such as `--filter`, and fails if a test run ended early: a test that presses an AppKit control can stop the run loop, and `swift test` then reports success with tests never run. Press such a control with `inOwnRunLoop` from `GaugeTestSupport`.
 
 Tests use Swift Testing (`import Testing`). Tests that need real hardware (SMC, HID sensors) are tagged `.hardware`; set `GAUGE_SKIP_HARDWARE=1` to skip them, as CI does on virtual machines. Mach and libproc calls work on VMs and are not tagged. Pure logic and models driven by fake readers must be unit-tested. New code needs tests (aim for 80% coverage of readers, models and core logic; views are excluded).
 
@@ -60,7 +62,7 @@ This runs the toolchain's `swift format lint --strict` (configured in `.swift-fo
 1. Fork and create a branch from `main` (for example `feat/gpu-feature`).
 2. Make focused commits using [Conventional Commits](https://www.conventionalcommits.org/): `feat:`, `fix:`, `refactor:`, `docs:`, `test:`, `chore:`, `perf:`, `ci:`, for example `fix(cpu): clamp load to 100%`.
 3. Add an entry under `## [Unreleased]` in [CHANGELOG.md](CHANGELOG.md). It is required for every user-visible change.
-4. Make sure `swift test` and `scripts/lint.sh` pass, then open a pull request and fill in the checklist.
+4. Make sure `scripts/test-package.sh` and `scripts/lint.sh` pass, then open a pull request and fill in the checklist.
 5. Pull requests are squash-merged, so the PR title should itself be a Conventional Commit.
 
 ## Good first issues

@@ -47,6 +47,8 @@ final class SwitcherController {
         var speak: @MainActor (String) -> Void = { Speech.say($0) }
         /// Waits before the panel appears.
         var pause: (Duration) async throws -> Void = { try await Task.sleep(for: $0) }
+        /// Whether the user asked macOS for less motion: the highlight then jumps.
+        var reducesMotion: @MainActor () -> Bool = { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
     }
 
     /// How long changes to windows are collected before the list follows. An app that opens several
@@ -172,7 +174,7 @@ final class SwitcherController {
         let model = PanelModel(
             session: session, look: look, pictures: parts.pictures,
             hints: settings.showsHints ? PanelHints.hints(for: sessionKeys.table) : [],
-            glides: !settings.instantSelection && !workspace.accessibilityDisplayShouldReduceMotion,
+            glides: !parts.reducesMotion(),
             isSolid: workspace.accessibilityDisplayShouldReduceTransparency)
         self.model = model
         return model
