@@ -14,10 +14,10 @@ enum MemoryDropdown {
     /// The sections, top to bottom by default.
     static let sections = [
         DropdownSection.overview,
-        DropdownSection(id: historyID, title: resource("Usage history")),
+        DropdownSection(id: historyID, title: resource("Usage history"), isInCombined: true),
         DropdownSection(id: breakdownID, title: resource("Breakdown")),
         DropdownSection(id: pagesID, title: resource("Pages")),
-        DropdownSection(id: processesID, title: resource("Top processes")),
+        DropdownSection(id: processesID, title: resource("Top processes"), isInCombined: true),
         DropdownSection.apps,
     ]
 
