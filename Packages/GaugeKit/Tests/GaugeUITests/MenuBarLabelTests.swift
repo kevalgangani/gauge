@@ -89,7 +89,7 @@ import Testing
     @Test func styleNamesComeFromTheModuleCatalog() {
         #expect(
             MenuBarStyle.allCases.map { String(localized: $0.displayName) } == [
-                "Symbol & Value", "Label & Value", "Graph", "Ring", "Bar", "Histogram",
+                "Symbol & Value", "Label & Value", "Graph", "Ring", "Bar", "Histogram", "Text", "Stack",
             ])
     }
 

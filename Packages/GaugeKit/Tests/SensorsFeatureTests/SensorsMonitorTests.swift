@@ -52,7 +52,7 @@ import os
         #expect(String(localized: SensorsMonitor.displayName) == "Sensors")
         #expect(monitor.isAvailable)
         #expect(monitor.menuBarItems.map(\.id) == ["temperature", "fans"])
-        #expect(monitor.menuBarItems.allSatisfy { $0.supportedStyles == MenuBarStyle.allCases })
+        #expect(monitor.menuBarItems.allSatisfy { $0.supportedStyles == MenuBarStyle.standard })
         let temperature = try item("temperature", of: monitor)
         #expect(
             temperature.warningRule
@@ -177,6 +177,19 @@ import os
         monitor.detailDidClose()
         monitor.detailDidOpen()
         #expect(monitor.model.includeAll)
+    }
+
+    /// The live buffers keep 600 samples for the dropdown; the menu bar draws the last 300.
+    @Test func theMenuBarDrawsTheLast300OfTheLiveSamples() async {
+        let reads = (0..<700).map { second -> Result<SensorSnapshot, any Error> in
+            .success(snapshot(sensors: [cpuSensor(50)], fans: [fan(0, rpm: 2_000)], at: second))
+        }
+        let model = SensorsModel(reader: FakeSensorReader(reads))
+        for _ in reads { await model.sample() }
+        #expect(model.history.count == 600 && model.fanHistory.count == 600)
+        #expect(model.fanSamples(index: 0).count == 600)
+        #expect(SensorsMonitor.temperatureReading(model, unit: .celsius).history.count == 300)
+        #expect(SensorsMonitor.fansReading(model).history.count == 300)
     }
 
     @Test func startSamplesOnTicksAndStopUnsubscribes() async throws {

@@ -74,7 +74,7 @@ public final class MemoryModel {
     @ObservationIgnored private let logger = Log.logger(category: "memory")
 
     /// Creates a model reading from `reader`, keeping `historyCapacity` samples for the graphs.
-    public init(reader: any MemoryReading, historyCapacity: Int = 300) {
+    public init(reader: any MemoryReading, historyCapacity: Int = 600) {
         self.reader = reader
         self.history = RingBuffer(capacity: historyCapacity)
         self.usageHistory = RingBuffer(capacity: historyCapacity)

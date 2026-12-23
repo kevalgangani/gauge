@@ -76,12 +76,6 @@
     "Celsius (°C)" : {
 
     },
-    "Charge level, health and time remaining." : {
-
-    },
-    "Charge level, health, time remaining and Bluetooth devices." : {
-
-    },
     "Check Now" : {
 
     },
@@ -175,9 +169,6 @@
     "Fahrenheit (°F)" : {
 
     },
-    "Fan speed and when it turns red." : {
-
-    },
     "Fast" : {
 
     },
@@ -235,9 +226,6 @@
     "Keep history" : {
 
     },
-    "Keeps the Mac awake for a while, or until you turn it off." : {
-
-    },
     "Launch at login" : {
 
     },
@@ -245,9 +233,6 @@
 
     },
     "Medium" : {
-
-    },
-    "Memory use, pressure and the busiest processes." : {
 
     },
     "Menu Bar Items" : {
@@ -325,9 +310,6 @@
     "Preview" : {
 
     },
-    "Processor load, cores and the busiest processes." : {
-
-    },
     "Quit Gauge" : {
 
     },
@@ -397,9 +379,6 @@
     "Spacer" : {
 
     },
-    "Startup disk space and mounted volumes." : {
-
-    },
     "Startup, menu bar order, refresh rate, units and updates." : {
 
     },
@@ -410,12 +389,6 @@
 
     },
     "Temperature unit" : {
-
-    },
-    "Temperatures, fan speeds and when they turn red." : {
-
-    },
-    "The hottest sensor and when it turns red." : {
 
     },
     "This can't be undone." : {
@@ -431,9 +404,6 @@
 
     },
     "Updates aren't set up in this build." : {
-
-    },
-    "Upload and download speeds." : {
 
     },
     "Use at least one of ⌘, ⌃ or ⌥ (Shift alone isn't enough), or a function key such as F5." : {

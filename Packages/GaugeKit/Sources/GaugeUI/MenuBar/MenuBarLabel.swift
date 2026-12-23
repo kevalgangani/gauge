@@ -24,11 +24,11 @@ import SwiftUI
 ///
 /// A reading with a ``MenuBarReading/pair`` (network ↓/↑, disk read/write) draws two
 /// 9 pt lines, "↓ 23 kB/s", in Symbol & Value and Label & Value, with no item symbol
-/// or caption, and two bars in the Bar style. Ring and Graph use the reading's own
-/// `fraction` and `history`.
+/// or caption, the same lines without arrows in Stack, and two bars in the Bar style. The
+/// other styles use the reading's own value, `fraction` and `history`.
 public struct MenuBarLabel: View {
-    private let item: MenuBarItem
-    private let reading: MenuBarReading
+    let item: MenuBarItem
+    let reading: MenuBarReading
     private let options: MenuBarOptions
     private let wasWarning: Bool
     @Environment(\.isMonitoringPaused) private var isPaused
@@ -79,7 +79,7 @@ public struct MenuBarLabel: View {
     }
 
     private var style: MenuBarStyle { item.resolvedStyle(options.style) }
-    private var appearance: MenuBarAppearance { options.appearance }
+    var appearance: MenuBarAppearance { options.appearance }
     /// The instance's own colour, or nil for the menu bar's.
     private var customColor: Color? { appearance.color?.color }
     private var color: Color { menuBarColor(isWarning: isWarning, custom: customColor) }
@@ -101,9 +101,19 @@ public struct MenuBarLabel: View {
     private var isOneLineOfText: Bool {
         guard reading.activity == nil else { return false }
         return switch style {
-        case .value: reading.pair == nil
+        case .value, .text, .stack: drawnPair == nil
         case .labelValue: false
         case .graph, .ring, .bar, .histogram: options.showValue
+        }
+    }
+
+    /// The reading's pair when the style draws both halves, or nil when it draws the reading's
+    /// own value.
+    private var drawnPair: MenuBarPair? {
+        switch style {
+        case .bar, .stack: reading.pair
+        case .value, .labelValue: reading.pair?.hasSymbols == true ? reading.pair : nil
+        case .graph, .ring, .histogram, .text: nil
         }
     }
 
@@ -111,7 +121,7 @@ public struct MenuBarLabel: View {
         if let activity = reading.activity {
             MeterDots(activity: activity, isWarning: isWarning, tint: customColor)
                 .dimmedWhenUnavailable(!reading.isAvailable)
-        } else if let pair = reading.pair, ![.ring, .graph, .histogram].contains(style) {
+        } else if let pair = drawnPair {
             pairContent(pair)
         } else {
             singleContent
@@ -128,18 +138,15 @@ public struct MenuBarLabel: View {
                         size: appearance.textSize == .small ? Self.smallTextFontSize : 0)
                 }
                 if reading.valueLayout != .symbolOnly {
-                    steadyValueText
-                        .font(Self.valueFont(size: appearance.textSize, weight: appearance.textWeight))
+                    lineOfValueText
                 }
             }
             .dimmedWhenUnavailable(reading.isDimmed)
+        case .text, .stack:
+            lineOfValueText
+                .dimmedWhenUnavailable(reading.isDimmed)
         case .labelValue:
-            let size = Self.labelFontSize(appearance.textSize)
-            VStack(alignment: .leading, spacing: 0) {
-                Text(item.caption).font(.system(size: size, weight: .medium))
-                steadyValueText
-                    .font(.system(size: size, weight: Self.fontWeight(appearance.textWeight ?? .semibold)))
-            }
+            labelValueLines
         case .histogram:
             meterContent(leadingSymbol: true) { graphic }
         case .graph, .ring, .bar:
@@ -168,37 +175,18 @@ public struct MenuBarLabel: View {
         }
     }
 
-    /// Two stacked lines in the value styles, or two bars (plus the optional value) in Bar.
+    /// Two lines in the text styles, or two bars (plus the optional value) in Bar.
     @ViewBuilder private func pairContent(_ pair: MenuBarPair) -> some View {
-        if style == .bar {
+        switch style {
+        case .bar:
             meterContent {
                 HStack(spacing: Self.pairBarSpacing) {
                     MeterBar(fraction: pair.top.fraction ?? 0, isWarning: isWarning, tint: customColor)
                     MeterBar(fraction: pair.bottom.fraction ?? 0, isWarning: isWarning, tint: customColor)
                 }
             }
-        } else {
-            VStack(alignment: .leading, spacing: 0) {
-                pairLine(pair.top, column: pair)
-                pairLine(pair.bottom, column: pair)
-            }
-        }
-    }
-
-    /// One "↓ 23 kB/s" line in one small font: the arrow at the leading edge, the rate
-    /// right-aligned in a column as wide as the pair's reserved texts and both values, so
-    /// the two lines' units line up and stay put.
-    private func pairLine(_ half: MenuBarPair.Half, column pair: MenuBarPair) -> some View {
-        let sizingTexts = pair.reservedValueTexts + [pair.top, pair.bottom].map { $0.valueText ?? Self.placeholder }
-        return HStack(alignment: .firstTextBaseline, spacing: Self.pairSymbolSpacing) {
-            Self.pairSymbol(half.symbol)
-            ZStack(alignment: .trailing) {
-                ForEach(Array(sizingTexts.enumerated()), id: \.offset) { _, text in
-                    Text(verbatim: text).hidden()
-                }
-                valueText(half.valueText)
-            }
-            .font(Self.pairFont)
+        case .stack: stackLines(pair)
+        default: arrowLines(pair)
         }
     }
 
@@ -220,7 +208,7 @@ public struct MenuBarLabel: View {
     }
 
     /// The value, or "—" without one, exactly as wide as its text.
-    private func valueText(_ text: String?) -> some View {
+    func valueText(_ text: String?) -> some View {
         Text(verbatim: text ?? Self.placeholder)
             .foregroundStyle(color)
             .monospacedDigit()
@@ -230,13 +218,19 @@ public struct MenuBarLabel: View {
 
     /// The reading's value, right-aligned in a column as wide as the widest of it and the
     /// reading's reserved texts, so the item keeps its width as the value changes.
-    private var steadyValueText: some View {
+    var steadyValueText: some View {
         ZStack(alignment: .trailing) {
             ForEach(Array(reading.reservedValueTexts.enumerated()), id: \.offset) { _, text in
                 Text(verbatim: text).monospacedDigit().lineLimit(1).fixedSize().hidden()
             }
             valueText(reading.valueText)
         }
+    }
+
+    /// The reading's value as one line of menu bar text, in the chosen size and weight.
+    private var lineOfValueText: some View {
+        steadyValueText
+            .font(Self.valueFont(size: appearance.textSize, weight: appearance.textWeight))
     }
 
     // MARK: - Typography
@@ -262,11 +256,6 @@ public struct MenuBarLabel: View {
         size == .small ? smallTextFontSize : fontSize
     }
 
-    /// The Label & Value text size: 9 pt, or 8 pt when small.
-    static func labelFontSize(_ size: MenuBarTextSize) -> CGFloat {
-        size == .small ? smallFontSize - 1 : smallFontSize
-    }
-
     static func fontWeight(_ weight: MenuBarTextWeight) -> Font.Weight {
         switch weight {
         case .regular: .regular
@@ -283,8 +272,6 @@ public struct MenuBarLabel: View {
         case .wide: 50
         }
     }
-    /// The font of the small two-line styles (Label & Value, pairs).
-    static var pairFont: Font { .system(size: smallFontSize, weight: .semibold).monospacedDigit() }
 
     /// An item symbol set in the menu bar font at medium scale. Placed on the value's
     /// first-text baseline, SF Symbols centre on the cap height like text.
@@ -327,11 +314,6 @@ public struct MenuBarLabel: View {
         }
     }
 
-    /// A pair-line arrow, in the same small font as its rate.
-    static func pairSymbol(_ name: String) -> some View {
-        Image(systemName: name).font(pairFont).imageScale(.medium)
-    }
-
     /// Layout space between a symbol and its value. The symbol's and the digit's own side
     /// bearings add about 2 pt, so the visible gap is about 4 pt.
     static let symbolSpacing: CGFloat = 2
@@ -341,12 +323,10 @@ public struct MenuBarLabel: View {
     /// container that centres the label puts the text where the system's own menu bar text
     /// is: 1 pt above the bar's middle (measured against the clock).
     static let textDrop: CGFloat = 1
-    private static let smallFontSize: CGFloat = 9
     private static let smallTextFontSize: CGFloat = 11
-    /// Layout space between a pair line's arrow and its rate.
-    static let pairSymbolSpacing: CGFloat = 1
     private static let pairBarSpacing: CGFloat = 2
-    private static let placeholder = "—"
+    /// Shown in place of a value there isn't.
+    static let placeholder = "—"
     /// The opacity of a label while monitoring is paused, the same as an unavailable meter's.
     static let pausedOpacity = 0.4
 }

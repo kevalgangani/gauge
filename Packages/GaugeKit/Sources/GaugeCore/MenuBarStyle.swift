@@ -12,6 +12,14 @@ public enum MenuBarStyle: String, Sendable, CaseIterable, Identifiable {
     case bar
     /// The item's symbol, then recent history as a row of bars in a frame.
     case histogram
+    /// The value alone, without a symbol.
+    case text
+    /// Two texts, one over the other, without arrows.
+    case stack
+
+    /// The styles an item offers unless it says otherwise. ``text`` and ``stack`` aren't among
+    /// them: an item that has a use for them lists them itself.
+    public static let standard: [MenuBarStyle] = [.value, .labelValue, .graph, .ring, .bar, .histogram]
 
     /// Stable identifier, equal to the raw value.
     public var id: String { rawValue }
@@ -20,7 +28,7 @@ public enum MenuBarStyle: String, Sendable, CaseIterable, Identifiable {
     public var showsOptionalValue: Bool {
         switch self {
         case .graph, .ring, .bar, .histogram: true
-        case .value, .labelValue: false
+        case .value, .labelValue, .text, .stack: false
         }
     }
 }

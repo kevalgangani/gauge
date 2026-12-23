@@ -1,6 +1,7 @@
 import CoreAudio
 import Foundation
 import GaugeCore
+import GaugeTestSupport
 import SystemKit
 import Testing
 
@@ -42,6 +43,27 @@ struct SoundOutputTests {
         hardware.outputs = [speakers, airPods]
         hardware.defaultID = 3
         hardware.report()
+    }
+
+    /// The dropdown and a preview of it can be open at once: closing one keeps the other going.
+    @Test func theAppListIsFollowedUntilTheLastViewCloses() throws {
+        let store = TestDefaults()
+        defer { store.cleanUp() }
+        let apps = FakeAppAudio()
+        let monitor = SoundMonitor(
+            hardware: hardware(), appSystem: apps, preferences: SoundPreferences(defaults: store.defaults),
+            settings: SettingsStore(defaults: store.defaults), defaults: store.defaults)
+        monitor.detailDidOpen()
+        monitor.detailDidOpen()
+        monitor.detailDidClose()
+        #expect(apps.isListening)
+        monitor.detailDidClose()
+        #expect(!apps.isListening)
+        // A close without an open doesn't swallow the next open.
+        monitor.detailDidClose()
+        monitor.detailDidOpen()
+        #expect(apps.isListening)
+        monitor.detailDidClose()
     }
 
     @Test func aSilentVolumeAlsoMutesAndALouderOneUnmutes() {

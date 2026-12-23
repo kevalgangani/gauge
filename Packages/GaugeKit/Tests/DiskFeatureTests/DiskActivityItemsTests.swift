@@ -32,6 +32,30 @@ import Testing
         #expect(reading.history == [2_000_000])
     }
 
+    /// The live buffers keep 600 samples for the dropdown; the menu bar draws the last 300, on a
+    /// scale of those alone.
+    @Test func theMenuBarDrawsTheLast300OfTheLiveSamples() async {
+        var read: UInt64 = 0
+        // The first sample is only a baseline. The burst is in the buffer but not in the menu bar.
+        let reads = (0...700).map { second -> Result<DiskActivitySnapshot, any Error> in
+            read += second == 250 ? 50_000_000 : 1_000
+            return .success(activity([drive(1, read: read, written: 0)], at: second))
+        }
+        let backup = volume("Backup", uuid: "U-1")
+        let model = DiskModel(
+            reader: FakeDiskReader(activity: reads, volumes: [.success(volumes([startup(), backup], at: 0))]),
+            now: { origin })
+        model.trackedVolumeIDs = ["U-1"]
+        for _ in reads { await model.sample() }
+        #expect(model.rateHistory.count == 600 && model.usedHistory.count == 600)
+        #expect(model.volumeHistory(uuid: "U-1").count == 600)
+        #expect(DiskMonitor.menuBarReading(model).history.count == 300)
+        #expect(DiskMonitor.volumeReading(model, uuid: "U-1").history.count == 300)
+        let rates = DiskMonitor.activityReading(model)
+        #expect(rates.history == Array(repeating: 1_000, count: 300))
+        #expect(rates.historyRange == 0...DiskActivityTile.peakFloor)
+    }
+
     @Test func activityDotsShowReadingAndWriting() async throws {
         let reader = FakeDiskReader(activity: [
             .success(activity(idle, at: 0)), .success(activity([drive(1, read: 0, written: 4_096)], at: 1)),

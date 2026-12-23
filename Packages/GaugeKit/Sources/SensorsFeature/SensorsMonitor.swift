@@ -14,6 +14,11 @@ public final class SensorsMonitor: Feature {
     public static let displayName = LocalizedStringResource("Sensors", bundle: .sensorsFeature)
     /// SF Symbol shown in Settings.
     public static let symbolName = "gauge.temperature"
+    /// Colour of its tile in Settings.
+    public static let tint = Color.orange
+    /// The line under its name in Settings.
+    public static let summary = LocalizedStringResource(
+        "Temperatures, fan speeds and when they turn red.", bundle: .sensorsFeature)
 
     /// The dropdown a menu bar item opens.
     enum Dropdown: Equatable {
@@ -108,7 +113,7 @@ public final class SensorsMonitor: Feature {
     private var fansItem: MenuBarItem {
         MenuBarItem(
             id: Self.fansItemID, title: Self.resource("Fans"), caption: Self.resource("Fans"),
-            summary: Self.resource("The speed of the fastest fan."), symbolName: "gauge.fans", tint: .cyan,
+            summary: Self.resource("The speed of the fastest fan."), symbolName: "gauge.fans", tint: Self.tint,
             defaultEnabled: false,
             warningRule: Self.fansWarningRule, formatThreshold: { Formatters.percent($0) },
             reading: { [model] in Self.fansReading(model) })

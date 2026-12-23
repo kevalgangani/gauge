@@ -66,7 +66,7 @@ private func twoSamples() -> [Result<NetworkSnapshot, any Error>] {
         #expect(monitor.isAvailable)
         let item = try #require(monitor.menuBarItems.first)
         #expect(item.id == "network")
-        #expect(item.supportedStyles == MenuBarStyle.allCases)
+        #expect(item.supportedStyles == MenuBarStyle.standard)
         #expect(item.warningRule == nil)
         #expect(item.defaultEnabled)
         #expect(String(localized: item.summary) == "Download and upload rates across Wi-Fi and Ethernet.")
@@ -120,6 +120,41 @@ private func twoSamples() -> [Result<NetworkSnapshot, any Error>] {
         #expect(monitor.model.includeWiFi)
         monitor.detailDidClose()
         #expect(!monitor.model.includeWiFi)
+    }
+
+    /// The dropdown and a preview of it can be open at once: closing one keeps the other going.
+    @Test func theDetailStaysOnUntilItsLastViewCloses() throws {
+        let (monitor, _) = try makeMonitor()
+        monitor.detailDidOpen()
+        monitor.detailDidOpen()
+        monitor.detailDidClose()
+        #expect(monitor.isDetailOpen && monitor.model.includeWiFi && monitor.processes.isSampling)
+        monitor.detailDidClose()
+        #expect(!monitor.isDetailOpen && !monitor.model.includeWiFi && !monitor.processes.isSampling)
+        // A close without an open doesn't swallow the next open.
+        monitor.detailDidClose()
+        monitor.detailDidOpen()
+        #expect(monitor.isDetailOpen)
+        monitor.detailDidClose()
+    }
+
+    /// The live buffers keep 600 samples for the dropdown; the menu bar draws the last 300, on a
+    /// scale of those alone.
+    @Test func theMenuBarDrawsTheLast300OfTheLiveSamples() async {
+        var received: UInt32 = 0
+        // The first sample is only a baseline. The burst is in the buffer but not in the menu bar.
+        let reads = (0...700).map { second -> Result<NetworkSnapshot, any Error> in
+            received += second == 250 ? 50_000_000 : 1_000
+            return .success(snapshot([record("en0", in: received, out: 0)], at: second))
+        }
+        let model = NetworkModel(reader: FakeNetworkReader(reads))
+        for _ in reads { await model.sample() }
+        #expect(model.downloadHistory.count == 600 && model.uploadHistory.count == 600)
+        #expect(model.chartPeak == 50_000_000)
+        let reading = NetworkMonitor.menuBarReading(model)
+        #expect(reading.history == Array(repeating: 1_000, count: 300))
+        #expect(reading.historyRange == 0...NetworkModel.chartFloor)
+        #expect(reading.fraction == 0.001 && reading.pair?.top.fraction == 0.001)
     }
 
     @Test func startSamplesImmediatelyAndStopUnsubscribes() async throws {
