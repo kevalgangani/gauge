@@ -1,8 +1,285 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "Output devices, microphones and the volume of each app." : {},
-    "Symbol" : {}
+    "%@ is hidden" : {
+      "comment" : "Settings, Sound, Dropdown: a row for an app the list in the dropdown leaves out. %@ is the app's name. A button \"Show\" follows."
+    },
+    "%@ to %@" : {
+      "comment" : "Beside the title \"App volume\": what the sliders reach, for example \"0 to 200%\"."
+    },
+    "%@ volume" : {
+      "comment" : "VoiceOver: name of an app's volume slider. %@ is the app's name."
+    },
+    "%@, %@" : {
+      "comment" : "VoiceOver: a device and how it connects, for example \"AirPods Pro, Bluetooth\", or an app and the line under its name."
+    },
+    "%@, playing" : {
+      "comment" : "VoiceOver: an app that is playing sound now. %@ is its name."
+    },
+    "Aggregate" : {
+      "comment" : "How a sound device connects: several devices joined into one in Audio MIDI Setup. Tooltip and VoiceOver."
+    },
+    "Alert sounds and interface sounds." : {
+      "comment" : "Settings, Sound, Options: tooltip of \"Play sound effects through\"."
+    },
+    "Allow Gauge under Accessibility, then turn this off and on again." : {
+      "comment" : "Settings, Sound, Options: shown under \"Finer volume key steps\" while macOS doesn't allow it. Accessibility is the list in System Settings, Privacy & Security."
+    },
+    "Allow volume control" : {
+      "comment" : "Sound dropdown, in the open row of a call app: switch."
+    },
+    "App volume" : {
+      "comment" : "Sound dropdown: title of the section with the volume of each app, also in the list of sections in Settings."
+    },
+    "Built-in" : {
+      "comment" : "How a sound device connects: part of the Mac. Tooltip and VoiceOver."
+    },
+    "Choose by priority" : {
+      "comment" : "Settings, Sound, Options: switch above a list of outputs, and above one of microphones."
+    },
+    "Click to type a volume" : {
+      "comment" : "Sound dropdown: tooltip of the percentage of an app."
+    },
+    "Couldn't change %@. Allow Gauge under System Audio Recording." : {
+      "comment" : "Sound dropdown: warning when macOS doesn't let Gauge change apps' volume. %@ is one or more apps' names, for example \"Music and Safari\". System Audio Recording is the list in System Settings, Privacy & Security."
+    },
+    "Couldn't confirm that %@ came back as before. Check the level here." : {
+      "comment" : "Sound dropdown: warning after Mic Mute was turned off. %@ is one or more microphones' names, for example \"Webcam and AirPods\"."
+    },
+    "Couldn't confirm that %@ went silent." : {
+      "comment" : "Sound dropdown: warning after Mic Mute was turned on. %@ is one or more microphones' names, for example \"Webcam and AirPods\"."
+    },
+    "Couldn't read the microphones to confirm they're muted." : {
+      "comment" : "Sound dropdown: warning after Mic Mute was turned on."
+    },
+    "Default Output" : {
+      "comment" : "Sound dropdown, in an app's open row: the app plays through whatever output macOS uses."
+    },
+    "Finer volume key steps" : {
+      "comment" : "Settings, Sound, Options: switch. The volume keys then move in quarter steps."
+    },
+    "Follow macOS" : {
+      "comment" : "Sound dropdown: button after a note about the chosen microphone. Gauge then no longer keeps to one."
+    },
+    "Gauge switches back to %@ whenever macOS changes the microphone." : {
+      "comment" : "Sound dropdown: note under the microphones. %@ is the name of the chosen one."
+    },
+    "Hidden apps" : {
+      "comment" : "Settings, Sound, Dropdown: row that says \"None\" while no app is hidden."
+    },
+    "Hidden apps play as usual." : {
+      "comment" : "Settings, Sound, Dropdown: under an app that is hidden from the list."
+    },
+    "Hide" : {
+      "comment" : "Sound dropdown, in an app's open row: button that takes the app off the list. The app goes on playing."
+    },
+    "Hide apps that aren't playing" : {
+      "comment" : "Settings, Sound, Dropdown: switch."
+    },
+    "Hide from List" : {
+      "comment" : "Sound dropdown: right-click menu of an app, and VoiceOver action. The app goes on playing."
+    },
+    "In use" : {
+      "comment" : "Settings, Sound, Options: after the output or microphone the Mac uses now."
+    },
+    "Input level" : {
+      "comment" : "VoiceOver: name of the slider for the microphone's level."
+    },
+    "It moves between" : {
+      "comment" : "Settings, Sound, Options, Shortcuts: below the shortcut \"Next Sound Output\". The outputs follow, each with a box to tick."
+    },
+    "Let call apps turn off Mic Mute" : {
+      "comment" : "Settings, Sound, Options, Shortcuts: switch below the shortcut \"Mic Mute\"."
+    },
+    "Lower to" : {
+      "comment" : "Settings, Sound, Options: slider for the volume after headphones disconnect."
+    },
+    "Lower volume when headphones disconnect" : {
+      "comment" : "Settings, Sound, Options: switch."
+    },
+    "Mic" : {
+      "comment" : "Short label above the microphone's state in the menu bar, so as short as can be."
+    },
+    "Mic Mute" : {
+      "comment" : "Name of the feature that mutes every microphone at once: its shortcut in Settings, and the tooltip of its button."
+    },
+    "Mic Mute Off" : {
+      "comment" : "Notice on the screen for a moment after Mic Mute was turned off."
+    },
+    "Mic Mute On" : {
+      "comment" : "Notice on the screen for a moment after Mic Mute was turned on, and beside the title \"Microphone\" while it is."
+    },
+    "Microphone" : {
+      "comment" : "Sound dropdown: title of the section with the microphones, also in the list of sections in Settings. Name of the menu bar item that shows Mic Mute."
+    },
+    "Microphone priority" : {
+      "comment" : "Settings, Sound, Options: heading of the list of microphones in the order they are used."
+    },
+    "Move Down" : {
+      "comment" : "VoiceOver action of an app in the dropdown's list, as dragging it down does."
+    },
+    "Move Up" : {
+      "comment" : "VoiceOver action of an app in the dropdown's list, as dragging it up does."
+    },
+    "Mute" : {
+      "comment" : "Sound dropdown: button that mutes the output in use, and one in an app's open row that mutes the app."
+    },
+    "Mute every microphone" : {
+      "comment" : "Sound dropdown: switch of Mic Mute."
+    },
+    "Muted" : {
+      "comment" : "In place of the percentage while an output, an app or the microphones are muted. Also the state of the microphone in the menu bar, for VoiceOver."
+    },
+    "Next Sound Output" : {
+      "comment" : "Name of a shortcut in Settings: it switches to the next output."
+    },
+    "No apps are playing audio." : {
+      "comment" : "Sound dropdown: in place of the list of apps."
+    },
+    "No input devices." : {
+      "comment" : "Sound dropdown: in place of the list of microphones."
+    },
+    "No output devices." : {
+      "comment" : "Sound dropdown: in place of the list of outputs."
+    },
+    "None" : {
+      "comment" : "Settings, Sound, Dropdown: no app is hidden from the list."
+    },
+    "Not connected" : {
+      "comment" : "Settings, Sound, Options: after an output or a microphone in a priority list that is unplugged."
+    },
+    "On" : {
+      "comment" : "State of the microphone in the menu bar while it isn't muted, for VoiceOver."
+    },
+    "Open Accessibility Settings" : {
+      "comment" : "Settings, Sound, Options: button that opens that page of System Settings."
+    },
+    "Open Privacy & Security" : {
+      "comment" : "Sound dropdown: button after a warning. Opens that page of System Settings."
+    },
+    "Open Sound Settings" : {
+      "comment" : "Sound dropdown: button in the title bar, and in the right-click menu of the menu bar item. Opens the Sound page of System Settings."
+    },
+    "Open an app in the dropdown to hide it. It plays as usual." : {
+      "comment" : "Settings, Sound, Dropdown: under \"Hidden apps\" while none is hidden. To open means to click the app's row there."
+    },
+    "Other Audio" : {
+      "comment" : "In the list of apps: sound that belongs to no app."
+    },
+    "Output" : {
+      "comment" : "Name of the dropdown's first section in Settings: the volume and the devices to play through."
+    },
+    "Output devices, microphones and the volume of each app." : {
+      "comment" : "What the Sound module shows, in Settings."
+    },
+    "Output priority" : {
+      "comment" : "Settings, Sound, Options: heading of the list of outputs in the order they are used."
+    },
+    "Output volume" : {
+      "comment" : "VoiceOver: name of the slider for the Mac's volume."
+    },
+    "Per-app volume needs macOS 14.2 or later." : {
+      "comment" : "Sound dropdown: in place of the list of apps on an older macOS."
+    },
+    "Pin to Top" : {
+      "comment" : "Sound dropdown: button and right-click menu of an app. The app then stays at the top of the list."
+    },
+    "Pinned apps and apps you changed stay listed." : {
+      "comment" : "Settings, Sound, Dropdown: under the switch \"Hide apps that aren't playing\"."
+    },
+    "Play sound effects through" : {
+      "comment" : "Settings, Sound, Options: pop-up menu with the outputs."
+    },
+    "Play through" : {
+      "comment" : "Sound dropdown, in an app's open row: above the outputs the app can use."
+    },
+    "Reset to 100% and Default Output" : {
+      "comment" : "Sound dropdown, in an app's open row: button that undoes every change to the app."
+    },
+    "Show" : {
+      "comment" : "Settings, Sound, Dropdown: button that puts a hidden app back on the list."
+    },
+    "Show %@" : {
+      "comment" : "VoiceOver: the button \"Show\" after a hidden app. %@ is the app's name."
+    },
+    "Shows when Mic Mute is on." : {
+      "comment" : "What the menu bar item \"Microphone\" shows, in Settings."
+    },
+    "So the speakers don't play at the headphones' volume." : {
+      "comment" : "Settings, Sound, Options: tooltip of \"Lower volume when headphones disconnect\"."
+    },
+    "Sound" : {
+      "comment" : "Name of the module, and in the menu bar the short label above the volume."
+    },
+    "Symbol" : {
+      "comment" : "Name of the only style of the menu bar item \"Microphone\": a symbol without a text."
+    },
+    "The first connected one is used." : {
+      "comment" : "Settings, Sound, Options: under a list of outputs, and under one of microphones."
+    },
+    "The output chosen for this app isn't connected. It plays through the default output until it's back." : {
+      "comment" : "Sound dropdown, in an app's open row, under the outputs."
+    },
+    "The volume keys move in quarter steps, as with Option-Shift held." : {
+      "comment" : "Settings, Sound, Options: tooltip of \"Finer volume key steps\"."
+    },
+    "The volume of the output in use." : {
+      "comment" : "What the menu bar item \"Volume\" shows, in Settings."
+    },
+    "This app manages its own audio." : {
+      "comment" : "Sound dropdown: under the name of an app whose volume Gauge doesn't change, such as Logic Pro."
+    },
+    "This device's volume is set on the device itself." : {
+      "comment" : "Sound dropdown: in place of the slider, for an output without a volume control."
+    },
+    "This input's level is set on the device itself." : {
+      "comment" : "Sound dropdown: in place of the slider, for a microphone without a level control."
+    },
+    "Turn Off Mic Mute" : {
+      "comment" : "Sound dropdown: tooltip of the microphone button while Mic Mute is on."
+    },
+    "Turn this off before sharing audio in a call, or others may hear an echo." : {
+      "comment" : "Sound dropdown, in the open row of a call app: above the switch \"Allow volume control\" while it is on."
+    },
+    "Type a volume for %@" : {
+      "comment" : "VoiceOver: name of the percentage of an app, which can be clicked. %@ is the app's name."
+    },
+    "Unmute" : {
+      "comment" : "Sound dropdown: button that ends the mute of the output in use, and one in an app's open row for the app."
+    },
+    "Unmuting in a call app's own controls turns Mic Mute off everywhere." : {
+      "comment" : "Settings, Sound, Options, Shortcuts: tooltip of \"Let call apps turn off Mic Mute\"."
+    },
+    "Unpin" : {
+      "comment" : "Sound dropdown: button and right-click menu of an app that is pinned to the top of the list."
+    },
+    "Using the default until your chosen microphone is back." : {
+      "comment" : "Sound dropdown: note under the microphones."
+    },
+    "Virtual" : {
+      "comment" : "How a sound device connects: it is made by an app. Tooltip and VoiceOver."
+    },
+    "Volume" : {
+      "comment" : "Name of the menu bar item with the Mac's volume, and a heading in Settings, Sound, Options."
+    },
+    "Volume control is off so that people on a call don't hear an echo when you share audio." : {
+      "comment" : "Sound dropdown, in the open row of a call app: above the switch \"Allow volume control\" while it is off."
+    },
+    "Volume control is off to prevent echo." : {
+      "comment" : "Sound dropdown: under the name of a call app."
+    },
+    "When a microphone connects or disconnects, the first connected one below is used." : {
+      "comment" : "Settings, Sound, Options: tooltip of \"Choose by priority\" for microphones."
+    },
+    "When an output connects or disconnects, the first connected one below is used." : {
+      "comment" : "Settings, Sound, Options: tooltip of \"Choose by priority\" for outputs."
+    },
+    "With none ticked, it moves between every output." : {
+      "comment" : "Settings, Sound, Options, Shortcuts: under \"It moves between\"."
+    },
+    "muted" : {
+      "comment" : "VoiceOver: said after the volume in the menu bar, for example \"45%, muted\"."
+    }
   },
   "version" : "1.0"
 }

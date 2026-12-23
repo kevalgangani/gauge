@@ -52,6 +52,7 @@ private struct SliderHost: View {
     @Bindable var model: Volume
 
     var body: some View {
-        SoundSlider(value: $model.value, label: Text(verbatim: "Volume")).frame(width: 180)
+        SoundSlider(value: model.value, label: Text(verbatim: "Volume"), spokenValue: "") { model.value = $0 }
+            .frame(width: 180)
     }
 }

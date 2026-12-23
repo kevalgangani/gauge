@@ -1,0 +1,101 @@
+import AppKit
+import GaugeCore
+import GaugeTestSupport
+import GaugeUI
+import SwiftUI
+import Testing
+
+@testable import SoundFeature
+
+/// Writes pictures of the dropdown to GAUGE_RENDER_DIR: sound.png and sound-open.png, to compare with
+/// Sound.png and SoundOpen.png, and every state the boards don't have. Without the folder it only
+/// checks that each is drawn.
+@Suite(.serialized) @MainActor struct SoundRenderTests {
+    private func write(_ sound: SampleSound, _ name: String, open: String? = nil) throws {
+        let view = sound.dropdown
+            .environment(\.dropdownCommand, sound.monitor.menuItems.first)
+            .environment(\.openModuleSettings) {}
+            .environment(\.dropdownVisibleHeight, 2_000)
+            .environment(\.disclosureSelection, DisclosureSelection(openID: open.map(SoundAppRow.rowID)))
+            .background(Color(nsColor: .windowBackgroundColor))
+        #expect(try #require(ViewRenderer.image(of: view, width: 320, isDark: false)).size.height > 100)
+        try ViewRenderer.write(view, named: name, width: 320)
+    }
+
+    @Test func asOnTheBoards() throws {
+        try write(SampleSound(), "sound")
+        try write(SampleSound(), "sound-open", open: "com.apple.Music")
+    }
+
+    @Test func outputs() throws {
+        let muted = SampleSound()
+        muted.monitor.model.toggleMute()
+        try write(muted, "sound-muted")
+        try write(SampleSound { hardware, _ in hardware.volumes[3] = nil }, "sound-no-volume-control")
+        try write(
+            SampleSound { hardware, apps in
+                (hardware.outputs, hardware.defaultID) = ([], nil)
+                (hardware.inputs, hardware.defaultInputID) = ([], nil)
+                apps.running = []
+            }, "sound-nothing-connected")
+        try write(
+            SampleSound { hardware, _ in
+                hardware.outputs = [SampleSound.output(6, "Kitchen", .airPlay), SampleSound.speakers]
+                (hardware.defaultID, hardware.volumes[6]) = (6, 0.3)
+            }, "sound-airplay")
+    }
+
+    @Test func apps() throws {
+        let changed = SampleSound(saved: ["sound.apps.pinned": ["com.apple.podcasts"]])
+        changed.monitor.appAudio.toggleMute(app: "com.apple.Music")
+        changed.monitor.appAudio.setOutput("out-5", app: "com.apple.Safari")
+        try write(changed, "sound-apps-changed")
+        changed.hardware.outputs = [SampleSound.airPods, SampleSound.speakers]
+        changed.hardware.report()
+        try write(changed, "sound-output-gone", open: "com.apple.Safari")
+
+        let left = SampleSound { _, apps in
+            apps.add(30, app: "com.apple.logic10", name: "Logic Pro")
+            apps.add(31, app: "com.hnc.Discord", name: "Discord")
+        }
+        try write(left, "sound-call-app", open: "com.hnc.Discord")
+        left.monitor.appAudio.toggleCallAppControl(app: "com.hnc.Discord")
+        try write(left, "sound-call-app-allowed", open: "com.hnc.Discord")
+        try write(SampleSound { _, apps in apps.refusesRoutes = true }, "sound-no-permission")
+        try write(SampleSound { _, apps in apps.isSupported = false }, "sound-older-macos")
+    }
+
+    @Test func microphones() throws {
+        let muted = SampleSound { hardware, _ in
+            hardware.inputs.append(SampleSound.input(14, "Webcam", .usb))
+            hardware.recording = [14]
+        }
+        muted.monitor.toggleMicMute()
+        try write(muted, "sound-mic-mute")
+        let chosen = SampleSound()
+        chosen.monitor.microphone.select(SampleSound.headsetMicrophone)
+        try write(chosen, "sound-microphone-chosen")
+        try write(SampleSound(saved: ["sound.mic.preferred": "in-99"]), "sound-microphone-away")
+    }
+
+    @Test func combined() throws {
+        let summary = SampleSound().monitor.combinedSummary.padding(14)
+            .background(Color(nsColor: .windowBackgroundColor))
+        try ViewRenderer.write(summary, named: "sound-combined", width: 320)
+    }
+
+    /// The rows of Settings that a test can draw; the pages themselves are drawn by the app's tests.
+    @Test func options() throws {
+        let list = """
+            [{"uid":"out-3","name":"AirPods Pro"},{"uid":"out-5","name":"Studio Display"},\
+            {"uid":"out-9","name":"Kitchen"},{"uid":"out-1","name":"MacBook Pro Speakers"}]
+            """
+        let sound = SampleSound(saved: [
+            "sound.priority.output.enabled": true, "sound.priority.output.list": Data(list.utf8),
+            "sound.lowerOnHeadphonesDisconnect": true, "sound.finerVolumeSteps": true,
+        ])
+        sound.monitor.preferences.volumeKeysNeedPermission = true
+        let page = Form { sound.monitor.settingsSections(in: .options) }.formStyle(.grouped)
+        try ViewRenderer.write(page, named: "sound-options", width: 620, height: 820)
+    }
+}

@@ -12,20 +12,26 @@ struct SoundPercentField: View {
     /// The highest percent accepted.
     let maximum: Double
     /// The text shown while not editing (the percent, or "Muted").
-    let display: Text
+    let text: String
+    /// What VoiceOver calls it.
+    let label: Text
     /// Sets a typed volume, 1 being 100%.
     let onCommit: (Double) -> Void
 
-    @State private var text = ""
+    /// What a text that isn't a number does; tests keep it quiet.
+    static var signalsMistake: () -> Void = { NSSound.beep() }
+
+    @State private var typed = ""
     @State private var isEditing = false
     @FocusState private var isFocused: Bool
 
     var body: some View {
         if isEditing {
-            TextField(text: $text) { EmptyView() }
+            TextField(text: $typed) { label }
                 .textFieldStyle(.roundedBorder)
                 .multilineTextAlignment(.trailing)
-                .frame(width: 72)
+                .labelsHidden()
+                .frame(width: 52)
                 .focused($isFocused)
                 .onSubmit(commit)
                 .onExitCommand { isEditing = false }
@@ -33,19 +39,21 @@ struct SoundPercentField: View {
                 .onAppear { DispatchQueue.main.async { isFocused = true } }
         } else {
             Button {
-                text = Self.number(value * 100)
+                typed = Self.number(value * 100)
                 isEditing = true
             } label: {
-                display
+                Text(verbatim: text).contentShape(.rect)
             }
             .buttonStyle(.plain)
             .help(Text("Click to type a volume", bundle: .module))
+            .accessibilityLabel(label)
+            .accessibilityValue(Text(verbatim: text))
         }
     }
 
     private func commit() {
-        guard let percent = Self.percent(from: text) else {
-            NSSound.beep()
+        guard let percent = Self.percent(from: typed) else {
+            Self.signalsMistake()
             return
         }
         isEditing = false

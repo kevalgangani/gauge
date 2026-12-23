@@ -16,7 +16,7 @@ public final class SoundMonitor: Feature {
     /// SF Symbol shown in Settings.
     public static let symbolName = "speaker.wave.2.fill"
     /// Colour of its tile in Settings.
-    public static let tint = Color.gray
+    public static let tint = Color.pink
     /// The line under its name in Settings.
     public static let summary = LocalizedStringResource(
         "Output devices, microphones and the volume of each app.", bundle: .soundFeature)
@@ -25,9 +25,6 @@ public final class SoundMonitor: Feature {
     static let volumeItemID = "sound.volume"
     /// Bundle identifier of Audio MIDI Setup, in the dropdown's apps row by default.
     static let audioMIDISetupBundleID = "com.apple.audio.AudioMIDISetup"
-    static let soundSettingsURL =
-        URL(string: "x-apple.systempreferences:com.apple.Sound-Settings.extension")
-        ?? URL(fileURLWithPath: "/System/Applications/System Settings.app")
 
     private static let logger = Log.logger(category: "sound")
 
@@ -41,7 +38,7 @@ public final class SoundMonitor: Feature {
     private let hud = SoundHUD()
     private let volumeKeys = VolumeKeySteps()
     private var openDetails = DetailOpenCount()
-    /// The dropdown's sections and apps row, edited in Edit Dropdown.
+    /// The dropdown's sections and apps row, changed on the Dropdown tab of Settings.
     public let dropdownCustomization: DropdownCustomization?
 
     /// Creates the feature on the real audio system.
@@ -142,20 +139,36 @@ public final class SoundMonitor: Feature {
                 model: model, microphone: microphone, appAudio: appAudio, customization: dropdownCustomization))
     }
 
-    public var settingsView: AnyView? {
-        AnyView(
-            SoundSettingsView(
-                preferences: preferences, appAudio: appAudio, model: model, microphone: microphone,
-                outputPriority: outputPriority, inputPriority: inputPriority))
+    /// The priority lists and the options of the volume.
+    public func settingsSections(in tab: SettingsTab) -> AnyView? {
+        guard tab == .options else { return nil }
+        return AnyView(
+            SoundOptions(
+                model: model, microphone: microphone, preferences: preferences, outputPriority: outputPriority,
+                inputPriority: inputPriority))
     }
 
+    /// Which apps the dropdown lists, and what belongs to the two shortcuts.
+    public func settingsRows(in group: SettingsRowGroup) -> AnyView? {
+        switch group {
+        case .dropdownContents: appAudio.isSupported ? AnyView(SoundAppListRows(appAudio: appAudio)) : nil
+        case .shortcut(Self.nextOutputShortcutID):
+            AnyView(SoundNextOutputRow(outputs: model.outputs, preferences: preferences))
+        case .shortcut(Self.micMuteShortcutID): AnyView(SoundMicMuteRow(microphone: microphone))
+        default: nil
+        }
+    }
+
+    /// Every option has its place in ``settingsSections(in:)`` and ``settingsRows(in:)``.
+    public var settingsView: AnyView? { nil }
+
+    /// "Open Sound Settings".
     public var menuItems: [DropdownMenuItem] {
         let openSettings = DropdownMenuItem(
-            id: "soundSettings", title: LocalizedStringResource("Open Sound Settings", bundle: .soundFeature)
+            id: "soundSettings", title: LocalizedStringResource("Open Sound Settings", bundle: .soundFeature),
+            symbolName: "speaker.wave.2"
         ) {
-            if !NSWorkspace.shared.open(Self.soundSettingsURL) {
-                Self.logger.error("Couldn't open Sound Settings")
-            }
+            if !SoundSystemSettings.sound.open() { Self.logger.error("Couldn't open Sound Settings") }
         }
         return [openSettings]
     }

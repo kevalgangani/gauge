@@ -1,0 +1,118 @@
+import AppKit
+import GaugeCore
+import GaugeTestSupport
+import GaugeUI
+import SwiftUI
+import Testing
+
+@testable import SoundFeature
+
+/// Settings shows the dropdown as a picture beside its options. Nothing done to that picture may
+/// change a volume, a device or a mute; the same done to the dropdown itself does.
+@Suite(.serialized, .survivesRunLoopStops) @MainActor struct SoundPictureTests {
+    /// Everything of the Mac the dropdown can change.
+    private struct State: Equatable {
+        let output: UInt32?
+        let input: UInt32?
+        let volumes: [UInt32: Float]
+        let mutes: [UInt32: Bool]
+        let levels: [UInt32: Float]
+        let inputMutes: [UInt32: Bool]
+        let apps: [AppAudioModel.App]
+
+        @MainActor init(_ sound: SampleSound) {
+            output = sound.hardware.defaultID
+            input = sound.hardware.defaultInputID
+            volumes = sound.hardware.volumes
+            mutes = sound.hardware.mutes
+            levels = sound.hardware.inputVolumes
+            inputMutes = sound.hardware.inputMutes
+            apps = sound.monitor.appAudio.apps
+        }
+    }
+
+    enum Attempt: CaseIterable {
+        case scrolling, dragging, clicking, keys
+    }
+
+    /// Does `attempt` everywhere on the dropdown, drawn as a picture or not, and says whether
+    /// anything changed.
+    private func changes(_ attempt: Attempt, isPicture: Bool) async throws -> Bool {
+        let sound = SampleSound()
+        let before = State(sound)
+        try await ActiveApp.pretending {
+            let content = sound.dropdown.environment(
+                \.disclosureSelection, DisclosureSelection(openID: SoundAppRow.rowID("com.apple.Music")))
+            let window = Mouse.window(for: Group { if isPicture { content.asPicture() } else { content } })
+            defer { window.close() }
+            let host = try #require(window.contentView)
+            try await ActiveApp.bringToFront(window)
+            switch attempt {
+            case .scrolling: try scroll(over: host)
+            case .dragging:
+                for y in stride(from: 790.0, to: 40, by: -24) where State(sound) == before {
+                    try await Mouse.drag(from: CGPoint(x: 200, y: y), to: CGPoint(x: 240, y: y), in: window)
+                }
+            case .clicking:
+                for y in stride(from: 790.0, to: 40, by: -24) where State(sound) == before {
+                    try await ActiveApp.click(CGPoint(x: 60, y: y), in: window)
+                }
+            case .keys: try await pressKeys(in: window) { State(sound) == before }
+            }
+        }
+        return State(sound) != before
+    }
+
+    @Test(arguments: Attempt.allCases) func aPictureOfTheDropdownChangesNothing(_ attempt: Attempt) async throws {
+        #expect(try await !changes(attempt, isPicture: true))
+    }
+
+    /// Without this the test above could be true of anything.
+    @Test(arguments: Attempt.allCases) func theDropdownItselfDoes(_ attempt: Attempt) async throws {
+        #expect(try await changes(attempt, isPicture: false))
+    }
+
+    /// Tells everything that follows the pointer that it is there, and turns the wheel.
+    private func scroll(over host: NSView) throws {
+        let window = try #require(host.window)
+        let entered = try #require(
+            NSEvent.enterExitEvent(
+                with: .mouseEntered, location: .zero, modifierFlags: [], timestamp: 0,
+                windowNumber: window.windowNumber, context: nil, eventNumber: 0, trackingNumber: 0, userData: nil))
+        for tracker in trackers(in: host) {
+            // As AppKit does, only those that asked for it.
+            tracker.updateTrackingAreas()
+            guard !tracker.trackingAreas.isEmpty else { continue }
+            tracker.mouseEntered(with: entered)
+            let wheel = CGEvent(
+                scrollWheelEvent2Source: nil, units: .line, wheelCount: 1, wheel1: 1, wheel2: 0, wheel3: 0)
+            NSApplication.shared.sendEvent(try #require(wheel.flatMap(NSEvent.init(cgEvent:))))
+            tracker.mouseExited(with: entered)
+        }
+    }
+
+    private func trackers(in view: NSView) -> [HoverTracker.TrackingView] {
+        view.subviews.flatMap { ($0 as? HoverTracker.TrackingView).map { [$0] } ?? trackers(in: $0) }
+    }
+
+    /// Puts the keyboard on everything that can have it, and presses the arrow keys and the space bar.
+    ///
+    /// Tab stops at most of it only with Keyboard Navigation on in System Settings, so the views that
+    /// SwiftUI has for the keyboard get it directly. In a picture there are none.
+    private func pressKeys(in window: NSWindow, while isUnchanged: () -> Bool) async throws {
+        func all(_ view: NSView) -> [NSView] { [view] + view.subviews.flatMap(all) }
+        let stops = all(try #require(window.contentView)).filter { "\(type(of: $0))".contains("KeyViewProxy") }
+        for stop in stops where isUnchanged() {
+            window.makeFirstResponder(stop)
+            // SwiftUI moves its own focus there in the next update.
+            try await Task.sleep(for: .milliseconds(150))
+            try await ActiveApp.press("\u{F703}", code: 124, in: window)
+            try await ActiveApp.press(" ", code: 49, in: window)
+        }
+        for _ in 0..<4 {
+            try await ActiveApp.press("\t", code: 48, in: window)
+            try await ActiveApp.press("\u{F703}", code: 124, in: window)
+            try await ActiveApp.press(" ", code: 49, in: window)
+        }
+    }
+}
