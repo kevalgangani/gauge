@@ -25,7 +25,9 @@ private struct HoverHighlight: ViewModifier {
 
 /// How far the background of a row reaches past its text, into the dropdown's inset. The text keeps
 /// its place, so rows with and without a background line up.
-enum RowOutset {
-    static let horizontal: CGFloat = 8
-    static let vertical: CGFloat = 3
+public enum RowOutset {
+    /// Past the text at each side.
+    public static let horizontal: CGFloat = 8
+    /// Past the text above and below.
+    public static let vertical: CGFloat = 3
 }

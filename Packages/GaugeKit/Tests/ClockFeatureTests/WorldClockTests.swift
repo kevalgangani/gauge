@@ -17,7 +17,7 @@ import Testing
 
     @Test(arguments: [
         ("America/New_York", "+3 hr"), ("Europe/London", "+8 hr"), ("Asia/Tokyo", "+17 hr, tomorrow"),
-        ("Asia/Kolkata", "+13 hr 30 min"), ("Pacific/Honolulu", "-2 hr"), ("America/Tijuana", "+0 hr"),
+        ("Asia/Kolkata", "+13:30 hr"), ("Pacific/Honolulu", "-2 hr"), ("America/Tijuana", "Same time"),
     ])
     func offsetsFromCupertino(city: String, text: String) throws {
         #expect(try offset(city) == text)
@@ -27,7 +27,7 @@ import Testing
         let tokyo = try ClockFixtures.zone("Asia/Tokyo")
         let early = try ClockFixtures.date(2026, 12, 24, 2, 41, in: tokyo)
         #expect(try offset("America/Los_Angeles", from: "Asia/Tokyo", at: early) == "-17 hr, yesterday")
-        #expect(try offset("Asia/Kolkata", from: "Asia/Tokyo", at: early) == "-3 hr 30 min, yesterday")
+        #expect(try offset("Asia/Kolkata", from: "Asia/Tokyo", at: early) == "-3:30 hr, yesterday")
     }
 
     /// Where the clocks skip midnight, as in Cairo on 30 April 2027, the day still counts.
@@ -36,8 +36,8 @@ import Testing
         #expect(try offset("Africa/Cairo", at: date) == "+10 hr, tomorrow")
     }
 
-    @Test func halfAnHourAloneIsInMinutes() throws {
-        #expect(try offset("Australia/Darwin", from: "Asia/Tokyo") == "+30 min")
+    @Test func lessThanAnHourIsWrittenAsHoursToo() throws {
+        #expect(try offset("Australia/Darwin", from: "Asia/Tokyo") == "+0:30 hr")
     }
 
     @Test func theFarSidesOfTheDateLineCanBeTwoDaysApart() throws {

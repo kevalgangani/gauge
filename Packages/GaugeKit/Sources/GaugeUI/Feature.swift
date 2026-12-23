@@ -193,8 +193,13 @@ extension Feature {
         AnyView(detailView.environment(\.isDropdownSummary, true))
     }
 
-    /// The marked sections; see ``DropdownSection/isInCombined``.
-    public var combinedDetail: AnyView? {
+    /// The marked sections.
+    public var combinedDetail: AnyView? { markedSections }
+
+    /// The sections marked ``DropdownSection/isInCombined`` that the user hasn't hidden, in short, or nil
+    /// for none. For a feature that answers ``combinedDetail`` itself, because a marked section can be
+    /// there without anything in it.
+    public var markedSections: AnyView? {
         guard let customization = dropdownCustomization,
             customization.sections.contains(where: { $0.isInCombined && customization.isShown($0.id) })
         else { return nil }

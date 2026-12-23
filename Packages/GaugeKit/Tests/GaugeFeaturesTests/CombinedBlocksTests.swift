@@ -8,14 +8,14 @@ import Testing
 
 /// Pins what every module puts into its block of the Combined dropdown.
 @Suite(.serialized) @MainActor struct CombinedBlocksTests {
-    /// The main graph and the busiest processes, for the modules that have them. The others have
-    /// nothing to open, and their name leads straight to their dropdown.
+    /// The main graph and the busiest processes, for the modules that have them, and Clock's cities. The
+    /// others have nothing to open, and their name leads straight to their dropdown.
     @Test func anOpenBlockShowsTheMainGraphAndTheProcesses() {
         let marked = FeatureRegistry.makeAll().reduce(into: [String: [String]]()) { result, feature in
             let ids = feature.dropdownCustomization?.sections.filter(\.isInCombined).map(\.id) ?? []
             if !ids.isEmpty { result[feature.featureID.rawValue] = ids }
         }
-        #expect(marked == ["memory": ["pressure", "processes"]])
+        #expect(marked == ["memory": ["pressure", "processes"], "clock": ["worldClocks"]])
     }
 
     /// The Combined dropdown draws the name of a module that doesn't, so nobody's is missing or there

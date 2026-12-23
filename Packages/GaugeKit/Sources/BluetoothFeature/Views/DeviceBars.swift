@@ -27,12 +27,21 @@ struct DeviceBars: View {
         return buds
     }
 
+    /// Whether any of the device's bars is low.
+    static func isLow(_ device: DeviceBattery, devices: DeviceBatteryModel) -> Bool {
+        rows(device).contains { devices.isLow($0.level) }
+    }
+
     var body: some View {
         VStack(spacing: 6) {
             ForEach(Array(Self.rows(device).enumerated()), id: \.offset) { _, row in
+                let isLow = devices.isLow(row.level)
                 BarRow(
                     inline: String(localized: row.label), value: Formatters.percent(row.level), fraction: row.level,
-                    color: devices.isLow(row.level) ? .red : GaugeColor.battery)
+                    color: isLow ? .red : GaugeColor.battery
+                )
+                // Red alone doesn't say which earbud or case it is.
+                .accessibilityValue(isLow ? Text("Low", bundle: .module) : Text(verbatim: ""))
             }
         }
     }

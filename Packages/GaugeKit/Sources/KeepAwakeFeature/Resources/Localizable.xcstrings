@@ -39,9 +39,6 @@
       "comment" : "Switch in the dropdown and in Settings: the display stays on as well."
     },
     "Keeps the Mac awake for a while, or until you turn it off." : {},
-    "left" : {
-      "comment" : "Unit after the time Keep Awake still runs, beside its name in Combined."
-    },
     "macOS didn't let Gauge keep the Mac awake. Try again." : {},
     "min" : {
       "comment" : "Short for minutes: the unit under the number in the ring."

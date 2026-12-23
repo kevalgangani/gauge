@@ -82,15 +82,25 @@ import Testing
         #expect(before <= now && now <= ContinuousClock.now)
     }
 
+    /// Which of two pieces of work runs first isn't pinned: with both instants past by the time
+    /// the main actor is free, they resume in either order.
     @Test func theRealClockRunsWorkOnTimeAndNotOnceCancelled() async throws {
         let clock = SystemKeepAwakeClock()
         var ran: [String] = []
-        // Overdue, as after a sleep.
-        _ = clock.schedule(at: clock.now - .seconds(5)) { ran.append("overdue") }
-        _ = clock.schedule(at: clock.now + .milliseconds(40)) { ran.append("due") }
+        // Overdue by an hour, as after a sleep: waiting that long again would miss the deadline.
+        _ = clock.schedule(at: clock.now - .seconds(3600)) { ran.append("overdue") }
+        let instant = clock.now + .milliseconds(100)
+        var ranAt: ContinuousClock.Instant?
+        _ = clock.schedule(at: instant) {
+            ranAt = clock.now
+            ran.append("due")
+        }
         clock.schedule(at: clock.now + .milliseconds(20)) { ran.append("cancelled") }.cancel()
         let deadline = ContinuousClock.now + .seconds(5)
         while ran.count < 2, ContinuousClock.now < deadline { try await Task.sleep(for: .milliseconds(10)) }
-        #expect(ran == ["overdue", "due"])
+        // A little longer, for the cancelled one to show if it was going to.
+        try await Task.sleep(for: .milliseconds(50))
+        #expect(ran.sorted() == ["due", "overdue"])
+        #expect(try #require(ranAt) >= instant)
     }
 }
