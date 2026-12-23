@@ -46,7 +46,8 @@ struct UpdatesModelTests {
         #expect(!model.canCheckNow)
         model.checkNow()
         #expect(fake.checkCount == 0)
-        #expect(model.statusLine == "Updates aren't set up in this build.")
+        #expect(model.title == "Updates aren't set up in this build.")
+        #expect(model.detail == nil)
     }
 
     @Test func unconfiguredToggleDoesNotWriteConsent() {
@@ -55,12 +56,32 @@ struct UpdatesModelTests {
         #expect(!fake.automaticallyChecksForUpdates)
     }
 
-    @Test func stateChangeRefreshesStatusLine() {
+    @Test func aFinishedCheckSaysWhen() throws {
         let (model, fake) = pair()
-        #expect(model.statusLine.contains("never checked"))
+        #expect(model.title == "Gauge 1.0")
+        #expect(model.detail == "Never checked for updates")
         fake.lastUpdateCheckDate = fixedDate
+        fake.state = .upToDate
         fake.onStateChange?()
-        #expect(model.statusLine.contains("last checked"))
+        #expect(model.title == "Gauge is up to date")
+        #expect(try #require(model.detail).hasPrefix("Last checked today at"))
+    }
+
+    @Test(arguments: [
+        (UpdateState.checking, "Checking for updates", false),
+        (.available(version: "2.0"), "Gauge 2.0 is available", true),
+        (.downloading(version: "2.0"), "Downloading Gauge 2.0", true),
+        (.readyToInstall(version: "2.0"), "Gauge 2.0 is ready to install", true),
+        (.checkFailed(reason: "Offline."), "Couldn't check for updates", false),
+        (.updateFailed(reason: "Offline."), "Couldn't update Gauge", false),
+    ])
+    func everyStateHasItsWords(state: UpdateState, title: String, hasUpdate: Bool) {
+        let (model, fake) = pair()
+        fake.state = state
+        fake.onStateChange?()
+        #expect(model.title == title)
+        #expect(model.hasUpdate == hasUpdate)
+        #expect(model.detail == (title.hasPrefix("Couldn't") ? "Offline." : "Never checked for updates"))
     }
 
     @Test func stateChangeRefreshesCanCheckNow() {

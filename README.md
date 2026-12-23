@@ -172,7 +172,7 @@ Gauge keeps up to 30 days of readings for the items shown in the menu bar, in `~
 <details>
 <summary><b>The only network requests, both with your consent</b></summary>
 
-- **Update checks** by Sparkle: Gauge asks on its second launch whether to check automatically, and you can change it in Settings → General → Updates. A check downloads `appcast.xml` from GitHub and sends no system profile.
+- **Update checks** by Sparkle: Gauge asks on its second launch whether to check automatically, and you can change it in Settings → About. A check downloads `appcast.xml` from GitHub and sends no system profile.
 - **Public address lookup**, off by default: with Settings → Network → "Show public IP address" on, Gauge asks [geojs.io](https://www.geojs.io) (`get.geojs.io`) for your public address, with one request. GeoJS is free and open source, and keeps no access logs.
 
   The IPv6 address is read from this Mac, which already knows it. Only when that isn't the public one, as on some VPNs, or when the network has no IPv4, does Gauge ask geojs.io over IPv6.

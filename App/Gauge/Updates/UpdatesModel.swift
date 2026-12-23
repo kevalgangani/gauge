@@ -1,12 +1,11 @@
 import Foundation
 import Observation
 
-/// The state behind Settings → General → Updates and About's "Check for Updates".
+/// The state behind the "Updates" group of the About page.
 ///
 /// It mirrors the updater into stored properties, refreshed whenever the updater reports
 /// a change, so SwiftUI observes them. In a build that isn't configured for updates
-/// (`UpdateConfiguration.isConfigured`), both controls are disabled and the status line
-/// says why.
+/// (`UpdateConfiguration.isConfigured`), both controls are disabled and the title says why.
 @MainActor
 @Observable
 final class UpdatesModel {
@@ -25,8 +24,9 @@ final class UpdatesModel {
     /// Whether "Check Now" is enabled: the build is configured and no check is running.
     private(set) var canCheckNow: Bool
 
-    /// "Gauge 1.0 · last checked today at 09:12", or why updates are off.
-    private(set) var statusLine: String
+    /// How far a check and the update after it are.
+    private(set) var state: UpdateState = .unknown
+    private var lastCheck: Date?
 
     @ObservationIgnored private let updater: any UpdaterControlling
     @ObservationIgnored private let appVersion: String
@@ -42,7 +42,6 @@ final class UpdatesModel {
         self.now = now
         self.automaticallyChecks = updater.automaticallyChecksForUpdates
         self.canCheckNow = false
-        self.statusLine = ""
         updater.onStateChange = { [weak self] in self?.refresh() }
         refresh()
     }
@@ -61,11 +60,35 @@ final class UpdatesModel {
             automaticallyChecks = checks
         }
         canCheckNow = isConfigured && updater.canCheckForUpdates
-        statusLine =
-            isConfigured
-            ? UpdateStatusFormatter.statusLine(
-                version: appVersion, lastChecked: updater.lastUpdateCheckDate, now: now(),
-                calendar: .current, locale: .current)
-            : String(localized: "Updates aren't set up in this build.")
+        state = updater.state
+        lastCheck = updater.lastUpdateCheckDate
     }
+
+    /// The state in a few words, or why updates are off.
+    var title: String {
+        guard isConfigured else { return String(localized: "Updates aren't set up in this build.") }
+        return switch state {
+        case .unknown: String(localized: "Gauge \(appVersion)")
+        case .checking: String(localized: "Checking for updates")
+        case .upToDate: String(localized: "Gauge is up to date")
+        case .available(let version): String(localized: "Gauge \(version) is available")
+        case .downloading(let version): String(localized: "Downloading Gauge \(version)")
+        case .readyToInstall(let version): String(localized: "Gauge \(version) is ready to install")
+        case .checkFailed: String(localized: "Couldn't check for updates")
+        case .updateFailed: String(localized: "Couldn't update Gauge")
+        }
+    }
+
+    /// What went wrong, else when updates were last checked for; nil in a build without updates.
+    var detail: String? {
+        guard isConfigured else { return nil }
+        return switch state {
+        case .checkFailed(let reason), .updateFailed(let reason): reason
+        case .unknown, .checking, .upToDate, .available, .downloading, .readyToInstall:
+            UpdateStatusFormatter.lastChecked(lastCheck, now: now(), calendar: .current, locale: .current)
+        }
+    }
+
+    /// Whether Sparkle has an update to show: "Check Now" then brings its window forward.
+    var hasUpdate: Bool { state.version != nil }
 }

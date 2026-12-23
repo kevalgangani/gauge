@@ -42,7 +42,7 @@ Do these once, before the first release. The workflow refuses to run until they 
    [section 6](#6-developer-id-and-notarization).
 
 Until steps 3 and 4 are done, a build never starts Sparkle: it makes no update requests,
-and Settings → General → Updates says "Updates aren't set up in this build."
+and Settings → About says "Updates aren't set up in this build."
 
 ## Before the first public release
 

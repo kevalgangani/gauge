@@ -8,6 +8,7 @@ final class FakeUpdater: UpdaterControlling {
     var automaticallyChecksForUpdates = false
     var canCheckForUpdates = false
     var lastUpdateCheckDate: Date?
+    var state = UpdateState.unknown
     var onStateChange: (@MainActor () -> Void)?
     private(set) var checkCount = 0
 
