@@ -32,6 +32,7 @@ public final class KeepAwakeMonitor: Feature {
     let preferences: KeepAwakePreferences
     private let notificationCenter: NotificationCenter
     private var quitObserver: (any NSObjectProtocol)?
+    private var openDetails = DetailOpenCount()
 
     /// Creates the feature on this Mac. It keeps nothing awake until asked to.
     public convenience init() {
@@ -111,10 +112,13 @@ public final class KeepAwakeMonitor: Feature {
     }
 
     public func detailDidOpen() {
+        openDetails.open()
         model.refreshHasBattery()
+        model.isShown = true
     }
 
     public func detailDidClose() {
+        if openDetails.close() { model.isShown = false }
         model.clearNotice()
     }
 }

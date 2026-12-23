@@ -14,6 +14,9 @@ import Testing
 /// A clock whose time moves only when the test says so, awake or asleep.
 @MainActor final class FakeClock: KeepAwakeClock {
     private(set) var now = ContinuousClock.now
+    private let start = ContinuousClock.now
+    /// The wall clock: 9:23 on 1 January 1970 (UTC) when made, moving with ``now``.
+    var date: Date { Date(timeIntervalSince1970: (9 * 60 + 23) * 60) + (now - start) / .seconds(1) }
     private var due: [Int: (at: ContinuousClock.Instant, action: @MainActor () -> Void)] = [:]
     private var wakeActions: [Int: @MainActor () -> Void] = [:]
     private var lastID = 0

@@ -18,6 +18,8 @@ extension NotificationObservation: KeepAwakeTask {}
 protocol KeepAwakeClock: AnyObject {
     /// The current time.
     var now: ContinuousClock.Instant { get }
+    /// The wall clock, to say when something ends.
+    var date: Date { get }
     /// Runs `action` at `instant`, or once the Mac wakes if it was asleep then.
     func schedule(at instant: ContinuousClock.Instant, _ action: @escaping @MainActor () -> Void) -> any KeepAwakeTask
     /// Calls `action` each time the Mac wakes from sleep.
@@ -33,6 +35,8 @@ final class SystemKeepAwakeClock: KeepAwakeClock {
     }
 
     var now: ContinuousClock.Instant { ContinuousClock.now }
+
+    var date: Date { Date() }
 
     func schedule(at instant: ContinuousClock.Instant, _ action: @escaping @MainActor () -> Void) -> any KeepAwakeTask {
         Sleeper(

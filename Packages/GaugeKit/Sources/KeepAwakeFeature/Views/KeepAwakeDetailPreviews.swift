@@ -11,6 +11,7 @@ private final class PreviewSystem: SleepPreventing, KeepAwakePower, KeepAwakeClo
     }
 
     let now = ContinuousClock.now
+    let date = Date()
     private let level: KeepAwakeBattery?
     private let refuses: Bool
 
