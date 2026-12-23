@@ -160,7 +160,7 @@ private func twoSamples() -> [Result<NetworkSnapshot, any Error>] {
     @Test func groupByAppReachesTheProcessList() throws {
         let (monitor, preferences) = try makeMonitor()
         #expect(monitor.processes.groupsProcesses)
-        preferences.groupsProcesses = false
+        preferences.processes.groupsProcesses = false
         #expect(!monitor.processes.groupsProcesses)
     }
 }

@@ -51,37 +51,15 @@ private func twoAdapters() -> [Result<NetworkSnapshot, any Error>] {
         #expect(model.sessionReceived == 200_000)
     }
 
-    @Test func bsdNamesAreAddedOnlyWhenAsked() {
-        let row = InterfaceRow(id: "en0", displayName: "Wi-Fi", kind: .wifi, state: .notConnected, wifiDetail: nil)
-        #expect(NetworkInterfacesTile.title(of: row, showsBSDName: false) == "Wi-Fi")
-        #expect(NetworkInterfacesTile.title(of: row, showsBSDName: true) == "Wi-Fi (en0)")
-    }
-
     @Test func theInterfacePickerOffersListedAdaptersAndTheSavedOne() {
         let hidden = HardwarePort(
             bsdName: "en4", displayName: "Ethernet Adapter", kind: .ethernet, hasNetworkService: false)
         let ports = [HardwarePort.en0Wifi, .en7Ethernet, .bridge0, hidden]
-        #expect(NetworkRateSettingsView.interfaceChoices(ports: ports, saved: nil).map(\.bsdName) == ["en0", "en7"])
+        #expect(NetworkOptionsView.interfaceChoices(ports: ports, saved: nil).map(\.bsdName) == ["en0", "en7"])
         #expect(
-            NetworkRateSettingsView.interfaceChoices(ports: ports, saved: "en9").map(\.bsdName) == [
+            NetworkOptionsView.interfaceChoices(ports: ports, saved: "en9").map(\.bsdName) == [
                 "en0", "en7", "en9",
             ])
-    }
-
-    @Test func theSettingsRowsRender() throws {
-        let (defaults, name) = try testDefaults()
-        defer { defaults.removePersistentDomain(forName: name) }
-        let view = NetworkRateSettingsView(preferences: NetworkPreferences(defaults: defaults), ports: [.en0Wifi])
-        #expect(NSHostingView(rootView: Form { view }).fittingSize.height > 0)
-    }
-
-    @Test(arguments: [TrafficGraphLayout.centred, .overlaid])
-    func bothGraphLayoutsRender(layout: TrafficGraphLayout) async {
-        let model = NetworkModel(reader: FakeNetworkReader(twoAdapters()))
-        await model.sample()
-        await model.sample()
-        let tile = NetworkHistoryTile(model: model, layout: layout).frame(width: 300)
-        #expect(NSHostingView(rootView: tile).fittingSize.height > 0)
     }
 
     /// Every value within a unit's usual range is as wide as the next.
@@ -130,8 +108,6 @@ private func twoAdapters() -> [Result<NetworkSnapshot, any Error>] {
         #expect(!item.defaultEnabled)
         #expect(item.supportedStyles == [.value])
         #expect(item.isPresent)
-        #expect(monitor.settingsView(for: "network") != nil)
-        #expect(monitor.settingsView(for: "network.vpn") == nil)
     }
 
     @Test func connectedShowsAClosedLock() {

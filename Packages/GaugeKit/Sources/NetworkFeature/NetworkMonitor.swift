@@ -31,9 +31,9 @@ public final class NetworkMonitor: Feature {
 
     /// The feature's observable state.
     let model: NetworkModel
-    /// The dropdown's options, shared by the detail and settings views.
+    /// The options, shared by the dropdown and the Settings rows.
     let preferences: NetworkPreferences
-    /// The dropdown's sections, colours and apps row, edited in Edit Dropdown.
+    /// The dropdown's sections, colours and apps row, edited on the Dropdown tab.
     public let dropdownCustomization: DropdownCustomization?
     private let locationAccess: any LocationAccess
     /// The public-address lookups, made only while the option is on.
@@ -92,7 +92,7 @@ public final class NetworkMonitor: Feature {
         self.refresher = PublicAddressRefresher(model: publicAddresses, scheduler: scheduler, events: events)
         self.showedWiFiName = preferences.showWiFiName
         self.showedPublicAddress = preferences.showPublicAddress
-        processes.groupsProcesses = preferences.groupsProcesses
+        processes.groupsProcesses = preferences.processes.groupsProcesses
         preferences.onChange = { [weak self] in
             self?.preferencesDidChange()
         }
@@ -120,26 +120,29 @@ public final class NetworkMonitor: Feature {
                 processes: processes, customization: dropdownCustomization))
     }
 
-    /// The options: how rates are counted and written, the adapters listed, the Wi-Fi name
-    /// (with a note when Location is off), and the public address and its service.
-    public var settingsView: AnyView? {
-        AnyView(
-            Group {
-                NetworkRateSettingsView(preferences: preferences, ports: model.latest?.ports ?? [])
-                NetworkSettingsView(preferences: preferences, locationAccess: locationAccess)
-            })
+    /// Nil: the options are in ``settingsSections(in:)`` and ``settingsRows(in:)``.
+    public var settingsView: AnyView? { nil }
+
+    /// Speeds and addresses, on the Options tab.
+    public func settingsSections(in tab: SettingsTab) -> AnyView? {
+        guard tab == .options else { return nil }
+        return AnyView(
+            NetworkOptionsView(
+                preferences: preferences, locationAccess: locationAccess, ports: model.latest?.ports ?? []))
     }
 
-    /// The options appear once, under the Network item.
-    public func settingsView(for itemID: String) -> AnyView? {
-        itemID == "network" ? settingsView : nil
+    /// The graph's look, the process list's grouping and the adapters listed, in the
+    /// dropdown's contents.
+    public func settingsRows(in group: SettingsRowGroup) -> AnyView? {
+        group == .dropdownContents ? AnyView(NetworkContentsRows(preferences: preferences)) : nil
     }
 
     /// "Open Network Settings".
     public var menuItems: [DropdownMenuItem] {
         let openSettings = DropdownMenuItem(
             id: "networkSettings",
-            title: LocalizedStringResource("Open Network Settings", bundle: .networkFeature)
+            title: LocalizedStringResource("Open Network Settings", bundle: .networkFeature),
+            symbolName: "wifi"
         ) { [logger] in
             Self.openNetworkSettings(logger: logger)
         }
@@ -162,19 +165,9 @@ public final class NetworkMonitor: Feature {
     /// The stored series of the download rate, bytes per second.
     static let downloadSeriesKey = "network.download"
 
-    /// One chart: download above the zero line and upload mirrored below it, as in the
-    /// dropdown's graph and the approved hover popover.
+    /// The traffic chart, the same one the dropdown's graph draws.
     public var historyCharts: [HistoryChartSpec] {
-        let upload = HistoryLine(
-            seriesKey: Self.uploadSeriesKey, label: LocalizedStringResource("Upload", bundle: .networkFeature),
-            color: GaugeColor.upload)
-        let download = HistoryLine(
-            seriesKey: Self.downloadSeriesKey, label: LocalizedStringResource("Download", bundle: .networkFeature),
-            color: GaugeColor.download)
-        let chart = HistoryChartSpec(
-            id: "network", title: Self.displayName, layout: .mirrored(up: download, down: upload),
-            scale: .peak(floor: NetworkModel.chartFloor), format: { RateFormat.rate($0) })
-        return [chart]
+        [NetworkDropdown.chart(layout: preferences.graphLayout, options: preferences.rateFormat)]
     }
 
     /// Samples on every tick of `sampler`, starting right away from a fresh baseline.
@@ -240,7 +233,7 @@ public final class NetworkMonitor: Feature {
     /// Applies changed options. Asks for Location permission, the only path that does, when
     /// the user has just turned on the Wi-Fi name and the app isn't yet allowed to read it.
     private func preferencesDidChange() {
-        processes.groupsProcesses = preferences.groupsProcesses
+        processes.groupsProcesses = preferences.processes.groupsProcesses
         publicAddressOptionDidChange()
         let turnedOn = preferences.showWiFiName && !showedWiFiName
         showedWiFiName = preferences.showWiFiName

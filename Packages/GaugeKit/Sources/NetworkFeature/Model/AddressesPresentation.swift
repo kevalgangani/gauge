@@ -1,7 +1,7 @@
 import Foundation
 import SystemKit
 
-/// One row of the Addresses tile.
+/// One row under the local address or the VPN.
 struct AddressEntry: Equatable, Identifiable {
     /// What the row shows.
     enum Kind: Equatable {
@@ -49,7 +49,7 @@ struct AddressEntry: Equatable, Identifiable {
     }
 }
 
-/// Turns the routing state into the Addresses tile's rows. Pure, so it is tested without views.
+/// Turns the routing state into address rows. Pure, so it is tested without views.
 ///
 /// Everything comes from the dynamic store; nothing is looked up on the network.
 enum AddressesPresentation {
@@ -71,6 +71,21 @@ enum AddressesPresentation {
         entries += configuration.dnsServers.map { AddressEntry(kind: .dns, value: $0) }
         entries.append(AddressEntry(kind: .vpn, value: vpnText(configuration.vpnInterface)))
         return entries
+    }
+
+    /// The primary service's first IPv4 address, else its first IPv6 one that isn't link-local.
+    static func localAddress(_ configuration: NetworkConfiguration) -> String? {
+        let primary = configuration.primaryServiceState
+        return primary?.ipv4.first ?? primary?.ipv6.first { !NetworkConfiguration.isLinkLocal($0) }
+    }
+
+    /// The addresses of the services on `interface`, such as a VPN's tunnel.
+    static func addresses(of interface: String, in configuration: NetworkConfiguration) -> [AddressEntry] {
+        let services = configuration.services.filter { $0.interfaceName == interface }
+        return services.flatMap(\.ipv4).map { AddressEntry(kind: .ipv4, value: $0) }
+            + services.flatMap(\.ipv6).filter { !NetworkConfiguration.isLinkLocal($0) }.map {
+                AddressEntry(kind: .ipv6, value: $0)
+            }
     }
 
     /// The name System Settings uses with the BSD name, for example "Wi-Fi (en0)"; the BSD

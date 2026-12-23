@@ -27,10 +27,10 @@ import Testing
     @Test func processesAreGroupedByAppUntilTurnedOff() throws {
         let (defaults, name) = try testDefaults()
         defer { defaults.removePersistentDomain(forName: name) }
-        #expect(NetworkPreferences(defaults: defaults).groupsProcesses)
-        NetworkPreferences(defaults: defaults).groupsProcesses = false
+        #expect(NetworkPreferences(defaults: defaults).processes.groupsProcesses)
+        NetworkPreferences(defaults: defaults).processes.groupsProcesses = false
         #expect(defaults.object(forKey: "network.groupsProcesses") as? Bool == false)
-        #expect(!NetworkPreferences(defaults: defaults).groupsProcesses)
+        #expect(!NetworkPreferences(defaults: defaults).processes.groupsProcesses)
     }
 
     @Test func reportsEveryStoredChange() throws {
@@ -54,7 +54,6 @@ import Testing
         #expect(preferences.addsAllInterfaces)
         #expect(preferences.rateInterface == nil)
         #expect(preferences.rateFormat == .standard)
-        #expect(!preferences.showBSDNames)
         #expect(preferences.graphLayout == .centred)
     }
 
@@ -66,13 +65,11 @@ import Testing
         preferences.rateInterface = "en7"
         preferences.rateUnit = .megabytes
         preferences.rateDecimals = 2
-        preferences.showBSDNames = true
         preferences.graphLayout = .overlaid
         let reloaded = NetworkPreferences(defaults: defaults)
         #expect(!reloaded.addsAllInterfaces)
         #expect(reloaded.rateInterface == "en7")
         #expect(reloaded.rateFormat == RateFormatOptions(unit: .megabytes, decimals: 2))
-        #expect(reloaded.showBSDNames)
         #expect(reloaded.graphLayout == .overlaid)
         reloaded.rateInterface = nil
         reloaded.rateDecimals = nil
