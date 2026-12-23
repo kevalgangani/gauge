@@ -12,6 +12,8 @@ final class FakeProcessTree: ProcessInspecting {
         var user: UInt32 = FakeProcessTree.user
         var startedAt: UInt64?
         var command: String?
+        /// Whether macOS lists it as an app; asked only about an app's main executable.
+        var isListed = true
 
         /// Processes start in the order of their pids unless the test says otherwise.
         var identity: ProcessIdentity { ProcessIdentity(pid: pid, startedAt: startedAt ?? UInt64(pid)) }
@@ -74,6 +76,8 @@ final class FakeProcessTree: ProcessInspecting {
         }
     }
 
+    func isListedApp(_ pid: Int32) -> Bool { running.first { $0.pid == pid }?.isListed ?? false }
+
     /// Every app's main executable has the app's own name.
     func appBundle(at path: String) -> AppBundleInfo {
         state.withLock {
@@ -106,6 +110,8 @@ enum Paths {
     static let webKit =
         "/System/Volumes/Preboot/Cryptexes/OS/System/Library/Frameworks/WebKit.framework/Versions/A/XPCServices/"
         + "com.apple.WebKit.WebContent.xpc/Contents/MacOS/com.apple.WebKit.WebContent"
+    static let python = "/opt/homebrew/Cellar/python/Frameworks/Python.framework/Versions/3/Resources/Python.app"
+    static let pythonMain = python + "/Contents/MacOS/Python"
     static let terminal = "/System/Applications/Utilities/Terminal.app"
     static let terminalMain = terminal + "/Contents/MacOS/Terminal"
 }

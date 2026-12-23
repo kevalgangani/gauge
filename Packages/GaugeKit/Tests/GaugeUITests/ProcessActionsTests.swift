@@ -13,7 +13,7 @@ private final class FakeProcessControl: ProcessControlling {
         case reveal(String)
         case quit(Int32)
         case forceQuit(Int32)
-        case ask(String)
+        case ask(String, count: Int, force: Bool)
     }
 
     var calls: [Call] = []
@@ -35,14 +35,15 @@ private final class FakeProcessControl: ProcessControlling {
         return true
     }
 
-    func confirmForceQuit(of name: String) -> Bool {
-        calls.append(.ask(name))
+    func confirmQuit(of name: String, count: Int, force: Bool) -> Bool {
+        calls.append(.ask(name, count: count, force: force))
         whileAsking()
         return answer
     }
 }
 
 private let chrome = ProcessIdentity(pid: 10, startedAt: 1_000)
+private let second = ProcessIdentity(pid: 11, startedAt: 1_000)
 /// Another process that was given Chrome's pid after it exited.
 private let reused = ProcessIdentity(pid: 10, startedAt: 2_000)
 
@@ -75,13 +76,36 @@ private func app(
 
     @Test func forceQuitNamesTheAppAndWaitsForAYes() {
         actions.perform(.forceQuit, on: app())
-        #expect(control.calls == [.ask("Google Chrome"), .forceQuit(10)])
+        #expect(control.calls == [.ask("Google Chrome", count: 1, force: true), .forceQuit(10)])
     }
 
     @Test func forceQuitDoesNothingWhenCancelled() {
         control.answer = false
         actions.perform(.forceQuit, on: app())
-        #expect(control.calls == [.ask("Google Chrome")])
+        #expect(control.calls == [.ask("Google Chrome", count: 1, force: true)])
+    }
+
+    // MARK: - Several processes at once
+
+    @Test func quittingSeveralProcessesAsksFirst() {
+        control.running = [chrome, second]
+        actions.perform(.quit, on: app(quits: [chrome, second]))
+        #expect(control.calls == [.ask("Google Chrome", count: 2, force: false), .quit(10), .quit(11)])
+    }
+
+    @Test func aNoToSeveralProcessesQuitsNone() {
+        control.running = [chrome, second]
+        control.answer = false
+        actions.perform(.quit, on: app(quits: [chrome, second]))
+        #expect(control.calls == [.ask("Google Chrome", count: 2, force: false)])
+    }
+
+    @Test func theQuestionSaysHowManyProcessesEnd() {
+        #expect(SystemProcessControl.consequence(count: 1, force: true) == "You will lose any unsaved changes.")
+        #expect(SystemProcessControl.consequence(count: 3, force: false) == "This ends 3 separate processes.")
+        #expect(
+            SystemProcessControl.consequence(count: 3, force: true)
+                == "This ends 3 separate processes. You will lose any unsaved changes.")
     }
 
     @Test func aProtectedRowIsNeverAskedAboutOrQuit() {
@@ -102,11 +126,10 @@ private func app(
     @Test func aPidReusedWhileTheQuestionIsOpenIsNotForceQuit() {
         control.whileAsking = { [control] in control.running = [reused] }
         actions.perform(.forceQuit, on: app())
-        #expect(control.calls == [.ask("Google Chrome")])
+        #expect(control.calls == [.ask("Google Chrome", count: 1, force: true)])
     }
 
     @Test func onlyTheProcessesStillRunningAreQuit() {
-        let second = ProcessIdentity(pid: 11, startedAt: 1_000)
         actions.perform(.quit, on: app(quits: [second, chrome]))
         #expect(control.calls == [.quit(10)])
     }
@@ -138,6 +161,12 @@ private func app(
 
     @Test func aProtectedProcessOffersNoQuitting() {
         #expect(ProcessAction.offered(for: app(quits: [])) == [.show, .showInFinder])
+    }
+
+    /// As in every Mac menu, the ellipsis says that a question comes first.
+    @Test func quitHasAnEllipsisWhenItAsks() {
+        #expect(String(localized: ProcessAction.quit.title(for: app())) == "Quit")
+        #expect(String(localized: ProcessAction.quit.title(for: app(quits: [chrome, second]))) == "Quit…")
     }
 
     @Test func aPlainProcessCanBeFoundAndQuit() {

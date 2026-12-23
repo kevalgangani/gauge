@@ -49,6 +49,9 @@
     "Do you want to force “%@” to quit?" : {
 
     },
+    "Do you want to quit “%@”?" : {
+
+    },
     "Force Quit" : {
 
     },
@@ -106,6 +109,9 @@
     "Quit" : {
 
     },
+    "Quit…" : {
+
+    },
     "Ring" : {
 
     },
@@ -122,6 +128,9 @@
 
     },
     "Symbol & Value" : {
+
+    },
+    "This ends %lld separate processes." : {
 
     },
     "Time" : {

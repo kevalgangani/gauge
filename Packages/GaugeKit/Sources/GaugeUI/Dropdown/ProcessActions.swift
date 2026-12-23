@@ -26,11 +26,12 @@ enum ProcessAction: CaseIterable {
     /// Whether it ends the process; the menu sets these apart.
     var endsProcess: Bool { self == .quit || self == .forceQuit }
 
-    /// The menu item's title.
-    var title: LocalizedStringResource {
+    /// The menu item's title for `subject`; one that asks first ends in an ellipsis.
+    func title(for subject: ProcessSubject) -> LocalizedStringResource {
         switch self {
         case .show: LocalizedStringResource("Show", bundle: .gaugeUI)
         case .showInFinder: LocalizedStringResource("Show in Finder", bundle: .gaugeUI)
+        case .quit where subject.quitTargets.count > 1: LocalizedStringResource("Quit…", bundle: .gaugeUI)
         case .quit: LocalizedStringResource("Quit", bundle: .gaugeUI)
         case .forceQuit: LocalizedStringResource("Force Quit…", bundle: .gaugeUI)
         }
@@ -48,8 +49,9 @@ protocol ProcessControlling {
     func revealInFinder(_ path: String)
     /// Asks the process to quit, or ends it at once with `force`. Returns false if macOS refused.
     func quit(_ pid: Int32, force: Bool) -> Bool
-    /// Asks the user whether to force the app or process called `name` to quit.
-    func confirmForceQuit(of name: String) -> Bool
+    /// Asks the user whether to quit the app or process called `name`, or to force it to with
+    /// `force`, which ends `count` processes.
+    func confirmQuit(of name: String, count: Int, force: Bool) -> Bool
 }
 
 /// Carries out a process row's actions.
@@ -82,12 +84,17 @@ final class ProcessActions {
         case .quit:
             quit(subject, force: false)
         case .forceQuit:
-            guard !subject.quitTargets.isEmpty, control.confirmForceQuit(of: subject.name) else { return }
             quit(subject, force: true)
         }
     }
 
+    /// Asks first when work would be lost, and when a single click would end several processes.
     private func quit(_ subject: ProcessSubject, force: Bool) {
+        let count = subject.quitTargets.count(where: control.isRunning)
+        guard count > 0 else { return }
+        if force || count > 1 {
+            guard control.confirmQuit(of: subject.name, count: count, force: force) else { return }
+        }
         for process in subject.quitTargets where control.isRunning(process) {
             if !control.quit(process.pid, force: force) {
                 Self.logger.error("Couldn't quit pid \(process.pid)")
@@ -127,20 +134,33 @@ struct SystemProcessControl: ProcessControlling {
         return force ? app.forceTerminate() : app.terminate()
     }
 
-    func confirmForceQuit(of name: String) -> Bool {
+    func confirmQuit(of name: String, count: Int, force: Bool) -> Bool {
         let alert = NSAlert()
         alert.alertStyle = .warning
-        alert.messageText = String(localized: "Do you want to force “\(name)” to quit?", bundle: .module)
-        alert.informativeText = String(localized: "You will lose any unsaved changes.", bundle: .module)
-        let forceQuit = alert.addButton(withTitle: String(localized: "Force Quit", bundle: .module))
-        forceQuit.hasDestructiveAction = true
-        // Not on Return: the button that loses work takes a deliberate click.
-        forceQuit.keyEquivalent = ""
+        alert.messageText =
+            force
+            ? String(localized: "Do you want to force “\(name)” to quit?", bundle: .module)
+            : String(localized: "Do you want to quit “\(name)”?", bundle: .module)
+        alert.informativeText = Self.consequence(count: count, force: force)
+        let quit = alert.addButton(
+            withTitle: force
+                ? String(localized: "Force Quit", bundle: .module) : String(localized: "Quit", bundle: .module))
+        quit.hasDestructiveAction = true
+        // Not on Return: the button that can lose work takes a deliberate click.
+        quit.keyEquivalent = ""
         alert.addButton(withTitle: String(localized: "Cancel", bundle: .module)).keyEquivalent = "\u{1b}"
         // Above the open dropdown, whose popover floats over ordinary alerts.
         alert.layout()
         alert.window.level = NSWindow.Level(rawValue: NSWindow.Level.statusBar.rawValue + 1)
         NSApp.activate()
         return alert.runModal() == .alertFirstButtonReturn
+    }
+
+    /// What quitting `count` processes does, for the question's small print.
+    static func consequence(count: Int, force: Bool) -> String {
+        let loss = String(localized: "You will lose any unsaved changes.", bundle: .module)
+        guard count > 1 else { return loss }
+        let several = String(localized: "This ends \(count) separate processes.", bundle: .module)
+        return force ? several + " " + loss : several
     }
 }

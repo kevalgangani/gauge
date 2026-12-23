@@ -31,6 +31,28 @@ struct ProcessQuitTargetTests {
         #expect(subject.quitTargets.map(\.pid) == [10, 20])
     }
 
+    /// Python is an app bundle's main executable, but two scripts have nothing to do with each
+    /// other: ending the runaway one mustn't end the other.
+    @Test(arguments: [nil, 5, 6] as [Int32?])
+    func runsOfACommandLineProgramAreQuitOneByOne(responsible: Int32?) {
+        let tree = FakeProcessTree([
+            .init(pid: 5, path: Paths.terminalMain), .init(pid: 6, path: "/usr/sbin/sshd"),
+            .init(pid: 10, path: Paths.pythonMain, responsible: responsible, isListed: false),
+            .init(pid: 20, path: Paths.pythonMain, responsible: responsible, isListed: false),
+        ])
+        let runs = appRows(tree).map(\.subject).filter { $0.name == "p10" || $0.name == "p20" }
+        #expect(runs.map { $0.quitTargets.map(\.pid) }.sorted { $0[0] < $1[0] } == [[10], [20]])
+        #expect(runs.allSatisfy { $0.appPath == nil && $0.filePath == Paths.pythonMain })
+    }
+
+    /// A browser run by a test tool beside the one the user has open.
+    @Test func aRunMacOSDoesntListIsNotQuitWithTheApp() throws {
+        let subject = try subject([
+            .init(pid: 10, path: Paths.chromeMain), .init(pid: 20, path: Paths.chromeMain, isListed: false),
+        ])
+        #expect(subject.quitTargets.map(\.pid) == [10])
+    }
+
     @Test func withoutAMainProcessWhatIsLeftIsQuit() throws {
         let subject = try subject([
             .init(pid: 11, path: Paths.chromeHelper), .init(pid: 12, path: Paths.chromeHelper),
