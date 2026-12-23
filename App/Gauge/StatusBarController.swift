@@ -284,7 +284,8 @@ final class StatusBarController: NSObject, NSPopoverDelegate {
 
     /// Opens or closes the dropdown of the instance with `itemID`, as a click on it does.
     func toggleDropdown(itemID: String) {
-        guard let button = entries[itemID]?.statusItem.button else { return }
+        // AppKit raises an exception for a popover at a view without a window.
+        guard let button = entries[itemID]?.statusItem.button, button.window != nil else { return }
         togglePopover(button)
     }
 

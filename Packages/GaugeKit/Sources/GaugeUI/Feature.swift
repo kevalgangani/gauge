@@ -57,8 +57,8 @@ public protocol Feature: AnyObject, HistorySource {
     ///
     /// The app builds what every feature has: items, styles and looks (Menu Bar), sections, colours,
     /// app shortcuts, shortcut and preview (Dropdown), limits (Alerts) and the shortcuts of
-    /// ``shortcuts`` (Options). The feature's groups come after those, on the Dropdown tab before
-    /// them. A tab with nothing on it isn't shown; which have something is asked when the modules
+    /// ``shortcuts`` (Options). The feature's groups come after those, on the Dropdown and Options
+    /// tabs before them. A tab with nothing on it isn't shown; which have something is asked when the modules
     /// are listed, so whether there are rows must not depend on a reading.
     func settingsSections(in tab: SettingsTab) -> AnyView?
     /// The feature's own rows in a `group` the app builds, or nil for none. Return bare rows:

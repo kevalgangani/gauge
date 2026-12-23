@@ -12,25 +12,54 @@ struct SettingsWindowHeight {
 
     /// The height without such a page: the one the window opened with, or the user gave it.
     private var usual: CGFloat = 0
-    /// The height this last asked for. Another one now is the user's doing.
+    /// The height the window had when this was last asked. Another one now is the user's doing, or
+    /// macOS's.
     private var given: CGFloat?
+    /// What the window's screen had room for then.
+    private var limit: CGFloat = 0
     /// The open page, with the most it has needed.
     private var page: Page?
+    /// Whether the window has the height for that page, and not one the user gave it since.
+    private var isFitted = false
+
+    /// Whether the window is as high as the user has it.
+    var isUsersOwn: Bool { given == usual }
 
     /// The height for `page`, nil for one that takes what it gets. The window is `now` high, and
     /// `limit` is what its screen has room for.
     mutating func height(for page: Page?, now: CGFloat, limit: CGFloat) -> CGFloat {
-        if given.map({ abs($0 - now) >= 1 }) ?? true { usual = now }
-        guard let page else {
-            self.page = nil
-            given = usual
-            return usual
+        let isAsGiven = given.map { abs($0 - now) < 1 } ?? false
+        // macOS makes a window lower itself when its screen gets too small for it.
+        let isMadeLower = isFitted && !isAsGiven && limit < self.limit && now < given ?? 0
+        let isSameScreen = limit == self.limit
+        self.limit = limit
+        if !isAsGiven && !isMadeLower {
+            usual = now
+            isFitted = false
         }
-        // It only grows while the page is open: it would jump with every section and process.
-        if let open = self.page, open.id == page.id, page.height <= open.height { return now }
+        // The user's own height can be too much for a smaller screen, but is kept for later.
+        let usual = min(usual, max(limit, now))
+        let open = self.page
         self.page = page
+        guard var page else {
+            given = open == nil ? now : usual
+            if open == nil { self.usual = now }
+            isFitted = false
+            return given ?? now
+        }
+        if let open, open.id == page.id {
+            // It only grows while the page is open: it would jump with every section and process.
+            let needsMore = page.height > open.height
+            page.height = max(page.height, open.height)
+            self.page = page
+            if !needsMore && (isSameScreen || !isFitted) {
+                given = now
+                return now
+            }
+        }
         let height = max(usual, min(page.height.rounded(.up), limit))
         given = height
+        isFitted = true
         return height
     }
 

@@ -54,6 +54,21 @@ final class ModuleTabContentTests: ModulePageTests {
         #expect(try !hasRow())
     }
 
+    /// Sound's "It moves between" below Next Sound Output, and nothing of it below Mic Mute.
+    @Test func aShortcutsRowsAreBelowIt() throws {
+        let feature = PageFeature<AlphaID>()
+        feature.shortcuts = [
+            FeatureShortcut(id: "next", title: "Next Sound Output") {},
+            FeatureShortcut(id: "mute", title: "Mic Mute") {},
+        ]
+        feature.groupRows[.shortcut(id: "next")] = "It moves between"
+        feature.rows[.options] = "Volume"
+        feature.settingsView = AnyView(Text(verbatim: "Old row"))
+        let texts = try texts(on: .options, of: makeModel([feature]))
+        let expected = ["Volume", "Old row", "Shortcuts", "Next Sound Output", "It moves between", "Mic Mute"]
+        #expect(texts.filter(expected.contains).reduce(into: []) { if !$0.contains($1) { $0.append($1) } } == expected)
+    }
+
     /// Clock's "Choose cities and time zones in Options."
     @Test func theNoteOfASectionLinksToAnotherTab() async throws {
         let feature = PageFeature<AlphaID>()

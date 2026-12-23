@@ -1,5 +1,6 @@
 import AppKit
 import CoreGraphics
+import GaugeCore
 
 /// Real windows and apps, for ``WindowActivator`` and ``WindowCloser``.
 @MainActor
@@ -72,7 +73,9 @@ struct RealWindowDesk: ActivationDesk, ClosingDesk {
 
     func leaveFullscreen(_ window: CGWindowID, of process: pid_t) async {
         if process == OwnWindows.pid {
-            OwnWindows.window(window)?.toggleFullScreen(nil)
+            // It would go into fullscreen if it weren't in it.
+            guard let window = OwnWindows.window(window), window.styleMask.contains(.fullScreen) else { return }
+            MainRunLoop.perform { window.toggleFullScreen(nil) }
         } else {
             await probe(process)?.leaveFullscreen(window)
         }
@@ -90,7 +93,7 @@ struct RealWindowDesk: ActivationDesk, ClosingDesk {
     func pressClose(_ window: CGWindowID, of process: pid_t) async -> Bool {
         guard process == OwnWindows.pid else { return await probe(process)?.pressClose(window) ?? false }
         guard let window = OwnWindows.window(window), window.styleMask.contains(.closable) else { return false }
-        window.performClose(nil)
+        MainRunLoop.perform { window.performClose(nil) }
         return true
     }
 

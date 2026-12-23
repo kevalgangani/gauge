@@ -19,9 +19,12 @@ extension SettingsTab {
     /// The tab a link in a section's note leads to (``DropdownSection/note``): `tab:options`, with
     /// the tab's raw value. Nil for any other link.
     public init?(link: URL) {
-        guard link.scheme == "tab" else { return nil }
+        guard Self.isLink(link) else { return nil }
         self.init(rawValue: String(link.absoluteString.dropFirst("tab:".count)))
     }
+
+    /// Whether `link` is meant for a tab, even for one that there isn't.
+    public static func isLink(_ link: URL) -> Bool { link.scheme?.lowercased() == "tab" }
 }
 
 /// A group of a Settings page that the app builds, where a feature can add rows of its own; see
@@ -34,4 +37,7 @@ public enum SettingsRowGroup: Hashable, Sendable {
     /// ``MenuBarItem/id`` of the item Settings lists; one presented as a style of another
     /// (``MenuBarItem/presentedUnder``) has the other one's rows.
     case itemOptions(itemID: String)
+    /// "Shortcuts" on the Options tab, below the row of the shortcut with this
+    /// ``FeatureShortcut/id``: what belongs to it, such as what it moves between.
+    case shortcut(id: String)
 }
