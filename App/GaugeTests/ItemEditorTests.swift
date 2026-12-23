@@ -11,12 +11,10 @@ import Testing
 
 /// Pins the list of a module's menu bar items in Settings: what a style of the grid does to the
 /// item it is picked for, what Add Item adds, and which row stays selected.
-///
-/// Serialized because every test shares one stable defaults suite, cleared in `init` and `deinit`.
 @MainActor
 @Suite(.serialized)
 final class ItemEditorTests {
-    private let defaults: UserDefaults
+    private let defaults = TestDefaults().defaults
     private let settings: SettingsStore
     private let controller: StatusBarController
     private let model: SettingsModel
@@ -24,8 +22,6 @@ final class ItemEditorTests {
     private var redraws = 0
 
     init() throws {
-        defaults = try #require(UserDefaults(suiteName: Self.suiteName))
-        defaults.removePersistentDomain(forName: Self.suiteName)
         settings = SettingsStore(defaults: defaults)
         let features: [any Feature] = [EditedFeature(), EditedNetwork()]
         let sampler = Sampler()
@@ -36,12 +32,6 @@ final class ItemEditorTests {
             historyRecorder: HistoryRecorder(sources: [], isEnabled: false) { nil })
         controller.onShownModulesChange = { [weak self] _, _ in self?.redraws += 1 }
     }
-
-    isolated deinit {
-        defaults.removePersistentDomain(forName: Self.suiteName)
-    }
-
-    private nonisolated static let suiteName = "test.gauge.ItemEditorTests"
 
     private var module: SettingsModel.Module { model.modules[0] }
     private var shownIDs: [String] { model.instances.map(\.id) }

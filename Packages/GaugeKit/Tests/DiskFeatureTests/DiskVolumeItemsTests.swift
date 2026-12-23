@@ -49,8 +49,7 @@ import Testing
             reader: FakeDiskReader(volumes: [
                 .success(volumes([startup(), backup], at: 0)), .success(volumes([startup()], at: 31)),
             ]))
-        let (defaults, name) = try testDefaults()
-        defer { defaults.removePersistentDomain(forName: name) }
+        let (defaults, _) = try testDefaults()
         let settings = SettingsStore(defaults: defaults)
         m.choices.remember([backup])
         m.choices.setChosen(true, "U-1")

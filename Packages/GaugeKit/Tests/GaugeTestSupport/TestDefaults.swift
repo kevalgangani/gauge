@@ -1,28 +1,34 @@
 import Foundation
 
-/// A new, empty store with a unique name, removed when `cleanUp` runs, so no test sees the user's
-/// settings or another test's.
+/// Empty settings for one test, in memory only, so no test sees the user's settings or another test's.
+/// They are gone when the test lets go of them.
 public struct TestDefaults {
-    /// The empty store.
+    /// The settings.
     public let defaults: UserDefaults
+    /// The name of their domain.
+    public let name: String
 
-    /// The suite name, to open the same store again. It is a path in the temporary folder:
-    /// macOS keeps a plist for every named suite, even after its domain is removed, and this way
-    /// none is left in ~/Library/Preferences.
-    public let name = FileManager.default.temporaryDirectory
-        .appending(path: "gauge-test-\(UUID().uuidString)")
-        .path(percentEncoded: false)
-
-    /// Opens a store that no one has used.
-    public init() {
-        guard let defaults = UserDefaults(suiteName: name) else { fatalError("No defaults domain \(name)") }
-        self.defaults = defaults
+    /// Creates settings with `values` saved in them.
+    public init(_ values: [String: Any] = [:], name: String = "gauge-test") {
+        self.name = name
+        defaults = MemoryDefaults(name: name)
+        for (key, value) in values { defaults.set(value, forKey: key) }
     }
 
-    /// Empties the store and removes its file, if one was written.
+    /// What is saved under `key`, not what is only registered as its default.
+    public subscript(key: String) -> Any? { defaults.persistentDomain(forName: name)?[key] }
+
+    /// Removes everything saved.
     public func cleanUp() {
         defaults.removePersistentDomain(forName: name)
-        // There is no file when macOS never wrote one, so a failure here is expected.
-        try? FileManager.default.removeItem(atPath: name + ".plist")
     }
+}
+
+/// New ``TestDefaults`` and the name of their domain.
+///
+/// There is nothing to clean up. The name is for `persistentDomain(forName:)`, and `throws` keeps the
+/// `try` of the many callers valid.
+public func testDefaults(_ test: String = #function, variant: String = "") throws -> (UserDefaults, String) {
+    let store = TestDefaults(name: "gauge-test.\(test)\(variant)")
+    return (store.defaults, store.name)
 }

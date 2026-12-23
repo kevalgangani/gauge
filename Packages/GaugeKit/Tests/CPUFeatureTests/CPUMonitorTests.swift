@@ -14,8 +14,6 @@ import Testing
 @Suite @MainActor final class CPUMonitorTests {
     private let store = TestDefaults()
 
-    isolated deinit { store.cleanUp() }
-
     @Test func detailVisibilityTogglesProcessSampling() {
         let monitor = CPUMonitor(reader: FakeCPUReader([]))
         #expect(monitor.model.includeProcesses == false)

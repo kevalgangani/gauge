@@ -1,6 +1,7 @@
 import AppKit
 import Foundation
 import GaugeCore
+import GaugeTestSupport
 import GaugeUI
 import SwiftUI
 import Testing
@@ -13,20 +14,12 @@ import Testing
 @MainActor
 @Suite(.serialized)
 final class MonitoringPauseTests {
-    private let defaults: UserDefaults
+    private let defaults = TestDefaults().defaults
     private let settings: SettingsStore
 
     init() {
-        defaults = UserDefaults(suiteName: Self.suiteName) ?? .standard
-        defaults.removePersistentDomain(forName: Self.suiteName)
         settings = SettingsStore(defaults: defaults)
     }
-
-    isolated deinit {
-        defaults.removePersistentDomain(forName: Self.suiteName)
-    }
-
-    private nonisolated static let suiteName = "test.gauge.MonitoringPauseTests"
 
     @Test func pausingStopsTheSamplerAndResumingResumesRunningFeatures() {
         let sampler = Sampler(interval: .seconds(60))
@@ -137,16 +130,6 @@ final class MonitoringPauseTests {
         }
         #expect(titles[0].contains("Pause Monitoring") && !titles[0].contains("Resume Monitoring"))
         #expect(titles[1].contains("Resume Monitoring") && !titles[1].contains("Pause Monitoring"))
-    }
-
-    /// Waits up to two seconds, letting the run loop turn, for `condition` to hold.
-    private func settles(_ condition: () -> Bool) async -> Bool {
-        let deadline = ContinuousClock.now + .seconds(2)
-        while !condition() {
-            guard ContinuousClock.now < deadline else { return false }
-            try? await Task.sleep(for: .milliseconds(20))
-        }
-        return true
     }
 }
 

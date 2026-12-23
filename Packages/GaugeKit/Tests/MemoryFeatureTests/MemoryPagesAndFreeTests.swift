@@ -8,15 +8,9 @@ import Testing
 
 @Suite @MainActor final class MemoryPagesAndFreeTests {
     private let gib: UInt64 = 1 << 30
-    private var suiteNames: [String] = []
-
-    isolated deinit {
-        for name in suiteNames { UserDefaults(suiteName: name)?.removePersistentDomain(forName: name) }
-    }
 
     private func preferences(_ test: String = #function) throws -> MemoryPreferences {
-        let (defaults, name) = try testDefaults(test)
-        suiteNames.append(name)
+        let (defaults, _) = try testDefaults(test)
         return MemoryPreferences(defaults: defaults)
     }
 
@@ -156,8 +150,7 @@ import Testing
     // MARK: - Preferences
 
     @Test func optionsDefaultToTodaysBehaviourAndPersist() throws {
-        let (defaults, name) = try testDefaults()
-        suiteNames.append(name)
+        let (defaults, _) = try testDefaults()
         let preferences = MemoryPreferences(defaults: defaults)
         #expect(preferences.countsInactiveAsFree == false)
         #expect(preferences.processMemory == .footprint)

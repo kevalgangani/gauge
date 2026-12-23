@@ -57,8 +57,7 @@ import Testing
 
 @Suite @MainActor struct MenuBarLayoutTests {
     @Test func oneInstancePerItemInFeatureOrderUntilChanged() throws {
-        let (d, name) = try testDefaults()
-        defer { d.removePersistentDomain(forName: name) }
+        let (d, _) = try testDefaults()
         let s = SettingsStore(defaults: d)
         let instances = MenuBarLayout.instances(features: [LayoutFeature(["a", "b"]), OtherFeature()], settings: s)
         #expect(instances.map(\.id) == ["a", "b", "net"])
@@ -68,8 +67,7 @@ import Testing
 
     /// Settings saved before instances: the same single items in the same order.
     @Test func earlierSettingsKeepTheirItemsAndOrder() throws {
-        let (d, name) = try testDefaults()
-        defer { d.removePersistentDomain(forName: name) }
+        let (d, _) = try testDefaults()
         d.set(true, forKey: "item.a.enabled")
         d.set("graph", forKey: "item.a.style")
         d.set(false, forKey: "item.b.enabled")
@@ -83,8 +81,7 @@ import Testing
     }
 
     @Test func extraInstancesAndSpacersFollowTheSavedOrder() throws {
-        let (d, name) = try testDefaults()
-        defer { d.removePersistentDomain(forName: name) }
+        let (d, _) = try testDefaults()
         let s = SettingsStore(defaults: d)
         s.setInstanceIDs(["a", "a#2"], templateID: "a")
         s.spacerIDs = ["spacer"]
@@ -97,8 +94,7 @@ import Testing
 
     /// A module that is off keeps its instances in the list, not shown.
     @Test func instancesOfAModuleThatIsOffAreNotShown() throws {
-        let (d, name) = try testDefaults()
-        defer { d.removePersistentDomain(forName: name) }
+        let (d, _) = try testDefaults()
         let s = SettingsStore(defaults: d)
         s.setModuleEnabled(false, OtherFeature.id)
         let instances = MenuBarLayout.instances(features: [LayoutFeature(["a"]), OtherFeature()], settings: s)
@@ -107,8 +103,7 @@ import Testing
     }
 
     @Test func absentItemsAndUnavailableFeatures() throws {
-        let (d, name) = try testDefaults()
-        defer { d.removePersistentDomain(forName: name) }
+        let (d, _) = try testDefaults()
         let s = SettingsStore(defaults: d)
         let features: [any Feature] = [
             LayoutFeature(["a", "device"], absent: ["device"]), LayoutFeature(["gone"], isAvailable: false),
@@ -119,8 +114,7 @@ import Testing
     }
 
     @Test func eachInstanceHasItsOwnStyleAndSharesTheWarning() throws {
-        let (d, name) = try testDefaults()
-        defer { d.removePersistentDomain(forName: name) }
+        let (d, _) = try testDefaults()
         let s = SettingsStore(defaults: d)
         let rule = WarningRule(
             comparison: .above, range: 0...1, step: 0.1, defaultThreshold: 0.5, defaultEnabled: false)

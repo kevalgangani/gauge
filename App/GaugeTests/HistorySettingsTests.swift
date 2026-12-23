@@ -1,6 +1,7 @@
 import AppKit
 import Foundation
 import GaugeCore
+import GaugeTestSupport
 import GaugeUI
 import HistoryKit
 import Testing
@@ -10,28 +11,17 @@ import Testing
 /// Pins the History settings: "Keep history" persists and reaches the recorder, which opens the
 /// store only while history is on and deletes its files when it is turned off, and Clear History
 /// clears the store.
-///
-/// Serialized because every test shares one stable defaults suite (a UUID suite would leave a
-/// new file in ~/Library/Preferences on every run). Each test clears it in `init` and `deinit`.
 @MainActor
 @Suite(.serialized)
 final class HistorySettingsTests {
-    private let defaults: UserDefaults
+    private let defaults = TestDefaults().defaults
     private let settings: SettingsStore
     private let store = CountingHistoryStore()
     private let opens = OpenCounter()
 
     init() throws {
-        defaults = try #require(UserDefaults(suiteName: Self.suiteName))
-        defaults.removePersistentDomain(forName: Self.suiteName)
         settings = SettingsStore(defaults: defaults)
     }
-
-    isolated deinit {
-        defaults.removePersistentDomain(forName: Self.suiteName)
-    }
-
-    private nonisolated static let suiteName = "test.gauge.HistorySettingsTests"
 
     /// A model whose recorder starts with history `isOn` and opens `store` when asked.
     private func makeModel(historyOn isOn: Bool) -> SettingsModel {

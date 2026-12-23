@@ -119,11 +119,10 @@ public struct DisclosureRow<Label: View, Trailing: View, Detail: View>: View {
         if trailingHasControls {
             HStack(spacing: 8) {
                 if isOpenable {
-                    button { labelLine.padding(.leading, RowOutset.horizontal) }
+                    button { wideLabelLine }
                 } else {
-                    labelLine.padding(.leading, RowOutset.horizontal)
+                    wideLabelLine
                 }
-                Spacer(minLength: 0)
                 trailing.rowValueStyle().padding(.trailing, RowOutset.horizontal)
             }
         } else if isOpenable {
@@ -147,6 +146,15 @@ public struct DisclosureRow<Label: View, Trailing: View, Detail: View>: View {
             if isOpenable { RowChevron(direction: isOpen ? .up : .down) }
         }
         .padding(.vertical, RowOutset.vertical)
+    }
+
+    /// The label up to the controls beside it, so the button has no space next to it that does nothing.
+    private var wideLabelLine: some View {
+        HStack(spacing: 0) {
+            labelLine
+            Spacer(minLength: 0)
+        }
+        .padding(.leading, RowOutset.horizontal)
     }
 
     private func button(@ViewBuilder _ line: () -> some View) -> some View {

@@ -83,7 +83,7 @@ struct SettingsWindowSizerTests {
 
     @Test(arguments: [false, true])
     func withReduceMotionItGrowsInOneStep(reducesMotion: Bool) async throws {
-        let sizer = SettingsWindowSizer(reducesMotion: { reducesMotion })
+        let sizer = sizer(reducesMotion: reducesMotion)
         let window = try plainWindow()
         defer { window.close() }
         sizer.follow(window)
@@ -98,7 +98,7 @@ struct SettingsWindowSizerTests {
 
     /// From one long dropdown to the next, without the window's own height in between.
     @Test func theNextModulesPageCountsWhicheverComesFirst() async throws {
-        let sizer = SettingsWindowSizer(reducesMotion: { true })
+        let sizer = sizer()
         let window = try plainWindow()
         defer { window.close() }
         sizer.follow(window)
@@ -116,7 +116,7 @@ struct SettingsWindowSizerTests {
 
     @Test func quittingLeavesTheWindowItsOwnHeight() async throws {
         let center = NotificationCenter()
-        let sizer = SettingsWindowSizer(center: center, reducesMotion: { true })
+        let sizer = sizer(center: center)
         let window = try plainWindow()
         defer { window.close() }
         let usual = window.frame
@@ -125,6 +125,66 @@ struct SettingsWindowSizerTests {
         #expect(await settles { window.contentLayoutRect.height == 500 })
         center.post(name: NSApplication.willTerminateNotification, object: nil)
         #expect(window.frame == usual)
+    }
+
+    /// Moved, resized and saved by macOS, a grown window must not become the user's own.
+    @Test func onlyTheUsersOwnFrameIsSaved() async throws {
+        let name = "test.gauge.sizer"
+        let key = "NSWindow Frame test.gauge.sizer"
+        defer { UserDefaults.standard.removeObject(forKey: key) }
+        let saved = {
+            UserDefaults.standard.string(forKey: key).map { $0.split(separator: " ").prefix(4).joined(separator: " ") }
+        }
+        let text = { (frame: CGRect) in
+            [frame.minX, frame.minY, frame.width, frame.height].map { String(Int($0)) }.joined(separator: " ")
+        }
+        let window = try plainWindow()
+        defer { window.close() }
+        window.saveFrame(usingName: name)
+        window.setFrameAutosaveName(name)
+        let own = window.frame
+        let sizer = sizer()
+        sizer.follow(window)
+        sizer.open("cpu", needing: 500)
+        #expect(await settles { window.contentLayoutRect.height == 500 })
+        window.setFrameOrigin(CGPoint(x: own.minX + 40, y: window.frame.minY))
+        try await Task.sleep(for: .milliseconds(100))
+        // As after a crash now.
+        #expect(saved() == text(own))
+        sizer.leave("cpu")
+        #expect(await settles { window.frame == own.offsetBy(dx: 40, dy: 0) })
+        #expect(await settles { saved() == text(window.frame) })
+        window.setFrameOrigin(CGPoint(x: own.minX + 60, y: own.minY))
+        #expect(await settles { saved() == text(own.offsetBy(dx: 60, dy: 0)) })
+    }
+
+    @Test func onASmallerScreenItIsFittedOnceTheWindowIsLetGo() async throws {
+        let screen = Screen(room: try #require(NSScreen.main).visibleFrame)
+        let sizer = SettingsWindowSizer(
+            mac: .init(
+                reducesMotion: { true }, isMouseDown: { screen.isMouseDown }, room: { _ in screen.room }))
+        let window = try plainWindow()
+        defer { window.close() }
+        let usual = window.frame.size
+        sizer.follow(window)
+        sizer.open("cpu", needing: 500)
+        #expect(await settles { window.contentLayoutRect.height == 500 })
+        let grown = window.frame.height
+        screen.isMouseDown = true
+        screen.room.size.height = 450
+        NotificationCenter.default.post(name: NSWindow.didChangeScreenNotification, object: window)
+        try await Task.sleep(for: .milliseconds(250))
+        #expect(window.frame.height == grown)
+        screen.isMouseDown = false
+        #expect(await settles { window.frame.height == 450 })
+        sizer.leave("cpu")
+        #expect(await settles { window.frame.size == usual })
+    }
+
+    /// A sizer that isn't held up by what is done with this Mac's mouse meanwhile.
+    private func sizer(center: NotificationCenter = .default, reducesMotion: Bool = true) -> SettingsWindowSizer {
+        SettingsWindowSizer(
+            center: center, mac: .init(reducesMotion: { reducesMotion }, isMouseDown: { false }))
     }
 
     private func plainWindow() throws -> NSWindow {
@@ -137,6 +197,15 @@ struct SettingsWindowSizerTests {
         window.orderFrontRegardless()
         return window
     }
+}
+
+/// A display that a test makes smaller.
+@MainActor
+private final class Screen {
+    var room: CGRect
+    var isMouseDown = false
+
+    init(room: CGRect) { self.room = room }
 }
 
 /// Counts how often a window's size changes.
