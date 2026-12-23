@@ -1,6 +1,7 @@
 import CoreAudio
 import Foundation
 import GaugeCore
+import GaugeTestSupport
 import SystemKit
 import Testing
 
@@ -25,11 +26,7 @@ struct MicrophoneModelTests {
         return hardware
     }
 
-    func defaults(_ name: String = #function) throws -> UserDefaults {
-        let defaults = try #require(UserDefaults(suiteName: "mic-\(name)"))
-        defaults.removePersistentDomain(forName: "mic-\(name)")
-        return defaults
-    }
+    func defaults() throws -> UserDefaults { TestDefaults().defaults }
 
     @Test func readsTheCurrentInput() throws {
         let model = MicrophoneModel(hardware: hardware(), defaults: try defaults())
@@ -254,7 +251,8 @@ struct MicrophoneModelTests {
         let defaults = try defaults()
         let hardware = hardware()
         let monitor = SoundMonitor(
-            hardware: hardware, preferences: SoundPreferences(defaults: defaults), settings: SettingsStore(),
+            hardware: hardware, preferences: SoundPreferences(defaults: defaults),
+            settings: SettingsStore(defaults: defaults),
             defaults: defaults)
         // The list knows the webcam, which is unplugged at the last read.
         hardware.inputs = [builtIn, usb, webcam]

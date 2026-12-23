@@ -44,8 +44,7 @@ import Testing
     }
 
     @Test func defaultsShowEverySectionAndTheDefaultApps() throws {
-        let (d, name) = try testDefaults()
-        defer { d.removePersistentDomain(forName: name) }
+        let (d, _) = try testDefaults()
         let c = make(d)
         #expect(c.visibleSectionIDs == ["graph", "cores", "apps"])
         #expect(c.apps == ["com.apple.ActivityMonitor"])
@@ -54,35 +53,33 @@ import Testing
     }
 
     /// The keys saved for the CPU dropdown, without their common prefix.
-    private func savedKeys(_ name: String) -> Set<String> {
-        let saved = UserDefaults.standard.persistentDomain(forName: name) ?? [:]
+    private func savedKeys(_ store: TestDefaults) -> Set<String> {
+        let saved = store.defaults.persistentDomain(forName: store.name) ?? [:]
         return Set(saved.keys.map { $0.replacing("dropdown.cpu.", with: "") })
     }
 
     @Test func eachChangeIsSavedAtOnceUnderItsOwnKeys() throws {
-        let (d, name) = try testDefaults()
-        defer { d.removePersistentDomain(forName: name) }
-        let c = make(d)
+        let store = TestDefaults()
+        let c = make(store.defaults)
         let red = RGBAColor(red: 1, green: 0, blue: 0)
         c.setColor(red, wellID: "user")
         #expect(c.palette.color(Self.user).rgbaColor == red)
-        #expect(savedKeys(name) == ["color.user"])
+        #expect(savedKeys(store) == ["color.user"])
         c.setOrder(["cores", "graph", "apps"])
         #expect(c.visibleSectionIDs == ["cores", "graph", "apps"])
         // The default apps aren't saved as if the user had chosen them.
-        #expect(savedKeys(name) == ["color.user", "sections", "hidden"])
+        #expect(savedKeys(store) == ["color.user", "sections", "hidden"])
         c.setApps(["com.b", "com.a", "com.b"])
         #expect(c.apps == ["com.b", "com.a"])
         c.setColor(nil, wellID: "user")
-        #expect(savedKeys(name) == ["sections", "hidden", "apps"])
-        let reread = make(d)
+        #expect(savedKeys(store) == ["sections", "hidden", "apps"])
+        let reread = make(store.defaults)
         #expect(reread.visibleSectionIDs == ["cores", "graph", "apps"] && reread.apps == ["com.b", "com.a"])
     }
 
     /// Moving a section must not show one that is hidden, by the user or by default.
     @Test func reorderingKeepsWhatIsHidden() throws {
-        let (d, name) = try testDefaults()
-        defer { d.removePersistentDomain(forName: name) }
+        let (d, _) = try testDefaults()
         let c = DropdownCustomization(
             featureID: "cpu",
             sections: Self.sections + [DropdownSection(id: "gpu", title: "GPU", isShownByDefault: false)],
@@ -94,15 +91,14 @@ import Testing
     }
 
     @Test func resettingForgetsEverything() throws {
-        let (d, name) = try testDefaults()
-        defer { d.removePersistentDomain(forName: name) }
+        let store = TestDefaults()
         let sections = [
             DropdownSection(id: "graph", title: "Graph"),
             DropdownSection(id: "disks", title: "Disks", isShownByDefault: false, visibilityKey: "cpu.showDisks"),
         ]
         let c = DropdownCustomization(
             featureID: "cpu", sections: sections, colorWells: [Self.user], defaultApps: ["com.a"],
-            settings: SettingsStore(defaults: d))
+            settings: SettingsStore(defaults: store.defaults))
         c.setShown(false, sectionID: "graph")
         c.setShown(true, sectionID: "disks")
         c.setOrder(["disks", "graph"])
@@ -111,12 +107,11 @@ import Testing
         #expect(!c.isStandard && c.visibleSectionIDs == ["disks"])
         c.resetToStandard()
         #expect(c.isStandard && c.visibleSectionIDs == ["graph"] && c.apps == ["com.a"])
-        #expect(savedKeys(name).isEmpty)
+        #expect(savedKeys(store).isEmpty)
     }
 
     @Test func onlyAppsInAnApplicationsFolderAreAddedOnce() throws {
-        let (d, name) = try testDefaults()
-        defer { d.removePersistentDomain(forName: name) }
+        let (d, _) = try testDefaults()
         let fake = FakeApplications(installed: ["com.example.Mail": "Mail", "com.apple.ActivityMonitor": "AM"])
         let c = make(d)
         let mail = URL(filePath: "/Applications/Mail.app")
@@ -131,11 +126,10 @@ import Testing
 
     /// Choosing only what is there already isn't a choice of the user's to save.
     @Test func addingAnAppThatIsThereSavesNothing() throws {
-        let (d, name) = try testDefaults()
-        defer { d.removePersistentDomain(forName: name) }
+        let store = TestDefaults()
         let fake = FakeApplications(installed: ["com.apple.ActivityMonitor": "AM"])
-        make(d).addApps(at: [URL(filePath: "/Applications/AM.app")], resolver: fake)
-        #expect(savedKeys(name).isEmpty)
+        make(store.defaults).addApps(at: [URL(filePath: "/Applications/AM.app")], resolver: fake)
+        #expect(savedKeys(store).isEmpty)
     }
 
     @Test func aWellWithoutAnOverrideUsesItsDefault() {
@@ -146,8 +140,7 @@ import Testing
     }
 
     @Test func setShownSavesOneSectionAndKeepsTheOrder() throws {
-        let (d, name) = try testDefaults()
-        defer { d.removePersistentDomain(forName: name) }
+        let (d, _) = try testDefaults()
         let c = make(d)
         c.setShown(false, sectionID: "cores")
         #expect(c.visibleSectionIDs == ["graph", "apps"])

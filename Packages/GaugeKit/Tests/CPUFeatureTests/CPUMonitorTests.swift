@@ -23,12 +23,6 @@ import Testing
 }
 
 @Suite @MainActor final class CPUMonitorTests {
-    /// Suites handed out by this test's helpers; cleared when the test's suite instance goes away.
-    private var suiteNames: [String] = []
-
-    isolated deinit {
-        for name in suiteNames { UserDefaults(suiteName: name)?.removePersistentDomain(forName: name) }
-    }
 
     @Test func detailVisibilityTogglesProcessSampling() {
         let monitor = CPUMonitor(reader: FakeCPUReader([]))
@@ -148,8 +142,7 @@ import Testing
         monitor.detailDidClose()
     }
     private func preferences(topProcessCount: Int, _ test: String = #function) throws -> CPUPreferences {
-        let (defaults, name) = try testDefaults(test)
-        suiteNames.append(name)
+        let (defaults, _) = try testDefaults(test)
         let preferences = CPUPreferences(defaults: defaults)
         preferences.topProcessCount = topProcessCount
         return preferences

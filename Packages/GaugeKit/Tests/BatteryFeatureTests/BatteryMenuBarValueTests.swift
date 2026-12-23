@@ -1,5 +1,6 @@
 import Foundation
 import GaugeCore
+import GaugeTestSupport
 import GaugeUI
 import SwiftUI
 import Testing
@@ -80,8 +81,7 @@ import Testing
     }
 
     @Test func theItemFollowsTheOption() async throws {
-        let (defaults, name) = try batteryTestDefaults()
-        defer { defaults.removePersistentDomain(forName: name) }
+        let (defaults, _) = try testDefaults()
         let preferences = BatteryPreferences(defaults: defaults)
         let monitor = BatteryMonitor(
             reader: FakeBatteryReader([.success(batterySnapshot(charge: 0.8, minutes: 161))]),

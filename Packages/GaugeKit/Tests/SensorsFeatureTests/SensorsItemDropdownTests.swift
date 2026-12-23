@@ -10,18 +10,11 @@ import Testing
 /// Pins the per-item dropdowns: the Temperature item opens the temperatures and shows the
 /// Temperature history; the Fans item opens the fans and shows the Fans history.
 @Suite @MainActor final class SensorsItemDropdownTests {
-    /// Suites handed out by this test's helpers; cleared when the test's suite instance goes away.
-    private var suiteNames: [String] = []
-
-    isolated deinit {
-        for name in suiteNames { UserDefaults(suiteName: name)?.removePersistentDomain(forName: name) }
-    }
 
     private let locale = Locale(identifier: "en_US")
 
     private func makeMonitor(fanCount: Int = 2, _ test: String = #function) throws -> SensorsMonitor {
-        let (defaults, name) = try testDefaults(test)
-        suiteNames.append(name)
+        let (defaults, _) = try testDefaults(test)
         let reader = FakeSensorReader(inventory: SensorInventory(hasTemperatures: true, fanCount: fanCount))
         return SensorsMonitor(
             reader: reader, preferences: SensorsPreferences(defaults: defaults), temperatureUnit: { .celsius })

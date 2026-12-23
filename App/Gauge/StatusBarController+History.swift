@@ -31,10 +31,20 @@ extension StatusBarController {
         historyWindow.show(feature, source: source)
     }
 
-    /// Re-reads what history `entry`'s graphs offer, after it was turned on or off.
-    func refreshHistory(_ entry: Entry) {
+    /// Re-reads what history the graphs in the open dropdown of the item `instanceID` offer, after it
+    /// was turned on or off. A closed one gets it when it opens.
+    func refreshHistory(inDropdownOf instanceID: String) {
+        guard let entry = entries[instanceID], entry.popover.isShown,
+            let feature = moduleShown(inDropdownOf: instanceID)
+        else { return }
         entry.popoverContent.setRootView(
-            entry.popoverContent.content.rootView.with { $0.history = historySource(for: entry.feature) })
+            entry.popoverContent.content.rootView.with { $0.history = historySource(for: feature) })
+    }
+
+    /// Takes the history out of a dropdown that closed. A popover keeps its views, so a graph left on
+    /// a recorded range would go on reading the store. Opening the dropdown puts it back.
+    func stopReadingHistory(in dropdown: DropdownPopoverController) {
+        dropdown.setRootView(dropdown.content.rootView.with { $0.history = nil })
     }
 
     /// Seconds between two samples now.

@@ -18,7 +18,8 @@ public struct LegendItem: Sendable {
     }
 }
 
-/// The legend under a graph: coloured dots with live values, in caption type.
+/// The legend under a graph: coloured dots with live values, in caption type, on as many lines as
+/// they take.
 public struct LegendRow: View {
     private let items: [LegendItem]
 
@@ -28,26 +29,14 @@ public struct LegendRow: View {
     }
 
     /// The legend; nothing without entries, so a section doesn't leave space for it either.
-    /// Entries too wide for one line take two.
     @ViewBuilder public var body: some View {
         if !items.isEmpty {
-            ViewThatFits(in: .horizontal) {
-                line(items[...])
-                VStack(alignment: .leading, spacing: 2) {
-                    line(items.prefix((items.count + 1) / 2))
-                    line(items.dropFirst((items.count + 1) / 2))
+            FlowLayout(spacing: 12, lineSpacing: 4) {
+                ForEach(items.indices, id: \.self) { index in
+                    entry(items[index])
                 }
             }
             .font(.caption)
-        }
-    }
-
-    private func line(_ entries: ArraySlice<LegendItem>) -> some View {
-        HStack(spacing: 12) {
-            ForEach(entries.indices, id: \.self) { index in
-                entry(entries[index])
-            }
-            Spacer(minLength: 0)
         }
     }
 

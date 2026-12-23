@@ -1,9 +1,3 @@
-import Foundation
-import GaugeTestSupport
-
-/// A new ``TestDefaults`` store and its name. Callers clear it with
-/// `removePersistentDomain(forName:)` when the test ends. `throws` keeps their `try` valid.
-func testDefaults() throws -> (UserDefaults, String) {
-    let store = TestDefaults()
-    return (store.defaults, store.name)
-}
+// Every file of these tests can use the settings in memory without an import of its own.
+@_exported import struct GaugeTestSupport.TestDefaults
+@_exported import func GaugeTestSupport.testDefaults

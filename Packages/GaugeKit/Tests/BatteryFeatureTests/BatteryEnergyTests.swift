@@ -1,5 +1,6 @@
 import Foundation
 import GaugeCore
+import GaugeTestSupport
 import GaugeUI
 import Testing
 
@@ -17,8 +18,7 @@ import Testing
     }
 
     @Test func readsOnlyWhileTheDropdownIsOpen() async throws {
-        let (defaults, name) = try batteryTestDefaults()
-        defer { defaults.removePersistentDomain(forName: name) }
+        let (defaults, _) = try testDefaults()
         let reader = FakeEnergyReader([energySnapshot(at: 0, [1: 0]), energySnapshot(at: 1, [1: 2])])
         let monitor = monitor(defaults, reader: reader)
         await monitor.sampleEnergy()
@@ -35,8 +35,7 @@ import Testing
 
     /// The dropdown and a preview of it can be open at once: closing one keeps the other going.
     @Test func theDetailStaysOnUntilItsLastViewCloses() throws {
-        let (defaults, name) = try batteryTestDefaults()
-        defer { defaults.removePersistentDomain(forName: name) }
+        let (defaults, _) = try testDefaults()
         let monitor = monitor(defaults)
         monitor.detailDidOpen()
         monitor.detailDidOpen()
@@ -53,8 +52,7 @@ import Testing
 
     /// Without a battery there is no Battery dropdown, only the devices' own.
     @Test func neverReadsOnAMacWithoutABattery() async throws {
-        let (defaults, name) = try batteryTestDefaults()
-        defer { defaults.removePersistentDomain(forName: name) }
+        let (defaults, _) = try testDefaults()
         let monitor = monitor(defaults, hasBattery: false)
         monitor.detailDidOpen()
         #expect(!monitor.energy.isOpen)
@@ -62,8 +60,7 @@ import Testing
     }
 
     @Test func aHiddenTileIsNotMeasured() async throws {
-        let (defaults, name) = try batteryTestDefaults()
-        defer { defaults.removePersistentDomain(forName: name) }
+        let (defaults, _) = try testDefaults()
         let monitor = monitor(defaults)
         let customization = try #require(monitor.dropdownCustomization)
         customization.setShown(false, sectionID: "energy")
@@ -77,8 +74,7 @@ import Testing
     }
 
     @Test func noneHidesTheTileAndStopsReading() throws {
-        let (defaults, name) = try batteryTestDefaults()
-        defer { defaults.removePersistentDomain(forName: name) }
+        let (defaults, _) = try testDefaults()
         let monitor = monitor(defaults)
         let view = BatteryDetailView(model: monitor.model, energy: monitor.energy, temperatureUnit: { .celsius })
         monitor.detailDidOpen()
@@ -93,8 +89,7 @@ import Testing
     }
 
     @Test func resumingDropsTheReadingFromBeforeThePause() async throws {
-        let (defaults, name) = try batteryTestDefaults()
-        defer { defaults.removePersistentDomain(forName: name) }
+        let (defaults, _) = try testDefaults()
         let reader = FakeEnergyReader([energySnapshot(at: 0, [1: 0]), energySnapshot(at: 600, [1: 6_000])])
         let monitor = monitor(defaults, reader: reader)
         monitor.detailDidOpen()
@@ -108,8 +103,7 @@ import Testing
     /// Someone who saved an order before the tile existed gets it under Power, shown, and what
     /// they had hidden stays hidden.
     @Test func aSavedOrderGetsTheTileAfterPower() throws {
-        let (defaults, name) = try batteryTestDefaults()
-        defer { defaults.removePersistentDomain(forName: name) }
+        let (defaults, _) = try testDefaults()
         defaults.set(["power", "graph", "health", "devices", "apps"], forKey: "dropdown.battery.sections")
         defaults.set(["health"], forKey: "dropdown.battery.hidden")
         let customization = BatteryDropdown.customization(settings: SettingsStore(defaults: defaults))
@@ -117,8 +111,7 @@ import Testing
     }
 
     @Test func optionsHaveCPUsDefaultsAndChoices() throws {
-        let (defaults, name) = try batteryTestDefaults()
-        defer { defaults.removePersistentDomain(forName: name) }
+        let (defaults, _) = try testDefaults()
         let preferences = BatteryPreferences(defaults: defaults)
         #expect(BatteryPreferences.topProcessCountChoices == [0, 3, 5, 10])
         #expect(preferences.topProcessCount == 5 && preferences.groupsProcesses)

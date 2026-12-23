@@ -57,28 +57,33 @@ extension StatusBarController {
         closeAllDropdowns(nil)
         statusItem.menu = StatusItemMenu.menu(menuEntries(instanceID: id), actions: menuActions(instanceID: id))
         // Returns when the menu has closed. Without the menu a click opens the dropdown again.
-        statusItem.button?.performClick(nil)
+        openMenu(statusItem)
         statusItem.menu = nil
     }
 
     /// The lines of the menu of an instance or of the Combined item.
     func menuEntries(instanceID id: String) -> [StatusItemMenuEntry] {
-        guard let entry = entries[id], let item = entry.feature.menuBarItems.first(where: { $0.id == entry.itemID })
-        else {
+        guard let entry = entries[id] else {
             return StatusItemMenu.entries(
                 command: nil, choices: [], selected: nil, isPaused: pause.isPaused,
                 itemTitle: String(localized: "Combined"), canEditDropdown: false)
         }
-        let items = entry.feature.menuBarItems
+        let feature = entry.feature
+        let items = feature.menuBarItems
+        // The item's device may have just gone away, such as a volume. Its icon stays until the next
+        // reload, with a menu that is about the module and has no styles.
+        let item = items.first { $0.id == entry.itemID }
         // Settings lists some items as styles of another one, whose name and styles they share.
-        let listed = items.first { $0.id == item.presentedUnder } ?? item
-        let choices = StyleChoices.choices(for: listed, among: items)
-        let style = item.options(in: settings, instanceID: id).style
+        let listed = item.map { item in items.first { $0.id == item.presentedUnder } ?? item }
+        let choices = listed.map { StyleChoices.choices(for: $0, among: items) } ?? []
+        let selected = item.flatMap { item in
+            StyleChoices.selected(
+                itemID: item.id, style: item.options(in: settings, instanceID: id).style, in: choices, items: items)
+        }
         return StatusItemMenu.entries(
-            command: entry.feature.menuItems(for: entry.itemID).first, choices: choices,
-            selected: StyleChoices.selected(itemID: item.id, style: style, in: choices, items: items),
-            isPaused: pause.isPaused, itemTitle: String(localized: listed.title),
-            canEditDropdown: entry.feature.dropdownCustomization != nil)
+            command: feature.menuItems(for: entry.itemID).first, choices: choices, selected: selected,
+            isPaused: pause.isPaused, itemTitle: String(localized: listed?.title ?? type(of: feature).displayName),
+            canEditDropdown: feature.dropdownCustomization != nil)
     }
 
     /// What the lines of ``menuEntries(instanceID:)`` do.

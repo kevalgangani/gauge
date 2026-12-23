@@ -11,12 +11,10 @@ import Testing
 
 /// Pins when the preview in Settings tells a module that its detail is on screen: once when it
 /// comes, once when it goes, and without taking a dropdown that is open along.
-///
-/// Serialized because every test shares one stable defaults suite, cleared in `init` and `deinit`.
 @MainActor
 @Suite(.serialized)
 final class DropdownPreviewTests {
-    private let defaults: UserDefaults
+    private let defaults = TestDefaults().defaults
     private let feature = PreviewedFeature()
     private let related = SideFeature(itemIDs: [])
     private let model: SettingsModel
@@ -25,8 +23,6 @@ final class DropdownPreviewTests {
         defer: false)
 
     init() throws {
-        defaults = try #require(UserDefaults(suiteName: Self.suiteName))
-        defaults.removePersistentDomain(forName: Self.suiteName)
         let settings = SettingsStore(defaults: defaults)
         let sampler = Sampler()
         let features: [any Feature] = [feature, related]
@@ -41,10 +37,7 @@ final class DropdownPreviewTests {
 
     isolated deinit {
         window.close()
-        defaults.removePersistentDomain(forName: Self.suiteName)
     }
-
-    private nonisolated static let suiteName = "test.gauge.DropdownPreviewTests"
 
     /// Whether another window covers the test's, as the test says: what is really on screen decides
     /// that otherwise.

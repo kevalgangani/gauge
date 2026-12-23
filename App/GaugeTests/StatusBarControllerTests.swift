@@ -1,6 +1,7 @@
 import AppKit
 import Foundation
 import GaugeCore
+import GaugeTestSupport
 import GaugeUI
 import SwiftUI
 import Testing
@@ -8,26 +9,15 @@ import Testing
 @testable import Gauge
 
 /// Pins which features the status bar starts: only available ones with a shown item.
-///
-/// Serialized because every test shares one stable defaults suite (a UUID suite would leave a
-/// new file in ~/Library/Preferences on every run). Each test clears it in `init` and `deinit`.
 @MainActor
 @Suite(.serialized)
 final class StatusBarControllerTests {
-    private let defaults: UserDefaults
+    private let defaults = TestDefaults().defaults
     private let settings: SettingsStore
 
     init() {
-        defaults = UserDefaults(suiteName: Self.suiteName) ?? .standard
-        defaults.removePersistentDomain(forName: Self.suiteName)
         settings = SettingsStore(defaults: defaults)
     }
-
-    isolated deinit {
-        defaults.removePersistentDomain(forName: Self.suiteName)
-    }
-
-    private nonisolated static let suiteName = "test.gauge.StatusBarControllerTests"
 
     private func controller(_ features: [any Feature]) -> StatusBarController {
         StatusBarController(features: features, settings: settings, sampler: Sampler())
@@ -153,16 +143,6 @@ final class StatusBarControllerTests {
         #expect(controller.displayedItemIDs == ["a1"])
         controller.toggleDropdown(itemID: "a1")
         #expect(await settles { controller.displayedItemIDs == ["a1", "a2"] })
-    }
-
-    /// Waits up to two seconds, letting the run loop turn, for `condition` to hold.
-    private func settles(_ condition: () -> Bool) async -> Bool {
-        let deadline = ContinuousClock.now + .seconds(2)
-        while !condition() {
-            guard ContinuousClock.now < deadline else { return false }
-            try? await Task.sleep(for: .milliseconds(20))
-        }
-        return true
     }
 
     @Test func itemsThatAreNotPresentAreNotShown() {
