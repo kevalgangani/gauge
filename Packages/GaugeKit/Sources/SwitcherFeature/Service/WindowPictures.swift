@@ -91,7 +91,7 @@ final class WindowPictures {
     }
 
     private func startWorking() {
-        guard work == nil, !wanted.isEmpty, now() >= restsUntil ?? now() else { return }
+        guard work == nil, !wanted.isEmpty, restsUntil.map({ now() >= $0 }) ?? true else { return }
         work = Task {
             if await taker.isAllowed() { while await takeNext() {} } else { wanted = [] }
             work = nil

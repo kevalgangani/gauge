@@ -65,6 +65,14 @@ struct WindowPicturesTests {
         #expect(taker.asked == [1, 2] && Set(pictures.pictures.keys) == [1, 2])
     }
 
+    /// The fake clock stands still between two looks at it; the real one doesn't.
+    @Test func itWorksWithTheRealClockToo() async {
+        let pictures = WindowPictures(taker: taker)
+        pictures.take([1], longestSide: 200)
+        await pictures.work?.value
+        #expect(pictures.pictures.count == 1)
+    }
+
     @Test func noneAreTakenWithoutPermission() async {
         taker.allowed = false
         pictures.take([1], longestSide: 200)

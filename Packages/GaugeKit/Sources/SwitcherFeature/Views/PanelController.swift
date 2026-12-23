@@ -16,7 +16,9 @@ final class PanelController: PanelShowing {
     var onAction: ((PanelAction) -> Void)?
 
     private var model: PanelModel?
-    private var panel: SwitcherPanel?
+    private(set) var panel: SwitcherPanel?
+    /// False in tests, which would otherwise put a panel in front of whoever uses the Mac.
+    private let isOnScreen: Bool
     private var content: SwitcherPanelContent?
     private var host: NSView?
     private var monitors: [Any] = []
@@ -31,6 +33,10 @@ final class PanelController: PanelShowing {
 
     /// How far the pointer has to move to mean it. A nudge of the table moves it a point or two.
     static let restingRadius: CGFloat = 3
+
+    init(isOnScreen: Bool = true) {
+        self.isOnScreen = isOnScreen
+    }
 
     // MARK: - Showing and hiding
 
@@ -51,6 +57,7 @@ final class PanelController: PanelShowing {
         self.host = host
         restingPoint = NSEvent.mouseLocation
         layOut()
+        guard isOnScreen else { return }
         panel.orderFrontRegardless()
         monitorClicksElsewhere()
     }
@@ -160,6 +167,12 @@ final class PanelController: PanelShowing {
     private func clicked(_ type: NSEvent.EventType, button: Int, at point: CGPoint) {
         guard let model else { return }
         let hit = model.plan.hit(at: point, withCloseButton: model.closeable)
+        // The window is wider than the part above the icons. Beside it macOS passes clicks on to
+        // what is behind; should one arrive here all the same, it is one outside.
+        if hit == .outside, [.leftMouseDown, .rightMouseDown, .otherMouseDown].contains(type) {
+            onAction?(.leave)
+            return
+        }
         switch type {
         case .leftMouseDown: pressed = hit
         case .leftMouseUp:

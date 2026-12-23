@@ -46,9 +46,10 @@ final class SwitcherController {
         var pause: (Duration) async throws -> Void = { try await Task.sleep(for: $0) }
     }
 
-    /// How long changes to windows are collected before the list follows. An app that opens or
-    /// closes several at once reports each by itself; this is too short to be seen.
-    static let collecting: Duration = .milliseconds(30)
+    /// How long changes to windows are collected before the list follows. An app that opens several
+    /// at once reports each by itself, and a terminal may rename one many times a second; a tenth
+    /// of a second is hardly seen.
+    static let collecting: Duration = .milliseconds(100)
 
     /// What the keys do while it is open.
     var sessionKeys = SessionKeys(table: ShortcutTable([:]), layout: KeyboardLayout(table: nil))
