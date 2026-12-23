@@ -19,6 +19,10 @@ public final class NetworkMonitor: Feature {
     public static let displayName = LocalizedStringResource("Network", bundle: .networkFeature)
     /// SF Symbol shown in Settings, `"network"`.
     public static let symbolName = "gauge.network"
+    /// Colour of its tile in Settings.
+    public static let tint = Color.purple
+    /// The line under its name in Settings.
+    public static let summary = LocalizedStringResource("Upload and download speeds.", bundle: .networkFeature)
 
     /// System Settings' Network pane. A local URL scheme handled by the system, not a request.
     static let networkSettingsURL = URL(string: "x-apple.systempreferences:com.apple.Network-Settings.extension")!
@@ -40,8 +44,9 @@ public final class NetworkMonitor: Feature {
     let localNetwork: LocalNetworkModel
     /// The busiest processes, sampled only while the dropdown is open.
     let processes: NetworkProcessModel
+    private var openDetails = DetailOpenCount()
     /// Whether the dropdown is open.
-    var isDetailOpen = false
+    var isDetailOpen: Bool { openDetails.isOpen }
     /// Whether monitoring is paused: nothing is looked up or watched until it resumes.
     var isPaused = false
     /// The public address option as last seen.
@@ -215,8 +220,8 @@ public final class NetworkMonitor: Feature {
     /// at once and, with the option on, looks up the public addresses not yet cached for
     /// this network.
     public func detailDidOpen() {
+        openDetails.open()
         model.includeWiFi = true
-        isDetailOpen = true
         processes.open()
         sampleNow()
         if preferences.showPublicAddress {
@@ -226,8 +231,8 @@ public final class NetworkMonitor: Feature {
 
     /// Stops reading Wi-Fi state and processes, which are only shown in the detail view.
     public func detailDidClose() {
+        guard openDetails.close() else { return }
         model.includeWiFi = false
-        isDetailOpen = false
         processes.close()
         publicAddresses.close()
     }

@@ -26,26 +26,18 @@ struct SettingsPageAppearance {
         title: Text("About"), symbolName: "gauge.about", tint: .gray,
         description: Text("Version, licence, source code and updates."))
 
-    /// A menu bar item's page. The colour and description are the app's, so the sidebar
-    /// reads as one set like System Settings; an item the app doesn't know yet falls back
-    /// to its own tint and summary.
+    /// A menu bar item, as the item describes itself.
     static func item(_ item: MenuBarItem) -> SettingsPageAppearance {
         SettingsPageAppearance(
-            title: Text(item.title), symbolName: item.symbolName,
-            tint: tint(itemID: item.id) ?? item.tint,
-            description: description(itemID: item.id) ?? Text(item.summary))
+            title: Text(item.title), symbolName: item.symbolName, tint: item.tint, description: Text(item.summary))
     }
 
-    /// A module's page: the feature's name and symbol, with the app's colour and
-    /// description for it.
+    /// A module's page, as the feature describes itself.
     static func module(_ feature: any Feature) -> SettingsPageAppearance {
-        let id = feature.featureID.rawValue
+        let module = type(of: feature)
         return SettingsPageAppearance(
-            title: Text(type(of: feature).displayName), symbolName: type(of: feature).symbolName,
-            tint: moduleTint(featureID: id) ?? feature.settingsPage?.tint ?? .gray,
-            description: moduleDescription(featureID: id)
-                ?? feature.settingsPage.map { Text($0.summary) }
-                ?? Text(verbatim: ""))
+            title: Text(module.displayName), symbolName: module.symbolName, tint: module.tint,
+            description: Text(module.summary))
     }
 
     /// A feature's own page, drawn from what the feature gives.
@@ -53,56 +45,6 @@ struct SettingsPageAppearance {
         SettingsPageAppearance(
             title: Text(page.title), symbolName: page.symbolName, tint: page.tint,
             description: Text(page.summary))
-    }
-
-    /// The app's colour for a known menu bar item, also used by the Welcome window.
-    static func tint(itemID: String) -> Color? {
-        switch itemID {
-        case "cpu": .blue
-        case "memory", "battery": .green
-        case "temperature", "fans": .orange
-        case "network": .purple
-        case "disk": .gray
-        default: nil
-        }
-    }
-
-    private static func moduleTint(featureID: String) -> Color? {
-        switch featureID {
-        case "cpu": .blue
-        case "memory", "battery": .green
-        case "sensors": .orange
-        case "network": .purple
-        case "disk": .gray
-        case "keepAwake": .brown
-        default: nil
-        }
-    }
-
-    private static func moduleDescription(featureID: String) -> Text? {
-        switch featureID {
-        case "cpu": Text("Processor load, cores and the busiest processes.")
-        case "memory": Text("Memory use, pressure and the busiest processes.")
-        case "sensors": Text("Temperatures, fan speeds and when they turn red.")
-        case "network": Text("Upload and download speeds.")
-        case "disk": Text("Startup disk space and mounted volumes.")
-        case "battery": Text("Charge level, health, time remaining and Bluetooth devices.")
-        case "keepAwake": Text("Keeps the Mac awake for a while, or until you turn it off.")
-        default: nil
-        }
-    }
-
-    private static func description(itemID: String) -> Text? {
-        switch itemID {
-        case "cpu": Text("Processor load, cores and the busiest processes.")
-        case "memory": Text("Memory use, pressure and the busiest processes.")
-        case "temperature": Text("The hottest sensor and when it turns red.")
-        case "fans": Text("Fan speed and when it turns red.")
-        case "network": Text("Upload and download speeds.")
-        case "disk": Text("Startup disk space and mounted volumes.")
-        case "battery": Text("Charge level, health and time remaining.")
-        default: nil
-        }
     }
 }
 

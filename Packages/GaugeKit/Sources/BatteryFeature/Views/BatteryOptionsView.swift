@@ -27,7 +27,7 @@ struct BatteryOptionsView: View {
             if preferences.looksPerPowerState {
                 ForEach(BatteryPowerState.allCases, id: \.self) { state in
                     SettingsPicker(selection: styleBinding(state)) {
-                        ForEach(MenuBarStyle.allCases) { style in
+                        ForEach(MenuBarStyle.standard) { style in
                             Text(style.displayName).tag(style)
                         }
                     } label: {

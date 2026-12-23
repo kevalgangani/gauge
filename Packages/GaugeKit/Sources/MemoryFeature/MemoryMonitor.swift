@@ -13,6 +13,11 @@ public final class MemoryMonitor: Feature {
     public static let displayName = LocalizedStringResource("Memory", bundle: .memoryFeature)
     /// SF Symbol shown in Settings, `"memorychip"`.
     public static let symbolName = "gauge.memory"
+    /// Colour of its tile in Settings.
+    public static let tint = Color.green
+    /// The line under its name in Settings.
+    public static let summary = LocalizedStringResource(
+        "Memory use, pressure and the busiest processes.", bundle: .memoryFeature)
 
     /// Bundle identifier of the app "Open Activity Monitor" opens.
     static let activityMonitorBundleID = "com.apple.ActivityMonitor"
@@ -24,7 +29,7 @@ public final class MemoryMonitor: Feature {
     /// The dropdown's sections, colours and apps row, edited in Edit Dropdown.
     public let dropdownCustomization: DropdownCustomization?
     private var subscription: SamplerSubscription?
-    private var isDetailOpen = false
+    private var openDetails = DetailOpenCount()
     private var freshness = HistoryFreshness()
 
     /// Creates the feature. Pass a custom `reader` only in tests or previews.
@@ -53,6 +58,8 @@ public final class MemoryMonitor: Feature {
         [usedItem, pagesItem, usedFreeItem]
     }
 
+    /// The Memory item's id.
+    static let usedItemID = "memory"
     /// The Page Activity item's id.
     static let pagesItemID = "memory.pages"
     /// The Used and Free item's id.
@@ -60,7 +67,7 @@ public final class MemoryMonitor: Feature {
 
     private var usedItem: MenuBarItem {
         MenuBarItem(
-            id: "memory", title: Self.displayName, caption: Self.displayName,
+            id: Self.usedItemID, title: Self.displayName, caption: Self.displayName,
             summary: LocalizedStringResource(
                 "Memory in use. Turns red when memory pressure is high.", bundle: .memoryFeature),
             symbolName: Self.symbolName, tint: .green, defaultEnabled: true,
@@ -80,17 +87,22 @@ public final class MemoryMonitor: Feature {
                 "Two dots: the top fills while memory is read in from disk, the bottom while it is written out.",
                 bundle: .memoryFeature),
             symbolName: "gauge.memory.pages", tint: .green, defaultEnabled: false, supportedStyles: [.value],
+            presentedUnder: Self.usedItemID,
+            styleNames: [.value: LocalizedStringResource("Activity Dots", bundle: .memoryFeature)],
             reading: { [model] in Self.pagesReading(model) })
     }
 
     private var usedFreeItem: MenuBarItem {
-        MenuBarItem(
+        let stack = LocalizedStringResource("Stack", bundle: .memoryFeature)
+        let twoBars = LocalizedStringResource("Two Bars", bundle: .memoryFeature)
+        return MenuBarItem(
             id: Self.usedFreeItemID, title: LocalizedStringResource("Used and Free", bundle: .memoryFeature),
             caption: Self.displayName,
             summary: LocalizedStringResource(
                 "Memory used over memory free, on two lines.", bundle: .memoryFeature),
             symbolName: Self.symbolName, tint: .green, defaultEnabled: false,
-            supportedStyles: [.value, .labelValue, .bar],
+            supportedStyles: [.value, .labelValue, .bar], presentedUnder: Self.usedItemID,
+            styleNames: [.value: stack, .labelValue: stack, .bar: twoBars], sameDrawing: [.labelValue: .value],
             reading: { [model] in Self.usedFreeReading(model) })
     }
 
@@ -170,7 +182,7 @@ public final class MemoryMonitor: Feature {
 
     /// The options appear once, under the Memory item.
     public func settingsView(for itemID: String) -> AnyView? {
-        itemID == "memory" ? settingsView : nil
+        itemID == Self.usedItemID ? settingsView : nil
     }
 
     /// "Open Activity Monitor".
@@ -224,14 +236,14 @@ public final class MemoryMonitor: Feature {
     /// Starts collecting per-process footprints while the detail view is visible, unless the
     /// Top Processes tile is turned off.
     public func detailDidOpen() {
-        isDetailOpen = true
+        openDetails.open()
         applyPreferences()
         sampleNow()
     }
 
     /// Stops collecting per-process footprints, which are only shown in the detail view.
     public func detailDidClose() {
-        isDetailOpen = false
+        guard openDetails.close() else { return }
         applyPreferences()
     }
 
@@ -242,7 +254,7 @@ public final class MemoryMonitor: Feature {
         model.processMemory = preferences.processMemory
         model.groupsProcesses = preferences.groupsProcesses
         model.countsInactiveAsFree = preferences.countsInactiveAsFree
-        model.includeProcesses = isDetailOpen && preferences.topProcessCount > 0
+        model.includeProcesses = openDetails.isOpen && preferences.topProcessCount > 0
     }
 
     /// Applies changed options; samples right away when used memory is now counted

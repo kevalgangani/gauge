@@ -15,6 +15,11 @@ public final class SoundMonitor: Feature {
     public static let displayName = LocalizedStringResource("Sound", bundle: .soundFeature)
     /// SF Symbol shown in Settings.
     public static let symbolName = "speaker.wave.2.fill"
+    /// Colour of its tile in Settings.
+    public static let tint = Color.gray
+    /// The line under its name in Settings.
+    public static let summary = LocalizedStringResource(
+        "Output devices, microphones and the volume of each app.", bundle: .soundFeature)
 
     /// The Volume item's id.
     static let volumeItemID = "sound.volume"
@@ -35,6 +40,7 @@ public final class SoundMonitor: Feature {
     let inputPriority: DevicePriorityModel
     private let hud = SoundHUD()
     private let volumeKeys = VolumeKeySteps()
+    private var openDetails = DetailOpenCount()
     /// The dropdown's sections and apps row, edited in Edit Dropdown.
     public let dropdownCustomization: DropdownCustomization?
 
@@ -103,6 +109,7 @@ public final class SoundMonitor: Feature {
             caption: LocalizedStringResource("Mic", bundle: .soundFeature),
             summary: LocalizedStringResource("Shows when Mic Mute is on.", bundle: .soundFeature),
             symbolName: "mic.fill", tint: .orange, defaultEnabled: false, supportedStyles: [.value],
+            styleNames: [.value: LocalizedStringResource("Symbol", bundle: .soundFeature)],
             reading: { [microphone] in Self.micReading(microphone) })
         return [volume, mic]
     }
@@ -185,6 +192,7 @@ public final class SoundMonitor: Feature {
     }
 
     public func detailDidOpen() {
+        openDetails.open()
         model.refresh()
         microphone.refresh()
         appAudio.setDetailOpen(true)
@@ -196,6 +204,7 @@ public final class SoundMonitor: Feature {
     }
 
     public func detailDidClose() {
+        guard openDetails.close() else { return }
         appAudio.setDetailOpen(false)
     }
 

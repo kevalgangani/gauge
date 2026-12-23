@@ -207,6 +207,6 @@ final class AlertRunningTests {
 @MainActor
 private final class IdleTool: SettingsTool {
     var isEnabled = false
-    var settingsView: AnyView { AnyView(EmptyView()) }
+    var tabs: [SettingsToolTab] { [] }
     func apply() {}
 }

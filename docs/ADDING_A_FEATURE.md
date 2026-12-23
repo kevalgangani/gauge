@@ -80,10 +80,15 @@ Work through it in this order:
 | `static var id: FeatureID` | Stable identifier, for example `"cpu"`. |
 | `static var displayName: LocalizedStringResource` | Name shown in Settings. |
 | `static var symbolName: String` | An SF Symbol name for the Settings sidebar row (`"cpu"`). |
+| `static var tint: Color` | Colour of that row's tile and of the page's header. Defaults to grey. |
+| `static var summary: LocalizedStringResource` | One sentence under the name on the Settings page. Defaults to empty, but every registered feature needs one (`FeatureRegistryTests`). |
 | `var isAvailable: Bool` | `false` hides the feature entirely, for example no battery on a Mac mini. |
 | `var menuBarItems: [MenuBarItem]` | One or more items; all of them open this feature's `detailView`. |
 | `var detailView: AnyView` | Popover content: a `DropdownContainer`. |
 | `var settingsView: AnyView?` | Optional rows for the feature's "Dropdown" settings group; `nil` if none. Return bare rows: `Toggle`s, `SettingsPicker`s (not bare `Picker`s) and `LabeledContent`s. Each top-level view, including each view a `ForEach` expands into, becomes one row of the page's "Dropdown" `Section` in a grouped `Form`, so do not wrap them in a `Form`, `Section` or stack: the Settings page owns the section and its header. |
+| `func settingsSections(in tab: SettingsTab) -> AnyView?` | Optional. The feature's own rows in the Menu Bar, Dropdown, Alerts or Options tab, as whole `Section`s, asked for once per feature. Defaults to `nil`. No page shows them yet; until then use `settingsView`. |
+| `var relatedModules: [RelatedModule]` | Optional. Other modules the dropdown shows one line of, each as one of its sections. A dropdown reaches them through `\.relatedModules`, never by importing them. Defaults to none. |
+| `var relatedValue: String?` | Optional. The value other modules show for this one, such as "17%". Defaults to `nil`. |
 | `var menuItems: [DropdownMenuItem]` | Commands under the tiles, such as "Open Activity Monitor". Defaults to none. The app appends its own "Gauge Settings". |
 | `var dropdownCustomization: DropdownCustomization?` | The dropdown's sections, colours and apps row for Edit Dropdown (see [Edit Dropdown](#edit-dropdown)). Defaults to `nil`: no Edit Dropdown button. `dropdownSections` and `dropdownColors` read from it. |
 | `var historyCharts: [HistoryChartSpec]` | Optional. The charts the history window shows for this feature. Defaults to none. |
@@ -100,7 +105,7 @@ The app (`StatusBarController`) drives the lifecycle; do not start sampling in `
 - **`start(sampler:)`** is called when the first of the feature's items becomes visible, and not again until after `stop()`. Subscribe with `sampler.subscribe { ... }` and keep the returned `SamplerSubscription`. Calling `start` twice must replace the old subscription, not stack a second one.
 - **Show data promptly.** In `start(sampler:)`, reset the model's previous snapshot and take one sample right away (`Task { await model.sample() }`); without the reset the first value after a `stop()` would be averaged over the whole pause. Do the same in `detailDidOpen()`. `CPUMonitor` does both; `CPUModel` also drops a snapshot taken less than `minimumInterval` (250 ms) after the previous one, because such a short interval cannot be measured reliably.
 - **`stop()`** is called when the feature's last item is hidden. Cancel and release the subscription so no further reads happen.
-- **`detailDidOpen()`** is called after the popover has been shown, and **`detailDidClose()`** after it has closed (`NSPopoverDelegate.popoverDidShow` / `popoverDidClose`). Use them to switch expensive work on and off (`CPUMonitor` turns per-process sampling on only while the popover is open). If an item is removed while its popover is open, `detailDidClose()` is still called. A popover exists only for a feature with visible items, so the feature has already been started; treat the two calls as simple on/off toggles.
+- **`detailDidOpen()`** is called after the popover has been shown, and **`detailDidClose()`** after it has closed (`NSPopoverDelegate.popoverDidShow` / `popoverDidClose`). Use them to switch expensive work on and off (`CPUMonitor` turns per-process sampling on only while the popover is open). If an item is removed while its popover is open, `detailDidClose()` is still called. A popover exists only for a feature with visible items, so the feature has already been started; several views can show one feature at once, so keep a `DetailOpenCount` (`GaugeCore`): call `open()` in `detailDidOpen()`, and end the work in `detailDidClose()` only when `close()` returns true. What `detailDidOpen()` does must be safe to repeat.
 - Everything above happens on the main actor.
 
 ### IDs and keys
@@ -110,7 +115,7 @@ The app (`StatusBarController`) drives the lifecycle; do not start sampling in `
 
 ### `MenuBarItem` and `MenuBarReading`
 
-A feature never draws its own menu bar label. A `MenuBarItem` describes *what* to show; the shared `MenuBarLabel` (wrapped by `LiveMenuBarLabel`, which re-reads the item and the user's `MenuBarOptions` as they change) decides *how*, so every feature renders every style identically. The five `MenuBarStyle` cases are `value` ("Symbol & Value", raw value unchanged), `labelValue`, `graph`, `ring` and `bar`.
+A feature never draws its own menu bar label. A `MenuBarItem` describes *what* to show; the shared `MenuBarLabel` (wrapped by `LiveMenuBarLabel`, which re-reads the item and the user's `MenuBarOptions` as they change) decides *how*, so every feature renders every style identically. `MenuBarStyle.standard` has the six styles every item offers unless it says otherwise: `value` ("Symbol & Value", raw value unchanged), `labelValue`, `graph`, `ring`, `bar` and `histogram`. `text` (the value alone) and `stack` (a pair's two texts without arrows) are only for items that list them.
 
 ```swift
 MenuBarItem(
@@ -128,7 +133,9 @@ MenuBarItem(
 
 Field meanings are in [ARCHITECTURE.md](ARCHITECTURE.md#gaugeui-parts). What to remember:
 
-- **The first `supportedStyles` entry is the default**; list fewer than all five only when some make no sense.
+- **The first `supportedStyles` entry is the default**; list others than `.standard` only when some make no sense.
+- `styleNames` renames a style for one item ("Speed"), `sameDrawing` names a style that looks exactly like another so Settings offers it once, and `presentedUnder` puts an item's styles in another item's grid. `StyleChoices` applies all three. They change only what Settings lists, never what is saved.
+- A reading keeps the last 300 samples of `history`. Work out a `historyRange` from `MenuBarReading.recent(_:)`, not from the longer live buffer.
 - `widestValueText` must be at least as wide as "—", or the width will change when the value goes missing.
 - `warningRule` is `nil` for items with no meaningful limit (see "Warning rules" below).
 - Read the `@Observable` model inside the `reading` closure so the label stays live, and capture the model, not `self`.

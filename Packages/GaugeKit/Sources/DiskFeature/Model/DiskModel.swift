@@ -100,7 +100,7 @@ public final class DiskModel {
     /// Creates a model reading from `reader`, keeping `historyCapacity` samples for the
     /// graphs. `now` decides when volumes are due; replace it only in tests.
     public init(
-        reader: any DiskReading, historyCapacity: Int = 300,
+        reader: any DiskReading, historyCapacity: Int = 600,
         now: @escaping @Sendable () -> ContinuousClock.Instant = { .now }
     ) {
         self.reader = reader

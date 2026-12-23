@@ -1,5 +1,6 @@
 import Foundation
 import GaugeCore
+import GaugeFeatures
 import GaugeUI
 import HistoryKit
 import SwiftUI
@@ -35,9 +36,11 @@ final class WelcomeModelTests {
     private var controller: StatusBarController?
 
     /// A Welcome model on a Mac whose available items are `itemIDs`.
-    private func makeModel(items itemIDs: [String] = everyItem, hiding hidden: Set<String> = []) -> WelcomeModel {
+    private func makeModel(
+        items itemIDs: [String] = everyItem, hiding hidden: Set<String> = [], and others: [any Feature] = []
+    ) -> WelcomeModel {
         let sampler = Sampler()
-        let features: [any Feature] = [WelcomeItemsFeature(itemIDs: itemIDs)]
+        let features: [any Feature] = [WelcomeItemsFeature(itemIDs: itemIDs)] + others
         let controller = StatusBarController(features: features, settings: settings, sampler: sampler)
         self.controller = controller
         let settingsModel = SettingsModel(
@@ -88,6 +91,29 @@ final class WelcomeModelTests {
         #expect(!model.isOn(temperature))
         #expect(String(localized: fans.subtitle) == "Not available on this Mac")
         #expect(String(localized: fans.title) == "Fans")
+    }
+
+    /// The colour comes from the module even where the whole module can't run.
+    @Test func unavailableRowHasItsModulesColour() throws {
+        let model = makeModel(items: ["cpu"], and: [MissingSensorsFeature()])
+        for id in ["temperature", "fans"] {
+            #expect(try #require(model.rows.first { $0.id == id }).tint == MissingSensorsFeature.tint, "\(id)")
+        }
+    }
+
+    /// Each row names the module that really has its item; only hardware can be missing.
+    @Test func everyItemNamesItsModule() {
+        let owners = Dictionary(
+            uniqueKeysWithValues: FeatureRegistry.makeAll().flatMap { feature in
+                feature.menuBarItems.map { ($0.id, feature.featureID) }
+            })
+        for item in WelcomeItem.all {
+            guard let owner = owners[item.id] else {
+                #expect(["temperature", "fans", "battery"].contains(item.id), "\(item.id) is missing")
+                continue
+            }
+            #expect(item.featureID == owner, "\(item.id)")
+        }
     }
 
     @Test func unavailableRowIgnoresBeingTurnedOn() throws {
@@ -244,6 +270,24 @@ private final class WelcomeItemsFeature: Feature {
         }
     }
 
+    var detailView: AnyView { AnyView(EmptyView()) }
+    var settingsView: AnyView? { nil }
+    func start(sampler: Sampler) {}
+    func stop() {}
+    func detailDidOpen() {}
+    func detailDidClose() {}
+}
+
+/// The Sensors module on a Mac without a sensor or a fan.
+@MainActor
+private final class MissingSensorsFeature: Feature {
+    static let id: FeatureID = "sensors"
+    static let displayName: LocalizedStringResource = "Sensors"
+    static let symbolName = "circle"
+    static let tint = Color.orange
+
+    let isAvailable = false
+    let menuBarItems: [MenuBarItem] = []
     var detailView: AnyView { AnyView(EmptyView()) }
     var settingsView: AnyView? { nil }
     func start(sampler: Sampler) {}

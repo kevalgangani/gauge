@@ -172,7 +172,7 @@ struct SettingsView: View {
                 Section {
                     SettingsPageHeader(appearance: .appSwitcher)
                 }
-                appSwitcher.settingsView
+                ForEach(appSwitcher.tabs) { $0.content }
             }
             .formStyle(.grouped)
             .navigationTitle("App Switcher")

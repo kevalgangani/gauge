@@ -6,8 +6,26 @@ import SwiftUI
 public protocol SettingsTool: AnyObject {
     /// Whether the tool is on.
     var isEnabled: Bool { get set }
-    /// The rows of its Settings page, in grouped `Section`s, without a `Form`.
-    var settingsView: AnyView { get }
+    /// The tabs of its Settings page, in order.
+    var tabs: [SettingsToolTab] { get }
     /// Starts or stops the tool to match its settings. Call once launch has finished.
     func apply()
+}
+
+/// One tab of a ``SettingsTool``'s page.
+@MainActor
+public struct SettingsToolTab: Identifiable {
+    /// Stable identifier, unique within the tool.
+    public let id: String
+    /// The tab's name.
+    public let title: LocalizedStringResource
+    /// The tab's rows, in grouped `Section`s, without a `Form`.
+    public let content: AnyView
+
+    /// Creates a tab.
+    public init(id: String, title: LocalizedStringResource, content: AnyView) {
+        self.id = id
+        self.title = title
+        self.content = content
+    }
 }

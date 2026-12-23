@@ -18,6 +18,11 @@ public final class CPUMonitor: Feature {
     public static let displayName = LocalizedStringResource("CPU", bundle: .cpuFeature)
     /// SF Symbol shown in Settings, `"cpu"`.
     public static let symbolName = "gauge.cpu"
+    /// Colour of its tile in Settings.
+    public static let tint = Color.blue
+    /// The line under its name in Settings.
+    public static let summary = LocalizedStringResource(
+        "Processor load, cores and the busiest processes.", bundle: .cpuFeature)
 
     /// Bundle identifier of the app "Open Activity Monitor" opens.
     static let activityMonitorBundleID = "com.apple.ActivityMonitor"
@@ -29,7 +34,7 @@ public final class CPUMonitor: Feature {
     /// The dropdown's sections, colours and apps row, edited in Edit Dropdown.
     public let dropdownCustomization: DropdownCustomization?
     private var subscription: SamplerSubscription?
-    private var isDetailOpen = false
+    private var openDetails = DetailOpenCount()
     private var freshness = HistoryFreshness()
     /// Reads GPU utilisation; `nil` for no GPU.
     let gpuReader: (any GPUReading)?
@@ -111,7 +116,7 @@ public final class CPUMonitor: Feature {
         let inMenuBar = !settings.instanceIDs(templateID: Self.gpuItemID, default: false).isEmpty
         let inCombined =
             settings.isCombinedEnabled && settings.combinedEntries.contains { $0.templateID == Self.gpuItemID }
-        return (isDetailOpen || inMenuBar || inCombined) && hasGPU
+        return (openDetails.isOpen || inMenuBar || inCombined) && hasGPU
     }
 
     /// Reloads the items when a GPU missing so far answers.
@@ -173,7 +178,7 @@ public final class CPUMonitor: Feature {
     /// from 0 to the core count (or the recent peak, if higher).
     static func loadReading(_ model: CPUModel) -> MenuBarReading {
         let load = model.displayedLoadAverage?.oneMinute
-        let history = model.loadAverageHistory.elements.map(\.oneMinute)
+        let history = MenuBarReading.recent(model.loadAverageHistory.elements).map(\.oneMinute)
         let top = loadScaleTop(coreCount: model.topology.coreCount, history: history + (load.map { [$0] } ?? []))
         return MenuBarReading(
             valueText: load.map { formatLoad($0) }, fraction: load.map { min($0 / top, 1) },
@@ -278,14 +283,14 @@ public final class CPUMonitor: Feature {
     /// Starts collecting per-process times while the detail view is visible, unless the
     /// Top Processes tile is turned off.
     public func detailDidOpen() {
-        isDetailOpen = true
+        openDetails.open()
         applyPreferences()
         sampleNow()
     }
 
     /// Stops collecting per-process times, which are only shown in the detail view.
     public func detailDidClose() {
-        isDetailOpen = false
+        guard openDetails.close() else { return }
         applyPreferences()
     }
 
@@ -294,7 +299,7 @@ public final class CPUMonitor: Feature {
     private func applyPreferences() {
         model.processLimit = preferences.topProcessCount
         model.groupsProcesses = preferences.groupsProcesses
-        model.includeProcesses = isDetailOpen && preferences.topProcessCount > 0
+        model.includeProcesses = openDetails.isOpen && preferences.topProcessCount > 0
     }
 
     /// Applies changed options; samples right away when the open dropdown now needs more or

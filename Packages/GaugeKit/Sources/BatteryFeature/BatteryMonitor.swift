@@ -18,6 +18,11 @@ public final class BatteryMonitor: Feature {
     public static let displayName = LocalizedStringResource("Battery", bundle: .batteryFeature)
     /// SF Symbol shown in Settings, `"battery.100percent"`.
     public static let symbolName = "gauge.battery.full"
+    /// Colour of its tile in Settings.
+    public static let tint = Color.green
+    /// The line under its name in Settings.
+    public static let summary = LocalizedStringResource(
+        "Charge level, health, time remaining and Bluetooth devices.", bundle: .batteryFeature)
 
     /// The Battery pane of System Settings, which "Open Battery Settings" opens.
     static let batterySettingsURL =
@@ -42,9 +47,10 @@ public final class BatteryMonitor: Feature {
     let hasBattery: Bool
     private let settings: SettingsStore
     private var subscription: SamplerSubscription?
+    private var openDetails = DetailOpenCount()
     /// Whether the dropdown is open, which lists every connected device and the apps using
     /// the most energy.
-    private(set) var isDetailOpen = false
+    var isDetailOpen: Bool { openDetails.isOpen }
     /// Lets history take each sample once.
     private var historyFreshness = HistoryFreshness()
 
@@ -307,7 +313,7 @@ public final class BatteryMonitor: Feature {
 
     /// Samples right away so the dropdown opens with fresh values.
     public func detailDidOpen() {
-        isDetailOpen = true
+        openDetails.open()
         updateEnergySampling()
         sampleNow(forceReport: true)
         refreshMaximumCapacity()
@@ -316,7 +322,7 @@ public final class BatteryMonitor: Feature {
     /// Stops refreshing what is listed only while the dropdown is open: devices and the apps
     /// using the most energy.
     public func detailDidClose() {
-        isDetailOpen = false
+        guard openDetails.close() else { return }
         updateEnergySampling()
     }
 

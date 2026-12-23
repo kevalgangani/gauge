@@ -14,6 +14,11 @@ public final class SensorsMonitor: Feature {
     public static let displayName = LocalizedStringResource("Sensors", bundle: .sensorsFeature)
     /// SF Symbol shown in Settings.
     public static let symbolName = "gauge.temperature"
+    /// Colour of its tile in Settings.
+    public static let tint = Color.orange
+    /// The line under its name in Settings.
+    public static let summary = LocalizedStringResource(
+        "Temperatures, fan speeds and when they turn red.", bundle: .sensorsFeature)
 
     /// The dropdown a menu bar item opens.
     enum Dropdown: Equatable {
@@ -55,9 +60,8 @@ public final class SensorsMonitor: Feature {
     private var subscription: SamplerSubscription?
     /// Lets history take each sample once.
     private var historyFreshness = HistoryFreshness()
-    /// How many of the dropdowns (Temperature's and Fans') are open; the full read runs
-    /// while it is above 0.
-    private var openDetailCount = 0
+    /// The open dropdowns, Temperature's and Fans'; the full read runs while there is one.
+    private var openDetails = DetailOpenCount()
 
     /// Creates the feature. Pass a custom `reader` only in tests or previews.
     public convenience init(reader: any SensorReading = SystemSensorReader()) {
@@ -108,7 +112,7 @@ public final class SensorsMonitor: Feature {
     private var fansItem: MenuBarItem {
         MenuBarItem(
             id: Self.fansItemID, title: Self.resource("Fans"), caption: Self.resource("Fans"),
-            summary: Self.resource("The speed of the fastest fan."), symbolName: "gauge.fans", tint: .cyan,
+            summary: Self.resource("The speed of the fastest fan."), symbolName: "gauge.fans", tint: Self.tint,
             defaultEnabled: false,
             warningRule: Self.fansWarningRule, formatThreshold: { Formatters.percent($0) },
             reading: { [model] in Self.fansReading(model) })
@@ -283,15 +287,15 @@ public final class SensorsMonitor: Feature {
     /// Reads every sensor while a dropdown is open, starting with a sample right away.
     /// Opens are counted, because the Temperature and Fans items each have one.
     public func detailDidOpen() {
-        openDetailCount += 1
+        openDetails.open()
         model.includeAll = true
         sampleNow()
     }
 
     /// Goes back to reading only the sensors the menu bar needs once no dropdown is open.
     public func detailDidClose() {
-        openDetailCount = max(openDetailCount - 1, 0)
-        model.includeAll = openDetailCount > 0
+        guard openDetails.close() else { return }
+        model.includeAll = false
     }
 
     /// Takes a sample now instead of waiting up to one interval for the next tick.

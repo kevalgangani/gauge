@@ -126,6 +126,7 @@
     "Performance" : {},
     "Performance core %lld" : {},
     "Processes of other users and the system aren't shown." : {},
+    "Processor load, cores and the busiest processes." : {},
     "Runnable threads averaged over the last minute; the CPU is full at its core count." : {},
     "Show cores" : {},
     "System" : {},
