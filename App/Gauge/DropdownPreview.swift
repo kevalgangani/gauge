@@ -20,14 +20,17 @@ struct DropdownPreview: View {
     init(model: SettingsModel, module: SettingsModel.Module) {
         self.model = model
         self.module = module
-        _detail = State(initialValue: PreviewedDetail(feature: module.feature))
+        _detail = State(initialValue: PreviewedDetail(feature: module.feature, controller: model.controller))
     }
 
-    private var isPaused: Bool { model.isPaused }
+    /// Like the dropdown, which shows the last values while monitoring is paused.
+    private var isRead: Bool {
+        module.feature.hearsOfItsDropdown(isPaused: model.isPaused) && model.isModuleEnabled(module.id)
+    }
 
     var body: some View {
         module.feature.detailView
-            .environment(\.isMonitoringPaused, isPaused)
+            .modifier(DropdownEnvironment.picture(of: module.feature, in: model.controller))
             // As tall as it likes: the page scrolls.
             .environment(\.dropdownVisibleHeight, 10_000)
             .fixedSize()
@@ -41,40 +44,46 @@ struct DropdownPreview: View {
             .allowsHitTesting(false)
             .accessibilityHidden(true)
             .background { WindowPresence(detail: detail) }
-            // Like the dropdown, which shows the last values while monitoring is paused.
-            .onChange(of: !isPaused && model.isModuleEnabled(module.id), initial: true) { _, isRunning in
-                detail.isRunning = isRunning
-            }
+            .onChange(of: isRead, initial: true) { _, isRead in detail.isRead = isRead }
     }
 }
 
-/// Tells a feature that its detail is on screen, exactly once, and exactly once that it is gone.
+/// Tells a feature that its detail is on screen, exactly once, and exactly once that it is gone. In
+/// between the feature runs, also with nothing of it in the menu bar.
 ///
 /// The view can go in several ways: another tab or page takes its place, or the Settings window
 /// closes, which keeps its views.
 @MainActor
 final class PreviewedDetail {
     private let feature: any Feature
-    private var isOpen = false
+    private let controller: StatusBarController
+    /// Keeps the feature running, and with it the modules its dropdown has a line of.
+    private var hold: ModuleHold?
 
     /// Whether the preview is in a window that is on screen.
     var isInWindow = false {
         didSet { update() }
     }
-    /// Whether the module takes readings now.
-    var isRunning = false {
+    /// Whether the module takes readings for its dropdown now.
+    var isRead = false {
         didSet { update() }
     }
 
-    init(feature: any Feature) {
+    init(feature: any Feature, controller: StatusBarController) {
         self.feature = feature
+        self.controller = controller
     }
 
     private func update() {
-        let shouldBeOpen = isInWindow && isRunning
-        guard shouldBeOpen != isOpen else { return }
-        isOpen = shouldBeOpen
-        if shouldBeOpen { feature.detailDidOpen() } else { feature.detailDidClose() }
+        let shouldBeOpen = isInWindow && isRead
+        guard shouldBeOpen != (hold != nil) else { return }
+        if shouldBeOpen {
+            hold = controller.holdDropdown(of: feature)
+            feature.detailDidOpen()
+        } else {
+            feature.detailDidClose()
+            hold = nil
+        }
     }
 }
 
