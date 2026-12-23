@@ -180,18 +180,41 @@ final class ItemEditorTests {
         (window, root) = page()
         defer { window.close() }
         #expect(root.all.contains { $0.text == "Nothing here is in the menu bar." })
-        #expect(root.first(.button, label: "Symbol & Value") == nil)
+        #expect(root.first(.radioButton, label: "Symbol & Value") == nil)
+    }
+
+    /// As in a table: a click gives the list the keyboard, so the arrow keys no longer move the
+    /// sidebar. SwiftUI needs a running app for clicks, which the package's tests aren't.
+    @Test func afterAClickTheArrowKeysAndDeleteActOnTheList() async throws {
+        model.addItem(try item("cpu"), in: module)
+        try await ActiveApp.pretending {
+            let (window, root) = AccessibilityElement.host(ItemEditor(model: self.model, module: self.module))
+            defer { window.close() }
+            try await ActiveApp.bringToFront(window)
+            let rows = ["CPU, Symbol & Value", "Memory, Symbol & Value", "CPU, Label & Value"]
+            let selected = { rows.filter { root.first(.group, label: $0)?.isSelected == true } }
+            #expect(selected() == [rows[0]])
+            let memory = window.convertFromScreen(try #require(root.first(.group, label: rows[1])).frame)
+            try await ActiveApp.click(CGPoint(x: memory.midX, y: memory.midY), in: window)
+            #expect(selected() == [rows[1]])
+            try await ActiveApp.press("\u{F701}", code: 125, in: window)
+            #expect(selected() == [rows[2]])
+            try await ActiveApp.press("\u{7F}", code: 51, in: window)
+            #expect(self.shownIDs == ["cpu", "memory", "network"])
+        }
     }
 
     // MARK: - Options
 
     /// macOS's colour panel reports every step of a drag, and never its end.
-    @Test func aDraggedColourRedrawsTheMenuBarOnce() async {
+    @Test func aDraggedColourRedrawsTheMenuBarOnce() async throws {
+        model.setAppearance(MenuBarAppearance(color: RGBAColor(red: 0, green: 0, blue: 1)), instanceID: "cpu")
+        let (window, _) = AccessibilityElement.host(ItemOptions(model: model, target: .instance("cpu")))
+        defer { window.close() }
+        let well = try #require(window.contentView?.firstColorWell)
         redraws = 0
         for step in 1...5 {
-            let color = RGBAColor(red: Double(step) / 5, green: 0, blue: 0)
-            model.setAppearance(MenuBarAppearance(color: color), instanceID: "cpu", updatesMenuBar: false)
-            model.updateMenuBarWhenSettled()
+            well.pick(NSColor(srgbRed: Double(step) / 5, green: 0, blue: 0, alpha: 1))
         }
         // Saved and shown in Settings at once.
         #expect(settings.appearance(itemID: "cpu").color == RGBAColor(red: 1, green: 0, blue: 0))
@@ -199,6 +222,20 @@ final class ItemEditorTests {
         #expect(redraws == 0)
         await model.settledUpdate?.value
         #expect(redraws == 1)
+    }
+
+    /// The popover's crossed-out swatch gives a clear colour, which must never be saved.
+    @Test func theCrossedOutSwatchMakesAColourAutomaticAgain() async throws {
+        model.setAppearance(
+            MenuBarAppearance(color: RGBAColor(red: 1, green: 0, blue: 0), textSize: .small), instanceID: "cpu")
+        let (window, _) = AccessibilityElement.host(ItemOptions(model: model, target: .instance("cpu")))
+        defer { window.close() }
+        let well = try #require(window.contentView?.firstColorWell)
+        well.pick(NSColor(srgbRed: 0, green: 1, blue: 0, alpha: 1))
+        #expect(settings.appearance(itemID: "cpu").color?.hex == "#00FF00FF")
+        well.pick(.clear)
+        #expect(settings.appearance(itemID: "cpu") == MenuBarAppearance(textSize: .small))
+        await model.settledUpdate?.value
     }
 
     @Test(arguments: [

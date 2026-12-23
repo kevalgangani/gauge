@@ -56,7 +56,7 @@ CPUFeature/
     ├── CPUDetailView.swift     the dropdown: DropdownContainer, header, tiles
     ├── CPUCoresTile.swift      per-core bars (CPUCoreBar.bars is the pure layout)
     ├── CPUProcessesTile.swift  top processes
-    ├── CPUSettingsView.swift   the feature's rows in the Dropdown settings group
+    ├── CPUSettingsView.swift   the feature's own rows in Settings
     └── CPUDetailPreviews.swift #Previews fed by a fake reader
 ```
 
@@ -80,17 +80,17 @@ Work through it in this order:
 | `static var id: FeatureID` | Stable identifier, for example `"cpu"`. |
 | `static var displayName: LocalizedStringResource` | Name shown in Settings. |
 | `static var symbolName: String` | An SF Symbol name for the Settings sidebar row (`"cpu"`). |
-| `static var tint: Color` | Colour of that row's tile and of the page's header. Defaults to grey. |
-| `static var summary: LocalizedStringResource` | One sentence under the name on the Settings page. Defaults to empty, but every registered feature needs one (`FeatureRegistryTests`). |
+| `static var tint: Color` | Colour of that row's tile. Defaults to grey. |
+| `static var summary: LocalizedStringResource` | One sentence saying what the feature is for: the help tag of its sidebar row, which VoiceOver reads too. Defaults to empty, but every registered feature needs one (`FeatureRegistryTests`). |
 | `var isAvailable: Bool` | `false` hides the feature entirely, for example no battery on a Mac mini. |
 | `var menuBarItems: [MenuBarItem]` | One or more items; all of them open this feature's `detailView`. |
 | `var detailView: AnyView` | Popover content: a `DropdownContainer`. |
-| `var settingsView: AnyView?` | Optional rows for the feature's "Dropdown" settings group; `nil` if none. Return bare rows: `Toggle`s, `SettingsPicker`s (not bare `Picker`s) and `LabeledContent`s. Each top-level view, including each view a `ForEach` expands into, becomes one row of the page's "Dropdown" `Section` in a grouped `Form`, so do not wrap them in a `Form`, `Section` or stack: the Settings page owns the section and its header. |
-| `func settingsSections(in tab: SettingsTab) -> AnyView?` | Optional. The feature's own rows in the Menu Bar, Dropdown, Alerts or Options tab, as whole `Section`s, asked for once per feature. Defaults to `nil`. No page shows them yet; until then use `settingsView`. |
+| `func settingsSections(in tab: SettingsTab) -> AnyView?` | Optional. Whole groups of your own on a tab of your Settings page (see [Settings](#settings)). Defaults to `nil`. |
+| `func settingsRows(in group: SettingsRowGroup) -> AnyView?` | Optional. Rows of your own inside a group the app builds (see [Settings](#settings)). Defaults to `nil`. |
 | `var relatedModules: [RelatedModule]` | Optional. Other modules the dropdown shows one line of, each as one of its sections. A dropdown reaches them through `\.relatedModules`, never by importing them. Defaults to none. |
 | `var relatedValue: String?` | Optional. The value other modules show for this one, such as "17%". Defaults to `nil`. |
 | `var menuItems: [DropdownMenuItem]` | Commands under the tiles, such as "Open Activity Monitor". Defaults to none. The app appends its own "Gauge Settings". |
-| `var dropdownCustomization: DropdownCustomization?` | The dropdown's sections, colours and apps row for Edit Dropdown (see [Edit Dropdown](#edit-dropdown)). Defaults to `nil`: no Edit Dropdown button. `dropdownSections` and `dropdownColors` read from it. |
+| `var dropdownCustomization: DropdownCustomization?` | The dropdown's sections, colours and apps row, which the user arranges on the Dropdown tab (see [Sections and colours](#sections-and-colours)). Defaults to `nil`: no Dropdown tab. `dropdownSections` and `dropdownColors` read from it. |
 | `var historyCharts: [HistoryChartSpec]` | Optional. The charts the history window shows for this feature. Defaults to none. |
 | `func historyValues() -> [HistoryValue]` | Optional. The values to record this tick. Defaults to none. |
 | `func start(sampler:)` / `stop()` | Begin and end sampling. |
@@ -160,9 +160,11 @@ Every popover is a `DropdownContainer` (320 pt wide, as tall as its content, cap
 
 Tiles must not add their own shadows, borders or backgrounds; `Tile` supplies the quaternary fill, corner radius and padding.
 
-### Edit Dropdown
+### Sections and colours
 
-To let users show, hide and reorder tiles and change colours, describe them in a `<Name>Dropdown` enum (see `CPUDropdown`): one `DropdownSection` per tile, in today's order, ending with `DropdownSection.apps`; one `DropdownColorWell` per graph colour drawn from `GaugeColor`, plus `.sectionTitles`; and the default apps row. Create the `DropdownCustomization` in the monitor's `init` and return it from `dropdownCustomization`. In the detail view, give `TileKind` the section ids as raw values, filter `customization.visibleSectionIDs` through a `visibleTiles` helper that still leaves out tiles with nothing to show, render `.apps` as `DropdownAppsTile`, set `.environment(\.dropdownPalette, ...)` on the container, and read colours with `palette.color(well)`. Section ids and well ids are saved, so never change them once shipped. A feature without a customization gets no Edit Dropdown button.
+To let users show, hide and reorder tiles and change colours, describe them in a `<Name>Dropdown` enum (see `CPUDropdown`): one `DropdownSection` per tile, in today's order, ending with `DropdownSection.apps`; one `DropdownColorWell` per graph colour drawn from `GaugeColor`, plus `.sectionTitles`; and the default apps row. Create the `DropdownCustomization` in the monitor's `init` and return it from `dropdownCustomization`. In the detail view, give `TileKind` the section ids as raw values, filter `customization.visibleSectionIDs` through a `visibleTiles` helper that still leaves out tiles with nothing to show, render `.apps` as `DropdownAppsTile`, set `.environment(\.dropdownPalette, ...)` on the container, and read colours with `palette.color(well)`. Section ids and well ids are saved, so never change them once shipped. A feature without a customization gets no Dropdown tab.
+
+A `DropdownSection` can have a `note`, a line below its name on that tab. It can link to another tab of your page in Markdown, with the tab's raw value: `"Choose cities and time zones in [Options](tab:options)."`
 
 ### Colour per meaning
 
@@ -180,6 +182,29 @@ Use `GaugeColor`, never a custom colour. Each name maps to a system colour:
 ### Previews
 
 Give each dropdown a `#Preview` (see `CPUDetailPreviews.swift`) fed by a fake reader, covering the normal, unavailable and many-core or small-screen cases, so layout and Light/Dark can be checked in Xcode without running the app.
+
+## Settings
+
+Every module has one page with up to four tabs. A tab with nothing on it isn't shown. The app builds what every module has; you add only what is yours, in two ways:
+
+- **Whole groups**, from `settingsSections(in:)`. Return `Section`s, without a `Form`.
+- **Rows in a group the app builds**, from `settingsRows(in:)`. Return bare rows: `Toggle`s, `SettingsPicker`s (not bare `Picker`s) and `LabeledContent`s. Each top-level view, including each view a `ForEach` expands into, becomes one row, so don't wrap them in a `Section` or stack.
+
+| Tab | From the app, in this order | Yours |
+|---|---|---|
+| `.menuBar` | The menu bar as it looks now, "Shown in the menu bar", "Style", "Options for <item>" | Rows of one item at the end of "Options for <item>": `settingsRows(in: .itemOptions(itemID:))`. Groups below: `settingsSections(in: .menuBar)`. |
+| `.dropdown` | "Sections", "Contents" (colours, app shortcuts), the shortcut, and the live preview | Groups **above** "Sections": `settingsSections(in: .dropdown)`. Rows at the top of "Contents", such as how many processes: `settingsRows(in: .dropdownContents)`. |
+| `.alerts` | One group for each limit (`warningRule`) | Groups below: `settingsSections(in: .alerts)`. |
+| `.options` | "Shortcuts", from `shortcuts` | Groups above: `settingsSections(in: .options)`. |
+
+Good to know:
+
+- `itemID` is the id of the item Settings lists. An item `presentedUnder` another one has the other one's rows.
+- Which tabs have something is asked when the app lists the modules, at launch and whenever your `menuBarItems` change, not at each reading. So whether you return rows must not depend on a reading. What is in them can.
+- The preview shows your real `detailView` as a picture (`\.isPicture`). It calls `detailDidOpen()` and `detailDidClose()` like a dropdown, also while your dropdown is open: count them with `DetailOpenCount`. Follow the pointer with `HoverTracker`, which keeps quiet in a picture, or read `\.isPicture` yourself; `allowsHitTesting(false)` doesn't stop AppKit.
+- To move a module over from `settingsView`, `settingsView(for:)`, `settingsSections(for:)` or `settingsPage`, delete them once their rows are in the places above. Until then the app shows `settingsView` once on Options and the others on Menu Bar, so rows in both places show twice.
+
+Shared parts in `GaugeUI/Settings`: `SettingsPicker`, `SliderRow`, `LimitRow` (a limit without a menu bar item), `ProcessOptionsRows` with `ProcessListPreferences`, `PermissionRow`, `ReorderableList`, `RemoveButton`, `ColorWell`, `AppPicker`, and `PicturePicker` for choosing a look from pictures of it. `ShortcutRow` is in `HotkeyKit`.
 
 ## History
 
@@ -248,7 +273,7 @@ Mark values `privacy: .public` only when they contain nothing personal.
 
 The app must look like a first-party Apple utility:
 
-- Use standard SwiftUI controls (`Toggle`, `List`, `Chart`). In settings rows, use `SettingsPicker` instead of a bare `Picker`. The app places your rows in a "Dropdown" `Section` of the page's grouped `Form` (`.formStyle(.grouped)`), so return bare rows and never a `Form` or `Section` from `settingsView`.
+- Use standard SwiftUI controls (`Toggle`, `List`, `Chart`). In settings rows, use `SettingsPicker` instead of a bare pop-up `Picker`; the page is a grouped `Form` (see [Settings](#settings)).
 - Use SF Symbols for every icon, system fonts and text styles, and semantic colors and materials (`.primary`, `.secondary`, `.tint`, `Color(nsColor: .controlAccentColor)`).
 - No custom colors (dropdown colours come from `GaugeColor`), gradients, hand-drawn controls or bespoke chrome. Light and Dark mode, accent color and accessibility settings then work automatically.
 - Give every label and graph an accessibility label and value.

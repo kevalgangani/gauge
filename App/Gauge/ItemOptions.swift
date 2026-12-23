@@ -54,7 +54,12 @@ struct ItemOptions: View {
             Text("Custom").tag(true)
         }
         if look.options.appearance.color != nil {
-            ColorPicker("Custom colour", selection: look.color, supportsOpacity: false)
+            LabeledContent {
+                // Going back to the standard colour is Automatic, which has no well.
+                ColorWell("Custom colour", color: look.color, standard: .primary)
+            } label: {
+                Text("Custom colour").accessibilityHidden(true)
+            }
         }
     }
 
@@ -171,11 +176,10 @@ private struct ItemLook {
             set: { change(\.color, to: $0 ? options.appearance.color ?? Self.initialColor : nil) })
     }
 
-    var color: Binding<Color> {
+    var color: Binding<RGBAColor?> {
         Binding(
-            get: { (options.appearance.color ?? Self.initialColor).color },
+            get: { options.appearance.color },
             set: { color in
-                guard let color = color.rgbaColor else { return }
                 change(\.color, to: color, isOneOfMany: true)
                 model.updateMenuBarWhenSettled()
             })

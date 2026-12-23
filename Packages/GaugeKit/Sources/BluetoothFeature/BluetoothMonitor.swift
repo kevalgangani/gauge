@@ -86,30 +86,22 @@ public final class BluetoothMonitor: Feature {
         return AnyView(DeviceDetailView(devices: devices, id: id, name: name))
     }
 
-    /// "AirPods as one item".
-    public var settingsView: AnyView? { AnyView(BluetoothOptionsView(preferences: preferences)) }
+    /// Every option has its place in ``settingsSections(in:)``.
+    public var settingsView: AnyView? { nil }
 
-    /// The option appears once, under the first device.
-    public func settingsView(for itemID: String) -> AnyView? {
-        itemID == menuBarItems.first?.id ? settingsView : nil
-    }
-
-    /// The list of devices, once, under the first device.
-    public func settingsSections(for itemID: String) -> AnyView? {
-        itemID == menuBarItems.first?.id ? devicesSection : nil
-    }
-
-    /// The list of devices on the Menu Bar tab, and their shared warning on the Alerts tab.
+    /// The devices and how AirPods look on the Menu Bar tab, and every device's one limit on the
+    /// Alerts tab.
     public func settingsSections(in tab: SettingsTab) -> AnyView? {
         switch tab {
-        case .menuBar: devicesSection
-        case .alerts: AnyView(Section { DeviceWarningRow(devices: devices, settings: settings) })
+        case .menuBar:
+            AnyView(
+                Group {
+                    DevicesSettingsSection(devices: devices)
+                    Section { BluetoothOptionsView(preferences: preferences) }
+                })
+        case .alerts: AnyView(DeviceLimitSection(devices: devices, settings: settings))
         case .dropdown, .options: nil
         }
-    }
-
-    private var devicesSection: AnyView {
-        AnyView(DevicesSettingsSection(devices: devices))
     }
 
     /// "Open Bluetooth Settings".

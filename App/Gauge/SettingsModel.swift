@@ -53,6 +53,11 @@ final class SettingsModel {
     /// The features that can run on this Mac, in feature order.
     private(set) var modules: [Module]
 
+    /// The tabs of each module's page. Worked out when the modules are listed, and not while a view
+    /// is drawn: a module is asked for its rows to see whether it has any, and rows with live
+    /// readings would then redraw the whole window at each reading.
+    private var moduleTabs: [FeatureID: [SettingsTab]] = [:]
+
     /// Every instance and spacer, in menu bar order, including those of modules that are
     /// off (not shown, but keeping their place).
     private(set) var instances: [MenuBarInstance]
@@ -152,8 +157,14 @@ final class SettingsModel {
         modules = available.map { feature in
             Module(feature: feature, entries: feature.menuBarItems.map { Entry(item: $0, feature: feature) })
         }
+        moduleTabs = Dictionary(uniqueKeysWithValues: modules.map { ($0.id, tabsWithContent(of: $0)) })
         entries = MenuBarOrder.arrange(modules.flatMap(\.entries), id: \.id, savedOrder: settings.menuBarOrder)
         readSettings()
+    }
+
+    /// The tabs of `module`'s page: those with something on them.
+    func tabs(of module: Module) -> [SettingsTab] {
+        moduleTabs[module.id] ?? [.menuBar]
     }
 
     /// Re-reads the instances and every option from the store.

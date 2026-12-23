@@ -102,8 +102,12 @@ struct SettingsView: View {
     }
 
     /// A module's row: its icon and name, and a small switch that turns the module on or off.
+    /// Resting on it says what the module is for.
     private func moduleRow(_ module: SettingsModel.Module) -> some View {
-        switchRow(.module(module.feature), isOn: moduleBinding(module.id))
+        let appearance = SettingsPageAppearance.module(module.feature)
+        return switchRow(appearance, isOn: moduleBinding(module.id))
+            .help(appearance.description)
+            .accessibilityHint(appearance.description)
     }
 
     /// A row with a small switch after the page's name, for a module or Combined.
@@ -193,14 +197,9 @@ struct SettingsView: View {
             CombinedSettingsPane(model: model)
                 .navigationTitle("Combined")
         case .appSwitcher:
-            Form {
-                Section {
-                    SettingsPageHeader(appearance: .appSwitcher)
-                }
-                openToolTab?.content
-            }
-            .formStyle(.grouped)
-            .navigationTitle("App Switcher")
+            Form { openToolTab?.content }
+                .formStyle(.grouped)
+                .navigationTitle("App Switcher")
         case .about:
             AboutPane()
                 .navigationTitle("About")

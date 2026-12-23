@@ -124,7 +124,7 @@ final class HistorySourceTests {
     @Test(arguments: ["battery", "sensors"] as [FeatureID])
     func theWindowHasEveryChartOfTheModule(id: FeatureID) async throws {
         let recorder = await openRecorder()
-        let feature = try #require(FeatureRegistry.makeAll().first { $0.featureID == id })
+        let feature = try #require(FeatureRegistry.makeAll(migrating: defaults).first { $0.featureID == id })
         let source = try #require(makeController(recorder: recorder).historySource(for: feature))
         #expect(source.charts.map(\.id) == feature.historyCharts.map(\.id))
         if id == "battery" { #expect(source.charts.map(\.id) == ["battery.charge", "battery.power"]) }

@@ -15,11 +15,11 @@ import Testing
         let test = try Harness()
         #expect(KeepAwakeRing.parts(test.model).isEmpty)
         test.model.turnOn(.oneHour)
-        #expect(KeepAwakeRing.parts(test.model) == [RingPart(fraction: 1, color: KeepAwakeRing.color)])
+        #expect(KeepAwakeRing.parts(test.model) == [RingPart(fraction: 1, color: GaugeColor.keepAwake)])
         test.clock.advance(by: .minutes(18))
-        #expect(KeepAwakeRing.parts(test.model) == [RingPart(fraction: 0.7, color: KeepAwakeRing.color)])
+        #expect(KeepAwakeRing.parts(test.model) == [RingPart(fraction: 0.7, color: GaugeColor.keepAwake)])
         test.model.turnOn(.untilTurnedOff)
-        #expect(KeepAwakeRing.parts(test.model) == [RingPart(fraction: 1, color: KeepAwakeRing.color)])
+        #expect(KeepAwakeRing.parts(test.model) == [RingPart(fraction: 1, color: GaugeColor.keepAwake)])
         test.model.turnOff()
         #expect(KeepAwakeRing.parts(test.model).isEmpty)
     }
@@ -81,7 +81,7 @@ import Testing
 
     /// The share of a 30-minute ring that `seconds` are.
     private func share(_ seconds: Double) -> [RingPart] {
-        [RingPart(fraction: seconds / 1800, color: KeepAwakeRing.color)]
+        [RingPart(fraction: seconds / 1800, color: GaugeColor.keepAwake)]
     }
 
     @Test func inTheLastMinuteTheRingMovesEachSecondWhileTheDropdownIsOpen() throws {

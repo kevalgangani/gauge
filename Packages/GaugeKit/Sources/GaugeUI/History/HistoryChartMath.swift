@@ -7,18 +7,23 @@ enum HistoryChartMath {
     static func domain(
         _ scale: HistoryScale, layout: HistoryChartSpec.Layout, points: [String: [HistoryPoint]]
     ) -> ClosedRange<Double> {
-        let keys = HistoryChartSpec.keys(of: layout)
-        let buckets = keys.flatMap { points[$0] ?? [] }
+        let buckets = HistoryChartSpec.keys(of: layout).flatMap { points[$0] ?? [] }
+        let isMirrored = if case .mirrored = layout { true } else { false }
+        return domain(scale, isMirrored: isMirrored, values: buckets.flatMap { [$0.min, $0.max] })
+    }
+
+    /// The value axis for `scale` that has room for `values`, whether samples or the extremes of
+    /// recorded buckets.
+    static func domain(_ scale: HistoryScale, isMirrored: Bool, values: [Double]) -> ClosedRange<Double> {
+        let values = values.filter(\.isFinite)
         switch scale {
         case .fixed(let range):
             return range
         case .peak(let floor):
-            let peak = nonZero(Swift.max(floor, buckets.map(\.max).filter(\.isFinite).max() ?? 0))
-            if case .mirrored = layout { return -peak...peak }
-            return 0...peak
+            let peak = nonZero(Swift.max(floor, values.max() ?? 0))
+            return isMirrored ? -peak...peak : 0...peak
         case .signedPeak(let floor):
-            let magnitudes = buckets.flatMap { [abs($0.min), abs($0.max)] }.filter(\.isFinite)
-            let peak = nonZero(Swift.max(floor, magnitudes.max() ?? 0))
+            let peak = nonZero(Swift.max(floor, values.map(abs).max() ?? 0))
             return -peak...peak
         }
     }

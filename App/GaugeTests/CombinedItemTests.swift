@@ -106,7 +106,7 @@ final class CombinedItemTests {
         settings.combinedDropdownModules = [BetaID.id, AlphaID.id]
         let controller = controller()
         controller.reload()
-        try? await Task.sleep(for: .milliseconds(300))
+        await controller.waitForItems()
         #expect(controller.toggleCombinedDropdown())
         #expect(await settles { controller.isCombinedDropdownShown })
         #expect(await settles { self.alpha.openCount == 1 && self.beta.openCount == 1 })
@@ -126,7 +126,7 @@ final class CombinedItemTests {
         settings.combinedDropdownModules = [BetaID.id, AlphaID.id]
         let controller = controller()
         controller.reload()
-        try? await Task.sleep(for: .milliseconds(300))
+        await controller.waitForItems()
         controller.toggleCombinedDropdown()
         #expect(await settles { self.alpha.openCount == 1 && self.beta.openCount == 1 })
         let combined = try #require(controller.combined)
@@ -141,7 +141,7 @@ final class CombinedItemTests {
     @Test func rebuildingWhileAModulesDropdownClosesStillTellsIt() async throws {
         let controller = controller()
         controller.reload()
-        try? await Task.sleep(for: .milliseconds(300))
+        await controller.waitForItems()
         controller.toggleDropdown(itemID: "b1")
         #expect(await settles { self.beta.openCount == 1 })
         let popover = try #require(controller.entries["b1"]?.popover)
@@ -160,7 +160,7 @@ final class CombinedItemTests {
         settings.combinedDropdownModules = [AlphaID.id, BetaID.id]
         let controller = controller()
         controller.reload()
-        try? await Task.sleep(for: .milliseconds(300))
+        await controller.waitForItems()
         controller.toggleCombinedDropdown()
         #expect(await settles { self.beta.openCount == 1 })
         controller.showModuleInCombined(alpha)

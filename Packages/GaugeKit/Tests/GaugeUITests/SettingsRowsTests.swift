@@ -33,6 +33,18 @@ import Testing
 
     // MARK: - Slider
 
+    /// The slider keeps its short name, and the line below the title is read after it.
+    @Test func aSecondLineExplainsTheSlider() throws {
+        let (window, root) = AccessibilityElement.host(
+            SliderRow(
+                title: Text(verbatim: "Limit"), detail: Text(verbatim: "Past it the item turns red."),
+                value: .constant(0.5), in: 0...1, step: 0.05, text: "50%"))
+        defer { window.close() }
+        #expect(root.first(.slider, label: "Limit") != nil)
+        #expect(root.all.map(\.spoken).filter { $0 == "Past it the item turns red." }.count == 1)
+        #expect(!root.all.contains { $0.role == NSAccessibility.Role.staticText.rawValue && $0.text == "Limit" })
+    }
+
     /// The arrow keys and VoiceOver change the value without a drag, which has no end to wait for.
     @Test func aChangeWithoutADragIsReportedAtOnce() throws {
         model.threshold = 0.5
@@ -132,6 +144,21 @@ import Testing
         #expect(selected() == ["Two"])
     }
 
+    /// A list without a selection must not say it can be pressed.
+    @Test func aListWithoutASelectionHasNoPressAction() throws {
+        let (window, root) = AccessibilityElement.host(ListHost(model: model))
+        defer { window.close() }
+        #expect(try !#require(root.first(.group, label: "One")).canBePressed)
+        let (other, selecting) = AccessibilityElement.host(SelectingListHost(model: model))
+        defer { other.close() }
+        #expect(try #require(selecting.first(.group, label: "One")).canBePressed)
+    }
+
+    @Test func aListChangesAtOnceWithReduceMotion() {
+        #expect(Animation.listChange(reduceMotion: true) == nil)
+        #expect(Animation.listChange(reduceMotion: false) != nil)
+    }
+
     // MARK: - Trash button
 
     /// The symbol's strokes are about a point wide and never reach their full colour, so in dark,
@@ -213,8 +240,8 @@ private struct SelectingListHost: View {
 
     var body: some View {
         ReorderableList(
-            ids: model.ids, onMove: { _, _ in }, name: { Text(verbatim: $0.capitalized) },
-            row: { Text(verbatim: $0.capitalized) }
+            ids: model.ids, onMove: { _, _ in }, onRemove: { id in model.ids.removeAll { $0 == id } },
+            name: { Text(verbatim: $0.capitalized) }, row: { Text(verbatim: $0.capitalized) }
         )
         .onSelect(selected: model.selectedID) { model.selectedID = $0 }
     }

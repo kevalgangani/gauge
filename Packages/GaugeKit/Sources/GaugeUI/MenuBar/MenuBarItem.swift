@@ -47,7 +47,8 @@ public struct MenuBarItem: Identifiable {
     /// for example `Formatters.percent` for a load fraction. Defaults to a plain number.
     public let formatThreshold: @Sendable (Double) -> String
     /// The item id whose warning settings this item uses, so several items can share one
-    /// switch and threshold. Defaults to the item's own ``id``.
+    /// switch and threshold. Defaults to the item's own ``id``. With an id of no item, the module
+    /// shows the limit itself, in ``Feature/settingsSections(in:)`` for the Alerts tab.
     public let warningSettingsID: String
     /// Whether the thing the item shows is here now, such as a Bluetooth device being
     /// connected. An item that is not present stays off the menu bar but keeps its

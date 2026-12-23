@@ -11,6 +11,7 @@ struct CombinedReadingsSection: View {
     let model: SettingsModel
     /// The row whose options popover is open.
     @State private var optionsRowID: String?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var combined: CombinedSettingsModel { model.combined }
 
@@ -86,7 +87,7 @@ struct CombinedReadingsSection: View {
     private func remove(_ id: String) {
         guard let reading = reading(id) else { return }
         if optionsRowID == id { optionsRowID = nil }
-        withAnimation(.snappy(duration: 0.2)) { combined.remove(reading) }
+        withAnimation(.listChange(reduceMotion: reduceMotion)) { combined.remove(reading) }
     }
 
     /// "CPU, Graph": two readings of one item differ only in style.
@@ -147,6 +148,7 @@ private struct ReadingOptions: View {
 /// ticked and can't be picked; its row's menu adds it in another style.
 struct CombinedAddReadingMenu: View {
     let combined: CombinedSettingsModel
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         Menu {
@@ -185,7 +187,7 @@ struct CombinedAddReadingMenu: View {
                 .disabled(true)
         } else {
             Button {
-                withAnimation(.snappy(duration: 0.2)) { _ = combined.add(item) }
+                withAnimation(.listChange(reduceMotion: reduceMotion)) { _ = combined.add(item) }
             } label: {
                 label()
             }

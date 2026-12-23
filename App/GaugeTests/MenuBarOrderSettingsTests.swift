@@ -242,19 +242,6 @@ final class MenuBarOrderSettingsTests {
         model.setEnabled(["cpu": true])
         #expect(model.instances.filter { $0.templateID == "cpu" }.map(\.id) == ["cpu", "cpu#2"])
     }
-
-    @Test func dropIndexFollowsReadingOrder() {
-        let frames = [
-            CGRect(x: 0, y: 0, width: 40, height: 30), CGRect(x: 50, y: 0, width: 40, height: 30),
-            CGRect(x: 0, y: 40, width: 40, height: 30),
-        ]
-        #expect(StripDrop.index(at: CGPoint(x: -5, y: 10), frames: frames) == 0)
-        #expect(StripDrop.index(at: CGPoint(x: 30, y: 10), frames: frames) == 1)
-        #expect(StripDrop.index(at: CGPoint(x: 200, y: 10), frames: frames) == 2)
-        #expect(StripDrop.index(at: CGPoint(x: 5, y: 50), frames: frames) == 2)
-        #expect(StripDrop.index(at: CGPoint(x: 100, y: 50), frames: frames) == 3)
-        #expect(StripDrop.index(at: CGPoint(x: 0, y: 200), frames: frames) == 3)
-    }
 }
 
 /// A second module with one item, "network".

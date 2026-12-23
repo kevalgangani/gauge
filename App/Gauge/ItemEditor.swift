@@ -5,14 +5,15 @@ import SwiftUI
 /// A module's items in the menu bar, as sections for its Settings page: the menu bar as it looks
 /// now, the list of the module's items, and the style and options of the selected one.
 ///
-/// `extra` adds the module's own rows below the options of the selected item, whose instance id
-/// it is given.
+/// `extra` adds the module's own rows below the look of the selected item. It is given the id of
+/// the item the list names, which stays the same when a style of it is an item of its own.
 struct ItemEditor<Extra: View>: View {
     private let model: SettingsModel
     private let module: SettingsModel.Module
     private let extra: (_ selectedItemID: String) -> Extra
     @State private var editor: ItemEditorModel
     @State private var isAdding = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     init(
         model: SettingsModel, module: SettingsModel.Module,
@@ -50,7 +51,7 @@ struct ItemEditor<Extra: View>: View {
             }
             Section {
                 ItemOptions(model: model, target: .instance(selected.id))
-                extra(selected.id)
+                extra(choices.item.id)
             } header: {
                 HStack {
                     Text("Options for \(Text(editor.title(of: selected) ?? item.title))")
@@ -117,7 +118,7 @@ struct ItemEditor<Extra: View>: View {
         .popover(isPresented: $isAdding, arrowEdge: .bottom) {
             AddItemPopover(
                 items: editor.addable, isShown: editor.isShown, canAdd: editor.canAdd,
-                add: { item in withAnimation(.snappy(duration: 0.2)) { editor.add(item) } })
+                add: { item in withAnimation(.listChange(reduceMotion: reduceMotion)) { editor.add(item) } })
         }
     }
 

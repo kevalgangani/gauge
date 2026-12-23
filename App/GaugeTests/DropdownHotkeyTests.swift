@@ -1,7 +1,10 @@
 import AppKit
 import Foundation
 import GaugeCore
+import GaugeFeatures
+import GaugeTestSupport
 import GaugeUI
+import HistoryKit
 import HotkeyKit
 import SwiftUI
 import Testing
@@ -9,7 +12,8 @@ import Testing
 @testable import Gauge
 
 /// Pins where a module's dropdown hotkey goes: the module's first shown instance in menu bar
-/// order, nowhere when it has none, and the same while monitoring is paused.
+/// order, else the first related module that shows one, else nowhere, and the same while
+/// monitoring is paused.
 ///
 /// Serialized because every test shares one stable defaults suite, cleared in `init` and `deinit`.
 @MainActor
@@ -40,24 +44,37 @@ final class DropdownHotkeyTests {
         #expect(DropdownHotkeys.name(for: "cpu") == "dropdown.cpu")
     }
 
+    /// A shortcut is saved under its name, so one that lost its name would do nothing and still keep
+    /// its keys from other apps.
+    @Test func everyShortcutSavedBy170StillHasItsName() throws {
+        let prefix = "KeyboardShortcuts_"
+        let saved = try SavedSettings.from170().keys.filter { $0.hasPrefix(prefix) }.map { $0.dropFirst(prefix.count) }
+        let features = FeatureRegistry.makeAll(migrating: defaults)
+        let hotkeys = DropdownHotkeys(
+            featureIDs: features.map(\.featureID), shortcuts: features.flatMap(\.shortcuts),
+            store: MemoryHotkeyStore(), setActions: { _ in })
+        #expect(saved.count == 11)
+        #expect(saved.filter { !hotkeys.names.contains(String($0)) }.isEmpty)
+    }
+
     @Test func targetsTheModulesFirstShownInstanceInMenuBarOrder() {
         settings.setInstanceIDs(["a1", "a1#2"], templateID: "a1")
         settings.menuBarOrder = ["b1", "a2", "a1#2", "a1"]
         let controller = controller()
         controller.reload()
-        #expect(controller.dropdownHotkeyTarget(featureID: HotkeyFeatureA.id) == "a2")
+        #expect(controller.hotkeyTarget(for: HotkeyFeatureA.id) == .item("a2"))
         settings.setEnabled(false, itemID: "a2")
         controller.reload()
-        #expect(controller.dropdownHotkeyTarget(featureID: HotkeyFeatureA.id) == "a1#2")
-        #expect(controller.dropdownHotkeyTarget(featureID: HotkeyFeatureB.id) == "b1")
+        #expect(controller.hotkeyTarget(for: HotkeyFeatureA.id) == .item("a1#2"))
+        #expect(controller.hotkeyTarget(for: HotkeyFeatureB.id) == .item("b1"))
     }
 
     @Test func aModuleWithNoShownInstanceDoesNothing() async {
         let controller = controller()
         settings.setModuleEnabled(false, HotkeyFeatureB.id)
         controller.reload()
-        try? await Task.sleep(for: .milliseconds(300))
-        #expect(controller.dropdownHotkeyTarget(featureID: HotkeyFeatureB.id) == nil)
+        await controller.waitForItems()
+        #expect(controller.hotkeyTarget(for: HotkeyFeatureB.id) == nil)
         #expect(!controller.toggleDropdown(featureID: HotkeyFeatureB.id))
         #expect(controller.shownDropdownIDs.isEmpty)
         #expect(!controller.toggleDropdown(featureID: "missing"))
@@ -67,7 +84,7 @@ final class DropdownHotkeyTests {
     @Test func togglesTheModulesDropdown() async {
         let controller = controller()
         controller.reload()
-        try? await Task.sleep(for: .milliseconds(300))
+        await controller.waitForItems()
         controller.toggleDropdown(itemID: "b1")
         #expect(await settles { controller.shownDropdownIDs == ["b1"] })
         #expect(controller.toggleDropdown(featureID: HotkeyFeatureA.id))
@@ -80,7 +97,7 @@ final class DropdownHotkeyTests {
     @Test func closesTheModulesDropdownOpenFromAnotherInstance() async {
         let controller = controller()
         controller.reload()
-        try? await Task.sleep(for: .milliseconds(300))
+        await controller.waitForItems()
         controller.toggleDropdown(itemID: "a2")
         #expect(await settles { controller.shownDropdownIDs == ["a2"] })
         controller.toggleDropdown(featureID: HotkeyFeatureA.id)
@@ -90,7 +107,7 @@ final class DropdownHotkeyTests {
     @Test func opensWhileMonitoringIsPaused() async {
         let controller = controller()
         controller.reload()
-        try? await Task.sleep(for: .milliseconds(300))
+        await controller.waitForItems()
         controller.pause.toggle()
         controller.toggleDropdown(featureID: HotkeyFeatureB.id)
         #expect(await settles { controller.shownDropdownIDs == ["b1"] })
@@ -132,6 +149,85 @@ final class DropdownHotkeyTests {
         hotkeys.activate(modules: [HotkeyFeatureA.id], combined: false)
         #expect(registered.keys.sorted() == ["dropdown.hotkeyA", "sound.nextOutput"])
         #expect(hotkeys.names.contains("sound.nextOutput"))
+    }
+
+    // MARK: Modules that can't open their own dropdown
+
+    /// What was one module in 1.7.0 can be two now, and the shortcut belongs to the first: CPU's
+    /// with only the GPU shown, or Battery's with only a Bluetooth device, or on a Mac that has no
+    /// battery at all.
+    @Test(arguments: [true, false])
+    func opensTheRelatedModuleWhenItsOwnCannotOpen(isAvailable: Bool) async {
+        let main = MainFeature(itemIDs: ["main"], isAvailable: isAvailable)
+        let side = SideFeature(itemIDs: ["side"])
+        settings.setEnabled(false, itemID: "main")
+        let controller = StatusBarController(
+            features: [main, side], settings: settings, sampler: Sampler(), activator: HotkeyQuietActivator())
+        var reported: Set<FeatureID> = []
+        controller.onShownModulesChange = { modules, _ in reported = modules }
+        controller.reload()
+        await controller.waitForItems()
+        #expect(controller.hotkeyTarget(for: MainFeature.id) == .related(item: "side", SideFeature.id))
+        // Registered with the system, or the key would do nothing.
+        #expect(reported == [MainFeature.id, SideFeature.id])
+        #expect(controller.toggleDropdown(featureID: MainFeature.id))
+        #expect(await settles { side.isDetailOpen })
+        #expect(controller.shownDropdownIDs == ["side"])
+        #expect(controller.toggleDropdown(featureID: MainFeature.id))
+        #expect(await settles { controller.shownDropdownIDs.isEmpty })
+    }
+
+    @Test func opensItsOwnDropdownAsLongAsItHasOne() {
+        let controller = StatusBarController(
+            features: [MainFeature(itemIDs: ["main"]), SideFeature(itemIDs: ["side"])], settings: settings,
+            sampler: Sampler())
+        controller.reload()
+        #expect(controller.hotkeyTarget(for: MainFeature.id) == .item("main"))
+        settings.setEnabled(false, itemID: "main")
+        settings.setEnabled(false, itemID: "side")
+        controller.reload()
+        #expect(controller.hotkeyTarget(for: MainFeature.id) == nil)
+    }
+
+    private let key = Hotkey(carbonKeyCode: 40, carbonModifiers: 256)
+
+    private func settingsModel(_ features: [any Feature]) -> SettingsModel {
+        let sampler = Sampler()
+        let controller = StatusBarController(features: features, settings: settings, sampler: sampler)
+        return SettingsModel(
+            features: features, settings: settings, sampler: sampler, controller: controller,
+            historyRecorder: HistoryRecorder(sources: [], isEnabled: false) { nil })
+    }
+
+    /// The shortcut of a module this Mac can't run is listed until it is cleared.
+    @Test func aSavedShortcutOfAnUnavailableModuleIsListedUntilCleared() {
+        let store = HotkeyMemoryStore()
+        store.setHotkey(key, named: "dropdown.main")
+        let hotkeys = DropdownHotkeys(featureIDs: [MainFeature.id, SideFeature.id], store: store, setActions: { _ in })
+        let model = settingsModel([MainFeature(itemIDs: ["main"], isAvailable: false), SideFeature(itemIDs: ["side"])])
+        #expect(model.modulesWithHotkeyRow(hotkeys).map(\.id) == [MainFeature.id, SideFeature.id])
+        let edit = hotkeys.editModel(for: MainFeature.id)
+        edit.clear()
+        edit.save()
+        #expect(model.modulesWithHotkeyRow(hotkeys).map(\.id) == [SideFeature.id])
+    }
+
+    /// Taken keys name the module, not its id, and are free again once it is cleared.
+    @Test func keysOfAnUnavailableModuleAreNamedAndCanBeFreed() {
+        let store = HotkeyMemoryStore()
+        store.setHotkey(key, named: "dropdown.main")
+        let hotkeys = DropdownHotkeys(featureIDs: [MainFeature.id, SideFeature.id], store: store, setActions: { _ in })
+        let model = settingsModel([MainFeature(itemIDs: ["main"], isAvailable: false), SideFeature(itemIDs: ["side"])])
+        let taken = hotkeys.editModel(for: SideFeature.id)
+        taken.record(key)
+        #expect(!taken.canSave)
+        #expect(taken.conflictingName.flatMap(model.moduleName(forHotkey:)) == "Main")
+        let main = hotkeys.editModel(for: MainFeature.id)
+        main.clear()
+        main.save()
+        let free = hotkeys.editModel(for: SideFeature.id)
+        free.record(key)
+        #expect(free.canSave)
     }
 
     /// The menu bar reports which modules have a shown instance after every reload.

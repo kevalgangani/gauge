@@ -47,7 +47,7 @@ import Testing
     }
 
     @Test func theHeaderLineIsOneButtonThatSaysItsState() async throws {
-        let tree = AccessibilityTree(rows(DisclosureSelection(openID: "b")))
+        let tree = HostedView(rows(DisclosureSelection(openID: "b")))
         let elements = try await tree.elements()
         #expect(elements.map(\.spoken) == ["Row a, 58 °C, Collapsed", "Row b, 58 °C, Expanded", "Detail b", "Quit b"])
         // The detail's button is one of its own, not part of the header line.
@@ -56,26 +56,26 @@ import Testing
 
     @Test func pressingARowOpensItAndClosesTheOther() async throws {
         let selection = DisclosureSelection()
-        let tree = AccessibilityTree(rows(selection))
+        let tree = HostedView(rows(selection))
         try #require(try await tree.element("Row a")).press()
         #expect(selection.openID == "a")
         try #require(try await tree.element("Row b")).press()
         #expect(selection.openID == "b")
-        #expect(try await tree.element("Row a")?.value == "Collapsed")
+        #expect(try await tree.element("Row a")?.text == "Collapsed")
         try #require(try await tree.element("Row b")).press()
         #expect(selection.openID == nil)
     }
 
     @Test func aRowThatCannotOpenIsPlainText() async throws {
         let view = row("a", canOpen: false).environment(\.disclosureSelection, DisclosureSelection(openID: "a"))
-        let elements = try await AccessibilityTree(view).elements()
+        let elements = try await HostedView(view).elements()
         #expect(elements.map(\.spoken) == ["Row a, 58 °C"])
         #expect(elements.allSatisfy { !$0.isButton })
     }
 
     /// Without a selection above it, as in a Combined summary, a row has nothing to open with.
     @Test func aRowWithoutASelectionIsPlainText() async throws {
-        let elements = try await AccessibilityTree(rows(nil)).elements()
+        let elements = try await HostedView(rows(nil)).elements()
         #expect(elements.map(\.spoken) == ["Row a, 58 °C", "Row b, 58 °C"])
         #expect(elements.allSatisfy { !$0.isButton })
     }
@@ -89,7 +89,7 @@ import Testing
             EmptyView()
         }
         .environment(\.disclosureSelection, DisclosureSelection())
-        let elements = try await AccessibilityTree(view).elements()
+        let elements = try await HostedView(view).elements()
         #expect(elements.map(\.spoken) == ["Music, Collapsed", "Mute"])
         #expect(elements.map(\.isButton) == [true, true])
     }
@@ -99,7 +99,7 @@ import Testing
     /// Rows in a section are 7 pt apart. Their buttons reach over that space and past the text on
     /// both sides, as far as an open row's background.
     @Test func theButtonIsAsLargeAsTheRowsBackground() async throws {
-        let tree = AccessibilityTree(rows(DisclosureSelection(openID: "b")).padding(14))
+        let tree = HostedView(rows(DisclosureSelection(openID: "b")).padding(14))
         let first = try #require(try await tree.element("Row a")).frame
         let second = try #require(try await tree.element("Row b")).frame
         #expect(first.width >= 292 + 16)
@@ -119,7 +119,7 @@ import Testing
             EmptyView()
         }
         .environment(\.disclosureSelection, DisclosureSelection())
-        let tree = AccessibilityTree(view.padding(14))
+        let tree = HostedView(view.padding(14))
         let label = try #require(try await tree.element("Music")).frame
         let control = try #require(try await tree.element("Mute")).frame
         #expect(label.maxX <= control.minX)

@@ -8,9 +8,9 @@ import Observation
 /// page, on the Combined page or in General → Hotkeys.
 ///
 /// Each is stored by `KeyboardShortcuts` under ``name(for:)``, "dropdown.<module id>", or
-/// ``combinedName``, "dropdown.combined". Only the hotkeys of modules with an item in the menu
-/// bar (and Combined's while it is shown) are registered with the system, see
-/// ``activate(modules:combined:)``: the others would take their key from every app and do
+/// ``combinedName``, "dropdown.combined". Only the hotkeys that can open a dropdown now, the
+/// module's or a related one's (and Combined's while it is shown), are registered with the system,
+/// see ``activate(modules:combined:)``: the others would take their key from every app and do
 /// nothing.
 @MainActor
 @Observable
@@ -81,7 +81,7 @@ final class DropdownHotkeys {
         apply()
     }
 
-    /// Registers only the hotkeys of `modules` (those with an item in the menu bar), and
+    /// Registers only the hotkeys of `modules` (those that can open a dropdown), and
     /// Combined's when `combined` (shown), unregistering the others.
     func activate(modules: Set<FeatureID>, combined: Bool) {
         guard modules != active.modules || combined != active.combined else { return }

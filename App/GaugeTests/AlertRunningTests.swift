@@ -1,6 +1,7 @@
 import AppKit
 import Foundation
 import GaugeCore
+import GaugeTestSupport
 import GaugeUI
 import HistoryKit
 import SwiftUI
@@ -124,7 +125,7 @@ final class AlertRunningTests {
         let controller = makeController()
         let model = makeModel(controller)
         controller.reload()
-        try? await Task.sleep(for: .milliseconds(300))
+        await controller.waitForItems()
         model.open(target)
         #expect(await settles { controller.shownDropdownIDs == [LevelFeature.itemID] })
         // Clicking another alert about it leaves it open.
@@ -140,7 +141,7 @@ final class AlertRunningTests {
         settings.setEnabled(false, itemID: LevelFeature.itemID)
         let controller = makeController()
         controller.reload()
-        try? await Task.sleep(for: .milliseconds(300))
+        await controller.waitForItems()
         #expect(controller.openDropdown(for: target))
         #expect(await settles { controller.shownDropdownIDs == ["first"] })
         controller.closeAllDropdowns(nil)
@@ -153,7 +154,7 @@ final class AlertRunningTests {
         settings.combinedEntries = [CombinedEntry(templateID: LevelFeature.itemID, style: .value)]
         let controller = makeController()
         controller.reload()
-        try? await Task.sleep(for: .milliseconds(300))
+        await controller.waitForItems()
         #expect(controller.openDropdown(for: target))
         #expect(await settles { controller.isCombinedDropdownShown })
         #expect(controller.openDropdown(for: target))
@@ -191,15 +192,15 @@ final class AlertRunningTests {
                 .environment(AlertPermission(provider: FakeAlertNotifier())))
         view.frame = NSRect(x: 0, y: 0, width: 900, height: 588)
         view.layoutSubtreeIfNeeded()
+        let showsAlerts = {
+            view.layoutSubtreeIfNeeded()
+            return AccessibilityElement(of: view).all.contains { $0.text == "Turn red past a limit" }
+        }
         if wasOpen {
-            #expect(feature.settingsViewReads == 0)
+            #expect(!showsAlerts())
             model.destination = alerts
         }
-        #expect(
-            await settles {
-                view.layoutSubtreeIfNeeded()
-                return feature.settingsViewReads > 0
-            })
+        #expect(await settles(showsAlerts))
         #expect(model.openTab(of: model.modules[0]) == .alerts)
     }
 }

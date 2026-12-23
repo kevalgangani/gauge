@@ -227,20 +227,7 @@ import Testing
     }
 
     private func withFixture(_ body: (TestDefaults, UserDefaults) -> Void) throws {
-        let url = try #require(
-            Bundle.module.url(forResource: "settings-1.7.0", withExtension: "json", subdirectory: "Fixtures"))
-        let object = try JSONSerialization.jsonObject(with: Data(contentsOf: url))
-        let saved = try #require(object as? [String: Any]).mapValues(decoded)
-        withStore(saved, body)
-    }
-
-    /// JSON has no dates or data, so the fixture writes them as `{"$date": seconds}` and
-    /// `{"$data": "text"}`.
-    private func decoded(_ value: Any) -> Any {
-        guard let tagged = value as? [String: Any] else { return value }
-        if let seconds = tagged["$date"] as? Double { return Date(timeIntervalSince1970: seconds) }
-        if let text = tagged["$data"] as? String { return Data(text.utf8) }
-        return value
+        withStore(try SavedSettings.from170(), body)
     }
 
     /// What the store itself holds, without the system's global settings.

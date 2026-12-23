@@ -27,20 +27,27 @@ extension StatusBarController {
         onResume?()
     }
 
-    /// Runs the modules that are on and have one of `instances`, a reading in the Combined item
-    /// or an alert, and stops the others.
+    /// Runs the modules that are needed now and stops the others, after a hold came or went.
+    func updateRunningFeatures() {
+        runFeatures(for: MenuBarLayout.instances(features: features, settings: settings))
+    }
+
+    /// Runs the modules that are on and have one of `instances`, a reading in the Combined item,
+    /// an alert or a ``ModuleHold``, and stops the others.
     func runFeatures(for instances: [MenuBarInstance]) {
         let forCombined = CombinedLayout.featureIDsToRun(features: features, settings: settings)
         featuresWithAlerts = []
-        featuresRunningOnlyForAlerts = []
+        featuresRunningUnseen = []
+        let held = heldModules.values.reduce(into: Set()) { $0.formUnion($1) }
         for feature in features where feature.isAvailable {
             let id = feature.featureID
             let isShown = instances.contains { $0.feature === feature } || forCombined.contains(id)
             let isOn = settings.isModuleEnabled(id)
             let hasAlert = isOn && !feature.alertItems(in: settings).isEmpty
+            let isNeededUnseen = hasAlert || (isOn && held.contains(id))
             if hasAlert { featuresWithAlerts.insert(id) }
-            if hasAlert && !isShown { featuresRunningOnlyForAlerts.insert(id) }
-            setRunning(isOn && (isShown || hasAlert), feature)
+            if isNeededUnseen && !isShown { featuresRunningUnseen.insert(id) }
+            setRunning(isOn && (isShown || isNeededUnseen), feature)
         }
     }
 

@@ -8,6 +8,10 @@ public struct DropdownSection: Identifiable, Sendable {
     public let id: String
     /// The section's name in Settings.
     public let title: LocalizedStringResource
+    /// A line below the name in Settings; nil for none. It can link to another tab of the feature's
+    /// page: `"Choose cities and time zones in [Options](tab:options)."` (see
+    /// ``SettingsTab/init(link:)``).
+    public let note: LocalizedStringResource?
     /// Whether the section is shown until the user hides it.
     public let isShownByDefault: Bool
     /// The key of an older option that already stored whether the section is shown; see
@@ -16,10 +20,12 @@ public struct DropdownSection: Identifiable, Sendable {
 
     /// Creates a section.
     public init(
-        id: String, title: LocalizedStringResource, isShownByDefault: Bool = true, visibilityKey: String? = nil
+        id: String, title: LocalizedStringResource, note: LocalizedStringResource? = nil,
+        isShownByDefault: Bool = true, visibilityKey: String? = nil
     ) {
         self.id = id
         self.title = title
+        self.note = note
         self.isShownByDefault = isShownByDefault
         self.visibilityKey = visibilityKey
     }

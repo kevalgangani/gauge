@@ -45,8 +45,15 @@ final class StatusBarController: NSObject {
     var featuresWaitingForResume: Set<FeatureID> = []
     /// The modules that are on and have an alert on.
     var featuresWithAlerts: Set<FeatureID> = []
-    /// Those of them that nothing in the menu bar shows.
-    var featuresRunningOnlyForAlerts: Set<FeatureID> = []
+    /// The modules that run although nothing in the menu bar shows them: for an alert, or because
+    /// something holds them running.
+    var featuresRunningUnseen: Set<FeatureID> = []
+    /// The modules each ``ModuleHold`` keeps running.
+    var heldModules: [ObjectIdentifier: Set<FeatureID>] = [:]
+    /// The holds of the open dropdowns, by popover.
+    var dropdownHolds: [ObjectIdentifier: ModuleHold] = [:]
+    /// The related module that an item's open dropdown shows instead of its own, by item.
+    var otherModulesShown: [String: any Feature] = [:]
     /// Whether the shown items changed while a dropdown was open, to rebuild once it closes.
     var isRebuildPending = false
     /// Shown only while no feature item is, so Settings and Quit stay reachable.
@@ -73,9 +80,11 @@ final class StatusBarController: NSObject {
     let pause: MonitoringPause
     /// Called when monitoring resumes, before the first tick.
     var onResume: (@MainActor () -> Void)?
-    /// The popovers whose feature was told `detailDidOpen()`. A dropdown opened while
-    /// monitoring is paused shows the last values and samples nothing.
-    var openDetails: Set<ObjectIdentifier> = []
+    /// The feature told `detailDidOpen()` for each popover, which is told when it closes too. None
+    /// for a dropdown that opened on the last values, while monitoring is paused.
+    var openDetails: [ObjectIdentifier: any Feature] = [:]
+    /// What the items' menus and dropdowns change in Settings.
+    var itemActions = MenuBarItemActions()
     #if DEBUG
         var didOpenDemoDropdown = false
     #endif
@@ -107,8 +116,9 @@ final class StatusBarController: NSObject {
         }
     }
 
-    /// Opens Settings in front of other apps, from AppKit code.
-    func openSettings() {
+    /// Opens Settings in front of other apps, from AppKit code, at `page` if given.
+    func openSettings(at page: SettingsDestination.Page? = nil) {
+        if let page { itemActions.showSettingsPage(page) }
         settingsOpener.request()
     }
 
@@ -176,8 +186,7 @@ final class StatusBarController: NSObject {
             rootView: label(for: item, options: options, in: statusItem))
         if let button = statusItem.button {
             button.setAccessibilityLabel(Self.accessibilityLabel(instance, item: item, options: options))
-            button.target = self
-            button.action = #selector(togglePopover(_:))
+            addMenu(to: button)
             hostingView.show(in: button)
         }
         let (popover, popoverContent) = makePopover(for: feature, itemID: item.id)
@@ -191,6 +200,7 @@ final class StatusBarController: NSObject {
     private func removeAllItems() {
         let removed = entries.values
         entries = [:]
+        otherModulesShown = [:]
         removed.forEach(remove)
         spacers.values.forEach(NSStatusBar.system.removeStatusItem)
         spacers = [:]
@@ -206,9 +216,7 @@ final class StatusBarController: NSObject {
             entry.popover.delegate = nil
             entry.popover.close()
         }
-        if openDetails.remove(ObjectIdentifier(entry.popover)) != nil {
-            entry.feature.detailDidClose()
-        }
+        dropdownDidClose(in: entry.popover)
         entry.hostingView.removeFromSuperview()
         NSStatusBar.system.removeStatusItem(entry.statusItem)
     }
@@ -274,12 +282,7 @@ final class StatusBarController: NSObject {
         let popover = NSPopover()
         popover.behavior = .transient
         popover.delegate = self
-        let content = PopoverContent(
-            detail: feature.detailView(for: itemID), menuItems: feature.menuItems(for: itemID), visibleHeight: nil,
-            history: historySource(for: feature), pause: pause
-        ) { [weak popover] in
-            popover?.performClose(nil)
-        }
+        let content = ownContent(of: feature, itemID: itemID, in: popover)
         let controller = DropdownPopoverController(content: NSHostingController(rootView: content), popover: popover)
         return (popover, controller)
     }
@@ -295,30 +298,39 @@ final class StatusBarController: NSObject {
         togglePopover(button)
     }
 
-    @objc func togglePopover(_ sender: NSStatusBarButton) {
-        guard let entry = entries.values.first(where: { $0.statusItem.button === sender }) else {
-            return
-        }
+    func togglePopover(_ sender: NSStatusBarButton) {
+        guard let (id, entry) = entries.first(where: { $0.value.statusItem.button === sender }) else { return }
         if entry.popover.isShown {
             entry.popover.performClose(sender)
         } else {
-            // One dropdown at a time: a click on another Gauge item doesn't count as a click
-            // outside a transient popover, so the open one is closed here.
-            closeAllDropdowns(sender)
-            // Cap the dropdown for the screen this status item is on, not the main screen.
-            // Set synchronously on the root view so the popover opens at its final size.
-            // History is checked again on every open: the store opens after launch.
-            entry.popoverContent.setRootView(
-                entry.popoverContent.content.rootView.with {
-                    $0.visibleHeight = sender.window?.screen?.visibleFrame.height
-                    $0.history = historySource(for: entry.feature)
-                    $0.samplingInterval = samplingInterval
-                })
-            DropdownActivation.open(with: activator) {
-                entry.popover.show(relativeTo: sender.bounds, of: sender, preferredEdge: .minY)
-            } window: {
-                entry.popover.contentViewController?.view.window
-            }
+            openDropdown(itemID: id)
+        }
+    }
+
+    /// Opens the dropdown of the instance `id`, closing any other: on its own module, or on
+    /// `feature`, a related one.
+    func openDropdown(itemID id: String, showing feature: (any Feature)? = nil) {
+        guard let entry = entries[id], let button = entry.statusItem.button, !entry.popover.isShown else { return }
+        // One dropdown at a time: a click on another Gauge item doesn't count as a click
+        // outside a transient popover, so the open one is closed here.
+        closeAllDropdowns(button)
+        let feature = feature ?? entry.feature
+        if feature !== entry.feature { setModule(feature, inDropdownOf: id) }
+        // Cap the dropdown for the screen this status item is on, not the main screen.
+        // Set synchronously on the root view so the popover opens at its final size.
+        // History is checked again on every open: the store opens after launch.
+        entry.popoverContent.setRootView(
+            entry.popoverContent.content.rootView.with {
+                $0.visibleHeight = button.window?.screen?.visibleFrame.height
+                $0.history = historySource(for: feature)
+                $0.samplingInterval = samplingInterval
+            })
+        // Started before the dropdown shows, so the lines of related modules are there at once.
+        runModules(shownIn: entry.popover, with: feature)
+        DropdownActivation.open(with: activator) {
+            entry.popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+        } window: {
+            entry.popover.contentViewController?.view.window
         }
     }
 }

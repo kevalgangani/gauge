@@ -2,7 +2,6 @@
   "sourceLanguage" : "en",
   "strings" : {
     "%lld devices" : {
-      "comment" : "How many Bluetooth devices are connected, beside the Bluetooth module's name in the Combined dropdown.",
       "localizations" : {
         "en" : {
           "variations" : {
@@ -22,7 +21,8 @@
             }
           }
         }
-      }
+      },
+      "comment" : "How many Bluetooth devices are connected, beside the Bluetooth module's name in the Combined dropdown."
     },
     "AirPods as one item" : {
       "comment" : "Switch in Settings: one menu bar item for AirPods."
@@ -42,6 +42,9 @@
     "Case" : {
       "comment" : "The AirPods charging case: label before its battery bar."
     },
+    "case" : {
+      "comment" : "The AirPods charging case, naming its line of the menu bar item under the earbuds' line."
+    },
     "Connected" : {
       "comment" : "State of a Bluetooth device, at the right of its name in the dropdown."
     },
@@ -49,8 +52,8 @@
     "Earbuds" : {
       "comment" : "The two AirPods earbuds together, naming their line of the menu bar item. The case has the other line."
     },
-    "Highlight in red below" : {
-      "comment" : "Settings switch and slider: a battery level under this percentage is drawn in red."
+    "Every device" : {
+      "comment" : "Settings, Bluetooth, Alerts: heading above the one battery limit that all Bluetooth devices share."
     },
     "Left" : {
       "comment" : "The left earbud: label before its battery bar. Not \"remaining\"."
@@ -71,8 +74,8 @@
     "Turn a battery on to show it in the menu bar." : {
       "comment" : "Under the list of devices in Settings, each with a switch."
     },
-    "case" : {
-      "comment" : "The AirPods charging case, naming its line of the menu bar item under the earbuds' line."
+    "Turn red below a limit" : {
+      "comment" : "Settings, Bluetooth, Alerts: switch. The device's menu bar item turns red when its battery is below the limit."
     }
   },
   "version" : "1.0"

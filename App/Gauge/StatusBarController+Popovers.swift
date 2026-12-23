@@ -4,22 +4,20 @@ import GaugeUI
 // MARK: - Dropdowns opening and closing
 
 extension StatusBarController: NSPopoverDelegate {
-    private func feature(for popover: NSPopover) -> (any Feature)? {
-        entries.values.first { $0.popover === popover }?.feature
-    }
-
     func popoverDidShow(_ notification: Notification) {
-        guard let popover = notification.object as? NSPopover, !pause.isPaused,
-            let feature = feature(for: popover)
+        guard let popover = notification.object as? NSPopover, openDetails[ObjectIdentifier(popover)] == nil,
+            let id = entries.first(where: { $0.value.popover === popover })?.key,
+            let feature = moduleShown(inDropdownOf: id)
         else { return }
-        openDetails.insert(ObjectIdentifier(popover))
-        feature.detailDidOpen()
+        tellDetail(of: popover, shows: feature)
     }
 
     func popoverDidClose(_ notification: Notification) {
         guard let popover = notification.object as? NSPopover else { return }
-        if openDetails.remove(ObjectIdentifier(popover)) != nil {
-            feature(for: popover)?.detailDidClose()
+        dropdownDidClose(in: popover)
+        if let (id, entry) = entries.first(where: { $0.value.popover === popover }) {
+            entry.popoverContent.content.rootView.openRow.close()
+            restoreOwnModule(id)
         }
         dropdownDidClose()
     }

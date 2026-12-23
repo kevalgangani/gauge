@@ -1,0 +1,61 @@
+import AppKit
+import GaugeTestSupport
+import SwiftUI
+import Testing
+
+@testable import GaugeUI
+
+/// Pins the tiles a style or a look is picked from: for VoiceOver they are a radio group, and the
+/// arrow keys move the choice.
+@Suite @MainActor struct PicturePickerTests {
+    private let model = PickerModel()
+
+    @Test func voiceOverHasARadioGroup() throws {
+        let (window, root) = AccessibilityElement.host(PickerHost(model: model))
+        defer { window.close() }
+        #expect(root.first(.radioGroup, label: "Style") != nil)
+        let buttons = root.all.filter { $0.role == NSAccessibility.Role.radioButton.rawValue }
+        #expect(buttons.map(\.label) == ["one", "two", "three", "four", "five"])
+        #expect(buttons.map(\.text) == ["1", "0", "0", "0", "0"])
+        #expect(buttons.map(\.isEnabled) == [true, true, false, true, true])
+        // The tiles themselves are only pictures of it.
+        #expect(root.first(.button) == nil)
+        buttons[3].press()
+        #expect(model.selected == "four")
+    }
+
+    /// Five tiles in rows of three; the third can't be picked.
+    @Test func arrowsMoveTheChoicePastWhatCannotBePicked() {
+        let layout = PicturePickerLayout(count: 5, columns: 3, unavailable: [2])
+        let reached = { (direction: MoveCommandDirection) in (0..<5).map { layout.index(from: $0, towards: direction) }
+        }
+        #expect(reached(.right) == [1, 3, 3, 4, nil])
+        #expect(reached(.left) == [nil, 0, 1, 1, 3])
+        #expect(reached(.down) == [3, 4, nil, nil, nil])
+        #expect(reached(.up) == [nil, nil, nil, 0, 1])
+    }
+
+    @Test func aRowUpOntoATileThatCannotBePickedStays() {
+        #expect(PicturePickerLayout(count: 6, columns: 3, unavailable: [2]).index(from: 5, towards: .up) == nil)
+    }
+}
+
+@MainActor @Observable
+private final class PickerModel {
+    var selected = "one"
+}
+
+private struct PickerHost: View {
+    struct Choice: Identifiable {
+        let id: String
+    }
+
+    @Bindable var model: PickerModel
+
+    var body: some View {
+        PicturePicker(
+            Text(verbatim: "Style"), choices: ["one", "two", "three", "four", "five"].map(Choice.init),
+            selected: model.selected, unavailable: ["three"], columns: 3, name: { Text(verbatim: $0.id) },
+            select: { model.selected = $0.id }, picture: { _ in Color.gray })
+    }
+}

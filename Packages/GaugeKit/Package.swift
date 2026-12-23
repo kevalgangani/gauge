@@ -32,10 +32,10 @@ let package = Package(
             dependencies: [.product(name: "DequeModule", package: "swift-collections")],
             resources: [.process("Resources/Localizable.xcstrings")]),
         .testTarget(
-            name: "GaugeCoreTests", dependencies: ["GaugeCore", "GaugeTestSupport"],
-            resources: [.copy("Fixtures")]),
-        // Shared by the UI and feature tests: views drawn to images, and isolated settings.
-        .target(name: "GaugeTestSupport", path: "Tests/GaugeTestSupport"),
+            name: "GaugeCoreTests", dependencies: ["GaugeCore", "GaugeTestSupport"]),
+        // Shared by all tests: views drawn to images or read as VoiceOver does, isolated settings, and
+        // settings as 1.7.0 saved them.
+        .target(name: "GaugeTestSupport", path: "Tests/GaugeTestSupport", resources: [.copy("Fixtures")]),
         .target(
             name: "GaugeUI", dependencies: ["GaugeCore", "SystemKit"],
             resources: [.process("Resources/Localizable.xcstrings")]),
@@ -120,7 +120,7 @@ let package = Package(
         .testTarget(
             name: "KeepAwakeFeatureTests",
             dependencies: ["KeepAwakeFeature", "GaugeCore", "GaugeUI", "SystemKit", "GaugeTestSupport"]),
-        // Not yet a dependency of GaugeFeatures: the module has no dropdown or menu bar items yet.
+        // The time, a calendar and world clocks. It reads nothing of the system, so no SystemKit.
         .target(
             name: "ClockFeature", dependencies: ["GaugeCore", "GaugeUI"],
             resources: [.process("Resources/Localizable.xcstrings")]),
@@ -144,7 +144,7 @@ let package = Package(
             name: "GaugeFeaturesTests",
             dependencies: [
                 "GaugeFeatures", "GaugeUI", "SystemKit", "GaugeTestSupport", "CPUFeature", "GPUFeature",
-                "MemoryFeature", "BatteryFeature", "BluetoothFeature",
+                "MemoryFeature", "SensorsFeature", "DiskFeature", "BatteryFeature", "BluetoothFeature",
             ]),
         .executableTarget(
             name: "sensor-probe",
