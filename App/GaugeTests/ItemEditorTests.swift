@@ -180,7 +180,7 @@ final class ItemEditorTests {
         (window, root) = page()
         defer { window.close() }
         #expect(root.all.contains { $0.text == "Nothing here is in the menu bar." })
-        #expect(root.first(.button, label: "Symbol & Value") == nil)
+        #expect(root.first(.radioButton, label: "Symbol & Value") == nil)
     }
 
     /// As in a table: a click gives the list the keyboard, so the arrow keys no longer move the

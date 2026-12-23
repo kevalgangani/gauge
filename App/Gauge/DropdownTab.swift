@@ -16,8 +16,8 @@ struct DropdownTab: View {
     var body: some View {
         HStack(alignment: .top, spacing: 0) {
             Form {
-                sections
                 module.feature.settingsSections(in: .dropdown)
+                sections
                 contents
                 Section {
                     ModuleShortcutRow(
@@ -45,7 +45,9 @@ struct DropdownTab: View {
     private var sections: some View {
         Section {
             ReorderableList(
-                ids: customization.sectionStates.map(\.id), rowHeight: 34,
+                ids: customization.sectionStates.map(\.id),
+                // The rows of a list are equally high, so one with a note makes room in all.
+                rowHeight: customization.sections.contains { $0.note != nil } ? 46 : 34,
                 onMove: { id, index in
                     customization.setOrder(
                         MenuBarOrder.moving(id, to: index, in: customization.sectionStates.map(\.id)))
@@ -78,10 +80,15 @@ struct DropdownTab: View {
 
     private func sectionRow(_ id: String) -> some View {
         HStack {
-            title(id)
-                .lineLimit(1)
-                .foregroundStyle(customization.isShown(id) ? .primary : .secondary)
-                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 1) {
+                title(id)
+                    .lineLimit(1)
+                    .foregroundStyle(customization.isShown(id) ? .primary : .secondary)
+                    .accessibilityHidden(true)
+                if let note = customization.sections.first(where: { $0.id == id })?.note {
+                    SectionNote(note: note) { model.destination = .module(module.id, $0) }
+                }
+            }
             Spacer()
             Toggle(isOn: customization.shownBinding(id)) { title(id) }
                 .toggleStyle(.switch)
@@ -94,8 +101,10 @@ struct DropdownTab: View {
 
     @ViewBuilder private var contents: some View {
         let hasApps = customization.sections.contains { $0.id == DropdownSection.appsID }
-        if !customization.colorWells.isEmpty || hasApps {
+        let rows = module.feature.settingsRows(in: .dropdownContents)
+        if rows != nil || !customization.colorWells.isEmpty || hasApps {
             Section("Contents") {
+                rows
                 if !customization.colorWells.isEmpty { colors }
                 if hasApps { AppShortcutsRow(customization: customization) }
             }
@@ -123,6 +132,34 @@ struct DropdownTab: View {
         Binding(
             get: { customization.palette.overrides[well.id] },
             set: { customization.setColor($0, wellID: well.id) })
+    }
+}
+
+/// The line below a section's name, which can link to another tab of the page.
+private struct SectionNote: View {
+    let note: LocalizedStringResource
+    let open: (SettingsTab) -> Void
+
+    var body: some View {
+        let text = AttributedString(localized: note)
+        let line = Text(text)
+            .font(.callout)
+            .foregroundStyle(.secondary)
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
+            .environment(
+                \.openURL,
+                OpenURLAction { link in
+                    guard let tab = SettingsTab(link: link) else { return .systemAction }
+                    open(tab)
+                    return .handled
+                })
+        // VoiceOver reads the line as one text; the action follows its link without looking for it.
+        if let tab = text.runs.lazy.compactMap(\.link).compactMap(SettingsTab.init(link:)).first {
+            line.accessibilityAction(named: Text(tab.title)) { open(tab) }
+        } else {
+            line
+        }
     }
 }
 

@@ -10,7 +10,9 @@ struct MenuBarTab: View {
     var body: some View {
         Form {
             if !module.templates.isEmpty {
-                ItemEditor(model: model, module: module)
+                ItemEditor(model: model, module: module) { itemID in
+                    module.feature.settingsRows(in: .itemOptions(itemID: itemID))
+                }
             }
             module.feature.settingsSections(in: .menuBar)
             // From modules that don't sort their settings into tabs yet.
