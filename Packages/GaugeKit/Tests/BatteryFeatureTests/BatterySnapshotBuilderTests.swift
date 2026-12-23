@@ -76,6 +76,16 @@ private func snapshot(
         #expect(snapshot(status(), battery: nil).batteryWatts == nil)
     }
 
+    @Test func theWholeMacsDrawComesFromTheRegistry() {
+        let properties = SmartBatteryProperties(
+            cycleCount: nil, designCapacity: nil, nominalChargeCapacity: nil, voltageMillivolts: nil,
+            amperageMilliamps: nil, temperatureCelsius: nil, systemWatts: 9.485)
+        #expect(snapshot(status(), battery: properties).systemWatts == 9.485)
+        #expect(snapshot(status(ac: false), battery: properties).systemWatts == 9.485)
+        #expect(snapshot(status(), battery: battery()).systemWatts == nil)
+        #expect(snapshot(status(), battery: nil).systemWatts == nil)
+    }
+
     @Test func conditionServiceRecommendedWhenHealthConditionSet() {
         #expect(snapshot(status(health: "Check Battery")).condition == .serviceRecommended)
         #expect(snapshot(status(health: nil)).condition == .normal)

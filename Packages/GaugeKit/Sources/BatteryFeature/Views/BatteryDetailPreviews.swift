@@ -30,18 +30,19 @@ private final class PreviewBatteryReader: BatteryReading {
             isOnACPower: snapshot.isOnACPower, minutesRemaining: snapshot.minutesRemaining,
             condition: snapshot.condition, maximumCapacity: snapshot.maximumCapacity,
             cycleCount: snapshot.cycleCount, adapter: snapshot.adapter, batteryWatts: snapshot.batteryWatts,
-            temperatureCelsius: snapshot.temperatureCelsius)
+            temperatureCelsius: snapshot.temperatureCelsius, systemWatts: snapshot.systemWatts)
     }
 }
 
 private let charging = BatterySnapshot(
     charge: 0.62, state: .charging, isOnACPower: true, minutesRemaining: 38, condition: .normal,
     maximumCapacity: 0.89, cycleCount: 175, adapter: PowerAdapterDetails(watts: 140, name: "140W USB-C Power Adapter"),
-    batteryWatts: 24.6, temperatureCelsius: 31.2)
+    batteryWatts: 24.6, temperatureCelsius: 31.2, systemWatts: 29.5)
 
 private let discharging = BatterySnapshot(
     charge: 0.8, state: .discharging, isOnACPower: false, minutesRemaining: 192, condition: .normal,
-    maximumCapacity: 0.89, cycleCount: 175, adapter: nil, batteryWatts: -18.49, temperatureCelsius: 30.5)
+    maximumCapacity: 0.89, cycleCount: 175, adapter: nil, batteryWatts: -18.49, temperatureCelsius: 30.5,
+    systemWatts: 18.3)
 
 /// The Battery dropdown fed by a ``PreviewBatteryReader`` until it has some history.
 private struct BatteryDetailPreview: View {

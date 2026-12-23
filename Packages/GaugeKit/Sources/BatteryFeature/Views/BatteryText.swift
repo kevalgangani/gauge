@@ -101,7 +101,7 @@ enum BatteryText {
     }
 
     /// Watts with at most one decimal, for example "12.3 W".
-    private static func power(_ watts: Double) -> String {
+    static func power(_ watts: Double) -> String {
         Measurement(value: watts, unit: UnitPower.watts).formatted(
             .measurement(
                 width: .abbreviated, usage: .asProvided, numberFormatStyle: .number.precision(.fractionLength(0...1))))

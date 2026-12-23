@@ -46,12 +46,14 @@ public struct BatterySnapshot: Sendable, Equatable {
     public let batteryWatts: Double?
     /// Battery temperature in degrees Celsius.
     public let temperatureCelsius: Double?
+    /// What the whole Mac draws, in watts; `nil` when macOS gives no plausible figure.
+    public let systemWatts: Double?
 
     /// Creates a snapshot.
     public init(
         charge: Double, state: ChargingState, isOnACPower: Bool, minutesRemaining: Int?,
         condition: BatteryCondition, maximumCapacity: Double?, cycleCount: Int?, adapter: PowerAdapterDetails?,
-        batteryWatts: Double?, temperatureCelsius: Double?
+        batteryWatts: Double?, temperatureCelsius: Double?, systemWatts: Double? = nil
     ) {
         self.charge = charge
         self.state = state
@@ -63,6 +65,7 @@ public struct BatterySnapshot: Sendable, Equatable {
         self.adapter = adapter
         self.batteryWatts = batteryWatts
         self.temperatureCelsius = temperatureCelsius
+        self.systemWatts = systemWatts
     }
 }
 

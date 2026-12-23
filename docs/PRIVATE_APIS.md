@@ -67,6 +67,20 @@ The public `IOHIDEventSystemClientCreateSimpleClient` was tried as a replacement
 
 **If it changes.** The Health tile shows the quotient above, rounded down, as before macOS's figure is first read. Nothing crashes.
 
+## Whole-Mac power (undocumented registry key)
+
+**What.** `PowerTelemetryData` → `SystemLoad` in the `AppleSmartBattery` entry of the IOKit registry, read with the public `IORegistryEntryCreateCFProperties` along with the battery's other properties. It is what the whole Mac draws, in milliwatts, whether from the adapter or the battery. No private symbol and no permission are involved. Checked December 2026 on macOS 27.3, M4 Max:
+
+- It is one momentary reading, not an average. macOS updates the record about once a minute, and Gauge shows that reading until the next one. When the record changed, it equalled the SMC's own system power (key `PSTR`) at that second: 13,430 against 13.4 W and 16,774 against 16.8 W.
+- On the adapter with the battery idle it equals `SystemPowerIn` in the same dictionary.
+- While the battery charges, or the Mac runs on it, it still counts only what the Mac itself uses. The running totals in the dictionary show it: `AccumulatedSystemLoad` was exactly `AccumulatedSystemPowerIn` − `AccumulatedBatteryPower` (into the battery) − `AccumulatedBatteryDischarge` (out of it, negative), over 69,000 readings of which 183 were taken while charging and 2 on battery. It has not been watched live on battery.
+
+**Why.** No public API reports the Mac's power use. The battery's own voltage and current give it only on battery power.
+
+**Where.** `Packages/GaugeKit/Sources/SystemKit/Power/SmartBattery.swift` (`SmartBatteryProperties.systemWatts`), shown as This Mac in the Battery dropdown's Power tile.
+
+**If it changes.** A missing value, one that isn't a number, or one outside 0.5 to 300 W (`SmartBattery.plausibleSystemWatts`, which says why) hides the row. Nothing crashes.
+
 ## GPU utilisation (undocumented registry keys)
 
 **What.** The `PerformanceStatistics` dictionary property of `IOAccelerator` services in the IOKit registry, read with the public `IOServiceGetMatchingServices`, `IOServiceMatching("IOAccelerator")` and `IORegistryEntryCreateCFProperty`. Gauge reads its `Device Utilization %` value (required) and `Renderer Utilization %` and `Tiler Utilization %` (when present), plus the accelerator's `model` (for example "Apple M4 Max") and `gpu-core-count` properties. No private symbol and no permission are involved. On an M4 Max (December 2026, macOS 27.2) all of them sit on the one `AGXAcceleratorG16X` entry; `Device Utilization %` read 0 at idle and 98–99 under a Metal compute load (renderer 88–89, tiler 7–9), and fell back to 0 when it ended.

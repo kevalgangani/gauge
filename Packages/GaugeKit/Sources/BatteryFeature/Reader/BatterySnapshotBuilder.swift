@@ -21,7 +21,7 @@ func makeSnapshot(
         condition: status.healthCondition == nil ? .normal : .serviceRecommended,
         maximumCapacity: battery.flatMap(maximumCapacity), cycleCount: battery?.cycleCount, adapter: adapter,
         batteryWatts: battery.flatMap(batteryWatts),
-        temperatureCelsius: battery?.temperatureCelsius ?? smcTemperature)
+        temperatureCelsius: battery?.temperatureCelsius ?? smcTemperature, systemWatts: battery?.systemWatts)
 }
 
 /// Charging when on AC and charging, discharging off AC; otherwise full or holding.

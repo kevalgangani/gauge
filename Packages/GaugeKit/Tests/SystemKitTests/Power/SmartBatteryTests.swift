@@ -47,6 +47,28 @@ import Testing
         #expect(SmartBattery.parse(["Temperature": 20_000]).temperatureCelsius == nil)
     }
 
+    /// 9485 mW is what the Mac this was written on read while plugged in with a full battery.
+    @Test func systemLoadIsMilliwatts() {
+        #expect(SmartBattery.parse(["PowerTelemetryData": ["SystemLoad": 9485]]).systemWatts == 9.485)
+    }
+
+    /// Nothing filled in, less than a Mac draws awake, more than its adapter and battery give
+    /// together, and a negative number as the registry stores it.
+    @Test(arguments: [
+        (0, nil), (499, nil), (500, 0.5), (140_000, 140), (300_000, 300), (300_001, nil),
+        (UInt64(bitPattern: -7446), nil),
+    ])
+    func implausibleSystemLoadIsNoReading(milliwatts: UInt64, watts: Double?) {
+        #expect(SmartBattery.parse(["PowerTelemetryData": ["SystemLoad": milliwatts]]).systemWatts == watts)
+    }
+
+    @Test func systemLoadIsOnlyReadFromThePowerReadings() {
+        #expect(SmartBattery.parse(["SystemLoad": 9485]).systemWatts == nil)
+        #expect(SmartBattery.parse(["PowerTelemetryData": ["SystemPowerIn": 9485]]).systemWatts == nil)
+        #expect(SmartBattery.parse(["PowerTelemetryData": ["SystemLoad": "9485"]]).systemWatts == nil)
+        #expect(SmartBattery.parse(["PowerTelemetryData": 9485]).systemWatts == nil)
+    }
+
     @Test func emptyPropertiesGiveNoValues() {
         #expect(
             SmartBattery.parse([:])

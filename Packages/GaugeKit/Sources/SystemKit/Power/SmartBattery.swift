@@ -15,11 +15,14 @@ public struct SmartBatteryProperties: Sendable, Equatable {
     public let amperageMilliamps: Int?
     /// Battery temperature in degrees Celsius, if the registry reports one.
     public let temperatureCelsius: Double?
+    /// What the whole Mac draws, in watts, from the adapter, the battery or both; `nil` when
+    /// the registry has no plausible figure.
+    public let systemWatts: Double?
 
     /// Creates a set of properties.
     public init(
         cycleCount: Int?, designCapacity: Int?, nominalChargeCapacity: Int?, voltageMillivolts: Int?,
-        amperageMilliamps: Int?, temperatureCelsius: Double?
+        amperageMilliamps: Int?, temperatureCelsius: Double?, systemWatts: Double? = nil
     ) {
         self.cycleCount = cycleCount
         self.designCapacity = designCapacity
@@ -27,6 +30,7 @@ public struct SmartBatteryProperties: Sendable, Equatable {
         self.voltageMillivolts = voltageMillivolts
         self.amperageMilliamps = amperageMilliamps
         self.temperatureCelsius = temperatureCelsius
+        self.systemWatts = systemWatts
     }
 }
 
@@ -41,6 +45,20 @@ public enum SmartBattery {
     static let smcTemperatureKey = "TB0T"
     /// The hottest plausible battery reading, in °C; anything hotter is a sensor fault.
     static let maximumPlausibleCelsius = 100.0
+    /// Nested dictionary that holds the power readings, and the Mac's own draw in it. Neither
+    /// is documented; see docs/PRIVATE_APIS.md.
+    static let powerTelemetryKey = "PowerTelemetryData"
+    static let systemLoadKey = "SystemLoad"
+    /// `SystemLoad` is in milliwatts.
+    static let milliwattsPerWatt = 1_000.0
+    /// The draws a Mac with a battery can have while it is awake to show one, in watts.
+    ///
+    /// Below: 0 is what a field nobody filled in reads, and a Mac uses less than half a watt
+    /// only while it sleeps. Above: the largest adapter gives 140 W and a full battery holds
+    /// about 100 Wh, so even both at once, the battery emptied within the hour, stay well
+    /// under 300 W. A negative number, which the registry stores as a huge unsigned one, falls
+    /// outside too, as would another unit, should a later macOS use one.
+    static let plausibleSystemWatts = 0.5...300.0
 
     /// Whether `celsius` is a real battery reading: above 0 (an unpopulated sensor reads
     /// exactly 0) and at most ``maximumPlausibleCelsius``.
@@ -79,7 +97,16 @@ public enum SmartBattery {
             // gives the signed value either way.
             amperageMilliamps: number("Amperage").map { Int(Int64(truncatingIfNeeded: $0.uint64Value)) },
             temperatureCelsius: number("Temperature").map { $0.doubleValue / temperatureScale }
-                .flatMap { isPlausible(celsius: $0) ? $0 : nil })
+                .flatMap { isPlausible(celsius: $0) ? $0 : nil },
+            systemWatts: systemWatts(properties[powerTelemetryKey] as? [String: Any]))
+    }
+
+    /// The whole Mac's draw in the battery record's power readings, or `nil` when it is missing
+    /// or not in ``plausibleSystemWatts``.
+    private static func systemWatts(_ telemetry: [String: Any]?) -> Double? {
+        guard let milliwatts = (telemetry?[systemLoadKey] as? NSNumber)?.doubleValue else { return nil }
+        let watts = milliwatts / milliwattsPerWatt
+        return plausibleSystemWatts.contains(watts) ? watts : nil
     }
 
     /// The battery temperature from the SMC (key `TB0T`), or `nil` if absent or implausible.
