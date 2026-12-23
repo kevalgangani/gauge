@@ -89,6 +89,11 @@ let package = Package(
             resources: [.process("Resources/Localizable.xcstrings")]),
         .testTarget(
             name: "SoundFeatureTests", dependencies: ["SoundFeature", "GaugeCore", "GaugeUI", "SystemKit"]),
+        .target(
+            name: "KeepAwakeFeature", dependencies: ["GaugeCore", "GaugeUI", "SystemKit"],
+            resources: [.process("Resources/Localizable.xcstrings")]),
+        .testTarget(
+            name: "KeepAwakeFeatureTests", dependencies: ["KeepAwakeFeature", "GaugeCore", "GaugeUI", "SystemKit"]),
         // The App Switcher tool: lists windows, takes over ⌘Tab and switches to the chosen window.
         .target(
             name: "SwitcherFeature", dependencies: ["GaugeCore", "GaugeUI", "HotkeyKit"],
@@ -99,7 +104,7 @@ let package = Package(
             name: "GaugeFeatures",
             dependencies: [
                 "GaugeUI", "CPUFeature", "MemoryFeature", "SensorsFeature", "NetworkFeature", "DiskFeature",
-                "BatteryFeature", "SoundFeature", "SwitcherFeature",
+                "BatteryFeature", "SoundFeature", "KeepAwakeFeature", "SwitcherFeature",
             ]),
         .testTarget(name: "GaugeFeaturesTests", dependencies: ["GaugeFeatures", "GaugeUI"]),
         .executableTarget(

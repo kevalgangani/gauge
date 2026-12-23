@@ -7,10 +7,10 @@ import Testing
         #expect(FeatureRegistry.makeAll().map(\.featureID).contains("cpu"))
     }
 
-    @Test func registryOrderIsCPUMemorySensorsNetworkDiskBatterySound() {
+    @Test func registryOrderIsCPUMemorySensorsNetworkDiskBatterySoundKeepAwake() {
         #expect(
             FeatureRegistry.makeAll().map(\.featureID.rawValue) == [
-                "cpu", "memory", "sensors", "network", "disk", "battery", "sound",
+                "cpu", "memory", "sensors", "network", "disk", "battery", "sound", "keepAwake",
             ])
     }
 

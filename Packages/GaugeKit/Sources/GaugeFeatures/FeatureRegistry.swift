@@ -2,6 +2,7 @@ import BatteryFeature
 import CPUFeature
 import DiskFeature
 import GaugeUI
+import KeepAwakeFeature
 import MemoryFeature
 import NetworkFeature
 import SensorsFeature
@@ -18,7 +19,7 @@ public enum FeatureRegistry {
     @MainActor public static func makeAll() -> [any Feature] {
         [
             CPUMonitor(), MemoryMonitor(), SensorsMonitor(), NetworkMonitor(), DiskMonitor(), BatteryMonitor(),
-            SoundMonitor(),
+            SoundMonitor(), KeepAwakeMonitor(),
         ]
     }
 
