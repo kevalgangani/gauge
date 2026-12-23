@@ -73,10 +73,13 @@ final class WindowPictures {
         pictures[window] = nil
     }
 
-    func forgetAll() {
-        wanted = []
-        asked = []
-        pictures = [:]
+    /// Forgets all, or all but those of the windows `there`.
+    func forgetAll(except there: Set<CGWindowID> = []) {
+        wanted.removeAll { !there.contains($0) }
+        asked.removeAll { !there.contains($0) }
+        if pictures.keys.contains(where: { !there.contains($0) }) {
+            pictures = pictures.filter { there.contains($0.key) }
+        }
     }
 
     private func note(_ windows: [CGWindowID]) {

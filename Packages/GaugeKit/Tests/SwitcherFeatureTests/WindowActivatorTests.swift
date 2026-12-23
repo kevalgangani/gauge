@@ -5,12 +5,12 @@ import Testing
 
 /// A desktop whose clock only runs while something waits for it, and that notes what is done.
 @MainActor
-private final class FakeDesk: ActivationDesk, ClosingDesk, SpaceDesk {
+final class FakeWindowDesk: ActivationDesk, ClosingDesk, SpaceDesk {
     var now = ContinuousClock.now
     let start: ContinuousClock.Instant
     var done: [String] = []
     /// What happens on its own, by the time since the start.
-    var events: [(after: Duration, happens: (FakeDesk) -> Void)] = []
+    var events: [(after: Duration, happens: (FakeWindowDesk) -> Void)] = []
 
     var frontProcess: pid_t? = 1
     var focused: [pid_t: CGWindowID] = [:]
@@ -39,7 +39,7 @@ private final class FakeDesk: ActivationDesk, ClosingDesk, SpaceDesk {
         try Task.checkCancellation()
     }
 
-    func happen(after time: Duration, _ event: @escaping (FakeDesk) -> Void) { events.append((time, event)) }
+    func happen(after time: Duration, _ event: @escaping (FakeWindowDesk) -> Void) { events.append((time, event)) }
 
     private func advance(by duration: Duration) {
         now += duration
@@ -99,7 +99,7 @@ private final class FakeDesk: ActivationDesk, ClosingDesk, SpaceDesk {
 
 @MainActor
 struct WindowActivatorTests {
-    private let desk = FakeDesk()
+    private let desk = FakeWindowDesk()
     private let traveller: SpaceTraveller
     private let activator: WindowActivator
 
@@ -226,7 +226,7 @@ struct WindowActivatorTests {
 
 @MainActor
 struct WindowCloserTests {
-    private let desk = FakeDesk()
+    private let desk = FakeWindowDesk()
     private let closer: WindowCloser
     private final class Notes { var all: [String] = [] }
     private let notes = Notes()

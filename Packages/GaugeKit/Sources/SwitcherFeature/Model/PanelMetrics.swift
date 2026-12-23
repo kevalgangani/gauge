@@ -63,8 +63,8 @@ struct PanelMetrics: Equatable, Sendable {
 
     /// The marked app's name over the title of its marked window.
     static let header: CGFloat = 42
-    /// The height of the pictures above the icons, about two thirds of what the grid has: only one
-    /// app's windows are shown.
+    /// The height of the pictures above the icons, a little more than in the grid: only one app's
+    /// windows are shown.
     var stripPicture: CGFloat { (gridPicture.height * 1.05).rounded() }
     /// The title under such a picture, or alone.
     static let title: CGFloat = 18
@@ -78,6 +78,11 @@ struct PanelMetrics: Equatable, Sendable {
         let shape = frame.flatMap { $0.width > 0 && $0.height > 0 ? $0.width / $0.height : nil } ?? 1.6
         let width = stripPicture * min(max(shape, Self.shapes.lowerBound), Self.shapes.upperBound)
         return CGSize(width: width.rounded() + 2 * Self.inset, height: stripCardHeight(showsPictures: true))
+    }
+
+    /// The longest side a picture is shown with, in points.
+    func longestPicture(in layout: SwitcherLayout) -> CGFloat {
+        layout == .previews ? gridPicture.width : (stripPicture * Self.shapes.upperBound).rounded(.up)
     }
 
     /// The narrowest and widest card with only a title: a short word, and a line of text that can

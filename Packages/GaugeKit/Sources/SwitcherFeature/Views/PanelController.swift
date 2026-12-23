@@ -1,25 +1,27 @@
 import AppKit
 import SwiftUI
 
-/// Shows the panel, keeps it in step with the session, and reads what the pointer does on it.
+/// What the user did in the panel with the pointer or VoiceOver.
+enum PanelAction: Equatable, Sendable {
+    case mark(EntryID)
+    case choose(EntryID)
+    case close(EntryID)
+    /// A click on anything but the panel, which that gets too.
+    case leave
+}
+
+/// Shows the panel, keeps it in step with its model, and reads what the pointer does on it.
 @MainActor
-final class PanelController {
-    enum Action: Equatable {
-        case mark(EntryID)
-        case choose(EntryID)
-        case close(EntryID)
-        /// A click on anything but the panel, which that gets too.
-        case leave
-    }
+final class PanelController: PanelShowing {
+    var onAction: ((PanelAction) -> Void)?
 
-    /// Called with what the user did with the pointer or VoiceOver.
-    var onAction: ((Action) -> Void)?
-
-    private(set) var model: PanelModel?
+    private var model: PanelModel?
     private var panel: SwitcherPanel?
     private var content: SwitcherPanelContent?
     private var host: NSView?
     private var monitors: [Any] = []
+    /// The middle of the display it is on.
+    private var centre = CGPoint.zero
     private var ignoresHover = false
     /// Where the pointer was when the panel opened, until it has moved.
     private var restingPoint: CGPoint?
@@ -32,14 +34,15 @@ final class PanelController {
 
     // MARK: - Showing and hiding
 
-    /// Shows `model` in the middle of the display with `frame`.
-    func show(_ model: PanelModel, on frame: CGRect, ignoresHover: Bool) {
+    func show(_ model: PanelModel, on display: CGRect, ignoresHover: Bool) {
         hide()
         self.model = model
         self.ignoresHover = ignoresHover
         let panel = panel ?? makePanel()
         self.panel = panel
-        display = frame
+        // Windows count from the bottom left of the first display.
+        let height = CGDisplayBounds(CGMainDisplayID()).height
+        centre = CGPoint(x: display.midX, y: height - display.midY)
         let host = NSHostingView(
             rootView: SwitcherPanelView(model: model) { [weak self] in self?.onAction?(.choose($0)) })
         // The plan alone decides the size.
@@ -51,8 +54,6 @@ final class PanelController {
         panel.orderFrontRegardless()
         monitorClicksElsewhere()
     }
-
-    private var display = CGRect.zero
 
     private func makePanel() -> SwitcherPanel {
         let panel = SwitcherPanel()
@@ -76,10 +77,7 @@ final class PanelController {
         pressed = nil
     }
 
-    /// Shows `session` as it is now.
-    func update(_ session: SwitcherSession) {
-        guard let model, session != model.session else { return }
-        model.show(session)
+    func refresh() {
         layOut()
         updateHovered()
     }
@@ -88,7 +86,7 @@ final class PanelController {
         guard let model, let panel else { return }
         let size = model.plan.size
         let origin = CGPoint(
-            x: (display.midX - size.width / 2).rounded(), y: (display.midY - size.height / 2).rounded())
+            x: (centre.x - size.width / 2).rounded(), y: (centre.y - size.height / 2).rounded())
         let frame = CGRect(origin: origin, size: size)
         if panel.frame != frame { panel.setFrame(frame, display: false) }
         host?.frame = CGRect(origin: .zero, size: size)

@@ -21,6 +21,8 @@ final class SwitcherPanel: NSPanel {
         hidesOnDeactivate = false
         // Gauge is never the active app while its switcher is open.
         allowsToolTipsWhenApplicationIsInactive = true
+        // It can be used while Gauge waits for an answer in a panel of its own.
+        worksWhenModal = true
     }
 
     override var canBecomeKey: Bool { false }

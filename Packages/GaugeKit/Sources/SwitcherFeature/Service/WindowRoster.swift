@@ -7,9 +7,11 @@ import SystemKit
 /// While the switcher is closed it only listens. Opening it reads macOS's own list and combines
 /// it with what is already known, so no app has to answer first.
 @MainActor
-final class WindowRoster {
+final class WindowRoster: WindowSource {
     /// Called when something that is listed may have changed.
     var onChange: (() -> Void)?
+    /// Called with a window that closed.
+    var onClose: ((CGWindowID) -> Void)?
 
     let history = FocusHistory()
     private(set) var watchers: [pid_t: AppWatcher] = [:]
@@ -113,12 +115,16 @@ final class WindowRoster {
             guard let self, isInFront(pid) else { return }
             history.focusMoved(to: window)
         }
-        watcher.onClose = { [weak self] in self?.history.forget(window: $0) }
+        watcher.onClose = { [weak self] window in
+            self?.history.forget(window: window)
+            self?.onClose?(window)
+        }
         watchers[pid] = watcher
         watcher.start()
     }
 
     private func appEnded(_ pid: pid_t) {
+        for window in watchers[pid]?.report.windows.keys.sorted() ?? [] { onClose?(window) }
         syncApps()
         history.forget(app: pid)
         onChange?()
@@ -155,6 +161,13 @@ final class WindowRoster {
     }
 
     // MARK: - The moment the switcher opens
+
+    func currentOrder() -> UseOrder {
+        history.settleNow()
+        return history.order
+    }
+
+    func chose(_ window: CGWindowID) { history.chose(window) }
 
     /// The app in front; the app it works for if it is a helper.
     var frontApp: pid_t? {

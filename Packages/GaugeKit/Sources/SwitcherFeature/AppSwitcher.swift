@@ -9,25 +9,33 @@ import SwiftUI
 @Observable
 public final class AppSwitcher: SettingsTool {
     let settings: SwitcherSettings
+    @ObservationIgnored private let engine: SwitcherEngine
 
     /// The switcher, with the settings saved in the standard user defaults.
     public convenience init() {
-        self.init(settings: SwitcherSettings())
+        self.init(engine: SwitcherEngine(settings: SwitcherSettings()))
     }
 
-    init(settings: SwitcherSettings) {
-        self.settings = settings
+    init(engine: SwitcherEngine) {
+        self.engine = engine
+        settings = engine.settings
     }
 
-    /// Whether the switcher is on. Setting it saves it and starts or stops the switcher.
+    /// Whether the switcher is on. Setting it saves it and, once ``apply()`` has been called for
+    /// the first time, starts or stops the switcher.
     public var isEnabled: Bool {
         get { settings.isEnabled }
         set { settings.isEnabled = newValue }
     }
 
-    /// Starts or stops the switcher to match its settings. Call once launch has finished.
-    public func apply() {}
+    /// Starts or stops the switcher to match its settings. Call once launch has finished: the
+    /// first call also turns macOS's own shortcuts back on if an earlier run couldn't.
+    public func apply() { engine.apply() }
 
     /// The rows of the switcher's Settings page.
-    public var settingsView: AnyView { AnyView(EmptyView()) }
+    public var settingsView: AnyView {
+        AnyView(
+            SwitcherSettingsView(
+                settings: settings, gate: engine.gate, recorder: engine.recorder, permissions: engine.permissions))
+    }
 }
