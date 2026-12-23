@@ -193,14 +193,9 @@ struct SettingsView: View {
             CombinedSettingsPane(model: model)
                 .navigationTitle("Combined")
         case .appSwitcher:
-            Form {
-                Section {
-                    SettingsPageHeader(appearance: .appSwitcher)
-                }
-                openToolTab?.content
-            }
-            .formStyle(.grouped)
-            .navigationTitle("App Switcher")
+            Form { openToolTab?.content }
+                .formStyle(.grouped)
+                .navigationTitle("App Switcher")
         case .about:
             AboutPane()
                 .navigationTitle("About")
