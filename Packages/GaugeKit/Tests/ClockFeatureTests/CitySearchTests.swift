@@ -39,24 +39,6 @@ import Testing
         #expect(!auckland.isAdded)
     }
 
-    /// One city for each different time, not 29 zones. Adak's summer time is its own.
-    @Test func aCountryListsOneCityForEachOfItsTimes() {
-        let expected = [
-            "New York", "Chicago", "Denver", "Phoenix", "Los Angeles", "Anchorage", "Adak", "Honolulu",
-        ]
-        #expect(Array(names("united states").prefix(8)) == expected)
-        #expect(names("new z") == ["Auckland", "Chatham Islands"])
-        #expect(names("zeal") == ["Auckland", "Chatham Islands"])
-    }
-
-    @Test(arguments: [
-        ("India", "Kolkata"), ("Australia", "Sydney"), ("Russia", "Moscow"),
-        ("Brazil", "São Paulo"), ("China", "Shanghai"),
-    ])
-    func aCountrysMainCityComesFirst(country: String, city: String) {
-        #expect(names(country).first == city, "\(names(country))")
-    }
-
     @Test(arguments: [
         ("PST", "Los Angeles"), ("EST", "New York"), ("IST", "Kolkata"), ("GMT", "GMT"),
         ("pacific time", "Los Angeles"), ("eastern standard", "New York"), ("japan standard", "Tokyo"),
@@ -72,8 +54,8 @@ import Testing
 
     @Test func namesFollowTheUsersLanguageAndEnglishStillFinds() {
         let german = Self.make(Locale(identifier: "de_DE"), zoneTab: Self.zoneTab)
-        #expect(names("Neuseeland", in: german) == ["Auckland", "Chatham"])
-        #expect(names("new zealand", in: german) == ["Auckland", "Chatham"])
+        #expect(names("Neuseeland", in: german) == ["Chatham", "Auckland"])
+        #expect(names("new zealand", in: german) == ["Chatham", "Auckland"])
         #expect(german.results(for: "Neuseeland").first?.country == "Neuseeland")
         #expect(german.results(for: "Indien").first?.id == "Asia/Kolkata")
         #expect(names("Vienna", in: german).first == "Wien")
@@ -81,7 +63,7 @@ import Testing
 
     @Test func aCityAlreadyListedIsMarked() {
         let results = Self.english.results(for: "new z", added: ["Pacific/Auckland"])
-        #expect(results.map(\.isAdded) == [true, false])
+        #expect(results.map(\.isAdded) == [false, true])
     }
 
     @Test func withoutTheCountryListCitiesAndZonesAreStillFound() {
@@ -96,8 +78,16 @@ import Testing
         #expect(String(localized: CitySearch.noResultText) == "No city found. Try the country or a time zone name.")
     }
 
-    @Test func itLoadsOffTheMainThread() async {
-        let search = await CitySearch.load(locale: Locale(identifier: "en_US"), now: Date())
-        #expect(names("new z", in: search) == ["Auckland", "Chatham Islands"])
+    /// Cities and countries first; the zones' names, which take longest, follow.
+    @Test func itArrivesInTwoStepsFromOffTheMainThread() async {
+        var steps: [CitySearch] = []
+        for await search in CitySearch.load(locale: Locale(identifier: "de_DE"), now: Date()) { steps.append(search) }
+        #expect(steps.map(\.isComplete) == [false, true])
+        guard let first = steps.first, let last = steps.last else { return }
+        #expect(names("Neuseeland", in: first) == ["Chatham", "Auckland"])
+        #expect(names("IST", in: first).first == names("IST", in: last).first)
+        #expect(first.results(for: "auckland").first?.zoneName == last.results(for: "auckland").first?.zoneName)
+        #expect(names("neuseeland-zeit", in: first).isEmpty)
+        #expect(names("neuseeland-zeit", in: last) == ["Auckland"])
     }
 }

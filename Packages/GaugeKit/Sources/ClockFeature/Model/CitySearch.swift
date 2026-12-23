@@ -11,11 +11,13 @@ struct CitySearchResult: Identifiable, Equatable, Sendable {
     let timeZone: TimeZone
     /// Already in the list, so it can't be added twice.
     let isAdded: Bool
+    /// One of a country's other zones, listed under ``CitySearch/moreCitiesTitle``.
+    var isMore = false
 }
 
 /// Finds cities by their name, their country or their time zone's name, offline.
 ///
-/// Building it reads every zone's names, so it is made once with ``load(locale:now:)``; a search
+/// ``load(locale:now:)`` makes it in two steps, as the zones' names take long to read. A search
 /// then only compares.
 struct CitySearch: Sendable {
     /// Shown in place of results, under the search field.
@@ -29,23 +31,47 @@ struct CitySearch: Sendable {
         static func < (lhs: Rank, rhs: Rank) -> Bool { lhs.rawValue < rhs.rawValue }
     }
 
+    /// Heads the results that are ``CitySearchResult/isMore``.
+    static let moreCitiesTitle = LocalizedStringResource("More cities", bundle: .clockFeature)
+
     private static let limit = 50
     private static let zoneTabPath = "/usr/share/zoneinfo/zone.tab"
 
-    private let directory: CityDirectory
+    private var directory: CityDirectory
+    private let locale: Locale
 
-    init(locale: Locale, zoneTab: String?, now: Date) {
-        directory = CityDirectory(locale: locale, zoneTab: zoneTab, now: now)
+    /// Whether zones are found by their names yet. Until then an empty result may only be early.
+    var isComplete: Bool { directory.hasZoneNames }
+
+    /// - Parameter offsets: The zones' offsets; this Mac's in `now`'s year unless given.
+    init(
+        locale: Locale, zoneTab: String?, now: Date, offsets: CityDirectory.Offsets? = nil,
+        includesZoneNames: Bool = true
+    ) {
+        directory = CityDirectory(
+            locale: locale, zoneTab: zoneTab, offsets: offsets ?? CityDirectory.systemOffsets(in: now))
+        self.locale = locale
+        if includesZoneNames { directory.addZoneNames() }
     }
 
-    /// The search over this Mac's zones, built away from the main thread.
-    static func load(locale: Locale, now: Date) async -> CitySearch {
-        await Task.detached(priority: .userInitiated) {
-            CitySearch(locale: locale, zoneTab: try? String(contentsOfFile: zoneTabPath, encoding: .utf8), now: now)
-        }.value
+    /// The search over this Mac's zones, built away from the main thread: first with cities and
+    /// countries, which is quick, then also with the zones' names. Start it when the city list
+    /// comes into view and keep the latest.
+    static func load(locale: Locale, now: Date) -> AsyncStream<CitySearch> {
+        AsyncStream { steps in
+            Task.detached(priority: .userInitiated) {
+                let tab = try? String(contentsOfFile: zoneTabPath, encoding: .utf8)
+                var search = CitySearch(locale: locale, zoneTab: tab, now: now, includesZoneNames: false)
+                steps.yield(search)
+                search.directory.addZoneNames()
+                steps.yield(search)
+                steps.finish()
+            }
+        }
     }
 
     /// The cities matching `query`, best first; `added` are the zones already in the list.
+    /// A country's other zones follow them all, by name.
     func results(for query: String, added: [String] = []) -> [CitySearchResult] {
         let query = SearchableName.folded(query)
         guard !query.isEmpty else { return [] }
@@ -61,29 +87,52 @@ struct CitySearch: Sendable {
                 add(index, rank)
             }
         }
+        var others: [Int] = []
+        var countryTimes: Set<[Int]> = []
         for country in directory.countries {
             guard
                 let rank = Self.rank(
                     of: country.names, for: query, exact: .country, start: .countryStart, word: .countryStart)
             else { continue }
-            for city in country.cities { add(city, rank) }
+            for city in country.cities {
+                add(city, rank)
+                countryTimes.insert(directory.cities[city].offsets)
+            }
+            others += country.others
         }
-        for city in zoneMatches(query) { add(city, .zoneName) }
+        for city in zoneMatches(query, without: countryTimes) { add(city, .zoneName) }
         let added = Set(added)
-        return found.sorted { ($0.value.rank, $0.value.order) < ($1.value.rank, $1.value.order) }
-            .prefix(Self.limit)
-            .map { index, _ in result(directory.cities[index], added: added) }
+        let main = found.sorted { ($0.value.rank, $0.value.order) < ($1.value.rank, $1.value.order) }.map(\.key)
+        var results = main.prefix(Self.limit).map { result(directory.cities[$0], added: added) }
+        // Under a list cut short they would seem to be all that is left.
+        if main.count <= Self.limit {
+            results += byName(others.filter { found[$0] == nil }).map {
+                var result = result(directory.cities[$0], added: added)
+                result.isMore = true
+                return result
+            }
+        }
+        return results
+    }
+
+    private func byName(_ cities: [Int]) -> [Int] {
+        cities.sorted {
+            let other = directory.cities[$1].name
+            return directory.cities[$0].name.compare(other, options: [.caseInsensitive, .numeric], locale: locale)
+                == .orderedAscending
+        }
     }
 
     /// One city for each time whose zone is called `query`, the one macOS maps the name to first.
-    private func zoneMatches(_ query: String) -> [Int] {
+    /// `times` are those a matching country's cities already stand for.
+    private func zoneMatches(_ query: String, without times: Set<[Int]>) -> [Int] {
         let preferred = Set(directory.abbreviations.values)
         let matches = directory.cities.indices.filter { index in
             let city = directory.cities[index]
             return city.shortNames.contains(query)
                 || city.zoneNames.contains { $0.text.hasPrefix(query) || $0.hasLaterWord(startingWith: query) }
         }
-        var seen: Set<[Int]> = []
+        var seen = times
         return (matches.filter(preferred.contains) + matches.filter { !preferred.contains($0) })
             .filter { seen.insert(directory.cities[$0].offsets).inserted }
     }
@@ -98,7 +147,9 @@ struct CitySearch: Sendable {
 
     private func result(_ city: CityDirectory.City, added: Set<String>) -> CitySearchResult {
         CitySearchResult(
-            id: city.zone.identifier, name: city.name, country: city.country, zoneName: city.zoneName,
+            id: city.zone.identifier, name: city.name, country: city.country,
+            // Read here, so it is there before every zone's names are.
+            zoneName: city.zone.localizedName(for: .generic, locale: locale) ?? city.zone.identifier,
             timeZone: city.zone, isAdded: added.contains(city.zone.identifier))
     }
 }

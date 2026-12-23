@@ -58,6 +58,9 @@
     "Local time" : {
       "comment" : "Name of the menu bar item that shows the time where the Mac is."
     },
+    "More cities" : {
+      "comment" : "Heading in the city search results, over a country's other cities."
+    },
     "Next month" : {},
     "No city found. Try the country or a time zone name." : {
       "comment" : "Under the search field for world clock cities, when nothing matches."
