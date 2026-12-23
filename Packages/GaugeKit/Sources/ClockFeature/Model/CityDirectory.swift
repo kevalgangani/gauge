@@ -22,7 +22,8 @@ struct CityDirectory: Sendable {
 
     struct Country: Sendable {
         let names: [SearchableName]
-        /// One city for each of the country's times, from east to west.
+        /// One city for each of the country's times: the main cities first, each half from east
+        /// to west.
         let cities: [Int]
         /// The country's other zones.
         let others: [Int]
@@ -107,8 +108,12 @@ struct CityDirectory: Sendable {
             let zones = lines.filter { index[$0.zone] != nil }
             let times = Dictionary(grouping: zones) { line in index[line.zone].map { cities[$0].offsets } ?? [] }
             // East to west by the time without summer time, which is the smaller of the two.
-            let mains = times.sorted { eastness($0.key).lexicographicallyPrecedes(eastness($1.key), by: >) }
-                .compactMap { mainZone(of: $0.value, first: zones.first?.zone).flatMap { index[$0.zone] } }
+            let chosen = times.sorted { eastness($0.key).lexicographicallyPrecedes(eastness($1.key), by: >) }
+                .compactMap { time in
+                    let zone = mainZone(of: time.value, first: zones.first?.zone)
+                    return zone.map { (line: $0, isMain: isMainCity($0, of: time.value, first: zones.first?.zone)) }
+                }
+            let mains = (chosen.filter(\.isMain) + chosen.filter { !$0.isMain }).compactMap { index[$0.line.zone] }
             let shown = Set(mains)
             return Country(
                 names: locales.compactMap { $0.localizedString(forRegionCode: code) }.map(SearchableName.init),
@@ -118,6 +123,15 @@ struct CityDirectory: Sendable {
 
     private static func eastness(_ offsets: [Int]) -> [Int] {
         [offsets.min() ?? 0, offsets.max() ?? 0]
+    }
+
+    /// Whether a city chosen for `zones` is a main city rather than only the one that is there:
+    /// one that a short name means, one covering most of the country, or the country's first when
+    /// it stands for more zones than its own.
+    private static func isMainCity(_ city: Line, of zones: [Line], first: String?) -> Bool {
+        TimeZone.abbreviationDictionary.values.contains(city.zone)
+            || ["most areas", "most of"].contains { city.comment.contains($0) }
+            || (city.zone == first && zones.count > 1)
     }
 
     /// The city that stands for a country's zones with one time. macOS names no main city, so:

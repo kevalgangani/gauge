@@ -54,8 +54,8 @@ import Testing
 
     @Test func namesFollowTheUsersLanguageAndEnglishStillFinds() {
         let german = Self.make(Locale(identifier: "de_DE"), zoneTab: Self.zoneTab)
-        #expect(names("Neuseeland", in: german) == ["Chatham", "Auckland"])
-        #expect(names("new zealand", in: german) == ["Chatham", "Auckland"])
+        #expect(names("Neuseeland", in: german) == ["Auckland", "Chatham"])
+        #expect(names("new zealand", in: german) == ["Auckland", "Chatham"])
         #expect(german.results(for: "Neuseeland").first?.country == "Neuseeland")
         #expect(german.results(for: "Indien").first?.id == "Asia/Kolkata")
         #expect(names("Vienna", in: german).first == "Wien")
@@ -63,7 +63,7 @@ import Testing
 
     @Test func aCityAlreadyListedIsMarked() {
         let results = Self.english.results(for: "new z", added: ["Pacific/Auckland"])
-        #expect(results.map(\.isAdded) == [false, true])
+        #expect(results.map(\.isAdded) == [true, false])
     }
 
     @Test func withoutTheCountryListCitiesAndZonesAreStillFound() {
@@ -84,7 +84,7 @@ import Testing
         for await search in CitySearch.load(locale: Locale(identifier: "de_DE"), now: Date()) { steps.append(search) }
         #expect(steps.map(\.isComplete) == [false, true])
         guard let first = steps.first, let last = steps.last else { return }
-        #expect(names("Neuseeland", in: first) == ["Chatham", "Auckland"])
+        #expect(names("Neuseeland", in: first) == ["Auckland", "Chatham"])
         #expect(names("IST", in: first).first == names("IST", in: last).first)
         #expect(first.results(for: "auckland").first?.zoneName == last.results(for: "auckland").first?.zoneName)
         #expect(names("neuseeland-zeit", in: first).isEmpty)

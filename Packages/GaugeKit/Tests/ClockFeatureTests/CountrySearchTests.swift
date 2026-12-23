@@ -12,49 +12,52 @@ import Testing
 
     struct Country: Sendable, CustomTestStringConvertible {
         let name: String
-        /// From east to west.
+        /// Those with a main city of their own, east to west, then the others.
         let cities: [String]
 
         var testDescription: String { name }
     }
 
     private static let countries: [Country] = [
+        Country(name: "New Zealand", cities: ["Pacific/Auckland", "Pacific/Chatham"]),
         Country(
             name: "United States",
             cities: [
-                "America/New_York", "America/Chicago", "America/Denver", "America/Phoenix", "America/Los_Angeles",
-                "America/Anchorage", "America/Adak", "Pacific/Honolulu",
+                "America/New_York", "America/Chicago", "America/Denver", "America/Phoenix",
+                "America/Los_Angeles", "America/Anchorage", "Pacific/Honolulu", "America/Adak",
             ]),
         Country(
             name: "Canada",
             cities: [
-                "America/St_Johns", "America/Halifax", "America/Blanc-Sablon", "America/Toronto",
-                "America/Atikokan", "America/Winnipeg", "America/Regina", "America/Edmonton", "America/Creston",
-                "America/Vancouver",
+                "America/St_Johns", "America/Halifax", "America/Toronto", "America/Regina", "America/Vancouver",
+                "America/Blanc-Sablon", "America/Atikokan", "America/Winnipeg", "America/Edmonton", "America/Creston",
             ]),
         Country(
             name: "Mexico",
             cities: [
-                "America/Cancun", "America/Matamoros", "America/Mexico_City", "America/Ciudad_Juarez",
-                "America/Mazatlan", "America/Tijuana",
+                "America/Mexico_City", "America/Mazatlan", "America/Cancun", "America/Matamoros",
+                "America/Ciudad_Juarez", "America/Tijuana",
             ]),
         Country(
             name: "Brazil",
-            cities: ["America/Noronha", "America/Sao_Paulo", "America/Campo_Grande", "America/Eirunepe"]),
+            cities: [
+                "America/Sao_Paulo", "America/Noronha", "America/Campo_Grande",
+                "America/Eirunepe",
+            ]),
         Country(
             name: "Australia",
             cities: [
-                "Australia/Lord_Howe", "Australia/Sydney", "Australia/Brisbane", "Australia/Broken_Hill",
-                "Australia/Darwin", "Australia/Eucla", "Australia/Perth",
+                "Australia/Sydney", "Australia/Brisbane", "Australia/Perth", "Australia/Lord_Howe",
+                "Australia/Broken_Hill", "Australia/Darwin", "Australia/Eucla",
             ]),
         Country(
             name: "Russia",
             cities: [
-                "Asia/Kamchatka", "Asia/Magadan", "Asia/Vladivostok", "Asia/Chita", "Asia/Irkutsk",
-                "Asia/Novosibirsk", "Asia/Omsk", "Asia/Yekaterinburg", "Europe/Astrakhan", "Europe/Moscow",
+                "Europe/Moscow", "Asia/Kamchatka", "Asia/Magadan", "Asia/Vladivostok", "Asia/Chita",
+                "Asia/Irkutsk", "Asia/Novosibirsk", "Asia/Omsk", "Asia/Yekaterinburg", "Europe/Astrakhan",
                 "Europe/Kaliningrad",
             ]),
-        Country(name: "Indonesia", cities: ["Asia/Jayapura", "Asia/Makassar", "Asia/Jakarta"]),
+        Country(name: "Indonesia", cities: ["Asia/Jakarta", "Asia/Jayapura", "Asia/Makassar"]),
         Country(name: "Spain", cities: ["Europe/Madrid", "Atlantic/Canary"]),
     ]
 
@@ -64,7 +67,7 @@ import Testing
     }
 
     @Test(arguments: countries)
-    func aCountryListsACityForEachTimeFromEastToWest(country: Country) {
+    func aCountryListsItsMainCitiesFirstThenEastToWest(country: Country) {
         let results = Self.english.results(for: country.name)
         #expect(results.filter { !$0.isMore }.map(\.id) == country.cities)
     }
@@ -98,12 +101,16 @@ import Testing
         let lines = [
             "CA\t-\tAfrica/Abidjan\tfirst", "CA\t-\tAfrica/Accra\tplain", "CA\t-\tAfrica/Bamako\tone (most areas)",
             "CA\t-\tAfrica/Banjul\ttwo (most areas)",
+            "CA\t-\tAfrica/Conakry\tmost of the west",
         ]
         let search = CitySearch(
             locale: Locale(identifier: "en_US"), zoneTab: lines.joined(separator: "\n"), now: Date(),
-            offsets: { $0.identifier == "Africa/Abidjan" ? [3600, 3600] : [0, 0] })
+            offsets: { zone in
+                let hours = ["Africa/Abidjan": 1, "Africa/Conakry": -1][zone.identifier] ?? 0
+                return [hours * 3600, hours * 3600]
+            })
         let results = search.results(for: "Canada")
-        #expect(results.filter { !$0.isMore }.map(\.id) == ["Africa/Abidjan", "Africa/Bamako"])
+        #expect(results.filter { !$0.isMore }.map(\.id) == ["Africa/Bamako", "Africa/Conakry", "Africa/Abidjan"])
     }
 
     @Test func aListCutShortOffersNoMoreCities() {

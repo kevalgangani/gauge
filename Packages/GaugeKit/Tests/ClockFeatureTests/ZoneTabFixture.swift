@@ -1,6 +1,6 @@
 import Foundation
 
-/// The lines of macOS 27's `zone.tab` for eight countries with several times, and their offsets
+/// The lines of macOS 27's `zone.tab` for nine countries with several times, and their offsets
 /// in minutes in January and July 2026. A copy, so that an update of macOS changes no result.
 enum ZoneTabFixture {
     static let tab = """
@@ -100,6 +100,8 @@ enum ZoneTabFixture {
         RU	+6728+15343	Asia/Srednekolymsk	MSK+08 - Sakha (E), N Kuril Is
         RU	+5301+15839	Asia/Kamchatka	MSK+09 - Kamchatka
         RU	+6445+17729	Asia/Anadyr	MSK+09 - Bering Sea
+        NZ	-3652+17446	Pacific/Auckland	most of New Zealand
+        NZ	-4357-17633	Pacific/Chatham	Chatham Islands
         US	+404251-0740023	America/New_York	Eastern (most areas)
         US	+421953-0830245	America/Detroit	Eastern - MI (most areas)
         US	+381515-0854534	America/Kentucky/Louisville	Eastern - KY (Louisville area)
@@ -230,6 +232,8 @@ extension ZoneTabFixture {
         Asia/Srednekolymsk 660 660
         Asia/Kamchatka 720 720
         Asia/Anadyr 720 720
+        Pacific/Auckland 780 720
+        Pacific/Chatham 825 765
         America/New_York -300 -240
         America/Detroit -300 -240
         America/Kentucky/Louisville -300 -240
