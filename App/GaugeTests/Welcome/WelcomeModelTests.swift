@@ -18,112 +18,161 @@ final class WelcomeModelTests {
     private let settings: SettingsStore
     private let loginItem = FakeLoginItem()
 
-    init() throws {
+    init() {
         settings = SettingsStore(defaults: defaults)
     }
-    private static let everyItem = ["cpu", "memory", "temperature", "fans", "network", "disk", "battery"]
+
+    /// The modules in the order the app registers them.
+    private static let everyModule: [any Feature] = [
+        WelcomeFeature<CPUPageID>(["cpu": true, "cpu.cores": false]), WelcomeFeature<GPUWelcomeID>(["cpu.gpu": false]),
+        WelcomeFeature<MemoryPageID>(["memory": true]),
+        WelcomeFeature<SensorsWelcomeID>(["temperature": true, "fans": false]),
+        WelcomeFeature<NetworkWelcomeID>(["network": true]), WelcomeFeature<DiskWelcomeID>(["disk": false]),
+        WelcomeFeature<BatteryWelcomeID>(["battery": true]), WelcomeFeature<BluetoothWelcomeID>([:]),
+        WelcomeFeature<SoundPageID>(["sound.volume": false, "sound.microphone": false]),
+        WelcomeFeature<KeepAwakeWelcomeID>(["keepAwake": false]), WelcomeFeature<ClockWelcomeID>(["clock": true]),
+    ]
 
     private var controller: StatusBarController?
+    private var settingsModel: SettingsModel?
 
-    /// A Welcome model on a Mac whose available items are `itemIDs`.
-    private func makeModel(
-        items itemIDs: [String] = everyItem, hiding hidden: Set<String> = [], and others: [any Feature] = []
-    ) -> WelcomeModel {
+    /// A Welcome model on a Mac with `features`.
+    private func makeModel(_ features: [any Feature] = everyModule, hiding hidden: Set<String> = []) -> WelcomeModel {
         let sampler = Sampler()
-        let features: [any Feature] = [WelcomeItemsFeature(itemIDs: itemIDs)] + others
+        // As at launch.
+        for feature in features where !type(of: feature).isOnByDefault {
+            settings.registerModuleDefault(false, feature.featureID)
+        }
         let controller = StatusBarController(features: features, settings: settings, sampler: sampler)
         self.controller = controller
         let settingsModel = SettingsModel(
             features: features, settings: settings, sampler: sampler, controller: controller,
             historyRecorder: HistoryRecorder(sources: [], isEnabled: false) { nil })
+        self.settingsModel = settingsModel
         return WelcomeModel(
             settingsModel: settingsModel, settings: settings, loginItem: loginItem, unavailableItemIDs: hidden)
     }
 
-    private func isOn(_ model: WelcomeModel, _ id: String) throws -> Bool {
-        model.isOn(try #require(model.rows.first { $0.id == id }))
+    /// `everyModule` with another one in place of the one with the same id.
+    private func modules(with other: any Feature) -> [any Feature] {
+        Self.everyModule.map { $0.featureID == other.featureID ? other : $0 }
     }
 
-    // MARK: Rows
-
-    @Test func listsTheSevenItemsInMenuBarOrder() {
-        #expect(makeModel().rows.map(\.id) == Self.everyItem)
+    private func row(_ model: WelcomeModel, _ id: FeatureID) throws -> WelcomeModel.Row {
+        try #require(model.rows.first { $0.id == id })
     }
 
-    @Test func firstLaunchTurnsOnCPUMemoryAndTemperatureOnly() throws {
+    private func on(_ model: WelcomeModel) -> [FeatureID] { model.rows.filter(model.isOn).map(\.id) }
+
+    // MARK: Cards
+
+    @Test func listsEveryModuleInTheSidebarsOrderThenCombined() {
+        #expect(makeModel().rows.map(\.id) == SettingsModel.sidebarOrder + ["combined"])
+        #expect(WelcomeItem.all.map(\.id) == SettingsModel.sidebarOrder + ["combined"])
+    }
+
+    /// As in 1.7.0; what is new is off.
+    @Test func firstLaunchTurnsOnCPUMemoryAndTemperatureOnly() {
         let model = makeModel()
-        let turnedOn = model.rows.filter(model.isOn).map(\.id)
-        #expect(turnedOn == ["cpu", "memory", "temperature"])
+        #expect(on(model) == ["cpu", "memory", "sensors"])
         #expect(model.launchAtLogin)
     }
 
-    @Test func firstLaunchKeepsAChoiceAlreadySaved() throws {
+    @Test func firstLaunchKeepsAChoiceAlreadySaved() {
         settings.setEnabled(true, itemID: "disk")
         settings.setEnabled(false, itemID: "cpu")
-        let model = makeModel()
-        #expect(try isOn(model, "disk"))
-        #expect(try !isOn(model, "cpu"))
+        #expect(on(makeModel()) == ["memory", "disk", "sensors"])
     }
 
-    @Test func batteryRowIsLeftOutOnAMacWithoutABattery() {
-        let model = makeModel(items: Self.everyItem.filter { $0 != "battery" })
+    @Test func batteryIsLeftOutOnAMacWithoutABattery() {
+        let model = makeModel(modules(with: WelcomeFeature<BatteryWelcomeID>(["battery": true], isAvailable: false)))
         #expect(!model.rows.map(\.id).contains("battery"))
     }
 
-    @Test func itemThatCannotBeReadIsListedUnavailableAndOff() throws {
-        let model = makeModel(items: ["cpu", "memory", "network", "disk", "battery"])
-        let fans = try #require(model.rows.first { $0.id == "fans" })
-        let temperature = try #require(model.rows.first { $0.id == "temperature" })
-        #expect(!fans.isAvailable)
-        #expect(!temperature.isAvailable)
-        #expect(!model.isOn(fans))
+    /// Its name and colour come from the module, even where that can't run.
+    @Test func aModuleThatCannotBeReadIsListedAndStaysOff() throws {
+        let model = makeModel(modules(with: WelcomeFeature<SensorsWelcomeID>([:], isAvailable: false)))
+        let sensors = try row(model, "sensors")
+        #expect(!sensors.isAvailable)
+        #expect(String(localized: sensors.subtitle) == "Not available on this Mac")
+        #expect(sensors.appearance.tint == WelcomeFeature<SensorsWelcomeID>.tint)
         // Temperature is on by default, but not where it can't be read.
-        #expect(!model.isOn(temperature))
-        #expect(String(localized: fans.subtitle) == "Not available on this Mac")
-        #expect(String(localized: fans.title) == "Fans")
+        #expect(!model.isOn(sensors))
+        model.setOn(true, sensors)
+        #expect(!model.isOn(sensors))
     }
 
-    /// The colour comes from the module even where the whole module can't run.
-    @Test func unavailableRowHasItsModulesColour() throws {
-        let model = makeModel(items: ["cpu"], and: [MissingSensorsFeature()])
-        for id in ["temperature", "fans"] {
-            #expect(try #require(model.rows.first { $0.id == id }).tint == MissingSensorsFeature.tint, "\(id)")
-        }
-    }
-
-    /// Each row names the module that really has its item; only hardware can be missing.
+    /// Each card names the module that really has its item; only hardware can be missing.
     @Test func everyItemNamesItsModule() {
         let owners = Dictionary(
             uniqueKeysWithValues: FeatureRegistry.makeAll(migrating: defaults).flatMap { feature in
                 feature.menuBarItems.map { ($0.id, feature.featureID) }
             })
         for item in WelcomeItem.all {
-            guard let owner = owners[item.id] else {
-                #expect(["temperature", "fans", "battery"].contains(item.id), "\(item.id) is missing")
+            guard case .item(let id) = item.shows else { continue }
+            guard let owner = owners[id] else {
+                #expect(["temperature", "battery"].contains(id), "\(id) is missing")
                 continue
             }
-            #expect(item.featureID == owner, "\(item.id)")
+            #expect(item.id == owner, "\(id)")
         }
     }
 
-    @Test func unavailableRowIgnoresBeingTurnedOn() throws {
-        let model = makeModel(items: ["cpu"])
-        let fans = try #require(model.rows.first { $0.id == "fans" })
-        model.setOn(true, fans)
-        #expect(!model.isOn(fans))
+    @Test func overrideMakesAModuleUnavailableAndHidesTheBattery() throws {
+        let model = makeModel(hiding: ["cpu.gpu", "battery"])
+        #expect(try !row(model, "gpu").isAvailable)
+        #expect(!model.rows.map(\.id).contains("battery"))
+        // One of two items is enough.
+        #expect(try row(makeModel(hiding: ["temperature"]), "sensors").isAvailable)
     }
 
-    @Test func overrideMakesAnItemUnavailableAndHidesTheBattery() throws {
-        let model = makeModel(hiding: ["fans", "battery"])
-        #expect(model.rows.map(\.id) == ["cpu", "memory", "temperature", "fans", "network", "disk"])
-        #expect(try #require(model.rows.first { $0.id == "fans" }).isAvailable == false)
+    // MARK: Bluetooth
+
+    /// Without a device there is nothing to turn on. One that is found while the window is open can be.
+    @Test func bluetoothWaitsForADevice() throws {
+        let bluetooth = WelcomeFeature<BluetoothWelcomeID>([:])
+        let model = makeModel(modules(with: bluetooth))
+        #expect(try !row(model, "bluetooth").isAvailable)
+        #expect(try String(localized: row(model, "bluetooth").subtitle) == "No device connected yet")
+        model.start()
+        #expect(bluetooth.openDetails == 1)
+        bluetooth.items = ["battery.device.a": false, "battery.device.b": false]
+        bluetooth.absent = ["battery.device.b"]
+        settingsModel?.refreshEntries()
+        #expect(try String(localized: row(model, "bluetooth").subtitle) == "AirPods, mouse, keyboard")
+        #expect(try !model.isOn(row(model, "bluetooth")))
+        model.setOn(true, try row(model, "bluetooth"))
+        #expect(model.finish())
+        model.stop()
+        #expect(bluetooth.openDetails == 0)
+        // Those that are connected.
+        #expect(settings.isEnabled(itemID: "battery.device.a", default: false))
+        #expect(!settings.isEnabled(itemID: "battery.device.b", default: false))
     }
 
-    @Test func availableRowUsesTheItemsOwnTitleAndSymbol() throws {
-        let cpu = try #require(makeModel().rows.first { $0.id == "cpu" })
-        #expect(cpu.isAvailable)
-        #expect(cpu.symbolName == "symbol.cpu")
-        #expect(String(localized: cpu.subtitle) == "Load across all cores")
+    // MARK: The strip
+
+    @Test func theStripFollowsTheSwitchesInMenuBarOrder() throws {
+        let model = makeModel()
+        #expect(model.previews.map(\.id) == ["cpu", "memory", "temperature"])
+        model.setOn(true, try row(model, "clock"))
+        model.setOn(true, try row(model, "combined"))
+        model.setOn(true, try row(model, "gpu"))
+        model.setOn(false, try row(model, "memory"))
+        #expect(model.previews.map(\.id) == ["cpu", "cpu.gpu", "temperature", "clock", "combined"])
+    }
+
+    /// The strip shows live values, so what is chosen runs while the window is open, and only then.
+    @Test func whatIsChosenRunsWhileTheWindowIsOpen() throws {
+        settings.setEnabled(false, itemID: "network")
+        let disk = WelcomeFeature<DiskWelcomeID>(["disk": false])
+        let model = makeModel(modules(with: disk))
+        model.start()
+        #expect(!disk.isRunning)
+        model.setOn(true, try row(model, "disk"))
+        #expect(disk.isRunning)
+        model.stop()
+        #expect(!disk.isRunning)
     }
 
     // MARK: Nothing selected
@@ -139,23 +188,58 @@ final class WelcomeModelTests {
 
     @Test func continueSavesTheChoicesShowsThemAndSetsTheFlag() throws {
         let model = makeModel()
-        model.setOn(false, try #require(model.rows.first { $0.id == "memory" }))
-        model.setOn(true, try #require(model.rows.first { $0.id == "disk" }))
+        model.setOn(false, try row(model, "memory"))
+        model.setOn(true, try row(model, "disk"))
 
         #expect(model.finish())
 
         #expect(settings.hasSeenWelcome)
         #expect(settings.isEnabled(itemID: "memory", default: true) == false)
         #expect(settings.isEnabled(itemID: "disk", default: false))
-        // Every row is written, so later changes to an item's default don't move it.
-        for id in Self.everyItem { #expect(defaults.object(forKey: "item.\(id).enabled") != nil) }
+        // Every card's item is written, so later changes to an item's default don't move it.
+        for id in [
+            "cpu", "cpu.gpu", "memory", "temperature", "network", "disk", "battery", "sound.volume", "keepAwake",
+        ] {
+            #expect(defaults.object(forKey: "item.\(id).enabled") != nil, "\(id)")
+        }
         #expect(controller?.displayedItemIDs == ["cpu", "temperature", "disk"])
+        // Off means no item. The modules stay on, for Combined, shortcuts and other dropdowns.
+        for id: FeatureID in ["gpu", "network", "sound"] { #expect(settings.isModuleEnabled(id), "\(id)") }
     }
 
-    @Test func continueDoesNotSaveAnUnavailableItem() {
-        let model = makeModel(items: ["cpu"])
+    /// Clock is off as a module until it is wanted, with its item ready (ruling 18).
+    @Test func clockIsSwitchedAsAWhole() throws {
+        let model = makeModel()
         #expect(model.finish())
-        #expect(defaults.object(forKey: "item.fans.enabled") == nil)
+        #expect(!settings.isModuleEnabled("clock"))
+        #expect(controller?.displayedItemIDs.contains("clock") == false)
+
+        let again = makeModel()
+        again.setOn(true, try row(again, "clock"))
+        #expect(again.finish())
+        #expect(defaults.object(forKey: "module.clock.enabled") as? Bool == true)
+        #expect(controller?.displayedItemIDs.contains("clock") == true)
+
+        let third = makeModel()
+        #expect(try third.isOn(row(third, "clock")))
+        third.setOn(false, try row(third, "clock"))
+        #expect(third.finish())
+        #expect(!settings.isModuleEnabled("clock"))
+        #expect(settings.isEnabled(itemID: "clock", default: true))
+    }
+
+    @Test func combinedIsTurnedOnWithItsFirstReadings() throws {
+        let model = makeModel()
+        model.setOn(true, try row(model, "combined"))
+        #expect(model.finish())
+        #expect(settings.isCombinedEnabled)
+        #expect(settingsModel?.combined.labelEntries.isEmpty == false)
+    }
+
+    @Test func continueDoesNotSaveAnUnavailableModule() {
+        let model = makeModel(modules(with: WelcomeFeature<SensorsWelcomeID>([:], isAvailable: false)))
+        #expect(model.finish())
+        #expect(defaults.object(forKey: "item.temperature.enabled") == nil)
     }
 
     @Test func continueRegistersTheLoginItem() {
@@ -196,16 +280,44 @@ final class WelcomeModelTests {
 
     // MARK: Shown again
 
-    @Test func shownAgainStartsFromTheCurrentSettings() throws {
+    @Test func shownAgainStartsFromTheCurrentSettings() {
         settings.hasSeenWelcome = true
         settings.setEnabled(false, itemID: "cpu")
-        settings.setEnabled(true, itemID: "network")
+        settings.setEnabled(true, itemID: "disk")
+        settings.setModuleEnabled(false, "memory")
+        // Not saved yet: the item's own default (on), not Welcome's.
         let model = makeModel()
-        #expect(try !isOn(model, "cpu"))
-        #expect(try isOn(model, "network"))
-        // Not saved yet: the item's own default (on, for these test items), not Welcome's.
-        #expect(try isOn(model, "disk"))
+        #expect(on(model) == ["disk", "sensors", "network", "battery"])
         #expect(!model.launchAtLogin)
+    }
+
+    /// Another of the module's items counts too, and stays the one that is shown.
+    @Test func shownAgainASwitchNobodyTouchedChangesNothing() throws {
+        settings.hasSeenWelcome = true
+        settings.setEnabled(false, itemID: "temperature")
+        settings.setEnabled(true, itemID: "fans")
+        settings.setModuleEnabled(false, "memory")
+        let model = makeModel()
+        #expect(try model.isOn(row(model, "sensors")))
+        #expect(model.finish())
+        #expect(!settings.isEnabled(itemID: "temperature", default: true))
+        #expect(settings.isEnabled(itemID: "fans", default: false))
+        #expect(!settings.isModuleEnabled("memory"))
+        // Not even the default of an item is written.
+        for id in ["cpu", "memory", "network", "disk", "clock"] {
+            #expect(defaults.object(forKey: "item.\(id).enabled") == nil, "\(id)")
+        }
+    }
+
+    /// The module comes back with the items it had.
+    @Test func turningAModuleThatIsOffOnSwitchesItOn() throws {
+        settings.hasSeenWelcome = true
+        settings.setModuleEnabled(false, "memory")
+        let model = makeModel()
+        model.setOn(true, try row(model, "memory"))
+        #expect(model.finish())
+        #expect(settings.isModuleEnabled("memory"))
+        #expect(controller?.displayedItemIDs.contains("memory") == true)
     }
 
     @Test func shownAgainTurnsTheLoginItemOffWhenAsked() {
@@ -219,69 +331,49 @@ final class WelcomeModelTests {
     }
 }
 
-/// A login item that records changes and can be made to fail.
+private enum GPUWelcomeID: CombinedTestID { static let id: FeatureID = "gpu" }
+private enum DiskWelcomeID: CombinedTestID { static let id: FeatureID = "disk" }
+private enum SensorsWelcomeID: CombinedTestID { static let id: FeatureID = "sensors" }
+private enum NetworkWelcomeID: CombinedTestID { static let id: FeatureID = "network" }
+private enum BatteryWelcomeID: CombinedTestID { static let id: FeatureID = "battery" }
+private enum BluetoothWelcomeID: CombinedTestID { static let id: FeatureID = "bluetooth" }
+private enum KeepAwakeWelcomeID: CombinedTestID { static let id: FeatureID = "keepAwake" }
+private enum ClockWelcomeID: CombinedTestID { static let id: FeatureID = "clock" }
+
+/// A module with the given items, each on or off by default. Clock is off until it is turned on.
 @MainActor
-private final class FakeLoginItem: LoginItemControlling {
-    struct Failure: LocalizedError {
-        var errorDescription: String? { "Registration failed." }
-    }
+private final class WelcomeFeature<ID: CombinedTestID>: Feature {
+    static var id: FeatureID { ID.id }
+    static var displayName: LocalizedStringResource { LocalizedStringResource(stringLiteral: ID.id.rawValue) }
+    static var symbolName: String { "circle" }
+    static var tint: Color { .orange }
+    static var isOnByDefault: Bool { ID.id != "clock" }
 
-    var isEnabled = false
-    var error: Failure?
-    private(set) var changes: [Bool] = []
+    let isAvailable: Bool
+    var items: KeyValuePairs<String, Bool>
+    /// The devices that aren't connected.
+    var absent: Set<String> = []
+    private(set) var isRunning = false
+    private(set) var openDetails = 0
 
-    func setEnabled(_ isOn: Bool) throws {
-        changes.append(isOn)
-        if let error { throw error }
-        isEnabled = isOn
-    }
-}
-
-/// An available feature showing the given items, all on by default, each with its own symbol.
-@MainActor
-private final class WelcomeItemsFeature: Feature {
-    static let id: FeatureID = "welcomeItems"
-    static let displayName: LocalizedStringResource = "Items"
-    static let symbolName = "circle"
-
-    let isAvailable = true
-    private let itemIDs: [String]
-
-    init(itemIDs: [String]) {
-        self.itemIDs = itemIDs
+    init(_ items: KeyValuePairs<String, Bool>, isAvailable: Bool = true) {
+        self.items = items
+        self.isAvailable = isAvailable
     }
 
     var menuBarItems: [MenuBarItem] {
-        itemIDs.map { id in
+        items.map { id, isOn in
             MenuBarItem(
-                id: id, title: "Item", caption: "Item", symbolName: "symbol.\(id)", tint: .gray,
-                defaultEnabled: true,
+                id: id, title: "Item", caption: "Item", symbolName: "circle", tint: .gray, defaultEnabled: isOn,
+                isPresent: !absent.contains(id),
                 reading: { MenuBarReading(valueText: nil, fraction: nil, warningValue: nil) })
         }
     }
 
     var detailView: AnyView { AnyView(EmptyView()) }
     var settingsView: AnyView? { nil }
-    func start(sampler: Sampler) {}
-    func stop() {}
-    func detailDidOpen() {}
-    func detailDidClose() {}
-}
-
-/// The Sensors module on a Mac without a sensor or a fan.
-@MainActor
-private final class MissingSensorsFeature: Feature {
-    static let id: FeatureID = "sensors"
-    static let displayName: LocalizedStringResource = "Sensors"
-    static let symbolName = "circle"
-    static let tint = Color.orange
-
-    let isAvailable = false
-    let menuBarItems: [MenuBarItem] = []
-    var detailView: AnyView { AnyView(EmptyView()) }
-    var settingsView: AnyView? { nil }
-    func start(sampler: Sampler) {}
-    func stop() {}
-    func detailDidOpen() {}
-    func detailDidClose() {}
+    func start(sampler: Sampler) { isRunning = true }
+    func stop() { isRunning = false }
+    func detailDidOpen() { openDetails += 1 }
+    func detailDidClose() { openDetails -= 1 }
 }

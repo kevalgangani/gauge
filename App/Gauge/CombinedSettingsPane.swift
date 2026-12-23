@@ -150,7 +150,7 @@ struct CombinedSettingsPane: View {
         }
         .sheet(item: $hotkeyEdit) { edit in
             EditHotkeySheet(
-                moduleName: HotkeysSettingsSection.combinedName, model: edit,
+                moduleName: ShortcutsSheet.combinedName, model: edit,
                 moduleNameForHotkey: model.moduleName(forHotkey:))
         }
     }

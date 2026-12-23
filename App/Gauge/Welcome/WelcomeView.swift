@@ -1,34 +1,27 @@
 import GaugeUI
 import SwiftUI
 
-/// The content of the Welcome window: the app icon, a greeting, one switch per menu bar item,
-/// Launch at Login and Continue. macOS draws the window and the grouped form; this view sets
-/// no background.
-/// The content of the Welcome window: the app icon, a greeting, a two-column grid with one
-/// card per menu bar item and its switch, Launch at Login, and Continue. macOS draws the
-/// window; this view sets no window background. The cards use the system's own fill colour.
+/// The content of the Welcome window: the app icon, a greeting, the menu bar as it will be, a
+/// two-column grid with one card per module and its switch, Launch at Login, and Continue. macOS
+/// draws the window; this view sets no window background. The cards use the system's own fill colour.
 struct WelcomeView: View {
-    private static let width: CGFloat = 520
-    private static let iconSide: CGFloat = 76
-    private static let continueWidth: CGFloat = 200
-    /// Space between the icon, the title and the two lines under it.
-    private static let headerSpacing: CGFloat = 6
+    private static let width: CGFloat = 640
+    private static let iconSide: CGFloat = 72
+    /// Space between the icon, the title and the line under it.
+    private static let headerSpacing: CGFloat = 8
     /// Margin on each side of the grid and the notes under it.
     private static let sidePadding: CGFloat = 36
-    private static let bottomPadding: CGFloat = 24
-    /// Space above and below the grid.
-    private static let gridMargin: CGFloat = 16
+    private static let bottomPadding: CGFloat = 28
+    /// Space above and below the strip and the grid.
+    private static let groupSpacing: CGFloat = 20
     /// Space between cards, and between the notes under the grid.
     private static let cardSpacing: CGFloat = 8
     private static let cardCornerRadius: CGFloat = 9
-    private static let cardPadding = EdgeInsets(top: 8, leading: 10, bottom: 8, trailing: 10)
+    private static let cardPadding = EdgeInsets(top: 8, leading: 11, bottom: 8, trailing: 11)
     /// Space between a card's icon and its text.
     private static let iconSpacing: CGFloat = 10
-    /// How much the icon of an item this Mac can't read is faded.
+    /// How much the icon of a module this Mac has nothing for is faded.
     private static let unavailableOpacity = 0.5
-
-    /// How far a subtitle may shrink to stay on one line.
-    private static let subtitleMinimumScale = 0.8
 
     private static let columns = [
         GridItem(.flexible(), spacing: cardSpacing), GridItem(.flexible(), spacing: cardSpacing),
@@ -39,15 +32,14 @@ struct WelcomeView: View {
     let onContinue: () -> Void
 
     var body: some View {
-        VStack(spacing: 0) {
+        VStack(spacing: Self.groupSpacing) {
             header
+            WelcomeStrip(previews: model.previews, cornerRadius: Self.cardCornerRadius)
             LazyVGrid(columns: Self.columns, spacing: Self.cardSpacing) {
                 ForEach(model.rows) { row in
-                    itemCard(row)
+                    card(row)
                 }
-                launchAtLoginCell
             }
-            .padding(.vertical, Self.gridMargin)
             footer
         }
         .padding(.horizontal, Self.sidePadding)
@@ -64,50 +56,36 @@ struct WelcomeView: View {
             Text("Welcome to Gauge")
                 .font(.title.bold())
                 .accessibilityAddTraits(.isHeader)
-            VStack(spacing: 0) {
-                Text("Live system stats in your menu bar. Choose what to show.")
-                Text("You can change this at any time in Settings.")
-            }
-            .foregroundStyle(.secondary)
-            .multilineTextAlignment(.center)
+            Text("Choose what to show in your menu bar. You can change it any time.")
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 
-    private func itemCard(_ row: WelcomeModel.Row) -> some View {
+    private func card(_ row: WelcomeModel.Row) -> some View {
         Toggle(isOn: Binding(get: { model.isOn(row) }, set: { model.setOn($0, row) })) {
             HStack(spacing: Self.iconSpacing) {
-                SidebarIcon(symbolName: row.symbolName, tint: row.tint)
+                SidebarIcon(symbolName: row.appearance.symbolName, tint: row.appearance.tint)
                     // A disabled switch greys its text, but not a coloured icon.
                     .opacity(row.isAvailable ? 1 : Self.unavailableOpacity)
-                rowText(title: row.title, subtitle: row.subtitle)
+                VStack(alignment: .leading, spacing: 1) {
+                    row.appearance.title
+                    Text(row.subtitle)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
-        .welcomeSwitch()
+        .toggleStyle(.switch)
+        .controlSize(.small)
         .disabled(!row.isAvailable)
         .padding(Self.cardPadding)
+        // As high as its neighbour, whose text can need another line.
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(.fill.quaternary, in: RoundedRectangle(cornerRadius: Self.cardCornerRadius, style: .continuous))
-    }
-
-    /// The last cell of the grid. It has no card behind it: it isn't a menu bar item.
-    private var launchAtLoginCell: some View {
-        Toggle(isOn: $model.launchAtLogin) {
-            rowText(title: "Launch at Login", subtitle: "Start Gauge when you log in")
-        }
-        .welcomeSwitch()
-        .padding(Self.cardPadding)
-    }
-
-    private func rowText(title: LocalizedStringResource, subtitle: LocalizedStringResource) -> some View {
-        VStack(alignment: .leading, spacing: 1) {
-            Text(title)
-            Text(subtitle)
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                // "Not available on this Mac" is a little wider than a card's text column.
-                .lineLimit(1)
-                .minimumScaleFactor(Self.subtitleMinimumScale)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var footer: some View {
@@ -125,24 +103,73 @@ struct WelcomeView: View {
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            Button(action: onContinue) {
-                Text("Continue")
-                    .frame(maxWidth: .infinity)
+            HStack {
+                Toggle("Launch at login", isOn: $model.launchAtLogin)
+                    .toggleStyle(LeadingSwitchStyle())
+                    .help("Start Gauge when you log in")
+                Spacer(minLength: 16)
+                Button(action: onContinue) {
+                    Text("Continue").frame(minWidth: 96)
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
+                .keyboardShortcut(.defaultAction)
             }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.large)
-            .keyboardShortcut(.defaultAction)
-            .frame(width: Self.continueWidth)
-            .padding(.top, Self.cardSpacing)
         }
     }
 }
 
-extension View {
-    /// A small switch at the trailing edge of its cell, with the label filling the rest.
-    fileprivate func welcomeSwitch() -> some View {
-        toggleStyle(.switch)
-            .controlSize(.small)
-            .frame(maxWidth: .infinity)
+/// macOS's own switch, before its label.
+private struct LeadingSwitchStyle: ToggleStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 8) {
+            Toggle(isOn: configuration.$isOn) { configuration.label }
+                .toggleStyle(.switch)
+                .controlSize(.small)
+                .labelsHidden()
+            // The switch has the label for VoiceOver.
+            configuration.label.accessibilityHidden(true)
+        }
+    }
+}
+
+/// The menu bar as the choices make it, with what each item shows now.
+private struct WelcomeStrip: View {
+    let previews: [WelcomePreview]
+    let cornerRadius: CGFloat
+
+    private static let height: CGFloat = 38
+
+    var body: some View {
+        // Too many items run out at the leading end, as behind the notch.
+        ViewThatFits(in: .horizontal) {
+            items.frame(maxWidth: .infinity)
+            // Without a least width a frame is as wide as what is in it.
+            items.frame(minWidth: 0, maxWidth: .infinity, alignment: .trailing).clipped()
+        }
+        .padding(.horizontal, 12)
+        .frame(height: Self.height)
+        .background { DesktopBackdrop() }
+        .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+        // The cards say the same.
+        .accessibilityHidden(true)
+    }
+
+    private var items: some View {
+        HStack(spacing: 18) {
+            ForEach(previews) { preview in
+                switch preview.content {
+                case .item(let item, let options):
+                    LiveMenuBarLabel(item: item, options: options, followsStyleOverride: true)
+                case .combined(let entries) where !entries.isEmpty:
+                    CombinedMenuBarLabel(entries: entries, followsStyleOverride: true)
+                case .combined:
+                    // It has readings once it is on.
+                    GaugeSymbol(SettingsPageAppearance.combined.symbolName).frame(width: 16, height: 16)
+                }
+            }
+        }
+        .fixedSize()
+        .font(.system(size: MenuBarPreview.fontSize))
     }
 }

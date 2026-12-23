@@ -35,9 +35,10 @@ final class WelcomeWindowController: NSObject, NSWindowDelegate {
         window.orderFrontRegardless()
     }
 
-    private func makeWindow() -> NSWindow {
+    func makeWindow() -> NSWindow {
         let model = makeModel()
         self.model = model
+        model.start()
         let content = NSHostingController(
             rootView: WelcomeView(model: model) { [weak self] in self?.finishAndClose() })
         // The window follows the content's height, for example when the footnote appears.
@@ -69,6 +70,7 @@ final class WelcomeWindowController: NSObject, NSWindowDelegate {
 
     func windowWillClose(_ notification: Notification) {
         window?.delegate = nil
+        model?.stop()
         window = nil
         model = nil
     }
