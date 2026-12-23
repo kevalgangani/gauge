@@ -1,6 +1,8 @@
 import AppKit
 import Foundation
 import GaugeCore
+import GaugeFeatures
+import GaugeTestSupport
 import GaugeUI
 import HistoryKit
 import HotkeyKit
@@ -40,6 +42,19 @@ final class DropdownHotkeyTests {
 
     @Test func namesEachModulesHotkey() {
         #expect(DropdownHotkeys.name(for: "cpu") == "dropdown.cpu")
+    }
+
+    /// A shortcut is saved under its name, so one that lost its name would do nothing and still keep
+    /// its keys from other apps.
+    @Test func everyShortcutSavedBy170StillHasItsName() throws {
+        let prefix = "KeyboardShortcuts_"
+        let saved = try SavedSettings.from170().keys.filter { $0.hasPrefix(prefix) }.map { $0.dropFirst(prefix.count) }
+        let features = FeatureRegistry.makeAll(migrating: defaults)
+        let hotkeys = DropdownHotkeys(
+            featureIDs: features.map(\.featureID), shortcuts: features.flatMap(\.shortcuts),
+            store: MemoryHotkeyStore(), setActions: { _ in })
+        #expect(saved.count == 11)
+        #expect(saved.filter { !hotkeys.names.contains(String($0)) }.isEmpty)
     }
 
     @Test func targetsTheModulesFirstShownInstanceInMenuBarOrder() {

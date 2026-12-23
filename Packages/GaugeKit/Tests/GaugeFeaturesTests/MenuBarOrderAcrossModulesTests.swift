@@ -12,24 +12,6 @@ import Testing
 @testable import GaugeFeatures
 @testable import MemoryFeature
 
-private struct NoCPU: CPUReading {
-    struct Failure: Error {}
-    func read(includeProcesses: Bool) throws -> CPUSnapshot { throw Failure() }
-}
-
-private struct SteadyGPU: GPUReading {
-    func read() -> GPUStatistics? {
-        GPUStatistics(
-            deviceUtilization: 0, rendererUtilization: nil, tilerUtilization: nil, model: nil, coreCount: nil)
-    }
-}
-
-private struct SteadyBattery: BatteryReading {
-    struct Failure: Error {}
-    func hasBattery() -> Bool { true }
-    func read() throws -> BatterySnapshot { throw Failure() }
-}
-
 private struct NoDevices: DeviceBatteryReading {
     func hidBatteries() -> [HIDAccessoryBattery] { [] }
     func report() async -> Data? { nil }
