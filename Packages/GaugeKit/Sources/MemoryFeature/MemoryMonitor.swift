@@ -182,7 +182,7 @@ public final class MemoryMonitor: Feature {
                     preferences.processes,
                     title: LocalizedStringResource("Top processes", bundle: .memoryFeature)))
         case .itemOptions(Self.usedItemID): AnyView(MemoryItemRows(preferences: preferences))
-        case .itemOptions: nil
+        case .itemOptions, .shortcut: nil
         }
     }
 
