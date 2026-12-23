@@ -51,7 +51,7 @@ import Testing
     }
 
     private func spoken(_ view: some View) async throws -> [String] {
-        try await AccessibilityTree(view).elements().map(\.spoken)
+        try await HostedView(view).elements().map(\.spoken)
     }
 
     // MARK: The menu
@@ -117,18 +117,15 @@ import Testing
 
     /// The rows of the graph with something blue and with something red, from the top.
     private func coloredRows(_ view: some View) async throws -> (blue: [Int], red: [Int]) {
-        let tree = AccessibilityTree(view)
-        let image = try #require(NSBitmapImageRep(data: try await tree.picture()))
+        let tree = HostedView(view)
+        let image = try #require(try await tree.picture())
         let elements = try await tree.elements()
-        let height = try #require(tree.host.window).frame.height
+        let height = tree.window.frame.height
         let title = try #require(elements.first { $0.label == "Traffic" }).frame
         let legend = try #require(elements.first { $0.spoken.hasPrefix("Download, ") }).frame
-        let scale = CGFloat(image.pixelsWide) / image.size.width
         var rows: (blue: [Int], red: [Int]) = ([], [])
         for row in Int(height - title.minY)..<Int(height - legend.maxY) {
-            let colors = stride(from: 10, to: 310, by: 7).compactMap {
-                image.colorAt(x: Int(CGFloat($0) * scale), y: Int(CGFloat(row) * scale))?.usingColorSpace(.sRGB)
-            }
+            let colors = stride(from: 10, to: 310, by: 7).compactMap { image.color(x: $0, y: CGFloat(row)) }
             if colors.contains(where: { $0.blueComponent > $0.redComponent + 0.1 }) { rows.blue.append(row) }
             if colors.contains(where: { $0.redComponent > $0.blueComponent + 0.1 }) { rows.red.append(row) }
         }
@@ -213,13 +210,12 @@ import Testing
 
     /// Set GAUGE_RENDER_DIR to write history-live, history-day and history-menu-off, light and dark.
     @Test func rendersTheSection() async throws {
-        guard let path = ProcessInfo.processInfo.environment["GAUGE_RENDER_DIR"] else { return }
+        guard ProcessInfo.processInfo.environment["GAUGE_RENDER_DIR"] != nil else { return }
         for (name, preview) in HistorySectionPreviewData.pictures {
             for isDark in [false, true] {
                 // In a window, because a recorded range is drawn once it has loaded.
-                let data = try await AccessibilityTree(preview, isDark: isDark).picture()
-                let file = "\(name)-\(isDark ? "dark" : "light").png"
-                try data.write(to: URL(filePath: path, directoryHint: .isDirectory).appending(path: file))
+                let picture = try await HostedView(preview, isDark: isDark).picture()
+                try ViewRenderer.save(picture, named: name, isDark: isDark)
             }
         }
     }

@@ -11,10 +11,19 @@ public struct AccessibilityElement {
 
     /// What kind of element it is, such as `AXButton`.
     public var role: String { value("accessibilityRole") as? String ?? "" }
-    /// Its name.
-    public var label: String { value("accessibilityLabel") as? String ?? "" }
-    /// Its value as text, such as the text of a static text.
-    public var text: String { value("accessibilityValue").map { "\($0)" } ?? "" }
+    /// Whether it can be clicked.
+    public var isButton: Bool { role == NSAccessibility.Role.button.rawValue }
+    /// Its name; a menu button's is its title.
+    public var label: String {
+        value("accessibilityLabel") as? String ?? (value("accessibilityTitle") as? NSAttributedString)?.string ?? ""
+    }
+    /// Its value as text, such as the text of a static text. Elements that aren't controls carry it
+    /// as a description.
+    public var text: String {
+        (value("accessibilityValue") ?? value("accessibilityValueDescription")).map { "\($0)" } ?? ""
+    }
+    /// What VoiceOver reads: the label, then the value.
+    public var spoken: String { [label, text].filter { !$0.isEmpty }.joined(separator: ", ") }
     /// Whether it can be used now.
     public var isEnabled: Bool { object.value(forKey: "accessibilityEnabled") as? Bool ?? false }
     /// Whether it is the chosen one of several.
@@ -76,12 +85,7 @@ public struct AccessibilityElement {
     /// `rows` in a grouped form in a window, as Settings shows them, with VoiceOver's view of them
     /// ready. Keep the window while using its elements.
     public static func host(_ rows: some View) -> (window: NSWindow, root: AccessibilityElement) {
-        let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 600, height: 400), styleMask: [.titled], backing: .buffered,
-            defer: false)
-        window.isReleasedWhenClosed = false
-        let view = NSHostingView(rootView: Form { rows }.formStyle(.grouped))
-        window.contentView = view
-        return (window, AccessibilityElement(of: view))
+        let form = HostedView(form: rows)
+        return (form.window, form.root)
     }
 }

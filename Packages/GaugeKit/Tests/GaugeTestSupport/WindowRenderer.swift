@@ -8,10 +8,6 @@ import SwiftUI
 /// toolbar and materials are missing. An app may take pictures of its own windows without asking.
 @MainActor
 public enum WindowRenderer {
-    private struct NoImage: Error {
-        let name: String
-    }
-
     /// Where the windows go: on no screen, so nobody sees them.
     private static let origin = CGPoint(x: -6000, y: 200)
 
@@ -95,15 +91,6 @@ public enum WindowRenderer {
         window.orderFrontRegardless()
         // Until the first readings are drawn and switches have slid to their places.
         try await Task.sleep(for: .seconds(1))
-        try save(image(of: window), named: name, isDark: isDark)
-    }
-
-    /// Writes `image` as "<name>-light.png" or "<name>-dark.png" when GAUGE_RENDER_DIR is set.
-    public static func save(_ image: NSBitmapImageRep?, named name: String, isDark: Bool) throws {
-        guard let folder = ViewRenderer.folder else { return }
-        let file = "\(name)-\(isDark ? "dark" : "light").png"
-        guard let data = image?.representation(using: .png, properties: [:]) else { throw NoImage(name: file) }
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        try data.write(to: folder.appending(path: file))
+        try ViewRenderer.save(image(of: window), named: name, isDark: isDark)
     }
 }

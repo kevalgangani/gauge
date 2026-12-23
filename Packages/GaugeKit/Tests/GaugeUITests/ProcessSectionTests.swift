@@ -42,7 +42,7 @@ import Testing
 
     private func spoken(_ view: some View, open: String? = nil) async throws -> [String] {
         let selection = DisclosureSelection(openID: open)
-        return try await AccessibilityTree(view.environment(\.disclosureSelection, selection)).elements().map(\.spoken)
+        return try await HostedView(view.environment(\.disclosureSelection, selection)).elements().map(\.spoken)
     }
 
     // MARK: Which rows
@@ -63,11 +63,11 @@ import Testing
     @Test func theOpenRowIsRememberedUntilItIsClosed() async throws {
         let model = RowsModel(rows: [row("Xcode", 1.4), row("Mail", 0.1)])
         let selection = DisclosureSelection()
-        let tree = AccessibilityTree(
+        let tree = HostedView(
             RowsView(model: model) { section($0) }.environment(\.disclosureSelection, selection))
         try #require(try await tree.element("Mail")).press()
         model.rows = [row("Xcode", 1.4), row("Safari", 0.4)]
-        #expect(try await tree.elements().contains { $0.label?.hasPrefix("Mail") == true && $0.value == "Expanded" })
+        #expect(try await tree.elements().contains { $0.label.hasPrefix("Mail") && $0.text == "Expanded" })
         try #require(try await tree.element("Mail")).press()
         #expect(try await tree.element("Mail") == nil)
     }
@@ -112,10 +112,10 @@ import Testing
     /// The right-click menu's items, which VoiceOver has as actions, keep their titles.
     @Test func theMenuStays() async throws {
         let several = row("Xcode", 1, quits: [Self.identity, ProcessIdentity(pid: 11, startedAt: 1)])
-        let tree = AccessibilityTree(
+        let tree = HostedView(
             section([several]).environment(\.disclosureSelection, DisclosureSelection()))
-        let actions = try #require(try await tree.element("Xcode")).actions
-        #expect(Set(actions) == ["Show", "Show in Finder", "Quit…", "Force Quit…"])
+        let actions = try #require(try await tree.element("Xcode")).actionNames
+        #expect(actions == ["Show", "Show in Finder", "Quit…", "Force Quit…"])
     }
 
     // MARK: Actions
@@ -124,7 +124,7 @@ import Testing
         let control = FakeProcessControl(running: [Self.identity])
         let mail = row("Mail", 0.1)
         let selection = DisclosureSelection(openID: mail.subject.disclosureID)
-        let tree = AccessibilityTree(
+        let tree = HostedView(
             section([mail], actions: ProcessActions(control: control)).environment(\.disclosureSelection, selection))
         try #require(try await tree.elements().first { $0.label == "Quit" }).press()
         #expect(control.calls == [.quit(10)])
@@ -136,7 +136,7 @@ import Testing
         control.answer = false
         let mail = row("Mail", 0.1)
         let selection = DisclosureSelection(openID: mail.subject.disclosureID)
-        let tree = AccessibilityTree(
+        let tree = HostedView(
             section([mail], actions: ProcessActions(control: control)).environment(\.disclosureSelection, selection))
         try #require(try await tree.element("Force Quit")).press()
         #expect(control.calls == [.ask("Mail", count: 1, force: true)])

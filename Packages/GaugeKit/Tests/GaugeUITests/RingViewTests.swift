@@ -174,7 +174,7 @@ import Testing
 
     @Test func voiceOverReadsTheMiddleNumber() async throws {
         func spoken(_ view: RingView) async throws -> [String] {
-            try await AccessibilityTree(view).elements().map(\.spoken)
+            try await HostedView(view).elements().map(\.spoken)
         }
         #expect(try await spoken(ring(Self.cores, value: "24%")) == ["CPU load, 24%"])
         #expect(try await spoken(ring([], value: nil)) == ["CPU load, No data"])
@@ -253,7 +253,7 @@ import Testing
 
     @Test func voiceOverReadsTheUnitWithTheValue() async throws {
         let view = RingView(parts: [], valueText: "4:40", unitText: "hours", label: "Time left")
-        #expect(try await AccessibilityTree(view).elements().map(\.spoken) == ["Time left, 4:40 hours"])
+        #expect(try await HostedView(view).elements().map(\.spoken) == ["Time left, 4:40 hours"])
     }
 
     /// The colour at a point of a ring on the dropdown's background.
@@ -264,8 +264,7 @@ import Testing
             // The only way to set it: the public value is read-only and follows the Mac's setting.
             .environment(\._colorSchemeContrast, contrast)
         let image = try #require(ViewRenderer.image(of: view, width: 92, height: 92, isDark: isDark))
-        let scale = image.pixelsWide / 92
-        return try #require(image.colorAt(x: x * scale, y: y * scale)?.usingColorSpace(.sRGB))
+        return try #require(image.color(x: CGFloat(x), y: CGFloat(y)))
     }
 
     private func luminance(_ color: NSColor) -> Double {

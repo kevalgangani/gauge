@@ -88,7 +88,7 @@ struct SettingsPicturesTests {
         try #require(window.contentView?.firstColorWell).performClick(nil)
         try await Task.sleep(for: .seconds(1.5))
         let popover = try #require(NSApp.windows.first { $0.isVisible && !before.contains($0.windowNumber) })
-        try WindowRenderer.save(WindowRenderer.image(of: [popover, window, desktop]), named: name, isDark: isDark)
+        try ViewRenderer.save(WindowRenderer.image(of: [popover, window, desktop]), named: name, isDark: isDark)
         popover.close()
         try await Task.sleep(for: .seconds(0.5))
     }

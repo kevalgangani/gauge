@@ -49,7 +49,7 @@ import Testing
     }
 
     @Test func withoutACustomizationTheDefaultSectionsShow() async throws {
-        let spoken = try await AccessibilityTree(dropdown(nil)).elements().map(\.spoken)
+        let spoken = try await HostedView(dropdown(nil)).elements().map(\.spoken)
         #expect(spoken == ["CPU", "Section overview", "Section graph"])
     }
 
@@ -61,7 +61,7 @@ import Testing
             settings: SettingsStore(defaults: store.defaults))
         customization.setOrder(["graph", "overview", "details", "apps"])
         customization.setShown(false, sectionID: "details")
-        let spoken = try await AccessibilityTree(dropdown(customization)).elements().map(\.spoken)
+        let spoken = try await HostedView(dropdown(customization)).elements().map(\.spoken)
         #expect(spoken == ["CPU", "Section graph", "Section overview"])
     }
 
@@ -75,8 +75,8 @@ import Testing
             sections()
         }
         let image = try #require(ViewRenderer.image(of: view, width: 320, isDark: false))
-        return (0..<image.pixelsHigh).filter { y in
-            [1, 100, 318].allSatisfy { (image.colorAt(x: $0, y: y)?.alphaComponent ?? 0) > 0.02 }
+        return (0..<Int(image.size.height)).filter { y in
+            [1, 100, 318].allSatisfy { (image.color(x: $0, y: CGFloat(y))?.alphaComponent ?? 0) > 0.02 }
         }
     }
 
@@ -141,7 +141,7 @@ import Testing
     /// The Combined dropdown opens a module as a whole, not a row inside its summary.
     @Test func rowsCannotOpenInASummary() async throws {
         let view = long(DisclosureSelection(openID: "row0")).environment(\.isDropdownSummary, true)
-        let elements = try await AccessibilityTree(view).elements()
+        let elements = try await HostedView(view).elements()
         #expect(elements.map(\.spoken) == ["row0, 5%"])
         #expect(elements.allSatisfy { !$0.isButton })
     }
@@ -156,13 +156,13 @@ import Testing
     /// Opening the last row makes the dropdown scroll; the row it opens is scrolled into view.
     @Test func theLastRowCanBeOpenedAndIsScrolledIntoView() async throws {
         let selection = DisclosureSelection()
-        let tree = AccessibilityTree(long(selection))
+        let tree = HostedView(long(selection))
         #expect(tree.scrollView == nil)
         try #require(try await tree.element("row11")).press()
         #expect(selection.openID == "row11")
         try await tree.resizeToFit()
         let scrollView = try #require(tree.scrollView)
-        #expect(tree.host.frame.height <= 700)
+        #expect(tree.window.frame.height <= 700)
         let document = try #require(scrollView.documentView)
         #expect(scrollView.documentVisibleRect.maxY >= document.frame.height - 12)
         #expect(try await tree.elements().contains { $0.spoken == "Detail of row11" })
@@ -187,7 +187,7 @@ import Testing
         let action = RelatedModulesAction(
             summary: { $0 == "gpu" ? RelatedSummary(title: "GPU", symbolName: "gauge.gpu", value: "17%") : nil },
             open: { box.opened.append($0) })
-        let tree = AccessibilityTree(RelatedModuleRow("gpu").environment(\.relatedModules, action))
+        let tree = HostedView(RelatedModuleRow("gpu").environment(\.relatedModules, action))
         let button = try #require(try await tree.elements().first)
         #expect(button.isButton)
         #expect(button.spoken == "GPU, 17%")
@@ -208,7 +208,7 @@ import Testing
         final class Box { var presses = 0 }
         let box = Box()
         let title = AnyView(Button("CPU") { box.presses += 1 })
-        let tree = AccessibilityTree(view(isSummary: true).environment(\.overviewTitle, title))
+        let tree = HostedView(view(isSummary: true).environment(\.overviewTitle, title))
         let elements = try await tree.elements()
         #expect(elements.map(\.spoken) == ["CPU load, 24%", "CPU", "Load average, 2.07"])
         elements[1].press()
@@ -216,7 +216,7 @@ import Testing
     }
 
     @Test func aDropdownsOwnOverviewDoesNot() async throws {
-        let tree = AccessibilityTree(view(isSummary: false).environment(\.overviewTitle, AnyView(Text("CPU"))))
+        let tree = HostedView(view(isSummary: false).environment(\.overviewTitle, AnyView(Text("CPU"))))
         #expect(try await tree.elements().map(\.spoken) == ["CPU load, 24%", "Load average, 2.07"])
     }
 }

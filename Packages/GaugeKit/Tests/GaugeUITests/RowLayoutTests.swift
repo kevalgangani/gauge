@@ -40,9 +40,7 @@ import Testing
             .environment(\.disclosureSelection, DisclosureSelection())
             .environment(\.relatedModules, RelatedModulesAction(summary: { _ in summary }, open: { _ in }))
         let image = try #require(ViewRenderer.image(of: view, width: 292, isDark: false))
-        return (0..<image.pixelsHigh).flatMap { y in
-            (image.pixelsWide - 50..<image.pixelsWide).map { image.colorAt(x: $0, y: y) }
-        }
+        return image.colors(columns: 242..<292)
     }
 
     @Test(arguments: Kind.allCases)
@@ -72,7 +70,7 @@ import Testing
     private func isDownloadedCut(_ value: String, uploaded: String) throws -> Bool {
         func label(_ view: some View) throws -> [NSColor?] {
             let image = try #require(ViewRenderer.image(of: view.font(.callout), width: 292, isDark: false))
-            return (0..<image.pixelsHigh).flatMap { y in (0..<70).map { image.colorAt(x: $0, y: y) } }
+            return image.colors(columns: 0..<70)
         }
         let whole = try label(ValueRow(label: "Downloaded", value: "1 B"))
         return try label(PairRow(("Downloaded", value), ("Uploaded", uploaded))) != whole
@@ -160,7 +158,7 @@ import Testing
             opening(LoadState.unavailable.text(nil))
             WarningLabel(Text(verbatim: "Couldn't mute."))
         }
-        let elements = try await AccessibilityTree(view).elements()
+        let elements = try await HostedView(view).elements()
         #expect(
             elements.map(\.spoken) == [
                 "Used, 8 GB", "Swap, No data", "Router, Loading", "Backup, 140 GB free, External", "Eject",
@@ -203,7 +201,7 @@ import Testing
 
     @Test func aSectionShowsItsContentOnlyWhenReady() async throws {
         func spoken(_ state: LoadState) async throws -> [String] {
-            try await AccessibilityTree(LoadStateView(state) { Text(verbatim: "Rows") }).elements().map(\.spoken)
+            try await HostedView(LoadStateView(state) { Text(verbatim: "Rows") }).elements().map(\.spoken)
         }
         #expect(try await spoken(.ready) == ["Rows"])
         #expect(try await spoken(.unavailable) == ["No data"])
