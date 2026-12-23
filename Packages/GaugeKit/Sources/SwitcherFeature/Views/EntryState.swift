@@ -22,6 +22,13 @@ enum EntryState: CaseIterable {
     /// The states shown as marks: an app with no window already looks different.
     static func marks(of entry: SwitcherEntry) -> [EntryState] { states(of: entry).filter { $0 != .noWindow } }
 
+    /// The mark on an app's icon: that of its only window. That the app is hidden is said by the
+    /// window's own mark above the icons.
+    static func badge(of group: AppGroup) -> EntryState? {
+        guard group.windows.count == 1, let entry = group.windows.first else { return nil }
+        return marks(of: entry).first { $0 != .hidden }
+    }
+
     var symbol: String {
         switch self {
         case .noWindow: "macwindow"

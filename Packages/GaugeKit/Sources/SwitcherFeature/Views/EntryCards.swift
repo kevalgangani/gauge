@@ -100,7 +100,7 @@ struct AppIcon: View {
     @ViewBuilder private var badge: some View {
         if group.windows.count > 1 {
             Text(group.windows.count, format: .number).monospacedDigit().badge()
-        } else if let entry = group.windows.first, let state = EntryState.marks(of: entry).first {
+        } else if let state = EntryState.badge(of: group) {
             Image(systemName: state.symbol).badge()
         }
     }
