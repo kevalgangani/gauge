@@ -95,7 +95,7 @@ public struct DropdownAppsTile: View {
     /// The row, or nothing.
     public var body: some View {
         if !apps.isEmpty {
-            Tile(title: LocalizedStringResource("Apps", bundle: .gaugeUI)) {
+            Tile(title: DropdownSection.apps.title) {
                 HStack(spacing: 8) {
                     ForEach(apps) { app in
                         Button {

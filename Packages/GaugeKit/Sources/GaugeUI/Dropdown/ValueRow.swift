@@ -54,9 +54,10 @@ public struct ValueRow: View {
         self.valueColor = valueColor
     }
 
-    /// The text shown for `value`: the value itself, or "—" when there is none.
+    /// The text shown for `value`: the value itself, or "—" when there is none. One that is still loading
+    /// is a space: VoiceOver skips an empty text, and it isn't as high as a line.
     nonisolated static func displayText(_ value: String?) -> String {
-        value ?? placeholder
+        value == "" ? " " : value ?? placeholder
     }
 
     /// What VoiceOver reads for a value as shown: "—" would read "em dash", and nothing at all

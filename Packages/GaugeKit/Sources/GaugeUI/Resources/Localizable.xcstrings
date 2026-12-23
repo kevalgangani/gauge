@@ -62,8 +62,8 @@
     "Allow" : {
 
     },
-    "Apps" : {
-
+    "App shortcuts" : {
+      "comment" : "Title of a dropdown's last section: icons of apps that open with a click. Also its name in Settings."
     },
     "Average" : {
 

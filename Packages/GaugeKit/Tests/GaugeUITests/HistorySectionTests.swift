@@ -130,6 +130,29 @@ import Testing
         #expect(height([item]) - height([]) == line + 7)
     }
 
+    /// CPU's Load average: three lines that cross, of which none is part of another.
+    @Test func linesCanBeDrawnWithoutTheirAreas() throws {
+        func bluePointsBelowTheLine(isFilled: Bool) throws -> Int {
+            let section = HistorySection(
+                title: "Load average",
+                graph: .parts(
+                    [ChartSeries(id: "one", color: .blue, label: "1 min", values: Array(repeating: 0.8, count: 600))],
+                    legend: [], range: 0...1, stacked: false, isFilled: isFilled, format: HistoryChart.percentText,
+                    recordedAs: nil),
+                label: "Load average", isAvailable: true)
+            let image = try #require(ViewRenderer.image(of: section.background(.white), width: 292, isDark: false))
+            // A quarter of the graph's height above its lower edge, which is the end of the section.
+            return stride(from: 40, to: 250, by: 10).count { x in
+                (20...45).contains { up in
+                    let color = image.color(x: Double(x), y: Double(image.size.height) - Double(up))
+                    return color.map { $0.blueComponent - $0.redComponent > 0.15 } ?? false
+                }
+            }
+        }
+        #expect(try bluePointsBelowTheLine(isFilled: true) == 21)
+        #expect(try bluePointsBelowTheLine(isFilled: false) == 0)
+    }
+
     // MARK: The same lines in every range
 
     /// The rows of the graph with something blue and with something red, from the top.

@@ -26,17 +26,18 @@ public enum LiveGraph {
     /// colour, and the scale. The live side adds only samples and texts, so the two can't differ.
     case recorded(HistoryChartSpec, [LiveLine])
     /// Lines that aren't recorded one by one, such as CPU's user and system load, with their legend.
-    /// They lie on top of each other when `stacked`. `recordedAs` is the chart of what is recorded
-    /// of them, such as the total, for the longer ranges; `nil` when nothing is.
+    /// They lie on top of each other when `stacked`. Without `isFilled` they are lines only, for values
+    /// that cross and aren't parts of anything, such as the load averages. `recordedAs` is the chart of
+    /// what is recorded of them, such as the total, for the longer ranges; `nil` when nothing is.
     case parts(
-        [ChartSeries], legend: [LegendItem], range: ClosedRange<Double>, stacked: Bool,
+        [ChartSeries], legend: [LegendItem], range: ClosedRange<Double>, stacked: Bool, isFilled: Bool = true,
         format: @Sendable (Double) -> String, recordedAs: HistoryChartSpec?)
 
     /// The chart for the recorded ranges.
     var chart: HistoryChartSpec? {
         switch self {
         case .recorded(let chart, _): chart
-        case .parts(_, _, _, _, _, let chart): chart
+        case .parts(_, _, _, _, _, _, let chart): chart
         }
     }
 }
@@ -187,12 +188,13 @@ public struct HistorySection: View {
                         color: series.color, label: line.label,
                         value: live.first { $0.seriesKey == line.seriesKey }?.text ?? "")
                 })
-        case .parts(let series, let legend, let range, let stacked, let format, _):
+        case .parts(let series, let legend, let range, let stacked, let isFilled, let format, _):
             HistoryChart(
                 series: series.map {
                     ChartSeries(
                         id: $0.id, color: $0.color, label: $0.label, values: Self.recent($0.values, count: count))
-                }, range: range, stacked: stacked, label: label, format: format, isAvailable: isAvailable)
+                }, range: range, stacked: stacked, isFilled: isFilled, label: label, format: format,
+                isAvailable: isAvailable)
             LegendRow(items: legend)
         }
     }
