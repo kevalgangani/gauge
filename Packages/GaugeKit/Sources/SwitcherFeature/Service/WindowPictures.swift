@@ -56,6 +56,12 @@ final class WindowPictures {
         wanted = first + wanted.filter { !first.contains($0) }
     }
 
+    /// Puts a picture there without taking it, for images of the panel made in tests.
+    func keep(_ picture: CGImage?, of window: CGWindowID) {
+        asked.append(window)
+        pictures[window] = picture
+    }
+
     /// Takes no more pictures, and keeps those there are for the next time.
     func stop() {
         wanted = []
