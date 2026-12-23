@@ -266,7 +266,7 @@ Mirror `CPUFeatureTests`. Use Swift Testing and a fake reader (`Tests/CPUFeature
 Wait on conditions with a polling helper rather than fixed sleeps. Then run:
 
 ```sh
-swift test --package-path Packages/GaugeKit
+scripts/test-package.sh
 scripts/lint.sh
 ```
 
