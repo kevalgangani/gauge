@@ -238,6 +238,7 @@ public final class MemoryMonitor: Feature {
     private func applyPreferences() {
         model.processLimit = preferences.topProcessCount
         model.processMemory = preferences.processMemory
+        model.groupsProcesses = preferences.groupsProcesses
         model.countsInactiveAsFree = preferences.countsInactiveAsFree
         model.includeProcesses = isDetailOpen && preferences.topProcessCount > 0
     }
@@ -249,11 +250,13 @@ public final class MemoryMonitor: Feature {
         let wasSampling = model.includeProcesses
         let oldLimit = model.processLimit
         let oldMeasure = model.processMemory
+        let wasGrouping = model.groupsProcesses
         let oldInactive = model.countsInactiveAsFree
         applyPreferences()
         let processesChanged =
             model.includeProcesses
-            && (!wasSampling || model.processLimit > oldLimit || model.processMemory != oldMeasure)
+            && (!wasSampling || model.processLimit > oldLimit || model.processMemory != oldMeasure
+                || model.groupsProcesses != wasGrouping)
         if processesChanged || model.countsInactiveAsFree != oldInactive {
             sampleNow()
         }

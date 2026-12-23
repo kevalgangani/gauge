@@ -40,8 +40,9 @@ public final class CPUModel {
     @ObservationIgnored public private(set) var sampleStamp = 0
     /// The chip's core layout, used to group and colour cores.
     public let topology: CPUTopology
-    /// Busiest processes over the last interval; empty unless `includeProcesses` is on.
-    public private(set) var topProcesses: [ProcessUsage] = []
+    /// The busiest apps or processes over the last interval, as shares of one core; empty
+    /// unless `includeProcesses` is on.
+    public private(set) var topProcesses: [ProcessListRow<Double>] = []
     /// Health of the data: `.stale` before the first read and after a failed read,
     /// `.unavailable` after repeated failures or if the very first read fails.
     public private(set) var status: SampleStatus = .stale
@@ -56,8 +57,10 @@ public final class CPUModel {
     /// show" rather than "not here yet".
     /// Cleared when process sampling is switched on and by `reset()`.
     public private(set) var hasProcessSample = false
-    /// How many of the busiest processes each sample keeps in `topProcesses`.
+    /// How many of the busiest rows each sample keeps in `topProcesses`.
     @ObservationIgnored var processLimit = 5
+    /// Whether `topProcesses` has one row per app, its helpers added in, or one per process.
+    @ObservationIgnored var groupsProcesses = true
     /// Whether the next sample reads the GPU, asked at each sample; reading it costs an IOKit
     /// lookup, so the monitor turns it off while nothing shows the GPU.
     @ObservationIgnored var readsGPU: @MainActor () -> Bool = { true }
@@ -161,7 +164,8 @@ public final class CPUModel {
                 }
                 return
             }
-            let usage = cpuUsage(from: previous, to: snapshot, processLimit: processLimit)
+            let usage = cpuUsage(
+                from: previous, to: snapshot, processLimit: processLimit, groupsByApp: groupsProcesses)
             load = usage.load
             history.append(usage.load.total)
             loadHistory.append(usage.load)

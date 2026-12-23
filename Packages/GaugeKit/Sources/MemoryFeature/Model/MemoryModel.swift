@@ -28,8 +28,8 @@ public final class MemoryModel {
     public private(set) var usageHistory: RingBuffer<MemoryUsage>
     /// Counts stored readings, so history can report each one once.
     @ObservationIgnored public private(set) var sampleStamp = 0
-    /// Largest processes by `processMemory`; empty unless `includeProcesses` is on.
-    public private(set) var topProcesses: [ProcessMemoryFootprint] = []
+    /// The largest apps or processes by `processMemory`; empty unless `includeProcesses` is on.
+    public private(set) var topProcesses: [ProcessListRow<ProcessMemoryAmount>] = []
     /// Health of the data: `.stale` before the first read and after a failed read,
     /// `.unavailable` after repeated failures or if the very first read fails.
     public private(set) var status: SampleStatus = .stale
@@ -43,8 +43,10 @@ public final class MemoryModel {
     /// `topProcesses` then means "nothing to show" rather than "not here yet".
     /// Cleared when process sampling is switched on and by `reset()`.
     public private(set) var hasProcessSample = false
-    /// How many of the largest processes each sample keeps in `topProcesses`.
+    /// How many of the largest rows each sample keeps in `topProcesses`.
     @ObservationIgnored var processLimit = 5
+    /// Whether `topProcesses` has one row per app, its helpers added in, or one per process.
+    @ObservationIgnored var groupsProcesses = true
     /// Which memory `topProcesses` ranks by.
     @ObservationIgnored var processMemory = ProcessMemory.footprint
     /// Whether inactive app memory counts as free in `usage`.
@@ -132,7 +134,9 @@ public final class MemoryModel {
         history.append(current.usedFraction)
         usageHistory.append(current)
         sampleStamp += 1
-        topProcesses = MemoryFeature.topProcesses(snapshot.processes, limit: processLimit, by: processMemory)
+        topProcesses = MemoryFeature.topProcesses(
+            snapshot.processes, owners: snapshot.owners, groupsByApp: groupsProcesses, limit: processLimit,
+            by: processMemory)
         if withProcesses && includeProcesses { hasProcessSample = true }
         consecutiveFailures = 0
         if status != .ok {

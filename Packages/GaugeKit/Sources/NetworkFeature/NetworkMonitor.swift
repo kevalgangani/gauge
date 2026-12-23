@@ -96,6 +96,7 @@ public final class NetworkMonitor: Feature {
         self.refresher = PublicAddressRefresher(model: publicAddresses, scheduler: scheduler, events: events)
         self.showedWiFiName = preferences.showWiFiName
         self.showedPublicAddress = preferences.showPublicAddress
+        processes.groupsProcesses = preferences.groupsProcesses
         preferences.onChange = { [weak self] in
             self?.preferencesDidChange()
         }
@@ -240,9 +241,10 @@ public final class NetworkMonitor: Feature {
         publicAddresses.close()
     }
 
-    /// Asks for Location permission, the only path that does, when the user has just
-    /// turned on the Wi-Fi name and the app isn't yet allowed to read it.
+    /// Applies changed options. Asks for Location permission, the only path that does, when
+    /// the user has just turned on the Wi-Fi name and the app isn't yet allowed to read it.
     private func preferencesDidChange() {
+        processes.groupsProcesses = preferences.groupsProcesses
         publicAddressOptionDidChange()
         publicAddressServiceDidChange()
         let turnedOn = preferences.showWiFiName && !showedWiFiName

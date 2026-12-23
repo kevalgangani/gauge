@@ -7,7 +7,7 @@ import Observation
 /// Keys never change once shipped: `network.showWiFiName`, `network.showInactiveAdapters`,
 /// `network.showPublicAddress`, `network.publicAddressService`, `network.rateInterface`,
 /// `network.rateAllInterfaces`, `network.rateUnit`, `network.rateDecimals`,
-/// `network.showBSDNames` and `network.graphLayout`.
+/// `network.showBSDNames`, `network.graphLayout` and `network.groupsProcesses`.
 /// Owned by the monitor, passed to the detail and settings views; the monitor reacts to
 /// changes through ``onChange``.
 @MainActor
@@ -24,6 +24,7 @@ final class NetworkPreferences {
         static let rateDecimals = "network.rateDecimals"
         static let showBSDNames = "network.showBSDNames"
         static let graphLayout = "network.graphLayout"
+        static let groupsProcesses = "network.groupsProcesses"
     }
 
     /// The decimal places the Decimal places picker offers.
@@ -122,6 +123,14 @@ final class NetworkPreferences {
         }
     }
 
+    /// Whether the Processes tile lists each app once, with its helpers added in. On by default.
+    var groupsProcesses: Bool {
+        didSet {
+            defaults.set(groupsProcesses, forKey: Key.groupsProcesses)
+            onChange?()
+        }
+    }
+
     /// Backing storage, so ``rateDecimals`` validates before anything is stored.
     private var storedRateDecimals: Int?
 
@@ -145,6 +154,7 @@ final class NetworkPreferences {
         let decimals = defaults.object(forKey: Key.rateDecimals) as? Int
         self.storedRateDecimals = decimals.flatMap { Self.decimalChoices.contains($0) ? $0 : nil }
         self.showBSDNames = defaults.flag(forKey: Key.showBSDNames, default: false)
+        self.groupsProcesses = defaults.flag(forKey: Key.groupsProcesses, default: true)
         self.graphLayout =
             defaults.string(forKey: Key.graphLayout).flatMap(TrafficGraphLayout.init(rawValue:)) ?? .centred
     }

@@ -97,9 +97,11 @@ The public `IOHIDEventSystemClientCreateSimpleClient` was tried as a replacement
 
 **Why.** The Sound mixer lists apps playing audio, but much audio plays from helpers: Chrome's audio service, and the WebKit processes that work for Safari, Mail or an app's web view. Some of these aren't running applications and don't sit inside their app's bundle, so neither `NSRunningApplication` nor the executable's path says whose they are.
 
-**Where.** `Packages/GaugeKit/Sources/SystemKit/Audio/ProcessOwner.swift` (`ProcessOwner.responsiblePID(for:)`) looks the symbol up with `dlsym` at first use; `SystemAppAudio.identity(of:)` in the Sound module is the only caller.
+The process lists in CPU, Memory and Network add an app's helpers to its row, and have the same problem with WebKit processes and macOS's other XPC services. They also use the answer the other way round: a tool inside an app's bundle that another app is responsible for, such as Xcode's compiler run from Terminal, isn't counted as that app.
 
-**If Apple removes or changes it.** `dlsym` finds nothing and `responsiblePID(for:)` returns nil, so the mixer falls back to the app around the helper's executable and to bundle-id prefixes. Chrome's helpers still resolve that way; WebKit processes would then be listed under their own name.
+**Where.** `Packages/GaugeKit/Sources/SystemKit/Audio/ProcessOwner.swift` (`ProcessOwner.responsiblePID(for:)`) looks the symbol up with `dlsym` at first use. It has two callers: `SystemAppAudio.identity(of:)` in the Sound module, and `SystemProcessInspector` (`SystemKit/Processes`), which `ProcessDirectory` asks once per process, off the main thread and only while a dropdown with a process list is open. It asks only about XPC services under `/System` and executables inside an app's bundle.
+
+**If Apple removes or changes it.** `dlsym` finds nothing and `responsiblePID(for:)` returns nil, so the mixer falls back to the app around the helper's executable and to bundle-id prefixes. Chrome's helpers still resolve that way; WebKit processes would then be listed under their own name. The process lists do the same: helpers inside an app's bundle are still added to it, WebKit processes get their own rows, and Xcode's tools always count as Xcode.
 
 ## IOAVServiceCreateWithService, IOAVServiceReadI2C, IOAVServiceWriteI2C (private)
 

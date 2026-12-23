@@ -1,7 +1,7 @@
-import SystemKit
 import Testing
 
 @testable import CPUFeature
+@testable import SystemKit
 
 @Suite struct CPULoadCalculatorTests {
     @Test func computesLoad() {
@@ -63,24 +63,48 @@ import Testing
             ProcessCPUTime(pid: 4, name: "reused", cpuTimeNanos: 9_000),
             ProcessCPUTime(pid: 2, name: "b", cpuTimeNanos: 500),
         ]
-        let top = topProcesses(from: a, to: b, elapsedNanos: 1_000, limit: 5)
-        #expect(top.map(\.pid) == [1, 2])
-        #expect(top[0].fraction == 1.0)
-        #expect(top[1].fraction == 0.5)
+        let use = processUse(from: a, to: b, elapsedNanos: 1_000)
+        #expect(
+            use == [ProcessSample(pid: 1, name: "a", value: 1.0), ProcessSample(pid: 2, name: "b", value: 0.5)])
     }
 
     @Test func processCounterGoingBackwardsIsSkipped() {
         let a = [ProcessCPUTime(pid: 1, name: "a", cpuTimeNanos: 500)]
         let b = [ProcessCPUTime(pid: 1, name: "a", cpuTimeNanos: 100)]
-        #expect(topProcesses(from: a, to: b, elapsedNanos: 1_000, limit: 5).isEmpty)
+        #expect(processUse(from: a, to: b, elapsedNanos: 1_000).isEmpty)
     }
 
-    @Test func topProcessesRespectsLimitAndZeroElapsed() {
-        let a = (1...3).map { ProcessCPUTime(pid: $0, name: "p\($0)", cpuTimeNanos: 0) }
-        let b = (1...3).map { ProcessCPUTime(pid: $0, name: "p\($0)", cpuTimeNanos: UInt64($0) * 100) }
-        #expect(topProcesses(from: a, to: b, elapsedNanos: 1_000, limit: 2).map(\.pid) == [3, 2])
-        #expect(topProcesses(from: a, to: b, elapsedNanos: 0, limit: 2).isEmpty)
-        #expect(topProcesses(from: a, to: b, elapsedNanos: 1_000, limit: 0).isEmpty)
+    @Test func noElapsedTimeMeansNoProcessUse() {
+        let a = [ProcessCPUTime(pid: 1, name: "a", cpuTimeNanos: 0)]
+        #expect(processUse(from: a, to: a, elapsedNanos: 0).isEmpty)
+    }
+
+    /// Three processes, the first two of one app that together outrank the third.
+    @Test func cpuUsageRanksAndCutsAfterAddingUpEachApp() {
+        func processes(_ times: [UInt64]) -> [ProcessCPUTime] {
+            times.enumerated().map { ProcessCPUTime(pid: Int32($0 + 1), name: "p\($0 + 1)", cpuTimeNanos: $1) }
+        }
+        let app = "/Applications/App.app"
+        let owners = ProcessOwners(
+            processes: [
+                1: .init(
+                    identity: ProcessIdentity(pid: 1, startedAt: 1), executablePath: nil, appPath: app, mayQuit: true),
+                2: .init(
+                    identity: ProcessIdentity(pid: 2, startedAt: 1), executablePath: nil, appPath: app, mayQuit: true),
+            ],
+            apps: [app: .init(name: "App", mainPIDs: [1], showTargets: [], quitTargets: [])])
+        let second: UInt64 = 1_000_000_000
+        let before = snapshot(busy: 0, idle: 0, processes: processes([0, 0, 0]), at: 0)
+        let after = CPUSnapshot(
+            cores: before.cores, processes: processes([second, second / 2, second * 5 / 4]), owners: owners,
+            timestamp: before.timestamp + .seconds(1))
+
+        let grouped = cpuUsage(from: before, to: after, processLimit: 1, groupsByApp: true).processes
+        #expect(grouped.map(\.subject.name) == ["App"])
+        #expect(grouped.map(\.value) == [1.5])
+        let single = cpuUsage(from: before, to: after, processLimit: 2, groupsByApp: false).processes
+        #expect(single.map(\.subject.name) == ["p3", "p1"])
+        #expect(cpuUsage(from: before, to: after, processLimit: 0, groupsByApp: true).processes.isEmpty)
     }
 
     @Test func elapsedNanosecondsClampsNegativeDurations() {

@@ -40,6 +40,18 @@
     "Bar" : {
 
     },
+    "Cancel" : {
+
+    },
+    "Do you want to force “%@” to quit?" : {
+
+    },
+    "Force Quit" : {
+
+    },
+    "Force Quit…" : {
+
+    },
     "Graph" : {
 
     },
@@ -76,10 +88,19 @@
     "Paused" : {
 
     },
+    "Quit" : {
+
+    },
     "Ring" : {
 
     },
     "Section titles" : {
+
+    },
+    "Show" : {
+
+    },
+    "Show in Finder" : {
 
     },
     "Space" : {
@@ -95,6 +116,9 @@
 
     },
     "Value" : {
+
+    },
+    "You will lose any unsaved changes." : {
 
     }
   },

@@ -166,4 +166,11 @@ private func twoSamples() -> [Result<NetworkSnapshot, any Error>] {
         try await Task.sleep(for: .milliseconds(50))
         #expect(processes.readCount <= reads + 1)
     }
+
+    @Test func groupByAppReachesTheProcessList() throws {
+        let (monitor, preferences) = try makeMonitor()
+        #expect(monitor.processes.groupsProcesses)
+        preferences.groupsProcesses = false
+        #expect(!monitor.processes.groupsProcesses)
+    }
 }

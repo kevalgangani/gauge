@@ -31,9 +31,9 @@ let package = Package(
             resources: [.process("Resources/Localizable.xcstrings")]),
         .testTarget(name: "GaugeCoreTests", dependencies: ["GaugeCore"]),
         .target(
-            name: "GaugeUI", dependencies: ["GaugeCore"],
+            name: "GaugeUI", dependencies: ["GaugeCore", "SystemKit"],
             resources: [.process("Resources/Localizable.xcstrings")]),
-        .testTarget(name: "GaugeUITests", dependencies: ["GaugeUI"]),
+        .testTarget(name: "GaugeUITests", dependencies: ["GaugeUI", "SystemKit"]),
         .target(
             name: "HotkeyKit",
             dependencies: [.product(name: "KeyboardShortcuts", package: "KeyboardShortcuts")]),

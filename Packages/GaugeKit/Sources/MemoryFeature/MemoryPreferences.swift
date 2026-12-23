@@ -1,7 +1,6 @@
 import Foundation
 import GaugeCore
 import Observation
-import SystemKit
 
 /// Which measure of a process's memory the Top Processes tile shows and ranks by.
 enum ProcessMemory: String, CaseIterable, Sendable {
@@ -10,19 +9,19 @@ enum ProcessMemory: String, CaseIterable, Sendable {
     /// The resident size, as Activity Monitor's Real Memory column shows.
     case resident
 
-    /// The bytes of `process` by this measure.
-    func bytes(of process: ProcessMemoryFootprint) -> UInt64 {
+    /// The bytes of `amount` by this measure.
+    func bytes(of amount: ProcessMemoryAmount) -> UInt64 {
         switch self {
-        case .footprint: process.bytes
-        case .resident: process.residentBytes
+        case .footprint: amount.footprint
+        case .resident: amount.resident
         }
     }
 }
 
 /// The Memory dropdown's options, stored in `UserDefaults`.
 ///
-/// Keys never change once shipped: `memory.topProcessCount`, `memory.inactiveIsFree` and
-/// `memory.processMemory`. Copies `CPUPreferences`.
+/// Keys never change once shipped: `memory.topProcessCount`, `memory.inactiveIsFree`,
+/// `memory.processMemory` and `memory.groupsProcesses`. Copies `CPUPreferences`.
 @MainActor
 @Observable
 final class MemoryPreferences {
@@ -33,11 +32,20 @@ final class MemoryPreferences {
         static let topProcessCount = "memory.topProcessCount"
         static let inactiveIsFree = "memory.inactiveIsFree"
         static let processMemory = "memory.processMemory"
+        static let groupsProcesses = "memory.groupsProcesses"
     }
 
     private static let defaultTopProcessCount = 5
 
-    /// How many processes the Top Processes tile lists; 0 hides the tile and stops
+    /// Whether the Top Processes tile lists each app once, with its helpers added in. On by default.
+    var groupsProcesses: Bool {
+        didSet {
+            defaults.set(groupsProcesses, forKey: Key.groupsProcesses)
+            onChange?()
+        }
+    }
+
+    /// How many rows the Top Processes tile lists; 0 hides the tile and stops
     /// process sampling. Values outside ``topProcessCountChoices`` are ignored.
     var topProcessCount: Int {
         get { storedTopProcessCount }
@@ -82,6 +90,7 @@ final class MemoryPreferences {
             storedCount.flatMap { Self.topProcessCountChoices.contains($0) ? $0 : nil }
             ?? Self.defaultTopProcessCount
         self.countsInactiveAsFree = defaults.flag(forKey: Key.inactiveIsFree, default: false)
+        self.groupsProcesses = defaults.flag(forKey: Key.groupsProcesses, default: true)
         self.processMemory =
             defaults.string(forKey: Key.processMemory).flatMap(ProcessMemory.init(rawValue:)) ?? .footprint
     }

@@ -94,7 +94,7 @@ import Testing
         model.includeProcesses = true
         await model.sample()
         #expect(reader.includeProcessesRequests == [false, true])
-        #expect(model.topProcesses.map(\.pid) == [8, 7, 6])
+        #expect(model.topProcesses.map(\.subject.name) == ["p8", "p7", "p6"])
         #expect(model.hasProcessSample)
     }
 

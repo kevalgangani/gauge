@@ -20,6 +20,11 @@ struct CPUSettingsView: View {
         } label: {
             Text("Top processes", bundle: .module)
         }
+        Toggle(isOn: $preferences.groupsProcesses) {
+            Text("Group by app", bundle: .module)
+            Text("Lists each app once, with its helpers added in.", bundle: .module)
+        }
+        .disabled(preferences.topProcessCount == 0)
     }
 
     private func choiceLabel(_ count: Int) -> Text {

@@ -104,7 +104,7 @@ import Testing
         await model.sample()
         await model.sample()
         #expect(reader.includeProcessesRequests == [true, true])
-        #expect(model.topProcesses == [ProcessUsage(pid: 7, name: "busy", fraction: 0.5)])
+        #expect(model.topProcesses == [ProcessListRow(subject: ProcessSubject(pid: 7, name: "busy"), value: 0.5)])
     }
 
     @Test func processesLoadStateFollowsTheSamples() async {
@@ -149,7 +149,7 @@ import Testing
         #expect(model.processesLoadState == .loading)
         await model.sample()
         #expect(model.processesLoadState == .ready)
-        #expect(model.topProcesses == [ProcessUsage(pid: 7, name: "busy", fraction: 0.5)])
+        #expect(model.topProcesses == [ProcessListRow(subject: ProcessSubject(pid: 7, name: "busy"), value: 0.5)])
     }
 
     /// The popover's immediate sample can land within the minimum interval of the last
@@ -173,7 +173,7 @@ import Testing
         #expect(model.history.count == 1)
         await model.sample()
         #expect(model.processesLoadState == .ready)
-        #expect(model.topProcesses == [ProcessUsage(pid: 7, name: "busy", fraction: 0.5)])
+        #expect(model.topProcesses == [ProcessListRow(subject: ProcessSubject(pid: 7, name: "busy"), value: 0.5)])
         #expect(model.load?.total == 1.0 / 3.0)
     }
 

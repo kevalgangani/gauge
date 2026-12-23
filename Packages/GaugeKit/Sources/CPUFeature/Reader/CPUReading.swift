@@ -9,6 +9,8 @@ public struct CPUSnapshot: Sendable, Equatable {
     public let cores: [CPUTicks]
     /// Cumulative CPU time per process; empty when processes were not requested.
     public let processes: [ProcessCPUTime]
+    /// Which app each process belongs to; none when processes were not requested.
+    public let owners: ProcessOwners
     /// When the snapshot was taken.
     public let timestamp: ContinuousClock.Instant
     /// The 1, 5 and 15 minute load averages; `nil` when they couldn't be read.
@@ -18,11 +20,12 @@ public struct CPUSnapshot: Sendable, Equatable {
 
     /// Creates a snapshot.
     public init(
-        cores: [CPUTicks], processes: [ProcessCPUTime], timestamp: ContinuousClock.Instant,
-        loadAverage: LoadAverage? = nil, bootTime: Date? = nil
+        cores: [CPUTicks], processes: [ProcessCPUTime], owners: ProcessOwners = .none,
+        timestamp: ContinuousClock.Instant, loadAverage: LoadAverage? = nil, bootTime: Date? = nil
     ) {
         self.cores = cores
         self.processes = processes
+        self.owners = owners
         self.timestamp = timestamp
         self.loadAverage = loadAverage
         self.bootTime = bootTime
@@ -40,11 +43,13 @@ public protocol CPUReading: Sendable {
 
 /// Reads live counters from the kernel via `SystemKit`.
 public struct SystemCPUReader: CPUReading {
+    private let directory = ProcessDirectory()
+
     /// Creates a reader.
     public init() {}
 
     /// Captures per-core ticks, the load averages, the boot time and, if requested,
-    /// per-process CPU time.
+    /// per-process CPU time and the app each process belongs to.
     ///
     /// Enumerating processes costs noticeably more than reading core ticks, so the
     /// model only asks for them while the detail view is open. The load averages and boot
@@ -52,8 +57,10 @@ public struct SystemCPUReader: CPUReading {
     public func read(includeProcesses: Bool) throws -> CPUSnapshot {
         let cores = try HostCPU.perCoreTicks()
         let processes = includeProcesses ? Processes.cpuTimes() : []
+        // Before looking up the owners, which takes a moment and isn't part of the interval.
+        let timestamp = ContinuousClock.now
         return CPUSnapshot(
-            cores: cores, processes: processes, timestamp: .now, loadAverage: try? SystemLoad.loadAverage(),
-            bootTime: try? SystemLoad.bootTime())
+            cores: cores, processes: processes, owners: includeProcesses ? directory.owners() : .none,
+            timestamp: timestamp, loadAverage: try? SystemLoad.loadAverage(), bootTime: try? SystemLoad.bootTime())
     }
 }

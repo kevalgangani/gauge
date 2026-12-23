@@ -4,7 +4,8 @@ import Observation
 
 /// The CPU dropdown's options, stored in `UserDefaults`.
 ///
-/// Keys never change once shipped: `cpu.showCores`, `cpu.topProcessCount` and `cpu.groupCores`.
+/// Keys never change once shipped: `cpu.showCores`, `cpu.topProcessCount`, `cpu.groupCores` and
+/// `cpu.groupsProcesses`.
 ///
 /// This is the pattern Plan 2 features copy: a `@MainActor @Observable` class with
 /// injected `UserDefaults`, owned by the monitor, passed to the detail and settings views.
@@ -19,6 +20,7 @@ final class CPUPreferences {
         static let showCores = "cpu.showCores"
         static let topProcessCount = "cpu.topProcessCount"
         static let groupCores = "cpu.groupCores"
+        static let groupsProcesses = "cpu.groupsProcesses"
     }
 
     private static let defaultTopProcessCount = 5
@@ -39,7 +41,15 @@ final class CPUPreferences {
         }
     }
 
-    /// How many processes the Top Processes tile lists; 0 hides the tile and stops
+    /// Whether the Top Processes tile lists each app once, with its helpers added in. On by default.
+    var groupsProcesses: Bool {
+        didSet {
+            defaults.set(groupsProcesses, forKey: Key.groupsProcesses)
+            onChange?()
+        }
+    }
+
+    /// How many rows the Top Processes tile lists; 0 hides the tile and stops
     /// process sampling. Values outside ``topProcessCountChoices`` are ignored.
     var topProcessCount: Int {
         get { storedTopProcessCount }
@@ -64,6 +74,7 @@ final class CPUPreferences {
         self.defaults = defaults
         self.showCores = defaults.flag(forKey: Key.showCores, default: true)
         self.groupsCoresByKind = defaults.flag(forKey: Key.groupCores, default: false)
+        self.groupsProcesses = defaults.flag(forKey: Key.groupsProcesses, default: true)
         let storedCount = defaults.object(forKey: Key.topProcessCount) as? Int
         self.storedTopProcessCount =
             storedCount.flatMap { Self.topProcessCountChoices.contains($0) ? $0 : nil }

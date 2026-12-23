@@ -286,16 +286,19 @@ public final class CPUMonitor: Feature {
     /// detail view is open and the tile lists at least one.
     private func applyPreferences() {
         model.processLimit = preferences.topProcessCount
+        model.groupsProcesses = preferences.groupsProcesses
         model.includeProcesses = isDetailOpen && preferences.topProcessCount > 0
     }
 
-    /// Applies changed options; samples right away when the open dropdown now needs more
-    /// process rows than the last sample gathered, so they fill without waiting a tick.
+    /// Applies changed options; samples right away when the open dropdown now needs more or
+    /// other process rows than the last sample gathered, so they fill without waiting a tick.
     private func preferencesDidChange() {
         let wasSampling = model.includeProcesses
         let oldLimit = model.processLimit
+        let wasGrouping = model.groupsProcesses
         applyPreferences()
-        if model.includeProcesses, !wasSampling || model.processLimit > oldLimit {
+        let rowsChanged = model.processLimit > oldLimit || model.groupsProcesses != wasGrouping
+        if model.includeProcesses, !wasSampling || rowsChanged {
             sampleNow()
         }
     }

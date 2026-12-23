@@ -1,18 +1,19 @@
 import GaugeCore
 import GaugeUI
 import SwiftUI
+import SystemKit
 
-/// The Processes tile: the five processes moving the most data right now, each with its
-/// download and upload rates. Sampled only while the dropdown is open.
+/// The Processes tile: the five apps, or processes, moving the most data right now, each with
+/// its download and upload rates. Sampled only while the dropdown is open.
 struct NetworkProcessesTile: View {
-    let processes: [ProcessTraffic]?
+    let processes: [ProcessListRow<TrafficRates>]?
     let status: SampleStatus
     var options: RateFormatOptions = .standard
 
     /// A row's value, for example "↓ 52 kB/s  ↑ 4.1 kB/s".
-    static func value(_ process: ProcessTraffic, options: RateFormatOptions = .standard) -> String {
-        let download = RateFormat.rate(process.download, options: options)
-        let upload = RateFormat.rate(process.upload, options: options)
+    static func value(_ rates: TrafficRates, options: RateFormatOptions = .standard) -> String {
+        let download = RateFormat.rate(rates.download, options: options)
+        let upload = RateFormat.rate(rates.upload, options: options)
         return "↓ \(download)  ↑ \(upload)"
     }
 
@@ -22,9 +23,7 @@ struct NetworkProcessesTile: View {
                 if processes.isEmpty {
                     Text("No network activity", bundle: .module).foregroundStyle(.secondary)
                 } else {
-                    ForEach(processes) { process in
-                        ProcessRow(pid: process.pid, name: process.name, value: Self.value(process, options: options))
-                    }
+                    ProcessRows(processes) { Self.value($0, options: options) }
                 }
             } else if status == .unavailable {
                 Text(verbatim: "—")

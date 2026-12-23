@@ -47,7 +47,7 @@ import Testing
         let footprints = [(1, 100), (2, 300), (3, 200), (4, 300)].map { pid, bytes in
             ProcessMemoryFootprint(pid: Int32(pid), name: "p\(pid)", bytes: UInt64(bytes))
         }
-        #expect(topProcesses(footprints, limit: 3).map(\.pid) == [2, 4, 3])
+        #expect(topProcesses(footprints, limit: 3).map(\.subject.name) == ["p2", "p4", "p3"])
         #expect(topProcesses(footprints, limit: 0).isEmpty)
     }
 }
