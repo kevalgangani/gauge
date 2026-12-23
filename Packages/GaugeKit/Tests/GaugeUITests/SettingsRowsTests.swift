@@ -33,6 +33,18 @@ import Testing
 
     // MARK: - Slider
 
+    /// The slider keeps its short name, and the line below the title is read after it.
+    @Test func aSecondLineExplainsTheSlider() throws {
+        let (window, root) = AccessibilityElement.host(
+            SliderRow(
+                title: Text(verbatim: "Limit"), detail: Text(verbatim: "Past it the item turns red."),
+                value: .constant(0.5), in: 0...1, step: 0.05, text: "50%"))
+        defer { window.close() }
+        #expect(root.first(.slider, label: "Limit") != nil)
+        #expect(root.all.map(\.spoken).filter { $0 == "Past it the item turns red." }.count == 1)
+        #expect(!root.all.contains { $0.role == NSAccessibility.Role.staticText.rawValue && $0.text == "Limit" })
+    }
+
     /// The arrow keys and VoiceOver change the value without a drag, which has no end to wait for.
     @Test func aChangeWithoutADragIsReportedAtOnce() throws {
         model.threshold = 0.5

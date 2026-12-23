@@ -3,6 +3,7 @@ import SwiftUI
 /// A settings row with a slider: the title leading, the slider and its value trailing.
 public struct SliderRow: View {
     private let title: Text
+    private let detail: Text?
     private let value: Binding<Double>
     private let range: ClosedRange<Double>
     private let step: Double
@@ -15,6 +16,7 @@ public struct SliderRow: View {
     ///
     /// - Parameters:
     ///   - title: What the slider sets, for example `Text("Limit", bundle: .module)`.
+    ///   - detail: A line below the title that explains it; `nil` for none.
     ///   - value: The value, written at every step of a drag.
     ///   - range: The values the slider reaches.
     ///   - step: The distance between two of them.
@@ -22,10 +24,11 @@ public struct SliderRow: View {
     ///   - onEnd: Called when a drag ends, and at once for a change made without one (with the
     ///     arrow keys or VoiceOver). Do here what is too much for every step of a drag.
     public init(
-        title: Text, value: Binding<Double>, in range: ClosedRange<Double>, step: Double, text: String,
-        onEnd: @escaping () -> Void = {}
+        title: Text, detail: Text? = nil, value: Binding<Double>, in range: ClosedRange<Double>, step: Double,
+        text: String, onEnd: @escaping () -> Void = {}
     ) {
         self.title = title
+        self.detail = detail
         self.value = value
         self.range = range
         self.step = step
@@ -54,6 +57,7 @@ public struct SliderRow: View {
         } label: {
             // The slider reads the title to VoiceOver; don't read it twice.
             title.accessibilityHidden(true)
+            detail
         }
     }
 
