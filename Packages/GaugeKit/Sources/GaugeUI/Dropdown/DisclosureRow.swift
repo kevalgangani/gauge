@@ -53,6 +53,7 @@ public struct DisclosureRow<Label: View, Trailing: View, Detail: View>: View {
     private let id: String
     private let canOpen: Bool
     private let trailingHasControls: Bool
+    private let wraps: Bool
     private let label: Label
     private let trailing: Trailing
     private let detail: Detail
@@ -66,15 +67,18 @@ public struct DisclosureRow<Label: View, Trailing: View, Detail: View>: View {
     ///   - canOpen: Whether there is more to show; `false` leaves a plain row without a chevron.
     ///   - trailingHasControls: Whether `trailing` holds something to click or drag, such as a
     ///     slider. The button then covers only the label.
+    ///   - wraps: Whether a value too long for the line takes a second one, as an IPv6 address does. The
+    ///     label stays whole for longer then.
     ///   - label: The label at the left edge.
     ///   - trailing: What stands at the right edge, in the type of a ``ValueRow``'s value. For a plain
     ///     value pass the text itself, so a missing one is read properly.
     ///   - detail: What opening the row shows, in smaller type.
     public init(
-        id: String, canOpen: Bool = true, trailingHasControls: Bool = false, @ViewBuilder label: () -> Label,
-        @ViewBuilder trailing: () -> Trailing, @ViewBuilder detail: () -> Detail
+        id: String, canOpen: Bool = true, trailingHasControls: Bool = false, wraps: Bool = false,
+        @ViewBuilder label: () -> Label, @ViewBuilder trailing: () -> Trailing, @ViewBuilder detail: () -> Detail
     ) {
         self.id = id
+        self.wraps = wraps
         self.canOpen = canOpen
         self.trailingHasControls = trailingHasControls
         self.label = label()
@@ -83,6 +87,7 @@ public struct DisclosureRow<Label: View, Trailing: View, Detail: View>: View {
     }
 
     private var isOpenable: Bool { canOpen && selection != nil }
+    private var lines: Int { wraps ? 2 : 1 }
     private var isOpen: Bool { isOpenable && selection?.openID == id }
 
     /// The row.
@@ -123,7 +128,7 @@ public struct DisclosureRow<Label: View, Trailing: View, Detail: View>: View {
                 } else {
                     wideLabelLine
                 }
-                trailing.rowValueStyle().padding(.trailing, RowOutset.horizontal)
+                trailing.rowValueStyle(lines: lines).padding(.trailing, RowOutset.horizontal)
             }
         } else if isOpenable {
             button { line }
@@ -133,9 +138,9 @@ public struct DisclosureRow<Label: View, Trailing: View, Detail: View>: View {
     }
 
     private var line: some View {
-        RowLineLayout {
+        RowLineLayout(wraps: wraps) {
             labelLine
-            trailing.rowValueStyle()
+            trailing.rowValueStyle(lines: lines)
         }
         .padding(.horizontal, RowOutset.horizontal)
     }
@@ -177,9 +182,12 @@ extension DisclosureRow where Trailing == RowValue {
     /// The other parameters are those of
     /// ``init(id:canOpen:trailingHasControls:label:trailing:detail:)``.
     public init(
-        id: String, canOpen: Bool = true, trailing value: String?, @ViewBuilder label: () -> Label,
-        @ViewBuilder detail: () -> Detail
+        id: String, canOpen: Bool = true, wraps: Bool = false, trailing value: String?,
+        @ViewBuilder label: () -> Label, @ViewBuilder detail: () -> Detail
     ) {
-        self.init(id: id, canOpen: canOpen, label: label, trailing: { RowValue(text: value) }, detail: detail)
+        self.init(
+            id: id, canOpen: canOpen, wraps: wraps, label: label,
+            trailing: { RowValue(text: value, lines: wraps ? 2 : 1) },
+            detail: detail)
     }
 }

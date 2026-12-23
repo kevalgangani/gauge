@@ -51,6 +51,7 @@ extension EnvironmentValues {
 public struct OverviewSection<Leading: View>: View {
     private let rows: [OverviewRow]
     private let leading: Leading
+    private let leadingAlignment: HorizontalAlignment
     @Environment(\.isDropdownSummary) private var isSummary
     @Environment(\.overviewTitle) private var title
 
@@ -58,8 +59,14 @@ public struct OverviewSection<Leading: View>: View {
     ///
     /// - Parameters:
     ///   - rows: The readings, top to bottom; those past the third aren't shown.
-    ///   - leading: What stands before them, usually a ``RingView``.
-    public init(rows: [OverviewRow], @ViewBuilder leading: () -> Leading) {
+    ///   - leadingAlignment: Where `leading` stands in its column: a ring in the middle, texts such as
+    ///     Network's speeds at the edge, so they don't move as they change.
+    ///   - leading: What stands before them, usually a ``RingView``. It keeps its size, and takes room from
+    ///     the readings if it is wider than its column.
+    public init(
+        rows: [OverviewRow], leadingAlignment: HorizontalAlignment = .center, @ViewBuilder leading: () -> Leading
+    ) {
+        self.leadingAlignment = leadingAlignment
         self.rows = rows
         self.leading = leading()
     }
@@ -74,7 +81,7 @@ public struct OverviewSection<Leading: View>: View {
         let rows = Self.displayed(rows, isSummary: isSummary)
         if isSummary {
             HStack(spacing: Self.columnSpacing) {
-                leading
+                leading.fixedSize().frame(minWidth: Self.summaryLeadingWidth)
                 VStack(alignment: .leading, spacing: 2) {
                     if let title { title }
                     ForEach(rows) { ValueRow($0) }
@@ -84,7 +91,10 @@ public struct OverviewSection<Leading: View>: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         } else {
             HStack(spacing: Self.columnSpacing) {
-                leading.frame(width: Self.leadingWidth)
+                leading.fixedSize()
+                    .frame(
+                        minWidth: Self.leadingWidth,
+                        alignment: Alignment(horizontal: leadingAlignment, vertical: .center))
                 VStack(alignment: .leading, spacing: 8) { ForEach(rows, content: row) }
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -113,6 +123,8 @@ public struct OverviewSection<Leading: View>: View {
     private static var columnSpacing: CGFloat { 14 }
     /// The ring's column, wider than the ring so the readings start near the middle.
     private static var leadingWidth: CGFloat { 120 }
+    /// The ring's width in a summary, so the modules' names stand under each other.
+    private static var summaryLeadingWidth: CGFloat { 50 }
 }
 
 extension DropdownSection {
