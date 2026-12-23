@@ -46,6 +46,7 @@ private struct OptionsTab: View {
             Section("Shortcuts") {
                 ForEach(module.feature.shortcuts) { shortcut in
                     ModuleShortcutRow(model: model, title: shortcut.title, name: shortcut.id)
+                    module.feature.settingsRows(in: .shortcut(id: shortcut.id))
                 }
                 if opensDropdown {
                     ModuleShortcutRow(
