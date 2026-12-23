@@ -141,6 +141,10 @@ final class ModuleTabContentTests: ModulePageTests {
 
     /// As on the boards, and in 1.7.0.
     @Test func theNamesOfHiddenSectionsAreGrey() throws {
+        // Dark text on light, whatever the Mac uses now. Set on the window only, the views would keep
+        // the colours they were made with.
+        NSApp.appearance = NSAppearance(named: .aqua)
+        defer { NSApp.appearance = nil }
         let feature = PageFeature<AlphaID>()
         let customization = customization()
         feature.dropdownCustomization = customization
@@ -158,8 +162,6 @@ final class ModuleTabContentTests: ModulePageTests {
                 $0.role == NSAccessibility.Role.checkBox.rawValue
             }
             let window = try #require(view.window)
-            // Dark text on light, whatever the Mac uses now.
-            window.appearance = NSAppearance(named: .aqua)
             view.layoutSubtreeIfNeeded()
             let middle = window.convertFromScreen(try #require(switches.dropFirst(row).first).frame).midY
             let image = try #require(view.bitmapImageRepForCachingDisplay(in: view.bounds))
