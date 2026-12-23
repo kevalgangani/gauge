@@ -15,6 +15,19 @@ public enum WindowRenderer {
     /// Where the windows go: on no screen, so nobody sees them.
     private static let origin = CGPoint(x: -6000, y: 200)
 
+    /// Makes windows draw themselves as the active one: with colour in their switches, buttons and
+    /// selection. Tests run while another app is in front, and macOS lets no app push past it.
+    private static let looksActive: Void = {
+        let always: @convention(block) (NSWindow) -> Bool = { _ in true }
+        for name in [
+            "_hasActiveAppearance", "_hasKeyAppearance", "_hasActiveControls", "hasKeyAppearance", "isKeyWindow",
+            "isMainWindow",
+        ] {
+            guard let method = class_getInstanceMethod(NSWindow.self, NSSelectorFromString(name)) else { continue }
+            method_setImplementation(method, imp_implementationWithBlock(always))
+        }
+    }()
+
     /// What the window server shows of `window`, which must be on screen (any place will do).
     public static func image(of window: NSWindow) -> NSBitmapImageRep? {
         // Swift no longer offers this function, though macOS still has it. Its replacement,
@@ -48,6 +61,7 @@ public enum WindowRenderer {
     /// GAUGE_RENDER_DIR is set.
     public static func write(_ window: NSWindow, named name: String, isDark: Bool) async throws {
         guard let folder = ViewRenderer.folder else { return }
+        looksActive
         window.appearance = NSAppearance(named: isDark ? .darkAqua : .aqua)
         window.setFrameOrigin(origin)
         window.orderFrontRegardless()

@@ -39,14 +39,7 @@ struct MenuBarStrip: View {
         .frame(maxWidth: .infinity, minHeight: Self.height, alignment: .trailing)
         // Too many items run out at the left, like behind the notch.
         .clipped()
-        .background {
-            // As tall and wide as the card, which clips it.
-            ZStack {
-                Color.gray.opacity(0.14)
-                Color.cyan.opacity(0.14)
-            }
-            .padding(-40)
-        }
+        .background { DesktopBackdrop() }
         // The list below says the same.
         .accessibilityHidden(true)
     }
@@ -73,6 +66,18 @@ struct MenuBarStrip: View {
         } else {
             Color.clear.frame(width: model.spacerWidth(id: instance.id).points, height: 1)
         }
+    }
+}
+
+/// A piece of an imagined desktop behind a preview. It fills the card of the form section the
+/// preview is alone in: it is drawn past the row's own edges, where the card cuts it off.
+struct DesktopBackdrop: View {
+    var body: some View {
+        ZStack {
+            Color.gray.opacity(0.14)
+            Color.cyan.opacity(0.14)
+        }
+        .padding(-40)
     }
 }
 

@@ -185,7 +185,7 @@ struct CombinedAddReadingMenu: View {
                 .disabled(true)
         } else {
             Button {
-                withAnimation(.snappy(duration: 0.2)) { combined.add(item) }
+                withAnimation(.snappy(duration: 0.2)) { _ = combined.add(item) }
             } label: {
                 label()
             }

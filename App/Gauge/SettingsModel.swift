@@ -83,8 +83,8 @@ final class SettingsModel {
     private(set) var alertItemIDs: Set<String> = []
     /// The redraw waiting for changes to stop coming; see ``updateMenuBarWhenSettled()``.
     @ObservationIgnored var settledUpdate: Task<Void, Never>?
-    /// The module whose page the Settings window shows next, for a clicked alert.
-    var requestedModule: FeatureID?
+    /// What the Settings window shows, or will when it opens.
+    var destination: SettingsDestination = .general
 
     /// Display unit for temperatures. Changing it redraws the menu bar, whose items read
     /// the unit when they are rebuilt.

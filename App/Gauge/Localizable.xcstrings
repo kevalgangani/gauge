@@ -1,13 +1,16 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%@ already opens the %@ dropdown." : {
+
+    },
     "%@ at %@" : {
 
     },
-    "%@ Dropdown" : {
+    "%@ Hotkey" : {
 
     },
-    "%@ Hotkey" : {
+    "%@ is already the shortcut for %@." : {
 
     },
     "%@ Options" : {
@@ -28,9 +31,6 @@
     "Above your %@ limit for 30 seconds." : {
 
     },
-    "Add" : {
-
-    },
     "Add App" : {
 
     },
@@ -49,16 +49,16 @@
     "Add Spacer" : {
 
     },
+    "Alerts" : {
+
+    },
     "Already used by the %@ dropdown. Choose another shortcut." : {
 
     },
+    "App shortcuts" : {
+
+    },
     "Approve Gauge in System Settings → General → Login Items." : {
-
-    },
-    "Apps Row" : {
-
-    },
-    "Apps shown at the bottom of the dropdown; click one there to open it." : {
 
     },
     "Automatic" : {
@@ -82,16 +82,7 @@
     "Check for Updates" : {
 
     },
-    "Choose a shortcut that opens this module's dropdown from any app." : {
-
-    },
     "Choose modules for this dropdown in Settings." : {
-
-    },
-    "Choose the dropdown's sections, colours and apps." : {
-
-    },
-    "Choose what the dropdown shows, in what order and in which colours." : {
 
     },
     "Clear" : {
@@ -121,6 +112,9 @@
     "Combined is off. Turn it on in the sidebar to show it in the menu bar." : {
 
     },
+    "Contents" : {
+
+    },
     "Custom" : {
 
     },
@@ -130,7 +124,10 @@
     "Drag an item to move it. Items of a module that is off are dimmed and keep their place." : {
 
     },
-    "Drag sections to reorder them." : {
+    "Drag to reorder. The preview follows." : {
+
+    },
+    "Dropdown" : {
 
     },
     "Each module shows its first dropdown section. Click a module's name there for its full dropdown." : {
@@ -140,12 +137,6 @@
 
     },
     "Edit Combined Hotkey" : {
-
-    },
-    "Edit Dropdown" : {
-
-    },
-    "Edit Hotkey" : {
 
     },
     "Edit" : {
@@ -175,18 +166,6 @@
     "General" : {
 
     },
-    "Go back to the standard sections, colours and apps. Nothing changes until you save." : {
-
-    },
-    "Highlight in red" : {
-
-    },
-    "Highlight in red above" : {
-
-    },
-    "Highlight in red below" : {
-
-    },
     "History is off. Recorded history was deleted." : {
 
     },
@@ -202,10 +181,16 @@
     "In the Menu Bar" : {
 
     },
+    "Its sections, colours and app shortcuts go back to how they were at first." : {
+
+    },
     "Keep history" : {
 
     },
     "Launch at login" : {
+
+    },
+    "Menu Bar" : {
 
     },
     "MIT License" : {
@@ -235,9 +220,6 @@
     "Narrow" : {
 
     },
-    "No apps" : {
-
-    },
     "None" : {
 
     },
@@ -250,16 +232,25 @@
     "Nothing here is in the menu bar." : {
 
     },
+    "now" : {
+
+    },
     "Off" : {
 
     },
     "One menu bar item that shows several readings side by side. Saves room next to the notch." : {
 
     },
+    "Open its dropdown" : {
+
+    },
     "Open Login Items" : {
 
     },
     "Opens the module's full dropdown." : {
+
+    },
+    "Opens this dropdown from any app." : {
 
     },
     "Options" : {
@@ -304,10 +295,16 @@
     "Remove" : {
 
     },
-    "Remove App" : {
+    "Remove %@" : {
 
     },
     "Reset" : {
+
+    },
+    "Reset the %@ dropdown?" : {
+
+    },
+    "Reset to Standard" : {
 
     },
     "Resume" : {
@@ -326,6 +323,9 @@
 
     },
     "Shortcut" : {
+
+    },
+    "Shortcuts" : {
 
     },
     "Show the value next to it" : {
@@ -361,6 +361,9 @@
     "Style" : {
 
     },
+    "Tab" : {
+
+    },
     "Temperature unit" : {
 
     },
@@ -371,6 +374,15 @@
 
     },
     "This module is off. Turn it on in the sidebar to show its items." : {
+
+    },
+    "Turn red" : {
+
+    },
+    "Turn red below a limit" : {
+
+    },
+    "Turn red past a limit" : {
 
     },
     "Update frequency" : {
