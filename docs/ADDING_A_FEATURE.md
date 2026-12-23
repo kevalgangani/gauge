@@ -90,6 +90,7 @@ Work through it in this order:
 | `func historyValues() -> [HistoryValue]` | Optional. The values to record this tick. Defaults to none. |
 | `func start(sampler:)` / `stop()` | Begin and end sampling. |
 | `func detailDidOpen()` / `detailDidClose()` | Popover visibility. |
+| `var startsWhilePaused: Bool` | Optional. `true` for a feature that acts rather than monitors (Keep Awake), so it starts even while monitoring is paused. Defaults to `false`: it waits for resume. |
 
 ### Lifecycle
 
@@ -118,7 +119,7 @@ MenuBarItem(
     symbolName: Self.symbolName, tint: .blue, defaultEnabled: true,
     widestValueText: Formatters.percent(1),
     warningRule: WarningRule(comparison: .above, range: 0.5...1, step: 0.05,
-                             defaultThreshold: 0.9, defaultEnabled: false),
+                             defaultThreshold: 0.9, defaultEnabled: false, margin: 0.05),
     formatThreshold: { Formatters.percent($0) }
 ) { [model] in
     MenuBarReading(valueText: ..., fraction: ..., history: ..., historyRange: 0...1, warningValue: ...)
@@ -147,7 +148,7 @@ Every popover is a `DropdownContainer` (320 pt wide, as tall as its content, cap
 1. **Container.** `DropdownContainer { header } content: { tiles }`. The app injects the screen's visible height through `\.dropdownVisibleHeight` and the number of menu items below the dropdown (yours plus "Gauge Settings") through `\.dropdownMenuItemCount`, so the height cap leaves room for them; don't count them yourself. Previews fall back to the main screen and two menu items.
 2. **Header.** `DropdownHeader(title:context:value:unit:)`: feature name, a context line (CPU: chip name and core count) and the big value. For two headline numbers use the `values: [StackedValue]` initialiser.
 3. **Graph tile.** `Tile(title: nil) { HistoryChart(...) }`, plus a `LegendRow` of `LegendItem`s beneath it (a `LegendItem` colour is optional). Use `MirroredChart` for paired up/down series such as download and upload.
-4. **One or two detail tiles.** `Tile(title:qualifier:)` with your own content, such as `CPUCoresTile` or `CPUProcessesTile`. Rows of processes are `ProcessRow`s; call `ProcessIconCache.shared.retain(pids:)` with the visible pids each update so the icon cache stays bounded. Keep layout maths in pure, tested functions (`CPUCoreBar.bars`), and let a `visibleTiles`-style helper decide which tiles the preferences turn on.
+4. **One or two detail tiles.** `Tile(title:qualifier:)` with your own content, such as `CPUCoresTile` or `CPUProcessesTile`. A list of processes is a `ProcessRows`, fed by `ProcessDirectory`, so it groups by app and offers the same actions as the others (see [Process lists](ARCHITECTURE.md#process-lists)). Keep layout maths in pure, tested functions (`CPUCoreBar.bars`), and let a `visibleTiles`-style helper decide which tiles the preferences turn on.
 5. **Menu items.** Return `DropdownMenuItem`s from `menuItems`; the app renders them as `MenuItemRow`s. The optional `shortcut: KeyboardShortcut?` is shown on the right and bound while the dropdown is open. End a title with "…" if it opens another window or app.
 
 Tiles must not add their own shadows, borders or backgrounds; `Tile` supplies the quaternary fill, corner radius and padding.
@@ -186,7 +187,9 @@ History is optional. A feature opts in by implementing `historyValues()` and `hi
 
 ## Warning rules
 
-A `WarningRule` gives the comparison (`.above` or `.below`), the slider range and step, and the default threshold and on/off state. To let an item turn red, set `warningRule` on the `MenuBarItem` (in the units `warningValue` uses), set `warningValue` in the reading, and pass a `formatThreshold` for the slider label. The label turns system red only when the rule is enabled and the value is at or past the threshold, never while unavailable. Settings shows the toggle and slider and persists them; you write no UI for it.
+A `WarningRule` gives the comparison (`.above` or `.below`), the slider range and step, the default threshold and on/off state, and the `margin`: how far back inside the limit the value must come before the warning turns off, in the value's own unit. Make it a little wider than the value's usual wobble from one reading to the next, and say why in a comment; a rule without a slider (`WarningRule.onOff`) needs none. `FeatureRegistryTests` fails for a slider rule without a margin. To let an item turn red, set `warningRule` on the `MenuBarItem` (in the units `warningValue` uses), set `warningValue` in the reading, and pass a `formatThreshold` for the slider label. The label turns system red only when the rule is enabled and the value is at or past the threshold, or has not yet come back by the margin, never while unavailable. A `nil` `warningValue` means the value is missing and leaves what was known of the item as it is; when there is a value but nothing to warn about, such as a low battery that is plugged in, set `warningApplies` to `false` as well, which ends the warning. Settings shows the toggle and slider and persists them; you write no UI for it.
+
+Every item with a `warningRule` also gets "Notify Me" in Settings: a notification when its value stays past the same limit for 30 seconds ("CPU at 96%", "Above your 90% limit for 30 seconds."). It is built from the item's `title`, `warningValue` and `formatThreshold`, so check that those read well together. A rule without a slider has no limit to name: set `alertReason`, a whole sentence such as "Memory pressure has been high for 30 seconds." (`FeatureRegistryTests` fails without it). An alert keeps your feature running with nothing in the menu bar. If the feature skips a read that no item shows, as CPU does for the GPU, also read it while `settings.alertEnabled(itemID:)` is on for that item, but leave it out of `historyValues()`: history keeps only what the menu bar shows.
 
 ## Threading
 

@@ -39,6 +39,9 @@ struct NetworkRateSettingsView: View {
             Text("Automatic", bundle: .module).tag(RateUnit.automatic)
             Text(verbatim: "kB/s").tag(RateUnit.kilobytes)
             Text(verbatim: "MB/s").tag(RateUnit.megabytes)
+            Divider()
+            Text("Automatic (bits)", bundle: .module).tag(RateUnit.bitsAutomatic)
+            Text(verbatim: "Mbps").tag(RateUnit.megabits)
         } label: {
             Text("Units", bundle: .module)
         }

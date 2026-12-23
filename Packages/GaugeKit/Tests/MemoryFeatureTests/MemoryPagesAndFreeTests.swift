@@ -175,8 +175,8 @@ import Testing
             ProcessMemoryFootprint(pid: 1, name: "a", bytes: 300, residentBytes: 100),
             ProcessMemoryFootprint(pid: 2, name: "b", bytes: 100, residentBytes: 400),
         ]
-        #expect(topProcesses(footprints, limit: 2, by: .footprint).map(\.pid) == [1, 2])
-        #expect(topProcesses(footprints, limit: 2, by: .resident).map(\.pid) == [2, 1])
-        #expect(ProcessMemory.resident.bytes(of: footprints[0]) == 100)
+        #expect(topProcesses(footprints, limit: 2, by: .footprint).map(\.subject.name) == ["a", "b"])
+        #expect(topProcesses(footprints, limit: 2, by: .resident).map(\.subject.name) == ["b", "a"])
+        #expect(ProcessMemory.resident.bytes(of: ProcessMemoryAmount(footprint: 300, resident: 100)) == 100)
     }
 }

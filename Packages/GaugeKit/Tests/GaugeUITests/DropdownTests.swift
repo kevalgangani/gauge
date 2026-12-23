@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import SystemKit
 import Testing
 
 @testable import GaugeUI
@@ -142,34 +143,50 @@ import Testing
 }
 
 @Suite @MainActor struct ProcessIconCacheTests {
-    @Test func iconIsCachedPerPID() {
+    private func process(_ pid: Int32) -> ProcessSubject.RowID { .process(pid: pid, startedAt: 1) }
+
+    @Test func iconIsCachedPerProcess() {
         let cache = ProcessIconCache()
-        let first = cache.icon(for: 999_999)
-        #expect(cache.icon(for: 999_999) === first)
+        let first = cache.icon(for: process(999_999))
+        #expect(cache.icon(for: process(999_999)) === first)
         #expect(cache.count == 1)
     }
 
     @Test func unknownProcessesShareOneGenericIcon() {
         let cache = ProcessIconCache()
-        #expect(cache.icon(for: 999_998) === cache.icon(for: 999_999))
+        #expect(cache.icon(for: process(999_998)) === cache.icon(for: process(999_999)))
+    }
+
+    @Test func anAppHasItsBundlesIcon() {
+        let cache = ProcessIconCache()
+        let finder = ProcessSubject.RowID.app(path: ProcessAction.finderPath)
+        #expect(cache.icon(for: finder) !== cache.icon(for: process(999_999)))
+        #expect(cache.icon(for: finder) === cache.icon(for: finder))
+    }
+
+    @Test func aProcessNumberAloneFindsARunningAppsIcon() throws {
+        let cache = ProcessIconCache()
+        let running = NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.finder")
+        let finder = try #require(running.first).processIdentifier
+        #expect(cache.icon(for: finder) !== cache.icon(for: Int32(999_999)))
+        #expect(cache.icon(for: finder) === cache.icon(for: finder))
     }
 
     @Test func cacheEmptiesWhenItReachesItsLimit() {
         let cache = ProcessIconCache(limit: 3)
-        for pid in Int32(999_990)...999_992 { _ = cache.icon(for: pid) }
+        for pid in Int32(999_990)...999_992 { _ = cache.icon(for: process(pid)) }
         #expect(cache.count == 3)
-        _ = cache.icon(for: 999_993)
+        _ = cache.icon(for: process(999_993))
         #expect(cache.count == 1)
     }
 
-    @Test func retainDropsPIDsNotInTheLatestList() {
+    @Test func retainDropsRowsNotInTheLatestList() {
         let cache = ProcessIconCache()
-        _ = cache.icon(for: 1)
-        _ = cache.icon(for: 999_998)
-        _ = cache.icon(for: 999_999)
-        cache.retain(pids: [1, 999_999])
+        for pid in [1, 999_998, 999_999] as [Int32] { _ = cache.icon(for: process(pid)) }
+        cache.retain([process(1), process(999_999)])
         #expect(cache.count == 2)
-        cache.retain(pids: [])
+        // The same pid, given to another process.
+        cache.retain([.process(pid: 1, startedAt: 2)])
         #expect(cache.count == 0)
     }
 }

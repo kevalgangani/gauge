@@ -24,14 +24,32 @@ extension StatusBarController {
         for feature in features where waiting.contains(feature.featureID) {
             setRunning(true, feature)
         }
+        onResume?()
+    }
+
+    /// Runs the modules that are on and have one of `instances`, a reading in the Combined item
+    /// or an alert, and stops the others.
+    func runFeatures(for instances: [MenuBarInstance]) {
+        let forCombined = CombinedLayout.featureIDsToRun(features: features, settings: settings)
+        featuresWithAlerts = []
+        featuresRunningOnlyForAlerts = []
+        for feature in features where feature.isAvailable {
+            let id = feature.featureID
+            let isShown = instances.contains { $0.feature === feature } || forCombined.contains(id)
+            let isOn = settings.isModuleEnabled(id)
+            let hasAlert = isOn && !feature.alertItems(in: settings).isEmpty
+            if hasAlert { featuresWithAlerts.insert(id) }
+            if hasAlert && !isShown { featuresRunningOnlyForAlerts.insert(id) }
+            setRunning(isOn && (isShown || hasAlert), feature)
+        }
     }
 
     /// Starts or stops `feature`. While monitoring is paused a feature isn't started, so it
-    /// samples and looks up nothing: it waits for resume instead.
+    /// samples and looks up nothing: it waits for resume instead, unless it `startsWhilePaused`.
     func setRunning(_ running: Bool, _ feature: any Feature) {
         let id = feature.featureID
         if running, !startedFeatures.contains(id) {
-            guard !pause.isPaused else {
+            guard !pause.isPaused || feature.startsWhilePaused else {
                 featuresWaitingForResume.insert(id)
                 return
             }
@@ -43,5 +61,15 @@ extension StatusBarController {
             feature.stop()
             startedFeatures.remove(id)
         }
+    }
+
+    /// Forgets which items were past their warning limit, except those of the `shown`
+    /// instances, the Combined item's readings and the items with an alert: an item shown again
+    /// much later is judged on what it reads then.
+    func forgetUnwatchedWarnings(shown: [MenuBarInstance]) {
+        let combined = shown.contains(where: \.isCombined) ? combinedEntries.map(\.item) : []
+        let alerting = features.filter { featuresWithAlerts.contains($0.featureID) }
+            .flatMap { $0.alertItems(in: settings) }
+        warnings.keepOnly(Set((shown.compactMap(\.item) + combined + alerting).map(\.id)))
     }
 }

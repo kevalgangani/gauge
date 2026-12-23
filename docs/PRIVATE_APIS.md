@@ -4,7 +4,7 @@ Gauge reads hardware sensors, and Apple provides no public API for some of them.
 
 Rules for any such API:
 
-- Isolate it in `SystemKit`, and look private symbols up with `dlsym` so a macOS without them still launches. No other module may import `IOKit` or `CPrivateHID`.
+- Isolate it in `SystemKit`, and look private symbols up with `dlsym` so a macOS without them still launches. No other module may import `IOKit` or `CPrivateHID`. The App Switcher is the exception: its calls are about windows and shortcuts rather than hardware, nothing else needs them, and they stay in `SwitcherFeature/System`.
 - It must fail gracefully: return an empty result or throw a typed error, never crash.
 - Prefer a public API whenever one exists.
 
@@ -36,7 +36,7 @@ The public `IOHIDEventSystemClientCreateSimpleClient` was tried as a replacement
 
 **What.** The System Management Controller, reached by opening the `AppleSMC` IOKit service and calling its struct method with key-info and read-key commands. The interface is undocumented but has been stable for many years and is widely used by monitoring tools.
 
-**Why.** Fan speeds and many temperatures are only available through SMC keys.
+**Why.** Fan speeds, many temperatures and what the whole Mac draws right now (key `PSTR`, see [Whole-Mac power](#whole-mac-power-undocumented-smc-key-and-registry-key)) are only available through SMC keys.
 
 **Where.** `Packages/GaugeKit/Sources/SystemKit/SMC/` (`SMCConnection`, `SMCParam`, `SMCKey`, `SMCValue`, `SMCValueDecoder`). It uses the public IOKit calls `IOServiceOpen` and `IOConnectCallStructMethod` with an undocumented struct layout.
 
@@ -53,9 +53,59 @@ The public `IOHIDEventSystemClientCreateSimpleClient` was tried as a replacement
 
 **Why.** No public API reports Bluetooth accessory batteries. `IOBluetooth` and Core Bluetooth would need Bluetooth permission, which Gauge doesn't ask for.
 
-**Where.** `Packages/GaugeKit/Sources/SystemKit/Bluetooth/AccessoryBatteries.swift` (IORegistry) and `BluetoothReport.swift` (runs `system_profiler` with a 5 s timeout, at most every 30 s, never on the main actor or the sampler's tick). `Packages/GaugeKit/Sources/BatteryFeature/Reader/DeviceBatteryParser.swift` merges the two by address and ignores unknown keys.
+**Where.** `Packages/GaugeKit/Sources/SystemKit/Bluetooth/AccessoryBatteries.swift` (IORegistry) and `BluetoothReport.swift` (runs `system_profiler` with a 5 s timeout, at most every 30 s, never on the main actor or the sampler's tick). `Packages/GaugeKit/Sources/BatteryFeature/Reader/DeviceBatteryParser.swift` merges the two by address and ignores unknown keys. `Packages/GaugeKit/Sources/SoundFeature/Reader/BluetoothOutputKinds.swift` reads `device_minorType`, from `device_connected` and `device_not_connected`, once for each Bluetooth output that is played through, to tell headphones from speakers; without it, Sound goes by the device's name.
 
 **If it changes.** A missing property skips that accessory. A report that fails, times out or doesn't parse is dropped: accessories stay, with their remembered names, and AirPods disappear until a report works. Nothing crashes.
+
+## Battery maximum capacity (undocumented report key)
+
+**What.** `sppower_battery_health_info` → `sppower_battery_health_maximum_capacity`, a string such as `"89%"`, in the JSON printed by `/usr/sbin/system_profiler SPPowerDataType -json`. The tool is documented (`man system_profiler`); its keys are not. It takes about 0.15 s and needs no permission (checked December 2026, macOS 27.3, M4 Max).
+
+**Why.** It is the Maximum Capacity System Settings shows, and no public API gives it. It can't be worked out from the battery's registry record: macOS smooths its figure, so this Mac showed 89% both at `NominalChargeCapacity` ÷ `DesignCapacity` = 88.9% and, 16 days later, at 90.0%.
+
+**Where.** `Packages/GaugeKit/Sources/SystemKit/Power/PowerReport.swift` runs it with `BluetoothReport`'s runner (5 s timeout) when Battery starts and when its dropdown opens, at most once an hour, never on the main actor or the sampler's tick. The report also holds the battery's serial number, which Gauge doesn't read or log.
+
+**If it changes.** The Health tile shows the quotient above, rounded down, as before macOS's figure is first read. Nothing crashes.
+
+## Whole-Mac power (undocumented SMC key and registry key)
+
+**What.** What the whole Mac draws, whether from the adapter or the battery. No private symbol and no permission are involved. Two sources, checked in December 2026 on macOS 27.3, M4 Max:
+
+- The SMC key `PSTR`, in watts (type `flt `, 4 bytes), read with every battery sample. The SMC gives a new figure about once a second and follows a change in load after 2 to 3 seconds. It is restless: under a steady load of four busy cores, single seconds ranged from 24 to 34 W. The Power tile therefore shows the average of the last 5 seconds (`BatteryModel.systemWattsWindow`, which says why). One read takes 0.2 ms, of which 0.02 ms is processor time.
+- `PowerTelemetryData` → `SystemLoad` in the `AppleSmartBattery` entry of the IOKit registry, in milliwatts, the fallback when `PSTR` is missing or implausible. It is read with the public `IORegistryEntryCreateCFProperties` along with the battery's other properties. It is one momentary reading that macOS replaces about once a minute, so it can be up to a minute old.
+
+The two are the same measurement: when the record changed, `SystemLoad` equalled `PSTR` at that second (13,430 mW against 13.4 W and 16,774 mW against 16.8 W). What it covers was worked out from the record:
+
+- On the adapter with the battery idle, `SystemLoad` equals `SystemPowerIn` in the same dictionary.
+- While the battery charges, or the Mac runs on it, it still counts only what the Mac itself uses. The running totals in the dictionary show it: `AccumulatedSystemLoad` was exactly `AccumulatedSystemPowerIn` − `AccumulatedBatteryPower` (into the battery) − `AccumulatedBatteryDischarge` (out of it, negative), over 69,000 readings of which 183 were taken while charging and 2 on battery. It has not been watched live on battery.
+
+**Why.** No public API reports the Mac's power use. The battery's own voltage and current give it only on battery power.
+
+**Where.** `Packages/GaugeKit/Sources/SystemKit/Power/SmartBattery.swift` (`SmartBattery.smcSystemWatts(_:)` and `SmartBatteryProperties.systemWatts`), shown as This Mac in the Battery dropdown's Power tile.
+
+**If it changes.** A missing value, one that isn't a number, or one outside 0.5 to 300 W (`SmartBattery.plausibleSystemWatts`, which says why) counts as no reading. Without `PSTR` the row shows `SystemLoad`; without either it is hidden. Nothing crashes.
+
+## Process energy counters (undocumented meaning)
+
+**What.** `ri_energy_nj` in `rusage_info_v6`, from `proc_pid_rusage`. The call and the field are in the public headers (`libproc.h`, `sys/resource.h`, the macOS 14 SDK included, at the same place in the structure), but nothing says what the number covers. Measured in December 2026 on macOS 27.3, M4 Max, with processes started for the purpose:
+
+| Process | `ri_energy_nj` | `ri_billed_energy` | Whole Mac (`PSTR`), extra |
+|---|---|---|---|
+| 1 busy thread | 3.8 W | 0 | 10.6 W |
+| 2 busy threads | 6.9 W | 0 | 12.3 W |
+| 4 busy threads | 10.2 W | 0 | 12.8 W |
+| 8 busy threads | 18.7 W | 0 | 23.6 W |
+| 4 threads at background priority | 4.0 W | 0 | 8.7 W |
+| Graphics processor kept busy through Metal | 0.006 W | 0 | not measured |
+
+- `ri_energy_nj` is the energy the processor cores used for the process since it started, in nanojoules. It leaves out graphics, and the memory and shared parts of the chip that a busy core also wakes, so it is always less than what the process costs the whole Mac. The energy used by child processes is counted only in their own counters. The Neural Engine and the video engines were not measured.
+- `ri_billed_energy`, which `rusage_info_v4` has too, is what other processes used on this one's behalf: it grows for apps that ask system services for work, while `ri_serviced_energy` grows for those services. It leaves out the process's own work, so it can't rank processes.
+
+**Why.** No public API reports the energy a process uses in a documented unit.
+
+**Where.** `Packages/GaugeKit/Sources/SystemKit/Mach/ProcessEnergy.swift` (`Processes.energy()`), called by `SystemEnergyReader` in `BatteryFeature` while the Battery dropdown is open, never on the main actor. Without privileges it answers only for the user's own processes; the Energy Use tile says so, and that it covers the processor only.
+
+**If it changes.** If the call fails or every counter reads 0, as it may in a virtual machine, the tile shows "—". Nothing crashes.
 
 ## GPU utilisation (undocumented registry keys)
 
@@ -97,9 +147,11 @@ The public `IOHIDEventSystemClientCreateSimpleClient` was tried as a replacement
 
 **Why.** The Sound mixer lists apps playing audio, but much audio plays from helpers: Chrome's audio service, and the WebKit processes that work for Safari, Mail or an app's web view. Some of these aren't running applications and don't sit inside their app's bundle, so neither `NSRunningApplication` nor the executable's path says whose they are.
 
-**Where.** `Packages/GaugeKit/Sources/SystemKit/Audio/ProcessOwner.swift` (`ProcessOwner.responsiblePID(for:)`) looks the symbol up with `dlsym` at first use; `SystemAppAudio.identity(of:)` in the Sound module is the only caller.
+The process lists in CPU, Memory, Network and Battery add an app's helpers to its row, and have the same problem with WebKit processes and macOS's other XPC services. They also use the answer the other way round: a tool inside an app's bundle that another app is responsible for, such as Xcode's compiler run from Terminal, isn't counted as that app.
 
-**If Apple removes or changes it.** `dlsym` finds nothing and `responsiblePID(for:)` returns nil, so the mixer falls back to the app around the helper's executable and to bundle-id prefixes. Chrome's helpers still resolve that way; WebKit processes would then be listed under their own name.
+**Where.** `Packages/GaugeKit/Sources/SystemKit/Audio/ProcessOwner.swift` (`ProcessOwner.responsiblePID(for:)`) looks the symbol up with `dlsym` at first use. It has three callers: `SystemAppAudio.identity(of:)` in the Sound module; `DiskUser.find(_:)` in the Disk module, which names the app using a disk that couldn't be ejected; and `SystemProcessInspector` (`SystemKit/Processes`), which `ProcessDirectory` asks once per process, off the main thread and only while a dropdown with a process list is open. The process lists ask only about XPC services under `/System` and executables inside an app's bundle.
+
+**If Apple removes or changes it.** `dlsym` finds nothing and `responsiblePID(for:)` returns nil, so the mixer finds an app only among a process's parents. Chrome's helpers still resolve that way; WebKit's processes, which `launchd` starts, are then counted under Other Audio. In the process lists, helpers inside an app's bundle are still added to it, WebKit processes get their own rows, and Xcode's tools always count as Xcode. The Disk dropdown would name some helpers by their own name instead of their app's.
 
 ## IOAVServiceCreateWithService, IOAVServiceReadI2C, IOAVServiceWriteI2C (private)
 
@@ -111,18 +163,34 @@ The public `IOHIDEventSystemClientCreateSimpleClient` was tried as a replacement
 
 **If Apple removes or changes them.** `dlsym` finds nothing and no display speakers are found, so such an output shows no volume, as before. A display that doesn't answer DDC is treated the same way. Nothing crashes.
 
-## Window server calls for the App Switcher (private)
+## Window server, single windows and macOS's own shortcuts (private)
 
-**What.** `CGSMainConnectionID`, `CGSCopySpacesForWindows`, `CGSCopyManagedDisplaySpaces`, `_SLPSSetFrontProcessWithOptions`, `SLPSPostEventRecordTo`, `GetProcessForPID`, `CGSSetSymbolicHotKeyEnabled`, `CGSIsSymbolicHotKeyEnabled`, `CGSGetSymbolicHotKeyValue` and `CGSHWCaptureWindowList` from SkyLight and CoreGraphics, and `_AXUIElementGetWindow` from the Accessibility framework.
+**What.** The App Switcher lists windows on every Space, brings one window forward without the app's others, takes pictures of windows that can't be seen, and takes ⌘Tab over from macOS. The public API does none of this. Every symbol is looked up with `dlsym` when first used.
 
-**Why.**
-- `_AXUIElementGetWindow` matches an app's Accessibility windows to the window server's list, so dialogs, sheets and panels can be told from real windows.
-- The Spaces calls tell which windows are on another desktop or a fullscreen app's Space, and how far away that Space is.
-- `_SLPSSetFrontProcessWithOptions` and `SLPSPostEventRecordTo` bring one window forward, as a click on it does, without bringing the app's other windows along. The public `activate` calls only raise a whole app.
-- The symbolic hotkey calls turn macOS's own ⌘Tab and ⌘` off while Gauge's switcher uses those keys (macOS handles them before any app sees them), give them back when it stops, and read the person's "Move left/right a space" shortcuts to reach a window's Space.
-- `CGSHWCaptureWindowList` takes pictures of windows that are minimized, covered or on another Space, which the public capture calls can't.
+| Symbol | Library | Used for | Without it |
+|---|---|---|---|
+| `CGSMainConnectionID` | CoreGraphics | Gauge's connection to the window server, which the calls about Spaces take | no Spaces, see the next two rows |
+| `CGSCopySpacesForWindows` | CoreGraphics | the Spaces a window is on; one on none has closed | a window on another Space can't be told from a closed one its app keeps for later, so some closed ones may be listed |
+| `CGSCopyManagedDisplaySpaces` | CoreGraphics | each display's Spaces from left to right and which one is showing | fullscreen Spaces are known only from what apps say, and there is no traveling to a Space macOS doesn't go to by itself |
+| `CGSIsSymbolicHotKeyEnabled` | CoreGraphics | whether macOS acts on one of its shortcuts | macOS's shortcuts are left alone, so ⌘Tab stays macOS's |
+| `CGSGetSymbolicHotKeyValue` | CoreGraphics | the keys of that shortcut | the same |
+| `CGSSetSymbolicHotKeyEnabled` | CoreGraphics | turning it off and on | the same |
+| `GetProcessForPID` | ApplicationServices (deprecated, not in Swift) | the process number the next two take | the app is brought forward through Accessibility, perhaps with its other windows |
+| `_SLPSSetFrontProcessWithOptions` | SkyLight | making an app active for just one window | the same |
+| `SLPSPostEventRecordTo` | SkyLight | telling the app which window gets the keyboard | the same |
+| `SLSEventRecordLength` | SkyLight | the length of such an event, 288 bytes; with any other, none is sent | the same |
+| `CGSNewConnection` | CoreGraphics | a second connection for pictures, so taking one doesn't hold up Gauge's own windows | no pictures, only app icons |
+| `CGSHWCaptureWindowList` | CoreGraphics | a picture of a window that is minimized, covered or on another Space | the same |
+| `_AXUIElementGetWindow` | ApplicationServices | which entry in macOS's window list an Accessibility window is | what apps say about their windows can't be matched with the list, so only what the list itself tells is known |
 
-**Where.** `Packages/GaugeKit/Sources/SwitcherFeature/System/WindowServer.swift` looks every symbol up with `dlsym` at first use. Only the App Switcher calls it, and only while it is turned on in Settings. Which macOS shortcuts were turned off is saved before they are, and any a crash left off are turned back on at the next launch.
+It also reads `CGSSessionScreenIsLocked`, an undocumented key of the public `CGSessionCopyCurrentDictionary()` that is there while the screen is locked. Without it, the public key that tells whether this user has the screen is all that keeps pictures from being taken.
 
-**If Apple removes or changes them.** `dlsym` finds nothing and each call reports that it can't help: windows are matched by the window server's list alone, Space marks and Space hops are skipped, windows come forward through the public activation calls (with their app's other windows), cards show app icons instead of pictures, and macOS's own ⌘Tab stays on. Nothing crashes.
+**macOS's shortcuts.** Only four are ever touched: 1 (next app), 2 (previous app), 27 (next window) and 220 (previous window). Turning one off lasts until the user logs out, even past the end of the process that did it. So `SystemShortcutKeeper` writes its number to `switcher.suppressedSystemShortcuts` first, and takes it out only when macOS has accepted turning the shortcut on again. That happens when the switcher is off or stands aside, also because macOS has stopped the event tap, when Gauge quits or gets `SIGTERM`, `SIGINT` or `SIGHUP`, and, after a crash, at the next launch. No other code may call `WindowServer.setSymbolicHotKey`.
 
+**The event record.** `SLPSPostEventRecordTo` takes an event in the window server's own format. The switcher fills in four fields: the length at 0x04, the type 13 (`NSEvent.EventType.appKitDefined`) at 0x08, the window at 0x3C and the subtype 19 at 0x8A. It is what an app gets from macOS when another of its windows is to have the keyboard, and no click or key. Apps run by Wine get none, since what they make of it isn't known.
+
+**How this was found.** Signatures, options and field positions were established in December 2026 on macOS 27.3 with small test apps, by looking at what each call did to their windows. They haven't been tried on macOS 14, 15 or 26.
+
+**Where.** `Packages/GaugeKit/Sources/SwitcherFeature/System/WindowServer.swift` and `WindowServer+Windows.swift`; `_AXUIElementGetWindow` in `AccessibilityElement.swift`; the session key in `PictureTaker.swift`.
+
+**If Apple removes or changes them.** The last column of the table says what is missing then. Everything else goes on working, and nothing crashes.

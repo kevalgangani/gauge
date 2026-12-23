@@ -25,19 +25,27 @@ private func battery(
 }
 
 private func snapshot(
-    _ status: PowerSourceStatus, battery: SmartBatteryProperties? = battery(), smc: Double? = nil
+    _ status: PowerSourceStatus, battery: SmartBatteryProperties? = battery(), smc: Double? = nil,
+    smcWatts: Double? = nil
 ) -> BatterySnapshot {
-    makeSnapshot(status: status, battery: battery, adapter: nil, smcTemperature: smc)
+    makeSnapshot(status: status, battery: battery, adapter: nil, smcTemperature: smc, smcSystemWatts: smcWatts)
 }
 
 @Suite struct BatterySnapshotBuilderTests {
-    @Test func maximumCapacityMatchesSystemSettings() throws {
-        let snap = makeSnapshot(
-            status: status(), battery: battery(design: 8579, nominal: 7623), adapter: nil, smcTemperature: nil)
-        let maximum = try #require(snap.maximumCapacity)
-        #expect(Formatters.percent(maximum) == Formatters.percent(0.89))
+    @Test func readsTheCycleCountAndCharge() {
+        let snap = snapshot(status())
         #expect(snap.cycleCount == 175)
         #expect(snap.charge == 0.8)
+    }
+
+    /// 7719 ÷ 8579 is 89.97%, which macOS showed as 89%.
+    @Test(arguments: [
+        (8579, 7719, 0.89), (8579, 7623, 0.88), (8579, 8579, 1), (8579, 9000, 1), (100, 29, 0.29), (100, 0, 0),
+    ])
+    func maximumCapacityRoundsDownToAWholePercent(design: Int, nominal: Int, expected: Double) {
+        let snap = snapshot(status(), battery: battery(design: design, nominal: nominal))
+        #expect(snap.maximumCapacity == expected)
+        #expect(snap.maximumCapacity.map { Formatters.percent($0) } == Formatters.percent(expected))
     }
 
     @Test func stateFromFlags() {
@@ -69,6 +77,18 @@ private func snapshot(
         #expect(snapshot(status(), battery: nil).batteryWatts == nil)
     }
 
+    @Test func theWholeMacsDrawPrefersTheSMCThenTheRegistry() {
+        let properties = SmartBatteryProperties(
+            cycleCount: nil, designCapacity: nil, nominalChargeCapacity: nil, voltageMillivolts: nil,
+            amperageMilliamps: nil, temperatureCelsius: nil, systemWatts: 9.485)
+        #expect(snapshot(status(), battery: properties, smcWatts: 26.5).systemWatts == 26.5)
+        #expect(snapshot(status(ac: false), battery: properties, smcWatts: 26.5).systemWatts == 26.5)
+        #expect(snapshot(status(), battery: nil, smcWatts: 26.5).systemWatts == 26.5)
+        #expect(snapshot(status(), battery: properties).systemWatts == 9.485)
+        #expect(snapshot(status(), battery: battery()).systemWatts == nil)
+        #expect(snapshot(status(), battery: nil).systemWatts == nil)
+    }
+
     @Test func conditionServiceRecommendedWhenHealthConditionSet() {
         #expect(snapshot(status(health: "Check Battery")).condition == .serviceRecommended)
         #expect(snapshot(status(health: nil)).condition == .normal)
@@ -95,7 +115,8 @@ private func snapshot(
 
     @Test func adapterIsPassedThrough() {
         let adapter = PowerAdapterDetails(watts: 140, name: "140W USB-C Power Adapter")
-        let snap = makeSnapshot(status: status(), battery: nil, adapter: adapter, smcTemperature: nil)
+        let snap = makeSnapshot(
+            status: status(), battery: nil, adapter: adapter, smcTemperature: nil, smcSystemWatts: nil)
         #expect(snap.adapter == adapter)
     }
 }

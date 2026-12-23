@@ -9,8 +9,7 @@ import GaugeCore
 /// - Each Volume Up or Down press is passed on with Option and Shift added, so macOS draws its
 ///   own volume notice and plays its own feedback.
 /// - A press with Option, Command or Control already held is left to macOS.
-/// - Wheels and knobs that send bursts of presses are thinned: presses under 30 ms apart are
-///   dropped, and a change of direction within 300 ms needs three presses to count.
+/// - Presses from volume wheels and knobs are evened out by ``VolumeKeyGate``.
 /// - If macOS turns the event tap off (it does when a tap is slow), it is turned back on.
 @MainActor
 final class VolumeKeySteps {
@@ -69,7 +68,7 @@ final class VolumeKeySteps {
     enum Decision: Sendable {
         /// Leave it as it is.
         case pass
-        /// Drop it (a burst press).
+        /// Drop it (a wheel's stray press, or one too many).
         case drop
         /// Pass it on with Option and Shift added.
         case quarterStep
@@ -83,8 +82,11 @@ final class VolumeKeySteps {
         guard let key else { return .pass }
         let held: CGEventFlags = [.maskAlternate, .maskCommand, .maskControl]
         guard flags.isDisjoint(with: held) else { return .pass }
-        if key.isDown, !gate.accepts(raising: key.isUp, at: ProcessInfo.processInfo.systemUptime) { return .drop }
-        return .quarterStep
+        guard key.isDown else {
+            gate.released()
+            return .quarterStep
+        }
+        return gate.accepts(raising: key.isUp, at: ProcessInfo.processInfo.systemUptime) ? .quarterStep : .drop
     }
 }
 
@@ -112,33 +114,6 @@ struct VolumeKey: Sendable {
         guard code == Self.upCode || code == Self.downCode else { return nil }
         isUp = code == Self.upCode
         isDown = (data & 0xFF00) >> 8 == 0xA
-    }
-}
-
-/// Thins bursts of volume presses from wheels and knobs.
-struct VolumeKeyGate {
-    /// Presses closer than this are dropped.
-    static let minimumGap: TimeInterval = 0.03
-    /// A change of direction this soon after the last press needs confirming.
-    static let reversalWindow: TimeInterval = 0.3
-    /// How many presses in the new direction confirm a change within the window.
-    static let reversalPresses = 3
-
-    private var lastTime: TimeInterval = -.infinity
-    private var lastRaising: Bool?
-    private var pendingReversal = 0
-
-    /// Whether a press (`raising` for Volume Up, else Down) at `time` should count.
-    mutating func accepts(raising: Bool, at time: TimeInterval) -> Bool {
-        defer { lastTime = max(lastTime, time) }
-        if time - lastTime < Self.minimumGap { return false }
-        if let lastRaising, lastRaising != raising, time - lastTime < Self.reversalWindow {
-            pendingReversal += 1
-            guard pendingReversal >= Self.reversalPresses else { return false }
-        }
-        pendingReversal = 0
-        lastRaising = raising
-        return true
     }
 }
 

@@ -34,10 +34,31 @@
     "%@: average %@, peak %@" : {
 
     },
+    "Allow…" : {
+
+    },
     "Apps" : {
 
     },
     "Bar" : {
+
+    },
+    "Cancel" : {
+
+    },
+    "Do you want to force “%@” to quit?" : {
+
+    },
+    "Do you want to quit “%@”?" : {
+
+    },
+    "Force Quit" : {
+
+    },
+    "Force Quit…" : {
+
+    },
+    "Gauge isn’t allowed to send notifications yet." : {
 
     },
     "Graph" : {
@@ -67,13 +88,28 @@
     "No data" : {
 
     },
+    "Notifications are turned off for Gauge." : {
+
+    },
+    "Notify Me" : {
+
+    },
     "Open" : {
 
     },
     "Open Settings" : {
 
     },
+    "Open System Settings" : {
+
+    },
     "Paused" : {
+
+    },
+    "Quit" : {
+
+    },
+    "Quit…" : {
 
     },
     "Ring" : {
@@ -82,10 +118,19 @@
     "Section titles" : {
 
     },
+    "Show" : {
+
+    },
+    "Show in Finder" : {
+
+    },
     "Space" : {
 
     },
     "Symbol & Value" : {
+
+    },
+    "This ends %lld separate processes." : {
 
     },
     "Time" : {
@@ -95,6 +140,15 @@
 
     },
     "Value" : {
+
+    },
+    "When it lasts for 30 seconds." : {
+
+    },
+    "When it stays past this limit for 30 seconds." : {
+
+    },
+    "You will lose any unsaved changes." : {
 
     }
   },

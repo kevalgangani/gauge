@@ -35,6 +35,22 @@ import Testing
         #expect(s.temperatureUnit == .celsius)
     }
 
+    /// The keys are written out: a renamed one would send every standing alert again.
+    @Test func theLastAlertIsSavedPerItemAndForgotten() throws {
+        let (d, name) = try makeDefaults()
+        defer { d.removePersistentDomain(forName: name) }
+        let s = SettingsStore(defaults: d)
+        #expect(s.alertRecord(itemID: "disk") == nil)
+        let record = AlertRecord(lastSent: Date(timeIntervalSince1970: 1_000_000), hasReturned: true)
+        s.setAlertRecord(record, itemID: "disk")
+        #expect(s.alertRecord(itemID: "disk") == record)
+        #expect(s.alertRecord(itemID: "cpu") == nil)
+        #expect(d.object(forKey: "item.disk.alert.lastSent") as? Date == record.lastSent)
+        #expect(d.bool(forKey: "item.disk.alert.hasReturned"))
+        s.setAlertRecord(nil, itemID: "disk")
+        #expect(d.persistentDomain(forName: name)?.isEmpty ?? true)
+    }
+
     @Test func menuBarOrderIsEmptyUntilSavedAndRoundTrips() throws {
         let (d, name) = try makeDefaults()
         defer { d.removePersistentDomain(forName: name) }

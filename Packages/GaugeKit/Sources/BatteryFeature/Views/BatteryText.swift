@@ -36,6 +36,23 @@ enum BatteryText {
         Duration.seconds(minutes * 60).formatted(.units(allowed: [.hours, .minutes], width: .abbreviated))
     }
 
+    /// A time estimate as a clock reads it, for the menu bar, for example "2:41".
+    static func clock(minutes: Int, locale: Locale = .autoupdatingCurrent) -> String {
+        Duration.seconds(minutes * 60).formatted(.time(pattern: .hourMinute).locale(locale))
+    }
+
+    /// The widest estimate the menu bar usually shows, "10:00": it is as wide as any other
+    /// with two digits of hours.
+    static var widestClock: String { clock(minutes: 600) }
+
+    /// What VoiceOver reads for a time estimate in the menu bar, for example "2 hours,
+    /// 41 minutes left" or, while charging, "Full in 38 minutes".
+    static func spokenTime(minutes: Int, isCharging: Bool) -> String {
+        let time = Duration.seconds(minutes * 60).formatted(.units(allowed: [.hours, .minutes], width: .wide))
+        return isCharging
+            ? String(localized: "Full in \(time)", bundle: .module) : String(localized: "\(time) left", bundle: .module)
+    }
+
     /// The condition in System Settings' terms.
     static func condition(_ condition: BatteryCondition) -> String {
         switch condition {
@@ -84,9 +101,25 @@ enum BatteryText {
     }
 
     /// Watts with at most one decimal, for example "12.3 W".
-    private static func power(_ watts: Double) -> String {
+    static func power(_ watts: Double) -> String { power(watts, decimals: 0...1) }
+
+    /// An app's or process's power in the Energy Use tile, for example "12.3 W" or "0.07 W":
+    /// two decimals below 10 W, where most apps are. Too little to show reads "< 0.01 W", as
+    /// every row listed uses some.
+    static func energyUse(watts: Double) -> String {
+        guard watts >= leastEnergyUse else {
+            return String(localized: "< \(power(leastEnergyUse, decimals: 2...2))", bundle: .module)
+        }
+        return power(watts, decimals: watts < 9.995 ? 2...2 : 1...1)
+    }
+
+    /// The least power the Energy Use tile tells apart, in watts.
+    private static let leastEnergyUse = 0.01
+
+    private static func power(_ watts: Double, decimals: ClosedRange<Int>) -> String {
         Measurement(value: watts, unit: UnitPower.watts).formatted(
             .measurement(
-                width: .abbreviated, usage: .asProvided, numberFormatStyle: .number.precision(.fractionLength(0...1))))
+                width: .abbreviated, usage: .asProvided,
+                numberFormatStyle: .number.precision(.fractionLength(decimals))))
     }
 }

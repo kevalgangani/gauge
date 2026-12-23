@@ -75,7 +75,7 @@ public final class CPUMonitor: Feature {
         preferences.onChange = { [weak self] in
             self?.preferencesDidChange()
         }
-        model.readsGPU = { [weak self] in self?.showsGPU ?? false }
+        model.readsGPU = { [weak self] in self?.needsGPU ?? false }
     }
 
     /// CPU counters exist on every supported Mac.
@@ -101,8 +101,12 @@ public final class CPUMonitor: Feature {
         return foundGPU
     }
 
+    /// Whether anything needs the GPU now: something shows it, or its alert is on. Only then is
+    /// it read.
+    private var needsGPU: Bool { showsGPU || (settings.alertEnabled(itemID: Self.gpuItemID) && hasGPU) }
+
     /// Whether anything shows the GPU now: one of its items in the menu bar, a GPU reading
-    /// in the Combined item, or the open dropdown. Only then is it read (and recorded).
+    /// in the Combined item, or the open dropdown. Only then is it recorded.
     private var showsGPU: Bool {
         let inMenuBar = !settings.instanceIDs(templateID: Self.gpuItemID, default: false).isEmpty
         let inCombined =
@@ -128,8 +132,10 @@ public final class CPUMonitor: Feature {
             id: "cpu", title: Self.displayName, caption: Self.displayName,
             summary: LocalizedStringResource("Total processor load across all cores.", bundle: .cpuFeature),
             symbolName: Self.symbolName, tint: .blue, defaultEnabled: true,
+            // A steady load still moves a few points between readings: off 5 points below.
             warningRule: WarningRule(
-                comparison: .above, range: 0.5...1, step: 0.05, defaultThreshold: 0.9, defaultEnabled: false),
+                comparison: .above, range: 0.5...1, step: 0.05, defaultThreshold: 0.9, defaultEnabled: false,
+                margin: 0.05),
             formatThreshold: { Formatters.percent($0) },
             reading: { [model] in Self.menuBarReading(model) })
         return item
@@ -154,12 +160,13 @@ public final class CPUMonitor: Feature {
     static let loadItemID = "cpu.load"
 
     /// Red above a load the user picks between 1 and twice the core count, 1.5 × the core
-    /// count by default; off until turned on.
+    /// count by default; off until turned on. A one-minute average moves only a few tenths
+    /// between readings, so half a thread below the limit is clearly back inside.
     nonisolated static func loadWarningRule(coreCount: Int) -> WarningRule {
         let cores = Double(max(coreCount, 1))
         return WarningRule(
             comparison: .above, range: 1...(2 * cores), step: 0.5, defaultThreshold: 1.5 * cores,
-            defaultEnabled: false)
+            defaultEnabled: false, margin: 0.5)
     }
 
     /// The Load Average reading: the 1-minute load with two decimals, its history plotted
@@ -242,7 +249,7 @@ public final class CPUMonitor: Feature {
             freshness.isFresh(model.sampleStamp)
         else { return [] }
         let load = model.loadAverage.map { [HistoryValue("cpu.load1", $0.oneMinute)] } ?? []
-        let gpu = model.gpu.map { [HistoryValue(Self.gpuItemID, $0.deviceUtilization)] } ?? []
+        let gpu = (showsGPU ? model.gpu : nil).map { [HistoryValue(Self.gpuItemID, $0.deviceUtilization)] } ?? []
         return [HistoryValue("cpu.total", total)] + load + gpu
     }
 
@@ -286,16 +293,19 @@ public final class CPUMonitor: Feature {
     /// detail view is open and the tile lists at least one.
     private func applyPreferences() {
         model.processLimit = preferences.topProcessCount
+        model.groupsProcesses = preferences.groupsProcesses
         model.includeProcesses = isDetailOpen && preferences.topProcessCount > 0
     }
 
-    /// Applies changed options; samples right away when the open dropdown now needs more
-    /// process rows than the last sample gathered, so they fill without waiting a tick.
+    /// Applies changed options; samples right away when the open dropdown now needs more or
+    /// other process rows than the last sample gathered, so they fill without waiting a tick.
     private func preferencesDidChange() {
         let wasSampling = model.includeProcesses
         let oldLimit = model.processLimit
+        let wasGrouping = model.groupsProcesses
         applyPreferences()
-        if model.includeProcesses, !wasSampling || model.processLimit > oldLimit {
+        let rowsChanged = model.processLimit > oldLimit || model.groupsProcesses != wasGrouping
+        if model.includeProcesses, !wasSampling || rowsChanged {
             sampleNow()
         }
     }

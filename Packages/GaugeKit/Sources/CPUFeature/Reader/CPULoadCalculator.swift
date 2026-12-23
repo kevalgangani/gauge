@@ -20,25 +20,6 @@ public struct CPULoad: Sendable, Equatable {
     }
 }
 
-/// How much CPU one process used between two snapshots.
-public struct ProcessUsage: Sendable, Equatable, Identifiable {
-    /// Process identifier.
-    public let pid: Int32
-    /// Process name.
-    public let name: String
-    /// Share of one core, so a process busy on two cores reads 2.0 (range 0...core count).
-    public let fraction: Double
-    /// The process identifier.
-    public var id: Int32 { pid }
-
-    /// Creates a usage record.
-    public init(pid: Int32, name: String, fraction: Double) {
-        self.pid = pid
-        self.name = name
-        self.fraction = fraction
-    }
-}
-
 // MARK: - Pure calculations
 //
 // Everything below is a pure function of its inputs: no clocks, no kernel calls.
@@ -82,28 +63,24 @@ func cpuLoad(from: [CPUTicks], to later: [CPUTicks]) -> CPULoad {
         system: ratio(system, all))
 }
 
-/// Ranks processes by CPU use between two samples, busiest first.
+/// Each process's CPU use between two samples, as a share of one core: a process busy on two
+/// cores reads 2.0 (range 0...core count).
 ///
 /// A process is counted only if the same pid has the same name in both samples, which
 /// drops processes that started or exited in between and pids reused by a new process.
 /// A counter that went backwards is skipped. Returns `[]` when `elapsedNanos` is 0.
-func topProcesses(
-    from: [ProcessCPUTime], to later: [ProcessCPUTime], elapsedNanos: UInt64, limit: Int
-) -> [ProcessUsage] {
-    guard elapsedNanos > 0, limit > 0 else { return [] }
+func processUse(
+    from: [ProcessCPUTime], to later: [ProcessCPUTime], elapsedNanos: UInt64
+) -> [ProcessSample<Double>] {
+    guard elapsedNanos > 0 else { return [] }
     let previous = Dictionary(from.map { ($0.pid, $0) }, uniquingKeysWith: { first, _ in first })
-    let usages = later.compactMap { current -> ProcessUsage? in
+    return later.compactMap { current in
         guard let old = previous[current.pid], old.name == current.name,
             current.cpuTimeNanos >= old.cpuTimeNanos
         else { return nil }
         let used = current.cpuTimeNanos - old.cpuTimeNanos
-        return ProcessUsage(pid: current.pid, name: current.name, fraction: ratio(used, elapsedNanos))
+        return ProcessSample(pid: current.pid, name: current.name, value: ratio(used, elapsedNanos))
     }
-    // Busiest first; ties broken by pid so the order is stable between samples.
-    let ranked = usages.sorted { lhs, rhs in
-        lhs.fraction != rhs.fraction ? lhs.fraction > rhs.fraction : lhs.pid < rhs.pid
-    }
-    return Array(ranked.prefix(limit))
 }
 
 /// Converts a duration to whole nanoseconds, clamping negative durations to 0
@@ -115,16 +92,18 @@ func nanoseconds(in duration: Duration) -> UInt64 {
     return UInt64(exactly: nanos) ?? .max
 }
 
-/// The load and busiest processes between two snapshots.
+/// The load between two snapshots and the `processLimit` busiest processes, or apps with
+/// their helpers when `groupsByApp` is on, busiest first.
 ///
 /// The model calls this rather than the two functions above so it does not have to
 /// deal with the interval arithmetic itself.
-func cpuUsage(from previous: CPUSnapshot, to current: CPUSnapshot, processLimit: Int)
-    -> (load: CPULoad, processes: [ProcessUsage])
+func cpuUsage(from previous: CPUSnapshot, to current: CPUSnapshot, processLimit: Int, groupsByApp: Bool = false)
+    -> (load: CPULoad, processes: [ProcessListRow<Double>])
 {
     let elapsed = nanoseconds(in: current.timestamp - previous.timestamp)
+    let use = processUse(from: previous.processes, to: current.processes, elapsedNanos: elapsed)
     return (
         cpuLoad(from: previous.cores, to: current.cores),
-        topProcesses(from: previous.processes, to: current.processes, elapsedNanos: elapsed, limit: processLimit)
+        current.owners.rows(for: use, byApp: groupsByApp, limit: processLimit, adding: +, rankedBy: { $0 })
     )
 }

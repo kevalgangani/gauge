@@ -59,6 +59,12 @@ struct SettingsView: View {
             SettingsWindowTracker()
                 .frame(width: 0, height: 0)
         }
+        // A clicked alert whose module has nothing in the menu bar opens the module's page.
+        .onChange(of: model.requestedModule, initial: true) { _, id in
+            guard let id else { return }
+            selection = .module(id)
+            model.requestedModule = nil
+        }
         .frame(width: Self.windowSize.width)
         .frame(minHeight: Self.windowSize.height, idealHeight: Self.windowSize.height, maxHeight: .infinity)
     }

@@ -65,7 +65,8 @@ private func deviceDefaults() -> UserDefaults {
         #expect(
             item.warningRule
                 == WarningRule(
-                    comparison: .below, range: 0.05...0.5, step: 0.05, defaultThreshold: 0.2, defaultEnabled: true))
+                    comparison: .below, range: 0.05...0.5, step: 0.05, defaultThreshold: 0.2, defaultEnabled: true,
+                    margin: 0.02))
         #expect(item.formatThreshold(0.2) == Formatters.percent(0.2))
     }
 
@@ -101,6 +102,20 @@ private func deviceDefaults() -> UserDefaults {
         #expect(item.options(in: settings).warningEnabled)
     }
 
+    /// Devices share one alert like they share one warning, and a device that goes away has no
+    /// value rather than a normal one.
+    @Test func devicesShareOneAlert() async throws {
+        let (monitor, settings) = await monitorWithBuds()
+        let id = "battery.device.\(BluetoothReportFixture.budsAddress)"
+        #expect(monitor.alertItems(in: settings).isEmpty)
+        settings.setAlertEnabled(true, itemID: DeviceMenuBarItems.warningSettingsID)
+        #expect(monitor.alertItems(in: settings).map(\.id) == [id])
+        let away = DeviceMenuBarItems.reading(nil, kind: .other, name: "Buds")
+        #expect(away.warningValue == nil && away.warningApplies)
+        monitor.devices.setChosen(false, BluetoothReportFixture.budsAddress)
+        #expect(monitor.alertItems(in: settings).isEmpty)
+    }
+
     @Test func deviceItemTurnsRedBelowTheSharedThreshold() async throws {
         let (monitor, settings) = await monitorWithBuds()
         settings.setWarningThreshold(0.4, itemID: DeviceMenuBarItems.warningSettingsID)
@@ -129,6 +144,8 @@ private func deviceDefaults() -> UserDefaults {
             await monitor.model.sample()
             let reading = BatteryMonitor.menuBarReading(monitor.model)
             #expect(reading.warningValue == nil)
+            // Plugged in is a normal state, not a missing reading: it ends the warning.
+            #expect(!reading.warningApplies)
             #expect(!rule.isTriggered(value: reading.warningValue, threshold: 0.2, enabled: true))
         }
     }
@@ -138,6 +155,7 @@ private func deviceDefaults() -> UserDefaults {
         await monitor.model.sample()
         let rule = try #require(monitor.menuBarItems.first?.warningRule)
         let reading = BatteryMonitor.menuBarReading(monitor.model)
+        #expect(reading.warningApplies)
         #expect(rule.isTriggered(value: reading.warningValue, threshold: 0.2, enabled: true))
     }
 
@@ -190,7 +208,7 @@ private func deviceDefaults() -> UserDefaults {
         let reader = repeating(batterySnapshot())
         let monitor = BatteryMonitor(reader: reader)
         monitor.detailDidOpen()
-        #expect(await waitUntil { reader.readCount == 1 })
+        #expect(await waitUntil { reader.readCount == 1 && reader.maximumCapacityReadCount == 1 })
         monitor.detailDidClose()
     }
 }

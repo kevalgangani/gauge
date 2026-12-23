@@ -31,9 +31,9 @@ let package = Package(
             resources: [.process("Resources/Localizable.xcstrings")]),
         .testTarget(name: "GaugeCoreTests", dependencies: ["GaugeCore"]),
         .target(
-            name: "GaugeUI", dependencies: ["GaugeCore"],
+            name: "GaugeUI", dependencies: ["GaugeCore", "SystemKit"],
             resources: [.process("Resources/Localizable.xcstrings")]),
-        .testTarget(name: "GaugeUITests", dependencies: ["GaugeUI"]),
+        .testTarget(name: "GaugeUITests", dependencies: ["GaugeUI", "SystemKit"]),
         .target(
             name: "HotkeyKit",
             dependencies: [.product(name: "KeyboardShortcuts", package: "KeyboardShortcuts")]),
@@ -89,9 +89,14 @@ let package = Package(
             resources: [.process("Resources/Localizable.xcstrings")]),
         .testTarget(
             name: "SoundFeatureTests", dependencies: ["SoundFeature", "GaugeCore", "GaugeUI", "SystemKit"]),
+        .target(
+            name: "KeepAwakeFeature", dependencies: ["GaugeCore", "GaugeUI", "SystemKit"],
+            resources: [.process("Resources/Localizable.xcstrings")]),
+        .testTarget(
+            name: "KeepAwakeFeatureTests", dependencies: ["KeepAwakeFeature", "GaugeCore", "GaugeUI", "SystemKit"]),
         // The App Switcher tool: lists windows, takes over ⌘Tab and switches to the chosen window.
         .target(
-            name: "SwitcherFeature", dependencies: ["GaugeCore", "GaugeUI", "HotkeyKit"],
+            name: "SwitcherFeature", dependencies: ["GaugeCore", "GaugeUI", "HotkeyKit", "SystemKit"],
             resources: [.process("Resources/Localizable.xcstrings")]),
         .testTarget(name: "SwitcherFeatureTests", dependencies: ["SwitcherFeature", "GaugeCore", "GaugeUI"]),
         // The feature registry: depends on every feature module (one entry per feature).
@@ -99,7 +104,7 @@ let package = Package(
             name: "GaugeFeatures",
             dependencies: [
                 "GaugeUI", "CPUFeature", "MemoryFeature", "SensorsFeature", "NetworkFeature", "DiskFeature",
-                "BatteryFeature", "SoundFeature", "SwitcherFeature",
+                "BatteryFeature", "SoundFeature", "KeepAwakeFeature", "SwitcherFeature",
             ]),
         .testTarget(name: "GaugeFeaturesTests", dependencies: ["GaugeFeatures", "GaugeUI"]),
         .executableTarget(

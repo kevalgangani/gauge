@@ -39,32 +39,26 @@ enum SoundRules {
         return !connectedUIDs.contains(previous.uid)
     }
 
-    /// Whether an output is headphones.
+    /// Whether an output is headphones, by the first of these that says:
+    /// 1. the jack's data source, which changes as headphones are plugged in;
+    /// 2. what its streams connect to, starting with the first, which carries stereo;
+    /// 3. the class a Bluetooth device gives, which also outranks a stream that says "speaker",
+    ///    because it comes from the device and not from the driver;
+    /// 4. its name, its data source's name or its uid, where a USB device keeps its maker's name
+    ///    when the user renames it.
     ///
-    /// What its streams connect to decides first: headphones are, a speaker isn't. Otherwise its
-    /// name, uid and current data source (the built-in output's jack reports "Headphones") are
-    /// matched against words headphones go by. Bluetooth alone doesn't count: a Bluetooth
-    /// speaker is no headset.
+    /// While a Bluetooth device's class is still being looked up the answer is no. A guess from
+    /// the name could turn out wrong, and headphones that become a speaker look unplugged.
     static func isHeadphones(
-        name: String, uid: String, dataSource: UInt32?, dataSourceName: String?, terminalTypes: [UInt32]
+        name: String, uid: String, dataSource: UInt32?, dataSourceName: String?, terminalTypes: [UInt32],
+        bluetooth: BluetoothAudioKind = .unknown
     ) -> Bool {
-        if terminalTypes.contains(kAudioStreamTerminalTypeHeadphones) { return true }
-        let speakers = [
-            kAudioStreamTerminalTypeSpeaker, kAudioStreamTerminalTypeLFESpeaker,
-            kAudioStreamTerminalTypeReceiverSpeaker,
-        ]
-        if terminalTypes.contains(where: speakers.contains) { return false }
-        if dataSource == audioDataSourceHeadphones { return true }
-        let text = [name, uid, dataSourceName ?? ""].joined(separator: " ")
-            .folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
-        return headphoneWords.contains { text.contains($0) }
+        if let jack = dataSource.flatMap(HeadphoneSignals.fromDataSource) { return jack }
+        let terminal = terminalTypes.lazy.compactMap(HeadphoneSignals.fromTerminal).first
+        if terminal == true || bluetooth == .headphones { return true }
+        if terminal == false || bluetooth != .unknown { return false }
+        return [name, dataSourceName ?? "", uid].contains(where: HeadphoneSignals.isInName)
     }
-
-    /// Words in an output's name that mean headphones.
-    static let headphoneWords = [
-        "headphone", "headset", "earphone", "earbud", "airpod", "earpod", "galaxy buds", "pixel buds", "beats",
-        "bose qc", "sony wh", "sony wf", "jabra", "soundcore",
-    ]
 
     /// Whether `device` is a display's audio, whose speakers may take a DDC volume.
     static func isDisplay(_ device: AudioDevice) -> Bool {

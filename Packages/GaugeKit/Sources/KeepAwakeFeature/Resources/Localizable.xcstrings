@@ -1,0 +1,30 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "%@ left" : {},
+    "Closing the lid still puts the Mac to sleep." : {},
+    "Display can turn off" : {},
+    "Display stays on" : {},
+    "For 1 hour" : {},
+    "For 2 hours" : {},
+    "For 30 minutes" : {},
+    "For 5 hours" : {},
+    "Keep Awake" : {},
+    "Keep This Mac Awake" : {},
+    "Keep the display on too" : {},
+    "Never" : {},
+    "Off" : {},
+    "On" : {},
+    "Otherwise the display turns off as usual while the Mac stays awake." : {},
+    "Shows when the Mac is kept awake." : {},
+    "Stop when the battery reaches" : {},
+    "The battery is at %@. Plug in the Mac, or change the limit in Settings." : {},
+    "Toggle Keep Awake" : {},
+    "Turn Off" : {},
+    "Turned off because the battery is at %@." : {},
+    "Until turned off" : {},
+    "left" : {},
+    "macOS didn't let Gauge keep the Mac awake. Try again." : {}
+  },
+  "version" : "1.0"
+}

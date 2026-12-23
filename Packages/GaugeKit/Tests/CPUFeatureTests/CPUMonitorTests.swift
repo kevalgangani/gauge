@@ -51,7 +51,8 @@ import Testing
         #expect(
             item?.warningRule
                 == WarningRule(
-                    comparison: .above, range: 0.5...1, step: 0.05, defaultThreshold: 0.9, defaultEnabled: false))
+                    comparison: .above, range: 0.5...1, step: 0.05, defaultThreshold: 0.9, defaultEnabled: false,
+                    margin: 0.05))
     }
 
     @Test func itemDescribesItselfAndFormatsThresholdsAsPercent() throws {

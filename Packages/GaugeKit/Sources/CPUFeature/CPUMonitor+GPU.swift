@@ -9,9 +9,10 @@ extension CPUMonitor {
     static let gpuItemID = "cpu.gpu"
 
     /// Red above a utilisation the user picks between 50 and 100%, 90% by default; off
-    /// until turned on.
+    /// until turned on. It wobbles like the CPU's load, so it has the same 5 point margin.
     nonisolated static let gpuWarningRule = WarningRule(
-        comparison: .above, range: 0.5...1, step: 0.05, defaultThreshold: 0.9, defaultEnabled: false)
+        comparison: .above, range: 0.5...1, step: 0.05, defaultThreshold: 0.9, defaultEnabled: false,
+        margin: 0.05)
 
     /// GPU utilisation, off by default.
     var gpuItem: MenuBarItem {

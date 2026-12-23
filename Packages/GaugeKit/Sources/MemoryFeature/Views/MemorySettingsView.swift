@@ -2,7 +2,7 @@ import GaugeUI
 import SwiftUI
 
 /// Memory's rows in the Settings page's Options: whether inactive memory counts as free,
-/// how many top processes to list and which memory they show.
+/// how many top processes to list, whether by app, and which memory they show.
 struct MemorySettingsView: View {
     @Bindable var preferences: MemoryPreferences
 
@@ -18,6 +18,11 @@ struct MemorySettingsView: View {
         } label: {
             Text("Top processes", bundle: .module)
         }
+        Toggle(isOn: $preferences.groupsProcesses) {
+            Text("Group by app", bundle: .module)
+            Text("Lists each app once, with its helpers added in.", bundle: .module)
+        }
+        .disabled(preferences.topProcessCount == 0)
         SettingsPicker(selection: $preferences.processMemory) {
             Text("Memory footprint", bundle: .module).tag(ProcessMemory.footprint)
             Text("Real memory", bundle: .module).tag(ProcessMemory.resident)

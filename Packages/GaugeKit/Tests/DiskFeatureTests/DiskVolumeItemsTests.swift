@@ -41,6 +41,31 @@ import Testing
         #expect(!item.isPresent && String(localized: item.title) == "Backup")
     }
 
+    /// Each volume has an alert of its own. Ejected, it keeps its item, so its module keeps
+    /// looking for it, but has no value.
+    @Test func aVolumeHasItsOwnAlert() async throws {
+        let backup = volume("Backup", kind: .external, total: 100, free: 5, uuid: "U-1")
+        let m = try diskMonitor(
+            reader: FakeDiskReader(volumes: [
+                .success(volumes([startup(), backup], at: 0)), .success(volumes([startup()], at: 31)),
+            ]))
+        let (defaults, name) = try testDefaults()
+        defer { defaults.removePersistentDomain(forName: name) }
+        let settings = SettingsStore(defaults: defaults)
+        m.choices.remember([backup])
+        m.choices.setChosen(true, "U-1")
+        settings.setAlertEnabled(true, itemID: "disk.volume.U-1")
+        await m.model.sample()
+        #expect(m.alertItems(in: settings).map(\.id) == ["disk.volume.U-1"])
+        #expect(m.alertItems(in: settings).first?.reading().warningValue == 0.95)
+        m.model.invalidateVolumes()
+        await m.model.sample()
+        #expect(m.alertItems(in: settings).map(\.id) == ["disk.volume.U-1"])
+        #expect(m.alertItems(in: settings).first?.reading().warningValue == nil)
+        m.choices.setChosen(false, "U-1")
+        #expect(m.alertItems(in: settings).isEmpty)
+    }
+
     @Test func unchosenVolumesHaveNoItem() throws {
         let m = try diskMonitor(reader: FakeDiskReader())
         m.choices.remember([volume("Backup", uuid: "U-1")])

@@ -25,8 +25,11 @@ extension MicrophoneModel {
     static let muteRetries: [TimeInterval] = [0.25, 1, 3, 8]
     /// The waits before each retry of restoring.
     static let restoreRetries: [TimeInterval] = [0.25, 1]
-    /// A level at or below this counts as reopened only above it: drivers echo tiny values.
-    static let reopenedLevel: Float = 0.01
+    /// The input level above which a microphone counts as opened again. Levels are often kept in
+    /// 255 steps (a MacBook's microphone read 192/255), so this lets a driver round 0 up by as
+    /// many as five. On that microphone it is half a decibel above the bottom of the range, too
+    /// little to notice; an app that opens a microphone sets far more.
+    static let reopenedLevel: Float = 0.02
     /// How many mutes in a row an input can read live straight after before it is left alone.
     static let refusalLimit = 3
 

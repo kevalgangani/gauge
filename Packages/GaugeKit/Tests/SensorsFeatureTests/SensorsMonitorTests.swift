@@ -56,8 +56,9 @@ import os
         let temperature = try item("temperature", of: monitor)
         #expect(
             temperature.warningRule
-                == WarningRule(comparison: .above, range: 60...105, step: 1, defaultThreshold: 95, defaultEnabled: true)
-        )
+                == WarningRule(
+                    comparison: .above, range: 60...105, step: 1, defaultThreshold: 95, defaultEnabled: true,
+                    margin: 3))
         #expect(temperature.defaultEnabled)
         #expect(temperature.symbolName == "gauge.temperature")
         #expect(String(localized: temperature.caption) == "Temp")
@@ -66,7 +67,8 @@ import os
         #expect(
             fans.warningRule
                 == WarningRule(
-                    comparison: .above, range: 0.5...1, step: 0.05, defaultThreshold: 0.9, defaultEnabled: false))
+                    comparison: .above, range: 0.5...1, step: 0.05, defaultThreshold: 0.9, defaultEnabled: false,
+                    margin: 0.05))
         #expect(!fans.defaultEnabled)
         #expect(fans.symbolName == "gauge.fans")
         #expect(fans.formatThreshold(0.9) == Formatters.percent(0.9))

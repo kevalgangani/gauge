@@ -44,12 +44,12 @@
 
 <table>
   <tr>
-    <td valign="top" width="50%"><b>One item per reading</b><br>Turn each module on or off, give it several menu bar items, and pick a style for each: symbol and value, label and value, graph, histogram, ring or bar. Items can turn red past a threshold you set.</td>
+    <td valign="top" width="50%"><b>One item per reading</b><br>Turn each module on or off, give it several menu bar items, and pick a style for each: symbol and value, label and value, graph, histogram, ring or bar. Items can turn red past a threshold you set, and notify you when they stay past it.</td>
     <td valign="top" width="50%"><b>Dropdowns that explain</b><br>Each item opens a dropdown with live graphs and detail tiles. Rest the pointer on a graph for up to 30 days of history.</td>
   </tr>
   <tr>
     <td valign="top" width="50%"><b>Sound control</b><br>Switch outputs, set each app's volume from 0% to 200% or send it to another output, set device priority lists, and mute every microphone at once with Mic Mute.</td>
-    <td valign="top" width="50%"><b>App Switcher</b><br>An optional ⌘Tab replacement with window previews, large icons or a simple list. Type to filter, then press W to close a window or Q to quit its app.</td>
+    <td valign="top" width="50%"><b>App Switcher</b><br>An optional ⌘Tab replacement with window previews, large icons or a simple list. Type to filter, or press W to close a window and Q to quit its app.</td>
   </tr>
   <tr>
     <td valign="top" width="50%"><b>Feels like macOS</b><br>Standard SwiftUI and AppKit controls, SF Symbols and system colors. Light and Dark mode, accent color, Reduce Transparency, Increase Contrast and VoiceOver all come from the system.</td>
@@ -62,13 +62,13 @@
 <details open>
 <summary><b>CPU</b>: load, GPU, load average and top processes</summary>
 
-Total load with a user and system history, per-core bars grouped as Performance and Efficiency, GPU use, the 1, 5 and 15 minute load averages, uptime, and the busiest processes.
+Total load with a user and system history, per-core bars grouped as Performance and Efficiency, GPU use, the 1, 5 and 15 minute load averages, uptime, and the busiest apps. Right-click one to show, quit or force quit it, here and in Memory and Network.
 </details>
 
 <details>
 <summary><b>Memory</b>: graph, breakdown, swap and pages</summary>
 
-A graph of memory used, split into App, Wired and Compressed, with what's free and macOS's own pressure level under it, the sizes of each part, swap used, page-ins and page-outs per second, and the processes using the most memory.
+A graph of memory used, split into App, Wired and Compressed, with what's free and macOS's own pressure level under it, the sizes of each part, swap used, page-ins and page-outs per second, and the apps using the most memory.
 </details>
 
 <details>
@@ -80,25 +80,31 @@ The hottest CPU, GPU or SoC temperature and the fastest fan, with temperatures g
 <details>
 <summary><b>Network</b>: rates, addresses, VPN and the busiest apps</summary>
 
-Download and upload rates with history, each Wi-Fi and Ethernet adapter, local addresses, routers and DNS, VPN status, and the apps moving the most data. An optional public IPv4 and IPv6 lookup adds a location, a provider and a country flag. Only the optional Wi-Fi network name needs Location permission.
+Download and upload rates in bytes or bits, with history, each Wi-Fi and Ethernet adapter, local addresses, routers and DNS, VPN status, and the apps moving the most data. An optional public IPv4 and IPv6 lookup adds a location, a provider and a country flag. Only the optional Wi-Fi network name needs Location permission.
 </details>
 
 <details>
 <summary><b>Disk</b>: space and activity for every volume</summary>
 
-How full each disk is, with read and write rates, and network, removable and unmounted volumes in their own sections. Any volume can have its own menu bar item. Off by default.
+How full each disk is, with read and write rates, and network, removable and unmounted volumes in their own sections. Eject, disconnect or mount a volume from the dropdown. Any volume can have its own menu bar item, showing the space used or left. Off by default.
 </details>
 
 <details>
-<summary><b>Battery</b>: your Mac and your Bluetooth devices</summary>
+<summary><b>Battery</b>: your Mac, its energy use and your Bluetooth devices</summary>
 
-Charge, time remaining, health, cycle count and power details. AirPods, Magic Mouse, Magic Keyboard and Magic Trackpad batteries can each have their own menu bar item.
+Charge, time remaining, health, cycle count and power details, including what the whole Mac draws, and the apps using the most processor energy. AirPods, Magic Mouse, Magic Keyboard and Magic Trackpad batteries can each have their own menu bar item.
 </details>
 
 <details>
 <summary><b>Sound</b>: outputs, app volume and Mic Mute</summary>
 
 Output and input switching, per-app volume and output, priority lists for speakers and microphones, finer volume key steps, monitor speaker volume, lowering the volume when headphones disconnect, and Mic Mute with an on-screen indicator. Off until you turn it on.
+</details>
+
+<details>
+<summary><b>Keep Awake</b>: stop your Mac from sleeping</summary>
+
+Keeps the Mac awake for 30 minutes, 1, 2 or 5 hours, or until you turn it off, with the time left in the menu bar. It can keep the display on too, has an optional shortcut, and stops when the battery gets low. Closing the lid still puts the Mac to sleep. Off until you turn it on.
 </details>
 
 <details>
@@ -154,6 +160,8 @@ Every pull request runs the tests, an app build and lint on GitHub Actions. Code
 ## Privacy
 
 Gauge has **no telemetry**: no analytics and no crash reporting. Readings stay on your Mac, and logs go only to the macOS unified log on this Mac.
+
+Notifications are off until you turn on Notify Me for an item. macOS then asks for your permission, and Gauge creates them on your Mac.
 
 <details>
 <summary><b>History stored on this Mac</b></summary>

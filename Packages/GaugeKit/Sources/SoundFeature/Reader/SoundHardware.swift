@@ -56,6 +56,12 @@ final class SystemSoundHardware: SoundHardware {
     private static let logger = Log.logger(category: "sound")
     private var tokens: [String: [AudioListenerToken]] = [:]
     private var displays: [String: DisplaySpeakers?] = [:]
+    /// What to call when something changes, by observer key.
+    private var handlers: [String: @MainActor () -> Void] = [:]
+    /// Finding out what a Bluetooth output is counts as a change of it.
+    private lazy var bluetoothKinds = BluetoothOutputKinds { [weak self] in
+        for handler in (self?.handlers ?? [:]).values { handler() }
+    }
     private(set) var lastListFailed = false
 
     func devices(_ scope: AudioScope) -> [AudioDevice] {
@@ -103,7 +109,8 @@ final class SystemSoundHardware: SoundHardware {
         SoundRules.isHeadphones(
             name: device.name, uid: device.uid, dataSource: AudioHardware.dataSource(device.id, scope: .output),
             dataSourceName: AudioHardware.dataSourceName(device.id, scope: .output),
-            terminalTypes: AudioHardware.outputTerminalTypes(of: device.id))
+            terminalTypes: AudioHardware.outputTerminalTypes(of: device.id),
+            bluetooth: bluetoothKinds.kind(of: device))
     }
 
     func soundEffectsDevice() -> AudioObjectID? {
@@ -154,10 +161,12 @@ final class SystemSoundHardware: SoundHardware {
             }
         }
         self.tokens[key] = tokens
+        handlers[key] = onChange
     }
 
     func stopObserving(key: String) {
         for token in tokens[key] ?? [] { token.cancel() }
         tokens[key] = nil
+        handlers[key] = nil
     }
 }

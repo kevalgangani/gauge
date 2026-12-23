@@ -100,16 +100,34 @@ func pageRates(from old: VMStatistics, to new: VMStatistics, seconds: Double) ->
         pageOutsPerSecond: rate(old.pageouts, new.pageouts) + rate(old.swapouts, new.swapouts))
 }
 
-/// The `limit` largest processes by `measure`, largest first; ties broken by pid so the
-/// order is stable.
-func topProcesses(
-    _ footprints: [ProcessMemoryFootprint], limit: Int, by measure: ProcessMemory = .footprint
-) -> [ProcessMemoryFootprint] {
-    guard limit > 0 else { return [] }
-    let ranked = footprints.sorted { lhs, rhs in
-        let left = measure.bytes(of: lhs)
-        let right = measure.bytes(of: rhs)
-        return left != right ? left > right : lhs.pid < rhs.pid
+/// The memory of a row in the process list, by both measures.
+public struct ProcessMemoryAmount: Sendable, Equatable {
+    /// Physical footprint, in bytes.
+    public let footprint: UInt64
+    /// Resident size, in bytes.
+    public let resident: UInt64
+
+    /// Creates an amount.
+    public init(footprint: UInt64, resident: UInt64) {
+        self.footprint = footprint
+        self.resident = resident
     }
-    return Array(ranked.prefix(limit))
+
+    /// Both measures added up. Resident sizes count memory the processes share once for each.
+    static func + (lhs: Self, rhs: Self) -> Self {
+        Self(footprint: lhs.footprint + rhs.footprint, resident: lhs.resident + rhs.resident)
+    }
+}
+
+/// The `limit` largest processes by `measure`, or apps with their helpers when `groupsByApp`
+/// is on, largest first; ties broken by pid so the order is stable.
+func topProcesses(
+    _ footprints: [ProcessMemoryFootprint], owners: ProcessOwners = .none, groupsByApp: Bool = false, limit: Int,
+    by measure: ProcessMemory = .footprint
+) -> [ProcessListRow<ProcessMemoryAmount>] {
+    let samples = footprints.map {
+        ProcessSample(
+            pid: $0.pid, name: $0.name, value: ProcessMemoryAmount(footprint: $0.bytes, resident: $0.residentBytes))
+    }
+    return owners.rows(for: samples, byApp: groupsByApp, limit: limit, adding: +, rankedBy: measure.bytes)
 }

@@ -1,14 +1,21 @@
+import SystemKit
 import os
 
 @testable import NetworkFeature
 
 /// A process reader that answers from a script, then repeats its last answer, and counts reads.
+/// The processes belong to `owners`.
 final class FakeProcessReader: NetworkProcessReading {
     private let state: OSAllocatedUnfairLock<(script: [Result<[ProcessTraffic], ReadFailure>], reads: Int)>
 
-    init(_ script: [Result<[ProcessTraffic], ReadFailure>] = [.success([])]) {
+    private let processOwners: ProcessOwners
+
+    init(_ script: [Result<[ProcessTraffic], ReadFailure>] = [.success([])], owners: ProcessOwners = .none) {
         state = OSAllocatedUnfairLock(initialState: (script, 0))
+        processOwners = owners
     }
+
+    func owners() -> ProcessOwners { processOwners }
 
     var readCount: Int { state.withLock { $0.reads } }
 

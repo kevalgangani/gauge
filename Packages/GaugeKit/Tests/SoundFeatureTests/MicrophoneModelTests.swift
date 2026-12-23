@@ -1,5 +1,6 @@
 import CoreAudio
 import Foundation
+import GaugeCore
 import SystemKit
 import Testing
 
@@ -246,5 +247,28 @@ struct MicrophoneModelTests {
         #expect(SoundMonitor.micReading(model).symbolName == "mic.fill")
         model.toggleMicMute()
         #expect(SoundMonitor.micReading(model).symbolName == "mic.slash.fill")
+    }
+
+    /// Picking a microphone reads the inputs again, and finds one that connected since the last read.
+    @Test func aPickedMicrophoneStaysWhateverThePriorityList() async throws {
+        let defaults = try defaults()
+        let hardware = hardware()
+        let monitor = SoundMonitor(
+            hardware: hardware, preferences: SoundPreferences(defaults: defaults), settings: SettingsStore(),
+            defaults: defaults)
+        // The list knows the webcam, which is unplugged at the last read.
+        hardware.inputs = [builtIn, usb, webcam]
+        monitor.microphone.refresh()
+        monitor.inputPriority.isEnabled = true
+        #expect(monitor.inputPriority.entries.map(\.uid) == [builtIn, usb, webcam].map(\.uid))
+        hardware.inputs = [builtIn, usb]
+        monitor.microphone.refresh()
+        try await Task.sleep(for: .seconds(DevicePriorityModel.switchDelay * 2))
+
+        hardware.inputs = [builtIn, usb, webcam]
+        monitor.microphone.select(usb)
+        #expect(hardware.defaultInputID == usb.id)
+        try await Task.sleep(for: .seconds(DevicePriorityModel.switchDelay * 2))
+        #expect(hardware.defaultInputID == usb.id)
     }
 }

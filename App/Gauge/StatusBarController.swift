@@ -43,6 +43,10 @@ final class StatusBarController: NSObject, NSPopoverDelegate {
     var startedFeatures: Set<FeatureID> = []
     /// The features turned on while monitoring is paused, started on resume.
     var featuresWaitingForResume: Set<FeatureID> = []
+    /// The modules that are on and have an alert on.
+    var featuresWithAlerts: Set<FeatureID> = []
+    /// Those of them that nothing in the menu bar shows.
+    var featuresRunningOnlyForAlerts: Set<FeatureID> = []
     /// Whether the shown items changed while a dropdown was open, to rebuild once it closes.
     private var isRebuildPending = false
     /// Shown only while no feature item is, so Settings and Quit stay reachable.
@@ -61,8 +65,12 @@ final class StatusBarController: NSObject, NSPopoverDelegate {
     let historyRecorder: HistoryRecorder?
     /// The range picked in any history popover, kept for the session.
     let historySelection = HistoryRangeSelection()
+    /// Which items are past their warning limit, shared by every label, Settings and alerts.
+    let warnings = WarningStates()
     /// Pause Monitoring, shared by every dropdown's menu and Settings.
     let pause: MonitoringPause
+    /// Called when monitoring resumes, before the first tick.
+    var onResume: (@MainActor () -> Void)?
     /// The popovers whose feature was told `detailDidOpen()`. A dropdown opened while
     /// monitoring is paused shows the last values and samples nothing.
     private var openDetails: Set<ObjectIdentifier> = []
@@ -82,6 +90,7 @@ final class StatusBarController: NSObject, NSPopoverDelegate {
         settingsHelper.frame = .zero
         pause.onPause = { [weak self] in self?.pauseRunningFeatures() }
         pause.onResume = { [weak self] in self?.resumeRunningFeatures() }
+        historyRecorder?.isRecorded = { [weak self] in self?.keepsHistory(of: $0) ?? true }
         for feature in features {
             feature.observeMenuBarItems { [weak self] in
                 guard let self else { return }
@@ -99,8 +108,8 @@ final class StatusBarController: NSObject, NSPopoverDelegate {
     /// Re-reads settings: shows the instances of the modules that are on whose items are
     /// present, and the spacers, in the order saved in Settings (feature order until the user
     /// moves one), restyles them, and starts or stops each feature depending on whether its
-    /// module is on with any instance. A feature keeps running while its instances' items are
-    /// away, so it notices them come back.
+    /// module is on with any instance or alert. A feature keeps running while its instances' items
+    /// are away, so it notices them come back.
     ///
     /// macOS puts each new status item to the left of the existing ones, so when the shown
     /// items or their order change, every item is removed and created again right to left.
@@ -110,12 +119,9 @@ final class StatusBarController: NSObject, NSPopoverDelegate {
             defer { runHistoryHoverDemoIfAsked() }
         #endif
         let instances = MenuBarLayout.instances(features: features, settings: settings)
-        let forCombined = CombinedLayout.featureIDsToRun(features: features, settings: settings)
-        for feature in features where feature.isAvailable {
-            let hasInstance = instances.contains { $0.feature === feature } || forCombined.contains(feature.featureID)
-            setRunning(hasInstance && settings.isModuleEnabled(feature.featureID), feature)
-        }
+        runFeatures(for: instances)
         let wanted = instances.filter(\.isShown)
+        forgetUnwatchedWarnings(shown: wanted)
         let wantedIDs = wanted.map(\.id)
         // Rebuilding closes every dropdown, so while one is open the new items wait for it
         // to close (`popoverDidClose`), and the shown ones are only restyled.
@@ -237,6 +243,7 @@ final class StatusBarController: NSObject, NSPopoverDelegate {
                         statusItem?.button?.setAccessibilityValue(MenuBarLabel.accessibilityValueText(for: reading))
                     })
             }
+            .environment(\.warningStates, warnings)
             .accessibilityHidden(true)
             .fixedSize()
             .padding(.horizontal, Self.labelPadding)

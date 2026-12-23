@@ -36,6 +36,8 @@ final class FakeAppAudio: AppAudioSystem {
     var isSupported = true
     var running: [(process: AudioProcess, identity: AppIdentity)] = []
     var refusesRoutes = false
+    /// How many routes were asked for, refused ones too.
+    private(set) var attempts = 0
     private(set) var routes: [FakeRoute] = []
 
     var live: [FakeRoute] { routes.filter { !$0.isStopped } }
@@ -54,6 +56,7 @@ final class FakeAppAudio: AppAudioSystem {
         processObjectIDs: [AudioObjectID], appDevices: [AudioObjectID], outputUID: String, gain: Float,
         onConfigurationChange: @escaping @MainActor () -> Void
     ) throws -> any AppAudioRoute {
+        attempts += 1
         if refusesRoutes { throw SystemKitError.commandFailed("refused") }
         let route = FakeRoute(
             processObjectIDs: processObjectIDs, appDevices: appDevices, outputUID: outputUID, gain: gain,

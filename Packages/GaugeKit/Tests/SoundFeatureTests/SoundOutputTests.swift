@@ -112,16 +112,28 @@ struct SoundOutputTests {
         #expect(model.soundEffectsDevice == airPods)
     }
 
-    @Test func volumeKeysAreReadAndBurstsThinned() {
-        #expect(VolumeKey(data: 0x0000_0A00)?.isUp == true)
-        #expect(VolumeKey(data: 0x0000_0A00)?.isDown == true)
-        #expect(VolumeKey(data: 0x0001_0B00)?.isDown == false)
-        #expect(VolumeKey(data: 0x0007_0A00) == nil)
-        var gate = VolumeKeyGate()
-        let presses: [(Bool, TimeInterval)] = [
-            (true, 0), (true, 0.01), (true, 0.1), (false, 0.2), (false, 0.25), (false, 0.3),
-        ]
-        let accepted = presses.map { gate.accepts(raising: $0.0, at: $0.1) }
-        #expect(accepted == [true, false, true, false, false, true])
+    /// The shortcut reads the outputs itself when nothing shows them, and finds one that connected
+    /// since the last read.
+    @Test func nextSoundOutputStaysWhateverThePriorityList() async throws {
+        let defaults = try #require(UserDefaults(suiteName: "output-nextSoundOutput"))
+        defaults.removePersistentDomain(forName: "output-nextSoundOutput")
+        let hardware = hardware()
+        let monitor = SoundMonitor(
+            hardware: hardware, preferences: SoundPreferences(defaults: defaults), settings: SettingsStore(),
+            defaults: defaults)
+        // The list knows the display, which is unplugged at the last read.
+        hardware.outputs = [speakers, airPods, display]
+        monitor.model.refresh()
+        monitor.outputPriority.isEnabled = true
+        #expect(monitor.outputPriority.entries.map(\.uid) == [airPods, speakers, display].map(\.uid))
+        hardware.outputs = [speakers, airPods]
+        monitor.model.refresh()
+        try await Task.sleep(for: .seconds(DevicePriorityModel.switchDelay * 2))
+
+        hardware.outputs = [speakers, airPods, display]
+        monitor.selectNextOutput()
+        #expect(hardware.defaultID == display.id)
+        try await Task.sleep(for: .seconds(DevicePriorityModel.switchDelay * 2))
+        #expect(hardware.defaultID == display.id)
     }
 }

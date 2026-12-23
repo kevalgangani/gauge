@@ -24,6 +24,15 @@ import Testing
         #expect(reloaded.showPublicAddress)
     }
 
+    @Test func processesAreGroupedByAppUntilTurnedOff() throws {
+        let (defaults, name) = try testDefaults()
+        defer { defaults.removePersistentDomain(forName: name) }
+        #expect(NetworkPreferences(defaults: defaults).groupsProcesses)
+        NetworkPreferences(defaults: defaults).groupsProcesses = false
+        #expect(defaults.object(forKey: "network.groupsProcesses") as? Bool == false)
+        #expect(!NetworkPreferences(defaults: defaults).groupsProcesses)
+    }
+
     @Test func reportsEveryStoredChange() throws {
         let (defaults, name) = try testDefaults()
         defer { defaults.removePersistentDomain(forName: name) }

@@ -34,7 +34,9 @@ public struct BatterySnapshot: Sendable, Equatable {
     public let minutesRemaining: Int?
     /// The battery's health condition.
     public let condition: BatteryCondition
-    /// Full-charge capacity as a 0...1 fraction of design capacity, as System Settings shows it.
+    /// Full-charge capacity as a 0...1 fraction of design capacity, worked out from the
+    /// battery's registry: shown only while macOS's own figure isn't known (see
+    /// ``BatteryReading/maximumCapacity()``).
     public let maximumCapacity: Double?
     /// Charge cycles completed.
     public let cycleCount: Int?
@@ -44,12 +46,15 @@ public struct BatterySnapshot: Sendable, Equatable {
     public let batteryWatts: Double?
     /// Battery temperature in degrees Celsius.
     public let temperatureCelsius: Double?
+    /// What the whole Mac draws, in watts, at the moment of the reading; `nil` when neither the
+    /// SMC nor the registry gives a plausible figure.
+    public let systemWatts: Double?
 
     /// Creates a snapshot.
     public init(
         charge: Double, state: ChargingState, isOnACPower: Bool, minutesRemaining: Int?,
         condition: BatteryCondition, maximumCapacity: Double?, cycleCount: Int?, adapter: PowerAdapterDetails?,
-        batteryWatts: Double?, temperatureCelsius: Double?
+        batteryWatts: Double?, temperatureCelsius: Double?, systemWatts: Double? = nil
     ) {
         self.charge = charge
         self.state = state
@@ -61,6 +66,7 @@ public struct BatterySnapshot: Sendable, Equatable {
         self.adapter = adapter
         self.batteryWatts = batteryWatts
         self.temperatureCelsius = temperatureCelsius
+        self.systemWatts = systemWatts
     }
 }
 
@@ -73,6 +79,14 @@ public protocol BatteryReading: Sendable {
     func hasBattery() -> Bool
     /// Captures the battery's current state.
     func read() throws -> BatterySnapshot
+    /// The maximum capacity macOS itself shows, as a 0...1 fraction, or `nil` when it can't
+    /// be read. Costs a child process, so it is asked for rarely, not on every sample.
+    func maximumCapacity() async -> Double?
+}
+
+extension BatteryReading {
+    /// No figure from macOS: the snapshot's own is shown.
+    public func maximumCapacity() async -> Double? { nil }
 }
 
 /// Reads the live battery through `SystemKit`.
@@ -80,8 +94,8 @@ public final class SystemBatteryReader: BatteryReading {
 
     private static let logger = Log.logger(category: "battery")
 
-    /// The SMC, for the temperature fallback: opened on first need, so a Mac without a
-    /// battery never opens it; `nil` where it can't be opened.
+    /// The SMC, for what the whole Mac draws and the temperature fallback: opened by the first
+    /// read of a battery, so a Mac without one never opens it; `nil` where it can't be opened.
     private let smc = OSAllocatedUnfairLock(initialState: RetryingOpen<SMCConnection>())
     /// Logs once when the battery registry starts or stops failing.
     private let registryLog = FailureTransitionLog(category: "battery", subject: "Battery registry")
@@ -97,8 +111,12 @@ public final class SystemBatteryReader: BatteryReading {
         PowerSources.internalBattery() != nil
     }
 
-    /// Combines the power-source status, the battery registry, the adapter and, when the
-    /// registry has no temperature, the SMC's battery sensor.
+    /// Combines the power-source status, the battery registry, the adapter, what the whole Mac
+    /// draws by the SMC and, when the registry has no temperature, the SMC's battery sensor.
+    ///
+    /// The draw is read every time, also while no dropdown shows it: it takes 0.2 ms, nearly
+    /// all of it waiting (0.02 ms of processor time, on an M4 Max), beside 0.4 ms for the rest,
+    /// and the average the Power tile shows is then ready when the dropdown opens.
     /// - Throws: `SystemKitError.serviceNotFound("InternalBattery")` when there is no battery,
     ///   and `SystemKitError.valueMissing("MaxCapacity")` when its maximum capacity is unknown.
     public func read() throws -> BatterySnapshot {
@@ -109,9 +127,23 @@ public final class SystemBatteryReader: BatteryReading {
         guard status.maxCapacity > 0 else { throw SystemKitError.valueMissing("MaxCapacity") }
         let battery = registryLog.value { try SmartBattery.read() }
         let adapter = status.isOnACPower ? PowerSources.adapter() : nil
+        let smc = smcConnection()
         let smcTemperature =
-            battery?.temperatureCelsius == nil ? smcConnection().flatMap { SmartBattery.smcTemperature($0) } : nil
-        return makeSnapshot(status: status, battery: battery, adapter: adapter, smcTemperature: smcTemperature)
+            battery?.temperatureCelsius == nil ? smc.flatMap { SmartBattery.smcTemperature($0) } : nil
+        return makeSnapshot(
+            status: status, battery: battery, adapter: adapter, smcTemperature: smcTemperature,
+            smcSystemWatts: smc.flatMap { SmartBattery.smcSystemWatts($0) })
+    }
+
+    /// The maximum capacity from System Information's power report, the figure System
+    /// Settings shows.
+    public func maximumCapacity() async -> Double? {
+        do {
+            return try await PowerReport.maximumCapacity()
+        } catch {
+            Self.logger.error("Power report failed: \(String(describing: error), privacy: .public)")
+            return nil
+        }
     }
 
     /// The SMC connection, opened on first use. If it can't be opened, it is tried again
@@ -121,7 +153,7 @@ public final class SystemBatteryReader: BatteryReading {
             let connection = state.get { try SMCConnection() }
             if state.didFirstFail, let error = state.lastError {
                 Self.logger.error(
-                    "SMC unavailable for battery temperature: \(String(describing: error), privacy: .public)")
+                    "SMC unavailable for battery readings: \(String(describing: error), privacy: .public)")
             }
             return connection
         }

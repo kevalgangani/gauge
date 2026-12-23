@@ -74,6 +74,7 @@ struct SettingsPageAppearance {
         case "sensors": .orange
         case "network": .purple
         case "disk": .gray
+        case "keepAwake": .brown
         default: nil
         }
     }
@@ -86,6 +87,7 @@ struct SettingsPageAppearance {
         case "network": Text("Upload and download speeds.")
         case "disk": Text("Startup disk space and mounted volumes.")
         case "battery": Text("Charge level, health, time remaining and Bluetooth devices.")
+        case "keepAwake": Text("Keeps the Mac awake for a while, or until you turn it off.")
         default: nil
         }
     }

@@ -1,77 +1,78 @@
 import AppKit
 import SwiftUI
 
-/// The switcher's floating panel: it never takes focus from the app in front, shows on every
-/// Space and over fullscreen apps, and sizes itself to its entries.
-@MainActor
-final class SwitcherPanel {
-    private let window: NSPanel
-    private let hosting: NSHostingView<SwitcherRootView>
-    /// The screen the panel last showed on.
-    private(set) var screen: NSScreen?
-    /// The entry under the pointer, for a middle click.
-    var hoveredEntry: SwitcherWindow?
-    private let layoutModel = PanelLayout()
+/// The switcher's window. It floats over everything, on every Space and over fullscreen apps, and
+/// never takes the keyboard from the app in front.
+final class SwitcherPanel: NSPanel {
+    /// Gets every click on the panel, in the coordinates of ``PanelPlan``. Nothing else does.
+    var onClick: ((NSEvent.EventType, _ button: Int, CGPoint) -> Void)?
 
-    init(switcher: AppSwitcher) {
-        hosting = NSHostingView(rootView: SwitcherRootView(switcher: switcher, layout: layoutModel))
-        hosting.sizingOptions = [.intrinsicContentSize]
-        window = NSPanel(
-            contentRect: NSRect(x: 0, y: 0, width: 400, height: 200),
-            styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
-        window.level = .statusBar
-        window.isOpaque = false
-        window.backgroundColor = .clear
-        window.hasShadow = false
-        window.hidesOnDeactivate = false
-        window.isReleasedWhenClosed = false
-        window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient, .ignoresCycle]
-        window.animationBehavior = .none
-        window.contentView = hosting
-        layoutModel.onResize = { [weak self] in self?.recenter() }
+    init() {
+        super.init(
+            contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
+        isOpaque = false
+        backgroundColor = .clear
+        hasShadow = true
+        // Above menus, which can be open while the switcher is used.
+        level = .popUpMenu
+        collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
+        animationBehavior = .none
+        isReleasedWhenClosed = false
+        hidesOnDeactivate = false
+        // Gauge is never the active app while its switcher is open.
+        allowsToolTipsWhenApplicationIsInactive = true
+        // It can be used while Gauge waits for an answer in a panel of its own.
+        worksWhenModal = true
     }
 
-    /// Shows the panel centred on `screen`.
-    func show(on screen: NSScreen?) {
-        let screen = screen ?? NSScreen.main
-        self.screen = screen
-        layoutModel.visibleFrame = screen?.visibleFrame ?? .zero
-        hosting.layoutSubtreeIfNeeded()
-        recenter()
-        window.orderFrontRegardless()
-    }
+    override var canBecomeKey: Bool { false }
+    override var canBecomeMain: Bool { false }
 
-    func hide() {
-        window.orderOut(nil)
-        hoveredEntry = nil
-    }
-
-    /// Whether a point, in window server coordinates (top-left origin), is on the panel.
-    func contains(globalPoint point: CGPoint) -> Bool {
-        guard window.isVisible, let main = NSScreen.screens.first else { return false }
-        let flipped = CGPoint(x: point.x, y: main.frame.maxY - point.y)
-        return window.frame.contains(flipped)
-    }
-
-    /// Sizes the panel to its content and centres it on its screen's visible area.
-    private func recenter() {
-        guard let visible = screen?.visibleFrame else { return }
-        let size = hosting.fittingSize
-        let origin = CGPoint(x: visible.midX - size.width / 2, y: visible.midY - size.height / 2)
-        window.setFrame(CGRect(origin: origin, size: size).integral, display: true)
+    override func sendEvent(_ event: NSEvent) {
+        switch event.type {
+        case .leftMouseDown, .leftMouseUp, .rightMouseDown, .rightMouseUp, .otherMouseDown, .otherMouseUp:
+            let point = event.locationInWindow
+            onClick?(event.type, event.buttonNumber, CGPoint(x: point.x, y: frame.height - point.y))
+        case .leftMouseDragged, .rightMouseDragged, .otherMouseDragged: break
+        default: super.sendEvent(event)
+        }
     }
 }
 
-/// What the panel's views need to know about the screen it shows on.
-@MainActor
-@Observable
-final class PanelLayout {
-    var visibleFrame: CGRect = .zero {
-        didSet { if visibleFrame != oldValue { onResize?() } }
+/// A title that is cut short, and where it can be pointed at to read it in full.
+struct ToolTip: Equatable {
+    let title: String
+    let frame: CGRect
+}
+
+/// Holds the panel's views and follows the pointer over them.
+final class SwitcherPanelContent: NSView {
+    /// Called when the pointer moved, with where it is on the screen.
+    var onMove: (() -> Void)?
+    private(set) var toolTips: [ToolTip] = []
+    private var titles: [NSString] = []
+
+    override var isFlipped: Bool { true }
+
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        for area in trackingAreas where area.owner === self { removeTrackingArea(area) }
+        // Always, since neither the panel nor Gauge is active.
+        addTrackingArea(
+            NSTrackingArea(
+                rect: .zero, options: [.activeAlways, .mouseMoved, .mouseEnteredAndExited, .inVisibleRect],
+                owner: self))
     }
-    /// The size the content last took; the panel follows it.
-    @ObservationIgnored var contentSize: CGSize = .zero {
-        didSet { if contentSize != oldValue { onResize?() } }
+
+    override func mouseMoved(with event: NSEvent) { onMove?() }
+    override func mouseExited(with event: NSEvent) { onMove?() }
+
+    /// Shows each title in full while the pointer rests on its frame.
+    func setToolTips(_ tips: [ToolTip]) {
+        toolTips = tips
+        removeAllToolTips()
+        // AppKit doesn't keep the texts itself.
+        titles = tips.map { $0.title as NSString }
+        for (title, tip) in zip(titles, tips) { addToolTip(tip.frame, owner: title, userData: nil) }
     }
-    @ObservationIgnored var onResize: (() -> Void)?
 }

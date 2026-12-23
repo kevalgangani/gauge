@@ -5,6 +5,8 @@ import SwiftUI
 /// The Health tile: condition, maximum capacity and cycle count, as System Settings shows them.
 struct BatteryHealthTile: View {
     let snapshot: BatterySnapshot?
+    /// The maximum capacity to show, as macOS shows it.
+    let maximumCapacity: Double?
     let loadState: LoadState
 
     var body: some View {
@@ -17,7 +19,7 @@ struct BatteryHealthTile: View {
                     value: snapshot.map { BatteryText.condition($0.condition) })
                 ValueRow(
                     label: LocalizedStringResource("Maximum Capacity", bundle: .batteryFeature),
-                    value: snapshot?.maximumCapacity.map { Formatters.percent($0) })
+                    value: maximumCapacity.map { Formatters.percent($0) })
                 ValueRow(
                     label: LocalizedStringResource("Cycle Count", bundle: .batteryFeature),
                     value: snapshot?.cycleCount.map { $0.formatted() })

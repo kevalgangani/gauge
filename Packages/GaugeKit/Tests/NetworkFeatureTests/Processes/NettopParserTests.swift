@@ -62,7 +62,8 @@ private let recorded = """
     }
 
     @Test func topListsTheBusiestFiveAndLeavesIdleOnesOut() {
-        let top = NettopParser.top(NettopParser.parse(recorded, seconds: 1), limit: 5)
-        #expect(top.map(\.pid) == [43281, 6122, 56858, 468])
+        let sample = ProcessTrafficSample(processes: NettopParser.parse(recorded, seconds: 1), owners: .none)
+        let top = sample.top(limit: 5, groupsByApp: true)
+        #expect(top.map(\.subject.name) == ["Google Chrome H", "2.1.340", "python3.12", "mDNSResponder"])
     }
 }

@@ -3,6 +3,8 @@ import Foundation
 
 /// Copies an app's tapped audio to an output with a gain applied, on Core Audio's real-time
 /// thread: storage is allocated up front, and nothing allocates or locks while it renders.
+/// Buffer lists are read by index there: `for buffer in list` goes through `Collection`'s
+/// witnesses and the Swift runtime's type lookups, which may lock.
 ///
 /// - **Finding the tap.** An output that also records (a headset, a display with a microphone)
 ///   hands its own microphone to the IOProc as well. The tap is the last input buffer with the
@@ -135,7 +137,8 @@ public final class AudioTapRenderer: @unchecked Sendable {
         _ index: Int, output: UnsafeMutableAudioBufferListPointer, outputChannels: Int, hasSource: Bool
     ) {
         var base = 0
-        for buffer in output {
+        for position in 0..<output.count {
+            let buffer = output[position]
             let channels = Int(buffer.mNumberChannels)
             guard channels > 0, let data = buffer.mData?.assumingMemoryBound(to: Float.self) else { continue }
             let total = Int(buffer.mDataByteSize) / MemoryLayout<Float>.size / channels
@@ -163,13 +166,17 @@ public final class AudioTapRenderer: @unchecked Sendable {
 
     /// The number of channels across every buffer.
     static func channelCount(_ list: UnsafeMutableAudioBufferListPointer) -> Int {
-        list.reduce(0) { $0 + Int($1.mNumberChannels) }
+        var channels = 0
+        for index in 0..<list.count { channels += Int(list[index].mNumberChannels) }
+        return channels
     }
 
     /// The most frames any buffer in the list holds.
     static func frameCount(_ list: UnsafeMutableAudioBufferListPointer) -> Int {
         var frames = 0
-        for buffer in list where buffer.mNumberChannels > 0 {
+        for index in 0..<list.count {
+            let buffer = list[index]
+            guard buffer.mNumberChannels > 0 else { continue }
             frames = max(frames, Int(buffer.mDataByteSize) / MemoryLayout<Float>.size / Int(buffer.mNumberChannels))
         }
         return frames

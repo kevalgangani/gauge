@@ -30,6 +30,10 @@ public struct MenuBarItem: Identifiable {
     /// ``WarningRule/hasAdjustableThreshold``), for example "Highlight in red when
     /// pressure is critical". `nil` uses the app's "Highlight in red".
     public let warningSwitchTitle: LocalizedStringResource?
+    /// What an alert says is wrong for a switch-only rule, which has no limit to name, for
+    /// example "Memory pressure has been high for 30 seconds."
+    /// (``AlertCountdown/holdTime``). Every item with such a rule needs one.
+    public let alertReason: LocalizedStringResource?
     /// Formats a `warningRule` threshold for the Settings slider in the item's own unit,
     /// for example `Formatters.percent` for a load fraction. Defaults to a plain number.
     public let formatThreshold: @Sendable (Double) -> String
@@ -64,6 +68,7 @@ public struct MenuBarItem: Identifiable {
         supportedStyles: [MenuBarStyle] = MenuBarStyle.allCases,
         warningRule: WarningRule? = nil,
         warningSwitchTitle: LocalizedStringResource? = nil,
+        alertReason: LocalizedStringResource? = nil,
         formatThreshold: @escaping @Sendable (Double) -> String = { $0.formatted() },
         warningSettingsID: String? = nil,
         isPresent: Bool = true,
@@ -81,6 +86,7 @@ public struct MenuBarItem: Identifiable {
         self.supportedStyles = supportedStyles.isEmpty ? [.value] : supportedStyles
         self.warningRule = warningRule
         self.warningSwitchTitle = warningSwitchTitle
+        self.alertReason = alertReason
         self.formatThreshold = formatThreshold
         self.warningSettingsID = warningSettingsID ?? id
         self.isPresent = isPresent

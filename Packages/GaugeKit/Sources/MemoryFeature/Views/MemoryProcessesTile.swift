@@ -3,11 +3,11 @@ import GaugeUI
 import SwiftUI
 import SystemKit
 
-/// The Top Processes tile: the processes using the most memory (footprint or real memory),
-/// with their app icons.
+/// The Top Processes tile: the apps, or processes, using the most memory (footprint or real
+/// memory), with their icons.
 struct MemoryProcessesTile: View {
-    /// The processes to list, largest first.
-    let processes: [ProcessMemoryFootprint]
+    /// The rows to list, largest first.
+    let processes: [ProcessListRow<ProcessMemoryAmount>]
     /// Which memory the rows show.
     let processMemory: ProcessMemory
     /// `.loading` shows a spinner, `.unavailable` shows "—", and `.ready` with no rows says so.
@@ -45,10 +45,8 @@ struct MemoryProcessesTile: View {
                 Text("No processes to show", bundle: .module)
                     .foregroundStyle(.secondary)
             case .ready:
-                ForEach(processes) { process in
-                    ProcessRow(
-                        pid: process.pid, name: process.name,
-                        value: Formatters.bytes(Int64(clamping: processMemory.bytes(of: process)), style: .memory))
+                ProcessRows(processes) { amount in
+                    Formatters.bytes(Int64(clamping: processMemory.bytes(of: amount)), style: .memory)
                 }
             }
             // Without privileges, proc_pid_rusage fails for other users' and system processes.
@@ -56,9 +54,6 @@ struct MemoryProcessesTile: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
-        }
-        .onChange(of: processes.map(\.pid), initial: true) { _, pids in
-            ProcessIconCache.shared.retain(pids: pids)
         }
     }
 }

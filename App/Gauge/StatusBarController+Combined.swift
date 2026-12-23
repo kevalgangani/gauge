@@ -124,6 +124,7 @@ extension StatusBarController {
                         statusItem?.button?.setAccessibilityValue(value)
                     })
             }
+            .environment(\.warningStates, warnings)
             .accessibilityHidden(true)
             .fixedSize()
             .padding(.horizontal, Self.labelPadding)

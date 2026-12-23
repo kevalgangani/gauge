@@ -30,14 +30,18 @@ public final class SensorsMonitor: Feature {
 
     /// The temperatures the Temperature item's meters and graph span, in °C.
     static let temperatureRange: ClosedRange<Double> = 20...105
-    /// Turns the Temperature item red at 95 °C by default; adjustable from 60 to 105 °C.
+    /// Turns the Temperature item red at 95 °C by default; adjustable from 60 to 105 °C. The
+    /// hottest of many sensors moves by a degree or two from one reading to the next, so the
+    /// warning ends 3 °C below the limit.
     static let temperatureWarningRule = WarningRule(
-        comparison: .above, range: 60...105, step: 1, defaultThreshold: 95, defaultEnabled: true)
+        comparison: .above, range: 60...105, step: 1, defaultThreshold: 95, defaultEnabled: true, margin: 3)
     /// The lowest top of a fan graph's scale, in rpm, in the dropdown and in history.
     static let fanScaleFloor: Double = 1_000
     /// Turns the Fans item red when the fastest fan passes a share of its range; off by default.
+    /// A fan holding its speed still varies a little, so the warning ends 5 points below the limit.
     static let fansWarningRule = WarningRule(
-        comparison: .above, range: 0.5...1, step: 0.05, defaultThreshold: 0.9, defaultEnabled: false)
+        comparison: .above, range: 0.5...1, step: 0.05, defaultThreshold: 0.9, defaultEnabled: false,
+        margin: 0.05)
 
     /// The feature's observable state.
     let model: SensorsModel

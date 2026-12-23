@@ -5,7 +5,7 @@ import Testing
 @Suite struct SystemBatteryReaderTests {
     /// Desktops never need the SMC, so creating a reader or asking whether there is a
     /// battery must not open it.
-    @Test func doesNotOpenTheSMCUntilATemperatureIsNeeded() {
+    @Test func doesNotOpenTheSMCUntilABatteryIsRead() {
         let reader = SystemBatteryReader()
         #expect(!reader.hasOpenedSMC)
         _ = reader.hasBattery()

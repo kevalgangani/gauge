@@ -34,19 +34,22 @@ public struct MemorySnapshot: Sendable, Equatable {
     public let pressure: MemoryPressure?
     /// Per-process footprints; empty when processes were not requested.
     public let processes: [ProcessMemoryFootprint]
+    /// Which app each process belongs to; none when processes were not requested.
+    public let owners: ProcessOwners
     /// When the snapshot was taken.
     public let timestamp: ContinuousClock.Instant
 
     /// Creates a snapshot.
     public init(
         statistics: VMStatistics, physicalBytes: UInt64, swap: SwapUsage?, pressure: MemoryPressure?,
-        processes: [ProcessMemoryFootprint], timestamp: ContinuousClock.Instant
+        processes: [ProcessMemoryFootprint], owners: ProcessOwners = .none, timestamp: ContinuousClock.Instant
     ) {
         self.statistics = statistics
         self.physicalBytes = physicalBytes
         self.swap = swap
         self.pressure = pressure
         self.processes = processes
+        self.owners = owners
         self.timestamp = timestamp
     }
 }
@@ -62,6 +65,7 @@ public protocol MemoryReading: Sendable {
 
 /// Reads live counters from the kernel via `SystemKit`.
 public struct SystemMemoryReader: MemoryReading {
+    private let directory = ProcessDirectory()
     /// Logs once when the pressure sysctl starts or stops failing.
     private let pressureLog = FailureTransitionLog(category: "memory", subject: "Memory pressure")
     /// Logs once when the swap sysctl starts or stops failing.
@@ -70,16 +74,20 @@ public struct SystemMemoryReader: MemoryReading {
     /// Creates a reader.
     public init() {}
 
-    /// Captures VM statistics, swap, pressure and, if requested, per-process footprints.
+    /// Captures VM statistics, swap, pressure and, if requested, per-process footprints and
+    /// the app each process belongs to.
     ///
     /// Throws only when the VM statistics can't be read; swap and pressure are optional
     /// extras, `nil` when their sysctl fails (logged when it starts and stops failing).
     public func read(includeProcesses: Bool) throws -> MemorySnapshot {
         let statistics = try HostMemory.statistics()
         let pressure = pressureLog.value { try HostMemory.pressureLevel() }.flatMap(MemoryPressure.init(kernelLevel:))
+        let processes = includeProcesses ? Processes.memoryFootprints() : []
+        // Before looking up the owners, which takes a moment and isn't part of the interval.
+        let timestamp = ContinuousClock.now
         return MemorySnapshot(
             statistics: statistics, physicalBytes: ProcessInfo.processInfo.physicalMemory,
             swap: swapLog.value { try HostMemory.swapUsage() }, pressure: pressure,
-            processes: includeProcesses ? Processes.memoryFootprints() : [], timestamp: .now)
+            processes: processes, owners: includeProcesses ? directory.owners() : .none, timestamp: timestamp)
     }
 }

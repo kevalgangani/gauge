@@ -1,4 +1,5 @@
 import SwiftUI
+import SystemKit
 
 private struct SampleProcess {
     let pid: Int32
@@ -47,7 +48,8 @@ private struct SampleDropdown: View {
                 }
                 Tile(title: "Top Processes") {
                     ForEach(processes, id: \.pid) { process in
-                        ProcessRow(pid: process.pid, name: process.name, value: process.value)
+                        ProcessRow(
+                            subject: ProcessSubject(pid: process.pid, name: process.name), value: process.value)
                     }
                 }
             }

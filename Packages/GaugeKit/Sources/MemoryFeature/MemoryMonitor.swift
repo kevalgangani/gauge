@@ -67,6 +67,8 @@ public final class MemoryMonitor: Feature {
             warningRule: .onOff(defaultEnabled: true),
             warningSwitchTitle: LocalizedStringResource(
                 "Highlight when memory pressure is high", bundle: .memoryFeature),
+            alertReason: LocalizedStringResource(
+                "Memory pressure has been high for 30 seconds.", bundle: .memoryFeature),
             reading: { [model] in Self.menuBarReading(model) })
     }
 
@@ -238,6 +240,7 @@ public final class MemoryMonitor: Feature {
     private func applyPreferences() {
         model.processLimit = preferences.topProcessCount
         model.processMemory = preferences.processMemory
+        model.groupsProcesses = preferences.groupsProcesses
         model.countsInactiveAsFree = preferences.countsInactiveAsFree
         model.includeProcesses = isDetailOpen && preferences.topProcessCount > 0
     }
@@ -249,11 +252,13 @@ public final class MemoryMonitor: Feature {
         let wasSampling = model.includeProcesses
         let oldLimit = model.processLimit
         let oldMeasure = model.processMemory
+        let wasGrouping = model.groupsProcesses
         let oldInactive = model.countsInactiveAsFree
         applyPreferences()
         let processesChanged =
             model.includeProcesses
-            && (!wasSampling || model.processLimit > oldLimit || model.processMemory != oldMeasure)
+            && (!wasSampling || model.processLimit > oldLimit || model.processMemory != oldMeasure
+                || model.groupsProcesses != wasGrouping)
         if processesChanged || model.countsInactiveAsFree != oldInactive {
             sampleNow()
         }

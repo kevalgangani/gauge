@@ -3,8 +3,8 @@ import GaugeCore
 import GaugeUI
 import SwiftUI
 
-/// Network's rows in the Settings page's Dropdown group: which adapters to list, whether
-/// to reveal the Wi-Fi name, and whether to look up the public addresses.
+/// Network's rows in the Settings page's Dropdown group: which adapters to list, whether to
+/// list processes by app, to reveal the Wi-Fi name and to look up the public addresses.
 struct NetworkSettingsView: View {
     @Bindable var preferences: NetworkPreferences
     let locationAccess: any LocationAccess
@@ -42,6 +42,10 @@ struct NetworkSettingsView: View {
     var body: some View {
         Toggle(isOn: $preferences.showInactiveAdapters) {
             Text("Show adapters that aren't connected", bundle: .module)
+        }
+        Toggle(isOn: $preferences.groupsProcesses) {
+            Text("Group by app", bundle: .module)
+            Text("Processes lists each app once, with its helpers added in.", bundle: .module)
         }
         Toggle(isOn: $preferences.showWiFiName) {
             Text("Show Wi-Fi network name", bundle: .module)

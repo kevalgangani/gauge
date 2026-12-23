@@ -2,29 +2,55 @@ import Foundation
 import SystemKit
 
 /// One process's network traffic over a sample.
-struct ProcessTraffic: Equatable, Sendable, Identifiable {
+struct ProcessTraffic: Equatable, Sendable {
     /// The process identifier.
     let pid: Int32
     /// The process name as nettop reports it (cut to 15 characters by the kernel).
     let name: String
+    /// What it receives and sends.
+    let rates: TrafficRates
+
+    init(pid: Int32, name: String, download: Double, upload: Double) {
+        self.pid = pid
+        self.name = name
+        self.rates = TrafficRates(download: download, upload: upload)
+    }
+}
+
+/// The traffic of a process, or of an app's processes together.
+struct TrafficRates: Equatable, Sendable {
     /// Bytes received per second.
     let download: Double
     /// Bytes sent per second.
     let upload: Double
 
-    var id: Int32 { pid }
     /// Both directions together, for ranking.
     var total: Double { download + upload }
+
+    static func + (lhs: Self, rhs: Self) -> Self {
+        Self(download: lhs.download + rhs.download, upload: lhs.upload + rhs.upload)
+    }
 }
 
 /// Reads each process's current network traffic. The app runs `nettop`; tests use a fake.
 protocol NetworkProcessReading: Sendable {
     /// Every process's traffic over a short sample. May take about a second.
     func read() async throws -> [ProcessTraffic]
+    /// Which app each running process belongs to, asked after a read. May block briefly.
+    func owners() -> ProcessOwners
+}
+
+extension NetworkProcessReading {
+    /// Nothing known, for tests and previews: every process gets its own row.
+    func owners() -> ProcessOwners { .none }
 }
 
 /// Runs `nettop` through ``NetworkProcessReport`` and parses its CSV.
 struct SystemNetworkProcessReader: NetworkProcessReading {
+    private let directory = ProcessDirectory()
+
+    func owners() -> ProcessOwners { directory.owners() }
+
     func read() async throws -> [ProcessTraffic] {
         let data = try await NetworkProcessReport.read()
         return NettopParser.parse(data, seconds: NetworkProcessReport.sampleSeconds)
@@ -71,8 +97,19 @@ enum NettopParser {
             pid: pid, name: name, download: Double(received) / seconds, upload: Double(sent) / seconds)
     }
 
-    /// The `limit` processes moving the most data, busiest first; idle ones are left out.
-    static func top(_ processes: [ProcessTraffic], limit: Int) -> [ProcessTraffic] {
-        Array(processes.filter { $0.total > 0 }.sorted { $0.total > $1.total }.prefix(limit))
+}
+
+/// One sample of every process's traffic.
+struct ProcessTrafficSample: Sendable {
+    let processes: [ProcessTraffic]
+    let owners: ProcessOwners
+
+    /// The `limit` processes moving the most data, or apps with their helpers when
+    /// `groupsByApp` is on, busiest first; idle ones are left out.
+    func top(limit: Int, groupsByApp: Bool) -> [ProcessListRow<TrafficRates>] {
+        let busy = processes.filter { $0.rates.total > 0 }.map {
+            ProcessSample(pid: $0.pid, name: $0.name, value: $0.rates)
+        }
+        return owners.rows(for: busy, byApp: groupsByApp, limit: limit, adding: +, rankedBy: \.total)
     }
 }

@@ -175,6 +175,25 @@ import Testing
         monitor.stop()
     }
 
+    /// Its alert needs the GPU read with nothing showing it, and history still leaves it out.
+    @Test func anAlertReadsTheGPUWithoutRecordingIt() async throws {
+        let cpu = FakeCPUReader((0..<8).map { .success(snapshot(busy: 0, idle: UInt32($0) * 100, at: $0)) })
+        let (monitor, settings) = try monitor(cpu, gpuReader: FakeGPUReader(gpu(0.95)))
+        settings.setAlertEnabled(true, itemID: CPUMonitor.gpuItemID)
+        let item = try #require(monitor.alertItems(in: settings).first)
+        #expect(item.id == CPUMonitor.gpuItemID)
+        monitor.start(sampler: Sampler(interval: .seconds(60)))
+        defer { monitor.stop() }
+        await monitor.model.sample()
+        await monitor.model.sample()
+        #expect(item.reading().warningValue == 0.95)
+        let recorded = monitor.historyValues().map(\.seriesKey)
+        #expect(recorded.contains("cpu.total") && !recorded.contains("cpu.gpu"))
+        settings.setAlertEnabled(false, itemID: CPUMonitor.gpuItemID)
+        await monitor.model.sample()
+        #expect(monitor.model.gpu == nil)
+    }
+
     @Test func gpuHistoryChartMatchesSpec() throws {
         let monitor = CPUMonitor(reader: FakeCPUReader([]), gpuReader: FakeGPUReader(gpu(0)))
         let spec = try #require(monitor.historyCharts.last)

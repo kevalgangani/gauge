@@ -1,178 +1,61 @@
 import AppKit
-import Foundation
 import Testing
 
 @testable import SwitcherFeature
 
-/// A key watcher that only records what it was asked.
-private final class FakeKeyWatcher: KeyWatching {
-    var isAllowed = true
-    /// Whether macOS still delivers keys to it.
-    var isAlive = true
-    private(set) var isRunning = false
-    private(set) var startCount = 0
-    private(set) var currentMode = KeyTap.Mode.closed
+/// The whole, as the rest of the app sees it.
+@MainActor
+struct AppSwitcherTests {
+    private let store = TestDefaults()
+    private let system = FakeSystemShortcuts()
+    private let keys = FakeKeys()
 
-    func set(shortcuts: SwitcherShortcuts) {}
-    func set(mode: KeyTap.Mode) { currentMode = mode }
-    func start() -> Bool {
-        startCount += 1
-        isRunning = isAllowed
-        return isRunning
-    }
-    func stop() {
-        isRunning = false
-        currentMode = .closed
-    }
-    func keepAlive() -> Bool { isRunning && isAlive }
-}
-
-/// Pins when the switcher records shortcuts, and that it follows its Accessibility permission.
-/// No real key or macOS shortcut is touched.
-@Suite(.serialized) @MainActor
-final class AppSwitcherTests {
-    private nonisolated static let suiteName = "test.gauge.AppSwitcherTests"
-    private static let markerKey = "switcher.suppressedSystemShortcuts"
-
-    private let defaults: UserDefaults
-    private let tap = FakeKeyWatcher()
-    private var send: ((KeyTapEvent) -> Void)?
-    private var isTrusted = true
-    private var isSecureInputOn = false
-    private var turnedOn: [Int32] = []
-
-    init() throws {
-        // The switcher asks `NSApp` for its windows; a package test has no app until it's used.
-        _ = NSApplication.shared
-        defaults = try #require(UserDefaults(suiteName: Self.suiteName))
-        defaults.removePersistentDomain(forName: Self.suiteName)
+    private func make() -> AppSwitcher {
+        AppSwitcher(
+            engine: SwitcherEngine(
+                settings: SwitcherSettings(defaults: store.defaults),
+                keeper: SystemShortcutKeeper(shortcuts: system, defaults: store.defaults), keys: keys
+            ) { Conditions() })
     }
 
-    isolated deinit { defaults.removePersistentDomain(forName: Self.suiteName) }
-
-    private func switcher() -> AppSwitcher {
-        let preferences = SwitcherPreferences(defaults: defaults)
-        preferences.isEnabled = true
-        preferences.replacesSystemSwitcher = false
-        return AppSwitcher(
-            preferences: preferences,
-            takeover: SystemSwitcherTakeover(defaults: defaults) { [weak self] hotKey, enabled in
-                if enabled { self?.turnedOn.append(hotKey) }
-                return true
-            },
-            conditions: SwitcherConditions(
-                secureInput: { [weak self] in self?.isSecureInputOn ?? false }, game: { false }),
-            isTrusted: { [weak self] in self?.isTrusted ?? false },
-            makeTap: { [weak self, tap] _, handler in
-                self?.send = handler
-                return tap
-            })
+    @Test func creatingItChangesNothing() {
+        store.defaults.set([1, 2], forKey: SystemShortcutKeeper.recordKey)
+        store.defaults.set(true, forKey: "switcher.enabled")
+        system.state.withLock { for id: Int32 in [1, 2] { $0.enabled[id] = false } }
+        let switcher = make()
+        _ = switcher.settingsView
+        #expect(switcher.isEnabled && system.off == [1, 2] && keys.state.withLock(\.starts) == 0)
+        #expect(store.defaults.array(forKey: SystemShortcutKeeper.recordKey) as? [Int] == [1, 2])
     }
 
-    private func running() -> AppSwitcher {
-        let switcher = switcher()
+    @Test func launchingRepairsEvenWhileOff() {
+        store.defaults.set([1, 2, 99], forKey: SystemShortcutKeeper.recordKey)
+        system.state.withLock { for id: Int32 in [1, 2, 27] { $0.enabled[id] = false } }
+        let switcher = make()
         switcher.apply()
-        return switcher
+        #expect(!switcher.isEnabled && system.off == [27] && keys.state.withLock(\.starts) == 0)
+        #expect(store.defaults.object(forKey: SystemShortcutKeeper.recordKey) == nil)
     }
 
-    // MARK: - Recording
-
-    @Test func recordingSavesTheShortcutAndStops() {
-        let switcher = running()
-        defer { switcher.isEnabled = false }
-        switcher.startRecording(.apps)
-        #expect(tap.currentMode == .recording)
-        send?(.recorded(.windowsDefault))
-        #expect(switcher.preferences.appsShortcut == .windowsDefault)
-        #expect(switcher.recordingField == nil)
+    /// The signal was on its way when a password field took the keys.
+    @Test func aShortcutThatArrivesTooLateOpensNothing() {
+        let engine = SwitcherEngine(
+            settings: SwitcherSettings(defaults: store.defaults),
+            keeper: SystemShortcutKeeper(shortcuts: system, defaults: store.defaults), keys: keys
+        ) { Conditions() }
+        engine.handle(.open(.init(slot: .apps, isBackwards: false), session: 1))
+        #expect(!engine.gate.isWatching && engine.controller.session == nil)
     }
 
-    @Test func escapeEndsRecording() {
-        let switcher = running()
-        defer { switcher.isEnabled = false }
-        switcher.startRecording(.apps)
-        send?(.recordingCancelled)
-        #expect(switcher.recordingField == nil)
-        #expect(tap.currentMode == .closed)
-    }
-
-    /// Recording takes every key pressed anywhere, so it must not outlast the Settings window.
-    @Test(arguments: [NSApplication.didResignActiveNotification, NSWindow.didResignKeyNotification])
-    func leavingSettingsEndsRecording(_ name: Notification.Name) {
-        let switcher = running()
-        defer { switcher.isEnabled = false }
-        switcher.startRecording(.apps)
-        NotificationCenter.default.post(name: name, object: nil)
-        #expect(switcher.recordingField == nil)
-        #expect(tap.currentMode == .closed)
-    }
-
-    @Test func recordingDoesNotStartWithoutAKeyWatcher() {
-        tap.isAllowed = false
-        let switcher = running()
-        defer { switcher.isEnabled = false }
-        switcher.startRecording(.apps)
-        #expect(switcher.recordingField == nil)
-        #expect(tap.currentMode == .closed)
-    }
-
-    @Test func aPasswordFieldEndsRecording() {
-        let switcher = running()
-        defer { switcher.isEnabled = false }
-        switcher.startRecording(.apps)
-        isSecureInputOn = true
-        switcher.conditions.check()
-        #expect(switcher.recordingField == nil)
-        #expect(!tap.isRunning)
-    }
-
-    // MARK: - Accessibility
-
-    @Test func losingAccessibilityStopsTheWatcherAndGettingItBackStartsIt() {
-        let switcher = running()
-        defer { switcher.isEnabled = false }
-        #expect(!switcher.needsAccessibility)
-        isTrusted = false
-        switcher.checkKeyWatcher()
-        #expect(switcher.needsAccessibility)
-        #expect(!tap.isRunning)
-        isTrusted = true
-        switcher.checkKeyWatcher()
-        #expect(!switcher.needsAccessibility)
-        #expect(tap.isRunning)
-    }
-
-    @Test func aWatcherMacOSSwitchedOffIsReplaced() {
-        let switcher = running()
-        defer { switcher.isEnabled = false }
-        tap.isAlive = false
-        switcher.checkKeyWatcher()
-        #expect(!switcher.needsAccessibility)
-        #expect(tap.startCount == 2)
-    }
-
-    @Test func theCheckLeavesAPausedSwitcherAlone() {
-        let switcher = running()
-        defer { switcher.isEnabled = false }
-        isSecureInputOn = true
-        switcher.conditions.check()
-        switcher.checkKeyWatcher()
-        #expect(!switcher.needsAccessibility)
-        #expect(tap.startCount == 1)
-    }
-
-    // MARK: - Launch
-
-    /// The app's own unit tests create a switcher and never start it. The record belongs to
-    /// the Gauge the developer is running.
-    @Test func macOSShortcutsAreRepairedAtLaunchAndNotBefore() {
-        defaults.set([1, 2], forKey: Self.markerKey)
-        let switcher = switcher()
-        #expect(turnedOn.isEmpty)
-        #expect(defaults.array(forKey: Self.markerKey) as? [Int] == [1, 2])
-        switcher.preferences.isEnabled = false
+    @Test func turningItOnSavesAndTriesToStart() {
+        // Without permission, so it goes no further than trying.
+        keys.state.withLock { $0.canStart = false }
+        let switcher = make()
         switcher.apply()
-        #expect(turnedOn == [1, 2])
-        #expect(defaults.object(forKey: Self.markerKey) == nil)
+        switcher.isEnabled = true
+        #expect(store.defaults.object(forKey: "switcher.enabled") as? Bool == true)
+        #expect(system.off.isEmpty && keys.state.withLock { $0.table.shortcuts.count } == 2)
+        switcher.isEnabled = false
+        #expect(store.defaults.object(forKey: "switcher.enabled") as? Bool == false)
     }
 }

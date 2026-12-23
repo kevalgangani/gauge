@@ -2,16 +2,24 @@ import GaugeCore
 import GaugeUI
 import SwiftUI
 
-/// Battery's rows in the Settings page's Options: a different look for each power state,
-/// on a Mac with a battery, and AirPods as one item.
+/// Battery's rows in the Settings page's Options: what the menu bar shows, a different look
+/// for each power state and the Energy Use tile's rows, on a Mac with a battery, and AirPods
+/// as one item.
 struct BatteryOptionsView: View {
     @Bindable var preferences: BatteryPreferences
     let settings: SettingsStore
-    /// Whether the Mac has a battery, whose item the power-state looks apply to.
-    let showsPowerStates: Bool
+    /// Whether the Mac has a battery, whose item and dropdown all but the last option apply to.
+    let hasBattery: Bool
 
     var body: some View {
-        if showsPowerStates {
+        if hasBattery {
+            SettingsPicker(selection: $preferences.menuBarValue) {
+                Text("Charge", bundle: .module).tag(BatteryMenuBarValue.charge)
+                Text("Time Remaining", bundle: .module).tag(BatteryMenuBarValue.timeRemaining)
+            } label: {
+                Text("Menu bar shows", bundle: .module)
+                Text("Without a time estimate, the menu bar shows the charge.", bundle: .module)
+            }
             Toggle(isOn: $preferences.looksPerPowerState) {
                 Text("Different look per power state", bundle: .module)
                 Text("The Battery item takes the style chosen for charging, on battery or charged.", bundle: .module)
@@ -28,11 +36,28 @@ struct BatteryOptionsView: View {
                     .padding(.leading, Self.indent)
                 }
             }
+            energyOptions
         }
         Toggle(isOn: $preferences.airPodsAsOneItem) {
             Text("AirPods as one item", bundle: .module)
             Text("AirPods show their earbuds and their case on two lines.", bundle: .module)
         }
+    }
+
+    /// The Energy Use tile's options, the same two CPU has for Top Processes.
+    @ViewBuilder private var energyOptions: some View {
+        SettingsPicker(selection: $preferences.topProcessCount) {
+            ForEach(BatteryPreferences.topProcessCountChoices, id: \.self) { count in
+                (count == 0 ? Text("None", bundle: .module) : Text(count, format: .number)).tag(count)
+            }
+        } label: {
+            Text("Energy use", bundle: .module)
+        }
+        Toggle(isOn: $preferences.groupsProcesses) {
+            Text("Group by app", bundle: .module)
+            Text("Lists each app once, with its helpers added in.", bundle: .module)
+        }
+        .disabled(preferences.topProcessCount == 0)
     }
 
     /// How far the per-state pickers are indented under their switch.

@@ -10,9 +10,11 @@ private let microwattsPerWatt = 1_000_000.0
 ///   - battery: The `AppleSmartBattery` registry properties, if they could be read.
 ///   - adapter: The connected power adapter, if any.
 ///   - smcTemperature: The SMC's battery temperature, used only when the registry has none.
+///   - smcSystemWatts: What the whole Mac draws by the SMC, which is current; without it, the
+///     registry's figure, up to a minute old, stands in.
 func makeSnapshot(
     status: PowerSourceStatus, battery: SmartBatteryProperties?, adapter: PowerAdapterDetails?,
-    smcTemperature: Double?
+    smcTemperature: Double?, smcSystemWatts: Double?
 ) -> BatterySnapshot {
     let state = chargingState(status)
     return BatterySnapshot(
@@ -21,7 +23,8 @@ func makeSnapshot(
         condition: status.healthCondition == nil ? .normal : .serviceRecommended,
         maximumCapacity: battery.flatMap(maximumCapacity), cycleCount: battery?.cycleCount, adapter: adapter,
         batteryWatts: battery.flatMap(batteryWatts),
-        temperatureCelsius: battery?.temperatureCelsius ?? smcTemperature)
+        temperatureCelsius: battery?.temperatureCelsius ?? smcTemperature,
+        systemWatts: smcSystemWatts ?? battery?.systemWatts)
 }
 
 /// Charging when on AC and charging, discharging off AC; otherwise full or holding.
@@ -49,12 +52,17 @@ private func minutesRemaining(_ status: PowerSourceStatus, state: ChargingState)
     return minutes
 }
 
-/// Nominal ÷ design capacity, as System Settings' "Maximum Capacity"; never above 1.
+/// Nominal ÷ design capacity in whole percents, rounded down; never above 1.
+///
+/// Only a stand-in for macOS's own figure (``BatteryReading/maximumCapacity()``), which no
+/// rounding of this quotient gives: matched on one Mac (Mac16,5), macOS showed 89% both at
+/// 7623 ÷ 8579 (88.9%) and, two weeks later, at 7719 ÷ 8579 (90.0%). Rounding down fits the
+/// later reading and never shows a battery as better than macOS does.
 private func maximumCapacity(_ battery: SmartBatteryProperties) -> Double? {
     guard let design = battery.designCapacity, design > 0, let nominal = battery.nominalChargeCapacity else {
         return nil
     }
-    return min(Double(nominal) / Double(design), 1)
+    return Double(min(nominal * 100 / design, 100)) / 100
 }
 
 /// Voltage × current in watts; positive while charging.

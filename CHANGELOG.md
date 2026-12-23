@@ -6,15 +6,39 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Keep Awake, a new module that stops your Mac from sleeping for 30 minutes, 1, 2 or 5 hours, or until you turn it off. While it's on, a cup in the menu bar shows the time left. It can keep the display on too, and you can give it a shortcut. On battery it stops at 20% unless you choose another limit. Closing the lid still puts the Mac to sleep. The module is off until you turn it on in Settings.
+- Notify Me: under each item's warning in Settings, a switch sends a notification when the value stays past your limit for 30 seconds, such as "CPU at 96%". It is off by default, works with the red warning off or the item hidden, and repeats only after the value was back to normal and 30 minutes passed, also when Gauge or your Mac restarts in between. Clicking it opens the module's dropdown, or its Settings page when the menu bar doesn't show it.
+- Right-click an app in CPU's, Memory's or Network's process list to show it, find it in Finder, quit it or force it to quit. Force Quit asks first, and so does Quit when it would end more than one process. Gauge itself, other users' processes and those macOS needs to keep you logged in can't be quit from there.
+- The Battery dropdown has an Energy Use tile: the apps using the most energy right now, in watts, each with its helpers added in. Right-click one to show it, find it in Finder or quit it. It covers the processor energy of your own processes, not the display, graphics or system processes, so it doesn't add up to what the whole Mac uses. It is measured only while the dropdown is open. Battery's options set how many rows it lists and whether they are grouped by app, and Edit Dropdown can hide or move it.
+- Battery's Power tile shows what the whole Mac draws, as This Mac, on Macs that report it.
+- The Disk dropdown can eject external disks and disk images, disconnect network volumes and mount volumes that aren't mounted. It never forces a disk out: if one is in use, it says so, and names the app when macOS tells. If other volumes are on the same disk, it asks first.
+- The menu bar can show the battery's time remaining instead of the charge, and a disk's free space instead of how full it is. Choose it under "Menu bar shows" in each module's options.
+- Network's rates can be shown in bits, such as Mbps, as internet providers advertise them.
+
 ### Changed
 
+- The process lists in CPU, Memory and Network show each app once, with its helpers added in, so a browser is one row instead of a dozen. Turn off "Group by app" in the module's options to list every process again.
 - Combined's settings list only the readings you show, each with a menu for its style, its options and a remove button, and an Add Reading menu for the rest. Before, every reading was listed once for each of its styles, over sixty switches in all. Your readings, their order and their look are kept, and changing a reading's style now keeps its place and its look. To show one reading in two styles, right-click it and choose Add in Another Style.
 - Network: "Show public IP address" now sends one request to one service instead of two or three to two services. Gauge asks geojs.io, which is open source and keeps no access logs, in place of freeipapi.com and api64.ipify.org, and reads the IPv6 address from your Mac, which already knows it. It asks over IPv6 as well only on some VPNs, whose address isn't the public one, and on networks without IPv4. The Service menu is gone from Network Options, and with it ipinfo.io and ipify.org: if you had chosen one of them, Gauge now asks geojs.io.
+- Sound has a new limiter, the part that keeps an app boosted above 100% from distorting. It holds steady through deep bass, gives a quiet passage its full boost back within half a second of a loud one, and delays the app's sound by 126 samples (2.6 ms at 48 kHz).
+- Sound tells headphones from speakers by what the device reports: its jack, its connection type and, new, the kind a Bluetooth device says it is. So a headset with a name of your own gets the headphones symbol and lowers the volume when it disconnects, and a Bluetooth speaker doesn't, whatever it is called. Only a device that reports nothing is judged by its name, in English or any other language of macOS.
+- Sound's mixer has a new list of the music apps it never touches, because a delay would be felt while playing: recording programs (Logic Pro, GarageBand, Pro Tools, Cubase, Ableton Live, REAPER and others), live instruments, DJ apps and show control. Zoom is still left alone too. A volume, mute or output you set in Gauge for an app that is new on the list, such as djay, Traktor, Serato, Mixxx, VirtualDJ, rekordbox, QLab or Max, no longer applies: it plays as it does without Gauge. Sound editors such as Audacity can have their volume and output changed.
+- Sound's mixer names the app that started a process before the one macOS holds responsible for it. So a browser opened from a terminal is listed as itself, and changing the terminal's volume no longer changes the browser's.
+- With fine volume steps, volume wheels and knobs on keyboards are evened out in a new way: turned quickly, they move the volume at the pace of a held key instead of skipping, and a single press the wrong way is ignored. Turning back takes effect from the second notch, and pressing or holding the keys is never held back.
+- Sound's priority lists have new rules. The first time you turn one on, its list starts with the device in use; a list you have used before keeps its order. Turning one on never changes what you are hearing: only a device that connects or disconnects, or dragging one, makes Gauge switch. A new device macOS switches to is used now, but devices you prefer still come first when you plug them back in. Virtual devices always join at the end. A list remembers 30 devices and forgets the lowest unplugged one after that.
+- The App Switcher is rebuilt: its list of windows, its panel, the way it brings a window forward and its settings page are new. It has the same shortcuts, layouts and options, and your settings are kept. ⌘Tab also goes back to macOS when macOS stops passing keys to Gauge although Accessibility reads as allowed; Settings says so, and Gauge keeps trying until it works again. If another switcher turns macOS's ⌘Tab back on, for example when it quits, Gauge takes over again.
+- The App Switcher has a new way to reach a window on another Space when macOS doesn't go there by itself. It presses your "Move left/right a space" shortcut, waits until macOS says the Space changed, and presses again only if that brought it nearer. It presses nothing if you turned the shortcuts off, or if the pointer is on another display that has its own Spaces, where the shortcut would move the wrong one.
 
 ### Fixed
 
+- An app whose volume, mute or output Gauge couldn't apply, for example because an output wasn't ready yet, is tried again: once after half a second, when the outputs change, and when the Mac wakes. Before, it played at full volume until you changed it again.
+- An output picked with Next Sound Output, or an output or microphone picked in the dropdown, is no longer switched away from a moment later by the priority list. It stays until the next device connects or disconnects.
 - Reordering Combined's readings no longer moves those of a module that is off to the end.
 - A Combined reading for a disk that isn't connected can be removed in Settings, where it says it isn't available.
+- A red warning no longer flickers when the value hovers around its limit. It turns off once the value is clearly back inside, such as 85% for a 90% CPU limit.
+- Battery's maximum capacity is the one System Settings shows. Gauge worked it out itself before, which could be a percent off.
 
 ## [1.6.6] - 2026-12-23
 

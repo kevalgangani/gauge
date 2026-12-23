@@ -1,6 +1,9 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%@ at %@" : {
+
+    },
     "%@ Dropdown" : {
 
     },
@@ -20,6 +23,9 @@
 
     },
     "About" : {
+
+    },
+    "Above your %@ limit for 30 seconds." : {
 
     },
     "Add" : {
@@ -59,6 +65,9 @@
 
     },
     "Available" : {
+
+    },
+    "Below your %@ limit for 30 seconds." : {
 
     },
     "Cancel" : {
@@ -224,6 +233,9 @@
 
     },
     "Keep history" : {
+
+    },
+    "Keeps the Mac awake for a while, or until you turn it off." : {
 
     },
     "Launch at login" : {
