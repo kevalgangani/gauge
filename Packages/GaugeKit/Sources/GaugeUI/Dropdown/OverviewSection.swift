@@ -4,7 +4,7 @@ import SwiftUI
 public struct OverviewRow: Identifiable {
     /// Stable identifier, unique within one overview.
     public let id: String
-    /// The SF Symbol drawn before the value; a summary leaves it out.
+    /// The symbol drawn before the value; a summary leaves it out.
     public let symbolName: String
     /// The formatted value, for example "4 days, 18 hr"; `nil` shows "—" and reads "No data".
     public let value: String?
@@ -62,7 +62,8 @@ public struct OverviewSection<Leading: View>: View {
                 leading
                 VStack(alignment: .leading, spacing: 2) {
                     if let title { title }
-                    ForEach(rows, content: summaryRow)
+                    ForEach(rows) { ValueRow(label: $0.label, value: $0.value) }
+                        .environment(\.isQuietRow, true)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -80,8 +81,7 @@ public struct OverviewSection<Leading: View>: View {
 
     private func row(_ row: OverviewRow) -> some View {
         HStack(spacing: 9) {
-            Image(systemName: row.symbolName)
-                .font(.system(size: 14))
+            DropdownSymbol(name: row.symbolName)
                 .foregroundStyle(.secondary)
                 .frame(width: 18)
             VStack(alignment: .leading, spacing: 0) {
@@ -90,35 +90,14 @@ public struct OverviewSection<Leading: View>: View {
             }
             .lineLimit(1)
         }
-        .modifier(OverviewRowAccessibility(row: row))
-    }
-
-    private func summaryRow(_ row: OverviewRow) -> some View {
-        HStack(spacing: 8) {
-            Text(row.label).foregroundStyle(.secondary)
-            Spacer(minLength: 0)
-            Text(verbatim: ValueRow.displayText(row.value)).monospacedDigit().layoutPriority(1)
-        }
-        .font(.callout)
-        .lineLimit(1)
-        .modifier(OverviewRowAccessibility(row: row))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(row.label))
+        .accessibilityValue(Text(verbatim: row.spokenValue))
     }
 
     private static var columnSpacing: CGFloat { 14 }
     /// The ring's column, wider than the ring so the readings start near the middle.
     private static var leadingWidth: CGFloat { 120 }
-}
-
-/// Makes a row one VoiceOver element that reads its label, then its value.
-private struct OverviewRowAccessibility: ViewModifier {
-    let row: OverviewRow
-
-    func body(content: Content) -> some View {
-        content
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text(row.label))
-            .accessibilityValue(Text(verbatim: row.spokenValue))
-    }
 }
 
 extension DropdownSection {

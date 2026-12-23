@@ -55,7 +55,7 @@ enum RowPreviewData {
             }
         case "network":
             Tile(title: "This session") {
-                PairRow(("Downloaded", "18.2 GB"), ("Uploaded", "2.4 GB"))
+                PairRow(("Downloaded", "118.24 GB"), ("Uploaded", "2.4 GB"))
                 ValueRow(label: "Download", value: "8.4 MB/s", dot: GaugeColor.download)
                 ValueRow(label: "IPv6 address", value: "2405:201:201c:5258:6:40ad:b56e:9ade", wraps: true)
                 ValueRow(label: "Public IP", value: nil, isLoading: true)
@@ -71,14 +71,12 @@ enum RowPreviewData {
     }
 
     private static func group(_ id: String, name: String, value: String) -> some View {
-        DisclosureRow(id: id) {
+        DisclosureRow(id: id, trailing: value) {
             Text(verbatim: name)
-        } trailing: {
-            Text(verbatim: value)
         } detail: {
             VStack(spacing: 2) {
                 PairRow(("CPU die 1", "62 °C"), ("CPU die 3", "60 °C"))
-                PairRow(("CPU die 2", "61 °C"), ("CPU die 4", "60 °C"))
+                PairRow(("CPU die 2", "61 °C"))
             }
         }
     }

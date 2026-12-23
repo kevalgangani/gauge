@@ -130,8 +130,7 @@ public struct DropdownHeader: View {
         _ title: LocalizedStringResource, symbolName: String, action: @escaping @MainActor () -> Void
     ) -> some View {
         Button(action: action) {
-            Image(systemName: symbolName)
-                .font(.system(size: 14))
+            DropdownSymbol(name: symbolName)
                 .frame(width: Self.buttonSide, height: Self.buttonSide)
                 .contentShape(.rect)
         }

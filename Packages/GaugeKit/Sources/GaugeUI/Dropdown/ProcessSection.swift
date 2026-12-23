@@ -196,8 +196,9 @@ private struct ProcessSectionRow<Value: Sendable>: View {
 
     /// A value with its column's name when there are several to tell apart.
     private func spoken(_ text: String, in column: ProcessColumn<Value>) -> String {
-        guard columns.count > 1 else { return text }
-        return String(localized: "\(String(localized: column.title)) \(text)", bundle: .module)
+        let value = ValueRow.spokenText(text)
+        guard columns.count > 1 else { return value }
+        return String(localized: "\(String(localized: column.title)) \(value)", bundle: .module)
     }
 
     private var processes: some View {
@@ -213,10 +214,9 @@ private struct ProcessSectionRow<Value: Sendable>: View {
     }
 
     private func process(_ name: Text, _ value: Value) -> some View {
-        HStack(spacing: 0) {
+        RowLineLayout {
             name.foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
-            Spacer(minLength: 8)
-            values(value).dropdownValue().layoutPriority(1)
+            values(value).rowValueStyle()
         }
         .accessibilityElement(children: .combine)
     }

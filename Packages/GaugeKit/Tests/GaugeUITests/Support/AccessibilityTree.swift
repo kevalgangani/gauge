@@ -17,6 +17,9 @@ struct AccessibleElement {
     /// What VoiceOver reads: the label, then the value.
     var spoken: String { [label, value].compactMap(\.self).joined(separator: ", ") }
 
+    /// Where it is on the screen, which for a button is where it reacts.
+    var frame: CGRect { (object.value(forKey: "accessibilityFrame") as? NSValue)?.rectValue ?? .null }
+
     /// Clicks it, as VoiceOver does.
     func press() { _ = object.perform(NSSelectorFromString("accessibilityPerformPress")) }
 }
