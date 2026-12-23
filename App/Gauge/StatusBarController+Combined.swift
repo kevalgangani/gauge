@@ -69,7 +69,7 @@ extension StatusBarController {
     /// it, closing any other. Returns false, doing nothing, while the Combined item isn't shown.
     @discardableResult
     func toggleCombinedDropdown() -> Bool {
-        guard let button = combined?.statusItem.button else { return false }
+        guard let button = combined?.statusItem.button, button.window != nil else { return false }
         combinedClicked(button)
         return true
     }
@@ -79,6 +79,10 @@ extension StatusBarController {
         if combined.popover.isShown {
             combined.popover.performClose(sender)
             return
+        }
+        guard Self.hasPlace(combined.statusItem) else {
+            return openOncePlaced(
+                { [weak self] in self?.combined?.statusItem }, open: { [weak self] in self?.toggleCombinedDropdown() })
         }
         closeAllDropdowns(sender)
         combined.visibleHeight = sender.window?.screen?.visibleFrame.height
@@ -109,7 +113,7 @@ extension StatusBarController {
         }
         return PopoverContent(
             detail: AnyView(detail), visibleHeight: combined?.visibleHeight, samplingInterval: samplingInterval,
-            pause: pause, openSettings: { [weak self] in self?.openSettings() },
+            pause: pause, openSettings: { [weak self] in self?.openSettings(at: .combined) },
             dismiss: { [weak self] in self?.combined?.popover.performClose(nil) })
     }
 

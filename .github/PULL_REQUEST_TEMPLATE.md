@@ -5,7 +5,7 @@
 ## Checklist
 
 - [ ] Tests added or updated for the change
-- [ ] `swift test --package-path Packages/GaugeKit` passes
+- [ ] `scripts/test-package.sh` passes
 - [ ] `scripts/lint.sh` passes
 - [ ] `CHANGELOG.md` updated under `[Unreleased]`
 - [ ] No new private API without an entry in [docs/PRIVATE_APIS.md](../docs/PRIVATE_APIS.md)

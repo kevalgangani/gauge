@@ -12,8 +12,8 @@
   "item.cpu.showValue": true,
   "item.cpu.color": "#FF8800FF",
   "item.cpu.graphWidth": "wide",
-  "item.cpu.textSize": "large",
-  "item.cpu.textWeight": "bold",
+  "item.cpu.textSize": "small",
+  "item.cpu.textWeight": "semibold",
   "item.cpu#2.style": "value",
   "item.cpu#2.showValue": false,
   "item.cpu#2.color": "#00AAFFFF",
@@ -41,7 +41,7 @@
   "menuBar.spacers": [
     "spacer"
   ],
-  "item.spacer.spacerWidth": "large",
+  "item.spacer.spacerWidth": "wide",
   "menuBar.order": [
     "cpu",
     "spacer",
@@ -77,6 +77,17 @@
   "dropdown.cpu.apps": [
     "com.apple.ActivityMonitor",
     "com.apple.Terminal"
+  ],
+  "dropdown.disk.sections": [
+    "volumes",
+    "notMounted",
+    "activity",
+    "networkDisks",
+    "removable",
+    "apps"
+  ],
+  "dropdown.disk.hidden": [
+    "activity"
   ],
   "cpu.showCores": false,
   "cpu.topProcessCount": 10,
@@ -172,7 +183,7 @@
   "combined.entry.cpu:graph.color": "#FF0000FF",
   "combined.entry.cpu:graph.graphWidth": "wide",
   "combined.entry.cpu:graph.textSize": "small",
-  "combined.entry.cpu:graph.textWeight": "bold",
+  "combined.entry.cpu:graph.textWeight": "semibold",
   "KeyboardShortcuts_dropdown.cpu": "{\"carbonKeyCode\":8,\"carbonModifiers\":2304}",
   "KeyboardShortcuts_dropdown.memory": "{\"carbonKeyCode\":8,\"carbonModifiers\":2304}",
   "KeyboardShortcuts_dropdown.sensors": "{\"carbonKeyCode\":8,\"carbonModifiers\":2304}",

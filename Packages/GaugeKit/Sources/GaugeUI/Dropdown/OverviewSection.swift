@@ -10,13 +10,26 @@ public struct OverviewRow: Identifiable {
     public let value: String?
     /// What the value is, for example "Uptime".
     public let label: LocalizedStringResource
+    /// The colour of a value that is a warning, such as a high memory pressure; `nil` for none.
+    public let warning: Color?
 
     /// Creates a row.
-    public init(id: String, symbolName: String, value: String?, label: LocalizedStringResource) {
+    ///
+    /// - Parameters:
+    ///   - id: Stable identifier, unique within one overview.
+    ///   - symbolName: The symbol before the value; a summary leaves it out.
+    ///   - value: The formatted value; `nil` shows "—".
+    ///   - label: What the value is.
+    ///   - warning: Colours the value and its symbol, in a summary too. Colour alone tells nobody who
+    ///     doesn't see it, so the value has to say what is wrong, as "High" does.
+    public init(
+        id: String, symbolName: String, value: String?, label: LocalizedStringResource, warning: Color? = nil
+    ) {
         self.id = id
         self.symbolName = symbolName
         self.value = value
         self.label = label
+        self.warning = warning
     }
 
     /// What VoiceOver reads as the value.
@@ -77,7 +90,7 @@ public struct OverviewSection<Leading: View>: View {
                 VStack(alignment: .leading, spacing: 2) {
                     if let title { title }
                     texts
-                    ForEach(rows) { ValueRow(label: $0.label, value: $0.value) }
+                    ForEach(rows) { ValueRow($0) }
                         .environment(\.isQuietRow, true)
                 }
             }
@@ -100,10 +113,11 @@ public struct OverviewSection<Leading: View>: View {
     private func row(_ row: OverviewRow) -> some View {
         HStack(spacing: 9) {
             DropdownSymbol(name: row.symbolName)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(row.warning.map { AnyShapeStyle($0) } ?? AnyShapeStyle(.secondary))
                 .frame(width: 18)
             VStack(alignment: .leading, spacing: 0) {
                 Text(verbatim: ValueRow.displayText(row.value)).font(.body.weight(.semibold)).monospacedDigit()
+                    .foregroundStyle(row.warning.map { AnyShapeStyle($0) } ?? AnyShapeStyle(.primary))
                 Text(row.label).font(.subheadline).foregroundStyle(.secondary)
             }
             .lineLimit(1)

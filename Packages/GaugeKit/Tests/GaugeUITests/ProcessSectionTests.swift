@@ -7,7 +7,7 @@ import Testing
 
 @testable import GaugeUI
 
-@Suite @MainActor struct ProcessSectionTests {
+@Suite(.survivesRunLoopStops) @MainActor struct ProcessSectionTests {
     private typealias Row = ProcessListRow<Double>
 
     private static let identity = ProcessIdentity(pid: 10, startedAt: 1)

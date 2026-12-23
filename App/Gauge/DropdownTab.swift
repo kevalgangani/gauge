@@ -10,11 +10,14 @@ struct DropdownTab: View {
     let module: SettingsModel.Module
     let customization: DropdownCustomization
     @State private var asksToReset = false
+    @Environment(\.settingsWindowSizer) private var windowSizer
+    /// How high the page is when nothing of it is cut off.
+    @State private var neededHeight: CGFloat?
 
     private var name: LocalizedStringResource { type(of: module.feature).displayName }
 
     var body: some View {
-        HStack(alignment: .top, spacing: 0) {
+        PreviewColumns {
             Form {
                 module.feature.settingsSections(in: .dropdown)
                 sections
@@ -34,8 +37,17 @@ struct DropdownTab: View {
                     .padding(.leading, 6)
             }
             .scrollIndicators(.never)
-            .fixedSize(horizontal: true, vertical: false)
+            Color.clear
+                .onGeometryChange(for: CGFloat.self, of: \.size.height) {
+                    neededHeight = $0
+                    windowSizer?.open(module.id, needing: $0)
+                }
         }
+        // A window that opens again has the page it had, and no height of it changes.
+        .onAppear {
+            if let neededHeight { windowSizer?.open(module.id, needing: neededHeight) }
+        }
+        .onDisappear { windowSizer?.leave(module.id) }
         // The form draws this only behind itself.
         .background(Color(nsColor: .windowBackgroundColor))
     }
@@ -135,6 +147,29 @@ struct DropdownTab: View {
     }
 }
 
+/// The options and, as wide as it is, the preview beside them, each scrolling by itself.
+///
+/// The third view isn't seen: it is as high as the higher of the two is when nothing of it is cut
+/// off, whatever room there is.
+private struct PreviewColumns: Layout {
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        proposal.replacingUnspecifiedDimensions(by: CGSize(width: 686, height: 588))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        guard subviews.count == 3 else { return }
+        let preview = subviews[1].sizeThatFits(.unspecified)
+        let width = max(bounds.width - preview.width, 0)
+        let options = subviews[0].sizeThatFits(ProposedViewSize(width: width, height: nil))
+        subviews[0].place(at: bounds.origin, proposal: ProposedViewSize(width: width, height: bounds.height))
+        subviews[1].place(
+            at: CGPoint(x: bounds.minX + width, y: bounds.minY),
+            proposal: ProposedViewSize(width: preview.width, height: bounds.height))
+        subviews[2].place(
+            at: bounds.origin, proposal: ProposedViewSize(width: 0, height: max(options.height, preview.height)))
+    }
+}
+
 /// The line below a section's name, which can link to another tab of the page.
 private struct SectionNote: View {
     let note: LocalizedStringResource
@@ -150,7 +185,10 @@ private struct SectionNote: View {
             .environment(
                 \.openURL,
                 OpenURLAction { link in
-                    guard let tab = SettingsTab(link: link) else { return .systemAction }
+                    guard let tab = SettingsTab(link: link) else {
+                        // One that a translation got wrong is nothing macOS could open either.
+                        return SettingsTab.isLink(link) ? .discarded : .systemAction
+                    }
                     open(tab)
                     return .handled
                 })
