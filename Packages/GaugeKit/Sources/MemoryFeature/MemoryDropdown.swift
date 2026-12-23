@@ -15,20 +15,16 @@ enum MemoryDropdown {
         DropdownSection.apps,
     ]
 
-    /// The memory used graph while pressure is normal; warning and critical keep yellow and red.
-    /// Saved colours know it as "pressure".
-    static let used = DropdownColorWell(
-        id: "pressure", title: resource("Used"), defaultColor: GaugeColor.memoryUsed)
-    /// App memory in the breakdown.
+    /// App memory in the graph and the breakdown.
     static let app = DropdownColorWell(id: "app", title: resource("App"), defaultColor: GaugeColor.memoryApp)
-    /// Wired memory in the breakdown.
+    /// Wired memory in the graph and the breakdown.
     static let wired = DropdownColorWell(id: "wired", title: resource("Wired"), defaultColor: GaugeColor.memoryWired)
-    /// Compressed memory in the breakdown.
+    /// Compressed memory in the graph and the breakdown.
     static let compressed = DropdownColorWell(
         id: "compressed", title: resource("Compressed"), defaultColor: GaugeColor.memoryCompressed)
 
     /// Every colour Edit Dropdown offers.
-    static let colorWells = [used, app, wired, compressed, .sectionTitles]
+    static let colorWells = [app, wired, compressed, .sectionTitles]
 
     /// The Memory dropdown's customization, read from `settings`, with Activity Monitor in the apps row.
     @MainActor static func customization(settings: SettingsStore = SettingsStore()) -> DropdownCustomization {

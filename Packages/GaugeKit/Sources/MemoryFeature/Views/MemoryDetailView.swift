@@ -3,13 +3,13 @@ import GaugeUI
 import SwiftUI
 import SystemKit
 
-/// The Memory dropdown: used memory in the header and as a graph, then the breakdown
+/// The Memory dropdown: used memory in the header and as a stacked graph, then the breakdown
 /// with swap, paging rates and the largest processes (spec §5.1, §5.2). Copies `CPUDetailView`'s structure.
 struct MemoryDetailView: View {
     /// The tiles the dropdown can show, top to bottom.
     enum TileKind: String, Equatable {
         /// Saved layouts know the graph as "pressure", which it showed at first.
-        case used = "pressure"
+        case graph = "pressure"
         case breakdown, pages, processes, apps
     }
 
@@ -53,9 +53,9 @@ struct MemoryDetailView: View {
                 id: \.self
             ) { tile in
                 switch tile {
-                case .used:
-                    MemoryUsedTile(
-                        usage: usage, pressure: model.displayedPressure, history: model.history.elements,
+                case .graph:
+                    MemoryGraphTile(
+                        usage: usage, pressure: model.displayedPressure, history: model.usageHistory.elements,
                         loadState: loadState)
                 case .breakdown:
                     MemoryBreakdownTile(usage: usage, swap: model.displayedSwap, loadState: loadState)
@@ -84,7 +84,7 @@ struct MemoryDetailView: View {
         topProcessCount: Int, hasApps: Bool = false, order: [String] = defaultOrder
     ) -> [TileKind] {
         let present: Set<TileKind> = Set(
-            [.used, .breakdown, .pages] + (topProcessCount > 0 ? [.processes] : []) + (hasApps ? [.apps] : []))
+            [.graph, .breakdown, .pages] + (topProcessCount > 0 ? [.processes] : []) + (hasApps ? [.apps] : []))
         return order.compactMap(TileKind.init(rawValue:)).filter(present.contains)
     }
 

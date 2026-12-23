@@ -1,4 +1,3 @@
-import GaugeUI
 import SwiftUI
 
 extension MemoryPressure {
@@ -11,10 +10,10 @@ extension MemoryPressure {
         }
     }
 
-    /// The colour the graph and its legend take at this level.
-    var color: Color {
+    /// The colour that marks a level needing attention; `nil` while normal.
+    var alertColor: Color? {
         switch self {
-        case .normal: GaugeColor.memoryUsed
+        case .normal: nil
         case .warning: .yellow
         case .critical: .red
         }

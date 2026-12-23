@@ -22,8 +22,10 @@ public final class MemoryModel {
     /// Pages read in and written out per second over the last interval; `nil` until two
     /// samples have arrived.
     public private(set) var pageRates: PageRates?
-    /// Recent used fractions, oldest first, for the menu bar and dropdown graphs.
+    /// Recent used fractions, oldest first, for the menu bar graph.
     public private(set) var history: RingBuffer<Double>
+    /// Recent usage, oldest first, for the dropdown's stacked graph.
+    public private(set) var usageHistory: RingBuffer<MemoryUsage>
     /// Counts stored readings, so history can report each one once.
     @ObservationIgnored public private(set) var sampleStamp = 0
     /// Largest processes by `processMemory`; empty unless `includeProcesses` is on.
@@ -73,6 +75,7 @@ public final class MemoryModel {
     public init(reader: any MemoryReading, historyCapacity: Int = 300) {
         self.reader = reader
         self.history = RingBuffer(capacity: historyCapacity)
+        self.usageHistory = RingBuffer(capacity: historyCapacity)
     }
 
     /// Whether a previous sample exists to measure the page rates from.
@@ -127,6 +130,7 @@ public final class MemoryModel {
         swap = snapshot.swap
         pressure = snapshot.pressure
         history.append(current.usedFraction)
+        usageHistory.append(current)
         sampleStamp += 1
         topProcesses = MemoryFeature.topProcesses(snapshot.processes, limit: processLimit, by: processMemory)
         if withProcesses && includeProcesses { hasProcessSample = true }

@@ -21,6 +21,16 @@ public struct MemoryUsage: Sendable, Equatable {
     /// Physical memory not counted as used.
     public var freeBytes: UInt64 { physicalBytes > usedBytes ? physicalBytes - usedBytes : 0 }
 
+    /// The part of App counted as used: all of it, or only the active part with inactive memory
+    /// counted as free. With Wired and Compressed it adds up to `usedBytes`.
+    var usedAppBytes: UInt64 {
+        let others = wiredBytes + compressedBytes
+        return usedBytes > others ? usedBytes - others : 0
+    }
+
+    /// `bytes` as a fraction of physical memory, in 0...1; 0 when physical memory is unknown.
+    func fraction(of bytes: UInt64) -> Double { clampedRatio(bytes, physicalBytes) }
+
     /// Creates a usage value.
     public init(
         physicalBytes: UInt64, appBytes: UInt64, wiredBytes: UInt64, compressedBytes: UInt64, cachedBytes: UInt64,

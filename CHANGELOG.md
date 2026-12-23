@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- The Memory graph is stacked like CPU's: App, Wired and Compressed memory, each in its breakdown colour, with their percentages and what's free under it. Its top is the memory used shown in the menu bar, and the percentages always add up to it. "Pressure: Normal" is under the graph; at Warning or Critical it gets a yellow or red dot. Edit Dropdown's App, Wired and Compressed colours now colour the graph too, in place of the separate Used colour.
+
 ## [1.6.5] - 2026-12-23
 
 ### Changed

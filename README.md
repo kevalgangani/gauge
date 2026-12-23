@@ -35,7 +35,7 @@
 <table>
   <tr>
     <td align="center" valign="top" width="33%"><img src="docs/images/dropdown-cpu.png" alt="The CPU dropdown: load history, GPU, load average and per-core bars" width="260"><br><sub><b>CPU</b> · load, GPU, cores, uptime</sub></td>
-    <td align="center" valign="top" width="33%"><img src="docs/images/dropdown-memory.png" alt="The Memory dropdown: pressure graph, App, Wired and Compressed breakdown, swap and top processes" width="260"><br><sub><b>Memory</b> · used, breakdown, swap</sub></td>
+    <td align="center" valign="top" width="33%"><img src="docs/images/dropdown-memory.png" alt="The Memory dropdown: pressure graph, App, Wired and Compressed breakdown, swap and top processes" width="260"><br><sub><b>Memory</b> · graph, breakdown, swap</sub></td>
     <td align="center" valign="top" width="33%"><img src="docs/images/dropdown-temperature.png" alt="The Temperature dropdown: hottest sensor history and grouped temperatures" width="260"><br><sub><b>Temperature</b> · hottest sensor, groups, fans</sub></td>
   </tr>
 </table>
@@ -66,9 +66,9 @@ Total load with a user and system history, per-core bars grouped as Performance 
 </details>
 
 <details>
-<summary><b>Memory</b>: used, breakdown, swap and pages</summary>
+<summary><b>Memory</b>: graph, breakdown, swap and pages</summary>
 
-A graph of memory used with macOS's own pressure level beside it, the App, Wired and Compressed breakdown, swap used, page-ins and page-outs per second, and the processes using the most memory.
+A graph of memory used, split into App, Wired and Compressed, with what's free and macOS's own pressure level under it, the sizes of each part, swap used, page-ins and page-outs per second, and the processes using the most memory.
 </details>
 
 <details>
