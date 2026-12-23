@@ -19,6 +19,7 @@ func batteryTestDefaults(_ test: String = #function) throws -> (UserDefaults, St
         let p = BatteryPreferences(defaults: defaults)
         #expect(!p.looksPerPowerState && !p.airPodsAsOneItem)
         #expect(p.styles.isEmpty)
+        #expect(p.menuBarValue == .charge)
     }
 
     @Test func changesAreStored() throws {
@@ -27,14 +28,19 @@ func batteryTestDefaults(_ test: String = #function) throws -> (UserDefaults, St
         let p = BatteryPreferences(defaults: defaults)
         p.looksPerPowerState = true
         p.airPodsAsOneItem = true
+        p.menuBarValue = .timeRemaining
         p.setStyle(.ring, for: .charging)
         p.setStyle(.bar, for: .onBattery)
         let reloaded = BatteryPreferences(defaults: defaults)
         #expect(reloaded.looksPerPowerState && reloaded.airPodsAsOneItem)
         #expect(reloaded.styles == [.charging: .ring, .onBattery: .bar])
         #expect(defaults.string(forKey: "battery.style.charging") == "ring")
+        #expect(reloaded.menuBarValue == .timeRemaining)
+        #expect(defaults.string(forKey: "battery.menuBarValue") == "timeRemaining")
         defaults.set("bogus", forKey: "battery.style.charged")
+        defaults.set("bogus", forKey: "battery.menuBarValue")
         #expect(BatteryPreferences(defaults: defaults).styles[.charged] == nil)
+        #expect(BatteryPreferences(defaults: defaults).menuBarValue == .charge)
     }
 }
 

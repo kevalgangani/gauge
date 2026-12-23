@@ -28,18 +28,34 @@ enum BatteryPowerState: String, CaseIterable, Sendable {
     }
 }
 
+/// The value the Battery item shows in the menu bar. Stored raw values never change.
+enum BatteryMenuBarValue: String, CaseIterable, Sendable {
+    /// The charge, as before.
+    case charge
+    /// The time to empty on battery and to full while charging; the charge while macOS has
+    /// no estimate.
+    case timeRemaining
+}
+
 /// The Battery options, stored in `UserDefaults`.
 ///
-/// Keys never change once shipped: `battery.lookPerPowerState`, `battery.style.charging`,
-/// `battery.style.onBattery`, `battery.style.charged` and `battery.airPodsAsOneItem`.
+/// Keys never change once shipped: `battery.menuBarValue`, `battery.lookPerPowerState`,
+/// `battery.style.charging`, `battery.style.onBattery`, `battery.style.charged` and
+/// `battery.airPodsAsOneItem`.
 /// Copies `DiskPreferences`.
 @MainActor
 @Observable
 final class BatteryPreferences {
     private enum Key {
+        static let menuBarValue = "battery.menuBarValue"
         static let looksPerPowerState = "battery.lookPerPowerState"
         static let airPodsAsOneItem = "battery.airPodsAsOneItem"
         static func style(_ state: BatteryPowerState) -> String { "battery.style.\(state.rawValue)" }
+    }
+
+    /// What the Battery item shows in the menu bar: the charge by default.
+    var menuBarValue: BatteryMenuBarValue {
+        didSet { defaults.set(menuBarValue.rawValue, forKey: Key.menuBarValue) }
     }
 
     /// Whether the battery item takes the style chosen for each power state. Off by default.
@@ -61,6 +77,8 @@ final class BatteryPreferences {
     /// Loads the options from `defaults`, falling back to the defaults for missing or invalid values.
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
+        menuBarValue =
+            defaults.string(forKey: Key.menuBarValue).flatMap(BatteryMenuBarValue.init(rawValue:)) ?? .charge
         looksPerPowerState = defaults.flag(forKey: Key.looksPerPowerState, default: false)
         airPodsAsOneItem = defaults.flag(forKey: Key.airPodsAsOneItem, default: false)
         var styles: [BatteryPowerState: MenuBarStyle] = [:]

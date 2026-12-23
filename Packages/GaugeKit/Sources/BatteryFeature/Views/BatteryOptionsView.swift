@@ -2,16 +2,24 @@ import GaugeCore
 import GaugeUI
 import SwiftUI
 
-/// Battery's rows in the Settings page's Options: a different look for each power state,
-/// on a Mac with a battery, and AirPods as one item.
+/// Battery's rows in the Settings page's Options: what the menu bar shows and a different
+/// look for each power state, on a Mac with a battery, and AirPods as one item.
 struct BatteryOptionsView: View {
     @Bindable var preferences: BatteryPreferences
     let settings: SettingsStore
-    /// Whether the Mac has a battery, whose item the power-state looks apply to.
-    let showsPowerStates: Bool
+    /// Whether the Mac has a battery, whose item the menu bar value and the power-state
+    /// looks apply to.
+    let hasBattery: Bool
 
     var body: some View {
-        if showsPowerStates {
+        if hasBattery {
+            SettingsPicker(selection: $preferences.menuBarValue) {
+                Text("Charge", bundle: .module).tag(BatteryMenuBarValue.charge)
+                Text("Time Remaining", bundle: .module).tag(BatteryMenuBarValue.timeRemaining)
+            } label: {
+                Text("Menu bar shows", bundle: .module)
+                Text("Without a time estimate, the menu bar shows the charge.", bundle: .module)
+            }
             Toggle(isOn: $preferences.looksPerPowerState) {
                 Text("Different look per power state", bundle: .module)
                 Text("The Battery item takes the style chosen for charging, on battery or charged.", bundle: .module)

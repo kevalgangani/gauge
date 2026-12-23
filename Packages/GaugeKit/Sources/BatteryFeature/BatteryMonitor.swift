@@ -81,7 +81,7 @@ public final class BatteryMonitor: Feature {
                 comparison: .below, range: 0.05...0.5, step: 0.05, defaultThreshold: 0.2, defaultEnabled: true),
             formatThreshold: { Formatters.percent($0) },
             styleOverride: { [model, preferences] in Self.powerStateStyle(model, preferences) },
-            reading: { [model] in Self.menuBarReading(model) })
+            reading: { [model, preferences] in Self.menuBarReading(model, shows: preferences.menuBarValue) })
         return [item] + deviceItems
     }
 
@@ -99,7 +99,7 @@ public final class BatteryMonitor: Feature {
             content: AnyView(
                 Group {
                     Section {
-                        BatteryOptionsView(preferences: preferences, settings: settings, showsPowerStates: false)
+                        BatteryOptionsView(preferences: preferences, settings: settings, hasBattery: false)
                     } header: {
                         Text(LocalizedStringResource("Options", bundle: .batteryFeature))
                     }
@@ -116,16 +116,24 @@ public final class BatteryMonitor: Feature {
     /// The menu bar reading for `model`: the charge, its history and the battery glyph. The
     /// charge is the warning value only on battery power, so a low charge never turns red
     /// while plugged in.
-    static func menuBarReading(_ model: BatteryModel) -> MenuBarReading {
+    ///
+    /// Showing the time remaining changes only the value text, and only while there is an
+    /// estimate; the text's width is reserved for both, so switching between them never
+    /// moves the other items.
+    static func menuBarReading(_ model: BatteryModel, shows value: BatteryMenuBarValue = .charge) -> MenuBarReading {
         let snapshot = model.displayedSnapshot
         let charge = snapshot?.charge
         let glyph = snapshot.map(menuBarGlyph)
+        let minutes = value == .timeRemaining ? snapshot?.minutesRemaining : nil
+        var reserved = [Formatters.percent(1)]
+        if value == .timeRemaining { reserved.append(BatteryText.widestClock) }
         return MenuBarReading(
-            valueText: charge.map { Formatters.percent($0) }, fraction: charge,
-            history: model.history.elements, historyRange: 0...1,
+            valueText: minutes.map { BatteryText.clock(minutes: $0) } ?? charge.map { Formatters.percent($0) },
+            fraction: charge, history: model.history.elements, historyRange: 0...1,
             warningValue: snapshot?.isOnACPower == false ? charge : nil,
-            symbolName: glyph?.symbolName, symbolOverlay: nil,
-            spokenStatus: glyph?.spokenStatus, reservedValueTexts: [Formatters.percent(1)])
+            symbolName: glyph?.symbolName, symbolOverlay: nil, spokenStatus: glyph?.spokenStatus,
+            spokenValue: minutes.map { BatteryText.spokenTime(minutes: $0, isCharging: snapshot?.state == .charging) },
+            reservedValueTexts: reserved)
     }
 
     /// The glyph for `snapshot`.
@@ -215,10 +223,10 @@ public final class BatteryMonitor: Feature {
         return ([HistoryValue("battery.charge", snapshot.charge)] + power).filter { $0.value.isFinite }
     }
 
-    /// The Battery options: the look per power state, on a Mac with a battery, and AirPods
-    /// as one item.
+    /// The Battery options: what the menu bar shows and the look per power state, on a Mac
+    /// with a battery, and AirPods as one item.
     public var settingsView: AnyView? {
-        AnyView(BatteryOptionsView(preferences: preferences, settings: settings, showsPowerStates: hasBattery))
+        AnyView(BatteryOptionsView(preferences: preferences, settings: settings, hasBattery: hasBattery))
     }
 
     /// The options under the Battery item; device items have none of their own.
