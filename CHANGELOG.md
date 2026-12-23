@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.6.5] - 2026-12-23
+
 ### Changed
 
 - The Memory graph shows memory used, the same number as the menu bar and the dropdown's header, in the Memory and Combined dropdowns and in the history. Before, it showed a separate pressure percentage that never matched, such as 22% under a header of 64%. Memory pressure is now a word beside the graph, "Pressure: Normal", as macOS reports it, and still turns the graph yellow or red when memory runs short. A changed colour or place of the graph is kept.
@@ -315,7 +317,8 @@ The first stable release. It has everything in the 1.0.0 betas below.
 - Temperature unit (Celsius or Fahrenheit) in Settings → General.
 - Added: Sparkle 2.10.1 update checks with consent on second launch; Settings → General → Updates; release workflow producing an unsigned .dmg and an EdDSA-signed appcast.
 
-[Unreleased]: https://github.com/kevalgangani/gauge/compare/v1.6.4...HEAD
+[Unreleased]: https://github.com/kevalgangani/gauge/compare/v1.6.5...HEAD
+[1.6.5]: https://github.com/kevalgangani/gauge/compare/v1.6.4...v1.6.5
 [1.6.4]: https://github.com/kevalgangani/gauge/compare/v1.6.3...v1.6.4
 [1.6.3]: https://github.com/kevalgangani/gauge/compare/v1.6.2...v1.6.3
 [1.6.2]: https://github.com/kevalgangani/gauge/compare/v1.6.1...v1.6.2
