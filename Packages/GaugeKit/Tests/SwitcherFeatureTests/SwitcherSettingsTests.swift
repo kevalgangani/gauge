@@ -20,7 +20,7 @@ struct SwitcherSettingsTests {
             ])
         #expect(!settings.isAllWindowsEnabled && settings.replacesSystemSwitcher)
         #expect(settings.appearanceDelay == 100 && settings.maximumColumns == 0)
-        #expect(!settings.oneEntryPerApp && !settings.instantSelection && !settings.ignoresHover)
+        #expect(!settings.oneEntryPerApp && !settings.ignoresHover)
         #expect(settings.showsHints && !settings.minimalPreviews && settings.showsFullscreen)
         #expect(settings.minimizedPlacement == .normal && settings.hiddenAppsLikeMinimized)
         #expect(settings.windowlessApps == .finder && settings.placement == .pointer)
@@ -45,7 +45,6 @@ struct SwitcherSettingsTests {
         settings.maximumColumns = 4
         settings.previewSize = .small
         settings.oneEntryPerApp = true
-        settings.instantSelection = true
         settings.ignoresHover = true
         settings.showsHints = false
         settings.minimalPreviews = true
@@ -64,11 +63,11 @@ struct SwitcherSettingsTests {
                 "switcher.enabled", "switcher.layout", "switcher.shortcut.apps", "switcher.shortcut.windows",
                 "switcher.shortcut.allWindows", "switcher.shortcut.allWindows.enabled",
                 "switcher.replacesSystemSwitcher", "switcher.appearanceDelay", "switcher.maximumColumns",
-                "switcher.previewSize", "switcher.oneEntryPerApp", "switcher.instantSelection",
-                "switcher.ignoresHover", "switcher.showsHints", "switcher.minimalPreviews",
-                "switcher.showsFullscreen", "switcher.minimizedPlacement", "switcher.hiddenAppsLikeMinimized",
-                "switcher.windowlessApps", "switcher.placement", "switcher.currentDisplayOnly",
-                "switcher.currentDesktopOnly", "switcher.appRules", "switcher.previewPausedApps",
+                "switcher.previewSize", "switcher.oneEntryPerApp", "switcher.ignoresHover", "switcher.showsHints",
+                "switcher.minimalPreviews", "switcher.showsFullscreen", "switcher.minimizedPlacement",
+                "switcher.hiddenAppsLikeMinimized", "switcher.windowlessApps", "switcher.placement",
+                "switcher.currentDisplayOnly", "switcher.currentDesktopOnly", "switcher.appRules",
+                "switcher.previewPausedApps",
             ])
         #expect(SystemShortcutKeeper.recordKey == "switcher.suppressedSystemShortcuts")
     }
@@ -82,7 +81,7 @@ struct SwitcherSettingsTests {
             "switcher.shortcut.allWindows": Data(#"{"keyCode":3,"modifiers":4}"#.utf8),
             "switcher.shortcut.allWindows.enabled": true, "switcher.replacesSystemSwitcher": false,
             "switcher.appearanceDelay": 300, "switcher.maximumColumns": 5, "switcher.previewSize": "extraLarge",
-            "switcher.oneEntryPerApp": true, "switcher.instantSelection": true, "switcher.ignoresHover": true,
+            "switcher.oneEntryPerApp": true, "switcher.ignoresHover": true,
             "switcher.showsHints": false, "switcher.minimalPreviews": true, "switcher.showsFullscreen": false,
             "switcher.minimizedPlacement": "hidden", "switcher.hiddenAppsLikeMinimized": false,
             "switcher.windowlessApps": "none", "switcher.placement": "activeWindow",
@@ -92,7 +91,7 @@ struct SwitcherSettingsTests {
         #expect(settings.isEnabled && settings.layout == .simple && settings.isAllWindowsEnabled)
         #expect(ShortcutSlot.allCases.map { settings.shortcut($0).keyCode } == [1, 2, 3])
         #expect(!settings.replacesSystemSwitcher && settings.appearanceDelay == 300 && settings.maximumColumns == 5)
-        #expect(settings.previewSize == .extraLarge && settings.oneEntryPerApp && settings.instantSelection)
+        #expect(settings.previewSize == .extraLarge && settings.oneEntryPerApp)
         #expect(settings.ignoresHover && !settings.showsHints && settings.minimalPreviews && !settings.showsFullscreen)
         #expect(settings.minimizedPlacement == .hidden && !settings.hiddenAppsLikeMinimized)
         #expect(settings.windowlessApps == .none && settings.placement == .activeWindow)
@@ -116,7 +115,7 @@ struct SwitcherSettingsTests {
     private static let switches = [
         Switch(Key.enabled, false, \.isEnabled), Switch(Key.allWindowsEnabled, false, \.isAllWindowsEnabled),
         Switch(Key.replacesSystemSwitcher, true, \.replacesSystemSwitcher),
-        Switch(Key.oneEntryPerApp, false, \.oneEntryPerApp), Switch(Key.instantSelection, false, \.instantSelection),
+        Switch(Key.oneEntryPerApp, false, \.oneEntryPerApp),
         Switch(Key.ignoresHover, false, \.ignoresHover), Switch(Key.showsHints, true, \.showsHints),
         Switch(Key.minimalPreviews, false, \.minimalPreviews),
         Switch(Key.showsFullscreen, true, \.showsFullscreen),

@@ -23,9 +23,9 @@ struct AppSwitcherTests {
         store.defaults.set(true, forKey: "switcher.enabled")
         system.state.withLock { for id: Int32 in [1, 2] { $0.enabled[id] = false } }
         let switcher = make()
-        // Its whole Settings page, on one tab.
-        #expect(switcher.tabs.map(\.id) == ["switcher"])
-        #expect(switcher.tabs.map { String(localized: $0.title) } == ["App Switcher"])
+        // The tabs of its Settings page.
+        #expect(switcher.tabs.map(\.id) == ["shortcuts", "appearance", "windows", "apps"])
+        #expect(switcher.tabs.map { String(localized: $0.title) } == ["Shortcuts", "Appearance", "Windows", "Apps"])
         #expect(switcher.isEnabled && system.off == [1, 2] && keys.state.withLock(\.starts) == 0)
         #expect(store.defaults.array(forKey: SystemShortcutKeeper.recordKey) as? [Int] == [1, 2])
     }

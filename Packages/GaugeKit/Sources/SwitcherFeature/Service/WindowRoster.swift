@@ -14,6 +14,8 @@ final class WindowRoster: WindowSource {
     var onClose: ((CGWindowID) -> Void)?
 
     let history: FocusHistory
+    /// The process macOS says is in front.
+    var frontProcess: @MainActor () -> pid_t? = { NSWorkspace.shared.frontmostApplication?.processIdentifier }
     private(set) var watchers: [pid_t: AppWatcher] = [:]
     private var apps: [pid_t: NSRunningApplication] = [:]
     /// The app each helper process with a window works for.
@@ -37,7 +39,7 @@ final class WindowRoster: WindowSource {
         let surfaces = SurfaceList.onScreen()
         syncApps(surfaces: surfaces)
         // Nothing says which apps were used before now, but how windows lie on each other hints at it.
-        let front = NSWorkspace.shared.frontmostApplication?.processIdentifier
+        let front = frontProcess()
         let stacked = surfaces.filter { $0.level == 0 }.map { owners[$0.pid] ?? $0.pid }
         var seen: Set<pid_t> = []
         history.start(
@@ -155,7 +157,7 @@ final class WindowRoster: WindowSource {
     private func app(of process: pid_t) -> NSRunningApplication? { apps[owners[process] ?? process] }
 
     private func isInFront(_ process: pid_t) -> Bool {
-        guard let front = NSWorkspace.shared.frontmostApplication?.processIdentifier else { return false }
+        guard let front = frontProcess() else { return false }
         return front == process || front == owners[process]
     }
 
@@ -181,7 +183,7 @@ final class WindowRoster: WindowSource {
     }
 
     func chose(_ window: ListedWindow) {
-        let before = [NSWorkspace.shared.frontmostApplication?.processIdentifier, arriving?.process, arriving?.app.pid]
+        let before = [frontProcess(), arriving?.process, arriving?.app.pid]
         chosen = (window, Set(before.compactMap { $0 } + [window.process, window.app.pid]))
         history.chose(window.id)
     }
@@ -194,14 +196,14 @@ final class WindowRoster: WindowSource {
     /// The app in front; the app it works for if it is a helper.
     var frontApp: pid_t? {
         if let arriving { return arriving.app.pid }
-        return NSWorkspace.shared.frontmostApplication.map { owners[$0.processIdentifier] ?? $0.processIdentifier }
+        return frontProcess().map { owners[$0] ?? $0 }
     }
 
     /// The window that typing goes to, if the front app has said.
     var focusedWindow: CGWindowID? {
         // What a slow app said before the choice doesn't count any more.
         if let arriving { return arriving.id }
-        guard let front = NSWorkspace.shared.frontmostApplication?.processIdentifier else { return nil }
+        guard let front = frontProcess() else { return nil }
         if front == OwnWindows.pid { return OwnWindows.report(on: NSApp.windows)?.focused }
         return watchers[front]?.report.focused
             ?? owners.first { $0.value == front && watchers[$0.key]?.report.focused != nil }

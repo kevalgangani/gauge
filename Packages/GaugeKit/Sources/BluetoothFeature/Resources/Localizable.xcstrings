@@ -76,6 +76,9 @@
     },
     "Turn red below a limit" : {
       "comment" : "Settings, Bluetooth, Alerts: switch. The device's menu bar item turns red when its battery is below the limit."
+    },
+    "case" : {
+      "comment" : "An AirPods case: after the device's name, in the name of its menu bar item."
     }
   },
   "version" : "1.0"

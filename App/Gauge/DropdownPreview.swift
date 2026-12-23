@@ -13,7 +13,6 @@ struct DropdownPreview: View {
     /// Whether anything of a window can be seen.
     let canBeSeen: (NSWindow) -> Bool
     @State private var detail: PreviewedDetail
-    @State private var height: CGFloat = 0
 
     /// How wide the preview is.
     static let width: CGFloat = 246
@@ -33,32 +32,51 @@ struct DropdownPreview: View {
         _detail = State(initialValue: PreviewedDetail(feature: module.feature, controller: model.controller))
     }
 
-    /// Like the dropdown, which shows the last values while monitoring is paused.
-    private var isRead: Bool {
-        module.feature.hearsOfItsDropdown(isPaused: model.isPaused) && model.isModuleEnabled(module.id)
-    }
-
     var body: some View {
         module.feature.detailView
             .modifier(DropdownEnvironment.picture(of: module.feature, in: model.controller))
             // As tall as it likes: the page scrolls.
             .environment(\.dropdownVisibleHeight, 10_000)
-            .fixedSize()
-            .onGeometryChange(for: CGFloat.self, of: \.size.height) { height = $0 }
             .scaleEffect(Self.scale, anchor: .topLeading)
-            .frame(width: Self.width, height: height * Self.scale, alignment: .topLeading)
+            .modifier(ScaledSize(scale: Self.scale))
             .background(.background, in: Self.shape)
             .clipShape(Self.shape)
             .overlay { Self.shape.strokeBorder(.separator) }
             .shadow(color: .black.opacity(0.12), radius: 10, y: 4)
             .asPicture()
             .background { WindowPresence(detail: detail, canBeSeen: canBeSeen) }
-            .onChange(of: isRead, initial: true) { _, isRead in detail.isRead = isRead }
+            .onChange(of: model.isModuleEnabled(module.id), initial: true) { _, isOn in detail.isOn = isOn }
+            // Like the dropdown, which shows the last values while monitoring is paused.
+            .onChange(of: module.feature.hearsOfItsDropdown(isPaused: model.isPaused), initial: true) { _, isRead in
+                detail.isRead = isRead
+            }
     }
 }
 
-/// Tells a feature that its detail is on screen, exactly once, and exactly once that it is gone. In
-/// between the feature runs, also with nothing of it in the menu bar.
+/// Takes only the room that a view drawn at `scale`, from its top left corner, fills.
+private struct ScaledSize: ViewModifier {
+    let scale: CGFloat
+
+    func body(content: Content) -> some View {
+        ScaledLayout(scale: scale) { content }
+    }
+}
+
+private struct ScaledLayout: Layout {
+    let scale: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let size = subviews.first?.sizeThatFits(.unspecified) ?? .zero
+        return CGSize(width: size.width * scale, height: size.height * scale)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.first?.place(at: bounds.origin, proposal: .unspecified)
+    }
+}
+
+/// Runs a feature while its detail is on screen, also with nothing of it in the menu bar, and tells
+/// it exactly once that the detail is there and exactly once that it is gone.
 ///
 /// The view can go in several ways: another tab or page takes its place, or the Settings window
 /// closes, which keeps its views, is covered by another or left behind on another Space.
@@ -66,14 +84,20 @@ struct DropdownPreview: View {
 final class PreviewedDetail {
     private let feature: any Feature
     private let controller: StatusBarController
-    /// Keeps the feature running, and with it the modules its dropdown has a line of.
+    /// Keeps the feature running, and with it the modules its dropdown has a line of. Also while
+    /// monitoring is paused: a feature that is stopped forgets the values the preview still shows.
     private var hold: ModuleHold?
+    private var isOpen = false
 
     /// Whether the preview is in a window that can be seen.
     var isInWindow = false {
         didSet { update() }
     }
-    /// Whether the module takes readings for its dropdown now.
+    /// Whether the module is on.
+    var isOn = false {
+        didSet { update() }
+    }
+    /// Whether the module takes readings for its dropdown now, which it doesn't while paused.
     var isRead = false {
         didSet { update() }
     }
@@ -84,21 +108,21 @@ final class PreviewedDetail {
     }
 
     private func update() {
-        let shouldBeOpen = isInWindow && isRead
-        guard shouldBeOpen != (hold != nil) else { return }
-        if shouldBeOpen {
-            hold = controller.holdDropdown(of: feature)
-            feature.detailDidOpen()
-        } else {
-            feature.detailDidClose()
-            hold = nil
+        let isShown = isInWindow && isOn
+        // It runs before it hears of its detail, and until after it heard that it is gone.
+        if isShown, hold == nil { hold = controller.holdDropdown(of: feature) }
+        let shouldBeOpen = isShown && isRead
+        if shouldBeOpen != isOpen {
+            isOpen = shouldBeOpen
+            if shouldBeOpen { feature.detailDidOpen() } else { feature.detailDidClose() }
         }
+        if !isShown { hold = nil }
     }
 }
 
 /// An invisible view that knows whether it is in a window that can be seen, which `onAppear` and
 /// `onDisappear` don't say for a window that was closed or is covered.
-private struct WindowPresence: NSViewRepresentable {
+struct WindowPresence: NSViewRepresentable {
     let detail: PreviewedDetail
     let canBeSeen: (NSWindow) -> Bool
 

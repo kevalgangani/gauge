@@ -7,7 +7,7 @@ import Testing
 
 /// Pins the tiles a style or a look is picked from: for VoiceOver they are a radio group, and the
 /// arrow keys move the choice.
-@Suite @MainActor struct PicturePickerTests {
+@Suite(.survivesRunLoopStops) @MainActor struct PicturePickerTests {
     private let model = PickerModel()
 
     @Test func voiceOverHasARadioGroup() throws {
@@ -24,6 +24,18 @@ import Testing
         #expect(model.selected == "four")
     }
 
+    /// In other languages a name can need a second line.
+    @Test func aLongNameIsNotCut() {
+        func height(_ name: String) -> CGFloat {
+            let picker = PicturePicker(
+                Text(verbatim: "Style"), choices: [PickerHost.Choice(id: name)], selected: name, columns: 1,
+                name: { Text(verbatim: $0.id) }, select: { _ in }, picture: { _ in Color.gray })
+            return NSHostingView(rootView: picker.frame(width: 100)).fittingSize.height
+        }
+        let line = NSHostingView(rootView: Text(verbatim: "A").font(.callout)).fittingSize.height
+        #expect(height("App-Symbole und Fensterbilder") - height("Symbole") >= line - 1)
+    }
+
     /// Five tiles in rows of three; the third can't be picked.
     @Test func arrowsMoveTheChoicePastWhatCannotBePicked() {
         let layout = PicturePickerLayout(count: 5, columns: 3, unavailable: [2])
@@ -31,6 +43,18 @@ import Testing
         }
         #expect(reached(.right) == [1, 3, 3, 4, nil])
         #expect(reached(.left) == [nil, 0, 1, 1, 3])
+        #expect(reached(.down) == [3, 4, nil, nil, nil])
+        #expect(reached(.up) == [nil, nil, nil, 0, 1])
+    }
+
+    /// The tiles run from right to left there, and the arrow keys go where they point.
+    @Test func fromRightToLeftTheLeftArrowGoesOn() {
+        let layout = PicturePickerLayout(count: 5, columns: 3, unavailable: [2], direction: .rightToLeft)
+        let reached = { (direction: MoveCommandDirection) in
+            (0..<5).map { layout.index(from: $0, towards: direction) }
+        }
+        #expect(reached(.left) == [1, 3, 3, 4, nil])
+        #expect(reached(.right) == [nil, 0, 1, 1, 3])
         #expect(reached(.down) == [3, 4, nil, nil, nil])
         #expect(reached(.up) == [nil, nil, nil, 0, 1])
     }

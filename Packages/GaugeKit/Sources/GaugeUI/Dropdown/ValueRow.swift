@@ -11,6 +11,7 @@ public struct ValueRow: View {
     private let dot: Color?
     private let wraps: Bool
     private let isLoading: Bool
+    private let valueColor: Color?
     @Environment(\.isQuietRow) private var isQuiet
 
     /// Creates a row whose label is looked up in a String Catalog.
@@ -36,12 +37,21 @@ public struct ValueRow: View {
         self.init(text: Text(verbatim: label), value: value, dot: dot, wraps: wraps, isLoading: isLoading)
     }
 
-    private init(text: Text, value: String?, dot: Color?, wraps: Bool, isLoading: Bool) {
+    /// Creates the line of an overview's reading in a summary.
+    init(_ row: OverviewRow) {
+        self.init(
+            text: Text(row.label), value: row.value, dot: nil, wraps: false, isLoading: false, valueColor: row.warning)
+    }
+
+    private init(
+        text: Text, value: String?, dot: Color?, wraps: Bool, isLoading: Bool, valueColor: Color? = nil
+    ) {
         self.label = text
         self.value = value
         self.dot = dot
         self.wraps = wraps
         self.isLoading = isLoading
+        self.valueColor = valueColor
     }
 
     /// The text shown for `value`: the value itself, or "—" when there is none.
@@ -70,6 +80,7 @@ public struct ValueRow: View {
                 LoadingIndicator().frame(height: 8).alignmentGuide(.firstTextBaseline) { $0[.bottom] }
             } else {
                 RowValue(text: value, lines: wraps ? 2 : 1)
+                    .foregroundStyle(valueColor.map { AnyShapeStyle($0) } ?? AnyShapeStyle(.primary))
             }
         }
         .accessibilityElement(children: .combine)

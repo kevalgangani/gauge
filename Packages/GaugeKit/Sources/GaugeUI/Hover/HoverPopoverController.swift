@@ -137,6 +137,9 @@ public final class HoverPopoverController<Content: View>: HoverPopoverDismissing
         // Hug the content: no space beyond it.
         controller.preferredContentSize = size
         HoverPopoverRegistry.willShow(self)
+        // Making the content, and closing another popover, can have changed the dropdown. AppKit
+        // raises an exception for a view without a window.
+        guard content.window === window else { return HoverPopoverRegistry.didDismiss(self) }
         let popover = NumberedPopover(number: state.didShow())
         popover.contentViewController = controller
         popover.contentSize = size

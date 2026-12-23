@@ -3,7 +3,7 @@ import GaugeTestSupport
 import SwiftUI
 import Testing
 
-@Suite @MainActor struct ViewRendererTests {
+@Suite(.survivesRunLoopStops) @MainActor struct ViewRendererTests {
     @Test(arguments: [false, true])
     func drawsAViewAtTheSizeAskedFor(isDark: Bool) throws {
         let image = try #require(
