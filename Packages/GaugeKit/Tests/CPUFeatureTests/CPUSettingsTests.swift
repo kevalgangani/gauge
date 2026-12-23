@@ -8,7 +8,7 @@ import Testing
 @testable import CPUFeature
 
 /// Pins what CPU adds to its Settings page, and where.
-@Suite(.serialized) @MainActor struct CPUSettingsTests {
+@Suite(.serialized, .survivesRunLoopStops) @MainActor struct CPUSettingsTests {
     private func page(_ cpu: SampleCPU) -> HostedView {
         HostedView(
             Form { Section { cpu.monitor.settingsRows(in: .dropdownContents) } }.formStyle(.grouped).frame(height: 300),
@@ -47,9 +47,9 @@ import Testing
         let page = page(cpu)
         let switches = try await switches(page)
         try #require(switches.count == 2)
-        switches[0].press()
+        switches[0].press { !cpu.preferences.processes.groupsProcesses }
         #expect(cpu.defaults.object(forKey: "cpu.groupsProcesses") as? Bool == false)
-        switches[1].press()
+        switches[1].press { cpu.preferences.groupsCoresByKind }
         #expect(cpu.defaults.object(forKey: "cpu.groupCores") as? Bool == true)
     }
 

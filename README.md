@@ -151,7 +151,7 @@ open App/Gauge.xcodeproj
 Choose the **Gauge** scheme and press **Run** (⌘R). Xcode is the only tool you need to build and run.
 
 ```bash
-swift test --package-path Packages/GaugeKit   # unit tests
+scripts/test-package.sh                       # unit tests
 scripts/lint.sh                               # swift-format and SwiftLint
 ```
 

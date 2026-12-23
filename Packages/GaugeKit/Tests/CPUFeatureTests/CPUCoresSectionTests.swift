@@ -10,11 +10,13 @@ import Testing
 
 /// Pins the bars of the cores, and what "Group cores by type" does to them.
 @Suite(.serialized) @MainActor struct CPUCoresSectionTests {
-    private func elements(_ cpu: SampleCPU) async throws -> [AccessibilityElement] {
-        try await HostedView(CPUCoresSection(model: cpu.monitor.model, preferences: cpu.preferences)).elements()
+    private func view(_ cpu: SampleCPU) -> HostedView {
+        HostedView(CPUCoresSection(model: cpu.monitor.model, preferences: cpu.preferences))
     }
 
-    private func spoken(_ cpu: SampleCPU) async throws -> [String] { try await elements(cpu).map(\.spoken) }
+    private func spoken(_ cpu: SampleCPU) async throws -> [String] {
+        try await view(cpu).elements().map(\.spoken)
+    }
 
     @Test func everyCoreIsReadWithItsKindAndLoad() async throws {
         let bars = try await spoken(await SampleCPU().sampled()).filter { $0.contains("core ") }
@@ -28,7 +30,8 @@ import Testing
 
     /// Equally wide, side by side, with a wider gap between the two kinds.
     @Test func theBarsStandInTwoBlocks() async throws {
-        let bars = try await elements(await SampleCPU().sampled()).filter { $0.label.contains("core ") }.map(\.frame)
+        let view = view(await SampleCPU().sampled())
+        let bars = try await view.elements().filter { $0.label.contains("core ") }.map(\.frame)
         try #require(bars.count == 14)
         // Frames are in whole points.
         #expect(bars.allSatisfy { abs($0.width - bars[0].width) <= 1 && $0.width > 8 })

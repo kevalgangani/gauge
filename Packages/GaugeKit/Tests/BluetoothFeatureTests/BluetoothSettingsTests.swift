@@ -11,7 +11,7 @@ import Testing
 private typealias Fixture = BluetoothReportFixture
 
 /// Pins what Bluetooth adds to its Settings page, and on which tab.
-@Suite(.serialized) @MainActor struct BluetoothSettingsTests {
+@Suite(.serialized, .survivesRunLoopStops) @MainActor struct BluetoothSettingsTests {
     private let store = TestDefaults()
     private let reader = FakeDeviceBatteryReader()
     private let settings: SettingsStore
@@ -25,8 +25,7 @@ private typealias Fixture = BluetoothReportFixture
     }
 
     private func page(_ tab: SettingsTab) -> HostedView {
-        HostedView(
-            Form { monitor.settingsSections(in: tab) }.formStyle(.grouped).frame(height: 500), width: 600)
+        HostedView(form: monitor.settingsSections(in: tab))
     }
 
     private func texts(_ page: HostedView) async throws -> [String] {
@@ -60,12 +59,10 @@ private typealias Fixture = BluetoothReportFixture
     @Test func thePageLooksForDevicesWhileItIsOpen() async throws {
         defer { store.cleanUp() }
         reader.reportData = Fixture.report(connected: [Fixture.buds()])
-        let page = page(.menuBar)
-        let deadline = ContinuousClock.now + .seconds(5)
-        var shown = try await texts(page)
-        while !shown.contains(where: { $0.contains(Fixture.budsName) }), ContinuousClock.now < deadline {
-            shown = try await texts(page)
+        let elements = try await page(.menuBar).elements { found in
+            found.contains { $0.spoken.contains(Fixture.budsName) }
         }
+        let shown = elements.flatMap { [$0.label, $0.text] }
         #expect(shown.contains { $0.contains(Fixture.budsName) })
         #expect(!shown.contains(Self.hint))
     }
@@ -75,7 +72,7 @@ private typealias Fixture = BluetoothReportFixture
         let page = page(.menuBar)
         #expect(try await texts(page).contains("AirPods as one item"))
         let toggle = try #require(try await switches(page).first)
-        inOwnRunLoop { toggle.press() }
+        toggle.press()
         #expect(preferences.airPodsAsOneItem)
     }
 
@@ -94,10 +91,10 @@ private typealias Fixture = BluetoothReportFixture
 
         let switches = try await switches(page)
         try #require(switches.count == 2)
-        inOwnRunLoop { switches[0].press() }
+        switches[0].press()
         #expect(!settings.warningEnabled(itemID: id, default: true))
         #expect(!settings.alertEnabled(itemID: id))
-        inOwnRunLoop { switches[1].press() }
+        switches[1].press()
         #expect(settings.alertEnabled(itemID: id))
     }
 }

@@ -7,7 +7,7 @@ import SwiftUI
 /// Notify Me works with the red warning off too, so the limit can be set while either is on.
 public struct LimitRow: View {
     private let rule: WarningRule
-    private let title: Text
+    private let title: Text?
     private let isOn: Binding<Bool>
     private let threshold: Binding<Double>
     private let notifies: Binding<Bool>
@@ -18,14 +18,16 @@ public struct LimitRow: View {
     ///
     /// - Parameters:
     ///   - rule: When the warning turns on, and which limits can be set.
-    ///   - title: What the first switch does, for example "Turn red past a limit".
+    ///   - title: What the first switch does for a rule without a limit, for example "Highlight in red
+    ///     when pressure is critical"; `nil` for "Turn red". With a limit the switch says on which side
+    ///     of it the reading turns red.
     ///   - isOn: Whether the reading turns red.
     ///   - threshold: The limit, written at every step of a drag.
     ///   - notifies: Whether Gauge sends a notification.
     ///   - format: Writes a limit as text, for example "90%".
     ///   - onThresholdEnd: Called once the user has chosen a limit (see ``SliderRow``).
     public init(
-        rule: WarningRule, title: Text, isOn: Binding<Bool>, threshold: Binding<Double>, notifies: Binding<Bool>,
+        rule: WarningRule, title: Text? = nil, isOn: Binding<Bool>, threshold: Binding<Double>, notifies: Binding<Bool>,
         format: @escaping (Double) -> String, onThresholdEnd: @escaping () -> Void
     ) {
         self.rule = rule
@@ -39,7 +41,7 @@ public struct LimitRow: View {
 
     /// The rows.
     public var body: some View {
-        Toggle(isOn: isOn) { title }
+        Toggle(isOn: isOn) { switchTitle }
         if rule.hasAdjustableThreshold {
             SliderRow(
                 title: Text("Limit", bundle: .module), value: threshold, in: rule.range, step: rule.step,
@@ -48,5 +50,13 @@ public struct LimitRow: View {
             .disabled(!isOn.wrappedValue && !notifies.wrappedValue)
         }
         NotifyMeRow(isOn: notifies, hasLimit: rule.hasAdjustableThreshold)
+    }
+
+    private var switchTitle: Text {
+        guard rule.hasAdjustableThreshold else { return title ?? Text("Turn red", bundle: .module) }
+        return switch rule.comparison {
+        case .above: Text("Turn red past a limit", bundle: .module)
+        case .below: Text("Turn red below a limit", bundle: .module)
+        }
     }
 }

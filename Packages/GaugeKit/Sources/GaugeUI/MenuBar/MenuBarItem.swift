@@ -37,7 +37,7 @@ public struct MenuBarItem: Identifiable {
     public let warningRule: WarningRule?
     /// The Settings switch title for a switch-only rule (one without
     /// ``WarningRule/hasAdjustableThreshold``), for example "Highlight in red when
-    /// pressure is critical". `nil` uses the app's "Highlight in red".
+    /// pressure is critical". `nil` for ``LimitRow``'s "Turn red".
     public let warningSwitchTitle: LocalizedStringResource?
     /// What an alert says is wrong for a switch-only rule, which has no limit to name, for
     /// example "Memory pressure has been high for 30 seconds."

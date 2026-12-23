@@ -10,7 +10,7 @@ import os
 @testable import CPUFeature
 
 /// Pins what the dropdown shows, read as VoiceOver reads it from the drawn view.
-@Suite(.serialized) @MainActor struct CPUDropdownTests {
+@Suite(.serialized, .survivesRunLoopStops) @MainActor struct CPUDropdownTests {
     private static let gpuLine = "GPU, 17%"
 
     private func spoken(_ view: some View) async throws -> [String] {

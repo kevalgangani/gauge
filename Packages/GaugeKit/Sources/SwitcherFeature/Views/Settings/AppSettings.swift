@@ -1,7 +1,6 @@
 import AppKit
 import GaugeUI
 import SwiftUI
-import UniformTypeIdentifiers
 
 /// The apps with a rule of their own.
 struct AppRuleSettings: View {
@@ -24,14 +23,11 @@ struct AppRuleSettings: View {
                     .fixedSize()
                 }
             }
-            AddAppsButton { ids in
-                // Whoever goes to the trouble of naming an app mostly wants to be rid of it.
-                for id in ids where settings.appRules[id] == nil { settings.appRules[id] = .never }
-            }
+            AddAppsButton { settings.addRules(forAppsAt: $0) }
         } header: {
-            Text("Rules for Single Apps", bundle: .module)
+            Text("Rules for single apps", bundle: .module)
         } footer: {
-            Text("A rule comes before the choices above.", bundle: .module).foregroundStyle(.secondary)
+            Text("A rule comes before the choices in Windows.", bundle: .module).foregroundStyle(.secondary)
         }
     }
 
@@ -53,11 +49,9 @@ struct PausedAppSettings: View {
                     EmptyView()
                 }
             }
-            AddAppsButton { ids in
-                settings.previewPausedApps += ids.filter { !settings.previewPausedApps.contains($0) }
-            }
+            AddAppsButton { settings.pauseNewPictures(inAppsAt: $0) }
         } header: {
-            Text("No New Pictures in These Apps", bundle: .module)
+            Text("No new pictures in these apps", bundle: .module)
         } footer: {
             Text(
                 "For apps that need all of the Mac's power. While one is in front, no window is pictured.",
@@ -99,12 +93,7 @@ private struct AppRow<Choice: View>: View {
         LabeledContent {
             HStack {
                 choice
-                Button(action: remove) {
-                    Image(systemName: "minus.circle.fill").foregroundStyle(.secondary)
-                }
-                .buttonStyle(.borderless)
-                .accessibilityLabel(Text("Remove \(app.name)", bundle: .module))
-                .help(Text("Remove \(app.name)", bundle: .module))
+                RemoveButton(Text(verbatim: app.name), action: remove)
             }
         } label: {
             Label {
@@ -116,23 +105,40 @@ private struct AppRow<Choice: View>: View {
     }
 }
 
-/// Opens a panel to choose apps in, and passes on their bundle identifiers.
+/// Asks for apps and passes on where they are.
 private struct AddAppsButton: View {
-    let add: ([String]) -> Void
+    let add: ([URL]) -> Void
 
     var body: some View {
         Button {
-            let panel = NSOpenPanel()
-            panel.directoryURL = URL(filePath: "/Applications", directoryHint: .isDirectory)
-            panel.allowedContentTypes = [.applicationBundle]
-            panel.canChooseDirectories = false
-            panel.allowsMultipleSelection = true
-            panel.prompt = String(localized: "Add", bundle: .module)
-            guard panel.runModal() == .OK else { return }
-            let ids = panel.urls.compactMap { Bundle(url: $0)?.bundleIdentifier }
-            add(ids.reduce(into: []) { if !$0.contains($1) { $0.append($1) } })
+            add(AppPicker.choose(allowsSeveral: true))
         } label: {
-            Text("Add Apps", bundle: .module)
+            Label {
+                Text("Add Apps", bundle: .module)
+            } icon: {
+                Image(systemName: "plus")
+            }
         }
+        // Not the link style: VoiceOver would call it a link.
+        .buttonStyle(.borderless)
+        .foregroundStyle(Color.accentColor)
+    }
+}
+
+extension SwitcherSettings {
+    /// Gives each of the apps at `urls` that has no rule the one that leaves it out: whoever goes
+    /// to the trouble of naming an app mostly wants to be rid of it.
+    func addRules(forAppsAt urls: [URL]) {
+        for id in Self.bundleIdentifiers(at: urls) where appRules[id] == nil { appRules[id] = .never }
+    }
+
+    /// Takes no new pictures while one of the apps at `urls` is in front.
+    func pauseNewPictures(inAppsAt urls: [URL]) {
+        previewPausedApps += Self.bundleIdentifiers(at: urls).filter { !previewPausedApps.contains($0) }
+    }
+
+    private static func bundleIdentifiers(at urls: [URL]) -> [String] {
+        urls.compactMap { Bundle(url: $0)?.bundleIdentifier }
+            .reduce(into: []) { if !$0.contains($1) { $0.append($1) } }
     }
 }

@@ -103,7 +103,8 @@ public struct PicturePicker<Choice: Identifiable, Picture: View>: View {
                     .font(.callout)
                     .fontWeight(isSelected ? .semibold : .regular)
                     .foregroundStyle(isSelected ? .primary : .secondary)
-                    .lineLimit(1)
+                    .multilineTextAlignment(.center)
+                    .lineLimit(2)
                     .minimumScaleFactor(0.8)
             }
             .contentShape(.rect)

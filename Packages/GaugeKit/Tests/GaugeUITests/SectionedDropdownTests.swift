@@ -6,7 +6,7 @@ import Testing
 
 @testable import GaugeUI
 
-@Suite @MainActor struct SectionedDropdownTests {
+@Suite(.survivesRunLoopStops) @MainActor struct SectionedDropdownTests {
     private typealias Dropdown = SectionedDropdown<EmptyView, EmptyView>
 
     @Test func onlySectionsWithSomethingToShowAreShownInTheUsersOrder() {
@@ -173,7 +173,8 @@ import Testing
         let scrollView = try #require(tree.scrollView)
         #expect(tree.window.frame.height <= 700)
         let document = try #require(scrollView.documentView)
-        #expect(scrollView.documentVisibleRect.maxY >= document.frame.height - 12)
+        // It scrolls there with an animation.
+        #expect(await waitUntil { scrollView.documentVisibleRect.maxY >= document.frame.height - 12 })
         #expect(try await tree.elements().contains { $0.spoken == "Detail of row11" })
     }
 
@@ -184,7 +185,7 @@ import Testing
     }
 }
 
-@Suite @MainActor struct RelatedModuleRowTests {
+@Suite(.survivesRunLoopStops) @MainActor struct RelatedModuleRowTests {
     @Test func aModuleThatIsOffShowsNothing() {
         let row = RelatedModuleRow("gpu")
         #expect(NSHostingView(rootView: row).fittingSize.height == 0)
@@ -205,7 +206,7 @@ import Testing
     }
 }
 
-@Suite @MainActor struct OverviewTitleTests {
+@Suite(.survivesRunLoopStops) @MainActor struct OverviewTitleTests {
     private func view(isSummary: Bool) -> some View {
         OverviewSection(rows: [OverviewRow(id: "load", symbolName: "cpu", value: "2.07", label: "Load average")]) {
             RingView(parts: [], valueText: "24%", label: "CPU load")

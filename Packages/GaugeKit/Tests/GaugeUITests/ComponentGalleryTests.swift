@@ -28,10 +28,9 @@ import Testing
             let gallery = HostedView(
                 Gallery().background(Color(nsColor: .windowBackgroundColor)), width: Gallery.width, isDark: isDark)
             // The recorded day is read as it comes on screen. Two rows show what loading looks like.
-            let deadline = ContinuousClock.now + .seconds(20)
-            while try await gallery.elements().filter({ $0.spoken.contains("Loading") }).count > 2,
-                ContinuousClock.now < deadline
-            {}
+            _ = try await gallery.elements { found in
+                found.count { $0.spoken.contains("Loading") } == 2
+            }
             try await WindowRenderer.write(gallery.window, named: "components", isDark: isDark)
         }
     }

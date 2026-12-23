@@ -10,7 +10,7 @@ import Testing
 
 /// Pins the list of the busiest processes in the drawn dropdown. Its buttons are tested with the
 /// shared section: pressed here they would act on real processes.
-@Suite(.serialized) @MainActor struct CPUProcessesTests {
+@Suite(.serialized, .survivesRunLoopStops) @MainActor struct CPUProcessesTests {
     private static let note = "Processes of other users and the system aren't shown."
 
     private func list(_ view: HostedView) async throws -> [String] {
