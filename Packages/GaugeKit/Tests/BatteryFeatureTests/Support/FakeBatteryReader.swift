@@ -12,16 +12,31 @@ final class FakeBatteryReader: BatteryReading {
     private let script: OSAllocatedUnfairLock<[Result<BatterySnapshot, any Error>]>
     private let reads = OSAllocatedUnfairLock(initialState: 0)
     private let batteryPresent: Bool
+    private let capacities: OSAllocatedUnfairLock<[Double?]>
+    private let capacityReads = OSAllocatedUnfairLock(initialState: 0)
 
-    init(_ results: [Result<BatterySnapshot, any Error>], hasBattery: Bool = true) {
+    /// - Parameter maximumCapacities: What macOS reports as the maximum capacity, one per
+    ///   request; `nil`, or none left, for a request that fails.
+    init(
+        _ results: [Result<BatterySnapshot, any Error>], hasBattery: Bool = true, maximumCapacities: [Double?] = []
+    ) {
         script = OSAllocatedUnfairLock(initialState: results)
+        capacities = OSAllocatedUnfairLock(initialState: maximumCapacities)
         batteryPresent = hasBattery
     }
 
     /// How many reads have been attempted.
     var readCount: Int { reads.withLock { $0 } }
 
+    /// How often macOS's maximum capacity has been asked for.
+    var maximumCapacityReadCount: Int { capacityReads.withLock { $0 } }
+
     func hasBattery() -> Bool { batteryPresent }
+
+    func maximumCapacity() async -> Double? {
+        capacityReads.withLock { $0 += 1 }
+        return capacities.withLock { $0.isEmpty ? nil : $0.removeFirst() }
+    }
 
     func read() throws -> BatterySnapshot {
         reads.withLock { $0 += 1 }

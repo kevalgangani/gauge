@@ -31,13 +31,20 @@ private func snapshot(
 }
 
 @Suite struct BatterySnapshotBuilderTests {
-    @Test func maximumCapacityMatchesSystemSettings() throws {
-        let snap = makeSnapshot(
-            status: status(), battery: battery(design: 8579, nominal: 7623), adapter: nil, smcTemperature: nil)
-        let maximum = try #require(snap.maximumCapacity)
-        #expect(Formatters.percent(maximum) == Formatters.percent(0.89))
+    @Test func readsTheCycleCountAndCharge() {
+        let snap = snapshot(status())
         #expect(snap.cycleCount == 175)
         #expect(snap.charge == 0.8)
+    }
+
+    /// 7719 ÷ 8579 is 89.97%, which macOS showed as 89%.
+    @Test(arguments: [
+        (8579, 7719, 0.89), (8579, 7623, 0.88), (8579, 8579, 1), (8579, 9000, 1), (100, 29, 0.29), (100, 0, 0),
+    ])
+    func maximumCapacityRoundsDownToAWholePercent(design: Int, nominal: Int, expected: Double) {
+        let snap = snapshot(status(), battery: battery(design: design, nominal: nominal))
+        #expect(snap.maximumCapacity == expected)
+        #expect(snap.maximumCapacity.map { Formatters.percent($0) } == Formatters.percent(expected))
     }
 
     @Test func stateFromFlags() {

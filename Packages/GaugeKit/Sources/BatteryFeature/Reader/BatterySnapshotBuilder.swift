@@ -49,12 +49,17 @@ private func minutesRemaining(_ status: PowerSourceStatus, state: ChargingState)
     return minutes
 }
 
-/// Nominal ÷ design capacity, as System Settings' "Maximum Capacity"; never above 1.
+/// Nominal ÷ design capacity in whole percents, rounded down; never above 1.
+///
+/// Only a stand-in for macOS's own figure (``BatteryReading/maximumCapacity()``), which no
+/// rounding of this quotient gives: matched on one Mac (Mac16,5), macOS showed 89% both at
+/// 7623 ÷ 8579 (88.9%) and, two weeks later, at 7719 ÷ 8579 (90.0%). Rounding down fits the
+/// later reading and never shows a battery as better than macOS does.
 private func maximumCapacity(_ battery: SmartBatteryProperties) -> Double? {
     guard let design = battery.designCapacity, design > 0, let nominal = battery.nominalChargeCapacity else {
         return nil
     }
-    return min(Double(nominal) / Double(design), 1)
+    return Double(min(nominal * 100 / design, 100)) / 100
 }
 
 /// Voltage × current in watts; positive while charging.

@@ -190,7 +190,7 @@ private func deviceDefaults() -> UserDefaults {
         let reader = repeating(batterySnapshot())
         let monitor = BatteryMonitor(reader: reader)
         monitor.detailDidOpen()
-        #expect(await waitUntil { reader.readCount == 1 })
+        #expect(await waitUntil { reader.readCount == 1 && reader.maximumCapacityReadCount == 1 })
         monitor.detailDidClose()
     }
 }

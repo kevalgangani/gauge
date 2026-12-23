@@ -34,7 +34,9 @@ public struct BatterySnapshot: Sendable, Equatable {
     public let minutesRemaining: Int?
     /// The battery's health condition.
     public let condition: BatteryCondition
-    /// Full-charge capacity as a 0...1 fraction of design capacity, as System Settings shows it.
+    /// Full-charge capacity as a 0...1 fraction of design capacity, worked out from the
+    /// battery's registry: shown only while macOS's own figure isn't known (see
+    /// ``BatteryReading/maximumCapacity()``).
     public let maximumCapacity: Double?
     /// Charge cycles completed.
     public let cycleCount: Int?
@@ -73,6 +75,14 @@ public protocol BatteryReading: Sendable {
     func hasBattery() -> Bool
     /// Captures the battery's current state.
     func read() throws -> BatterySnapshot
+    /// The maximum capacity macOS itself shows, as a 0...1 fraction, or `nil` when it can't
+    /// be read. Costs a child process, so it is asked for rarely, not on every sample.
+    func maximumCapacity() async -> Double?
+}
+
+extension BatteryReading {
+    /// No figure from macOS: the snapshot's own is shown.
+    public func maximumCapacity() async -> Double? { nil }
 }
 
 /// Reads the live battery through `SystemKit`.
@@ -112,6 +122,17 @@ public final class SystemBatteryReader: BatteryReading {
         let smcTemperature =
             battery?.temperatureCelsius == nil ? smcConnection().flatMap { SmartBattery.smcTemperature($0) } : nil
         return makeSnapshot(status: status, battery: battery, adapter: adapter, smcTemperature: smcTemperature)
+    }
+
+    /// The maximum capacity from System Information's power report, the figure System
+    /// Settings shows.
+    public func maximumCapacity() async -> Double? {
+        do {
+            return try await PowerReport.maximumCapacity()
+        } catch {
+            Self.logger.error("Power report failed: \(String(describing: error), privacy: .public)")
+            return nil
+        }
     }
 
     /// The SMC connection, opened on first use. If it can't be opened, it is tried again

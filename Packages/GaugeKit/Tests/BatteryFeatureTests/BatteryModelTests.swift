@@ -75,3 +75,49 @@ import Testing
         #expect(model.history.elements == [0.2, 0.3, 0.4])
     }
 }
+
+/// macOS's own maximum capacity, which replaces the one worked out from the battery (0.89 in
+/// the fake's snapshots).
+@Suite @MainActor struct BatteryMaximumCapacityTests {
+    @Test func macOSFigureReplacesTheWorkedOutOne() async {
+        let model = BatteryModel(
+            reader: FakeBatteryReader([.success(batterySnapshot())], maximumCapacities: [0.91]))
+        #expect(model.displayedMaximumCapacity == nil)
+        await model.sample()
+        #expect(model.displayedMaximumCapacity == 0.89)
+        await model.refreshMaximumCapacity()
+        #expect(model.displayedMaximumCapacity == 0.91)
+    }
+
+    @Test func aFailedReadKeepsTheLastFigure() async {
+        var time = ContinuousClock.now
+        let reader = FakeBatteryReader([.success(batterySnapshot())], maximumCapacities: [0.91, nil])
+        let model = BatteryModel(reader: reader, now: { time })
+        await model.sample()
+        await model.refreshMaximumCapacity()
+        time += BatteryModel.maximumCapacityInterval
+        await model.refreshMaximumCapacity()
+        #expect(reader.maximumCapacityReadCount == 2)
+        #expect(model.displayedMaximumCapacity == 0.91)
+    }
+
+    @Test func itIsAskedForAtMostOnceAnHour() async {
+        var time = ContinuousClock.now
+        let reader = FakeBatteryReader([], maximumCapacities: [0.91, 0.9])
+        let model = BatteryModel(reader: reader, now: { time })
+        await model.refreshMaximumCapacity()
+        time += .seconds(3599)
+        await model.refreshMaximumCapacity()
+        #expect(reader.maximumCapacityReadCount == 1)
+        time += .seconds(1)
+        await model.refreshMaximumCapacity()
+        #expect(reader.maximumCapacityReadCount == 2 && model.reportedMaximumCapacity == 0.9)
+    }
+
+    @Test func unavailableDataShowsNoFigure() async {
+        let model = BatteryModel(reader: FakeBatteryReader([.failure(ReadFailure())], maximumCapacities: [0.91]))
+        await model.sample()
+        await model.refreshMaximumCapacity()
+        #expect(model.displayedMaximumCapacity == nil)
+    }
+}

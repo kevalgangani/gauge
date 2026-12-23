@@ -58,7 +58,8 @@ struct BatteryDetailView: View {
                 case .history:
                     historyTile
                 case .health:
-                    BatteryHealthTile(snapshot: snapshot, loadState: loadState)
+                    BatteryHealthTile(
+                        snapshot: snapshot, maximumCapacity: model.displayedMaximumCapacity, loadState: loadState)
                 case .power:
                     BatteryPowerTile(snapshot: snapshot, loadState: loadState, temperatureUnit: temperatureUnit())
                 case .devices:

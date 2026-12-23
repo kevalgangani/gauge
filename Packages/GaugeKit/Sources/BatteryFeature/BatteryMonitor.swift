@@ -260,6 +260,14 @@ public final class BatteryMonitor: Feature {
             await self?.sample(forceReport: false)
         }
         sampleNow()
+        refreshMaximumCapacity()
+    }
+
+    /// Reads macOS's maximum capacity if the last one is old, apart from the samples, which
+    /// never wait for it.
+    private func refreshMaximumCapacity() {
+        guard hasBattery else { return }
+        Task { [model] in await model.refreshMaximumCapacity() }
     }
 
     /// Reads the battery, and devices while any is chosen or the dropdown lists them.
@@ -281,6 +289,7 @@ public final class BatteryMonitor: Feature {
     public func detailDidOpen() {
         isDetailOpen = true
         sampleNow(forceReport: true)
+        refreshMaximumCapacity()
     }
 
     /// Stops refreshing devices that are listed only while the dropdown is open.

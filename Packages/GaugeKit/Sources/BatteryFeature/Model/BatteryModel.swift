@@ -12,6 +12,9 @@ import os
 public final class BatteryModel {
     /// Consecutive failed reads after which data is reported as unavailable.
     static let failuresUntilUnavailable = 3
+    /// How long macOS's maximum capacity is kept before it is read again: it changes by a
+    /// percent over weeks, and reading it costs a child process.
+    static let maximumCapacityInterval: Duration = .seconds(3600)
 
     /// The most recent successful snapshot.
     public private(set) var snapshot: BatterySnapshot?
@@ -26,15 +29,31 @@ public final class BatteryModel {
     /// The snapshot views should display: `nil` when data is unavailable, so they show "—".
     var displayedSnapshot: BatterySnapshot? { status == .unavailable ? nil : snapshot }
 
+    /// The maximum capacity macOS shows, once read; the last one is kept when a later read fails.
+    private(set) var reportedMaximumCapacity: Double?
+    /// The maximum capacity views should display: macOS's own figure, or the one worked out
+    /// from the battery until that is read; `nil` when data is unavailable.
+    var displayedMaximumCapacity: Double? {
+        displayedSnapshot.flatMap { reportedMaximumCapacity ?? $0.maximumCapacity }
+    }
+
     /// Keeps a sample from starting while another is still reading.
     @ObservationIgnored private var gate = SampleGate()
     @ObservationIgnored private let reader: any BatteryReading
+    @ObservationIgnored private let now: () -> ContinuousClock.Instant
+    /// When macOS's maximum capacity was last asked for.
+    @ObservationIgnored private var maximumCapacityTime: ContinuousClock.Instant?
     @ObservationIgnored private var consecutiveFailures = 0
     @ObservationIgnored private let logger = Log.logger(category: "battery")
 
-    /// Creates a model reading from `reader`, keeping `historyCapacity` samples for the graph.
-    public init(reader: any BatteryReading, historyCapacity: Int = 300) {
+    /// Creates a model reading from `reader`, keeping `historyCapacity` samples for the
+    /// graph. Pass `now` only in tests.
+    public init(
+        reader: any BatteryReading, historyCapacity: Int = 300,
+        now: @escaping () -> ContinuousClock.Instant = { ContinuousClock.now }
+    ) {
         self.reader = reader
+        self.now = now
         self.history = RingBuffer(capacity: historyCapacity)
     }
 
@@ -42,6 +61,14 @@ public final class BatteryModel {
     public func sample() async {
         guard gate.enter() else { return }
         repeat { await sampleOnce() } while gate.leave()
+    }
+
+    /// Asks macOS for its maximum capacity, at most every ``maximumCapacityInterval``.
+    func refreshMaximumCapacity() async {
+        let time = now()
+        if let maximumCapacityTime, time - maximumCapacityTime < Self.maximumCapacityInterval { return }
+        maximumCapacityTime = time
+        if let reported = await reader.maximumCapacity() { reportedMaximumCapacity = reported }
     }
 
     private func sampleOnce() async {

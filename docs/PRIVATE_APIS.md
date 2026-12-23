@@ -57,6 +57,16 @@ The public `IOHIDEventSystemClientCreateSimpleClient` was tried as a replacement
 
 **If it changes.** A missing property skips that accessory. A report that fails, times out or doesn't parse is dropped: accessories stay, with their remembered names, and AirPods disappear until a report works. Nothing crashes.
 
+## Battery maximum capacity (undocumented report key)
+
+**What.** `sppower_battery_health_info` → `sppower_battery_health_maximum_capacity`, a string such as `"89%"`, in the JSON printed by `/usr/sbin/system_profiler SPPowerDataType -json`. The tool is documented (`man system_profiler`); its keys are not. It takes about 0.15 s and needs no permission (checked December 2026, macOS 27.3, M4 Max).
+
+**Why.** It is the Maximum Capacity System Settings shows, and no public API gives it. It can't be worked out from the battery's registry record: macOS smooths its figure, so this Mac showed 89% both at `NominalChargeCapacity` ÷ `DesignCapacity` = 88.9% and, 16 days later, at 90.0%.
+
+**Where.** `Packages/GaugeKit/Sources/SystemKit/Power/PowerReport.swift` runs it with `BluetoothReport`'s runner (5 s timeout) when Battery starts and when its dropdown opens, at most once an hour, never on the main actor or the sampler's tick. The report also holds the battery's serial number, which Gauge doesn't read or log.
+
+**If it changes.** The Health tile shows the quotient above, rounded down, as before macOS's figure is first read. Nothing crashes.
+
 ## GPU utilisation (undocumented registry keys)
 
 **What.** The `PerformanceStatistics` dictionary property of `IOAccelerator` services in the IOKit registry, read with the public `IOServiceGetMatchingServices`, `IOServiceMatching("IOAccelerator")` and `IORegistryEntryCreateCFProperty`. Gauge reads its `Device Utilization %` value (required) and `Renderer Utilization %` and `Tiler Utilization %` (when present), plus the accelerator's `model` (for example "Apple M4 Max") and `gpu-core-count` properties. No private symbol and no permission are involved. On an M4 Max (December 2026, macOS 27.2) all of them sit on the one `AGXAcceleratorG16X` entry; `Device Utilization %` read 0 at idle and 98–99 under a Metal compute load (renderer 88–89, tiler 7–9), and fell back to 0 when it ended.
