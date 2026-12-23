@@ -16,6 +16,7 @@ public struct SectionedDropdown<Header: View, Section: View>: View {
     @State private var ownSelection = DisclosureSelection()
     @Environment(\.disclosureSelection) private var givenSelection
     @Environment(\.isDropdownSummary) private var isSummary
+    @Environment(\.isSummaryDetail) private var isDetail
 
     /// Creates a dropdown.
     ///
@@ -50,9 +51,12 @@ public struct SectionedDropdown<Header: View, Section: View>: View {
     private var apps: [String] { customization?.apps ?? [] }
 
     private var visibleIDs: [String] {
-        Self.visible(
-            order: customization?.visibleSectionIDs ?? sections.filter(\.isShownByDefault).map(\.id),
-            present: present, hasApps: !apps.isEmpty, isSummary: isSummary)
+        let order = customization?.visibleSectionIDs ?? sections.filter(\.isShownByDefault).map(\.id)
+        if isDetail {
+            let marked = Set(sections.filter(\.isInCombined).map(\.id))
+            return order.filter { marked.contains($0) && present.contains($0) }
+        }
+        return Self.visible(order: order, present: present, hasApps: !apps.isEmpty, isSummary: isSummary)
     }
 
     /// The dropdown.

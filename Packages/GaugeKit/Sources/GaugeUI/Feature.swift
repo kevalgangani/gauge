@@ -80,6 +80,13 @@ public protocol Feature: AnyObject, HistorySource {
     /// ``detailView`` drawn as a summary (`\.isDropdownSummary`): its overview, or the first shown
     /// section of one without, and no header.
     var combinedSummary: AnyView { get }
+    /// What the feature's block in the Combined dropdown adds once it is opened, or nil for nothing.
+    /// Defaults to the sections marked ``DropdownSection/isInCombined`` that the user hasn't hidden.
+    var combinedDetail: AnyView? { get }
+    /// Whether ``combinedSummary`` draws the feature's name (`\.overviewTitle`), as an
+    /// ``OverviewSection`` does. Else the Combined dropdown puts it above. Defaults to whether the
+    /// dropdown has an overview; a feature whose overview is no ``OverviewSection`` says `false`.
+    var hasNameInSummary: Bool { get }
     /// Other modules the feature's dropdown shows one line of, each as a section.
     var relatedModules: [RelatedModule] { get }
     /// The value other modules' dropdowns show for this feature, for example "17%"; nil for none.
@@ -169,6 +176,19 @@ extension Feature {
     /// The detail view's overview or first shown section; see ``DropdownSummary``.
     public var combinedSummary: AnyView {
         AnyView(detailView.environment(\.isDropdownSummary, true))
+    }
+
+    /// The marked sections; see ``DropdownSection/isInCombined``.
+    public var combinedDetail: AnyView? {
+        guard let customization = dropdownCustomization,
+            customization.sections.contains(where: { $0.isInCombined && customization.isShown($0.id) })
+        else { return nil }
+        return AnyView(detailView.environment(\.isDropdownSummary, true).environment(\.isSummaryDetail, true))
+    }
+
+    /// Whether the dropdown has an overview.
+    public var hasNameInSummary: Bool {
+        dropdownCustomization?.sections.contains { $0.id == DropdownSection.overview.id } ?? false
     }
 
     /// The dropdown shows no other module.

@@ -57,6 +57,7 @@ public struct HistorySection: View {
     @Environment(\.samplingInterval) private var samplingInterval
     @Environment(\.dropdownPalette) private var palette
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.isSummaryDetail) private var isDetail
 
     /// Creates a section.
     ///
@@ -106,15 +107,19 @@ public struct HistorySection: View {
         Array(repeating: .nan, count: max(count - samples.count, 0)) + samples.suffix(count)
     }
 
-    /// The section.
+    /// The section; in an open block of the Combined dropdown only the live graph.
     public var body: some View {
-        Tile(title: title) {
-            menu
-        } content: {
-            if let source, let chart = chart(in: source), let stored = range(in: source).stored {
-                StoredGraph(chart: chart, range: stored, load: source.load)
-            } else {
-                liveGraph
+        if isDetail {
+            liveGraph
+        } else {
+            Tile(title: title) {
+                menu
+            } content: {
+                if let source, let chart = chart(in: source), let stored = range(in: source).stored {
+                    StoredGraph(chart: chart, range: stored, load: source.load)
+                } else {
+                    liveGraph
+                }
             }
         }
     }
@@ -189,8 +194,8 @@ public struct HistorySection: View {
                     series: series, range: domain, stacked: false, label: label, format: chart.format,
                     isAvailable: isAvailable)
             }
-            LegendRow(
-                items: zip(chart.lines, series).map { line, series in
+            legend(
+                zip(chart.lines, series).map { line, series in
                     LegendItem(
                         color: series.color, label: line.label,
                         value: live.first { $0.seriesKey == line.seriesKey }?.text ?? "")
@@ -202,8 +207,13 @@ public struct HistorySection: View {
                         id: $0.id, color: $0.color, label: $0.label, values: Self.recent($0.values, count: count))
                 }, range: range, stacked: stacked, isFilled: isFilled, label: label, format: format,
                 isAvailable: isAvailable)
-            LegendRow(items: legend)
+            self.legend(legend)
         }
+    }
+
+    /// What the colours are. The ring above an open block's graph has the same ones.
+    @ViewBuilder private func legend(_ items: [LegendItem]) -> some View {
+        if !isDetail { LegendRow(items: items) }
     }
 }
 

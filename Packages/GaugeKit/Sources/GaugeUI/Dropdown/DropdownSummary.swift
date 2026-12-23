@@ -17,6 +17,9 @@ public enum DropdownSummary {
 extension EnvironmentValues {
     /// Whether the dropdown is drawn as a summary block of the Combined dropdown.
     @Entry public var isDropdownSummary = false
+    /// Whether a summary draws what it adds once its block is opened instead of the overview: the
+    /// sections marked ``DropdownSection/isInCombined``. Set together with `isDropdownSummary`.
+    @Entry var isSummaryDetail = false
 }
 
 /// A dropdown's headline reading as the Combined dropdown shows it beside the module's name:
