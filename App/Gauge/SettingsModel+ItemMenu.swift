@@ -9,7 +9,8 @@ extension SettingsModel {
         controller.itemActions = MenuBarItemActions(
             hide: { [weak self] in self?.hide($0) },
             choose: { [weak self] in self?.setChoice($0, instanceID: $1) },
-            selectSettingsPage: { [weak self] in self?.show(.module($0)) })
+            editDropdown: { [weak self] in self?.open(.module($0, .dropdown)) },
+            showSettingsPage: { [weak self] in self?.show($0) })
     }
 
     /// Takes an instance, or the Combined item, out of the menu bar.

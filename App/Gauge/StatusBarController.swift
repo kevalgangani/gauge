@@ -116,9 +116,9 @@ final class StatusBarController: NSObject {
         }
     }
 
-    /// Opens Settings in front of other apps, from AppKit code, on the page of `featureID` if given.
-    func openSettings(for featureID: FeatureID? = nil) {
-        if let featureID { itemActions.selectSettingsPage(featureID) }
+    /// Opens Settings in front of other apps, from AppKit code, at `page` if given.
+    func openSettings(at page: SettingsDestination.Page? = nil) {
+        if let page { itemActions.showSettingsPage(page) }
         settingsOpener.request()
     }
 

@@ -30,6 +30,7 @@ final class CombinedTestFeature<ID: CombinedTestID>: Feature {
     var itemIDs: [String]
     /// The items Settings shows as styles of another one, by id.
     var presentedUnder: [String: String] = [:]
+    var dropdownCustomization: DropdownCustomization?
     private(set) var startCount = 0
     private(set) var stopCount = 0
     private(set) var openCount = 0

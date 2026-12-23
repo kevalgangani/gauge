@@ -9,8 +9,10 @@ struct MenuBarItemActions {
     var hide: @MainActor (String) -> Void = { _ in }
     /// Draws the instance with an id in a style.
     var choose: @MainActor (StyleChoice, String) -> Void = { _, _ in }
-    /// Turns Settings to a module's page, for when it opens next.
-    var selectSettingsPage: @MainActor (FeatureID) -> Void = { _ in }
+    /// Opens Settings on the Dropdown tab of a module's page.
+    var editDropdown: @MainActor (FeatureID) -> Void = { _ in }
+    /// Turns Settings to a page, for when it opens next.
+    var showSettingsPage: @MainActor (SettingsDestination.Page) -> Void = { _ in }
 }
 
 // MARK: - The right-click menu
@@ -79,14 +81,17 @@ extension StatusBarController {
             canEditDropdown: entry.feature.dropdownCustomization != nil)
     }
 
-    private func menuActions(instanceID id: String) -> StatusItemMenuActions {
+    /// What the lines of ``menuEntries(instanceID:)`` do.
+    func menuActions(instanceID id: String) -> StatusItemMenuActions {
         let featureID = entries[id]?.feature.featureID
         return StatusItemMenuActions(
-            editDropdown: { [weak self] in self?.openSettings(for: featureID) },
+            editDropdown: { [weak self] in
+                if let featureID { self?.itemActions.editDropdown(featureID) }
+            },
             choose: { [weak self] in self?.itemActions.choose($0, id) },
             togglePause: { [weak self] in self?.pause.toggle() },
             hide: { [weak self] in self?.hideItem(id) },
-            openSettings: { [weak self] in self?.openSettings(for: featureID) })
+            openSettings: { [weak self] in self?.openSettings(at: featureID.map { .module($0) }) })
     }
 
     /// Takes an instance or the Combined item out of the menu bar, closing its dropdown first.

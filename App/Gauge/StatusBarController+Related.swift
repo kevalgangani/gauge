@@ -19,7 +19,7 @@ extension StatusBarController {
             history: historySource(for: feature), samplingInterval: samplingInterval, pause: pause,
             related: RelatedModulesAction(
                 summary: { [weak self] in self?.relatedSummary(of: $0) }, open: openModule),
-            openSettings: { [weak self] in self?.openSettings(for: featureID) },
+            openSettings: { [weak self] in self?.openSettings(at: .module(featureID)) },
             dismiss: { [weak popover] in popover?.performClose(nil) })
     }
 
