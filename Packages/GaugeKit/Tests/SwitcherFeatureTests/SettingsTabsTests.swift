@@ -98,7 +98,7 @@ struct SettingsTabsTests {
         try on(flag.tab) { rows in
             let toggle = try #require(rows.toggle(flag.title))
             #expect(toggle.text == (flag.standard ? "1" : "0"))
-            inOwnRunLoop({ toggle.press() }, until: { store[flag.key] as? Bool == !flag.standard })
+            toggle.press(until: { store[flag.key] as? Bool == !flag.standard })
             #expect(store[flag.key] as? Bool == !flag.standard)
         }
     }
@@ -166,11 +166,11 @@ struct SettingsTabsTests {
         let names = ["Pictures of Windows", "App Icons and Pictures", "App Icons and Titles"]
         try on(.appearance) { rows in
             #expect(rows.headings == ["Layout", "Size and contents", "Opening"])
-            let tiles = try names.map { try #require(rows.root.first(.button, label: $0)) }
-            #expect(tiles.map(\.isSelected) == [true, false, false])
-            inOwnRunLoop({ tiles[2].press() }, until: { store["switcher.layout"] as? String == "simple" })
+            let tiles = try names.map { try #require(rows.segment($0)) }
+            #expect(tiles.map(\.text) == ["1", "0", "0"])
+            tiles[2].press(until: { store["switcher.layout"] as? String == "simple" })
             #expect(store["switcher.layout"] as? String == "simple")
-            inOwnRunLoop({ tiles[1].press() }, until: { store["switcher.layout"] as? String == "icons" })
+            tiles[1].press(until: { store["switcher.layout"] as? String == "icons" })
             #expect(store["switcher.layout"] as? String == "icons")
         }
     }
@@ -179,14 +179,13 @@ struct SettingsTabsTests {
         try on(.appearance) { rows in
             #expect(rows.segment("Normal")?.text == "1")
             let extraLarge = try #require(rows.segment("Extra Large"))
-            inOwnRunLoop(
-                { extraLarge.press() }, until: { store["switcher.previewSize"] as? String == "extraLarge" })
+            extraLarge.press(until: { store["switcher.previewSize"] as? String == "extraLarge" })
             #expect(store["switcher.previewSize"] as? String == "extraLarge")
             #expect(rows.root.first(.popUpButton, label: "Most windows in a row")?.text == "Automatic")
             #expect(rows.root.first(.popUpButton, label: "Open on the display")?.text == "With the pointer")
             let slider = try #require(rows.root.first(.slider))
-            #expect(slider.label.contains("Wait before opening"))
-            #expect(slider.label.contains("Letting go sooner switches without showing anything."))
+            #expect(slider.label == "Wait before opening")
+            #expect(rows.texts.contains("Letting go sooner switches without showing anything."))
             inOwnRunLoop({ slider.increment() }, until: { store["switcher.appearanceDelay"] as? Int == 125 })
             #expect(store["switcher.appearanceDelay"] as? Int == 125)
         }
@@ -213,7 +212,7 @@ struct SettingsTabsTests {
             if !isGrid {
                 let hints = try #require(rows.toggle("Show which keys can be used"))
                 #expect(hints.text == "1")
-                inOwnRunLoop({ hints.press() }, until: { store["switcher.showsHints"] as? Bool == false })
+                hints.press(until: { store["switcher.showsHints"] as? Bool == false })
                 #expect(store["switcher.showsHints"] as? Bool == false)
             }
         }
@@ -232,17 +231,16 @@ struct SettingsTabsTests {
             // By last use is where hidden apps' windows are anyway.
             #expect(rows.toggle("Treat hidden apps' windows the same") == nil)
             let noApps = try #require(rows.segment("None"))
-            inOwnRunLoop({ noApps.press() }, until: { store["switcher.windowlessApps"] as? String == "none" })
+            noApps.press(until: { store["switcher.windowlessApps"] as? String == "none" })
             #expect(store["switcher.windowlessApps"] as? String == "none")
             let atEnd = try #require(rows.segment("At the End"))
-            inOwnRunLoop({ atEnd.press() }, until: { store["switcher.minimizedPlacement"] as? String == "end" })
+            atEnd.press(until: { store["switcher.minimizedPlacement"] as? String == "end" })
             #expect(store["switcher.minimizedPlacement"] as? String == "end")
         }
         try on(.windows) { rows in
             let hidden = try #require(rows.toggle("Treat hidden apps' windows the same"))
             #expect(hidden.text == "1")
-            inOwnRunLoop(
-                { hidden.press() }, until: { store["switcher.hiddenAppsLikeMinimized"] as? Bool == false })
+            hidden.press(until: { store["switcher.hiddenAppsLikeMinimized"] as? Bool == false })
             #expect(store["switcher.hiddenAppsLikeMinimized"] as? Bool == false)
         }
     }
@@ -277,14 +275,14 @@ struct SettingsTabsTests {
             #expect(rows.elements(.button).filter { $0.label == "Add Apps" }.count == 2)
             #expect(rows.texts.contains("A rule comes before the choices in Windows."))
             let trash = try #require(rows.root.first(.button, label: "Remove Calculator"))
-            inOwnRunLoop({ trash.press() }, until: { settings.appRules["com.apple.calculator"] == nil })
+            trash.press(until: { settings.appRules["com.apple.calculator"] == nil })
         }
         #expect(store["switcher.appRules"] as? [String: String] == ["com.apple.Chess": "windowsOnly"])
         #expect(settings.previewPausedApps.count == 2)
         settings.appRules = [:]
         try on(.apps) { rows in
             let trash = try #require(rows.root.first(.button, label: "Remove Calculator"))
-            inOwnRunLoop({ trash.press() }, until: { settings.previewPausedApps == ["com.apple.Chess"] })
+            trash.press(until: { settings.previewPausedApps == ["com.apple.Chess"] })
         }
         #expect(store["switcher.previewPausedApps"] as? [String] == ["com.apple.Chess"])
     }
