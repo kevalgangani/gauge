@@ -191,6 +191,20 @@ import os
         #expect(CPULoadSection.scaleTop(of: loads, count: 2, coreCount: 24) == 24)
     }
 
+    /// They cross, and none is a part of another: three lines, without the area under them. The longer
+    /// ranges and the history window are drawn as their chart says.
+    @Test func theLoadAverageIsDrawnAsLines() async throws {
+        let cpu = await SampleCPU(results: SampleCPU.history(of: 300)).sampled(300)
+        let section = CPULoadSection(model: cpu.monitor.model)
+        let image = try #require(ViewRenderer.image(of: section, width: 292, isDark: false))
+        // The title takes 30, then comes the graph, 60 high, with a line along its foot. The last loads
+        // are 2 to 3 of 14.
+        let column = stride(from: 32.0, to: 89, by: 0.5).map { image.color(x: 284, y: $0)?.alphaComponent ?? 0 }
+        #expect(column.contains { $0 > 0.8 })
+        #expect(column.suffix(10).allSatisfy { $0 < 0.03 }, "\(column.suffix(10))")
+        #expect(cpu.monitor.historyCharts.map(\.isFilled) == [true, false])
+    }
+
     // MARK: Without readings
 
     @Test func beforeTheFirstReadingEverythingIsLoading() async throws {

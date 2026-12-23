@@ -17,10 +17,11 @@ import GaugeUI
         id: "cpu", title: CPUMonitor.displayName, layout: .lines([total]), scale: .fixed(0...1),
         format: { Formatters.percent($0) })
 
-    /// The 1 minute load average, on a scale that reaches at least `coreCount`.
+    /// The 1 minute load average, on a scale that reaches at least `coreCount`. Lines only: live there
+    /// are three, which cross, and none is a part of another.
     static func loadAverage(coreCount: Int) -> HistoryChartSpec {
         HistoryChartSpec(
             id: CPUMonitor.loadItemID, title: CPUDropdown.loadAverage.title, layout: .lines([oneMinute]),
-            scale: .peak(floor: Double(max(coreCount, 1))), format: { CPUMonitor.formatLoad($0) })
+            scale: .peak(floor: Double(max(coreCount, 1))), isFilled: false, format: { CPUMonitor.formatLoad($0) })
     }
 }
