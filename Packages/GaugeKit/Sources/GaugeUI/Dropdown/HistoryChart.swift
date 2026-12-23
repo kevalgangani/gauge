@@ -41,7 +41,8 @@ public struct StackedPoint: Hashable, Sendable {
     }
 }
 
-/// The graph tile's history: Swift Charts area + line per series, about 60 pt tall, no axes.
+/// The graph tile's history: a line per series, with the area below it filled, about 60 pt tall, no
+/// axes.
 ///
 /// With `stacked`, each series sits on top of the ones before it (CPU system on user);
 /// otherwise every series is drawn from the bottom of `range`, overlapping.
@@ -50,6 +51,7 @@ public struct HistoryChart: View {
     private let series: [ChartSeries]
     private let range: ClosedRange<Double>
     private let stacked: Bool
+    private let isFilled: Bool
     private let label: LocalizedStringResource
     private let format: @Sendable (Double) -> String
     private let isAvailable: Bool
@@ -60,16 +62,20 @@ public struct HistoryChart: View {
     ///   - series: The series to draw, bottom to top.
     ///   - range: The y-axis domain; values outside it are clamped.
     ///   - stacked: Whether series accumulate on top of each other.
+    ///   - isFilled: Whether the area below each line is filled. Those that are stacked always are: without
+    ///     their areas nobody could tell that they add up.
     ///   - label: What VoiceOver calls the chart, for example "CPU history".
     ///   - format: Formats a raw sample for VoiceOver; defaults to a whole percentage of 1.
     ///   - isAvailable: `false` dims the chart and reads "No data" (spec §5.1 "Unavailable").
     public init(
-        series: [ChartSeries], range: ClosedRange<Double>, stacked: Bool, label: LocalizedStringResource,
+        series: [ChartSeries], range: ClosedRange<Double>, stacked: Bool, isFilled: Bool = true,
+        label: LocalizedStringResource,
         format: @escaping @Sendable (Double) -> String = HistoryChart.percentText, isAvailable: Bool = true
     ) {
         self.series = series
         self.range = range
         self.stacked = stacked
+        self.isFilled = isFilled || stacked
         self.label = label
         self.format = format
         self.isAvailable = isAvailable
@@ -136,6 +142,7 @@ public struct HistoryChart: View {
             sampleCount: series.map(\.values.count).max() ?? 0,
             domain: range,
             showsCentreLine: false,
+            isFilled: isFilled,
             label: label,
             summary: isAvailable ? Self.accessibilitySummary(series, format: format) : [],
             isAvailable: isAvailable)

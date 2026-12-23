@@ -25,7 +25,7 @@ struct ModuleSettingsPane: View {
 
 /// The Options tab of a module's page: what doesn't belong in the other tabs, and the shortcuts of
 /// what the module can do.
-private struct OptionsTab: View {
+struct OptionsTab: View {
     let model: SettingsModel
     let module: SettingsModel.Module
 
@@ -40,11 +40,23 @@ private struct OptionsTab: View {
         .formStyle(.grouped)
     }
 
+    /// Whether `feature` has rows only for shortcuts it really has. One that answers for any id shows
+    /// the same rows below each of them.
+    static func answersOnlyForItsShortcuts(_ feature: any Feature) -> Bool {
+        let taken = feature.shortcuts.map(\.id).joined(separator: " ")
+        return feature.settingsRows(in: .shortcut(id: taken + " none")) == nil
+    }
+
+    private var featureShortcuts: [FeatureShortcut] {
+        assert(Self.answersOnlyForItsShortcuts(module.feature), "\(module.id) has rows for a shortcut there isn't")
+        return module.feature.shortcuts
+    }
+
     @ViewBuilder private var shortcuts: some View {
         let opensDropdown = !model.hasDropdownTab(module)
         if opensDropdown || !module.feature.shortcuts.isEmpty {
             Section("Shortcuts") {
-                ForEach(module.feature.shortcuts) { shortcut in
+                ForEach(featureShortcuts) { shortcut in
                     ModuleShortcutRow(model: model, title: shortcut.title, name: shortcut.id)
                     module.feature.settingsRows(in: .shortcut(id: shortcut.id))
                 }

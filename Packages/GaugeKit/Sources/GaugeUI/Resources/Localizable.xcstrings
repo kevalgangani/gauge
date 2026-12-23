@@ -62,11 +62,14 @@
     "Allow" : {
 
     },
-    "Apps" : {
-
+    "App shortcuts" : {
+      "comment" : "Title of a dropdown's last section: icons of apps that open with a click. Also its name in Settings."
     },
     "Average" : {
 
+    },
+    "Back to %@" : {
+      "comment" : "Button at the left of a dropdown's title bar, for VoiceOver and as a tooltip. It leads from a module's dropdown back to the one it was opened from. The placeholder is that one's name, such as Combined."
     },
     "Bar" : {
 

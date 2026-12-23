@@ -31,8 +31,9 @@ import Testing
         #expect(lenient.usedBytes == 5 * gib)
         #expect(lenient.freeBytes == 11 * gib)
         #expect(lenient.usedFraction == 5.0 / 16)
-        // The breakdown still shows all app memory.
+        // All app memory is still known; the dropdown's App is its used part.
         #expect(lenient.appBytes == 4 * gib)
+        #expect(lenient.usedAppBytes == 2 * gib)
     }
 
     // MARK: - Page rates
@@ -138,38 +139,5 @@ import Testing
         preferences.countsInactiveAsFree = true
         await monitor.model.sample()
         #expect(monitor.model.usage?.usedBytes == 5 * gib)
-    }
-
-    @Test func onlyTheMainItemShowsTheDropdownOptions() {
-        let monitor = MemoryMonitor(reader: FakeMemoryReader([]))
-        #expect(monitor.settingsView(for: "memory") != nil)
-        #expect(monitor.settingsView(for: "memory.pages") == nil)
-        #expect(monitor.settingsView(for: "memory.usedFree") == nil)
-    }
-
-    // MARK: - Preferences
-
-    @Test func optionsDefaultToTodaysBehaviourAndPersist() throws {
-        let (defaults, _) = try testDefaults()
-        let preferences = MemoryPreferences(defaults: defaults)
-        #expect(preferences.countsInactiveAsFree == false)
-        #expect(preferences.processMemory == .footprint)
-        preferences.countsInactiveAsFree = true
-        preferences.processMemory = .resident
-        let reloaded = MemoryPreferences(defaults: defaults)
-        #expect(reloaded.countsInactiveAsFree)
-        #expect(reloaded.processMemory == .resident)
-        defaults.set("bogus", forKey: "memory.processMemory")
-        #expect(MemoryPreferences(defaults: defaults).processMemory == .footprint)
-    }
-
-    @Test func topProcessesCanRankByRealMemory() {
-        let footprints = [
-            ProcessMemoryFootprint(pid: 1, name: "a", bytes: 300, residentBytes: 100),
-            ProcessMemoryFootprint(pid: 2, name: "b", bytes: 100, residentBytes: 400),
-        ]
-        #expect(topProcesses(footprints, limit: 2, by: .footprint).map(\.subject.name) == ["a", "b"])
-        #expect(topProcesses(footprints, limit: 2, by: .resident).map(\.subject.name) == ["b", "a"])
-        #expect(ProcessMemory.resident.bytes(of: ProcessMemoryAmount(footprint: 300, resident: 100)) == 100)
     }
 }

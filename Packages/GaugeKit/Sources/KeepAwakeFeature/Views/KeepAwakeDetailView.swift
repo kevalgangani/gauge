@@ -84,7 +84,7 @@ struct KeepAwakeDetailView: View {
                 WarningLabel(Text(verbatim: KeepAwakeText.notice(notice)))
             }
             if model.hasBattery {
-                Text("Closing the lid still puts the Mac to sleep.", bundle: .module)
+                KeepAwakeText.lidNote
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)

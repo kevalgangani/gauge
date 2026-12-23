@@ -106,6 +106,17 @@ final class ModuleTabContentTests: ModulePageTests {
         #expect(texts.filter(expected.contains).reduce(into: []) { if !$0.contains($1) { $0.append($1) } } == expected)
     }
 
+    /// The page asserts it in debug builds, for whoever builds a module.
+    @Test func rowsForAShortcutThereIsntAreNoticed() {
+        let feature = PageFeature<AlphaID>()
+        #expect(OptionsTab.answersOnlyForItsShortcuts(feature))
+        feature.shortcuts = [FeatureShortcut(id: "next", title: "Next Sound Output") {}]
+        feature.groupRows[.shortcut(id: "next")] = "It moves between"
+        #expect(OptionsTab.answersOnlyForItsShortcuts(feature))
+        feature.anyShortcutsRow = "It moves between"
+        #expect(!OptionsTab.answersOnlyForItsShortcuts(feature))
+    }
+
     /// Clock's "Choose cities and time zones in Options."
     @Test func theNoteOfASectionLinksToAnotherTab() async throws {
         let feature = PageFeature<AlphaID>()

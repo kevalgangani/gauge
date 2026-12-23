@@ -22,6 +22,8 @@ import os
         let item = DropdownMenuItem.openApplication(
             id: "activityMonitor", title: "Open Activity Monitor", bundleIdentifier: "com.apple.ActivityMonitor")
         #expect(item.id == "activityMonitor")
+        #expect(DropdownMenuItem.openActivityMonitor.id == "activityMonitor")
+        #expect(DropdownMenuItem.openActivityMonitor.symbolName == "chart.bar")
         #expect(String(localized: item.title) == "Open Activity Monitor")
         #expect(item.shortcut == nil)
     }

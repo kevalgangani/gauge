@@ -120,7 +120,7 @@ import Testing
     }
 }
 
-@Suite @MainActor struct DropdownHeaderTests {
+@Suite(.survivesRunLoopStops) @MainActor struct DropdownHeaderTests {
     private let header = DropdownHeader(title: "CPU", context: "Apple M4 Max · 14 cores", value: "24", unit: "%")
 
     private func fittingHeight(_ view: some View) -> CGFloat {
@@ -161,6 +161,38 @@ import Testing
         #expect(abs((title.lowerBound + title.upperBound) / 2 - 146) <= 1)
         #expect((image.drawnColumns(in: 0...59) != nil) == hasCommand)
         #expect((image.drawnColumns(in: 233...291) != nil) == hasSettings)
+    }
+
+    /// A module opened from the Combined dropdown leads back to it, beside its own command.
+    @Test(arguments: [false, true])
+    func aWayBackLeavesTheTitleCentred(hasCommand: Bool) throws {
+        let command = DropdownMenuItem(id: "monitor", title: "Open Activity Monitor") {}
+        let openSettings: @MainActor () -> Void = {}
+        let view = header.environment(\.dropdownCommand, hasCommand ? command : nil)
+            .environment(\.dropdownBack, .back(to: "Combined") {})
+            .environment(\.openModuleSettings, openSettings)
+        let image = try #require(ViewRenderer.image(of: view, width: 292, isDark: false))
+        #expect(image.size.height == 26)
+        let title = try #require(image.drawnColumns(in: 60...232))
+        #expect(abs((title.lowerBound + title.upperBound) / 2 - 146) <= 1)
+        // Two squares of 26 points, which reach 6 points into the dropdown's inset.
+        #expect(image.drawnColumns(in: 0...19) != nil)
+        #expect((image.drawnColumns(in: 20...45) != nil) == hasCommand)
+        #expect(image.drawnColumns(in: 272...291) != nil)
+    }
+
+    @Test func theWayBackSaysWhereItLeads() async throws {
+        final class Box { var count = 0 }
+        let box = Box()
+        let command = DropdownMenuItem(id: "monitor", title: "Open Activity Monitor") {}
+        let tree = HostedView(
+            header.environment(\.dropdownCommand, command)
+                .environment(\.dropdownBack, .back(to: "Combined") { box.count += 1 }))
+        let elements = try await tree.elements()
+        #expect(elements.map(\.label) == ["Back to Combined", "Open Activity Monitor", "CPU"])
+        elements[0].press()
+        #expect(box.count == 1)
+        #expect(DropdownMenuItem.back(to: "Combined") {}.shortcut == KeyboardShortcut("["))
     }
 
     @Test func aCommandHasASymbol() {
