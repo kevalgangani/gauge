@@ -262,7 +262,7 @@ struct SystemShortcutKeeperTests {
         kill(getpid(), SIGUSR2)
         let first = await ends.first { _ in true }
         #expect(first?.0 == SIGUSR2 && first?.1 == true && record == nil)
-        withExtendedLifetime(guardian) {}
+        outliveTheRun(guardian)
     }
 
     @Test func lastWorkThatHangsDoesNotKeepTheProcess() async {
@@ -276,6 +276,12 @@ struct SystemShortcutKeeperTests {
         kill(getpid(), SIGUSR1)
         #expect(await ends.first { _ in true } == SIGUSR1)
         release.signal()
-        withExtendedLifetime(guardian) {}
+        outliveTheRun(guardian)
+    }
+
+    /// Keeps `guardian` for good. Its event can come before the signal reaches one of the threads; with
+    /// the guard gone by then, the signal would end the whole test run.
+    private func outliveTheRun(_ guardian: TerminationGuard) {
+        _ = Unmanaged.passRetained(guardian)
     }
 }
