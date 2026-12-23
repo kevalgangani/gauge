@@ -2,11 +2,6 @@ import Foundation
 
 /// The shortcuts named below the row of icons.
 enum PanelHints {
-    /// With macOS's usual keys.
-    @MainActor static var standard: [PanelModel.Hint] {
-        hints(for: ShortcutTable([.windows: ShortcutSlot.windows.standard]))
-    }
-
     /// Those that apply with the shortcuts in `table`.
     @MainActor static func hints(for table: ShortcutTable) -> [PanelModel.Hint] {
         var hints: [PanelModel.Hint] = []

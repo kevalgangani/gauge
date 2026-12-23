@@ -15,7 +15,7 @@ final class SwitcherEngine {
     private let keeper: SystemShortcutKeeper
     private let roster = WindowRoster()
     private let pictures = WindowPictures()
-    private let controller: SwitcherController
+    let controller: SwitcherController
     private let signals = SignalRelay()
     private var poller: ConditionsPoller?
     /// Hands macOS's shortcuts back when Gauge is told to stop, for as long as the switcher is on.
@@ -66,12 +66,14 @@ final class SwitcherEngine {
         }
     }
 
-    private func handle(_ signal: KeySignal) {
+    func handle(_ signal: KeySignal) {
         switch signal {
         case .recorded(let shortcut): recorder.record(shortcut)
         case .recordingRefused: recorder.refuse()
         case .recordingEnded: recorder.end()
-        default: controller.handle(signal)
+        // One that was on its way as Gauge stood aside comes too late: a switcher opened now would
+        // stay open, as nothing would tell that the keys were let go of.
+        default: if gate.isWatching { controller.handle(signal) }
         }
     }
 

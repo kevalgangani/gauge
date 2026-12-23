@@ -326,6 +326,16 @@ struct AppSwitcherTests {
         #expect(store.defaults.object(forKey: SystemShortcutKeeper.recordKey) == nil)
     }
 
+    /// The signal was on its way when a password field took the keys.
+    @Test func aShortcutThatArrivesTooLateOpensNothing() {
+        let engine = SwitcherEngine(
+            settings: SwitcherSettings(defaults: store.defaults),
+            keeper: SystemShortcutKeeper(shortcuts: system, defaults: store.defaults), keys: keys
+        ) { Conditions() }
+        engine.handle(.open(.init(slot: .apps, isBackwards: false), session: 1))
+        #expect(!engine.gate.isWatching && engine.controller.session == nil)
+    }
+
     @Test func turningItOnSavesAndTriesToStart() {
         // Without permission, so it goes no further than trying.
         keys.state.withLock { $0.canStart = false }

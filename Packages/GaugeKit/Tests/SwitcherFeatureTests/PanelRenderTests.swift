@@ -13,8 +13,8 @@ struct PanelRenderTests {
     }
 
     @Test(arguments: Scene.allCases, [ColorScheme.light, .dark])
-    func renders(scene: Scene, scheme: ColorScheme) throws {
-        let model = MadeUpPanel.model(for: scene)
+    func renders(scene: Scene, scheme: ColorScheme) async throws {
+        let model = await MadeUpPanel.model(for: scene)
         let size = model.plan.size
         let view = SwitcherPanelView(model: model) { _ in }
             .padding(24)
@@ -45,19 +45,23 @@ struct PanelRenderTests {
 /// Windows that don't exist, of apps that have the icons of some that run here.
 @MainActor
 private enum MadeUpPanel {
-    static func model(for scene: PanelRenderTests.Scene) -> PanelModel {
+    static func model(for scene: PanelRenderTests.Scene) async -> PanelModel {
         var look = PanelLook(isMinimal: scene == .minimal)
         look.metrics = PanelMetrics(size: scene == .large ? .large : .normal)
         if [.icons, .narrow, .windowless, .stripFiltered].contains(scene) { look.layout = .icons }
         if scene == .simple { look.layout = .simple }
-        let pictures = WindowPictures(taker: MadeUpPictures())
         let session = session(for: scene)
-        for entry in session.entries {
+        let images = session.entries.compactMap { entry -> (CGWindowID, CGImage)? in
             // One without a picture, as at the first opening.
-            if let id = entry.window?.id, id != 7 { pictures.keep(MadeUpPictures.picture(entry), of: id) }
+            guard let id = entry.window?.id, id != 7 else { return nil }
+            return MadeUpPictures.picture(entry).map { (id, $0) }
         }
+        let pictures = WindowPictures(taker: MadeUpPictures(images: Dictionary(uniqueKeysWithValues: images)))
+        pictures.take(images.map(\.0), longestSide: 1000)
+        await pictures.work?.value
+        let hints = PanelHints.hints(for: ShortcutTable([.windows: ShortcutSlot.windows.standard]))
         let model = PanelModel(
-            session: session, look: look, pictures: pictures, hints: PanelHints.standard, isSolid: true)
+            session: session, look: look, pictures: pictures, hints: hints, isSolid: true)
         model.hovered = .window(3)
         return model
     }
@@ -119,8 +123,10 @@ private enum MadeUpPanel {
 
 /// Pictures of windows that don't exist: a title bar and some lines of text.
 private struct MadeUpPictures: PictureTaking {
-    func isAllowed() async -> Bool { false }
-    func picture(of window: CGWindowID, longestSide: Int) async -> CGImage? { nil }
+    let images: [CGWindowID: CGImage]
+
+    func isAllowed() async -> Bool { true }
+    func picture(of window: CGWindowID, longestSide: Int) async -> CGImage? { images[window] }
 
     static func picture(_ entry: SwitcherEntry) -> CGImage? {
         guard let frame = entry.window?.frame, let id = entry.window?.id,

@@ -5,8 +5,8 @@ import Observation
 @MainActor
 @Observable
 final class WindowPictures {
-    /// The most pictures kept. That many cards fill the largest displays; at the sizes the cards
-    /// have, they take some tens of megabytes.
+    /// The most pictures kept. That many cards fill the largest displays. They take about 30 MB at
+    /// the normal size, and about four times that at the largest.
     static let limit = 60
     /// A picture normally takes a few hundredths of a second. One that takes this long means that
     /// the Mac is struggling, and is followed by ``rest`` without any.
@@ -54,12 +54,6 @@ final class WindowPictures {
     func prefer(_ windows: [CGWindowID]) {
         let first = windows.filter(wanted.contains)
         wanted = first + wanted.filter { !first.contains($0) }
-    }
-
-    /// Puts a picture there without taking it, for images of the panel made in tests.
-    func keep(_ picture: CGImage?, of window: CGWindowID) {
-        asked.append(window)
-        pictures[window] = picture
     }
 
     /// Takes no more pictures, and keeps those there are for the next time.

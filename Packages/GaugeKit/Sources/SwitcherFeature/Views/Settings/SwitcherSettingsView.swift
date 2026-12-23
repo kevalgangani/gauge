@@ -116,6 +116,8 @@ private struct ShortcutSettings: View {
             .foregroundStyle(.secondary)
         }
         .onDisappear { recorder.end() }
+        // Its row goes, and with it the only sign that keys are being waited for.
+        .onChange(of: settings.isAllWindowsEnabled) { recorder.end() }
     }
 
     private func row(_ slot: ShortcutSlot, _ detail: Text?) -> some View {
