@@ -30,10 +30,12 @@ let package = Package(
             dependencies: [.product(name: "DequeModule", package: "swift-collections")],
             resources: [.process("Resources/Localizable.xcstrings")]),
         .testTarget(name: "GaugeCoreTests", dependencies: ["GaugeCore"]),
+        // Shared by the UI and feature tests: views drawn to images, and isolated settings.
+        .target(name: "GaugeTestSupport", path: "Tests/GaugeTestSupport"),
         .target(
             name: "GaugeUI", dependencies: ["GaugeCore", "SystemKit"],
             resources: [.process("Resources/Localizable.xcstrings")]),
-        .testTarget(name: "GaugeUITests", dependencies: ["GaugeUI", "SystemKit"]),
+        .testTarget(name: "GaugeUITests", dependencies: ["GaugeUI", "SystemKit", "GaugeTestSupport"]),
         .target(
             name: "HotkeyKit",
             dependencies: [.product(name: "KeyboardShortcuts", package: "KeyboardShortcuts")]),
@@ -57,48 +59,58 @@ let package = Package(
             name: "CPUFeature", dependencies: ["GaugeCore", "GaugeUI", "SystemKit"],
             resources: [.process("Resources/Localizable.xcstrings")]),
         .testTarget(
-            name: "CPUFeatureTests", dependencies: ["CPUFeature", "GaugeCore", "GaugeUI", "SystemKit"]),
+            name: "CPUFeatureTests",
+            dependencies: ["CPUFeature", "GaugeCore", "GaugeUI", "SystemKit", "GaugeTestSupport"]),
         .target(
             name: "MemoryFeature", dependencies: ["GaugeCore", "GaugeUI", "SystemKit"],
             resources: [.process("Resources/Localizable.xcstrings")]),
         .testTarget(
-            name: "MemoryFeatureTests", dependencies: ["MemoryFeature", "GaugeCore", "GaugeUI", "SystemKit"]),
+            name: "MemoryFeatureTests",
+            dependencies: ["MemoryFeature", "GaugeCore", "GaugeUI", "SystemKit", "GaugeTestSupport"]),
         .target(
             name: "SensorsFeature", dependencies: ["GaugeCore", "GaugeUI", "SystemKit"],
             resources: [.process("Resources/Localizable.xcstrings"), .copy("Resources/SensorLabels.json")]),
         .testTarget(
-            name: "SensorsFeatureTests", dependencies: ["SensorsFeature", "GaugeCore", "GaugeUI", "SystemKit"]),
+            name: "SensorsFeatureTests",
+            dependencies: ["SensorsFeature", "GaugeCore", "GaugeUI", "SystemKit", "GaugeTestSupport"]),
         .target(
             name: "NetworkFeature", dependencies: ["GaugeCore", "GaugeUI", "SystemKit"],
             resources: [.process("Resources/Localizable.xcstrings")],
             linkerSettings: [.linkedFramework("CoreLocation")]),
         .testTarget(
-            name: "NetworkFeatureTests", dependencies: ["NetworkFeature", "GaugeCore", "GaugeUI", "SystemKit"]),
+            name: "NetworkFeatureTests",
+            dependencies: ["NetworkFeature", "GaugeCore", "GaugeUI", "SystemKit", "GaugeTestSupport"]),
         .target(
             name: "DiskFeature", dependencies: ["GaugeCore", "GaugeUI", "SystemKit"],
             resources: [.process("Resources/Localizable.xcstrings")]),
         .testTarget(
-            name: "DiskFeatureTests", dependencies: ["DiskFeature", "GaugeCore", "GaugeUI", "SystemKit"]),
+            name: "DiskFeatureTests",
+            dependencies: ["DiskFeature", "GaugeCore", "GaugeUI", "SystemKit", "GaugeTestSupport"]),
         .target(
             name: "BatteryFeature", dependencies: ["GaugeCore", "GaugeUI", "SystemKit"],
             resources: [.process("Resources/Localizable.xcstrings")]),
         .testTarget(
-            name: "BatteryFeatureTests", dependencies: ["BatteryFeature", "GaugeCore", "GaugeUI", "SystemKit"]),
+            name: "BatteryFeatureTests",
+            dependencies: ["BatteryFeature", "GaugeCore", "GaugeUI", "SystemKit", "GaugeTestSupport"]),
         .target(
             name: "SoundFeature", dependencies: ["GaugeCore", "GaugeUI", "SystemKit"],
             resources: [.process("Resources/Localizable.xcstrings")]),
         .testTarget(
-            name: "SoundFeatureTests", dependencies: ["SoundFeature", "GaugeCore", "GaugeUI", "SystemKit"]),
+            name: "SoundFeatureTests",
+            dependencies: ["SoundFeature", "GaugeCore", "GaugeUI", "SystemKit", "GaugeTestSupport"]),
         .target(
             name: "KeepAwakeFeature", dependencies: ["GaugeCore", "GaugeUI", "SystemKit"],
             resources: [.process("Resources/Localizable.xcstrings")]),
         .testTarget(
-            name: "KeepAwakeFeatureTests", dependencies: ["KeepAwakeFeature", "GaugeCore", "GaugeUI", "SystemKit"]),
+            name: "KeepAwakeFeatureTests",
+            dependencies: ["KeepAwakeFeature", "GaugeCore", "GaugeUI", "SystemKit", "GaugeTestSupport"]),
         // The App Switcher tool: lists windows, takes over ⌘Tab and switches to the chosen window.
         .target(
             name: "SwitcherFeature", dependencies: ["GaugeCore", "GaugeUI", "HotkeyKit", "SystemKit"],
             resources: [.process("Resources/Localizable.xcstrings")]),
-        .testTarget(name: "SwitcherFeatureTests", dependencies: ["SwitcherFeature", "GaugeCore", "GaugeUI"]),
+        .testTarget(
+            name: "SwitcherFeatureTests",
+            dependencies: ["SwitcherFeature", "GaugeCore", "GaugeUI", "GaugeTestSupport"]),
         // The feature registry: depends on every feature module (one entry per feature).
         .target(
             name: "GaugeFeatures",

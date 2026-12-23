@@ -1,13 +1,14 @@
 import AppKit
 import Foundation
 import GaugeCore
+import GaugeTestSupport
 import SwiftUI
 import Testing
 
 @testable import GaugeUI
 
 /// The hover label with many series (Sensors, Fans) on the smallest chart. Set
-/// GAUGE_HISTORY_RENDER_DIR to also write history-hover-five-lines.png there.
+/// GAUGE_RENDER_DIR to also write history-hover-five-lines-{light,dark}.png there.
 @Suite @MainActor struct HistoryHoverRenderTests {
     @Test func annotationIsCappedToThePlotMinusItsInsets() {
         #expect(HistoryHoverLayer.annotationMaxHeight(plotHeight: 100) == 92)
@@ -40,17 +41,10 @@ import Testing
             hoverTime: end - 6 * 3_600
         )
         .padding(20)
-        .frame(width: 600)
         .fixedSize(horizontal: false, vertical: true)
         .background(Color(nsColor: .windowBackgroundColor))
-        let host = NSHostingView(rootView: view)
-        host.frame = CGRect(origin: .zero, size: host.fittingSize)
-        host.layoutSubtreeIfNeeded()
-        let rep = try #require(host.bitmapImageRepForCachingDisplay(in: host.bounds))
-        host.cacheDisplay(in: host.bounds, to: rep)
-        #expect(rep.size.width == 600)
-        guard let directory = ProcessInfo.processInfo.environment["GAUGE_HISTORY_RENDER_DIR"] else { return }
-        let data = try #require(rep.representation(using: .png, properties: [:]))
-        try data.write(to: URL(fileURLWithPath: directory).appendingPathComponent("history-hover-five-lines.png"))
+        let image = try #require(ViewRenderer.image(of: view, width: 600, isDark: false))
+        #expect(image.size.width == 600)
+        try ViewRenderer.write(view, named: "history-hover-five-lines", width: 600)
     }
 }

@@ -1,10 +1,11 @@
 import AppKit
+import GaugeTestSupport
 import SwiftUI
 import Testing
 
 @testable import SwitcherFeature
 
-/// Draws the panel with made-up windows. Set GAUGE_SWITCHER_RENDER_DIR to also write the images
+/// Draws the panel with made-up windows. Set GAUGE_RENDER_DIR to also write the images
 /// there and look at them.
 @MainActor
 struct PanelRenderTests {
@@ -18,11 +19,16 @@ struct PanelRenderTests {
         let size = model.plan.size
         let view = SwitcherPanelView(model: model) { _ in }
             .padding(24)
-            .background(Color(nsColor: scheme == .dark ? .darkGray : .lightGray))
+            .modifier(Backdrop())
         let canvas = CGSize(width: size.width + 48, height: size.height + 48)
-        let image = try #require(Self.render(view, size: canvas, isDark: scheme == .dark))
+        let image = try #require(
+            ViewRenderer.image(of: view, width: canvas.width, height: canvas.height, isDark: scheme == .dark))
         #expect(CGFloat(image.pixelsWide) >= canvas.width)
-        try Self.write(image, "switcher-\(scene.rawValue)-\(scheme == .dark ? "dark" : "light")")
+        // Both appearances are written at once.
+        if scheme == .light {
+            try ViewRenderer.write(
+                view, named: "switcher-\(scene.rawValue)", width: canvas.width, height: canvas.height)
+        }
         // The whole panel has its own background; what is drawn on it is in the parts.
         let sight = model.plan.cardArea
         let cards = model.plan.cards.map { $0.frame.intersection(sight) }.filter { !$0.isEmpty }
@@ -35,10 +41,12 @@ struct PanelRenderTests {
 
     @Test func aBlankPictureIsNoticed() throws {
         let size = CGSize(width: 60, height: 40)
-        let blank = try #require(Self.render(Color.white, size: size, isDark: false))
+        let blank = try #require(
+            ViewRenderer.image(of: Color.white, width: size.width, height: size.height, isDark: false))
         #expect(!Self.isDrawnOn(blank, CGRect(origin: .zero, size: size), of: size))
         let words = Text(verbatim: "Text").foregroundStyle(.black).padding(20).background(.white)
-        let text = try #require(Self.render(words, size: size, isDark: false))
+        let text = try #require(
+            ViewRenderer.image(of: words, width: size.width, height: size.height, isDark: false))
         #expect(Self.isDrawnOn(text, CGRect(origin: .zero, size: size), of: size))
     }
 
@@ -62,21 +70,14 @@ struct PanelRenderTests {
         }
         return false
     }
+}
 
-    static func write(_ image: NSBitmapImageRep, _ name: String) throws {
-        guard let folder = ProcessInfo.processInfo.environment["GAUGE_SWITCHER_RENDER_DIR"] else { return }
-        let data = try #require(image.representation(using: .png, properties: [:]))
-        try data.write(to: URL(fileURLWithPath: folder).appendingPathComponent(name + ".png"))
-    }
+/// A grey around the panel, to tell it from what is behind it.
+private struct Backdrop: ViewModifier {
+    @Environment(\.colorScheme) private var scheme
 
-    static func render(_ view: some View, size: CGSize, isDark: Bool) -> NSBitmapImageRep? {
-        let host = NSHostingView(rootView: view)
-        host.frame = CGRect(origin: .zero, size: size)
-        host.appearance = NSAppearance(named: isDark ? .darkAqua : .aqua)
-        host.layoutSubtreeIfNeeded()
-        guard let image = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { return nil }
-        host.cacheDisplay(in: host.bounds, to: image)
-        return image
+    func body(content: Content) -> some View {
+        content.background(Color(nsColor: scheme == .dark ? .darkGray : .lightGray))
     }
 }
 

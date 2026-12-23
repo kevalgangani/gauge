@@ -1,11 +1,12 @@
 import AppKit
+import GaugeTestSupport
 import GaugeUI
 import SwiftUI
 import Testing
 
 @testable import SwitcherFeature
 
-/// Settings' page, drawn with made-up settings. Set GAUGE_SWITCHER_RENDER_DIR to write the
+/// Settings' page, drawn with made-up settings. Set GAUGE_RENDER_DIR to write the
 /// images there.
 @MainActor
 struct SettingsPageTests {
@@ -41,8 +42,10 @@ struct SettingsPageTests {
         }
         .formStyle(.grouped)
         let image = try #require(
-            PanelRenderTests.render(page, size: CGSize(width: 620, height: 1700), isDark: scheme == .dark))
-        try PanelRenderTests.write(image, "settings-\(layout.rawValue)-\(scheme == .dark ? "dark" : "light")")
+            ViewRenderer.image(of: page, width: 620, height: 1700, isDark: scheme == .dark))
+        if scheme == .light {
+            try ViewRenderer.write(page, named: "settings-\(layout.rawValue)", width: 620, height: 1700)
+        }
         // Each of the page's rows is well under 150 points tall, so there is something everywhere.
         for top in stride(from: CGFloat(0), to: 1200, by: 150) {
             let part = CGRect(x: 0, y: top, width: 620, height: 150)
