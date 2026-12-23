@@ -1,3 +1,4 @@
+import AppKit
 import CoreFoundation
 import CoreGraphics
 import Darwin
@@ -81,6 +82,10 @@ public protocol ProcessInspecting: Sendable {
     func executablePath(of pid: Int32) -> String?
     /// The process macOS holds responsible for `pid`, or nil when that is `pid` itself.
     func responsiblePID(for pid: Int32) -> Int32?
+    /// Whether macOS lists `pid` among the running apps. A command-line program kept in an app
+    /// bundle, as Python and other tools are, isn't listed, though it runs the bundle's main
+    /// executable.
+    func isListedApp(_ pid: Int32) -> Bool
     /// The app bundle at `path`.
     func appBundle(at path: String) -> AppBundleInfo
     /// The processes that have windows.
@@ -108,6 +113,9 @@ public struct SystemProcessInspector: ProcessInspecting {
 
     /// ``ProcessOwner/responsiblePID(for:)``.
     public func responsiblePID(for pid: Int32) -> Int32? { ProcessOwner.responsiblePID(for: pid) }
+
+    /// Asks Launch Services, which takes under 10 µs. `NSRunningApplication` may be used on any thread.
+    public func isListedApp(_ pid: Int32) -> Bool { NSRunningApplication(processIdentifier: pid) != nil }
 
     /// Reads the bundle's Info.plist, and its name from Finder's.
     public func appBundle(at path: String) -> AppBundleInfo {

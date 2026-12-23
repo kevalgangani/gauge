@@ -128,7 +128,7 @@ public struct ProcessRow: View {
             Button {
                 ProcessActions.shared.perform(action, on: subject)
             } label: {
-                Text(action.title)
+                Text(action.title(for: subject))
             }
         }
     }

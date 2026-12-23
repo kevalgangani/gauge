@@ -65,6 +65,40 @@ struct ProcessGroupingTests {
         #expect(rows.first?.value == 2)
     }
 
+    /// A build started over SSH or by a build server while Xcode is closed isn't Xcode either.
+    @Test func aToolInsideAnAppStaysSeparateWhenNoAppStartedIt() {
+        let build = "/Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild"
+        let rows = appRows(
+            FakeProcessTree([
+                .init(pid: 10, path: "/usr/libexec/sshd-session"),
+                .init(pid: 11, path: build, parent: 10, responsible: 10),
+                .init(pid: 12, path: build, parent: 10, responsible: 10),
+            ]))
+        #expect(rows.map(\.subject.name) == ["p10", "p11", "p12"])
+        #expect(rows.map { $0.subject.quitTargets.map(\.pid) } == [[10], [11], [12]])
+    }
+
+    /// Python runs its app bundle's main executable, but macOS doesn't list it as an app.
+    @Test func aCommandLineProgramInAnAppBundleStaysSeparate() {
+        let python = FakeProcessTree.Process(
+            pid: 11, path: Paths.pythonMain, parent: 10, responsible: 10, isListed: false)
+        let tree = FakeProcessTree([.init(pid: 10, path: Paths.terminalMain), python])
+        #expect(appRows(tree).map(\.subject.name) == ["Terminal", "p11"])
+    }
+
+    /// macOS lists an app only a moment after it has started.
+    @Test func anAppIsRecognisedOnceMacOSListsIt() {
+        var app = FakeProcessTree.Process(
+            pid: 11, path: Paths.chromeMain, parent: 10, responsible: 10, isListed: false)
+        let terminal = FakeProcessTree.Process(pid: 10, path: Paths.terminalMain)
+        let tree = FakeProcessTree([terminal, app])
+        let directory = tree.directory
+        #expect(appRows(tree, directory).map(\.subject.name) == ["Terminal", "p11"])
+        app.isListed = true
+        tree.running = [terminal, app]
+        #expect(appRows(tree, directory).map(\.subject.name) == ["Terminal", "Google Chrome"])
+    }
+
     /// An app under development, run from Terminal, is still an app with its helpers.
     @Test func anAppStartedFromTerminalKeepsItsHelpers() {
         let rows = appRows(
