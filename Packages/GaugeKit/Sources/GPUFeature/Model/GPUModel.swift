@@ -18,6 +18,8 @@ public final class GPUModel {
 
     /// Keeps a sample from starting while another is still reading.
     @ObservationIgnored private var gate = SampleGate()
+    /// Counts ``clear()``s, so a read started before one is dropped.
+    @ObservationIgnored private var generation = 0
     @ObservationIgnored private let reader: any GPUReading
 
     /// Creates a model reading from `reader`, keeping `historyCapacity` samples for the graph.
@@ -29,6 +31,13 @@ public final class GPUModel {
     /// Loading until the first reading arrives; unavailable after a failed one.
     var loadState: LoadState { LoadState(status: status, hasData: statistics != nil) }
 
+    /// Forgets the last reading, so it isn't shown once reading has stopped. The history stays.
+    func clear() {
+        generation += 1
+        statistics = nil
+        status = .stale
+    }
+
     /// Takes one reading off the main actor, as it may block briefly.
     public func sample() async {
         guard gate.enter() else { return }
@@ -37,7 +46,10 @@ public final class GPUModel {
 
     private func sampleOnce() async {
         let reader = self.reader
-        statistics = await Task.detached(priority: .utility) { reader.read() }.value
+        let started = generation
+        let read = await Task.detached(priority: .utility) { reader.read() }.value
+        guard started == generation else { return }
+        statistics = read
         if let statistics {
             history.append(statistics.deviceUtilization)
             sampleStamp += 1

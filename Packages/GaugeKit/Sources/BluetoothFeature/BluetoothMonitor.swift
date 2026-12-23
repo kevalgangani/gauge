@@ -57,7 +57,7 @@ public final class BluetoothMonitor: Feature {
 
     /// One item per device macOS has reported.
     public var menuBarItems: [MenuBarItem] {
-        DeviceMenuBarItems.items(model: devices, settings: settings, preferences: preferences)
+        DeviceMenuBarItems.items(model: devices, preferences: preferences)
     }
 
     /// How many devices are connected, for the modules that show a line about Bluetooth;
@@ -109,7 +109,7 @@ public final class BluetoothMonitor: Feature {
     }
 
     private var devicesSection: AnyView {
-        AnyView(DevicesSettingsSection(devices: devices, settings: settings))
+        AnyView(DevicesSettingsSection(devices: devices))
     }
 
     /// "Open Bluetooth Settings".

@@ -63,7 +63,9 @@ enum WorldClock {
         }
         let here = components(in: local)
         let there = components(in: zone)
-        // Both dates are counted in one zone, so only the calendar dates differ.
+        // Both dates are counted in GMT, which has every midnight, so only the calendar dates
+        // differ.
+        calendar.timeZone = .gmt
         return calendar.dateComponents([.day], from: here, to: there).day ?? 0
     }
 }

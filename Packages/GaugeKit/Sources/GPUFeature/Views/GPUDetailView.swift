@@ -85,16 +85,8 @@ struct GPUDetailView: View {
     }
 
     /// A name and its share: empty while loading, "—" when unavailable.
-    private func row(_ title: LocalizedStringResource, _ fraction: Double?) -> some View {
-        HStack(spacing: 8) {
-            Text(title)
-            Spacer(minLength: 8)
-            Text(verbatim: fraction.map { Formatters.percent($0) } ?? (model.loadState == .loading ? "" : "—"))
-                .monospacedDigit()
-                .foregroundStyle(.secondary)
-        }
-        .lineLimit(1)
-        .accessibilityElement(children: .combine)
+    private func row(_ title: LocalizedStringResource, _ fraction: Double?) -> ValueRow {
+        ValueRow(label: title, value: model.loadState.text(fraction.map { Formatters.percent($0) }))
     }
 
     private static func resource(_ key: String.LocalizationValue) -> LocalizedStringResource {

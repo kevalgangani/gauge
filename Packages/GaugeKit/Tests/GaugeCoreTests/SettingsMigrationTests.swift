@@ -114,22 +114,12 @@ import Testing
         }
     }
 
-    /// A removed device's reading drew nothing in 1.7.0. Every known device is an item now, so
-    /// left in place it would show up again.
-    @Test func leftoverReadingsOfRemovedDevicesAreDropped() {
-        let saved: [String: Any] = [
-            "combined.enabled": false,
-            "combined.entries": [
-                "cpu:graph", "battery.device.gone:value", "battery.device.kept:value", "disk.volume.GONE:bar",
-            ],
-            "item.battery.device.kept.enabled": true,
-        ]
-        withStore(saved) { _, defaults in
+    /// No release offered a device in Combined, so none is taken out: the migration only adds.
+    @Test func combinedReadingsAreKeptAsTheyAre() {
+        let entries = ["cpu:graph", "battery.device.gone:value", "disk.volume.GONE:bar"]
+        withStore(["combined.enabled": false, "combined.entries": entries]) { _, defaults in
             SettingsMigration.run(defaults)
-            #expect(
-                defaults.stringArray(forKey: "combined.entries") == [
-                    "cpu:graph", "battery.device.kept:value", "disk.volume.GONE:bar",
-                ])
+            #expect(defaults.stringArray(forKey: "combined.entries") == entries)
         }
     }
 

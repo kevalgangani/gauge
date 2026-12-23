@@ -34,7 +34,7 @@ enum CPUDropdown {
     @MainActor static func customization(settings: SettingsStore = SettingsStore()) -> DropdownCustomization {
         DropdownCustomization(
             featureID: CPUMonitor.id, sections: sections, colorWells: colorWells,
-            defaultApps: [CPUMonitor.activityMonitorBundleID], settings: settings)
+            defaultApps: [DropdownMenuItem.activityMonitorBundleID], settings: settings)
     }
 
     private static func resource(_ key: String.LocalizationValue) -> LocalizedStringResource {

@@ -18,15 +18,8 @@ enum DeviceMenuBarItems {
 
     /// One item per known device, in name order. With `preferences`' "AirPods as one item"
     /// on, AirPods show their earbuds over their case.
-    static func items(
-        model: DeviceBatteryModel, settings: SettingsStore, preferences: BluetoothPreferences? = nil
-    ) -> [MenuBarItem] {
-        settings.knownDevices
-            .sorted {
-                let order = $0.value.name.localizedStandardCompare($1.value.name)
-                return order == .orderedSame ? $0.key < $1.key : order == .orderedAscending
-            }
-            .map { item(id: $0.key, known: $0.value, model: model, preferences: preferences) }
+    static func items(model: DeviceBatteryModel, preferences: BluetoothPreferences? = nil) -> [MenuBarItem] {
+        model.knownByName.map { item(id: $0.id, known: $0.device, model: model, preferences: preferences) }
     }
 
     private static func item(

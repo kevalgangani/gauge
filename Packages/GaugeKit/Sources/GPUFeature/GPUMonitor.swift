@@ -19,8 +19,6 @@ public final class GPUMonitor: Feature {
 
     /// The menu bar item's id and history key, unchanged since it was part of CPU.
     static let itemID = "cpu.gpu"
-    /// Bundle identifier of the app "Open Activity Monitor" opens.
-    static let activityMonitorBundleID = "com.apple.ActivityMonitor"
     /// How long after each unanswered read a GPU is asked again. A GPU that didn't answer at
     /// launch is found within about 20 minutes; a Mac without a readable one is then left alone.
     nonisolated static let retryDelays: [Duration] = [
@@ -123,12 +121,7 @@ public final class GPUMonitor: Feature {
     public var settingsView: AnyView? { nil }
 
     /// "Open Activity Monitor".
-    public var menuItems: [DropdownMenuItem] {
-        let openActivityMonitor = DropdownMenuItem.openApplication(
-            id: "activityMonitor", title: LocalizedStringResource("Open Activity Monitor", bundle: .gpuFeature),
-            bundleIdentifier: Self.activityMonitorBundleID)
-        return [openActivityMonitor]
-    }
+    public var menuItems: [DropdownMenuItem] { [.openActivityMonitor] }
 
     /// The GPU history chart: utilisation on a fixed 0 to 100% axis.
     public var historyCharts: [HistoryChartSpec] {
@@ -157,10 +150,11 @@ public final class GPUMonitor: Feature {
         sampleNow()
     }
 
-    /// Stops sampling.
+    /// Stops sampling and forgets the last reading.
     public func stop() {
         subscription?.cancel()
         subscription = nil
+        model.clear()
     }
 
     /// Fills the dropdown without waiting for the next tick.

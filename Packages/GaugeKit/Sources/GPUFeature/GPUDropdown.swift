@@ -22,7 +22,7 @@ enum GPUDropdown {
     @MainActor static func customization(settings: SettingsStore) -> DropdownCustomization {
         DropdownCustomization(
             featureID: GPUMonitor.id, sections: sections, colorWells: colorWells,
-            defaultApps: [GPUMonitor.activityMonitorBundleID], settings: settings)
+            defaultApps: [DropdownMenuItem.activityMonitorBundleID], settings: settings)
     }
 
     private static func resource(_ key: String.LocalizationValue) -> LocalizedStringResource {

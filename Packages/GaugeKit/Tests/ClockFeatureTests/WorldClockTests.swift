@@ -30,6 +30,12 @@ import Testing
         #expect(try offset("Asia/Kolkata", from: "Asia/Tokyo", at: early) == "-3 hr 30 min, yesterday")
     }
 
+    /// Where the clocks skip midnight, as in Cairo on 30 April 2027, the day still counts.
+    @Test func aDayWithoutAMidnightIsStillCounted() throws {
+        let date = try ClockFixtures.date(2027, 5, 1, 2, 0, in: try ClockFixtures.zone("Africa/Cairo"))
+        #expect(try offset("Africa/Cairo", at: date) == "+10 hr, tomorrow")
+    }
+
     @Test func halfAnHourAloneIsInMinutes() throws {
         #expect(try offset("Australia/Darwin", from: "Asia/Tokyo") == "+30 min")
     }

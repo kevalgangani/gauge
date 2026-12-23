@@ -24,9 +24,6 @@ public final class CPUMonitor: Feature {
     public static let summary = LocalizedStringResource(
         "Processor load, cores and the busiest processes.", bundle: .cpuFeature)
 
-    /// Bundle identifier of the app "Open Activity Monitor" opens.
-    static let activityMonitorBundleID = "com.apple.ActivityMonitor"
-
     /// The feature's observable state.
     let model: CPUModel
     /// The dropdown's options, shared by the detail and settings views.
@@ -158,12 +155,7 @@ public final class CPUMonitor: Feature {
     }
 
     /// "Open Activity Monitor".
-    public var menuItems: [DropdownMenuItem] {
-        let openActivityMonitor = DropdownMenuItem.openApplication(
-            id: "activityMonitor", title: LocalizedStringResource("Open Activity Monitor", bundle: .cpuFeature),
-            bundleIdentifier: Self.activityMonitorBundleID)
-        return [openActivityMonitor]
-    }
+    public var menuItems: [DropdownMenuItem] { [.openActivityMonitor] }
 
     /// The CPU history chart: total load on a fixed 0 to 100% axis.
     public var historyCharts: [HistoryChartSpec] {

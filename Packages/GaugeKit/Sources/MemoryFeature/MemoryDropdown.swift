@@ -30,7 +30,7 @@ enum MemoryDropdown {
     @MainActor static func customization(settings: SettingsStore = SettingsStore()) -> DropdownCustomization {
         DropdownCustomization(
             featureID: MemoryMonitor.id, sections: sections, colorWells: colorWells,
-            defaultApps: [MemoryMonitor.activityMonitorBundleID], settings: settings)
+            defaultApps: [DropdownMenuItem.activityMonitorBundleID], settings: settings)
     }
 
     private static func resource(_ key: String.LocalizationValue) -> LocalizedStringResource {

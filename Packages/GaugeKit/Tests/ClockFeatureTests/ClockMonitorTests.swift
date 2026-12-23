@@ -69,9 +69,46 @@ private func plain(_ text: String?) -> String? {
         defer { harness.store.cleanUp() }
         harness.monitor.start(sampler: Sampler())
         try harness.clock.fire()
+        #expect(harness.monitor.model.tickedAt == harness.clock.now)
         #expect(plain(harness.monitor.menuBarItems[0].reading().valueText) == "9:42 AM")
         harness.monitor.stop()
         #expect(harness.clock.pending.isEmpty)
+    }
+
+    @Test func aStoppedClockStartsAgain() throws {
+        let harness = try ClockHarness()
+        defer { harness.store.cleanUp() }
+        harness.monitor.start(sampler: Sampler())
+        harness.monitor.stop()
+        #expect(harness.monitor.model.tickedAt == nil)
+        harness.clock.now += 3600
+        harness.monitor.start(sampler: Sampler())
+        #expect(harness.clock.pending.count == 1)
+        #expect(harness.monitor.model.tickedAt == harness.clock.now)
+        harness.monitor.stop()
+    }
+
+    @Test func closingTheDropdownLeavesTheMenuBarTicking() throws {
+        let harness = try ClockHarness()
+        defer { harness.store.cleanUp() }
+        harness.monitor.start(sampler: Sampler())
+        harness.monitor.detailDidOpen()
+        harness.monitor.detailDidClose()
+        #expect(harness.clock.pending.count == 1)
+        try harness.clock.fire()
+        #expect(harness.monitor.model.tickedAt == harness.clock.now)
+        harness.monitor.stop()
+    }
+
+    @Test func aTickingClockCanStillBeReleased() throws {
+        weak var model: ClockModel?
+        do {
+            let harness = try ClockHarness()
+            defer { harness.store.cleanUp() }
+            harness.monitor.start(sampler: Sampler())
+            model = harness.monitor.model
+        }
+        #expect(model == nil)
     }
 
     /// Stopped, as for a preview in Settings, it still shows the current time.

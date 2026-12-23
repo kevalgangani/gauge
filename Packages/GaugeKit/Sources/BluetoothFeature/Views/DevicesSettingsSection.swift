@@ -6,11 +6,10 @@ import SwiftUI
 /// with a switch that shows it in the menu bar.
 struct DevicesSettingsSection: View {
     let devices: DeviceBatteryModel
-    let settings: SettingsStore
 
     var body: some View {
         Section {
-            let rows = DeviceSettingsRows.rows(devices: devices, settings: settings)
+            let rows = DeviceSettingsRows.rows(devices: devices)
             if rows.isEmpty {
                 Text(
                     LocalizedStringResource(

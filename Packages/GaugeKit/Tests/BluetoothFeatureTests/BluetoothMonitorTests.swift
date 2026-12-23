@@ -114,6 +114,20 @@ private let mouseItemID = "battery.device.\(Fixture.mouseAddress)"
         #expect(monitor.alertItems(in: harness.settings).isEmpty)
     }
 
+    /// "Notify Me" reads back what was saved, so it can be turned off again, also for a device
+    /// that isn't chosen and so raises no alert.
+    @Test func theAlertOfAnUnchosenDeviceIsKeptButNotRaised() throws {
+        let harness = Harness(known: [Fixture.mouseAddress: mouse])
+        defer { harness.store.cleanUp() }
+        let monitor = harness.monitor()
+        let item = try #require(monitor.menuBarItems.first)
+        harness.settings.setAlertEnabled(true, itemID: item.warningSettingsID)
+        #expect(item.isAlertOn(in: harness.settings))
+        #expect(monitor.alertItems(in: harness.settings).isEmpty)
+        harness.settings.setAlertEnabled(false, itemID: item.warningSettingsID)
+        #expect(!item.isAlertOn(in: harness.settings))
+    }
+
     @Test func deviceItemTurnsRedBelowTheSharedThreshold() async throws {
         let harness = Harness()
         defer { harness.store.cleanUp() }

@@ -46,11 +46,19 @@ final class DeviceBatteryModel {
 
     /// Addresses of the chosen devices macOS has reported, sorted by name.
     var chosenIDs: [String] {
+        knownByName.map(\.id).filter(isChosen)
+    }
+
+    /// Every remembered device, sorted by name, and by address for devices with the same name,
+    /// so a list of them never moves on its own.
+    var knownByName: [(id: String, device: KnownDevice)] {
         _ = choiceStamp
         return settings.knownDevices
-            .filter { isChosen($0.key) }
-            .sorted { $0.value.name.localizedStandardCompare($1.value.name) == .orderedAscending }
-            .map(\.key)
+            .map { (id: $0.key, device: $0.value) }
+            .sorted {
+                let order = $0.device.name.localizedStandardCompare($1.device.name)
+                return order == .orderedSame ? $0.id < $1.id : order == .orderedAscending
+            }
     }
 
     /// Whether the device with `id` is shown in the menu bar.

@@ -4,6 +4,7 @@ import GaugeTestSupport
 import GaugeUI
 import SystemKit
 import Testing
+import os
 
 @testable import GPUFeature
 
@@ -52,6 +53,29 @@ import Testing
         #expect(reader.readCount == 4)
         #expect(changes == 0)
         #expect(!monitor.isAvailable)
+    }
+
+    @Test func theRetriesWaitLongerEachTime() async {
+        let store = TestDefaults()
+        defer { store.cleanUp() }
+        let delays = OSAllocatedUnfairLock(initialState: [Duration]())
+        let monitor = GPUMonitor(
+            reader: FakeGPUReader(nil), settings: SettingsStore(defaults: store.defaults),
+            wait: { delay in delays.withLock { $0.append(delay) } })
+        monitor.observeMenuBarItems {}
+        await monitor.recheck?.value
+        #expect(delays.withLock { $0 } == [.seconds(5), .seconds(30), .seconds(60), .seconds(300), .seconds(900)])
+    }
+
+    /// Stopped, it isn't read any more, so CPU's GPU line mustn't open on an old percentage.
+    @Test func stoppingClearsTheLastValue() async {
+        let monitor = monitor(FakeGPUReader(gpu(0.4)))
+        monitor.start(sampler: Sampler(interval: .seconds(60)))
+        await monitor.model.sample()
+        #expect(monitor.relatedValue != nil)
+        monitor.stop()
+        #expect(monitor.relatedValue == nil)
+        #expect(monitor.model.loadState == .loading)
     }
 
     @Test func aGPUFoundAtOnceIsNotAskedAgain() {
@@ -144,6 +168,7 @@ import Testing
         #expect(GPUDropdown.sections.map(\.id) == ["overview", "graph", "details", "apps"])
         #expect(GPUDropdown.colorWells.map(\.id) == ["gpu", DropdownColorWell.sectionTitles.id])
         #expect(monitor(FakeGPUReader(gpu(0))).menuItems.map(\.id) == ["activityMonitor"])
+        #expect(DropdownMenuItem.activityMonitorBundleID == "com.apple.ActivityMonitor")
     }
 
     @Test func contextNamesTheGPUAndItsCores() {

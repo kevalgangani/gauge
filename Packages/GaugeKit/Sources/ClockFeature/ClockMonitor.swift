@@ -131,7 +131,8 @@ public final class ClockMonitor: Feature {
         ticker.showsSeconds = (isStarted && preferences.showsSeconds) || showsSecondHand
         let isNeeded = isStarted || openDetails.isOpen
         if isNeeded, model.tickedAt == nil {
-            ticker.start { [model] date in model.tickedAt = date }
+            // The model holds the ticker, so the ticker mustn't hold the model.
+            ticker.start { [weak model] date in model?.tickedAt = date }
         } else if !isNeeded {
             ticker.stop()
             model.tickedAt = nil
