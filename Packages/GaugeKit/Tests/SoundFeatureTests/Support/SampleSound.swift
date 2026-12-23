@@ -101,11 +101,18 @@ final class SampleSound {
 }
 
 extension AccessibilityElement {
+    private var object: NSObject? { Mirror(reflecting: self).descendant("object") as? NSObject }
+
+    /// Moves a slider one step down, as VoiceOver does.
+    @MainActor func decrement() {
+        let action = NSSelectorFromString("accessibilityPerformDecrement")
+        guard let object, object.responds(to: action) else { return }
+        object.perform(action)
+    }
+
     /// Its value as VoiceOver says it. A slider also has a bare number, which `text` gives.
     @MainActor var spokenValue: String {
-        guard role == NSAccessibility.Role.slider.rawValue,
-            let object = Mirror(reflecting: self).descendant("object") as? NSObject
-        else { return text }
+        guard role == NSAccessibility.Role.slider.rawValue, let object else { return text }
         let description = NSSelectorFromString("accessibilityValueDescription")
         guard object.responds(to: description) else { return text }
         return object.perform(description)?.takeUnretainedValue() as? String ?? text

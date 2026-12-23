@@ -8,7 +8,7 @@ struct SoundAppRow: View {
     let app: AppAudioModel.App
     let appAudio: AppAudioModel
     /// The outputs it can play through.
-    let outputs: [AudioDevice]
+    let sound: SoundModel
 
     var body: some View {
         DisclosureRow(id: Self.rowID(app.id), trailingHasControls: true) {
@@ -16,7 +16,7 @@ struct SoundAppRow: View {
         } trailing: {
             if app.isControllable { volume }
         } detail: {
-            SoundAppDetail(app: app, appAudio: appAudio, outputs: outputs)
+            SoundAppDetail(app: app, appAudio: appAudio, sound: sound)
         }
     }
 
@@ -25,7 +25,7 @@ struct SoundAppRow: View {
             SoundAppIcon(app: app).frame(width: SoundDeviceRow.iconSize)
             VStack(alignment: .leading, spacing: 0) {
                 Text(verbatim: app.name)
-                if let caption = Self.caption(of: app, outputs: outputs) {
+                if let caption = Self.caption(of: app, outputs: sound.outputs) {
                     Text(verbatim: caption).font(.caption).foregroundStyle(.secondary).minimumScaleFactor(0.85)
                 }
             }
@@ -38,7 +38,7 @@ struct SoundAppRow: View {
 
     private var spokenName: Text {
         let name = app.isPlaying ? String(localized: "\(app.name), playing", bundle: .module) : app.name
-        guard let caption = Self.caption(of: app, outputs: outputs) else { return Text(verbatim: name) }
+        guard let caption = Self.caption(of: app, outputs: sound.outputs) else { return Text(verbatim: name) }
         return Text("\(name), \(caption)", bundle: .module)
     }
 

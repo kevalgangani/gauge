@@ -91,11 +91,23 @@ import Testing
         #expect(try hues(row(false), width: 200).isEmpty)
     }
 
+    /// One device, one symbol: headphones in the list of outputs are headphones under Play through.
+    @Test func headphonesLookLikeHeadphonesUnderPlayThrough() throws {
+        func detail(areHeadphones: Bool) throws -> Data? {
+            let sound = SampleSound { hardware, _ in hardware.headphones = areHeadphones ? [3] : [] }
+            let app = try #require(sound.monitor.appAudio.apps.first)
+            let view = SoundAppDetail(app: app, appAudio: sound.monitor.appAudio, sound: sound.monitor.model)
+            return try image(of: view, width: 292).representation(using: .png, properties: [:])
+        }
+        #expect(try detail(areHeadphones: true) == detail(areHeadphones: true))
+        #expect(try detail(areHeadphones: true) != detail(areHeadphones: false))
+    }
+
     @Test func mutedIsWrittenInRed() throws {
         let sound = SampleSound()
         let row = { try #require(sound.monitor.appAudio.apps.first { $0.id == "com.apple.Music" }) }
         func percentHasRed() throws -> Bool {
-            let view = SoundAppRow(app: try row(), appAudio: sound.monitor.appAudio, outputs: [])
+            let view = SoundAppRow(app: try row(), appAudio: sound.monitor.appAudio, sound: sound.monitor.model)
             let image = try image(of: view, width: 292)
             // The volume's column, at the end.
             return (250..<292).contains { x in

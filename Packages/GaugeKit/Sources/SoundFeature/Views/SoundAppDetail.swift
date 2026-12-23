@@ -7,7 +7,8 @@ import SystemKit
 struct SoundAppDetail: View {
     let app: AppAudioModel.App
     let appAudio: AppAudioModel
-    let outputs: [AudioDevice]
+    /// The outputs it can play through.
+    let sound: SoundModel
     @Environment(\.disclosureSelection) private var selection
 
     var body: some View {
@@ -58,9 +59,9 @@ struct SoundAppDetail: View {
                 name: String(localized: "Default Output", bundle: .module), symbol: "speaker.wave.2.fill",
                 isSelected: app.setting.outputUID == nil, size: .compact
             ) { appAudio.setOutput(nil, app: app.id) }
-            ForEach(outputs) { device in
+            ForEach(sound.outputs) { device in
                 SoundDeviceRow(
-                    device, symbol: SoundRules.deviceSymbol(device, isHeadphones: false),
+                    device, symbol: sound.symbol(for: device),
                     isSelected: app.setting.outputUID == device.uid, size: .compact
                 ) { appAudio.setOutput(device.uid, app: app.id) }
             }
@@ -78,7 +79,7 @@ struct SoundAppDetail: View {
     /// Whether the app's chosen output is unplugged, so it plays through the default for now.
     private var isOutputMissing: Bool {
         guard let chosen = app.setting.outputUID else { return false }
-        return !outputs.contains { $0.uid == chosen }
+        return !sound.outputs.contains { $0.uid == chosen }
     }
 
     private func note(_ text: Text) -> some View {

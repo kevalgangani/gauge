@@ -20,7 +20,7 @@ struct SoundDetailView: View {
         } section: { id in
             switch id {
             case SoundDropdown.outputs.id: SoundOutputsSection(model: model)
-            case SoundDropdown.mixer.id: SoundAppsSection(appAudio: appAudio, outputs: model.outputs)
+            case SoundDropdown.mixer.id: SoundAppsSection(appAudio: appAudio, sound: model)
             case SoundDropdown.input.id: SoundMicrophoneSection(microphone: microphone)
             default: EmptyView()
             }

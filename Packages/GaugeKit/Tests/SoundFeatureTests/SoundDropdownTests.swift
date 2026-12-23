@@ -81,6 +81,24 @@ import Testing
     }
 
     /// The knob keeps its place, so unmuting shows what comes back.
+    /// As far as in 1.7.0: a twentieth of the way. macOS's own slider moves twice that.
+    @Test func voiceOverMovesTheSlidersInSmallSteps() async throws {
+        let sound = SampleSound()
+        let view = HostedView(sound.dropdown)
+        try #require(try await view.element("Output volume")).increment()
+        #expect(abs((sound.hardware.volumes[3] ?? 0) - 0.5) < 0.001)
+        try #require(try await view.element("Input level")).increment()
+        #expect(abs((sound.hardware.inputVolumes[10] ?? 0) - 0.75) < 0.001)
+        // Of 200%.
+        try #require(try await view.element("Music volume")).increment()
+        #expect(abs(sound.setting("com.apple.Music").volume - 0.45) < 0.001)
+        try #require(try await view.element("Music volume")).decrement()
+        #expect(abs(sound.setting("com.apple.Music").volume - 0.35) < 0.001)
+        // The end of the way is the end.
+        for _ in 0..<12 { try #require(try await view.element("Output volume")).increment() }
+        #expect(sound.hardware.volumes[3] == 1)
+    }
+
     @Test func aMutedOutputSaysSo() async throws {
         let sound = SampleSound()
         let view = HostedView(sound.dropdown)

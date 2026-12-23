@@ -1,14 +1,13 @@
 import GaugeCore
 import GaugeUI
 import SwiftUI
-import SystemKit
 
 /// The App volume section: every app using audio with its volume, pinned ones first. A row opens to
 /// what else can be done with the app. Closed rows are dragged into order.
 struct SoundAppsSection: View {
     let appAudio: AppAudioModel
     /// The outputs an app can be sent to.
-    let outputs: [AudioDevice]
+    let sound: SoundModel
     @Environment(\.disclosureSelection) private var selection
 
     var body: some View {
@@ -42,7 +41,7 @@ struct SoundAppsSection: View {
 
     /// One group of apps, pinned or not, in which the rows are dragged.
     @ViewBuilder private func rows(_ apps: [AppAudioModel.App]) -> some View {
-        let height = SoundAppRow.height(of: apps, outputs: outputs)
+        let height = SoundAppRow.height(of: apps, outputs: sound.outputs)
         if apps.isEmpty {
             EmptyView()
         } else if isAnyOpen {
@@ -51,7 +50,8 @@ struct SoundAppsSection: View {
                 ForEach(apps) { app in
                     if isOpen(app) {
                         // Its first line stays where it is in a closed row.
-                        row(app).padding(.vertical, (height - SoundAppRow.lineHeight(of: app, outputs: outputs)) / 2)
+                        row(app).padding(
+                            .vertical, (height - SoundAppRow.lineHeight(of: app, outputs: sound.outputs)) / 2)
                     } else {
                         row(app).frame(height: height)
                     }
@@ -70,7 +70,7 @@ struct SoundAppsSection: View {
     private func isOpen(_ app: AppAudioModel.App) -> Bool { selection?.openID == SoundAppRow.rowID(app.id) }
 
     private func row(_ app: AppAudioModel.App) -> some View {
-        SoundAppRow(app: app, appAudio: appAudio, outputs: outputs)
+        SoundAppRow(app: app, appAudio: appAudio, sound: sound)
             .contextMenu { SoundAppMenu(app: app, appAudio: appAudio) }
     }
 

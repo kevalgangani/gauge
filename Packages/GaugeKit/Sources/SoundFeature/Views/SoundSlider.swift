@@ -30,6 +30,15 @@ struct SoundSlider: View {
         .background { if maximum > 1 { mark } }
         .modifier(SliderScrolling(value: binding, range: 0...maximum) { dragged = nil })
         .accessibilityValue(Text(verbatim: spokenValue))
+        .accessibilityAdjustableAction { direction in
+            // macOS's own step is twice as long, 20% for an app.
+            let step = maximum / 20
+            switch direction {
+            case .increment: onChange(min(value + step, maximum))
+            case .decrement: onChange(max(value - step, 0))
+            @unknown default: break
+            }
+        }
     }
 
     private var binding: Binding<Double> {

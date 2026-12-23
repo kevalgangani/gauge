@@ -1,6 +1,7 @@
 import GaugeCore
 import GaugeUI
 import SwiftUI
+import SystemKit
 
 /// The first section: the volume of the output in use, with the speaker that mutes it, then the
 /// outputs to switch to.
@@ -15,11 +16,8 @@ struct SoundOutputsSection: View {
                     Text("No output devices.", bundle: .module).foregroundStyle(.secondary)
                 }
                 ForEach(model.outputs) { device in
-                    let isCurrent = device.uid == model.current?.uid
                     SoundDeviceRow(
-                        device,
-                        symbol: SoundRules.deviceSymbol(device, isHeadphones: isCurrent && model.isCurrentHeadphones),
-                        isSelected: isCurrent
+                        device, symbol: model.symbol(for: device), isSelected: device.uid == model.current?.uid
                     ) { model.select(device) }
                 }
             }
@@ -47,5 +45,13 @@ struct SoundOutputsSection: View {
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
+    }
+}
+
+extension SoundModel {
+    /// The symbol of an output, the same wherever it is listed. Only of the one in use is it known
+    /// whether it is headphones.
+    func symbol(for device: AudioDevice) -> String {
+        SoundRules.deviceSymbol(device, isHeadphones: isCurrentHeadphones && device.uid == current?.uid)
     }
 }
