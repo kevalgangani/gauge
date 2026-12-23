@@ -81,6 +81,28 @@ The public `IOHIDEventSystemClientCreateSimpleClient` was tried as a replacement
 
 **If it changes.** A missing value, one that isn't a number, or one outside 0.5 to 300 W (`SmartBattery.plausibleSystemWatts`, which says why) hides the row. Nothing crashes.
 
+## Process energy counters (undocumented meaning)
+
+**What.** `ri_energy_nj` in `rusage_info_v6`, from `proc_pid_rusage`. The call and the field are in the public headers (`libproc.h`, `sys/resource.h`, the macOS 14 SDK included, at the same place in the structure), but nothing says what the number covers. Measured in December 2026 on macOS 27.3, M4 Max, with processes started for the purpose:
+
+| Process | `ri_energy_nj` | `ri_billed_energy` | Whole Mac (`PSTR`), extra |
+|---|---|---|---|
+| 1 busy thread | 3.8 W | 0 | 10.6 W |
+| 2 busy threads | 6.9 W | 0 | 12.3 W |
+| 4 busy threads | 10.2 W | 0 | 12.8 W |
+| 8 busy threads | 18.7 W | 0 | 23.6 W |
+| 4 threads at background priority | 4.0 W | 0 | 8.7 W |
+| Graphics processor kept busy through Metal | 0.006 W | 0 | not measured |
+
+- `ri_energy_nj` is the energy the processor cores used for the process since it started, in nanojoules. It leaves out graphics, and the memory and shared parts of the chip that a busy core also wakes, so it is always less than what the process costs the whole Mac. The energy used by child processes is counted only in their own counters. The Neural Engine and the video engines were not measured.
+- `ri_billed_energy`, which `rusage_info_v4` has too, is what other processes used on this one's behalf: it grows for apps that ask system services for work, while `ri_serviced_energy` grows for those services. It leaves out the process's own work, so it can't rank processes.
+
+**Why.** No public API reports the energy a process uses in a documented unit.
+
+**Where.** `Packages/GaugeKit/Sources/SystemKit/Mach/ProcessEnergy.swift` (`Processes.energy()`), called by `SystemEnergyReader` in `BatteryFeature` while the Battery dropdown is open, never on the main actor. Without privileges it answers only for the user's own processes; the Energy Use tile says so, and that it covers the processor only.
+
+**If it changes.** If the call fails or every counter reads 0, as it may in a virtual machine, the tile shows "—". Nothing crashes.
+
 ## GPU utilisation (undocumented registry keys)
 
 **What.** The `PerformanceStatistics` dictionary property of `IOAccelerator` services in the IOKit registry, read with the public `IOServiceGetMatchingServices`, `IOServiceMatching("IOAccelerator")` and `IORegistryEntryCreateCFProperty`. Gauge reads its `Device Utilization %` value (required) and `Renderer Utilization %` and `Tiler Utilization %` (when present), plus the accelerator's `model` (for example "Apple M4 Max") and `gpu-core-count` properties. No private symbol and no permission are involved. On an M4 Max (December 2026, macOS 27.2) all of them sit on the one `AGXAcceleratorG16X` entry; `Device Utilization %` read 0 at idle and 98–99 under a Metal compute load (renderer 88–89, tiler 7–9), and fell back to 0 when it ended.
