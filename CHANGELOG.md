@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Changed
 
 - Combined's settings list only the readings you show, each with a menu for its style, its options and a remove button, and an Add Reading menu for the rest. Before, every reading was listed once for each of its styles, over sixty switches in all. Your readings, their order and their look are kept, and changing a reading's style now keeps its place and its look. To show one reading in two styles, right-click it and choose Add in Another Style.
+- Sound has a new limiter, the part that keeps an app boosted above 100% from distorting. It holds steady through deep bass, gives a quiet passage its full boost back within half a second of a loud one, and delays the app's sound by 126 samples (2.6 ms at 48 kHz).
 
 ### Fixed
 

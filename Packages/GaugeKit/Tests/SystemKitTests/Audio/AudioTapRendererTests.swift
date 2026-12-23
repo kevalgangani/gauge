@@ -60,7 +60,8 @@ struct AudioTapRendererTests {
         #expect(renderer.currentGain == 0)
         renderer.render(input: input.list, output: output.list, target: 0)
         let samples = output.samples(0)
-        #expect(abs(samples[0] - 0.25) < 0.001)
+        // The first frame out went in `delay` frames before the ramp's end.
+        #expect(abs(samples[0] - 0.5 * Float(delay) / Float(frames)) < 0.001)
         #expect(zip(samples, samples.dropFirst()).allSatisfy { $0 >= $1 })
         #expect(samples.suffix(frames - delay).allSatisfy { $0 == 0 })
     }
