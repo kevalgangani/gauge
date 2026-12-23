@@ -41,12 +41,7 @@ private struct OneMouse: DeviceBatteryReading {
 @Suite(.serialized) @MainActor struct PrintAnswers {
     @Test(arguments: UserOf170.allCases)
     func answer(user: UserOf170) async throws {
-        let name = FileManager.default.temporaryDirectory.appending(path: "gauge-170-\(UUID())").path()
-        let defaults = try #require(UserDefaults(suiteName: name))
-        defer {
-            defaults.removePersistentDomain(forName: name)
-            try? FileManager.default.removeItem(atPath: name + ".plist")
-        }
+        let defaults = MemoryDefaults(name: "gauge-170")
         for (key, value) in user.settings(from: try SavedSettings.from170()) { defaults.set(value, forKey: key) }
         let settings = SettingsStore(defaults: defaults)
         let preferences = CPUPreferences(defaults: defaults)

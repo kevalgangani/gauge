@@ -40,4 +40,14 @@ import Testing
             rootView: LegendRow(items: [LegendItem(color: .blue, label: "Total", value: "36%")]))
         #expect(host.sizeThatFits(in: CGSize(width: 292, height: 1_000)).width == 292)
     }
+
+    /// "—" would read "em dash".
+    @Test func aMissingValueReadsNoData() async throws {
+        let tree = HostedView(
+            LegendRow(items: [
+                LegendItem(color: .blue, label: "User", value: "—"),
+                LegendItem(color: .red, label: "System", value: "12%"),
+            ]))
+        #expect(try await tree.elements().map(\.spoken) == ["User, No data", "System, 12%"])
+    }
 }

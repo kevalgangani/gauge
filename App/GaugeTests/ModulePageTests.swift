@@ -56,7 +56,7 @@ class ModulePageTests {
     }
 
     /// The first module's page, open at `tab`, in a window as wide as its place in Settings.
-    func page(_ tab: SettingsTab, of model: SettingsModel) -> NSWindow {
+    func page(_ tab: SettingsTab, of model: SettingsModel, sizer: SettingsWindowSizer? = nil) -> NSWindow {
         let module = model.modules[0]
         model.destination = .module(module.id, tab)
         let hotkeys = DropdownHotkeys(featureIDs: [module.id], store: MemoryHotkeyStore(), setActions: { _ in })
@@ -67,7 +67,8 @@ class ModulePageTests {
         let view = NSHostingView(
             rootView: ModuleSettingsPane(model: model, module: module)
                 .environment(hotkeys)
-                .environment(AlertPermission(provider: FakeAlertNotifier())))
+                .environment(AlertPermission(provider: FakeAlertNotifier()))
+                .environment(\.settingsWindowSizer, sizer))
         window.contentView = view
         view.layoutSubtreeIfNeeded()
         return window
@@ -90,6 +91,8 @@ final class PageFeature<ID: CombinedTestID>: Feature {
     var rows: [SettingsTab: String] = [:]
     /// The text of the one row the module adds to one of the app's groups.
     var groupRows: [SettingsRowGroup: String] = [:]
+    /// The text of the row it has, by mistake, below any shortcut.
+    var anyShortcutsRow: String?
     /// The item Settings shows an item as a style of.
     var presentedUnder: [String: String] = [:]
     /// The items that are off at first.
@@ -117,10 +120,11 @@ final class PageFeature<ID: CombinedTestID>: Feature {
     }
 
     func settingsRows(in group: SettingsRowGroup) -> AnyView? {
-        groupRows[group].map { AnyView(Text(verbatim: $0)) }
+        if case .shortcut = group, let anyShortcutsRow { return AnyView(Text(verbatim: anyShortcutsRow)) }
+        return groupRows[group].map { AnyView(Text(verbatim: $0)) }
     }
 
-    var detailView: AnyView { AnyView(Color.clear.frame(width: 320, height: 40)) }
+    var detailView = AnyView(Color.clear.frame(width: 320, height: 40))
     func start(sampler: Sampler) {}
     func stop() {}
     func detailDidOpen() {}

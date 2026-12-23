@@ -9,14 +9,16 @@ struct ClockDetailView: View {
     /// The user's section order, colours and apps row.
     let customization: DropdownCustomization
 
-    private var calendar: Calendar {
-        var calendar = preferences.calendar(from: place.calendar)
-        calendar.timeZone = place.timeZone
-        return calendar
-    }
+    private var calendar: Calendar { preferences.calendar(in: place) }
 
     private var today: LocalDay {
         LocalDay(date: model.now, calendar: calendar, locale: place.locale)
+    }
+
+    /// Given the day alone, so a tick doesn't build the month again.
+    var calendarTile: ClockCalendarTile {
+        ClockCalendarTile(
+            model: model, calendar: calendar, locale: place.locale, today: calendar.startOfDay(for: model.now))
     }
 
     var body: some View {
@@ -32,9 +34,9 @@ struct ClockDetailView: View {
             case DropdownSection.overview.id:
                 ClockOverviewTile(today: today, style: preferences.overviewStyle)
             case "calendar":
-                ClockCalendarTile(model: model, calendar: calendar, locale: place.locale)
+                calendarTile.equatable()
             case "worldClocks":
-                WorldClocksTile(rows: rows, dayShare: today.dayShare, style: preferences.cityStyle)
+                WorldClocksTile(rows: rows, today: today, style: preferences.cityStyle)
             default: EmptyView()
             }
         }

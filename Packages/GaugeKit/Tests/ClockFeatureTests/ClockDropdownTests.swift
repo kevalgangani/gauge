@@ -18,6 +18,15 @@ private func plain(_ text: String) -> String { text.replacingOccurrences(of: "\u
         #expect(ClockDropdown.present(hasCities: false) == ["overview", "calendar"])
     }
 
+    /// A new user has no cities, so there is nothing to open Clock's block for.
+    @Test func inCombinedAnOpenBlockHasTheWorldClocks() async throws {
+        #expect(try ClockHarness(cities: []).monitor.combinedDetail == nil)
+        #expect(try ClockHarness(cities: ["Nowhere/Atlantis"]).monitor.combinedDetail == nil)
+        let detail = try #require(try ClockHarness(cities: ["Asia/Tokyo"]).monitor.combinedDetail)
+        let spoken = try await HostedView(detail).elements().map(\.spoken)
+        #expect(spoken.count == 2 && spoken[0] == "World clocks" && spoken[1].hasPrefix("Tokyo"))
+    }
+
     @Test func theLooksDefaultAreSavedAndSurviveAnUnknownValue() {
         let store = TestDefaults()
         defer { store.cleanUp() }
@@ -85,8 +94,8 @@ private func plain(_ text: String) -> String { text.replacingOccurrences(of: "\u
         let harness = try ClockHarness(cities: ["Asia/Tokyo", "America/New_York"])
         defer { harness.store.cleanUp() }
         #expect(
-            harness.monitor.rows.map { plain($0.spoken) } == [
-                "Tokyo, 2:41 AM, tomorrow, night", "New York, 12:41 PM, day",
+            harness.rows.map { plain($0.spoken) } == [
+                "Tokyo, 2:41 AM, 17 hours ahead, tomorrow, night", "New York, 12:41 PM, 3 hours ahead, day",
             ])
     }
 

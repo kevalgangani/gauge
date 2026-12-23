@@ -70,9 +70,10 @@ import Testing
         try withDefaults { defaults in
             let system = ClockFixtures.calendar(try ClockFixtures.zone("GMT"), firstWeekday: 2)
             let preferences = ClockPreferences(defaults: defaults)
-            #expect(preferences.calendar(from: system).firstWeekday == 2)
+            let place = ClockPlace(timeZone: system.timeZone, calendar: system)
+            #expect(preferences.calendar(in: place).firstWeekday == 2)
             preferences.firstWeekday = 7
-            #expect(preferences.calendar(from: system).firstWeekday == 7)
+            #expect(preferences.calendar(in: place).firstWeekday == 7)
         }
     }
 }

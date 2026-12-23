@@ -1,55 +1,114 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "%@ of %@ used" : {},
-    "%@/s" : {},
-    "Activity Dots" : {},
-    "App" : {},
-    "App memory" : {},
-    "Breakdown" : {},
-    "Compressed" : {},
-    "Count inactive memory as free" : {},
-    "Critical" : {},
-    "Free" : {},
-    "Graph" : {},
-    "Group by app" : {},
-    "Highlight when memory pressure is high" : {},
-    "Lists each app once, with its helpers added in." : {},
-    "Memory" : {},
-    "Memory breakdown" : {},
-    "Memory footprint" : {},
-    "Memory history" : {},
+    "%@/s" : {
+      "comment" : "Memory dropdown, Pages: pages per second; the placeholder is a whole number."
+    },
+    "Activity Dots" : {
+      "comment" : "Name of a menu bar style: two dots for pages read and written."
+    },
+    "App" : {
+      "comment" : "A part of used memory: app memory, as in Activity Monitor. Ring, graph, breakdown and colour in Settings."
+    },
+    "Breakdown" : {
+      "comment" : "Memory dropdown section: what used memory is made of."
+    },
+    "Compressed" : {
+      "comment" : "A part of used memory: compressed memory, as in Activity Monitor."
+    },
+    "Count inactive memory as free" : {
+      "comment" : "Settings switch among the options of the Memory menu bar item."
+    },
+    "Critical" : {
+      "comment" : "Memory pressure level, shown above the word \"Pressure\"."
+    },
+    "Free" : {
+      "comment" : "Memory not in use: a row of the breakdown, and in the menu bar item \"Used and Free\"."
+    },
+    "Memory" : {
+      "comment" : "Name of the module, and the heading of the memory column of the process list."
+    },
+    "Memory history" : {
+      "comment" : "Said by VoiceOver for the graph of used memory over time."
+    },
     "Memory in use. Turns red when memory pressure is high." : {},
     "Memory pressure has been high for 30 seconds." : {},
     "Memory use, pressure and the busiest processes." : {},
+    "Memory used" : {
+      "comment" : "Said by VoiceOver for the ring, before the percentage."
+    },
     "Memory used over memory free, on two lines." : {},
-    "No data" : {},
-    "No processes to show" : {},
-    "None" : {},
-    "Normal" : {},
-    "Not paging" : {},
-    "Page Activity" : {},
-    "Page-ins" : {},
-    "Page-outs" : {},
-    "Pages" : {},
-    "Paging in and out" : {},
-    "Paging in, not paging out" : {},
-    "Paging out, not paging in" : {},
-    "Pressure: %@" : {},
+    "No processes to show" : {
+      "comment" : "Memory dropdown, an empty process list."
+    },
+    "Normal" : {
+      "comment" : "Memory pressure level, shown above the word \"Pressure\"."
+    },
+    "Not paging" : {
+      "comment" : "Said by VoiceOver for the Page Activity menu bar item."
+    },
+    "Page Activity" : {
+      "comment" : "Name of a menu bar item."
+    },
+    "Page-ins" : {
+      "comment" : "Memory dropdown, Pages: pages read in from disk per second."
+    },
+    "Page-outs" : {
+      "comment" : "Memory dropdown, Pages: pages written out to disk per second."
+    },
+    "Pages" : {
+      "comment" : "Memory dropdown section, and the short label of the Page Activity menu bar item."
+    },
+    "Paging in and out" : {
+      "comment" : "Said by VoiceOver for the Page Activity menu bar item."
+    },
+    "Paging in, not paging out" : {
+      "comment" : "Said by VoiceOver for the Page Activity menu bar item."
+    },
+    "Paging out, not paging in" : {
+      "comment" : "Said by VoiceOver for the Page Activity menu bar item."
+    },
+    "Pressure" : {
+      "comment" : "Label under the memory pressure level in the dropdown, such as \"Normal\". In Combined it stands on one line before the level."
+    },
     "Processes of other users and the system aren't shown." : {},
-    "Real Memory" : {},
-    "Real memory" : {},
-    "Stack" : {},
-    "Swap Used" : {},
-    "Top Processes" : {},
-    "Top processes" : {},
-    "Two Bars" : {},
+    "Stack" : {
+      "comment" : "Name of a menu bar style: used over free on two lines."
+    },
+    "Swap used" : {
+      "comment" : "Label under the amount of swap in use in the dropdown. In Combined it stands on one line before the amount."
+    },
+    "Top processes" : {
+      "comment" : "Memory dropdown section and Settings picker: the processes using the most memory."
+    },
+    "Turn red when pressure is high" : {
+      "comment" : "Settings switch on the Alerts tab: the menu bar item turns red."
+    },
+    "Two Bars" : {
+      "comment" : "Name of a menu bar style: used and free memory as two bars."
+    },
     "Two dots: the top fills while memory is read in from disk, the bottom while it is written out." : {},
-    "Used" : {},
-    "Used and Free" : {},
-    "Used memory leaves out app memory macOS hasn't used recently." : {},
-    "Warning" : {},
-    "Wired" : {}
+    "Usage history" : {
+      "comment" : "Memory dropdown section: the graph of used memory over time."
+    },
+    "Used" : {
+      "comment" : "Memory in use: in the menu bar item \"Used and Free\", the recorded history, and under the amount while loading (also in Combined, on one line)."
+    },
+    "Used and Free" : {
+      "comment" : "Name of a menu bar item."
+    },
+    "Used memory leaves out app memory macOS hasn't used recently." : {
+      "comment" : "Help tag of \"Count inactive memory as free\"."
+    },
+    "Used of %@" : {
+      "comment" : "Label under the amount of memory in use; the placeholder is all of the Mac's memory, such as \"36 GB\". In Combined it stands on one line before the amount."
+    },
+    "Warning" : {
+      "comment" : "Memory pressure level, shown above the word \"Pressure\"."
+    },
+    "Wired" : {
+      "comment" : "A part of used memory: wired memory, as in Activity Monitor."
+    }
   },
   "version" : "1.0"
 }

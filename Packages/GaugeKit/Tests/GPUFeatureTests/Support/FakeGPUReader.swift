@@ -1,3 +1,4 @@
+import Foundation
 import GPUFeature
 import SystemKit
 import os
@@ -11,7 +12,11 @@ final class FakeGPUReader: GPUReading {
     /// How many reads have been made.
     var readCount: Int { reads.withLock { $0 } }
 
-    init(_ statistics: GPUStatistics?) {
+    /// Set, a read waits for it, so a test can act while one is running.
+    let hold: DispatchSemaphore?
+
+    init(_ statistics: GPUStatistics?, hold: DispatchSemaphore? = nil) {
+        self.hold = hold
         current = OSAllocatedUnfairLock(initialState: statistics)
     }
 
@@ -23,6 +28,7 @@ final class FakeGPUReader: GPUReading {
 
     func read() -> GPUStatistics? {
         reads.withLock { $0 += 1 }
+        hold?.wait()
         return statistics
     }
 }

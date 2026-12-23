@@ -168,6 +168,32 @@ import Testing
         #expect(height(wraps: true) > height(wraps: false) * 1.5)
     }
 
+    /// Network's address, which opens to more.
+    @Test func aRowThatOpensCanWrapToo() async throws {
+        let address = "fe80:0000:0000:0000:0c1f:9aff:fe3b:12d4%en0"
+        func height(wraps: Bool) -> CGFloat {
+            let row = DisclosureRow(id: "address", wraps: wraps, trailing: address) {
+                Text(verbatim: "Local IP address")
+            } detail: {
+                EmptyView()
+            }
+            return NSHostingView(
+                rootView: row.environment(\.disclosureSelection, DisclosureSelection()).frame(width: 292)
+            )
+            .fittingSize.height
+        }
+        #expect(height(wraps: true) > height(wraps: false) + 10)
+        // With a view in place of the text.
+        let row = DisclosureRow(id: "speeds", wraps: true) {
+            Text(verbatim: "Wi-Fi")
+        } trailing: {
+            Text(verbatim: address + address)
+        } detail: {
+            EmptyView()
+        }
+        #expect(NSHostingView(rootView: row.frame(width: 292)).fittingSize.height > height(wraps: false) + 10)
+    }
+
     @Test func aLoadingRowIsAsTallAsALoadedOne() {
         func height(_ row: ValueRow) -> CGFloat { NSHostingView(rootView: row.frame(width: 292)).fittingSize.height }
         #expect(

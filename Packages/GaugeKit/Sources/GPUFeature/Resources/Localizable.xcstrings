@@ -2,6 +2,7 @@
   "sourceLanguage" : "en",
   "strings" : {
     "%@ · %lld cores" : {
+      "comment" : "Under \"GPU\" at the top of the dropdown: the graphics processor's name, then how many cores it has.",
       "localizations" : {
         "en" : {
           "variations" : {
@@ -24,6 +25,7 @@
       }
     },
     "%lld cores" : {
+      "comment" : "Under \"GPU\" at the top of the dropdown: how many cores the graphics processor has.",
       "localizations" : {
         "en" : {
           "variations" : {
@@ -45,15 +47,29 @@
         }
       }
     },
-    "Details" : {},
-    "GPU" : {},
+    "Details" : {
+      "comment" : "Name of a section of the GPU dropdown: renderer and tiler load."
+    },
+    "GPU" : {
+      "comment" : "Graphics processing unit."
+    },
     "GPU history" : {},
-    "Graph" : {},
+    "Graph" : {
+      "comment" : "Name of the history graph section of the GPU dropdown."
+    },
     "How busy the graphics processor is." : {},
-    "Overview" : {},
-    "Renderer" : {},
-    "Tiler" : {},
-    "Utilization" : {}
+    "Overview" : {
+      "comment" : "Name of the first section of the GPU dropdown: the ring and main readings."
+    },
+    "Renderer" : {
+      "comment" : "The part of the graphics processor that draws pixels: label of its load."
+    },
+    "Tiler" : {
+      "comment" : "The part of the graphics processor that prepares geometry: label of its load."
+    },
+    "Utilization" : {
+      "comment" : "How busy the graphics processor is, as a percentage: a reading and graph label."
+    }
   },
   "version" : "1.0"
 }

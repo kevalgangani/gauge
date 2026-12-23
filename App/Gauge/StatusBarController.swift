@@ -316,16 +316,22 @@ final class StatusBarController: NSObject {
     }
 
     /// Opens the dropdown of the instance `id`, closing any other: on its own module, or on
-    /// `feature`, a related one.
-    func openDropdown(itemID id: String, showing feature: (any Feature)? = nil) {
-        guard let entry = entries[id], let button = entry.statusItem.button, !entry.popover.isOpen else { return }
+    /// `feature`, a related one. Returns false when there is nothing to open it at. An item that has no
+    /// place in the menu bar yet gets it as soon as it has one, and one that is closing opens again.
+    @discardableResult
+    func openDropdown(itemID id: String, showing feature: (any Feature)? = nil) -> Bool {
+        // AppKit raises an exception for a popover at a view without a window.
+        guard let entry = entries[id], let button = entry.statusItem.button, button.window != nil else { return false }
+        guard !entry.popover.isOpen else { return true }
         guard !entry.popover.isClosing else {
-            return openOnceClosed(entry.popover) { [weak self] in self?.openDropdown(itemID: id, showing: feature) }
+            openOnceClosed(entry.popover) { [weak self] in self?.openDropdown(itemID: id, showing: feature) }
+            return true
         }
         guard Self.hasPlace(entry.statusItem) else {
-            return openOncePlaced(
+            openOncePlaced(
                 { [weak self] in self?.entries[id]?.statusItem },
                 open: { [weak self] in self?.openDropdown(itemID: id, showing: feature) })
+            return true
         }
         // One dropdown at a time: a click on another Gauge item doesn't count as a click
         // outside a transient popover, so the open one is closed here.
@@ -349,6 +355,7 @@ final class StatusBarController: NSObject {
         } window: {
             entry.popover.contentViewController?.view.window
         }
+        return true
     }
 }
 

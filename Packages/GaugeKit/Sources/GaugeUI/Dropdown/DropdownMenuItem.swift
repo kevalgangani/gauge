@@ -34,6 +34,15 @@ public struct DropdownMenuItem: Identifiable, Sendable {
         self.action = action
     }
 
+    /// The way back to the dropdown called `name`, for `\.dropdownBack`.
+    public static func back(
+        to name: LocalizedStringResource, action: @escaping @MainActor () -> Void
+    ) -> DropdownMenuItem {
+        DropdownMenuItem(
+            id: "back", title: LocalizedStringResource("Back to \(String(localized: name))", bundle: .gaugeUI),
+            symbolName: "chevron.backward", shortcut: KeyboardShortcut("["), action: action)
+    }
+
     /// Bundle identifier of the app ``openActivityMonitor`` opens.
     public static let activityMonitorBundleID = "com.apple.ActivityMonitor"
 
@@ -41,7 +50,7 @@ public struct DropdownMenuItem: Identifiable, Sendable {
     public static var openActivityMonitor: DropdownMenuItem {
         openApplication(
             id: "activityMonitor", title: LocalizedStringResource("Open Activity Monitor", bundle: .gaugeUI),
-            bundleIdentifier: activityMonitorBundleID)
+            symbolName: "chart.bar", bundleIdentifier: activityMonitorBundleID)
     }
 
     /// An item that launches the app with `bundleIdentifier`, or brings it to the front if

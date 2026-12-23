@@ -8,7 +8,7 @@ extension ClockMonitor {
     static let localItemID = "clock"
 
     /// A world clock's item id.
-    static func cityItemID(_ city: ClockCity) -> String { "clock.city.\(city.id)" }
+    static func cityItemID(key: String) -> String { "clock.city.\(key)" }
 
     /// The local time, drawn as text in the chosen format unless the user picks another style.
     var localItem: MenuBarItem {
@@ -25,7 +25,8 @@ extension ClockMonitor {
     /// A world clock, drawn as its city over its time unless the user picks another style.
     func item(for city: ClockCity) -> MenuBarItem {
         item(
-            id: Self.cityItemID(city), title: .verbatim(city.name), styles: [.stack, .text, .value],
+            id: Self.cityItemID(key: preferences.itemKey(of: city.id)), title: .verbatim(city.name),
+            styles: [.stack, .text, .value],
             isOnByDefault: false,
             reading: { [model, preferences, place] in
                 Self.reading(at: model.now, city: city, format: .time, seconds: preferences.showsSeconds, place: place)
