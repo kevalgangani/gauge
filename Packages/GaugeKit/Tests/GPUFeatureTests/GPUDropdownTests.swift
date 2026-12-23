@@ -33,7 +33,7 @@ import os
         #expect(
             try await spoken(await SampleGPU().sampled()) == [
                 "GPU", "GPU load, 17%", "Renderer, 17%", "Tiler, 9%", "Apple M4 Max, 32 cores",
-                "Usage history", "Time range, Last 10 min", "GPU history, Usage: 17%", "Usage, 17%",
+                "Usage history", "Time range, Last 10 min", "GPU history, Usage: 17%",
                 "Details", "Renderer, 17%", "Tiler, 9%",
             ])
     }
@@ -65,6 +65,22 @@ import os
         #expect(gpu.monitor.historyCharts.flatMap(\.lines).map(\.wellID) == ["gpu"])
     }
 
+    @Test func theGraphIsDrawnInTheChosenColour() async throws {
+        let gpu = await SampleGPU(saved: [
+            "dropdown.gpu.color.gpu": "#009900FF", "dropdown.gpu.hidden": ["overview"],
+            "dropdown.gpu.sections": ["overview", "graph"],
+        ]).sampled(300)
+        let image = try #require(ViewRenderer.image(of: gpu.monitor.detailView, width: 320, isDark: false))
+        let isGreen = stride(from: 14, to: 306, by: 3).filter { column in
+            image.colors(columns: column..<(column + 1)).contains { color in
+                guard let color, color.alphaComponent > 0.6 else { return false }
+                return color.greenComponent > color.redComponent + 0.4
+                    && color.greenComponent > color.blueComponent + 0.4
+            }
+        }
+        #expect(isGreen.count > 80)
+    }
+
     @Test func longerRangesShowTheRecordedUsage() async throws {
         let gpu = await SampleGPU().sampled()
         let selection = HistoryRangeSelection()
@@ -77,7 +93,7 @@ import os
                 return .points([:])
             }, openWindow: {}, openSettings: {})
         let all = try await spoken(gpu.monitor.detailView.environment(\.historySource, source))
-        #expect(all.contains("Time range, Last 7 days") && !all.contains("Usage, 17%"))
+        #expect(all.contains("Time range, Last 7 days") && !all.contains("GPU history, Usage: 17%"))
         #expect(asked.withLock { $0 } == ["cpu.gpu"])
     }
 
@@ -88,7 +104,6 @@ import os
         #expect(
             try await spoken(gpu) == [
                 "GPU", "GPU load, 17%", "Usage history", "Time range, Last 10 min", "GPU history, Usage: 17%",
-                "Usage, 17%",
             ])
         let half = await SampleGPU(SampleGPU.busy(0.17, tiler: nil)).sampled()
         #expect(try await spoken(half).suffix(2) == ["Details", "Renderer, 17%"])
@@ -112,7 +127,7 @@ import os
         #expect(
             try await spoken(SampleGPU()) == [
                 "GPU", "GPU load, Loading", "Renderer, Loading", "Tiler, Loading", "Apple M4 Max, 32 cores",
-                "Usage history", "Time range, Last 10 min", "GPU history, No data", "Usage",
+                "Usage history", "Time range, Last 10 min", "GPU history, No data",
                 "Details", "Renderer, Loading", "Tiler, Loading",
             ])
     }
