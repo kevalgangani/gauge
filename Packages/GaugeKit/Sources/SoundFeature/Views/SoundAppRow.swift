@@ -47,9 +47,11 @@ struct SoundAppRow: View {
         let text = setting.isMuted ? SoundText.muted : AppAudioRules.percentText(setting.volume)
         return HStack(spacing: 8) {
             SoundSlider(
-                value: setting.volume, maximum: AppAudioRules.maximumVolume, isMuted: setting.isMuted,
+                volume: Binding(
+                    get: { appAudio.setting(app.id).volume }, set: { appAudio.setVolume($0, app: app.id) }),
+                maximum: AppAudioRules.maximumVolume, isMuted: setting.isMuted,
                 label: Text("\(app.name) volume", bundle: .module), spokenValue: text
-            ) { appAudio.setVolume(Self.snapped($0), app: app.id) }
+            )
             .frame(width: Self.sliderWidth)
             SoundPercentField(
                 value: setting.volume, maximum: AppAudioRules.maximumVolume * 100, text: text,
@@ -64,9 +66,6 @@ struct SoundAppRow: View {
 extension SoundAppRow {
     /// The id of the row of the app `id` among all rows of the dropdown that open.
     static func rowID(_ id: String) -> String { "sound.app:\(id)" }
-
-    /// `volume`, or 100% when it is near, so it's easy to land exactly there.
-    static func snapped(_ volume: Double) -> Double { abs(volume - 1) < 0.04 ? 1 : volume }
 
     /// The line under the app's name: why it has no slider, or the output it was sent to.
     static func caption(of app: AppAudioModel.App, outputs: [AudioDevice]) -> String? {

@@ -9,6 +9,7 @@ struct SoundDetailView: View {
     let microphone: MicrophoneModel
     let appAudio: AppAudioModel
     let customization: DropdownCustomization?
+    @State private var scrolls = SliderScrolls()
 
     var body: some View {
         SectionedDropdown(
@@ -25,6 +26,7 @@ struct SoundDetailView: View {
             default: EmptyView()
             }
         }
+        .environment(\.sliderScrolls, scrolls)
     }
 
     private var headline: String? {

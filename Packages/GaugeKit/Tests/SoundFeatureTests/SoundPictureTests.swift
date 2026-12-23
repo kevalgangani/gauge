@@ -72,21 +72,25 @@ import Testing
         #expect(try await changes(attempt, isPicture: false))
     }
 
-    /// Tells everything that follows the pointer that it is there, and turns the wheel.
+    /// Tells everything that follows the pointer that it is there, and turns the wheel. Each time the
+    /// pointer was moved and the wheel had rested, as when somebody means that one.
     private func scroll(over host: NSView) throws {
         let window = try #require(host.window)
         let entered = try #require(
             NSEvent.enterExitEvent(
                 with: .mouseEntered, location: .zero, modifierFlags: [], timestamp: 0,
                 windowNumber: window.windowNumber, context: nil, eventNumber: 0, trackingNumber: 0, userData: nil))
-        for tracker in trackers(in: host) {
+        for (index, tracker) in trackers(in: host).enumerated() {
             // As AppKit does, only those that asked for it.
             tracker.updateTrackingAreas()
             guard !tracker.trackingAreas.isEmpty else { continue }
             tracker.mouseEntered(with: entered)
-            let wheel = CGEvent(
-                scrollWheelEvent2Source: nil, units: .line, wheelCount: 1, wheel1: 1, wheel2: 0, wheel3: 0)
-            NSApplication.shared.sendEvent(try #require(wheel.flatMap(NSEvent.init(cgEvent:))))
+            let wheel = try #require(
+                CGEvent(
+                    scrollWheelEvent2Source: nil, units: .line, wheelCount: 1, wheel1: 1, wheel2: 0, wheel3: 0))
+            wheel.location = CGPoint(x: 100 + index * 20, y: 100)
+            wheel.timestamp = CGEventTimestamp((ProcessInfo.processInfo.systemUptime + Double(index)) * 1_000_000_000)
+            NSApplication.shared.sendEvent(try #require(NSEvent(cgEvent: wheel)))
             tracker.mouseExited(with: entered)
         }
     }

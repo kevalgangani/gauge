@@ -30,7 +30,12 @@ public enum Mouse {
     ///
     /// A control takes the moves out of the app's queue in a loop of its own, while SwiftUI is sent them
     /// one by one. So they are queued first, and whatever is still there afterwards is sent.
-    public static func drag(from start: CGPoint, to end: CGPoint, in window: NSWindow) async throws {
+    ///
+    /// `onMove` is called after each move that went through the window, to look at the view meanwhile. A
+    /// control with a loop of its own takes them all at once, and nothing is called.
+    public static func drag(
+        from start: CGPoint, to end: CGPoint, in window: NSWindow, onMove: @escaping @MainActor () -> Void = {}
+    ) async throws {
         let steps = 12
         for step in 1...steps {
             let share = CGFloat(step) / CGFloat(steps)
@@ -43,6 +48,7 @@ public enum Mouse {
             let rest: NSEvent.EventTypeMask = [.leftMouseDragged, .leftMouseUp]
             while let next = NSApp.nextEvent(matching: rest, until: nil, inMode: .eventTracking, dequeue: true) {
                 window.sendEvent(next)
+                if next.type == .leftMouseDragged { onMove() }
             }
         }
         try await Task.sleep(for: .milliseconds(100))

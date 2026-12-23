@@ -35,9 +35,8 @@ struct SoundOutputsSection: View {
                 ) { model.toggleMute() }
                 .disabled(!model.canMute)
                 SoundSlider(
-                    value: volume, isMuted: model.isMuted, label: Text("Output volume", bundle: .module),
-                    spokenValue: text
-                ) { model.setVolume(Float($0)) }
+                    volume: Binding(get: { Double(model.volume ?? 0) }, set: { model.setVolume(Float($0)) }),
+                    isMuted: model.isMuted, label: Text("Output volume", bundle: .module), spokenValue: text)
                 Text(verbatim: text).soundVolumeColumn().accessibilityHidden(true)
             }
         } else if model.current != nil {

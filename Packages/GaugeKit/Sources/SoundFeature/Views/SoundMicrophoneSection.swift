@@ -37,9 +37,10 @@ struct SoundMicrophoneSection: View {
             HStack(spacing: 8) {
                 muteButton
                 SoundSlider(
-                    value: level, isMuted: microphone.isMicMuted, label: Text("Input level", bundle: .module),
-                    spokenValue: text
-                ) { microphone.setVolume(Float($0)) }
+                    volume: Binding(
+                        get: { Double(microphone.volume ?? 0) }, set: { microphone.setVolume(Float($0)) }),
+                    isMuted: microphone.isMicMuted, label: Text("Input level", bundle: .module), spokenValue: text
+                )
                 // Mic Mute keeps every level at 0.
                 .disabled(microphone.isMicMuted)
                 Text(verbatim: text).soundVolumeColumn().accessibilityHidden(true)

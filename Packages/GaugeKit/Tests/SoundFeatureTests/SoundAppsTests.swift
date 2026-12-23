@@ -51,8 +51,8 @@ import Testing
 
     /// Near 100% the slider holds on to it, so it is easy to land exactly there.
     @Test func theSliderHoldsOnToOneHundredPercent() {
-        #expect(SoundAppRow.snapped(0.97) == 1 && SoundAppRow.snapped(1.03) == 1)
-        #expect(SoundAppRow.snapped(0.95) == 0.95 && SoundAppRow.snapped(1.05) == 1.05)
+        #expect(SoundSlider.held(0.97) == 1 && SoundSlider.held(1.03) == 1)
+        #expect(SoundSlider.held(0.95) == 0.95 && SoundSlider.held(1.05) == 1.05)
     }
 
     @Test func mutedAndSentElsewhereAnAppSaysSo() async throws {
