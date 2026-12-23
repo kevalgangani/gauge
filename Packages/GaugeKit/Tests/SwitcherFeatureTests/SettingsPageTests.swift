@@ -36,20 +36,25 @@ struct SettingsPageTests {
             recorder.record(ShortcutSlot.apps.standard)
             #expect(recorder.conflict == .init(slot: .windows, owner: .apps))
         }
-        let page = Form {
-            SwitcherSettingsView(
-                settings: settings, gate: gate, recorder: recorder, permissions: SwitcherPermissions())
-        }
-        .formStyle(.grouped)
-        let image = try #require(
-            ViewRenderer.image(of: page, width: 620, height: 1700, isDark: scheme == .dark))
-        if scheme == .light {
-            try ViewRenderer.write(page, named: "settings-\(layout.rawValue)", width: 620, height: 1700)
-        }
-        // Each of the page's rows is well under 150 points tall, so there is something everywhere.
-        for top in stride(from: CGFloat(0), to: 1200, by: 150) {
-            let part = CGRect(x: 0, y: top, width: 620, height: 150)
-            #expect(PanelRenderTests.isDrawnOn(image, part, of: CGSize(width: 620, height: 1700)), "\(top)")
+        for tab in SwitcherSettingsTab.allCases {
+            let page = Form {
+                SwitcherSettingsView(
+                    tab: tab, settings: settings, gate: gate, recorder: recorder, permissions: SwitcherPermissions())
+            }
+            .formStyle(.grouped)
+            let size = CGSize(width: 620, height: 700)
+            let image = try #require(
+                ViewRenderer.image(of: page, width: size.width, height: size.height, isDark: scheme == .dark))
+            if scheme == .light {
+                try ViewRenderer.write(
+                    page, named: "settings-\(layout.rawValue)-\(tab.rawValue)", width: size.width,
+                    height: size.height)
+            }
+            // Every tab has something at its top, and in its second stretch of rows.
+            for top in stride(from: CGFloat(0), to: 300, by: 150) {
+                let part = CGRect(x: 0, y: top, width: size.width, height: 150)
+                #expect(PanelRenderTests.isDrawnOn(image, part, of: size), "\(tab.rawValue) \(top)")
+            }
         }
     }
 

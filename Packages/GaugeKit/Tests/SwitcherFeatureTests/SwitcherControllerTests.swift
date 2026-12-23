@@ -67,6 +67,8 @@ struct SwitcherControllerTests {
     private let controller: SwitcherController
 
     init() throws {
+        // As on a Mac whose user switched the old "without animation" on.
+        store.defaults.set(true, forKey: "switcher.instantSelection")
         settings = SwitcherSettings(defaults: store.defaults)
         settings.appearanceDelay = 0
         closer = WindowCloser(desk: desk)
@@ -343,5 +345,15 @@ struct SwitcherControllerTests {
         panel.onAction?(.leave)
         #expect(desk.done == ["focus 11"] && controller.session == nil)
         #expect(keys.state.withLock(\.closed) == [1, 2])
+    }
+}
+
+// MARK: - The highlight
+
+extension SwitcherControllerTests {
+    @Test func theHighlightGlidesUnlessReduceMotionIsOn() {
+        open()
+        #expect(panel.model?.glides == !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)
+        #expect(store["switcher.instantSelection"] as? Bool == true)
     }
 }

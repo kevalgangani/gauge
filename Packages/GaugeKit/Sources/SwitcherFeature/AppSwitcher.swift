@@ -32,13 +32,13 @@ public final class AppSwitcher: SettingsTool {
     /// first call also turns macOS's own shortcuts back on if an earlier run couldn't.
     public func apply() { engine.apply() }
 
-    /// The switcher's whole Settings page, as one tab.
+    /// The tabs of the switcher's Settings page.
     public var tabs: [SettingsToolTab] {
-        let page = SwitcherSettingsView(
-            settings: settings, gate: engine.gate, recorder: engine.recorder, permissions: engine.permissions)
-        let tab = SettingsToolTab(
-            id: "switcher", title: LocalizedStringResource("App Switcher", bundle: .switcherFeature),
-            content: AnyView(page))
-        return [tab]
+        SwitcherSettingsTab.allCases.map { tab in
+            let page = SwitcherSettingsView(
+                tab: tab, settings: settings, gate: engine.gate, recorder: engine.recorder,
+                permissions: engine.permissions)
+            return SettingsToolTab(id: tab.rawValue, title: tab.title, content: AnyView(page))
+        }
     }
 }

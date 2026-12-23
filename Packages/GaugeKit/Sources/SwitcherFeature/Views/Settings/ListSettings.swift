@@ -1,4 +1,3 @@
-import GaugeUI
 import SwiftUI
 
 /// Which windows and apps are listed.
@@ -7,20 +6,7 @@ struct ListSettings: View {
 
     var body: some View {
         Section {
-            Toggle(isOn: $settings.oneEntryPerApp) {
-                Text("List each app once", bundle: .module)
-                Text(
-                    "“\(String(localized: ShortcutSlot.apps.title))” then shows only an app's latest window.",
-                    bundle: .module)
-            }
-            windowlessApps
-            SettingsPicker(selection: $settings.minimizedPlacement) {
-                Text("By last use", bundle: .module).tag(MinimizedPlacement.normal)
-                Text("At the end", bundle: .module).tag(MinimizedPlacement.end)
-                Text("Not at all", bundle: .module).tag(MinimizedPlacement.hidden)
-            } label: {
-                Text("List minimized windows", bundle: .module)
-            }
+            minimized
             // By last use is where they are anyway.
             if settings.minimizedPlacement != .normal {
                 Toggle(isOn: $settings.hiddenAppsLikeMinimized) {
@@ -39,13 +25,35 @@ struct ListSettings: View {
                 Text("Apps without a window are left out too.", bundle: .module)
             }
         } header: {
-            Text("What Is Listed", bundle: .module)
+            Text("Windows", bundle: .module)
+        }
+        Section {
+            Toggle(isOn: $settings.oneEntryPerApp) {
+                Text("List each app once", bundle: .module)
+                Text(
+                    "“\(String(localized: ShortcutSlot.apps.title))” then shows only an app's latest window.",
+                    bundle: .module)
+            }
+            windowlessApps
+        } header: {
+            Text("Apps", bundle: .module)
         }
     }
 
-    @ViewBuilder private var windowlessApps: some View {
+    private var minimized: some View {
+        Picker(selection: $settings.minimizedPlacement) {
+            Text("By Last Use", bundle: .module).tag(MinimizedPlacement.normal)
+            Text("At the End", bundle: .module).tag(MinimizedPlacement.end)
+            Text("Not at All", bundle: .module).tag(MinimizedPlacement.hidden)
+        } label: {
+            Text("Minimized windows", bundle: .module)
+        }
+        .pickerStyle(.segmented)
+    }
+
+    private var windowlessApps: some View {
         let isOverridden = settings.keepsEveryAppReachable
-        SettingsPicker(selection: isOverridden ? .constant(.all) : $settings.windowlessApps) {
+        return Picker(selection: isOverridden ? .constant(.all) : $settings.windowlessApps) {
             Text("None", bundle: .module).tag(WindowlessApps.none)
             Text("Finder", bundle: .module).tag(WindowlessApps.finder)
             Text("All", bundle: .module).tag(WindowlessApps.all)
@@ -57,6 +65,7 @@ struct ListSettings: View {
                     bundle: .module)
             }
         }
+        .pickerStyle(.segmented)
         .disabled(isOverridden)
     }
 }

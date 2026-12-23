@@ -172,7 +172,7 @@ final class SwitcherController {
         let model = PanelModel(
             session: session, look: look, pictures: parts.pictures,
             hints: settings.showsHints ? PanelHints.hints(for: sessionKeys.table) : [],
-            glides: !settings.instantSelection && !workspace.accessibilityDisplayShouldReduceMotion,
+            glides: !workspace.accessibilityDisplayShouldReduceMotion,
             isSolid: workspace.accessibilityDisplayShouldReduceTransparency)
         self.model = model
         return model
