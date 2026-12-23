@@ -1,15 +1,19 @@
 import AppKit
 import SwiftUI
 
-/// The frame of every dropdown: a 320 pt column with the header pinned above the tiles.
+/// The frame of every dropdown: a 320 pt column with the header pinned above the sections.
 ///
 /// The container is exactly as tall as its content until that would exceed
-/// ``maxHeight(forVisibleHeight:menuItemCount:)``; past that the tiles scroll under the
-/// pinned header. Tiles are inset 10 pt from the edges with an 8 pt gap between them.
+/// ``maxHeight(forVisibleHeight:menuItemCount:)``; past that the sections scroll under the
+/// pinned header. The header and the sections are inset 14 pt from the edges; the sections
+/// (``Tile``, ``OverviewSection``) bring the space above and below themselves.
 /// Sizing is decided in a single layout pass, so the popover opens at its final height.
 public struct DropdownContainer<Header: View, Content: View>: View {
     /// The popover's content width.
     public nonisolated static var width: CGFloat { 320 }
+
+    /// The space at both sides of the header and the sections. A ``Tile``'s hairline crosses it.
+    nonisolated static var inset: CGFloat { 14 }
 
     /// Room kept free above and below the dropdown: the menu bar, the popover arrow, the
     /// separator above the menu items and a small margin.
@@ -33,7 +37,7 @@ public struct DropdownContainer<Header: View, Content: View>: View {
     ///     `nil` reads the environment's `dropdownMenuItemCount`, or assumes 2 when that is unset.
     ///     Features leave it `nil`: the app counts its own items.
     ///   - header: Usually a ``DropdownHeader``.
-    ///   - content: The tiles, stacked vertically.
+    ///   - content: The sections, stacked vertically.
     public init(
         maxHeight: CGFloat? = nil, menuItemCount: Int? = nil, @ViewBuilder header: () -> Header,
         @ViewBuilder content: () -> Content
@@ -59,12 +63,12 @@ public struct DropdownContainer<Header: View, Content: View>: View {
                 menuItemCount: menuItemCount ?? environmentMenuItemCount ?? 2)
     }
 
-    /// The dropdown; in a summary (`\.isDropdownSummary`) only its tiles, without the header.
+    /// The dropdown; in a summary (`\.isDropdownSummary`) only its sections, without the header.
     @ViewBuilder public var body: some View {
         if isSummary {
             // Inside another dropdown, which insets it already. The header isn't drawn, but stays
-            // behind the tiles so its ``DropdownHeadlineKey`` reading reaches the Combined dropdown.
-            VStack(spacing: 8) { content }
+            // behind the sections so its ``DropdownHeadlineKey`` reading reaches the Combined dropdown.
+            VStack(spacing: 0) { content }
                 .background { header.hidden().accessibilityHidden(true) }
         } else {
             dropdown
@@ -75,24 +79,23 @@ public struct DropdownContainer<Header: View, Content: View>: View {
         HeightCappedLayout(maxHeight: resolvedMaxHeight) {
             VStack(spacing: 0) {
                 header
-                    .padding(.horizontal, 14)
-                    .padding(.top, 12)
-                    .padding(.bottom, 10)
+                    .padding(.horizontal, Self.inset)
+                    .padding(.top, 9)
+                    .padding(.bottom, 8)
                 ViewThatFits(in: .vertical) {
-                    tiles
-                    ScrollView(.vertical) { tiles }
+                    sections
+                    ScrollView(.vertical) { sections }
                 }
             }
         }
         .frame(width: Self.width)
     }
 
-    private var tiles: some View {
-        VStack(spacing: 8) {
+    private var sections: some View {
+        VStack(spacing: 0) {
             content
         }
-        .padding(.horizontal, 10)
-        .padding(.bottom, 10)
+        .padding(.horizontal, Self.inset)
     }
 }
 

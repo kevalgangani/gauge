@@ -25,9 +25,6 @@
     "%@, %@" : {
 
     },
-    "%@ · %@" : {
-
-    },
     "%@: %@" : {
 
     },
@@ -59,6 +56,9 @@
 
     },
     "Gauge isn’t allowed to send notifications yet." : {
+
+    },
+    "Gauge Settings" : {
 
     },
     "Graph" : {
@@ -101,6 +101,9 @@
 
     },
     "Open System Settings" : {
+
+    },
+    "Overview" : {
 
     },
     "Paused" : {

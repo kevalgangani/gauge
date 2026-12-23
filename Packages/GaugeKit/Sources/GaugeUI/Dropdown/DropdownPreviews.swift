@@ -68,21 +68,3 @@ private struct SampleDropdown: View {
 #Preview("Dropdown, dark") { SampleDropdown().preferredColorScheme(.dark) }
 
 #Preview("Dropdown, scrolling") { SampleDropdown(maxHeight: 260) }
-
-#Preview("Network header") {
-    DropdownHeader(
-        title: "Network", context: "Wi-Fi · Home",
-        values: [
-            DropdownHeader.StackedValue(symbol: "arrow.down", label: "Download", value: "4.2 MB/s"),
-            DropdownHeader.StackedValue(symbol: "arrow.up", label: "Upload", value: "310 KB/s"),
-        ]
-    )
-    .padding()
-    .frame(width: 320)
-}
-
-#Preview("Header loading") {
-    DropdownHeader(title: "CPU", context: "Apple M4 Max · 14 cores", value: nil, unit: "%", isLoading: true)
-        .padding()
-        .frame(width: 320)
-}

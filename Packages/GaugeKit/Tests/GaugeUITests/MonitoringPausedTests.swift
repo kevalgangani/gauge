@@ -46,9 +46,7 @@ import Testing
     }
 
     @Test func headerNamesThePause() {
-        #expect(DropdownHeader.contextText("Apple M4", isPaused: false) == "Apple M4")
-        #expect(DropdownHeader.contextText("Apple M4", isPaused: true) == "Apple M4 · Paused")
-        #expect(DropdownHeader.contextText(nil, isPaused: true) == "Paused")
-        #expect(DropdownHeader.contextText(nil, isPaused: false) == nil)
+        #expect(DropdownHeader.statusText(isPaused: true) == "Paused")
+        #expect(DropdownHeader.statusText(isPaused: false) == nil)
     }
 }

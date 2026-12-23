@@ -22,6 +22,11 @@ public struct ValueRow: View {
         value ?? placeholder
     }
 
+    /// What VoiceOver reads for `value`: the value itself, or "No data", as "—" reads "em dash".
+    nonisolated static func spokenText(_ value: String?) -> String {
+        value ?? String(localized: "No data", bundle: .module)
+    }
+
     /// The row.
     public var body: some View {
         HStack(spacing: Self.spacing) {

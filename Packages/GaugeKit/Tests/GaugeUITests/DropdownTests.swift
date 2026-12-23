@@ -1,4 +1,5 @@
 import AppKit
+import GaugeTestSupport
 import SwiftUI
 import SystemKit
 import Testing
@@ -139,6 +140,98 @@ import Testing
             EmptyView()
         }
         #expect(NSHostingView(rootView: view).fittingSize.width == 320)
+    }
+}
+
+@Suite @MainActor struct DropdownHeaderTests {
+    private let header = DropdownHeader(title: "CPU", context: "Apple M4 Max · 14 cores", value: "24", unit: "%")
+
+    private func fittingHeight(_ view: some View) -> CGFloat {
+        NSHostingView(rootView: view.frame(width: 292)).fittingSize.height
+    }
+
+    @Test(arguments: [false, true])
+    func stillPublishesItsReading(isSummary: Bool) {
+        final class Box { var value: DropdownHeadline? }
+        let box = Box()
+        let view = DropdownContainer {
+            header
+        } content: {
+            Tile(title: "Usage history") { Text(verbatim: "Graph") }
+        }
+        .environment(\.isDropdownSummary, isSummary)
+        .onPreferenceChange(DropdownHeadlineKey.self) { box.value = $0 }
+        let host = NSHostingView(rootView: view)
+        host.frame = CGRect(x: 0, y: 0, width: 320, height: 200)
+        host.layoutSubtreeIfNeeded()
+        #expect(box.value?.spokenText == "24%")
+    }
+
+    @Test func namesThePauseUnderTheTitle() {
+        #expect(fittingHeight(header.environment(\.isMonitoringPaused, true)) > fittingHeight(header))
+    }
+
+    /// The buttons appear only with something to do, and the title doesn't move when they do.
+    @Test(arguments: [false, true], [false, true])
+    func theTitleStaysCentredWithAndWithoutButtons(hasCommand: Bool, hasSettings: Bool) throws {
+        let command = DropdownMenuItem(id: "monitor", title: "Open Activity Monitor") {}
+        let openSettings: @MainActor () -> Void = {}
+        let view = header.environment(\.dropdownCommand, hasCommand ? command : nil)
+            .environment(\.openModuleSettings, hasSettings ? openSettings : nil)
+        let image = try #require(ViewRenderer.image(of: view, width: 292, isDark: false))
+        #expect(image.size.height == 26)
+        let title = try #require(image.drawnColumns(in: 60...232))
+        #expect(abs((title.lowerBound + title.upperBound) / 2 - 146) <= 1)
+        #expect((image.drawnColumns(in: 0...59) != nil) == hasCommand)
+        #expect((image.drawnColumns(in: 233...291) != nil) == hasSettings)
+    }
+
+    @Test func aCommandHasASymbol() {
+        #expect(DropdownMenuItem(id: "a", title: "Open") {}.symbolName == "arrow.up.forward.app")
+        let disk = DropdownMenuItem.openApplication(
+            id: "b", title: "Open Disk Utility", symbolName: "internaldrive", bundleIdentifier: "com.apple.DiskUtility")
+        #expect(disk.symbolName == "internaldrive")
+    }
+}
+
+@Suite @MainActor struct TileTests {
+    private func image(_ tile: some View, isSummary: Bool = false) throws -> NSBitmapImageRep {
+        let view = DropdownContainer(maxHeight: 600) {
+            EmptyView()
+        } content: {
+            tile
+        }
+        .environment(\.isDropdownSummary, isSummary)
+        return try #require(ViewRenderer.image(of: view, width: 320, isDark: false))
+    }
+
+    private var empty: some View { Tile(title: nil) { Color.clear.frame(height: 20) } }
+
+    @Test func aHairlineRunsFromEdgeToEdgeAndThereIsNoCard() throws {
+        let image = try image(empty)
+        let columns = try #require(image.drawnColumns(in: 0...319))
+        #expect(columns == 0...319)
+        let rows = try #require(image.drawnRows())
+        #expect(rows.upperBound - rows.lowerBound <= 1)
+    }
+
+    @Test func aSummaryHasNoHairline() throws {
+        #expect(try image(empty, isSummary: true).drawnRows() == nil)
+    }
+
+    @Test func theAccessorySitsAtTheRightEdge() throws {
+        let tile = Tile(title: nil) {
+            Color.red.frame(width: 30, height: 10)
+        } content: {
+            Color.clear.frame(height: 20)
+        }
+        let columns = try #require(try image(tile, isSummary: true).drawnColumns(in: 0...319))
+        #expect(columns == 290...319)
+    }
+
+    @Test func aTileWithoutATitleHasNoTitleRow() throws {
+        let titled = Tile(title: "Cores", qualifier: "14") { Color.clear.frame(height: 20) }
+        #expect(try image(titled).size.height > image(empty).size.height)
     }
 }
 
