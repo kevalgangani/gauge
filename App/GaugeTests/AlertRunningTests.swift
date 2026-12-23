@@ -125,7 +125,12 @@ final class AlertRunningTests {
         let controller = makeController()
         let model = makeModel(controller)
         controller.reload()
-        try? await Task.sleep(for: .milliseconds(300))
+        // A dropdown can't open before macOS has given its item a place in the menu bar.
+        #expect(
+            await settles {
+                let button = controller.entries[LevelFeature.itemID]?.statusItem.button
+                return (button?.window?.frame.height ?? 0) > 0
+            })
         model.open(target)
         #expect(await settles { controller.shownDropdownIDs == [LevelFeature.itemID] })
         // Clicking another alert about it leaves it open.
