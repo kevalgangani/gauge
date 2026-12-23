@@ -1,4 +1,5 @@
 import AppKit
+import GaugeUI
 import SwiftUI
 
 /// The search for a city: a field and what it finds, each with its country, zone and time.
@@ -9,6 +10,8 @@ struct CitySearchView: View {
     /// Called with the zone of the chosen city.
     let pick: (String) -> Void
     let close: () -> Void
+    /// Speaks through VoiceOver, which stays on the field while the arrows go down the list.
+    var announce: @MainActor (String) -> Void = { AccessibilityNotification.Announcement($0).post() }
 
     @State private var listHeight: CGFloat = 0
 
@@ -20,10 +23,12 @@ struct CitySearchView: View {
         @Bindable var finder = finder
         VStack(spacing: 8) {
             CitySearchField(
-                text: $finder.query, move: finder.move(by:),
+                text: $finder.query, move: move(by:),
                 submit: { if let result = finder.selected { pick(result.id) } }, cancel: close)
             if !finder.results.isEmpty {
                 list
+            } else if finder.isStillLoading {
+                LoadingIndicator().frame(height: 16)
             } else if finder.saysNothingFound {
                 Text(CitySearch.noResultText)
                     .font(.callout)
@@ -34,6 +39,15 @@ struct CitySearchView: View {
         }
         .padding(10)
         .frame(width: Self.width)
+        .onChange(of: finder.saysNothingFound) { _, nothing in
+            if nothing { announce(String(localized: CitySearch.noResultText)) }
+        }
+    }
+
+    private func move(by step: Int) {
+        guard let result = finder.move(by: step) else { return }
+        guard let country = result.country else { return announce(result.name) }
+        announce(String(localized: "\(result.name), \(country)", bundle: .module, locale: place.locale))
     }
 
     private var list: some View {
@@ -50,8 +64,11 @@ struct CitySearchView: View {
             }
             // As tall as the results, so there is no empty space under them.
             .frame(height: min(listHeight, Self.maxListHeight))
-            .onChange(of: finder.selected?.id) { _, id in
-                if let id { scroll.scrollTo(id) }
+            .onChange(of: finder.keyboardMoves) {
+                if let id = finder.selected?.id { scroll.scrollTo(id) }
+            }
+            .onChange(of: finder.query) {
+                if let id = finder.results.first?.id { scroll.scrollTo(id, anchor: .top) }
             }
         }
     }
@@ -102,7 +119,11 @@ struct CitySearchView: View {
         .buttonStyle(.plain)
         .disabled(result.isAdded)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
-        .onHover { if $0, !result.isAdded { finder.selectedID = result.id } }
+        // The whole line, as a long zone name is cut off.
+        .help(Text(verbatim: placeLine(result)))
+        .onContinuousHover { phase in
+            if case .active = phase { finder.hover(result, at: NSEvent.mouseLocation) }
+        }
     }
 
     /// The country and the zone's name. A name that only repeats the city or country, as "New
@@ -111,7 +132,9 @@ struct CitySearchView: View {
         let zone = result.zoneName
         guard let country = result.country else { return zone == result.name ? "" : zone }
         guard !repeats(zone, city: result.name, country: country) else { return country }
-        return String(localized: "\(country), \(zone)", bundle: .module, locale: place.locale)
+        return String(
+            localized: "search.countryAndZone", defaultValue: "\(country), \(zone)", bundle: .module,
+            locale: place.locale)
     }
 
     private func repeats(_ zone: String, city: String, country: String) -> Bool {

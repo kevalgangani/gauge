@@ -52,7 +52,8 @@ enum WorldClock {
     static func offsetAndDayText(of zone: TimeZone, from local: TimeZone, at date: Date, locale: Locale) -> String {
         let offset = offsetText(of: zone, from: local, at: date, locale: locale)
         guard let day = dayText(of: zone, from: local, at: date, locale: locale) else { return offset }
-        return String(localized: "\(offset), \(day)", bundle: .module, locale: locale)
+        return String(
+            localized: "clock.offsetAndDay", defaultValue: "\(offset), \(day)", bundle: .module, locale: locale)
     }
 
     /// "tomorrow" or "yesterday" in `zone` as seen from `local`; `nil` on the same day.

@@ -3,19 +3,12 @@ import SwiftUI
 
 /// The Options tab: the world clocks, with the search that fills them, and the calendar's week.
 struct ClockWorldClocksSettings: View {
+    /// Where the search stands; tests look into it.
+    @State var finder = CityFinder()
     let model: ClockModel
     @Bindable var preferences: ClockPreferences
     let place: ClockPlace
     var load: CityLoad = { CitySearch.load(locale: $0, now: $1) }
-
-    /// Where the search's pick goes.
-    private enum Target: Equatable {
-        case replacing(String)
-        case end
-    }
-
-    @State private var finder = CityFinder()
-    @State private var target: Target?
 
     var body: some View {
         let cities = ClockCity.known(preferences.cities, locale: place.locale)
@@ -103,7 +96,9 @@ struct ClockWorldClocksSettings: View {
     }
 
     private var search: some View {
-        CitySearchView(finder: finder, model: model, place: place, pick: pick, close: { target = nil })
+        CitySearchView(
+            finder: finder, model: model, place: place, pick: { finder.pick($0, into: preferences) },
+            close: finder.close)
     }
 
     private var weekStart: some View {
@@ -122,23 +117,13 @@ struct ClockWorldClocksSettings: View {
         }
     }
 
-    private func isOpen(_ wanted: Target) -> Binding<Bool> {
+    private func isOpen(_ wanted: CityTarget) -> Binding<Bool> {
         Binding(
-            get: { target == wanted },
-            set: { if !$0, target == wanted { target = nil } })
+            get: { finder.target == wanted },
+            set: { if !$0, finder.target == wanted { finder.close() } })
     }
 
-    private func open(_ wanted: Target) {
-        finder.start(added: preferences.cities)
-        target = wanted
-    }
-
-    private func pick(_ zone: String) {
-        switch target {
-        case .replacing(let old): preferences.replace(city: old, with: zone)
-        case .end: preferences.add(city: zone)
-        case nil: break
-        }
-        target = nil
+    private func open(_ target: CityTarget) {
+        finder.open(target, added: preferences.cities)
     }
 }

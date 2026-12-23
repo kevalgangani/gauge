@@ -154,7 +154,10 @@ private func plain(_ text: String) -> String { text.replacingOccurrences(of: "\u
 
     @Test func barsStandUnderOneAnotherAndFacesSideBySide() async throws {
         for style in ClockCityStyle.allCases {
-            let elements = try await HostedView(cities(style), width: 292).elements()
+            // Read until they are laid out.
+            let elements = try await HostedView(cities(style), width: 292).elements { found in
+                found.contains { $0.label.hasPrefix("London") && $0.frame.width > 0 }
+            }
             let frames = try ["Tokyo", "London"].map { name in
                 try #require(elements.first { $0.label.hasPrefix(name) }, "\(name)").frame
             }
@@ -255,21 +258,6 @@ private func plain(_ text: String) -> String { text.replacingOccurrences(of: "\u
             let read = try await spoken(harness.monitor.detailView)
             #expect(read.contains("World clocks") == !cities.isEmpty)
         }
-    }
-
-    @Test func bothLooksAreChosenWithPickers() async throws {
-        let harness = try ClockHarness()
-        defer { harness.store.cleanUp() }
-        let rows = try #require(harness.monitor.settingsSections(in: .dropdown))
-        let (window, root) = AccessibilityElement.host(rows)
-        defer { window.close() }
-        try await Task.sleep(for: .milliseconds(100))
-        for label in ["Day Ring", "Clock Faces"] {
-            let segment = try #require(root.first(.radioButton, label: label), "\(label)")
-            inOwnRunLoop { segment.press() }
-        }
-        #expect(harness.preferences.overviewStyle == .ring)
-        #expect(harness.preferences.cityStyle == .faces)
     }
 
     /// The second hand is in the overview: hidden, there is nothing to tick each second for.

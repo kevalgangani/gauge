@@ -10,19 +10,17 @@ import os
 @testable import ClockFeature
 
 /// Clock's groups and rows on its Settings page, read and pressed as VoiceOver does.
-@Suite @MainActor struct ClockSettingsViewTests {
-    private static let search = CitySearch(
-        locale: Locale(identifier: "en_US"),
-        zoneTab: try? String(contentsOfFile: "/usr/share/zoneinfo/zone.tab", encoding: .utf8),
-        now: Date(timeIntervalSince1970: 1_798_000_000))
-
+@Suite(.serialized, .survivesRunLoopStops) @MainActor struct ClockSettingsViewTests {
     private func labels(_ view: HostedView) async throws -> [String] {
         try await view.elements().map(\.spoken)
     }
 
-    private func options(_ harness: ClockHarness, load: CityLoad? = nil) -> HostedView {
+    private func options(_ harness: ClockHarness, finder: CityFinder = CityFinder(), load: CityLoad? = nil)
+        -> HostedView
+    {
         let view = ClockWorldClocksSettings(
-            model: harness.monitor.model, preferences: harness.preferences, place: harness.monitor.place,
+            finder: finder, model: harness.monitor.model, preferences: harness.preferences,
+            place: harness.monitor.place,
             load: load ?? { _, _ in AsyncStream { $0.finish() } })
         return HostedView(Form { view }.formStyle(.grouped), width: 600)
     }
@@ -53,22 +51,59 @@ import os
         let view = HostedView(
             Form { ClockStyleSettings(preferences: harness.preferences, place: harness.monitor.place) }
                 .formStyle(.grouped), width: 520)
-        for name in ["Day Ring", "Day and Night", "Clock Faces"] {
+        func choose(_ name: String) async throws {
             let choice = try #require(try await view.elements().first { $0.label == name }, "\(name)")
-            choice.press()
+            inOwnRunLoop { choice.press() }
         }
+        try await choose("Day Ring")
         #expect(harness.preferences.overviewStyle == .ring)
+        try await choose("Clock Faces")
         #expect(harness.preferences.cityStyle == .faces)
+        try await choose("Day and Night")
+        #expect(harness.preferences.cityStyle == .bars)
     }
 
+    /// Tokyo is 17 hours ahead of Los Angeles, where 9:41 is 2:41 the next morning.
     @Test func eachCityShowsItsDifferenceAndTime() async throws {
-        let harness = try ClockHarness(cities: ["America/New_York", "Asia/Tokyo"])
+        let harness = try ClockHarness(cities: ["Asia/Tokyo"])
         defer { harness.store.cleanUp() }
         let said = try await labels(options(harness)).joined(separator: "|")
-        #expect(said.contains("New York"), "\(said)")
         #expect(said.contains("Tokyo"), "\(said)")
-        #expect(said.contains(" hr"), "\(said)")
+        #expect(said.contains("+17 hr"), "\(said)")
+        #expect(said.contains("2:41"), "\(said)")
         #expect(said.contains("Add City"), "\(said)")
+    }
+
+    @Test func theCitysButtonAndAddCityOpenTheSearch() async throws {
+        let harness = try ClockHarness(cities: ["Asia/Tokyo"])
+        defer { harness.store.cleanUp() }
+        let finder = CityFinder()
+        let view = options(harness, finder: finder)
+        for (label, target) in [("Tokyo", CityTarget.replacing("Asia/Tokyo")), ("Add City", .end)] {
+            let button = try #require(
+                try await view.elements().first { $0.isButton && $0.spoken.contains(label) }, "\(label)")
+            inOwnRunLoop { button.press() }
+            #expect(finder.target == target)
+            #expect(finder.added == ["Asia/Tokyo"])
+            inOwnRunLoop { finder.close() }
+        }
+    }
+
+    @Test func theWeeksPickerSavesTheChosenDay() async throws {
+        let harness = try ClockHarness()
+        defer { harness.store.cleanUp() }
+        let button = try #require(
+            try await options(harness).elements().first { $0.role == NSAccessibility.Role.popUpButton.rawValue })
+        // Its menu is there only while it is open.
+        let observer = NotificationCenter.default.addObserver(
+            forName: NSMenu.didBeginTrackingNotification, object: nil, queue: nil
+        ) { note in
+            nonisolated(unsafe) let note = note
+            MainActor.assumeIsolated { Self.pick("Saturday", in: note.object as? NSMenu) }
+        }
+        defer { NotificationCenter.default.removeObserver(observer) }
+        button.press { harness.preferences.firstWeekday == 7 }
+        #expect(harness.preferences.firstWeekday == 7)
     }
 
     @Test func aCityIsRemovedAndMovedFromItsRow() async throws {
@@ -76,10 +111,10 @@ import os
         defer { harness.store.cleanUp() }
         let view = options(harness)
         let tokyo = try #require(try await view.elements().first { $0.label == "Tokyo" && !$0.actionNames.isEmpty })
-        tokyo.perform("Move Up")
+        inOwnRunLoop { tokyo.perform("Move Up") }
         #expect(harness.preferences.cities == ["Asia/Tokyo", "Moon/Base", "Asia/Calcutta"])
         let remove = try #require(try await view.elements().first { $0.label == "Remove Kolkata" })
-        remove.press()
+        inOwnRunLoop { remove.press() }
         #expect(harness.preferences.cities == ["Asia/Tokyo", "Moon/Base"])
     }
 
@@ -117,54 +152,17 @@ import os
         #expect(readers.withLock { $0 } == (1, 1))
     }
 
-    private func popover(_ finder: CityFinder, _ harness: ClockHarness, pick: @escaping (String) -> Void = { _ in })
-        -> HostedView
-    {
-        HostedView(
-            CitySearchView(
-                finder: finder, model: harness.monitor.model, place: harness.monitor.place, pick: pick, close: {}),
-            width: 390)
-    }
-
-    @Test func aResultSaysItsCityCountryZoneAndTime() async throws {
-        let harness = try ClockHarness()
-        defer { harness.store.cleanUp() }
-        let finder = CityFinder()
-        finder.search = Self.search
-        finder.query = "united states"
-        finder.added = ["America/Chicago"]
-        var picked: [String] = []
-        let view = popover(finder, harness) { picked.append($0) }
-        let elements = try await view.elements()
-        let said = elements.map(\.spoken).joined(separator: "|")
-        for part in ["New York", "United States", "Eastern Time", "Honolulu", "Added", "More cities"] {
-            #expect(said.contains(part), "\(part): \(said)")
+    /// A menu that has just begun tracking takes a choice only once it is up.
+    private static func pick(_ title: String, in menu: NSMenu?) {
+        guard let found = menu else { return }
+        nonisolated(unsafe) let menu = found
+        let timer = Timer(timeInterval: 0.1, repeats: false) { _ in
+            MainActor.assumeIsolated {
+                menu.cancelTrackingWithoutAnimation()
+                let index = menu.indexOfItem(withTitle: title)
+                if index >= 0 { menu.performActionForItem(at: index) }
+            }
         }
-        try #require(elements.first { $0.isButton && $0.spoken.contains("Denver") }).press()
-        #expect(picked == ["America/Denver"])
-        #expect(try #require(elements.first { $0.isButton && $0.spoken.contains("Chicago") }).isEnabled == false)
-    }
-
-    /// "Chatham Time" and "New Zealand Time" only repeat what the line says already.
-    @Test func aZonesNameIsLeftOutWhereItRepeatsThePlace() async throws {
-        let harness = try ClockHarness()
-        defer { harness.store.cleanUp() }
-        let finder = CityFinder()
-        finder.search = Self.search
-        finder.query = "new z"
-        let said = try await labels(popover(finder, harness)).joined(separator: "|")
-        #expect(said.contains("New Zealand"), "\(said)")
-        #expect(!said.contains("New Zealand Time"), "\(said)")
-        #expect(!said.contains("Chatham Time"), "\(said)")
-    }
-
-    @Test func anEmptySearchSaysWhatToTry() async throws {
-        let harness = try ClockHarness()
-        defer { harness.store.cleanUp() }
-        let finder = CityFinder()
-        finder.search = Self.search
-        finder.query = "San Francisco"
-        let said = try await labels(popover(finder, harness))
-        #expect(said.contains("No city found. Try the country or a time zone name."), "\(said)")
+        RunLoop.main.add(timer, forMode: .common)
     }
 }

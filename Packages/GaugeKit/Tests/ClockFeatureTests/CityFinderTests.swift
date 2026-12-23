@@ -1,5 +1,6 @@
 import AppKit
 import Foundation
+import GaugeTestSupport
 import Testing
 
 @testable import ClockFeature
@@ -17,6 +18,51 @@ import Testing
         finder.added = added
         finder.query = query
         return finder
+    }
+
+    private func preferences(_ cities: [String]) -> (ClockPreferences, TestDefaults) {
+        let store = TestDefaults()
+        let preferences = ClockPreferences(defaults: store.defaults)
+        preferences.cities = cities
+        return (preferences, store)
+    }
+
+    @Test func aPickReplacesTheCityInItsPlace() {
+        let (preferences, store) = preferences(["Asia/Tokyo", "Europe/London", "Asia/Kolkata"])
+        defer { store.cleanUp() }
+        let finder = CityFinder()
+        finder.open(.replacing("Europe/London"), added: preferences.cities)
+        #expect(finder.added == preferences.cities)
+        finder.pick("Pacific/Auckland", into: preferences)
+        #expect(preferences.cities == ["Asia/Tokyo", "Pacific/Auckland", "Asia/Kolkata"])
+        #expect(finder.target == nil)
+    }
+
+    @Test func aPickForAddCityGoesToTheEnd() {
+        let (preferences, store) = preferences(["Asia/Tokyo"])
+        defer { store.cleanUp() }
+        let finder = CityFinder()
+        finder.query = "old"
+        finder.open(.end, added: preferences.cities)
+        #expect(finder.query.isEmpty)
+        finder.pick("Pacific/Auckland", into: preferences)
+        #expect(preferences.cities == ["Asia/Tokyo", "Pacific/Auckland"])
+        finder.pick("Europe/London", into: preferences)
+        #expect(preferences.cities.count == 2, "closed, so it goes nowhere")
+    }
+
+    /// A list scrolled by the arrow keys runs under a resting pointer.
+    @Test func onlyAMovingPointerChooses() throws {
+        let finder = finder("new z")
+        let chatham = try #require(finder.results.last)
+        finder.hover(chatham, at: CGPoint(x: 10, y: 10))
+        finder.hover(chatham, at: CGPoint(x: 10, y: 10))
+        #expect(finder.selected?.id == "Pacific/Auckland")
+        finder.hover(chatham, at: CGPoint(x: 10, y: 11))
+        #expect(finder.selected?.id == chatham.id)
+        #expect(finder.keyboardMoves == 0, "the pointer scrolls nothing")
+        finder.move(by: -1)
+        #expect(finder.keyboardMoves == 1)
     }
 
     @Test func theFirstResultIsChosenAndTheArrowKeysStayInTheList() {
