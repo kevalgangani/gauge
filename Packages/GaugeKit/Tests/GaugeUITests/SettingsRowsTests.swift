@@ -1,0 +1,196 @@
+import AppKit
+import GaugeCore
+import GaugeTestSupport
+import SwiftUI
+import Testing
+
+@testable import GaugeUI
+
+/// Pins the shared rows of Settings: when a limit can be set, when a slider reports that it was
+/// let go, what a list of rows offers to VoiceOver, and that the trash button can be seen. Set
+/// GAUGE_RENDER_DIR to also write settings-rows{,-contrast}-{light,dark}.png for a visual check.
+@Suite @MainActor struct SettingsRowsTests {
+    private let model = RowsModel()
+
+    // MARK: - Limits
+
+    @Test(arguments: [false, true], [false, true])
+    func theLimitCanBeSetWhileTheWarningOrNotifyMeIsOn(warns: Bool, notifies: Bool) throws {
+        model.warns = warns
+        model.notifies = notifies
+        let (window, root) = AccessibilityElement.host(LimitHost(model: model, rule: Self.rule))
+        defer { window.close() }
+        let slider = try #require(root.first(.slider, label: "Limit"))
+        #expect(slider.isEnabled == (warns || notifies))
+    }
+
+    @Test func aRuleWithoutALimitHasNoSlider() {
+        let (window, root) = AccessibilityElement.host(LimitHost(model: model, rule: .onOff(defaultEnabled: true)))
+        defer { window.close() }
+        #expect(root.first(.slider) == nil)
+        #expect(root.all.filter { $0.role == NSAccessibility.Role.checkBox.rawValue }.count == 2)
+    }
+
+    // MARK: - Slider
+
+    /// The arrow keys and VoiceOver change the value without a drag, which has no end to wait for.
+    @Test func aChangeWithoutADragIsReportedAtOnce() throws {
+        model.threshold = 0.5
+        let (window, root) = AccessibilityElement.host(SliderHost(model: model))
+        defer { window.close() }
+        try #require(root.first(.slider, label: "Limit")).increment()
+        #expect(model.threshold > 0.5)
+        #expect(model.endCount == 1)
+    }
+
+    @Test func aDragIsReportedOnceWhenItEnds() async throws {
+        model.threshold = 0.5
+        let (window, root) = AccessibilityElement.host(SliderHost(model: model))
+        defer { window.close() }
+        // Only a window on screen passes the mouse on; nobody has to see it.
+        window.alphaValue = 0
+        window.orderFrontRegardless()
+        let frame = window.convertFromScreen(try #require(root.first(.slider, label: "Limit")).frame)
+        try await send(.leftMouseDown, at: CGPoint(x: frame.midX, y: frame.midY), to: window)
+        for step in 1...4 {
+            let x = frame.midX + CGFloat(step) * 15
+            try await send(.leftMouseDragged, at: CGPoint(x: x, y: frame.midY), to: window)
+        }
+        #expect(model.threshold > 0.5)
+        #expect(model.endCount == 0)
+        try await send(.leftMouseUp, at: CGPoint(x: frame.midX + 60, y: frame.midY), to: window)
+        #expect(model.endCount == 1)
+    }
+
+    private func send(_ type: NSEvent.EventType, at point: CGPoint, to window: NSWindow) async throws {
+        let event = NSEvent.mouseEvent(
+            with: type, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+            windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)
+        window.sendEvent(try #require(event))
+        try await Task.sleep(for: .milliseconds(50))
+    }
+
+    // MARK: - Process options
+
+    @Test func groupingNeedsAListToGroup() throws {
+        let store = TestDefaults()
+        defer { store.cleanUp() }
+        let preferences = ProcessListPreferences(prefix: "cpu", defaults: store.defaults)
+        let isGroupingEnabled = { (showsCount: Bool) throws -> Bool in
+            let (window, root) = AccessibilityElement.host(
+                ProcessOptionsRows(preferences, title: .verbatim("Top processes"), showsCount: showsCount))
+            defer { window.close() }
+            #expect((root.first(.popUpButton, label: "Top processes") != nil) == showsCount)
+            return try #require(root.first(.checkBox)).isEnabled
+        }
+        #expect(try isGroupingEnabled(true))
+        preferences.topProcessCount = 0
+        #expect(try !isGroupingEnabled(true))
+        // A list whose length can't be chosen is always there.
+        #expect(try isGroupingEnabled(false))
+    }
+
+    // MARK: - Lists
+
+    @Test func aListOffersItsActionsToVoiceOver() throws {
+        let (window, root) = AccessibilityElement.host(ListHost(model: model))
+        defer { window.close() }
+        let row = { (name: String) throws in try #require(root.first(.group, label: name)) }
+        #expect(try row("One").actionNames == ["Move Down", "Remove"])
+        #expect(try row("Two").actionNames == ["Move Up", "Move Down"])
+        #expect(try row("Three").actionNames == ["Move Up", "Remove"])
+        // Only the rows that can be removed have the button.
+        #expect(root.first(.button, label: "Remove One") != nil)
+        #expect(root.first(.button, label: "Remove Two") == nil)
+
+        #expect(try row("One").perform("Move Down"))
+        #expect(model.ids == ["two", "one", "three"])
+        #expect(try row("Three").perform("Move Up"))
+        #expect(model.ids == ["two", "three", "one"])
+        #expect(try row("Three").perform("Remove"))
+        #expect(model.ids == ["two", "one"])
+    }
+
+    @Test func aListThatOnlyReordersOffersNoRemove() throws {
+        let list = ReorderableList(
+            ids: ["one", "two"], onMove: { _, _ in }, name: { Text(verbatim: $0) }, row: { Text(verbatim: $0) })
+        let (window, root) = AccessibilityElement.host(list)
+        defer { window.close() }
+        #expect(try #require(root.first(.group, label: "one")).actionNames == ["Move Down"])
+        #expect(root.first(.button) == nil)
+    }
+
+    // MARK: - Trash button
+
+    /// The symbol's strokes are about a point wide and never reach their full colour, so in dark,
+    /// where macOS's fill is faint too, more than the usual 3:1 is asked for.
+    @Test(arguments: [ColorScheme.light, .dark], [ColorSchemeContrast.standard, .increased])
+    func theTrashStandsOutFromItsButton(scheme: ColorScheme, contrast: ColorSchemeContrast) throws {
+        for isActive in [true, false] {
+            let button = RemoveButton(Text(verbatim: "One")) {}
+                .environment(\._colorSchemeContrast, contrast)
+                .environment(\.controlActiveState, isActive ? .key : .inactive)
+            let image = try #require(SymbolContrast.image(of: button, isDark: scheme == .dark))
+            #expect(SymbolContrast.ratio(in: image) >= (scheme == .dark ? 4.5 : 3))
+        }
+    }
+
+    // MARK: - Pictures
+
+    @Test func rendersEveryRow() throws {
+        let view = SettingsRowsSample()
+        let image = try #require(ViewRenderer.image(of: view, width: 648, isDark: false))
+        #expect(image.size.height > 400)
+        try ViewRenderer.write(view, named: "settings-rows", width: 648)
+        try ViewRenderer.write(
+            view.environment(\._colorSchemeContrast, .increased), named: "settings-rows-contrast", width: 648)
+    }
+
+    private static let rule = WarningRule(
+        comparison: .above, range: 0.1...1, step: 0.05, defaultThreshold: 0.9, defaultEnabled: true)
+}
+
+@MainActor @Observable
+private final class RowsModel {
+    var warns = false
+    var notifies = false
+    var threshold = 0.9
+    var endCount = 0
+    var ids = ["one", "two", "three"]
+}
+
+private struct LimitHost: View {
+    @Bindable var model: RowsModel
+    let rule: WarningRule
+
+    var body: some View {
+        LimitRow(
+            rule: rule, title: Text(verbatim: "Turn red past a limit"), isOn: $model.warns,
+            threshold: $model.threshold, notifies: $model.notifies, format: { Formatters.percent($0) },
+            onThresholdEnd: { model.endCount += 1 })
+    }
+}
+
+private struct SliderHost: View {
+    @Bindable var model: RowsModel
+
+    var body: some View {
+        SliderRow(
+            title: Text(verbatim: "Limit"), value: $model.threshold, in: 0...1, step: 0.05,
+            text: Formatters.percent(model.threshold), onEnd: { model.endCount += 1 })
+    }
+}
+
+private struct ListHost: View {
+    @Bindable var model: RowsModel
+
+    var body: some View {
+        ReorderableList(
+            ids: model.ids,
+            onMove: { model.ids = MenuBarOrder.moving($0, to: $1, in: model.ids) },
+            onRemove: { id in model.ids.removeAll { $0 == id } },
+            canRemove: { $0 != "two" },
+            name: { Text(verbatim: $0.capitalized) },
+            row: { Text(verbatim: $0.capitalized) })
+    }
+}

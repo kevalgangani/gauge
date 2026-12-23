@@ -34,7 +34,10 @@
     "%@: average %@, peak %@" : {
 
     },
-    "Allow…" : {
+    "Add" : {
+
+    },
+    "Allow" : {
 
     },
     "Apps" : {
@@ -64,6 +67,9 @@
     "Graph" : {
 
     },
+    "Group by app" : {
+
+    },
     "Histogram" : {
 
     },
@@ -79,13 +85,28 @@
     "Label & Value" : {
 
     },
+    "Limit" : {
+
+    },
+    "Lists each app once, with its helpers added in." : {
+
+    },
     "Loading" : {
+
+    },
+    "Move Down" : {
+
+    },
+    "Move Up" : {
 
     },
     "No History Yet" : {
 
     },
     "No data" : {
+
+    },
+    "None" : {
 
     },
     "Notifications are turned off for Gauge." : {
@@ -110,6 +131,12 @@
 
     },
     "Quit…" : {
+
+    },
+    "Remove" : {
+
+    },
+    "Remove %@" : {
 
     },
     "Ring" : {
