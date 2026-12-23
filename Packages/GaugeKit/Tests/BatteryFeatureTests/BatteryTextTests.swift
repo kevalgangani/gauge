@@ -35,6 +35,15 @@ import Testing
         }
     }
 
+    /// Two decimals below 10 W, so quiet apps can be told apart, and never "0.00 W".
+    @Test(arguments: [
+        (12.34, "12.3 W"), (9.996, "10.0 W"), (5.123, "5.12 W"), (0.07, "0.07 W"), (0.01, "0.01 W"),
+        (0.0099, "< 0.01 W"), (0.000_1, "< 0.01 W"),
+    ])
+    func energyUseText(watts: Double, expected: String) {
+        #expect(BatteryText.energyUse(watts: watts) == expected)
+    }
+
     @Test func adapterText() {
         #expect(
             BatteryText.adapter(PowerAdapterDetails(watts: 140, name: "140W USB-C Power Adapter"))

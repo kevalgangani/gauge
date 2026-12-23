@@ -10,9 +10,13 @@ enum BatteryDropdown {
         DropdownSection(id: "graph", title: resource("Graph")),
         DropdownSection(id: "health", title: resource("Health")),
         DropdownSection(id: "power", title: resource("Power")),
+        DropdownSection(id: energyID, title: resource("Energy Use")),
         DropdownSection(id: "devices", title: resource("Devices")),
         DropdownSection.apps,
     ]
+
+    /// The Energy Use section's id.
+    static let energyID = "energy"
 
     /// The charge in the graph.
     static let charge = DropdownColorWell(id: "charge", title: resource("Charge"), defaultColor: GaugeColor.battery)

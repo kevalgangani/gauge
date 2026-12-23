@@ -101,9 +101,25 @@ enum BatteryText {
     }
 
     /// Watts with at most one decimal, for example "12.3 W".
-    static func power(_ watts: Double) -> String {
+    static func power(_ watts: Double) -> String { power(watts, decimals: 0...1) }
+
+    /// An app's or process's power in the Energy Use tile, for example "12.3 W" or "0.07 W":
+    /// two decimals below 10 W, where most apps are. Too little to show reads "< 0.01 W", as
+    /// every row listed uses some.
+    static func energyUse(watts: Double) -> String {
+        guard watts >= leastEnergyUse else {
+            return String(localized: "< \(power(leastEnergyUse, decimals: 2...2))", bundle: .module)
+        }
+        return power(watts, decimals: watts < 9.995 ? 2...2 : 1...1)
+    }
+
+    /// The least power the Energy Use tile tells apart, in watts.
+    private static let leastEnergyUse = 0.01
+
+    private static func power(_ watts: Double, decimals: ClosedRange<Int>) -> String {
         Measurement(value: watts, unit: UnitPower.watts).formatted(
             .measurement(
-                width: .abbreviated, usage: .asProvided, numberFormatStyle: .number.precision(.fractionLength(0...1))))
+                width: .abbreviated, usage: .asProvided,
+                numberFormatStyle: .number.precision(.fractionLength(decimals))))
     }
 }

@@ -40,18 +40,25 @@ enum BatteryMenuBarValue: String, CaseIterable, Sendable {
 /// The Battery options, stored in `UserDefaults`.
 ///
 /// Keys never change once shipped: `battery.menuBarValue`, `battery.lookPerPowerState`,
-/// `battery.style.charging`, `battery.style.onBattery`, `battery.style.charged` and
-/// `battery.airPodsAsOneItem`.
-/// Copies `DiskPreferences`.
+/// `battery.style.charging`, `battery.style.onBattery`, `battery.style.charged`,
+/// `battery.airPodsAsOneItem`, `battery.topProcessCount` and `battery.groupsProcesses`.
+/// Copies `DiskPreferences`, and CPU's two process options.
 @MainActor
 @Observable
 final class BatteryPreferences {
+    /// The row counts the "Energy use" picker offers; 0 hides the tile.
+    static let topProcessCountChoices = [0, 3, 5, 10]
+
     private enum Key {
         static let menuBarValue = "battery.menuBarValue"
         static let looksPerPowerState = "battery.lookPerPowerState"
         static let airPodsAsOneItem = "battery.airPodsAsOneItem"
+        static let topProcessCount = "battery.topProcessCount"
+        static let groupsProcesses = "battery.groupsProcesses"
         static func style(_ state: BatteryPowerState) -> String { "battery.style.\(state.rawValue)" }
     }
+
+    private static let defaultTopProcessCount = 5
 
     /// What the Battery item shows in the menu bar: the charge by default.
     var menuBarValue: BatteryMenuBarValue {
@@ -72,6 +79,31 @@ final class BatteryPreferences {
         didSet { defaults.set(airPodsAsOneItem, forKey: Key.airPodsAsOneItem) }
     }
 
+    /// Whether the Energy Use tile lists each app once, with its helpers added in. On by default.
+    var groupsProcesses: Bool {
+        didSet {
+            defaults.set(groupsProcesses, forKey: Key.groupsProcesses)
+            onChange?()
+        }
+    }
+
+    /// How many rows the Energy Use tile lists; 0 hides the tile and stops its readings.
+    /// Values outside ``topProcessCountChoices`` are ignored.
+    var topProcessCount: Int {
+        get { storedTopProcessCount }
+        set {
+            guard Self.topProcessCountChoices.contains(newValue) else { return }
+            storedTopProcessCount = newValue
+            defaults.set(newValue, forKey: Key.topProcessCount)
+            onChange?()
+        }
+    }
+
+    /// Called after a change to the Energy Use tile's options, once the new value is readable.
+    @ObservationIgnored var onChange: (@MainActor () -> Void)?
+
+    /// Backing storage, so ``topProcessCount`` validates before anything is stored.
+    private var storedTopProcessCount: Int
     @ObservationIgnored private let defaults: UserDefaults
 
     /// Loads the options from `defaults`, falling back to the defaults for missing or invalid values.
@@ -81,6 +113,10 @@ final class BatteryPreferences {
             defaults.string(forKey: Key.menuBarValue).flatMap(BatteryMenuBarValue.init(rawValue:)) ?? .charge
         looksPerPowerState = defaults.flag(forKey: Key.looksPerPowerState, default: false)
         airPodsAsOneItem = defaults.flag(forKey: Key.airPodsAsOneItem, default: false)
+        groupsProcesses = defaults.flag(forKey: Key.groupsProcesses, default: true)
+        let storedCount = defaults.object(forKey: Key.topProcessCount) as? Int
+        storedTopProcessCount =
+            storedCount.flatMap { Self.topProcessCountChoices.contains($0) ? $0 : nil } ?? Self.defaultTopProcessCount
         var styles: [BatteryPowerState: MenuBarStyle] = [:]
         for state in BatteryPowerState.allCases {
             styles[state] = defaults.string(forKey: Key.style(state)).flatMap(MenuBarStyle.init(rawValue:))

@@ -34,6 +34,26 @@ private final class PreviewBatteryReader: BatteryReading {
     }
 }
 
+/// An energy reader for previews: each process has used energy at a steady rate since an
+/// instant in the past.
+private struct PreviewEnergyReader: EnergyReading {
+    private let start = ContinuousClock.now - .seconds(60)
+    private let watts: [(name: String, watts: Double)] = [
+        ("Google Chrome", 5.12), ("Xcode", 12.3), ("Finder", 0.07), ("Music", 0.31), ("Spotlight", 0.004),
+    ]
+
+    func read() throws -> EnergySnapshot {
+        let now = ContinuousClock.now
+        let nanoseconds = (now - start) / .nanoseconds(1)
+        let processes = watts.enumerated().map { index, process in
+            ProcessEnergy(
+                pid: Int32(100 + index), startedAt: 1, name: process.name,
+                nanojoules: UInt64(process.watts * nanoseconds))
+        }
+        return EnergySnapshot(processes: processes, timestamp: now)
+    }
+}
+
 private let charging = BatterySnapshot(
     charge: 0.62, state: .charging, isOnACPower: true, minutesRemaining: 38, condition: .normal,
     maximumCapacity: 0.89, cycleCount: 175, adapter: PowerAdapterDetails(watts: 140, name: "140W USB-C Power Adapter"),
@@ -47,6 +67,7 @@ private let discharging = BatterySnapshot(
 /// The Battery dropdown fed by a ``PreviewBatteryReader`` until it has some history.
 private struct BatteryDetailPreview: View {
     let model: BatteryModel
+    private let energy = EnergyModel(reader: PreviewEnergyReader())
     private let sampleCount: Int
 
     /// - Parameter sampleCount: How many samples to take; 0 leaves the dropdown in its loading state.
@@ -56,8 +77,9 @@ private struct BatteryDetailPreview: View {
     }
 
     var body: some View {
-        BatteryDetailView(model: model, temperatureUnit: { .celsius })
+        BatteryDetailView(model: model, energy: energy, temperatureUnit: { .celsius })
             .task {
+                if sampleCount > 0 { energy.open() }
                 for _ in 0..<sampleCount {
                     await model.sample()
                 }

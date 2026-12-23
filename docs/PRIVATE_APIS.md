@@ -143,7 +143,7 @@ The public `IOHIDEventSystemClientCreateSimpleClient` was tried as a replacement
 
 **Why.** The Sound mixer lists apps playing audio, but much audio plays from helpers: Chrome's audio service, and the WebKit processes that work for Safari, Mail or an app's web view. Some of these aren't running applications and don't sit inside their app's bundle, so neither `NSRunningApplication` nor the executable's path says whose they are.
 
-The process lists in CPU, Memory and Network add an app's helpers to its row, and have the same problem with WebKit processes and macOS's other XPC services. They also use the answer the other way round: a tool inside an app's bundle that another app is responsible for, such as Xcode's compiler run from Terminal, isn't counted as that app.
+The process lists in CPU, Memory, Network and Battery add an app's helpers to its row, and have the same problem with WebKit processes and macOS's other XPC services. They also use the answer the other way round: a tool inside an app's bundle that another app is responsible for, such as Xcode's compiler run from Terminal, isn't counted as that app.
 
 **Where.** `Packages/GaugeKit/Sources/SystemKit/Audio/ProcessOwner.swift` (`ProcessOwner.responsiblePID(for:)`) looks the symbol up with `dlsym` at first use. It has three callers: `SystemAppAudio.identity(of:)` in the Sound module; `DiskUser.find(_:)` in the Disk module, which names the app using a disk that couldn't be ejected; and `SystemProcessInspector` (`SystemKit/Processes`), which `ProcessDirectory` asks once per process, off the main thread and only while a dropdown with a process list is open. The process lists ask only about XPC services under `/System` and executables inside an app's bundle.
 

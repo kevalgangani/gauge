@@ -3,8 +3,8 @@ import GaugeCore
 import GaugeUI
 import SwiftUI
 
-/// Charge, history, health and power of the internal battery, and the batteries of
-/// Bluetooth devices the user chose to show.
+/// Charge, history, health and power of the internal battery, the apps using the most
+/// energy, and the batteries of Bluetooth devices the user chose to show.
 ///
 /// Available on every Mac: one without a battery has no Mac battery item, only device
 /// items, set up on the feature's own Settings page.
@@ -30,6 +30,8 @@ public final class BatteryMonitor: Feature {
     let model: BatteryModel
     /// Connected Bluetooth devices and which are chosen.
     let devices: DeviceBatteryModel
+    /// The apps using the most energy, for the open dropdown.
+    let energy: EnergyModel
     /// The Battery options.
     let preferences: BatteryPreferences
     /// The dropdown's sections, colours and apps row, edited in Edit Dropdown.
@@ -40,8 +42,9 @@ public final class BatteryMonitor: Feature {
     let hasBattery: Bool
     private let settings: SettingsStore
     private var subscription: SamplerSubscription?
-    /// Whether the dropdown is open, which lists every connected device.
-    private var isDetailOpen = false
+    /// Whether the dropdown is open, which lists every connected device and the apps using
+    /// the most energy.
+    private(set) var isDetailOpen = false
     /// Lets history take each sample once.
     private var historyFreshness = HistoryFreshness()
 
@@ -57,15 +60,19 @@ public final class BatteryMonitor: Feature {
     /// Creates the feature, reading the temperature unit and chosen devices from `settings`
     /// and its options from `preferences`.
     init(
-        reader: any BatteryReading, deviceReader: any DeviceBatteryReading, settings: SettingsStore,
+        reader: any BatteryReading, deviceReader: any DeviceBatteryReading,
+        energyReader: any EnergyReading = SystemEnergyReader(), settings: SettingsStore,
         preferences: BatteryPreferences = BatteryPreferences()
     ) {
         self.model = BatteryModel(reader: reader)
         self.devices = DeviceBatteryModel(reader: deviceReader, settings: settings)
+        self.energy = EnergyModel(reader: energyReader)
         self.settings = settings
         self.preferences = preferences
         self.dropdownCustomization = BatteryDropdown.customization(settings: settings)
         self.hasBattery = reader.hasBattery()
+        updateEnergySampling()
+        preferences.onChange = { [weak self] in self?.updateEnergySampling() }
     }
 
     /// The "Battery" item showing the charge, on Macs with a battery, then one item per
@@ -169,7 +176,8 @@ public final class BatteryMonitor: Feature {
     public var detailView: AnyView {
         AnyView(
             BatteryDetailView(
-                model: model, devices: devices, temperatureUnit: { [settings] in settings.temperatureUnit },
+                model: model, energy: energy, devices: devices,
+                temperatureUnit: { [settings] in settings.temperatureUnit },
                 customization: dropdownCustomization))
     }
 
@@ -226,8 +234,8 @@ public final class BatteryMonitor: Feature {
         return ([HistoryValue("battery.charge", snapshot.charge)] + power).filter { $0.value.isFinite }
     }
 
-    /// The Battery options: what the menu bar shows and the look per power state, on a Mac
-    /// with a battery, and AirPods as one item.
+    /// The Battery options: what the menu bar shows, the look per power state and the Energy
+    /// Use tile's rows, on a Mac with a battery, and AirPods as one item.
     public var settingsView: AnyView? {
         AnyView(BatteryOptionsView(preferences: preferences, settings: settings, hasBattery: hasBattery))
     }
@@ -269,6 +277,7 @@ public final class BatteryMonitor: Feature {
     public func start(sampler: Sampler) {
         subscription = sampler.subscribe { [weak self] in
             await self?.sample(forceReport: false)
+            await self?.sampleEnergy()
         }
         sampleNow()
         refreshMaximumCapacity()
@@ -299,13 +308,16 @@ public final class BatteryMonitor: Feature {
     /// Samples right away so the dropdown opens with fresh values.
     public func detailDidOpen() {
         isDetailOpen = true
+        updateEnergySampling()
         sampleNow(forceReport: true)
         refreshMaximumCapacity()
     }
 
-    /// Stops refreshing devices that are listed only while the dropdown is open.
+    /// Stops refreshing what is listed only while the dropdown is open: devices and the apps
+    /// using the most energy.
     public func detailDidClose() {
         isDetailOpen = false
+        updateEnergySampling()
     }
 
     /// Takes a sample now instead of waiting up to one interval for the next tick.
