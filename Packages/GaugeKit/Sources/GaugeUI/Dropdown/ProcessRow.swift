@@ -90,7 +90,7 @@ public struct ProcessRows<Value: Sendable>: View {
 
 /// An app or process in a list: its icon, name and a trailing value. Right-clicking it offers
 /// Show, Show in Finder, Quit and Force Quit, as far as they apply; VoiceOver has the same
-/// actions. Lists use ``ProcessRows``.
+/// actions. Lists use ``ProcessRows``, or ``ProcessSection`` for rows that open.
 public struct ProcessRow: View {
     /// The height of one row, set by its 18 pt icon; used to reserve space for rows still loading.
     public static let rowHeight: CGFloat = 18
@@ -111,28 +111,47 @@ public struct ProcessRow: View {
     /// The row.
     public var body: some View {
         HStack(spacing: 6) {
-            Image(nsImage: ProcessIconCache.shared.icon(for: subject.id))
-                .resizable()
-                .frame(width: Self.rowHeight, height: Self.rowHeight)
-                .accessibilityHidden(true)
-            Text(verbatim: subject.name).lineLimit(1).truncationMode(.tail)
+            ProcessLabel(subject: subject)
             Spacer(minLength: 8)
             Text(verbatim: value).monospacedDigit().foregroundStyle(.secondary)
         }
         .contentShape(Rectangle())
-        .contextMenu { buttons(dividesQuitting: true) }
+        .contextMenu { ProcessMenuItems(subject: subject, dividesQuitting: true) }
         .accessibilityElement(children: .combine)
-        .accessibilityActions { buttons(dividesQuitting: false) }
+        .accessibilityActions { ProcessMenuItems(subject: subject, dividesQuitting: false) }
     }
+}
 
-    @ViewBuilder private func buttons(dividesQuitting: Bool) -> some View {
-        let actions = ProcessAction.offered(for: subject)
-        ForEach(actions, id: \.self) { action in
-            if dividesQuitting, action == actions.first(where: \.endsProcess), action != actions.first {
+/// The icon and name of an app or process.
+struct ProcessLabel: View {
+    let subject: ProcessSubject
+
+    var body: some View {
+        HStack(spacing: 7) {
+            Image(nsImage: ProcessIconCache.shared.icon(for: subject.id))
+                .resizable()
+                .frame(width: ProcessRow.rowHeight, height: ProcessRow.rowHeight)
+                .accessibilityHidden(true)
+            Text(verbatim: subject.name).lineLimit(1).truncationMode(.tail)
+        }
+    }
+}
+
+/// What can be done with an app or process, as the items of its context menu or VoiceOver's actions.
+struct ProcessMenuItems: View {
+    let subject: ProcessSubject
+    /// Whether a line sets the items that end the process apart.
+    let dividesQuitting: Bool
+    var actions = ProcessActions.shared
+
+    var body: some View {
+        let offered = ProcessAction.offered(for: subject)
+        ForEach(offered, id: \.self) { action in
+            if dividesQuitting, action == offered.first(where: \.endsProcess), action != offered.first {
                 Divider()
             }
             Button {
-                ProcessActions.shared.perform(action, on: subject)
+                actions.perform(action, on: subject)
             } label: {
                 Text(action.title(for: subject))
             }

@@ -6,7 +6,12 @@ import SwiftUI
 @Observable
 public final class DisclosureSelection {
     /// The open row's id; nil when all are closed.
-    public private(set) var openID: String?
+    public private(set) var openID: String? {
+        didSet { openContent = nil }
+    }
+    /// What the open row showed last, for a list whose rows come and go. It lives here because the
+    /// state of a section is lost when the dropdown starts or stops scrolling.
+    @ObservationIgnored var openContent: Any?
 
     /// Creates a selection, with a row already open for a picture or a preview.
     public init(openID: String? = nil) {
