@@ -23,7 +23,10 @@
     "Toggle Keep Awake" : {},
     "Turn Off" : {},
     "Turned off because the battery is at %@." : {},
+    "hour" : {},
+    "hours" : {},
     "left" : {},
+    "min" : {},
     "macOS didn't let Gauge keep the Mac awake. Try again." : {},
     "Until I Turn It Off" : {}
   },

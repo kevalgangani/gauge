@@ -16,16 +16,32 @@ enum KeepAwakeRing {
         return [RingPart(fraction: left / length, color: color)]
     }
 
-    /// In the middle of the ring: the minutes left, hours and minutes from an hour on, else
+    /// What stands in the middle of the ring: a number over its unit, or a word alone.
+    struct Reading: Equatable {
+        let value: String
+        let unit: String?
+    }
+
+    /// The minutes left under an hour, then hours, as "4:40" or on the full hour "5"; else
     /// "On" or "Off".
-    static func value(_ model: KeepAwakeModel) -> String {
-        guard let left = model.timeLeft, left < .seconds(60 * 60) else { return KeepAwakeText.value(model) }
-        return left.formatted(.units(allowed: [.minutes], width: .abbreviated))
+    static func reading(_ model: KeepAwakeModel) -> Reading {
+        guard let left = model.timeLeft else { return Reading(value: KeepAwakeText.value(model), unit: nil) }
+        let minutes = Int(left.components.seconds / 60)
+        guard minutes >= 60 else {
+            return Reading(value: minutes.formatted(), unit: String(localized: "min", bundle: .module))
+        }
+        let isFullHour = minutes.isMultiple(of: 60)
+        // Two strings, as the catalog allows no plural that leaves its number out.
+        let isOneHour = minutes == 60
+        return Reading(
+            value: isFullHour ? (minutes / 60).formatted() : KeepAwakeText.time(left),
+            unit: isOneHour ? String(localized: "hour", bundle: .module) : String(localized: "hours", bundle: .module))
     }
 
     /// What VoiceOver reads for the ring: the time left in words.
     static func spokenValue(_ model: KeepAwakeModel) -> String {
-        model.timeLeft.map { KeepAwakeText.spokenTime($0) } ?? KeepAwakeText.value(model)
+        model.timeLeft.map { $0.formatted(.units(allowed: [.hours, .minutes], width: .wide)) }
+            ?? KeepAwakeText.value(model)
     }
 
     /// The line under the ring: when it ends; `nil` while off.

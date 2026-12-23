@@ -32,12 +32,18 @@ public struct RingPart: Sendable, Equatable {
 public struct RingView: View {
     private static let diameter: CGFloat = 92
     private static let summaryDiameter: CGFloat = 50
+    /// How much of the hole's width the text may take, so it stays clear of the ring.
+    private static let textShare = 0.75
+    /// The unit's size as a share of the diameter; larger in the small ring, to stay readable.
+    private static let unitShare = 0.11
+    private static let summaryUnitShare = 0.15
     /// How strongly the unused share of a part is drawn, and the rest beside a single part.
     private static let unusedOpacity = 0.28
     private static let restOpacity = 0.26
 
     private let parts: [RingPart]
     private let valueText: String?
+    private let unitText: String?
     private let label: LocalizedStringResource
     private let isAvailable: Bool
     @Environment(\.isDropdownSummary) private var isSummary
@@ -48,17 +54,24 @@ public struct RingView: View {
     ///   - parts: The parts, clockwise from the top. One larger than what the parts before it leave
     ///     is cut to that.
     ///   - valueText: The formatted value in the middle, for example "24%"; `nil` shows "—".
+    ///   - unitText: The value's unit on a small line under it, for example "min"; `nil` for none.
     ///   - label: What VoiceOver calls the ring, for example "CPU load". It reads the value in the
     ///     middle; the dropdown lists the parts.
     ///   - isAvailable: `false` dims the ring, shows "—" and reads "No data".
-    public init(parts: [RingPart], valueText: String?, label: LocalizedStringResource, isAvailable: Bool = true) {
+    public init(
+        parts: [RingPart], valueText: String?, unitText: String? = nil, label: LocalizedStringResource,
+        isAvailable: Bool = true
+    ) {
         self.parts = parts
         self.valueText = valueText
+        self.unitText = unitText
         self.label = label
         self.isAvailable = isAvailable
     }
 
     private var shownText: String? { isAvailable ? valueText : nil }
+
+    private var shownUnit: String? { shownText == nil ? nil : unitText }
 
     /// The ring.
     public var body: some View {
@@ -67,18 +80,35 @@ public struct RingView: View {
             ring
                 // Only the ring dims: a "—" must stay readable.
                 .dimmedWhenUnavailable(!isAvailable)
-            Text(verbatim: ValueRow.displayText(shownText))
-                .font(.system(size: diameter * 0.2, weight: .bold, design: .rounded))
-                .monospacedDigit()
-                .lineLimit(1)
-                .minimumScaleFactor(0.5)
-                .frame(width: diameter * RingSegmentShape.innerRatio * 0.9)
+            middle(diameter)
         }
         .frame(width: diameter, height: diameter)
         .accessibilityElement(children: .ignore)
         .accessibilityAddTraits(.isImage)
         .accessibilityLabel(Text(label))
-        .accessibilityValue(Text(verbatim: ValueRow.spokenText(shownText)))
+        .accessibilityValue(Text(verbatim: spokenText))
+    }
+
+    private var spokenText: String {
+        [ValueRow.spokenText(shownText), shownUnit].compactMap(\.self).joined(separator: " ")
+    }
+
+    /// The value, over its unit when it has one.
+    private func middle(_ diameter: CGFloat) -> some View {
+        let unitShare = isSummary ? Self.summaryUnitShare : Self.unitShare
+        return VStack(spacing: -diameter * 0.015) {
+            Text(verbatim: ValueRow.displayText(shownText))
+                .font(.system(size: diameter * (shownUnit == nil ? 0.2 : 0.21), weight: .bold, design: .rounded))
+                .monospacedDigit()
+            if let shownUnit {
+                Text(verbatim: shownUnit)
+                    .font(.system(size: diameter * unitShare, weight: .semibold, design: .rounded))
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .lineLimit(1)
+        .minimumScaleFactor(0.5)
+        .frame(width: diameter * RingSegmentShape.innerRatio * Self.textShare)
     }
 
     private var ring: some View {

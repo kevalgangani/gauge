@@ -24,23 +24,44 @@ import Testing
         #expect(KeepAwakeRing.parts(test.model).isEmpty)
     }
 
-    @Test func theRingSaysTheTimeLeftOrWhetherItIsOn() throws {
+    /// The ring's number and unit after `duration` was chosen and `minutes` have passed.
+    private func ring(_ duration: KeepAwakeDuration, after minutes: Int) throws -> [String?] {
         let test = try Harness()
-        #expect(KeepAwakeRing.value(test.model) == "Off")
-        test.model.turnOn(.oneHour)
-        #expect(KeepAwakeRing.value(test.model) == "1:00")
-        test.clock.advance(by: .minutes(18))
-        #expect(KeepAwakeRing.value(test.model) == "42 min")
-        test.model.turnOn(.untilTurnedOff)
-        #expect(KeepAwakeRing.value(test.model) == "On")
+        test.model.turnOn(duration)
+        test.clock.advance(by: .minutes(minutes))
+        let reading = KeepAwakeRing.reading(test.model)
+        return [reading.value, reading.unit]
     }
 
+    @Test func underAnHourTheRingShowsMinutes() throws {
+        #expect(try ring(.oneHour, after: 18) == ["42", "min"])
+        #expect(try ring(.thirtyMinutes, after: 29) == ["1", "min"])
+    }
+
+    @Test func onTheFullHourTheRingCountsHours() throws {
+        #expect(try ring(.oneHour, after: 0) == ["1", "hour"])
+        #expect(try ring(.fiveHours, after: 0) == ["5", "hours"])
+    }
+
+    @Test func betweenFullHoursTheRingShowsHoursAndMinutes() throws {
+        #expect(try ring(.twoHours, after: 59) == ["1:01", "hours"])
+        #expect(try ring(.fiveHours, after: 20) == ["4:40", "hours"])
+    }
+
+    @Test func onAndOffHaveNoUnit() throws {
+        let test = try Harness()
+        #expect(KeepAwakeRing.reading(test.model) == KeepAwakeRing.Reading(value: "Off", unit: nil))
+        test.model.turnOn(.untilTurnedOff)
+        #expect(KeepAwakeRing.reading(test.model) == KeepAwakeRing.Reading(value: "On", unit: nil))
+    }
+
+    /// The ring is called "Time left", so its value doesn't say "left" again.
     @Test func voiceOverHearsTheTimeLeftInWords() throws {
         let test = try Harness()
         #expect(KeepAwakeRing.spokenValue(test.model) == "Off")
-        test.model.turnOn(.twoHours)
-        test.clock.advance(by: .minutes(55))
-        #expect(KeepAwakeRing.spokenValue(test.model) == "1 hour, 5 minutes left")
+        test.model.turnOn(.fiveHours)
+        test.clock.advance(by: .minutes(20))
+        #expect(KeepAwakeRing.spokenValue(test.model) == "4 hours, 40 minutes")
     }
 
     @Test func theLineUnderTheRingSaysWhenItEnds() throws {

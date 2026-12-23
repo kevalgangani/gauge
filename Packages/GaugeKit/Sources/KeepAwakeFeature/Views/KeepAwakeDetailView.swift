@@ -30,8 +30,9 @@ struct KeepAwakeDetailView: View {
     private var ring: some View {
         Tile(title: nil) {
             VStack(spacing: 8) {
+                let reading = KeepAwakeRing.reading(model)
                 RingView(
-                    parts: KeepAwakeRing.parts(model), valueText: KeepAwakeRing.value(model),
+                    parts: KeepAwakeRing.parts(model), valueText: reading.value, unitText: reading.unit,
                     label: LocalizedStringResource("Time left", bundle: .keepAwakeFeature)
                 )
                 .accessibilityValue(Text(verbatim: KeepAwakeRing.spokenValue(model)))
