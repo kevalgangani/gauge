@@ -1,6 +1,7 @@
 import AppKit
 import Foundation
 import GaugeCore
+import GaugeTestSupport
 import GaugeUI
 import HistoryKit
 import SwiftUI
@@ -191,15 +192,15 @@ final class AlertRunningTests {
                 .environment(AlertPermission(provider: FakeAlertNotifier())))
         view.frame = NSRect(x: 0, y: 0, width: 900, height: 588)
         view.layoutSubtreeIfNeeded()
+        let showsAlerts = {
+            view.layoutSubtreeIfNeeded()
+            return AccessibilityElement(of: view).all.contains { $0.text == "Turn red past a limit" }
+        }
         if wasOpen {
-            #expect(feature.settingsViewReads == 0)
+            #expect(!showsAlerts())
             model.destination = alerts
         }
-        #expect(
-            await settles {
-                view.layoutSubtreeIfNeeded()
-                return feature.settingsViewReads > 0
-            })
+        #expect(await settles(showsAlerts))
         #expect(model.openTab(of: model.modules[0]) == .alerts)
     }
 }

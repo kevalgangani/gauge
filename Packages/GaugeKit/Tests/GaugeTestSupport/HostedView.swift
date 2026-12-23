@@ -15,17 +15,19 @@ public final class HostedView {
         window.appearance = NSAppearance(named: isDark ? .darkAqua : .aqua)
     }
 
-    /// Hosts `rows` in a grouped form, as Settings shows them.
+    /// Hosts `rows` in a grouped form, as Settings shows them, in a window that takes clicks and keys.
     convenience init(form rows: some View) {
         self.init(
             NSHostingView(rootView: Form { rows }.formStyle(.grouped)), size: CGSize(width: 600, height: 400),
-            styleMask: .titled)
+            styleMask: .titled, windowType: ActiveApp.Window.self)
     }
 
-    private init(_ host: NSView, size: CGSize, styleMask: NSWindow.StyleMask) {
+    private init(
+        _ host: NSView, size: CGSize, styleMask: NSWindow.StyleMask, windowType: NSWindow.Type = NSWindow.self
+    ) {
         self.host = host
         host.frame = CGRect(origin: .zero, size: size)
-        window = NSWindow(contentRect: host.frame, styleMask: styleMask, backing: .buffered, defer: false)
+        window = windowType.init(contentRect: host.frame, styleMask: styleMask, backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
         window.contentView = host
     }

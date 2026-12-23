@@ -1,10 +1,7 @@
 import AppKit
-import Foundation
 import GaugeCore
 import GaugeFeatures
-import GaugeTestSupport
 import GaugeUI
-import HistoryKit
 import HotkeyKit
 import SwiftUI
 import Testing
@@ -12,42 +9,9 @@ import Testing
 @testable import Gauge
 
 /// Pins which tabs a module's page has, what is on them, and how Settings gets to one.
-///
-/// Serialized because every test shares one stable defaults suite, cleared in `init` and `deinit`.
 @MainActor
 @Suite(.serialized)
-final class ModuleTabsTests {
-    private let defaults: UserDefaults
-    private let settings: SettingsStore
-
-    init() throws {
-        defaults = try #require(UserDefaults(suiteName: Self.suiteName))
-        defaults.removePersistentDomain(forName: Self.suiteName)
-        settings = SettingsStore(defaults: defaults)
-    }
-
-    isolated deinit {
-        defaults.removePersistentDomain(forName: Self.suiteName)
-    }
-
-    private nonisolated static let suiteName = "test.gauge.ModuleTabsTests"
-
-    private func makeModel(_ features: [any Feature]) -> SettingsModel {
-        let sampler = Sampler()
-        let controller = StatusBarController(
-            features: features, settings: settings, sampler: sampler, activator: CombinedQuietActivator())
-        return SettingsModel(
-            features: features, settings: settings, sampler: sampler, controller: controller,
-            historyRecorder: HistoryRecorder(sources: [], isEnabled: false) { nil })
-    }
-
-    private func customization() -> DropdownCustomization {
-        DropdownCustomization(
-            featureID: PageFeature<AlphaID>.id,
-            sections: [DropdownSection(id: "graph", title: "Graph"), DropdownSection(id: "cores", title: "Cores")],
-            colorWells: [], settings: settings)
-    }
-
+final class ModuleTabsTests: ModulePageTests {
     private func tabs(_ configure: (PageFeature<AlphaID>) -> Void) -> [SettingsTab] {
         let feature = PageFeature<AlphaID>()
         configure(feature)
@@ -230,39 +194,6 @@ final class ModuleTabsTests {
         )
         #expect(model.shortcutIsTaken(keys, by: "mute") == "\(keys.displayText) is already the shortcut for Mic Mute.")
     }
-
-    // MARK: - Helpers
-
-    private static let rule = WarningRule(
-        comparison: .above, range: 0.5...1, step: 0.05, defaultThreshold: 0.9, defaultEnabled: true)
-
-    /// Every text on the tab of the first module's page.
-    private func texts(on tab: SettingsTab, of model: SettingsModel) throws -> [String] {
-        try onPage(tab, of: model) { view in
-            AccessibilityElement(of: view).all.flatMap { [$0.text, $0.label] }.filter { !$0.isEmpty }
-        }
-    }
-
-    /// Runs `body` with the first module's page, open at `tab`.
-    private func onPage<Result>(
-        _ tab: SettingsTab, of model: SettingsModel, _ body: (NSView) throws -> Result
-    ) rethrows -> Result {
-        let module = model.modules[0]
-        model.destination = .module(module.id, tab)
-        let hotkeys = DropdownHotkeys(featureIDs: [module.id], store: MemoryHotkeyStore(), setActions: { _ in })
-        let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 686, height: 588), styleMask: [.titled], backing: .buffered,
-            defer: false)
-        window.isReleasedWhenClosed = false
-        defer { window.close() }
-        let view = NSHostingView(
-            rootView: ModuleSettingsPane(model: model, module: module)
-                .environment(hotkeys)
-                .environment(AlertPermission(provider: FakeAlertNotifier())))
-        window.contentView = view
-        view.layoutSubtreeIfNeeded()
-        return try body(view)
-    }
 }
 
 private enum SoundID: CombinedTestID {
@@ -271,42 +202,4 @@ private enum SoundID: CombinedTestID {
 
 private enum CPUID: CombinedTestID {
     static let id: FeatureID = "cpu"
-}
-
-/// A module whose page is what a test makes it; its items are "one" unless told otherwise.
-@MainActor
-private final class PageFeature<ID: CombinedTestID>: Feature {
-    static var id: FeatureID { ID.id }
-    static var displayName: LocalizedStringResource { LocalizedStringResource(stringLiteral: ID.id.rawValue) }
-    static var symbolName: String { "circle" }
-
-    let isAvailable = true
-    var itemIDs = ["one"]
-    var rules: [String: WarningRule] = [:]
-    /// The item whose limit an item uses.
-    var sharedLimits: [String: String] = [:]
-    /// The text of the one row the module adds to a tab.
-    var rows: [SettingsTab: String] = [:]
-    var settingsView: AnyView?
-    var dropdownCustomization: DropdownCustomization?
-    var shortcuts: [FeatureShortcut] = []
-
-    var menuBarItems: [MenuBarItem] {
-        itemIDs.map { id in
-            MenuBarItem(
-                id: id, title: LocalizedStringResource(stringLiteral: id), caption: "Item", symbolName: "circle",
-                tint: .gray, defaultEnabled: true, warningRule: rules[id], warningSettingsID: sharedLimits[id],
-                reading: { MenuBarReading(valueText: "1", fraction: 0.1, warningValue: nil) })
-        }
-    }
-
-    func settingsSections(in tab: SettingsTab) -> AnyView? {
-        rows[tab].map { text in AnyView(Section { Text(verbatim: text) }) }
-    }
-
-    var detailView: AnyView { AnyView(Color.clear.frame(width: 320, height: 40)) }
-    func start(sampler: Sampler) {}
-    func stop() {}
-    func detailDidOpen() {}
-    func detailDidClose() {}
 }

@@ -54,8 +54,8 @@ public struct DraggableRows<Row: View>: View {
         .animation(slide, value: order)
     }
 
-    /// How the other rows make room and the dragged one settles; at once with Reduce Motion.
-    private var slide: Animation? { reduceMotion ? nil : .snappy(duration: 0.2) }
+    /// How the other rows make room and the dragged one settles.
+    private var slide: Animation? { .listChange(reduceMotion: reduceMotion) }
 
     /// The order on screen: the given one, with the dragged row at the place it would drop.
     private var displayedOrder: [String] {
@@ -127,6 +127,14 @@ public struct DraggableRows<Row: View>: View {
     private static var space: String { "draggableRows" }
     /// How far the lifted row's card reaches past the row's content on each side.
     private static var liftInset: CGFloat { 6 }
+}
+
+extension Animation {
+    /// How a list in Settings changes when a row is moved, added or removed: at once with Reduce
+    /// Motion (`\.accessibilityReduceMotion`).
+    public static func listChange(reduceMotion: Bool) -> Animation? {
+        reduceMotion ? nil : .snappy(duration: 0.2)
+    }
 }
 
 /// The handle at the end of a draggable row, showing it can be dragged.

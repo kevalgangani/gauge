@@ -14,7 +14,8 @@ public protocol Feature: AnyObject, HistorySource {
     static var symbolName: String { get }
     /// Colour of the feature's tile in Settings. Never used in the menu bar.
     static var tint: Color { get }
-    /// One sentence saying what the feature is for, under its name in Settings.
+    /// One sentence saying what the feature is for: the help tag of its row in Settings, and what
+    /// VoiceOver adds there.
     static var summary: LocalizedStringResource { get }
     /// Whether the module is on until the user says otherwise. Defaults to `true`.
     static var isOnByDefault: Bool { get }
@@ -24,19 +25,16 @@ public protocol Feature: AnyObject, HistorySource {
     var menuBarItems: [MenuBarItem] { get }
     /// The popover detail view.
     var detailView: AnyView { get }
-    /// Optional rows for the "Dropdown" group of the feature's Settings pages.
-    ///
-    /// Return bare rows: `Toggle`s, ``SettingsPicker``s (not bare `Picker`s) and
-    /// `LabeledContent`s. The app places them in a "Dropdown" `Section` of the page's
-    /// grouped `Form`, so each top-level view, including each view a `ForEach` expands
-    /// into, becomes one row of that section. Don't wrap them in a `Form`, `Section` or
-    /// stack.
+    /// All the feature's settings as bare rows, shown once on the Options tab. Only for a feature
+    /// that doesn't sort them into tabs yet: return nil once they are in ``settingsSections(in:)``
+    /// and ``settingsRows(in:)``, or they show twice.
     var settingsView: AnyView? { get }
     /// Commands shown below the dropdown's tiles, such as "Open Activity Monitor".
     ///
     /// The app appends its own "Gauge Settings" item, so don't include one.
     var menuItems: [DropdownMenuItem] { get }
-    /// Keyboard shortcuts for the feature's own actions, listed under Hotkeys in Settings.
+    /// Keyboard shortcuts for the feature's own actions, listed under Shortcuts on the Options tab
+    /// and under Hotkeys in General.
     var shortcuts: [FeatureShortcut] { get }
     /// The charts of this feature's history window, top to bottom; empty for no history window.
     var historyCharts: [HistoryChartSpec] { get }
@@ -48,26 +46,38 @@ public protocol Feature: AnyObject, HistorySource {
     /// The history charts shown on hover over the graph of `itemID`'s dropdown. Defaults to
     /// ``historyCharts``.
     func historyCharts(for itemID: String) -> [HistoryChartSpec]
-    /// The "Dropdown" rows of `itemID`'s Settings page. Defaults to ``settingsView``.
+    /// Not used by the app any more.
     func settingsView(for itemID: String) -> AnyView?
     /// Asks the feature to call `onChange` whenever ``menuBarItems`` changes on its own,
     /// such as when a device connects. The app reloads the menu bar and Settings then.
     func observeMenuBarItems(_ onChange: @escaping @MainActor () -> Void)
-    /// Extra sections appended to `itemID`'s Settings page, after "Dropdown".
+    /// Sections shown on the Menu Bar tab. Only for a feature that doesn't use
+    /// ``settingsSections(in:)`` yet.
     func settingsSections(for itemID: String) -> AnyView?
-    /// The feature's own rows in `tab` of its Settings page, or nil for none. Return whole
-    /// `Section`s, without a `Form`: the app asks once per feature, not once per item, and adds
-    /// what every feature has (items, sections, colours, limits, shortcut) itself.
+    /// The feature's own groups in `tab` of its Settings page, or nil for none. Return whole
+    /// `Section`s, without a `Form`.
+    ///
+    /// The app builds what every feature has: items, styles and looks (Menu Bar), sections, colours,
+    /// app shortcuts, shortcut and preview (Dropdown), limits (Alerts) and the shortcuts of
+    /// ``shortcuts`` (Options). The feature's groups come after those, on the Dropdown tab before
+    /// them. A tab with nothing on it isn't shown; which have something is asked when the modules
+    /// are listed, so whether there are rows must not depend on a reading.
     func settingsSections(in tab: SettingsTab) -> AnyView?
-    /// A Settings page of the feature's own, listed under Menu Bar Items when none of its
-    /// items has a page (``MenuBarItem/hasSettingsPage``).
+    /// The feature's own rows in a `group` the app builds, or nil for none. Return bare rows:
+    /// `Toggle`s, ``SettingsPicker``s (not bare `Picker`s) and `LabeledContent`s. Each top-level
+    /// view, including each view a `ForEach` expands into, becomes one row, so don't wrap them in a
+    /// `Section` or stack.
+    func settingsRows(in group: SettingsRowGroup) -> AnyView?
+    /// What the Menu Bar tab shows when none of the feature's items is set up there
+    /// (``MenuBarItem/hasSettingsPage``). Only for a feature that doesn't use
+    /// ``settingsSections(in:)`` yet.
     var settingsPage: FeatureSettingsPage? { get }
-    /// The feature's dropdown layout, colours and apps row, shared by its dropdowns and
-    /// Edit Dropdown; nil when the dropdown can't be edited.
+    /// The feature's dropdown layout, colours and apps row, shared by its dropdowns and the
+    /// Dropdown tab of its Settings page; nil when the dropdown can't be changed.
     var dropdownCustomization: DropdownCustomization? { get }
     /// The feature's block in the Combined dropdown, under the module's name. Defaults to
     /// ``detailView`` drawn as a summary (`\.isDropdownSummary`): its first shown section, by
-    /// the user's Edit Dropdown layout, without its header.
+    /// the user's own order, without its header.
     var combinedSummary: AnyView { get }
     /// Other modules the feature's dropdown shows one line of, each as a section.
     var relatedModules: [RelatedModule] { get }
@@ -128,7 +138,7 @@ extension Feature {
     /// Every item's dropdown shows all of the feature's history charts.
     public func historyCharts(for itemID: String) -> [HistoryChartSpec] { historyCharts }
 
-    /// Every item's Settings page shows the feature's dropdown rows.
+    /// The feature's rows.
     public func settingsView(for itemID: String) -> AnyView? { settingsView }
 
     /// Nothing runs in the background beyond the shared sampler.
@@ -143,11 +153,14 @@ extension Feature {
     /// The items never change on their own.
     public func observeMenuBarItems(_ onChange: @escaping @MainActor () -> Void) {}
 
-    /// No sections beyond "Dropdown".
+    /// No sections.
     public func settingsSections(for itemID: String) -> AnyView? { nil }
 
-    /// No rows of the feature's own in any tab.
+    /// No groups of the feature's own in any tab.
     public func settingsSections(in tab: SettingsTab) -> AnyView? { nil }
+
+    /// No rows of the feature's own in the app's groups.
+    public func settingsRows(in group: SettingsRowGroup) -> AnyView? { nil }
 
     /// No page of the feature's own.
     public var settingsPage: FeatureSettingsPage? { nil }
@@ -163,13 +176,13 @@ extension Feature {
     /// Nothing for other modules to show.
     public var relatedValue: String? { nil }
 
-    /// The dropdown can't be edited.
+    /// The dropdown can't be changed.
     public var dropdownCustomization: DropdownCustomization? { nil }
 
-    /// The sections Edit Dropdown lists, in their default order; empty for no Edit Dropdown.
+    /// The sections of the dropdown the user can arrange, in their default order.
     public var dropdownSections: [DropdownSection] { dropdownCustomization?.sections ?? [] }
 
-    /// The colours Edit Dropdown offers.
+    /// The colours of the dropdown the user can change.
     public var dropdownColors: [DropdownColorWell] { dropdownCustomization?.colorWells ?? [] }
 
     /// History is keyed by the feature's own id.
