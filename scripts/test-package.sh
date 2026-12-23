@@ -3,8 +3,8 @@
 #
 # Each test target runs in a process of its own. A test that stops the main run loop, as pressing
 # an AppKit control can, ends that process at once with exit code 0, so `swift test` succeeds with
-# tests never run. This also asks every target that should have run for its "Test run with ...
-# passed" line. Arguments, such as --filter, are passed on to `swift test`.
+# tests never run. This also counts the "Test run with ... passed" lines: there must be one for
+# every target with a test to run. Arguments, such as --filter, are passed on to `swift test`.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -12,82 +12,85 @@ package=Packages/GaugeKit
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 
-status=0
-swift test --package-path "$package" "$@" 2>&1 | tee "$work/log" || status=$?
-
-# Every test by name, as "Target.Suite/test()": the output of a run doesn't name its target.
-if ! swift test list --package-path "$package" --skip-build >"$work/list" 2>/dev/null; then
-    echo "error: the tests could not be listed, so the run can't be checked" >&2
-    exit $((status == 0 ? 1 : status))
-fi
-
-# The filters and skips among the arguments, to know which targets had something to run.
-filters=() skips=()
+# The filters and skips say which targets have something to run. The options that say where and how
+# to build also go to `swift test list`, so it lists what was run.
+filters=() skips=() places=()
 previous=""
 for argument in "$@"; do
     case "$argument" in
     --filter=*) filters+=("${argument#*=}") ;;
     --skip=*) skips+=("${argument#*=}") ;;
+    --scratch-path=* | --build-path=* | --configuration=* | --build-system=*) places+=("$argument") ;;
     *)
-        if [[ "$previous" == --filter ]]; then filters+=("$argument"); fi
-        if [[ "$previous" == --skip ]]; then skips+=("$argument"); fi
+        case "$previous" in
+        --filter) filters+=("$argument") ;;
+        --skip) skips+=("$argument") ;;
+        --scratch-path | --build-path | --configuration | -c | --build-system) places+=("$previous" "$argument") ;;
+        esac
         ;;
     esac
     previous="$argument"
 done
 
-if ((${#filters[@]} + ${#skips[@]} == 0)); then
-    perl -0ne 'print "$1\n" while /\.testTarget\(\s*name:\s*"([^"]+)"/g' "$package/Package.swift" >"$work/expected"
-else
-    cp "$work/list" "$work/selected"
-    if ((${#filters[@]})); then
-        printf '%s\n' "${filters[@]}" >"$work/filters"
-        grep -E -f "$work/filters" "$work/list" >"$work/selected" || true
-    fi
-    if ((${#skips[@]})); then
-        printf '%s\n' "${skips[@]}" >"$work/skips"
-        grep -v -E -f "$work/skips" "$work/selected" >"$work/kept" || true
-        mv "$work/kept" "$work/selected"
-    fi
-    cut -d. -f1 "$work/selected" >"$work/expected"
-fi
+status=0
+swift test --package-path "$package" "$@" 2>&1 | tee "$work/log" || status=$?
 
-# A target's part of the output starts with "Test run started.". It is told apart by the names of
-# the tests it started: each counts for the targets that have a test of that name.
-awk '
-    NR == FNR {
-        target = $0; sub(/\..*/, "", target)
-        name = $0; sub(/^[^.]*\./, "", name); sub(/.*\//, "", name)
-        if (!((name, target) in has)) { has[name, target] = 1; owners[name] = owners[name] " " target }
-        next
-    }
-    function finish(    target, best) {
-        for (target in votes) if (best == "" || votes[target] > votes[best]) best = target
-        if (passed && best != "") print best
-        for (target in votes) delete votes[target]
-        passed = 0
-    }
-    /Test run started\./ { finish(); next }
-    /Test run with .* passed after/ { passed = 1; next }
-    / Test .* started\.$/ && !/ Test case / {
-        name = $0; sub(/^.* Test /, "", name); sub(/ started\.$/, "", name)
-        count = split(owners[name], found, " ")
-        for (i = 1; i <= count; i++) votes[found[i]] += 1 / count
-    }
-    END { finish() }
-' "$work/list" "$work/log" >"$work/passed"
+fail() {
+    echo "error: $1" >&2
+    exit $((status == 0 ? 1 : status))
+}
 
-missing="$(sort -u "$work/expected" | comm -23 - <(sort -u "$work/passed"))"
-if [[ ! -s "$work/expected" ]]; then
-    echo "error: no test target had a test to run" >&2
-    exit 1
+# Every test by name, as "Target.Suite/test()".
+swift test list --package-path "$package" --skip-build ${places[@]+"${places[@]}"} >"$work/list" 2>/dev/null ||
+    fail "the tests could not be listed, so the run can't be checked"
+
+# Only Swift Testing tests, which end in ")", print the line that is counted.
+grep ')$' "$work/list" >"$work/selected" || true
+if ((${#filters[@]})); then
+    printf '%s\n' "${filters[@]}" >"$work/filters"
+    grep -E -f "$work/filters" "$work/selected" >"$work/kept" || true
+    mv "$work/kept" "$work/selected"
 fi
-if [[ -n "$missing" ]]; then
-    echo "error: no \"Test run with ... passed\" line from:" >&2
-    printf '  %s\n' $missing >&2
+if ((${#skips[@]})); then
+    printf '%s\n' "${skips[@]}" >"$work/skips"
+    grep -v -E -f "$work/skips" "$work/selected" >"$work/kept" || true
+    mv "$work/kept" "$work/selected"
+fi
+expected=$(cut -d. -f1 "$work/selected" | sort -u | wc -l | tr -d ' ')
+((expected > 0)) || fail "no test was selected to run; check --filter and --skip"
+
+# A target with nothing selected may report "0 tests", which mustn't stand in for another.
+passed=$(grep 'Test run with .* passed after' "$work/log" | grep -c -v 'with 0 tests' || true)
+
+if ((passed < expected)); then
+    echo "error: $expected test targets had tests to run, but only $passed reported that they passed." >&2
+    # A guess at which: the output doesn't name targets, so go by the tests that were started in a
+    # part with no "passed" line. Nothing is said if the names don't tell.
+    awk '
+        NR == FNR {
+            target = $0; sub(/\..*/, "", target)
+            name = $0; sub(/.*[.\/]/, "", name)
+            owners[name] = owners[name] " " target
+            next
+        }
+        function finish(    target, best) {
+            for (target in votes) if (best == "" || votes[target] > votes[best]) best = target
+            if (!passed && best != "") print "  probably missing: " best
+            for (target in votes) delete votes[target]
+            passed = 0
+        }
+        /Test run started\./ { finish(); next }
+        /Test run with .* passed after/ { passed = 1; next }
+        / Test .* started\.$/ && !/ Test case / {
+            name = $0; sub(/^.* Test /, "", name); sub(/ started\.$/, "", name)
+            count = split(owners[name], found, " ")
+            for (i = 1; i <= count; i++) votes[found[i]] += 1 / count
+        }
+        END { finish() }
+    ' "$work/selected" "$work/log" >&2
     exit $((status == 0 ? 1 : status))
 fi
 if ((status == 0)); then
-    echo "Every test target that ran reported that it passed: $(sort -u "$work/expected" | wc -l | tr -d ' ')."
+    echo "Every test target with tests to run reported that it passed: $expected."
 fi
 exit "$status"
