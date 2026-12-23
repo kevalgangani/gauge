@@ -1,0 +1,32 @@
+import GaugeCore
+import GaugeTestSupport
+import GaugeUI
+import SwiftUI
+import Testing
+
+@testable import GaugeFeatures
+
+/// Pins what every module puts into its block of the Combined dropdown.
+@Suite(.serialized) @MainActor struct CombinedBlocksTests {
+    /// The main graph and the busiest processes, for the modules that have them, and Clock's cities. The
+    /// others have nothing to open, and their name leads straight to their dropdown.
+    @Test func anOpenBlockShowsTheMainGraphAndTheProcesses() {
+        let marked = FeatureRegistry.makeAll().reduce(into: [String: [String]]()) { result, feature in
+            let ids = feature.dropdownCustomization?.sections.filter(\.isInCombined).map(\.id) ?? []
+            if !ids.isEmpty { result[feature.featureID.rawValue] = ids }
+        }
+        #expect(marked == ["memory": ["pressure", "processes"], "clock": ["worldClocks"]])
+    }
+
+    /// The Combined dropdown draws the name of a module that doesn't, so nobody's is missing or there
+    /// twice.
+    @Test func everyModuleSaysRightlyWhetherItDrawsItsName() async throws {
+        // GPU's overview is still the one from before its redesign.
+        for feature in FeatureRegistry.makeAll() where feature.featureID != "gpu" {
+            let title = AnyView(Text(verbatim: "Its name"))
+            let tree = HostedView(feature.combinedSummary.environment(\.overviewTitle, title))
+            let names = try await tree.elements().filter { $0.spoken.contains("Its name") }
+            #expect(names.count == (feature.hasNameInSummary ? 1 : 0), "\(feature.featureID)")
+        }
+    }
+}

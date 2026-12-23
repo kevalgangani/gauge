@@ -10,7 +10,7 @@ enum ClockDropdown {
         DropdownSection(id: "calendar", title: resource("Calendar")),
         DropdownSection(
             id: "worldClocks", title: resource("World clocks"),
-            note: resource("Choose cities and time zones in [Options](tab:options).")),
+            note: resource("Choose cities and time zones in [Options](tab:options)."), isInCombined: true),
         DropdownSection.apps,
     ]
 

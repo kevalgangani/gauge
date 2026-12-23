@@ -47,7 +47,7 @@ public struct LegendRow: View {
             }
             Text(item.label)
             if !item.value.isEmpty {
-                Text(verbatim: item.value).monospacedDigit().foregroundStyle(.secondary)
+                SpokenValue(text: item.value).monospacedDigit().foregroundStyle(.secondary)
             }
         }
         .foregroundStyle(item.color == nil ? AnyShapeStyle(.secondary) : AnyShapeStyle(.primary))

@@ -53,7 +53,7 @@ import os
                 .formStyle(.grouped), width: 520)
         func choose(_ name: String) async throws {
             let choice = try #require(try await view.elements().first { $0.label == name }, "\(name)")
-            inOwnRunLoop { choice.press() }
+            choice.press()
         }
         try await choose("Day Ring")
         #expect(harness.preferences.overviewStyle == .ring)
@@ -82,11 +82,32 @@ import os
         for (label, target) in [("Tokyo", CityTarget.replacing("Asia/Tokyo")), ("Add City", .end)] {
             let button = try #require(
                 try await view.elements().first { $0.isButton && $0.spoken.contains(label) }, "\(label)")
-            inOwnRunLoop { button.press() }
+            button.press()
             #expect(finder.target == target)
             #expect(finder.added == ["Asia/Tokyo"])
             inOwnRunLoop { finder.close() }
         }
+    }
+
+    /// The popover only opens on screen, so this hosts the very view the settings put in it.
+    @Test func pickingAResultAddsItsCityToTheList() async throws {
+        let harness = try ClockHarness(cities: ["Asia/Tokyo"])
+        defer { harness.store.cleanUp() }
+        let finder = CityFinder()
+        finder.search = CitySearch(
+            locale: Locale(identifier: "en_US"),
+            zoneTab: try? String(contentsOfFile: "/usr/share/zoneinfo/zone.tab", encoding: .utf8),
+            now: Date(timeIntervalSince1970: 1_798_000_000))
+        finder.open(.end, added: harness.preferences.cities)
+        finder.query = "Denver"
+        let settings = ClockWorldClocksSettings(
+            finder: finder, model: harness.monitor.model, preferences: harness.preferences,
+            place: harness.monitor.place, load: { _, _ in AsyncStream { $0.finish() } })
+        let view = HostedView(settings.search, width: 390)
+        let denver = try #require(
+            try await view.elements().first { $0.isButton && $0.spoken.contains("Denver") })
+        denver.press()
+        #expect(harness.preferences.cities == ["Asia/Tokyo", "America/Denver"])
     }
 
     @Test func theWeeksPickerSavesTheChosenDay() async throws {
@@ -114,7 +135,7 @@ import os
         inOwnRunLoop { tokyo.perform("Move Up") }
         #expect(harness.preferences.cities == ["Asia/Tokyo", "Moon/Base", "Asia/Calcutta"])
         let remove = try #require(try await view.elements().first { $0.label == "Remove Kolkata" })
-        inOwnRunLoop { remove.press() }
+        remove.press()
         #expect(harness.preferences.cities == ["Asia/Tokyo", "Moon/Base"])
     }
 

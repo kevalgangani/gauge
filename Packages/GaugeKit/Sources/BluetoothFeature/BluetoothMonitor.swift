@@ -98,6 +98,9 @@ public final class BluetoothMonitor: Feature {
         }
     }
 
+    /// Its overview is a list of devices, not a ring with rows beside it that the name could stand above.
+    public var hasNameInSummary: Bool { false }
+
     /// "Open Bluetooth Settings".
     public var menuItems: [DropdownMenuItem] {
         let openSettings = DropdownMenuItem(

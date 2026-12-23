@@ -4,6 +4,9 @@
     "%@ left" : {
       "comment" : "Time left of Keep Awake, shown beside its name and said by VoiceOver; the placeholder is the time, such as \"4:40\"."
     },
+    "%@ or never." : {
+      "comment" : "Settings, under \"Stop when the battery reaches\": the list of battery percentages offered, such as \"10%, 20%, 30%\", then that there is also \"never\"."
+    },
     "1 Hour" : {
       "comment" : "Choice in the dropdown: keep the Mac awake for this long."
     },
@@ -20,12 +23,26 @@
       "comment" : "Under the ring: the clock time at which Keep Awake ends."
     },
     "Awake until you turn it off" : {},
-    "Closing the lid still puts the Mac to sleep." : {},
+    "Closing the lid still puts the Mac to sleep." : {
+      "comment" : "Note in the dropdown and in Settings, on a Mac with a battery."
+    },
+    "hour" : {
+      "comment" : "Unit under the number 1 in the ring: time left."
+    },
+    "hours" : {
+      "comment" : "Unit under the number in the ring, such as 5 or 4:40: time left."
+    },
     "Keep Awake" : {
       "comment" : "Name of the module that stops the Mac from sleeping."
     },
-    "Keep the display on too" : {},
+    "Keep the display on too" : {
+      "comment" : "Switch in the dropdown and in Settings: the display stays on as well."
+    },
     "Keeps the Mac awake for a while, or until you turn it off." : {},
+    "macOS didn't let Gauge keep the Mac awake. Try again." : {},
+    "min" : {
+      "comment" : "Short for minutes: the unit under the number in the ring."
+    },
     "Never" : {
       "comment" : "Choice for \"Stop when the battery reaches\": don't stop for the battery."
     },
@@ -35,7 +52,9 @@
     "On" : {
       "comment" : "Keep Awake is on, with no end time."
     },
-    "Otherwise the display turns off as usual while the Mac stays awake." : {},
+    "Otherwise the display turns off as usual while the Mac stays awake." : {
+      "comment" : "Settings, under \"Keep the display on too\"."
+    },
     "Shows when the Mac is kept awake." : {},
     "Stop when the battery reaches" : {
       "comment" : "Settings picker, followed by a battery percentage or \"Never\"."
@@ -44,25 +63,18 @@
     "Time left" : {
       "comment" : "Said by VoiceOver for the ring, before the time Keep Awake still runs."
     },
-    "Toggle Keep Awake" : {
-      "comment" : "Name of a keyboard shortcut: turns Keep Awake on or off."
+    "Turn Keep Awake on or off" : {
+      "comment" : "Name of a keyboard shortcut, in Settings."
     },
     "Turn Off" : {
       "comment" : "Button that ends Keep Awake."
     },
     "Turned off because the battery is at %@." : {},
-    "hour" : {
-      "comment" : "Unit under the number 1 in the ring: time left."
-    },
-    "hours" : {
-      "comment" : "Unit under the number in the ring, such as 5 or 4:40: time left."
-    },
-    "min" : {
-      "comment" : "Short for minutes: the unit under the number in the ring."
-    },
-    "macOS didn't let Gauge keep the Mac awake. Try again." : {},
     "Until I Turn It Off" : {
       "comment" : "Choice in the dropdown: keep the Mac awake with no end time."
+    },
+    "While it's on" : {
+      "comment" : "Settings group: what happens while Keep Awake is on."
     }
   },
   "version" : "1.0"

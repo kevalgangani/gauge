@@ -24,7 +24,7 @@ public struct PicturePicker<Choice: Identifiable, Picture: View>: View {
     ///   - choices: The tiles, in order.
     ///   - selected: The id of the chosen one.
     ///   - unavailable: The ids of those that can't be picked now; they are dimmed.
-    ///   - columns: How many tiles are in a row.
+    ///   - columns: How many tiles are in a row, at least one.
     ///   - tileHeight: The height of a picture.
     ///   - name: What a choice is called.
     ///   - select: Called with the choice the user picks.
@@ -38,7 +38,7 @@ public struct PicturePicker<Choice: Identifiable, Picture: View>: View {
         self.choices = choices
         self.selected = selected
         self.unavailable = unavailable
-        self.columns = columns
+        self.columns = max(columns, 1)
         self.tileHeight = tileHeight
         self.name = name
         self.select = select
@@ -69,7 +69,7 @@ public struct PicturePicker<Choice: Identifiable, Picture: View>: View {
         let blocked = choices.indices.filter { !isAvailable(choices[$0]) }
         let layout = PicturePickerLayout(
             count: choices.count, columns: columns, unavailable: Set(blocked), direction: layoutDirection)
-        guard let index = choices.firstIndex(where: { $0.id == selected }) else { return }
+        let index = choices.firstIndex { $0.id == selected }
         if let next = layout.index(from: index, towards: direction) { select(choices[next]) }
     }
 
@@ -136,6 +136,7 @@ public struct PicturePicker<Choice: Identifiable, Picture: View>: View {
 /// Where the arrow keys go in the tiles of a ``PicturePicker``: `count` of them, `columns` in a row.
 struct PicturePickerLayout {
     let count: Int
+    /// Fewer than one count as one.
     let columns: Int
     /// The places of tiles that can't be picked.
     let unavailable: Set<Int>
@@ -143,9 +144,15 @@ struct PicturePickerLayout {
     var direction = LayoutDirection.leftToRight
 
     /// The place reached from `index`, or nil to stay. Left and right go to the next tile there that
-    /// can be picked, also into the next row; up and down keep to their column.
-    func index(from index: Int, towards direction: MoveCommandDirection) -> Int? {
+    /// can be picked, also into the next row; up and down keep to their column. Without a tile to
+    /// start from, the keys that go on reach the first one, and those that go back the last.
+    func index(from index: Int?, towards direction: MoveCommandDirection) -> Int? {
         let forward: MoveCommandDirection = self.direction == .leftToRight ? .right : .left
+        guard let index else {
+            let places = (0..<count).filter { !unavailable.contains($0) }
+            return direction == forward || direction == .down ? places.first : places.last
+        }
+        let columns = max(columns, 1)
         return switch direction {
         case .left, .right:
             if direction == forward {

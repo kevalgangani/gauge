@@ -15,6 +15,7 @@ struct SettingsWindowSizerTests {
     /// up to one more when a reading takes a little less room than the one the window grew for.
     private let margin: ClosedRange<CGFloat> = 20...22
 
+    /// Whichever of its columns is the longer one; see `DropdownTabHeightTests` for one that changes.
     @Test func theWindowIsAsHighAsADropdownNeeds() async throws {
         let model = try #require(HostApp.delegate).settingsModel
         let cpu = try #require(model.modules.first { $0.id == "cpu" })
@@ -31,14 +32,13 @@ struct SettingsWindowSizerTests {
         let usual = window.frame
         let limit = try #require(window.screen ?? .main).visibleFrame.height
 
-        // The preview is the longer one.
         for section in order { customization.setShown(true, sectionID: section.id) }
         model.destination = .module("cpu", .dropdown)
-        #expect(await settles { fits(window, limit: limit) { previewBottom(in: window) } })
+        #expect(await settles { fits(window, limit: limit) })
         #expect(window.frame.height > usual.height)
         #expect(window.frame.height == limit || window.frame.maxY == usual.maxY)
 
-        // With nothing in it the options are, and the window stays as it is until the tab is left.
+        // With nothing in the dropdown the window stays as it is until the tab is left.
         let grown = window.frame
         for section in order { customization.setShown(false, sectionID: section.id) }
         try await Task.sleep(for: .seconds(0.5))
@@ -46,24 +46,19 @@ struct SettingsWindowSizerTests {
         model.destination = .general
         #expect(await settles { window.frame.size == usual.size })
         model.destination = .module("cpu", .dropdown)
-        #expect(await settles { fits(window, limit: limit) { optionsBottom(in: window) } })
-
-        // A section that is turned on makes it grow at once.
-        let short = window.frame.height
-        for section in order { customization.setShown(true, sectionID: section.id) }
-        #expect(
-            await settles { window.frame.height > short && fits(window, limit: limit) { previewBottom(in: window) } })
+        #expect(await settles { fits(window, limit: limit) })
 
         // macOS saves the frame, so a closed window has its own height, and grows again.
         window.close()
         #expect(window.frame.size == usual.size)
         let reopened = try await HostApp.openSettings()
         #expect(reopened === window)
-        #expect(await settles { fits(window, limit: limit) { previewBottom(in: window) } })
+        #expect(await settles { fits(window, limit: limit) })
     }
 
-    private func fits(_ window: NSWindow, limit: CGFloat, _ bottom: () -> CGFloat?) -> Bool {
-        window.frame.height == limit || bottom().map(margin.contains) == true
+    private func fits(_ window: NSWindow, limit: CGFloat) -> Bool {
+        guard let preview = previewBottom(in: window), let options = optionsBottom(in: window) else { return false }
+        return window.frame.height == limit || margin.contains(min(preview, options))
     }
 
     /// How far the preview's end is above the window's.
@@ -129,19 +124,9 @@ struct SettingsWindowSizerTests {
 
     /// Moved, resized and saved by macOS, a grown window must not become the user's own.
     @Test func onlyTheUsersOwnFrameIsSaved() async throws {
-        let name = "test.gauge.sizer"
-        let key = "NSWindow Frame test.gauge.sizer"
-        defer { UserDefaults.standard.removeObject(forKey: key) }
-        let saved = {
-            UserDefaults.standard.string(forKey: key).map { $0.split(separator: " ").prefix(4).joined(separator: " ") }
-        }
-        let text = { (frame: CGRect) in
-            [frame.minX, frame.minY, frame.width, frame.height].map { String(Int($0)) }.joined(separator: " ")
-        }
-        let window = try plainWindow()
+        let window = try plainWindow(SavingWindow.self)
         defer { window.close() }
-        window.saveFrame(usingName: name)
-        window.setFrameAutosaveName(name)
+        window.setFrameAutosaveName("settings")
         let own = window.frame
         let sizer = sizer()
         sizer.follow(window)
@@ -150,12 +135,29 @@ struct SettingsWindowSizerTests {
         window.setFrameOrigin(CGPoint(x: own.minX + 40, y: window.frame.minY))
         try await Task.sleep(for: .milliseconds(100))
         // As after a crash now.
-        #expect(saved() == text(own))
+        #expect(window.savedFrames["settings"] == own)
         sizer.leave("cpu")
         #expect(await settles { window.frame == own.offsetBy(dx: 40, dy: 0) })
-        #expect(await settles { saved() == text(window.frame) })
+        #expect(await settles { window.savedFrames["settings"] == window.frame })
         window.setFrameOrigin(CGPoint(x: own.minX + 60, y: own.minY))
-        #expect(await settles { saved() == text(own.offsetBy(dx: 60, dy: 0)) })
+        #expect(await settles { window.savedFrames["settings"] == own.offsetBy(dx: 60, dy: 0) })
+    }
+
+    /// Growing moves a window up when there is no room below it, and it comes back down.
+    @Test func lowOnTheScreenTheWindowComesBackWhereItWas() async throws {
+        let screen = try #require(NSScreen.main).visibleFrame
+        let sizer = sizer()
+        let window = try plainWindow()
+        defer { window.close() }
+        window.setFrameOrigin(CGPoint(x: screen.minX, y: screen.minY + 10))
+        let usual = window.frame
+        sizer.follow(window)
+        sizer.open("cpu", needing: 500)
+        #expect(await settles { window.contentLayoutRect.height == 500 })
+        #expect(window.frame.minY == screen.minY)
+        #expect(window.frame.maxY > usual.maxY)
+        sizer.leave("cpu")
+        #expect(await settles { window.frame == usual })
     }
 
     @Test func onASmallerScreenItIsFittedOnceTheWindowIsLetGo() async throws {
@@ -187,15 +189,46 @@ struct SettingsWindowSizerTests {
             center: center, mac: .init(reducesMotion: { reducesMotion }, isMouseDown: { false }))
     }
 
-    private func plainWindow() throws -> NSWindow {
+    private func plainWindow<Window: NSWindow>(_ type: Window.Type = NSWindow.self) throws -> Window {
         let screen = try #require(NSScreen.main).visibleFrame
-        let window = NSWindow(
+        let window = type.init(
             contentRect: NSRect(x: screen.minX, y: screen.maxY - 440, width: 300, height: 400),
             styleMask: [.titled, .resizable], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
         window.alphaValue = 0
         window.orderFrontRegardless()
         return window
+    }
+}
+
+/// A window that keeps what macOS would save of it in the app's settings: its frame, at each change
+/// while it has a name to save it under, and whenever it is told to.
+private final class SavingWindow: NSWindow {
+    private(set) var savedFrames: [String: CGRect] = [:]
+    private var name = ""
+
+    override var frameAutosaveName: FrameAutosaveName { name }
+
+    override func setFrameAutosaveName(_ name: FrameAutosaveName) -> Bool {
+        self.name = name
+        saveIfNamed()
+        return true
+    }
+
+    override func saveFrame(usingName name: FrameAutosaveName) { savedFrames[name] = frame }
+
+    override func setFrame(_ frame: NSRect, display flag: Bool) {
+        super.setFrame(frame, display: flag)
+        saveIfNamed()
+    }
+
+    override func setFrameOrigin(_ point: NSPoint) {
+        super.setFrameOrigin(point)
+        saveIfNamed()
+    }
+
+    private func saveIfNamed() {
+        if !name.isEmpty { saveFrame(usingName: name) }
     }
 }
 

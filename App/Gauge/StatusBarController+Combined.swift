@@ -103,7 +103,7 @@ extension StatusBarController {
         if combined.popover.isClosing {
             openOnceClosed(combined.popover) { [weak self] in _ = self?.openCombinedDropdown(showing: featureID) }
         } else if !combined.popover.isOpen {
-            toggleCombinedDropdown()
+            return toggleCombinedDropdown()
         } else if let focused = combined.lifecycle.focused, focused !== feature {
             showModuleInCombined(feature)
         }

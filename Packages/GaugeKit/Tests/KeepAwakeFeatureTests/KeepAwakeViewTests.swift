@@ -8,7 +8,7 @@ import Testing
 @testable import KeepAwakeFeature
 
 /// Presses the dropdown's controls and reads what VoiceOver would.
-@Suite @MainActor struct KeepAwakeViewTests {
+@Suite(.survivesRunLoopStops) @MainActor struct KeepAwakeViewTests {
     private func element(_ label: String, in view: HostedView) async throws -> AccessibilityElement {
         try #require(try await view.elements().first { $0.label == label }, "\(label)")
     }
@@ -30,7 +30,7 @@ import Testing
         harness.model.turnOn(.oneHour)
         let view = HostedView(harness.monitor.detailView)
         let toggle = try await element("Keep the display on too", in: view)
-        inOwnRunLoop { toggle.press() }
+        toggle.press()
         #expect(harness.preferences.keepsDisplayOn)
         #expect(harness.sleep.heldKinds == [.display])
         #expect(try await element("Keep the display on too", in: view).text == "1")

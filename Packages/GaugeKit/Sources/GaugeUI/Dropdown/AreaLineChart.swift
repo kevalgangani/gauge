@@ -11,6 +11,8 @@ struct AreaLineChart: View {
     let sampleCount: Int
     let domain: ClosedRange<Double>
     let showsCentreLine: Bool
+    /// Whether the band below each line is filled.
+    var isFilled = true
     let label: LocalizedStringResource
     let summary: [String]
     let isAvailable: Bool
@@ -43,7 +45,7 @@ struct AreaLineChart: View {
             ForEach(Self.grouped(points), id: \.series) { series, points in
                 let color = colors[series] ?? .accentColor
                 let shape = SeriesShape(points: points, xDomain: xDomain, yDomain: domain)
-                shape.band.fill(color.opacity(Self.areaOpacity))
+                if isFilled { shape.band.fill(color.opacity(Self.areaOpacity)) }
                 shape.line.stroke(color, style: StrokeStyle(lineWidth: Self.lineWidth, lineJoin: .round))
             }
         }

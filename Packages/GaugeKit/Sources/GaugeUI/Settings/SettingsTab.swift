@@ -39,6 +39,8 @@ public enum SettingsRowGroup: Hashable, Sendable {
     /// one's rows.
     case itemOptions(itemID: String)
     /// "Shortcuts" on the Options tab, below the row of the shortcut with this
-    /// ``FeatureShortcut/id``: what belongs to it, such as what it moves between.
+    /// ``FeatureShortcut/id``: what belongs to it, such as what it moves between. Write the id once, as a
+    /// constant for the shortcut and for its rows: the app asks only for shortcuts there are, so rows
+    /// for a misspelt one are never shown.
     case shortcut(id: String)
 }

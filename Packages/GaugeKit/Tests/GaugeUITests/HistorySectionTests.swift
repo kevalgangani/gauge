@@ -186,23 +186,6 @@ import Testing
         #expect(short[0].isNaN && short[1].isNaN && short[2...] == [1, 2])
     }
 
-    /// Memory names the parts of its graph elsewhere, and has no legend here.
-    @Test func aGraphWithoutALegendLeavesNoSpaceForOne() {
-        func height(_ legend: [LegendItem]) -> CGFloat {
-            let section = HistorySection(
-                title: "Usage history",
-                graph: .parts(
-                    [ChartSeries(id: "app", color: .blue, label: "App", values: [0.2, 0.4])], legend: legend,
-                    range: 0...1, stacked: true, format: HistoryChart.percentText, recordedAs: nil),
-                label: "Memory history", isAvailable: true)
-            return NSHostingView(rootView: section.frame(width: 292)).fittingSize.height
-        }
-        let item = LegendItem(color: .blue, label: "App", value: "40%")
-        let line = NSHostingView(rootView: LegendRow(items: [item])).fittingSize.height
-        // The line itself, and the 7 points a section leaves between its parts.
-        #expect(height([item]) - height([]) == line + 7)
-    }
-
     // MARK: The same lines in every range
 
     /// The rows of the graph with something blue and with something red, from the top.

@@ -13,8 +13,9 @@ import Testing
     var settingsView: AnyView? { nil }
     func start(sampler: Sampler) {}
     func stop() {}
-    func detailDidOpen() {}
-    func detailDidClose() {}
+    private(set) var openings = 0
+    func detailDidOpen() { openings += 1 }
+    func detailDidClose() { openings -= 1 }
 }
 
 /// A feature with one history chart and settings rows, and no per-item overrides.
@@ -37,6 +38,19 @@ import Testing
 }
 
 @Suite @MainActor struct FeatureTests {
+    /// A feature that doesn't tell its overview from the rest reads for both.
+    @Test func aSummaryIsAnOpenDetailUnlessTheFeatureKnowsBetter() {
+        let stub = StubFeature()
+        let feature: any Feature = stub
+        feature.summaryDidOpen()
+        #expect(stub.openings == 1)
+        feature.detailDidOpen()
+        feature.detailDidClose()
+        #expect(stub.openings == 1)
+        feature.summaryDidClose()
+        #expect(stub.openings == 0)
+    }
+
     @Test func featureIDIsTheTypeIDFromAnExistential() {
         let feature: any Feature = StubFeature()
         #expect(feature.featureID == "stub")

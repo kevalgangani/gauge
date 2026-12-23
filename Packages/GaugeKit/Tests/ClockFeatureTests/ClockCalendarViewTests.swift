@@ -6,7 +6,7 @@ import Testing
 @testable import ClockFeature
 
 /// Pins the calendar: its buttons, its height and when it is built again.
-@Suite @MainActor struct ClockCalendarViewTests {
+@Suite(.survivesRunLoopStops) @MainActor struct ClockCalendarViewTests {
     private let english = Locale(identifier: "en_US")
 
     private func height(_ view: some View) throws -> Int {

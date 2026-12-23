@@ -1,5 +1,6 @@
 import Foundation
 import GaugeCore
+import SwiftUI
 
 /// Keep Awake's words and times.
 enum KeepAwakeText {
@@ -56,6 +57,16 @@ enum KeepAwakeText {
         case .refused:
             String(localized: "macOS didn't let Gauge keep the Mac awake. Try again.", bundle: .module)
         }
+    }
+
+    /// Said wherever it matters: in the dropdown and in Settings of a Mac with a lid.
+    static var lidNote: Text { Text("Closing the lid still puts the Mac to sleep.", bundle: .module) }
+
+    /// The line below the battery limit's name, for example "10%, 20%, 30% or never.".
+    static var batteryLimitChoices: String {
+        let percents = KeepAwakeBatteryLimit.allCases.filter { $0 != .never }.map { percentText($0.rawValue) }
+        let listed = percents.formatted(.list(type: .and, width: .narrow))
+        return String(localized: "\(listed) or never.", bundle: .module)
     }
 
     /// The limit's choice in Settings.

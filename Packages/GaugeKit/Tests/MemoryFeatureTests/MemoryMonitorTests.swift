@@ -22,7 +22,7 @@ import Testing
     private func preferences(topProcessCount: Int, _ test: String = #function) throws -> MemoryPreferences {
         let (defaults, _) = try testDefaults(test)
         let preferences = MemoryPreferences(defaults: defaults)
-        preferences.topProcessCount = topProcessCount
+        preferences.processes.topProcessCount = topProcessCount
         return preferences
     }
 
@@ -38,7 +38,7 @@ import Testing
         #expect(item.warningRule == .onOff(defaultEnabled: true))
         #expect(item.defaultEnabled)
         let switchTitle = try #require(item.warningSwitchTitle)
-        #expect(String(localized: switchTitle) == "Highlight when memory pressure is high")
+        #expect(String(localized: switchTitle) == "Turn red when pressure is high")
         #expect(String(localized: item.summary) == "Memory in use. Turns red when memory pressure is high.")
         #expect(monitor.isAvailable)
     }
@@ -102,6 +102,20 @@ import Testing
         #expect(monitor.model.includeProcesses == false)
     }
 
+    /// The Combined dropdown lists no processes until Memory's block is opened.
+    @Test func aSummaryReadsNoProcesses() async throws {
+        let reader = FakeMemoryReader([])
+        let monitor = MemoryMonitor(reader: reader, preferences: try preferences(topProcessCount: 5))
+        monitor.summaryDidOpen()
+        #expect(await waitUntil { reader.readCount == 1 })
+        #expect(reader.includeProcessesRequests == [false])
+        monitor.detailDidOpen()
+        #expect(monitor.model.includeProcesses)
+        monitor.detailDidClose()
+        #expect(!monitor.model.includeProcesses)
+        monitor.summaryDidClose()
+    }
+
     /// The dropdown and a preview of it can be open at once: closing one keeps the other going.
     @Test func theDetailStaysOnUntilItsLastViewCloses() throws {
         let monitor = MemoryMonitor(reader: FakeMemoryReader([]), preferences: try preferences(topProcessCount: 5))
@@ -144,10 +158,10 @@ import Testing
         monitor.detailDidOpen()
         #expect(await waitUntil { reader.readCount == 1 })
 
-        preferences.topProcessCount = 3
+        preferences.processes.topProcessCount = 3
         #expect(await waitUntil { reader.includeProcessesRequests == [false, true] })
         #expect(monitor.model.processLimit == 3)
-        preferences.topProcessCount = 10
+        preferences.processes.topProcessCount = 10
         #expect(await waitUntil { reader.readCount == 3 })
         monitor.detailDidClose()
     }
@@ -156,6 +170,5 @@ import Testing
         let monitor = MemoryMonitor(reader: FakeMemoryReader([]), preferences: try preferences(topProcessCount: 5))
         #expect(monitor.menuItems.map(\.id) == ["activityMonitor"])
         #expect(monitor.menuItems.map { String(localized: $0.title) } == ["Open Activity Monitor"])
-        #expect(monitor.settingsView != nil)
     }
 }

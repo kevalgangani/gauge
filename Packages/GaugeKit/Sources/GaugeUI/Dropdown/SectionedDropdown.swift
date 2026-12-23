@@ -16,6 +16,7 @@ public struct SectionedDropdown<Header: View, Section: View>: View {
     @State private var ownSelection = DisclosureSelection()
     @Environment(\.disclosureSelection) private var givenSelection
     @Environment(\.isDropdownSummary) private var isSummary
+    @Environment(\.isSummaryDetail) private var isDetail
 
     /// Creates a dropdown.
     ///
@@ -38,8 +39,11 @@ public struct SectionedDropdown<Header: View, Section: View>: View {
     }
 
     /// The ids of the sections to show: those of `order` that are `present`, and the apps row when it
-    /// `hasApps`. A summary shows only the first.
+    /// `hasApps`. A summary shows only the overview, wherever the user put it and even when they hid it
+    /// in the module's own dropdown; without one the first of the others.
     static func visible(order: [String], present: Set<String>, hasApps: Bool, isSummary: Bool) -> [String] {
+        let overview = DropdownSection.overview.id
+        if isSummary, present.contains(overview) { return [overview] }
         let shown = order.filter { $0 == DropdownSection.appsID ? hasApps : present.contains($0) }
         return DropdownSummary.tiles(shown, isSummary: isSummary)
     }
@@ -47,9 +51,12 @@ public struct SectionedDropdown<Header: View, Section: View>: View {
     private var apps: [String] { customization?.apps ?? [] }
 
     private var visibleIDs: [String] {
-        Self.visible(
-            order: customization?.visibleSectionIDs ?? sections.filter(\.isShownByDefault).map(\.id),
-            present: present, hasApps: !apps.isEmpty, isSummary: isSummary)
+        let order = customization?.visibleSectionIDs ?? sections.filter(\.isShownByDefault).map(\.id)
+        if isDetail {
+            let marked = Set(sections.filter(\.isInCombined).map(\.id))
+            return order.filter { marked.contains($0) && present.contains($0) }
+        }
+        return Self.visible(order: order, present: present, hasApps: !apps.isEmpty, isSummary: isSummary)
     }
 
     /// The dropdown.
