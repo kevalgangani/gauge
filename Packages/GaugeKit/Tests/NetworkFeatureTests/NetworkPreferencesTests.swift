@@ -35,18 +35,6 @@ import Testing
         preferences.showPublicAddress = true
         #expect(changes == 3)
     }
-
-    @Test func theServiceDefaultsToFreeIPAPIAndPersists() throws {
-        let (defaults, name) = try testDefaults()
-        defer { defaults.removePersistentDomain(forName: name) }
-        let preferences = NetworkPreferences(defaults: defaults)
-        #expect(preferences.publicAddressService == .freeIPAPI)
-        preferences.publicAddressService = .ipinfo
-        #expect(defaults.string(forKey: "network.publicAddressService") == "ipinfo")
-        #expect(NetworkPreferences(defaults: defaults).publicAddressService == .ipinfo)
-        defaults.set("ip-api", forKey: "network.publicAddressService")
-        #expect(NetworkPreferences(defaults: defaults).publicAddressService == .freeIPAPI)
-    }
 }
 
 @Suite @MainActor struct NetworkRatePreferencesTests {

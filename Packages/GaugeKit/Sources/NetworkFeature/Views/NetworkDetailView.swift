@@ -69,8 +69,7 @@ struct NetworkDetailView: View {
                     configuration: localNetwork.configuration, ports: model.latest?.ports ?? []))
         case .publicAddress:
             NetworkPublicAddressTile(
-                section: publicAddresses.section, service: preferences.publicAddressService,
-                updatedAt: publicAddresses.updatedAt
+                section: publicAddresses.section, updatedAt: publicAddresses.updatedAt
             ) { publicAddresses.refresh() }
         case .processes:
             NetworkProcessesTile(

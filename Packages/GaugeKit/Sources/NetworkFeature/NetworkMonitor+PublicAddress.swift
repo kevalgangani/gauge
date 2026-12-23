@@ -24,16 +24,4 @@ extension NetworkMonitor {
             publicAddresses.open(network: model.latest.map(NetworkIdentity.init))
         }
     }
-
-    /// Asks the newly chosen service at once (on resume, while paused), forgetting the old
-    /// one's answers.
-    func publicAddressServiceDidChange() {
-        let service = preferences.publicAddressService
-        guard service != usedService else { return }
-        usedService = service
-        refresher.use(makeProvider(service))
-        if preferences.showPublicAddress, isDetailOpen, !isPaused {
-            publicAddresses.open(network: model.latest.map(NetworkIdentity.init))
-        }
-    }
 }

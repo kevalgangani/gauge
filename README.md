@@ -165,12 +165,11 @@ Gauge keeps up to 30 days of readings for the items shown in the menu bar, in `~
 <summary><b>The only network requests, both with your consent</b></summary>
 
 - **Update checks** by Sparkle: Gauge asks on its second launch whether to check automatically, and you can change it in Settings → General → Updates. A check downloads `appcast.xml` from GitHub and sends no system profile.
-- **Public address lookup**, off by default: with Settings → Network → "Show public IP address" on, Gauge asks the service chosen in Network Options for your public address, once over IPv4 and once over IPv6:
-  - [freeipapi.com](https://freeipapi.com) (the default), with [api64.ipify.org](https://www.ipify.org) asked for the IPv6 address alone only when freeipapi.com can't answer;
-  - [ipinfo.io](https://ipinfo.io) (`ipinfo.io` and `v6.ipinfo.io`, without a token);
-  - or [ipify.org](https://www.ipify.org) (`api64.ipify.org`), which returns the address without a location.
+- **Public address lookup**, off by default: with Settings → Network → "Show public IP address" on, Gauge asks [geojs.io](https://www.geojs.io) (`get.geojs.io`) for your public address, with one request. GeoJS is free and open source, and keeps no access logs.
 
-  It asks when the lookup is turned on, every 10 minutes after that, and shortly after your network changes, whether or not the dropdown is open, so the country flag stays current. After failures it asks less often, and it doesn't ask at all while Gauge is paused. It contacts nothing else. Each service sees your public address, as any website does. The requests send no User-Agent, cookie or other identifier.
+  The IPv6 address is read from this Mac, which already knows it. Only when that isn't the public one, as on some VPNs, or when the network has no IPv4, does Gauge ask geojs.io over IPv6.
+
+  It asks when the lookup is turned on, every 10 minutes after that, and shortly after your network changes, whether or not the dropdown is open, so the country flag stays current. After failures it asks less often, and it doesn't ask at all while Gauge is paused. It contacts nothing else. The service sees your public address, as any website does. The requests send no User-Agent, cookie or other identifier.
 </details>
 
 ## Contributing

@@ -193,29 +193,17 @@ import Testing
         #expect(client.requests.count == 2)
     }
 
-    @Test func aServiceWithoutLocationHasNoCountry() async {
-        let (refresher, model) = make()
+    @Test func anAnswerWithoutACountryTakesItAway() async {
+        let client = FakePublicAddress.both()
+        let (refresher, model) = make(client)
         refresher.setActive(true)
-        #expect(await waitUntil { refresher.countryCode == "IN" })
-        let ipify = FakePublicAddress([.ipv4: .success(.fixtureV4.with(countryCode: nil))])
-        refresher.use(ipify)
-        // The country stays until the new service answers otherwise.
+        #expect(await settle(model))
         #expect(refresher.countryCode == "IN")
-        #expect(await waitUntil { model.ipv4.info != nil })
+        client.answer(.ipv4, with: .success(.fixtureV4.with(countryCode: nil)))
+        scheduler.advance(by: .seconds(600))
+        #expect(await settle(model))
         #expect(refresher.countryCode == nil)
-        #expect(ipify.requests.count == 2)
-    }
-
-    @Test func switchingServicesKeepsTheCountryAndTheMenuBar() async {
-        let (refresher, model) = make()
-        refresher.setActive(true)
-        #expect(await waitUntil { refresher.countryCode == "IN" })
-        let other = FakePublicAddress.both()
-        refresher.use(other)
-        #expect(refresher.countryCode == "IN")
-        #expect(await waitUntil { other.requests.count == 2 && !model.isLookingUp })
-        #expect(refresher.countryCode == "IN")
-        #expect(presenceChanges == 1)
+        #expect(presenceChanges == 2)
     }
 
     /// Paused, nothing is asked: not on the timer, not after a network change.
@@ -295,5 +283,39 @@ import Testing
         scheduler.advance(by: .seconds(3_600))
         try? await Task.sleep(for: .milliseconds(30))
         #expect(client.requests.isEmpty)
+    }
+}
+
+@Suite @MainActor struct RefresherWithTheMacsOwnIPv6Tests {
+    /// The Mac knows its IPv6 address with the service down, which isn't an answer from it.
+    @Test func aServiceThatIsDownIsAskedAgainSoonAndTheCountryStays() async {
+        let scheduler = FakeScheduler()
+        let events = NetworkEvents()
+        var heard: [NetworkEvent] = []
+        let subscription = events.subscribe { heard.append($0) }
+        defer { withExtendedLifetime(subscription) {} }
+        let client = FakePublicAddress([.ipv4: .success(.fixtureV4)])
+        client.answer(.ipv6, with: .success(.init(readLocally: "2001:db8::1")))
+        let model = PublicAddressModel(provider: client, now: { scheduler.now })
+        let refresher = PublicAddressRefresher(model: model, scheduler: scheduler, events: events)
+        let settled = { @MainActor in !model.isLookingUp && !scheduler.pendingDelays.isEmpty }
+
+        refresher.setActive(true)
+        #expect(await waitUntil(settled))
+        #expect(scheduler.pendingDelays == [.seconds(600)])
+        #expect(refresher.countryCode == "IN")
+
+        client.answer(.ipv4, with: .failure(.httpStatus(503)))
+        client.answer(.ipv6, with: .success(.init(readLocally: "2001:db8::2")))
+        scheduler.advance(by: .seconds(600))
+        #expect(await waitUntil(settled))
+        #expect(scheduler.pendingDelays == [.seconds(30)])
+        #expect(refresher.countryCode == "IN")
+        #expect(heard == [.publicAddressChanged(.ipv6, "2001:db8::2")])
+
+        client.answer(.ipv4, with: .success(.fixtureV4))
+        scheduler.advance(by: .seconds(30))
+        #expect(await waitUntil(settled))
+        #expect(scheduler.pendingDelays == [.seconds(600)])
     }
 }

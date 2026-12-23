@@ -74,17 +74,6 @@ private func twoSamples() -> [Result<NetworkSnapshot, any Error>] {
         #expect(monitor.refresher.countryCode == nil)
     }
 
-    @Test func choosingAnotherServiceAsksItAtOnce() async throws {
-        let client = FakePublicAddress.both()
-        let (monitor, preferences) = try makeMonitor(reader: FakeNetworkReader(twoSamples()), publicAddress: client)
-        preferences.showPublicAddress = true
-        monitor.start(sampler: Sampler(interval: .seconds(60)))
-        #expect(await waitUntil { client.requests.count == 2 && !monitor.publicAddresses.isLookingUp })
-        preferences.publicAddressService = .ipinfo
-        #expect(await waitUntil { client.requests.count == 4 })
-        monitor.stop()
-    }
-
     @Test func theCountryItemIsOffByDefaultAndAwayUntilACountryIsKnown() throws {
         let (monitor, _) = try makeMonitor()
         let item = try #require(monitor.menuBarItems.first { $0.id == "network.country" })
@@ -129,7 +118,6 @@ private func twoSamples() -> [Result<NetworkSnapshot, any Error>] {
         monitor.setPaused(true)
         #expect(monitor.refresher.isPaused)
         #expect(!monitor.processes.isSampling)
-        preferences.publicAddressService = .ipinfo
         try await Task.sleep(for: .milliseconds(30))
         let asked = client.requests.count
         #expect(monitor.refresher.countryCode == "IN")
@@ -137,7 +125,9 @@ private func twoSamples() -> [Result<NetworkSnapshot, any Error>] {
         monitor.setPaused(false)
         #expect(!monitor.refresher.isPaused)
         #expect(monitor.processes.isSampling)
-        #expect(await waitUntil { client.requests.count > asked })
+        // The next lookup isn't due yet, so resuming asks nothing.
+        try await Task.sleep(for: .milliseconds(30))
+        #expect(client.requests.count == asked)
         #expect(monitor.refresher.countryCode == "IN")
         #expect(changes == 1)
         monitor.detailDidClose()

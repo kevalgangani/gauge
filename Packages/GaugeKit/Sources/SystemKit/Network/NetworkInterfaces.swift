@@ -113,7 +113,7 @@ public enum NetworkInterfaces {
     }
 
     /// The address as numeric text; never a DNS lookup.
-    private static func numericHost(_ address: UnsafeMutablePointer<sockaddr>) -> String? {
+    static func numericHost(_ address: UnsafeMutablePointer<sockaddr>) -> String? {
         var buffer = [CChar](repeating: 0, count: Int(NI_MAXHOST))
         let result = getnameinfo(
             address, socklen_t(address.pointee.sa_len), &buffer, socklen_t(buffer.count), nil, 0, NI_NUMERICHOST)

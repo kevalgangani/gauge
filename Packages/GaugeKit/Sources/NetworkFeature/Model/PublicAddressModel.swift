@@ -63,7 +63,7 @@ final class PublicAddressModel {
     /// The IPv6 lookup.
     private(set) var ipv6: PublicLookup = .idle
 
-    /// When a lookup last succeeded, for the tile's "From … · 2 min ago" line.
+    /// When the service last answered, for the tile's "From … · 2 min ago" line.
     private(set) var updatedAt: Date?
 
     /// What the tile shows.
@@ -79,7 +79,7 @@ final class PublicAddressModel {
     /// Whether a lookup is in flight.
     var isLookingUp: Bool { !tasks.isEmpty }
 
-    @ObservationIgnored private var provider: any PublicAddressProviding
+    @ObservationIgnored private let provider: any PublicAddressProviding
     @ObservationIgnored private let now: @MainActor () -> ContinuousClock.Instant
     @ObservationIgnored private let date: @MainActor () -> Date
     /// When each family last failed, for the cooldown.
@@ -107,12 +107,6 @@ final class PublicAddressModel {
         self.provider = provider
         self.now = now
         self.date = date
-    }
-
-    /// Asks `provider` from now on, forgetting everything asked of the previous one.
-    func use(_ provider: any PublicAddressProviding) {
-        reset()
-        self.provider = provider
     }
 
     /// Looks both families up again now, ignoring the cache and the failure cooldown, but
@@ -227,7 +221,8 @@ final class PublicAddressModel {
         case .success(let info):
             failureLogs[family]?.recordSuccess()
             failedAt[family] = nil
-            updatedAt = date()
+            // The time is when the service answered; an address read from the Mac isn't its answer.
+            if !info.isReadLocally { updatedAt = date() }
             set(family, .loaded(info))
         case .failure(let error):
             failureLogs[family]?.recordFailure(error)
