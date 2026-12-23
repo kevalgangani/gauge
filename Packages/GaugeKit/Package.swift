@@ -96,7 +96,7 @@ let package = Package(
             name: "KeepAwakeFeatureTests", dependencies: ["KeepAwakeFeature", "GaugeCore", "GaugeUI", "SystemKit"]),
         // The App Switcher tool: lists windows, takes over ⌘Tab and switches to the chosen window.
         .target(
-            name: "SwitcherFeature", dependencies: ["GaugeCore", "GaugeUI", "HotkeyKit"],
+            name: "SwitcherFeature", dependencies: ["GaugeCore", "GaugeUI", "HotkeyKit", "SystemKit"],
             resources: [.process("Resources/Localizable.xcstrings")]),
         .testTarget(name: "SwitcherFeatureTests", dependencies: ["SwitcherFeature", "GaugeCore", "GaugeUI"]),
         // The feature registry: depends on every feature module (one entry per feature).

@@ -1,79 +1,132 @@
+import Carbon.HIToolbox
 import CoreGraphics
 import Foundation
 import HotkeyKit
 
-/// A switcher shortcut: a key held with modifiers, such as ⌘Tab.
+/// The modifier keys of a shortcut. The raw value is what is stored.
+struct KeyModifiers: OptionSet, Hashable, Sendable {
+    let rawValue: Int
+
+    static let command = Self(rawValue: 1)
+    static let option = Self(rawValue: 2)
+    static let control = Self(rawValue: 4)
+    static let shift = Self(rawValue: 8)
+    static let all: Self = [.command, .option, .control, .shift]
+
+    /// Each modifier's bit in an event's flags.
+    private static let flags: [(modifier: Self, flag: CGEventFlags)] = [
+        (.command, .maskCommand), (.option, .maskAlternate), (.control, .maskControl), (.shift, .maskShift),
+    ]
+    /// Each modifier's bit in Carbon, which ``Hotkey`` uses.
+    private static let carbonBits: [(modifier: Self, bit: Int)] = [
+        (.command, cmdKey), (.option, optionKey), (.control, controlKey), (.shift, shiftKey),
+    ]
+
+    init(rawValue: Int) {
+        self.rawValue = rawValue
+    }
+
+    /// The modifiers down in an event; Caps Lock, fn and the rest are left out.
+    init(_ flags: CGEventFlags) {
+        self = Self.flags.reduce(into: []) { if flags.contains($1.flag) { $0.insert($1.modifier) } }
+    }
+
+    /// The modifiers in Carbon's bits.
+    var carbon: Int {
+        Self.carbonBits.reduce(0) { contains($1.modifier) ? $0 | $1.bit : $0 }
+    }
+
+    /// Whether one of ⌘, ⌥ and ⌃ is among them. Without one, the switcher would have nothing to
+    /// stay open by and ordinary typing would open it.
+    var canHoldSwitcherOpen: Bool { !isDisjoint(with: [.command, .option, .control]) }
+}
+
+/// A key with modifiers that opens the switcher.
 struct SwitcherShortcut: Hashable, Sendable, Codable {
-    /// Carbon virtual key code (48 is Tab, 50 is the key left of 1).
+    /// macOS's virtual key code: a place on the keyboard, whatever it types.
     let keyCode: UInt16
-    let modifiers: Modifiers
+    let modifiers: KeyModifiers
 
-    /// The modifier keys of a shortcut.
-    struct Modifiers: OptionSet, Hashable, Sendable, Codable {
-        let rawValue: Int
-        static let command = Modifiers(rawValue: 1 << 0)
-        static let option = Modifiers(rawValue: 1 << 1)
-        static let control = Modifiers(rawValue: 1 << 2)
-        static let shift = Modifiers(rawValue: 1 << 3)
+    /// Virtual key codes have seven bits.
+    private static let keyCodes = 0...127
 
-        /// The modifiers held in an event's flags.
-        init(flags: CGEventFlags) {
-            var modifiers: Modifiers = []
-            if flags.contains(.maskCommand) { modifiers.insert(.command) }
-            if flags.contains(.maskAlternate) { modifiers.insert(.option) }
-            if flags.contains(.maskControl) { modifiers.insert(.control) }
-            if flags.contains(.maskShift) { modifiers.insert(.shift) }
-            self = modifiers
+    private enum CodingKeys: String, CodingKey {
+        case keyCode, modifiers
+    }
+
+    init(keyCode: UInt16, modifiers: KeyModifiers) {
+        self.keyCode = keyCode
+        self.modifiers = modifiers
+    }
+
+    /// Reads a stored shortcut, for example `{"keyCode":48,"modifiers":1}`. Nil when it can't be
+    /// read or couldn't be a shortcut: a key code or modifiers that don't exist, or no ⌘, ⌥ or ⌃.
+    init?(data: Data) {
+        guard let stored = try? JSONDecoder().decode(Self.self, from: data) else { return nil }
+        self = stored
+    }
+
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let keyCode = try container.decode(Int.self, forKey: .keyCode)
+        let modifiers = KeyModifiers(rawValue: try container.decode(Int.self, forKey: .modifiers))
+        guard Self.keyCodes.contains(keyCode), KeyModifiers.all.isSuperset(of: modifiers), modifiers.canHoldSwitcherOpen
+        else {
+            throw DecodingError.dataCorruptedError(
+                forKey: .modifiers, in: container, debugDescription: "Not a shortcut the switcher can use")
         }
-
-        init(rawValue: Int) { self.rawValue = rawValue }
-
-        /// The modifiers of Carbon-style flags, as macOS stores its own shortcuts.
-        init(carbon: UInt32) {
-            var modifiers: Modifiers = []
-            if carbon & 0x10_0000 != 0 { modifiers.insert(.command) }
-            if carbon & 0x8_0000 != 0 { modifiers.insert(.option) }
-            if carbon & 0x4_0000 != 0 { modifiers.insert(.control) }
-            if carbon & 0x2_0000 != 0 { modifiers.insert(.shift) }
-            self = modifiers
-        }
+        self.init(keyCode: UInt16(keyCode), modifiers: modifiers)
     }
 
-    static let tabKey: UInt16 = 48
-    static let graveKey: UInt16 = 50
-
-    static let appsDefault = SwitcherShortcut(keyCode: tabKey, modifiers: .command)
-    static let windowsDefault = SwitcherShortcut(keyCode: graveKey, modifiers: .command)
-    static let allWindowsDefault = SwitcherShortcut(keyCode: tabKey, modifiers: .option)
-
-    /// Whether Shift steps backwards with this shortcut: only when it isn't part of it.
-    var shiftGoesBack: Bool { !modifiers.contains(.shift) }
-
-    /// Whether a key press with `held` modifiers is this shortcut, forwards or (with an extra
-    /// Shift) backwards.
-    func matches(keyCode: UInt16, held: Modifiers) -> Bool {
-        guard keyCode == self.keyCode else { return false }
-        return held == modifiers || (shiftGoesBack && held == modifiers.union(.shift))
+    func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(Int(keyCode), forKey: .keyCode)
+        try container.encode(modifiers.rawValue, forKey: .modifiers)
     }
 
-    /// Whether all of this shortcut's modifiers are still held.
-    func isHeld(_ held: Modifiers) -> Bool {
-        held.isSuperset(of: modifiers)
+    /// The stored form, always with the same bytes for the same shortcut.
+    var data: Data? {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .sortedKeys
+        return try? encoder.encode(self)
     }
 
-    /// The shortcut as menus write it, such as "⌘Tab".
+    /// How menus write it on the current keyboard, for example "⌘⇥".
     @MainActor var displayText: String {
-        let carbon =
-            (modifiers.contains(.command) ? 0x100 : 0) | (modifiers.contains(.shift) ? 0x200 : 0)
-            | (modifiers.contains(.option) ? 0x800 : 0) | (modifiers.contains(.control) ? 0x1000 : 0)
-        if keyCode == Self.tabKey {
-            return Self.symbols(modifiers) + "Tab"
-        }
-        return Hotkey(carbonKeyCode: Int(keyCode), carbonModifiers: carbon).displayText
+        Hotkey(carbonKeyCode: Int(keyCode), carbonModifiers: modifiers.carbon).displayText
     }
+}
 
-    private static func symbols(_ modifiers: Modifiers) -> String {
-        (modifiers.contains(.control) ? "⌃" : "") + (modifiers.contains(.option) ? "⌥" : "")
-            + (modifiers.contains(.shift) ? "⇧" : "") + (modifiers.contains(.command) ? "⌘" : "")
+/// Which of the three shortcuts, and so which list it opens.
+enum ShortcutSlot: String, CaseIterable, Sendable {
+    /// Every app and window the settings allow.
+    case apps
+    /// The windows of the app in front.
+    case windows
+    /// Every app's windows, without entries for apps that have none.
+    case allWindows
+
+    /// The keys used until the user picks others: ⌘Tab, ⌘` and ⌥Tab.
+    var standard: SwitcherShortcut {
+        switch self {
+        case .apps: SwitcherShortcut(keyCode: KeyCode.tab, modifiers: .command)
+        case .windows: SwitcherShortcut(keyCode: KeyCode.backtick, modifiers: .command)
+        case .allWindows: SwitcherShortcut(keyCode: KeyCode.tab, modifiers: .option)
+        }
     }
+}
+
+/// The keys the switcher knows by their place on the keyboard.
+enum KeyCode {
+    static let tab = UInt16(kVK_Tab)
+    /// ` on a US keyboard; other layouts can have it elsewhere (``KeyboardLayout/backtickKeys``).
+    static let backtick = UInt16(kVK_ANSI_Grave)
+    static let escape = UInt16(kVK_Escape)
+    static let returnKey = UInt16(kVK_Return)
+    static let enter = UInt16(kVK_ANSI_KeypadEnter)
+    static let delete = UInt16(kVK_Delete)
+    static let leftArrow = UInt16(kVK_LeftArrow)
+    static let rightArrow = UInt16(kVK_RightArrow)
+    static let downArrow = UInt16(kVK_DownArrow)
+    static let upArrow = UInt16(kVK_UpArrow)
 }

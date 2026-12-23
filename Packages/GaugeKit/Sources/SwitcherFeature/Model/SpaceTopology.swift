@@ -1,71 +1,48 @@
-import CoreGraphics
 import Foundation
 
-/// The Spaces of every display: which ones show now and which are fullscreen apps.
+/// Every display's Spaces and which one it shows, from the window server's description.
 struct SpaceTopology: Equatable, Sendable {
-    /// One display's Spaces, left to right.
+    /// One display; the only one listed when all displays share their Spaces.
     struct Display: Equatable, Sendable {
+        /// The display's UUID, or "Main" when displays share their Spaces.
         let identifier: String
+        /// Its Spaces from left to right, fullscreen apps' included.
         let spaces: [UInt64]
+        /// The Space it shows.
         let current: UInt64?
     }
 
     let displays: [Display]
-    /// The Spaces showing now, one per display.
-    let visible: Set<UInt64>
-    /// The Spaces that hold a fullscreen app.
+    /// The Spaces that hold a fullscreen app instead of a desktop.
     let fullscreen: Set<UInt64>
 
-    /// The window server's fullscreen Space type.
+    /// The Spaces showing now, one for each display.
+    var visible: Set<UInt64> { Set(displays.compactMap(\.current)) }
+
+    /// How the window server marks a Space made for a fullscreen app.
     private static let fullscreenType = 4
 
-    /// Reads the window server's description of each display's Spaces; nil when it is missing.
-    init?(managedDisplaySpaces list: [[String: Any]]?) {
-        guard let list, !list.isEmpty else { return nil }
-        var displays: [Display] = []
-        var visible: Set<UInt64> = []
+    /// Reads `CGSCopyManagedDisplaySpaces`' answer. Nil when there is none or it names no Space,
+    /// so callers can tell "no Spaces known" from a window that is on none of them. A display
+    /// or Space without its identifier is skipped.
+    init?(managedDisplaySpaces: [[String: Any]]?) {
         var fullscreen: Set<UInt64> = []
-        for entry in list {
-            let spaces = (entry["Spaces"] as? [[String: Any]]) ?? []
-            var ids: [UInt64] = []
-            for space in spaces {
-                guard let id = Self.id(space) else { continue }
-                ids.append(id)
+        let displays = (managedDisplaySpaces ?? []).compactMap { display -> Display? in
+            guard let identifier = display["Display Identifier"] as? String else { return nil }
+            let spaces = (display["Spaces"] as? [[String: Any]] ?? []).compactMap { space -> UInt64? in
+                guard let id = Self.identifier(of: space) else { return nil }
                 if (space["type"] as? NSNumber)?.intValue == Self.fullscreenType { fullscreen.insert(id) }
+                return id
             }
-            let current = (entry["Current Space"] as? [String: Any]).flatMap(Self.id)
-            if let current { visible.insert(current) }
-            let identifier = entry["Display Identifier"] as? String ?? ""
-            displays.append(Display(identifier: identifier, spaces: ids, current: current))
+            let current = (display["Current Space"] as? [String: Any]).flatMap(Self.identifier)
+            return Display(identifier: identifier, spaces: spaces, current: current)
         }
+        guard displays.contains(where: { !$0.spaces.isEmpty || $0.current != nil }) else { return nil }
         self.displays = displays
-        self.visible = visible
         self.fullscreen = fullscreen
     }
 
-    private static func id(_ space: [String: Any]) -> UInt64? {
-        (space["id64"] as? NSNumber)?.uint64Value ?? (space["ManagedSpaceID"] as? NSNumber)?.uint64Value
-    }
-
-    /// Whether a window on `spaces` is parked on a Space that isn't showing. A window on no
-    /// Space at all is a leftover surface, not a parked one.
-    func isOnHiddenSpace(_ spaces: [UInt64]) -> Bool {
-        !spaces.isEmpty && !visible.isEmpty && visible.isDisjoint(with: spaces)
-    }
-
-    /// Whether a window on `spaces` is on a fullscreen app's Space.
-    func isOnFullscreenSpace(_ spaces: [UInt64]) -> Bool {
-        !fullscreen.isDisjoint(with: spaces)
-    }
-
-    /// How many Spaces to move, and which way (negative is left), to reach `space` from the
-    /// Space showing on its display; nil when it shows already, is unknown or is too far.
-    func steps(to space: UInt64, limit: Int = 16) -> Int? {
-        guard let display = displays.first(where: { $0.spaces.contains(space) }),
-            let current = display.current, current != space,
-            let from = display.spaces.firstIndex(of: current), let target = display.spaces.firstIndex(of: space)
-        else { return nil }
-        let steps = target - from
-        return abs(steps) <= limit ? steps : nil
+    private static func identifier(of space: [String: Any]) -> UInt64? {
+        (space["id64"] as? NSNumber)?.uint64Value
     }
 }

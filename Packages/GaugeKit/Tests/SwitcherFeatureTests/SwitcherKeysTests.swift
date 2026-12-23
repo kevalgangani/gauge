@@ -1,107 +1,274 @@
+import Carbon.HIToolbox
 import Foundation
 import Testing
 
 @testable import SwitcherFeature
 
-/// Pins what each key does with the switcher closed and open.
-struct SwitcherKeysTests {
-    private let shortcuts = Fixtures.shortcuts
+/// Keyboard layouts that come with macOS, read without switching to them.
+@MainActor
+enum TestLayout {
+    static func named(_ name: String) throws -> KeyboardLayout {
+        let filter = [kTISPropertyInputSourceID as String: "com.apple.keylayout.\(name)"] as CFDictionary
+        let sources = TISCreateInputSourceList(filter, true)?.takeRetainedValue() as? [TISInputSource]
+        let source = try #require(sources?.first, "macOS has no layout called \(name)")
+        return KeyboardLayout(source: source)
+    }
+}
 
-    private func open(_ event: SwitcherKeyEvent, queryIsEmpty: Bool = true) -> SwitcherKeyAction {
-        SwitcherKeys.whenOpen(event, session: .appsDefault, shortcuts: shortcuts, queryIsEmpty: queryIsEmpty)
+/// What each key does while the switcher is open.
+@MainActor
+struct SessionKeysTests {
+    private static let standard = ShortcutTable(
+        [
+            .apps: ShortcutSlot.apps.standard, .windows: ShortcutSlot.windows.standard,
+            .allWindows: ShortcutSlot.allWindows.standard,
+        ], backtickKeys: [50])
+
+    private func command(
+        _ keyCode: Int, _ modifiers: KeyModifiers = .command, isRepeat: Bool = false,
+        openedBy slot: ShortcutSlot = .apps,
+        isFiltering: Bool = false, layout: String = "US", table: ShortcutTable = standard
+    ) throws -> SessionCommand? {
+        let layout = try TestLayout.named(layout)
+        var table = table
+        table.backtickKeys = layout.backtickKeys
+        return SessionKeys(table: table, layout: layout).command(
+            for: KeyPress(keyCode: UInt16(keyCode), modifiers: modifiers, isRepeat: isRepeat), openedBy: slot,
+            isFiltering: isFiltering)
     }
 
-    @Test func theShortcutsOpenTheirScopes() {
-        #expect(SwitcherKeys.whenClosed(Fixtures.key(48), shortcuts: shortcuts) == .open(.allApps, backwards: false))
+    @Test func theOpeningKeyAndThatOfAppsStep() throws {
+        #expect(try command(kVK_Tab) == .move(forward: true, wraps: true))
+        #expect(try command(kVK_Tab, [.command, .shift]) == .move(forward: false, wraps: true))
+        #expect(try command(kVK_Tab, isRepeat: true) == .move(forward: true, wraps: false))
+        #expect(try command(kVK_ANSI_Grave, openedBy: .windows) == .move(forward: true, wraps: true))
         #expect(
-            SwitcherKeys.whenClosed(Fixtures.key(48, [.command, .shift]), shortcuts: shortcuts)
-                == .open(.allApps, backwards: true))
-        #expect(SwitcherKeys.whenClosed(Fixtures.key(50), shortcuts: shortcuts) == .open(.frontApp, backwards: false))
-        #expect(SwitcherKeys.whenClosed(Fixtures.key(48, .option), shortcuts: shortcuts) == .pass)
-        var withAll = shortcuts
-        withAll.allWindows = .allWindowsDefault
-        #expect(
-            SwitcherKeys.whenClosed(Fixtures.key(48, .option), shortcuts: withAll)
-                == .open(.allWindows, backwards: false)
-        )
-        #expect(SwitcherKeys.whenClosed(Fixtures.key(48, [.command, .option]), shortcuts: shortcuts) == .pass)
+            try command(kVK_ANSI_Grave, [.command, .shift], openedBy: .windows) == .move(forward: false, wraps: true))
+        #expect(try command(kVK_Tab, openedBy: .windows) == .move(forward: true, wraps: true))
+        #expect(try command(kVK_Tab, .option, openedBy: .allWindows) == .move(forward: true, wraps: true))
     }
 
-    @Test func releasingTheModifierSwitches() {
-        let released = SwitcherKeyEvent(kind: .modifiers, keyCode: 55, modifiers: [], isRepeat: false, characters: "")
-        #expect(open(released) == .commit)
-        let shiftDown = SwitcherKeyEvent(
-            kind: .modifiers, keyCode: 56, modifiers: [.command, .shift], isRepeat: false, characters: "")
-        #expect(open(shiftDown) == .pass)
+    @Test func shiftInTheShortcutItselfIsNeverBackwards() throws {
+        let table = ShortcutTable([.apps: SwitcherShortcut(keyCode: UInt16(kVK_Tab), modifiers: [.option, .shift])])
+        #expect(try command(kVK_Tab, [.option, .shift], table: table) == .move(forward: true, wraps: true))
     }
 
-    @Test func tabMovesAndShiftTabGoesBack() {
-        #expect(open(Fixtures.key(48)) == .next(isRepeat: false))
-        #expect(open(Fixtures.key(48, isRepeat: true)) == .next(isRepeat: true))
-        #expect(open(Fixtures.key(48, [.command, .shift])) == .previous(isRepeat: false))
-        #expect(open(Fixtures.key(SwitcherKeys.leftArrow)) == .left)
-        #expect(open(Fixtures.key(SwitcherKeys.downArrow)) == .rowDown)
+    @Test func arrows() throws {
+        #expect(try command(kVK_LeftArrow) == .move(forward: false, wraps: true))
+        #expect(try command(kVK_RightArrow) == .move(forward: true, wraps: true))
+        #expect(try command(kVK_RightArrow, isRepeat: true) == .move(forward: true, wraps: false))
+        #expect(try command(kVK_UpArrow) == .moveVertically(down: false))
+        #expect(try command(kVK_DownArrow, isRepeat: true) == .moveVertically(down: true))
     }
 
-    @Test func returnEscapeAndTheWindowsKey() {
-        #expect(open(Fixtures.key(SwitcherKeys.returnKey)) == .commit)
-        #expect(open(Fixtures.key(SwitcherKeys.escape)) == .cancel)
-        #expect(open(Fixtures.key(50, characters: "`")) == .cycleAppWindows(backwards: false))
-        #expect(open(Fixtures.key(50, [.command, .shift], characters: "~")) == .cycleAppWindows(backwards: true))
+    @Test func theKeyOfWindowsStaysWithinTheApp() throws {
+        #expect(try command(kVK_ANSI_Grave) == .moveWithinApp(forward: true))
+        #expect(try command(kVK_ANSI_Grave, [.command, .shift]) == .moveWithinApp(forward: false))
+        #expect(try command(kVK_ANSI_Grave, isFiltering: true) == nil)
+        // On a German keyboard ` is an accent, typed with ⇧ and another key, so ⌘` keeps its place.
+        #expect(try command(kVK_ANSI_Grave, layout: "German") == .moveWithinApp(forward: true))
     }
 
-    @Test func wAndQActOnlyBeforeTyping() {
-        #expect(open(Fixtures.key(13, characters: "w")) == .closeWindow)
-        #expect(open(Fixtures.key(12, characters: "q")) == .quitApp)
-        #expect(open(Fixtures.key(12, characters: "q", isRepeat: true)) == .type("q"))
-        #expect(open(Fixtures.key(13, characters: "w"), queryIsEmpty: false) == .type("w"))
-        #expect(open(Fixtures.key(14, characters: "e")) == .type("e"))
-        #expect(open(Fixtures.key(SwitcherKeys.delete)) == .deleteBackward)
+    @Test func anyKeyThatTypesABacktickCounts() throws {
+        // ISO keyboards with a British layout type ` on the key left of 1, code 10 there.
+        let layout = try TestLayout.named("British")
+        #expect(!layout.backtickKeys.isEmpty)
+        for key in layout.backtickKeys {
+            #expect(try command(Int(key), layout: "British") == .moveWithinApp(forward: true))
+        }
+        let other = ShortcutTable([
+            .apps: ShortcutSlot.apps.standard, .windows: SwitcherShortcut(keyCode: 5, modifiers: .command),
+        ])
+        #expect(try command(kVK_ANSI_Grave, table: other) == .type("`"))
+        #expect(try command(5, table: other) == .moveWithinApp(forward: true))
     }
 
-    @Test func lettersAreReadFromTheLayout() {
-        // AZERTY: the key at the US Q position types "a"; the one typing "q" counts.
-        #expect(SwitcherKeys.letter(Fixtures.key(12, characters: "a")) == "a")
-        #expect(SwitcherKeys.letter(Fixtures.key(0, characters: "Q")) == "q")
-        // A Cyrillic layout falls back to the US positions.
-        #expect(SwitcherKeys.letter(Fixtures.key(12, characters: "й")) == "q")
+    @Test func choosingCancellingAndDeleting() throws {
+        for isFiltering in [false, true] {
+            #expect(try command(kVK_Return, isFiltering: isFiltering) == .choose)
+            #expect(try command(kVK_ANSI_KeypadEnter, isFiltering: isFiltering) == .choose)
+            #expect(try command(kVK_Escape, isFiltering: isFiltering) == .cancel)
+            #expect(try command(kVK_Delete, isFiltering: isFiltering) == .deleteLast)
+        }
     }
 
-    @Test func shortcutsWithShiftDontGoBackWithShift() {
-        let shifted = SwitcherShortcut(keyCode: 48, modifiers: [.command, .shift])
-        #expect(!shifted.shiftGoesBack)
-        #expect(shifted.matches(keyCode: 48, held: [.command, .shift]))
-        #expect(!SwitcherShortcut.appsDefault.matches(keyCode: 48, held: [.command, .control]))
+    @Test func closingAndQuittingOnlyOnAFreshPressWithoutText() throws {
+        #expect(try command(kVK_ANSI_W) == .closeWindow)
+        #expect(try command(kVK_ANSI_Q) == .quitApp)
+        #expect(try command(kVK_ANSI_W, isRepeat: true) == .type("w"))
+        #expect(try command(kVK_ANSI_W, isFiltering: true) == .type("w"))
+        #expect(try command(kVK_ANSI_Q, [.command, .shift], isFiltering: true) == .type("Q"))
     }
 
-    @Test func gridColumnsBalanceTheRows() {
-        #expect(SwitcherGrid.columns(count: 4, fit: 3) == 2)
-        #expect(SwitcherGrid.columns(count: 6, fit: 4) == 3)
-        #expect(SwitcherGrid.columns(count: 7, fit: 4) == 4)
-        #expect(SwitcherGrid.columns(count: 12, fit: 8, limit: 4) == 4)
-        #expect(SwitcherGrid.columns(count: 2, fit: 6) == 2)
+    @Test func lettersGoByWhatTheLayoutTypes() throws {
+        // AZERTY has A and Z where a US keyboard has Q and W.
+        #expect(try command(kVK_ANSI_Q, layout: "French") == .type("a"))
+        #expect(try command(kVK_ANSI_W, layout: "French") == .type("z"))
+        #expect(try command(kVK_ANSI_A, layout: "French") == .quitApp)
+        #expect(try command(kVK_ANSI_Z, layout: "French") == .closeWindow)
     }
 
-    @Test func gridMovesWrapSidewaysButNotDownwards() {
-        #expect(SwitcherGrid.step(3, by: 1, count: 4) == 0)
-        #expect(SwitcherGrid.step(0, by: -1, count: 4) == 3)
-        #expect(SwitcherGrid.clampedStep(3, by: 1, count: 4) == 3)
-        #expect(SwitcherGrid.row(1, down: true, columns: 4, count: 6) == 5)
-        #expect(SwitcherGrid.row(2, down: true, columns: 4, count: 6) == 5)
-        #expect(SwitcherGrid.row(5, down: true, columns: 4, count: 6) == 5)
-        #expect(SwitcherGrid.row(5, down: false, columns: 4, count: 6) == 1)
+    @Test func lettersGoByPlaceWhereThereAreNoLatinOnes() throws {
+        #expect(try command(kVK_ANSI_Q, layout: "Russian") == .quitApp)
+        #expect(try command(kVK_ANSI_W, layout: "Russian") == .closeWindow)
+        #expect(try command(kVK_ANSI_W, layout: "Russian", isFilteringTrue: ()) == .type("ц"))
+        #expect(try command(kVK_ANSI_A, layout: "Russian") == .type("ф"))
     }
 
-    @Test func searchMatchesEveryWordIgnoringCaseAndAccents() {
-        let entries = [
-            Fixtures.window(1, pid: 1, name: "Safari", title: "Café menu"),
-            Fixtures.window(2, pid: 2, name: "Mail", title: "Inbox"),
-        ]
-        #expect(SwitcherSearch.matches("cafe", in: entries) == [0])
-        #expect(SwitcherSearch.matches("SAF menu", in: entries) == [0])
-        #expect(SwitcherSearch.matches("", in: entries) == [0, 1])
-        #expect(SwitcherSearch.matches("inbox safari", in: entries).isEmpty)
-        #expect(SwitcherSearch.appending("a\u{7}\nb", to: "") == "ab")
-        #expect(SwitcherSearch.appending(String(repeating: "x", count: 70), to: "").count == 64)
+    private func command(_ keyCode: Int, layout: String, isFilteringTrue: Void) throws -> SessionCommand? {
+        try command(keyCode, isFiltering: true, layout: layout)
+    }
+
+    @Test func otherKeysTypeWhateverTheModifiersWouldMakeOfThem() throws {
+        #expect(try command(kVK_ANSI_E, [.command, .option]) == .type("e"))
+        #expect(try command(kVK_ANSI_E, [.command, .shift]) == .type("E"))
+        #expect(try command(kVK_ANSI_1) == .type("1"))
+        #expect(try command(kVK_Space) == .type(" "))
+        #expect(try command(kVK_F5) == nil)
+        #expect(try command(kVK_Home) == nil)
+        #expect(KeyboardLayout(table: nil).text(for: 0, shift: false) == nil)
+        #expect(KeyboardLayout(table: nil).commandLetter(for: 13) == "w")
+    }
+}
+
+/// Which keys reach the app behind, and when the switcher opens and ends.
+struct KeyRouterTests {
+    private var router = KeyRouter(
+        table: ShortcutTable(
+            [
+                .apps: ShortcutSlot.apps.standard, .windows: ShortcutSlot.windows.standard,
+                .allWindows: ShortcutSlot.allWindows.standard,
+            ], backtickKeys: [50]))
+    private let tab = KeyCode.tab
+    private static let commandKey: UInt16 = 0x37
+
+    private func press(_ key: UInt16, _ modifiers: KeyModifiers = .command, isRepeat: Bool = false) -> KeyEvent {
+        KeyEvent(kind: .pressed(isRepeat: isRepeat), keyCode: key, modifiers: modifiers)
+    }
+    private func release(_ key: UInt16, _ modifiers: KeyModifiers = []) -> KeyEvent {
+        KeyEvent(kind: .released, keyCode: key, modifiers: modifiers)
+    }
+    private func modifier(isDown: Bool, _ modifiers: KeyModifiers) -> KeyEvent {
+        KeyEvent(kind: .modifier(isDown: isDown), keyCode: Self.commandKey, modifiers: modifiers)
+    }
+
+    @Test mutating func eachShortcutOpensItsOwnList() {
+        for (key, modifiers, slot) in [(48, 1, ShortcutSlot.apps), (50, 1, .windows), (48, 2, .allWindows)] {
+            router.reset()
+            let modifiers = KeyModifiers(rawValue: modifiers)
+            for extra in [[], .shift] as [KeyModifiers] {
+                router.reset()
+                let decision = router.decide(press(UInt16(key), modifiers.union(extra)))
+                guard case .open(let match, _) = decision.signals.first else {
+                    Issue.record("\(slot) didn't open")
+                    continue
+                }
+                #expect(match.slot == slot && match.isBackwards == (extra == .shift) && decision.isWithheld)
+            }
+        }
+    }
+
+    @Test mutating func otherKeysPass() {
+        #expect(router.decide(press(tab, [])) == KeyRouter.Decision())
+        #expect(router.decide(press(tab, [.command, .control])) == KeyRouter.Decision())
+        #expect(router.decide(press(0, .command)) == KeyRouter.Decision())
+        #expect(router.decide(release(0)) == KeyRouter.Decision())
+        #expect(router.decide(modifier(isDown: true, .command)) == KeyRouter.Decision())
+        #expect(router.decide(modifier(isDown: false, [])) == KeyRouter.Decision())
+        // A held ⌘Tab after macOS's own switcher had it opens nothing.
+        #expect(router.decide(press(tab, isRepeat: true)) == KeyRouter.Decision())
+        router.table = ShortcutTable([.apps: ShortcutSlot.apps.standard])
+        #expect(router.decide(press(tab, .option)) == KeyRouter.Decision())
+    }
+
+    @Test mutating func whileOpenKeysReachOnlyTheSwitcher() {
+        #expect(router.decide(press(tab)).signals.count == 1)
+        #expect(router.decide(release(tab, .command)).isWithheld)
+        let letter = router.decide(press(0))
+        #expect(letter.isWithheld)
+        #expect(letter.signals == [.press(KeyPress(keyCode: 0, modifiers: .command), session: 1)])
+        #expect(router.decide(release(0, .command)).isWithheld)
+        // Pressing ⇧ doesn't choose, and the app behind never sees it.
+        let shift = router.decide(modifier(isDown: true, [.command, .shift]))
+        #expect(shift == KeyRouter.Decision(isWithheld: true))
+        #expect(router.decide(modifier(isDown: false, .command)) == KeyRouter.Decision())
+    }
+
+    @Test mutating func lettingGoChoosesAndReachesTheAppBehind() {
+        _ = router.decide(press(tab))
+        let letGo = router.decide(modifier(isDown: false, []))
+        #expect(letGo == KeyRouter.Decision(isWithheld: false, signals: [.letGo(session: 1)]))
+        #expect(router.mode == .waiting)
+        // The key is still down: its repeats and release belong to the switcher.
+        #expect(router.decide(press(tab, [], isRepeat: true)) == KeyRouter.Decision(isWithheld: true))
+        #expect(router.decide(release(tab)).isWithheld)
+        #expect(!router.decide(release(tab)).isWithheld)
+        #expect(!router.decide(press(tab, [])).isWithheld)
+    }
+
+    @Test mutating func lettingGoOfAnyModifierOfTheShortcutChooses() {
+        router.table = ShortcutTable([.apps: SwitcherShortcut(keyCode: 48, modifiers: [.command, .shift])])
+        _ = router.decide(press(tab, [.command, .shift]))
+        #expect(router.decide(modifier(isDown: false, .command)).signals == [.letGo(session: 1)])
+    }
+
+    @Test mutating func aKeyHeldSinceBeforeReachesNobody() {
+        #expect(!router.decide(press(0, [])).isWithheld)
+        _ = router.decide(press(tab))
+        #expect(router.decide(press(0, isRepeat: true)) == KeyRouter.Decision(isWithheld: true))
+        #expect(!router.decide(release(0, .command)).isWithheld)
+    }
+
+    @Test mutating func aMissedReleaseIsNoticed() {
+        _ = router.decide(press(tab))
+        let next = router.decide(press(0, []))
+        #expect(next.signals == [.letGo(session: 1)] && !next.isWithheld)
+        _ = router.decide(press(tab))
+        #expect(router.resume(modifiers: .command).isEmpty)
+        #expect(router.resume(modifiers: []) == [.letGo(session: 2)])
+        #expect(router.resume(modifiers: []).isEmpty)
+    }
+
+    @Test mutating func closingEndsOnlyItsOwnSession() {
+        _ = router.decide(press(tab))
+        _ = router.decide(modifier(isDown: false, []))
+        _ = router.decide(press(tab))
+        router.close(session: 1)
+        #expect(router.mode == .open(session: 2, held: .command))
+        router.close(session: 2)
+        #expect(router.mode == .waiting)
+        #expect(!router.decide(press(0)).isWithheld)
+    }
+
+    @Test mutating func keysGaugePressesArePassedOn() {
+        var own = press(tab)
+        own.isOwn = true
+        #expect(router.decide(own) == KeyRouter.Decision())
+        _ = router.decide(press(tab))
+        #expect(router.decide(own) == KeyRouter.Decision())
+    }
+
+    @Test mutating func recordingTakesTheNextShortcut() {
+        router.startRecording()
+        #expect(router.decide(press(0, [])) == KeyRouter.Decision(isWithheld: true, signals: [.recordingRefused]))
+        #expect(router.decide(press(0, .shift)).signals == [.recordingRefused])
+        #expect(router.decide(modifier(isDown: true, .command)) == KeyRouter.Decision(isWithheld: true))
+        let tabbed = router.decide(press(tab))
+        #expect(tabbed.signals == [.recorded(ShortcutSlot.apps.standard)] && tabbed.isWithheld)
+        #expect(router.decide(press(tab, isRepeat: true)) == KeyRouter.Decision(isWithheld: true))
+        // It goes on until the main thread has saved it, so the same keys don't open anything.
+        #expect(router.mode == .recording)
+        router.stopRecording()
+        #expect(router.decide(release(tab, .command)).isWithheld)
+        #expect(!router.decide(press(0, [])).isWithheld)
+    }
+
+    @Test mutating func escapeEndsRecordingAtOnce() {
+        router.startRecording()
+        let escape = router.decide(press(KeyCode.escape, []))
+        #expect(escape == KeyRouter.Decision(isWithheld: true, signals: [.recordingEnded]))
+        #expect(router.decide(release(KeyCode.escape)).isWithheld)
+        #expect(!router.decide(press(0, [])).isWithheld)
+        #expect(router.decide(press(tab)).signals.count == 1)
     }
 }

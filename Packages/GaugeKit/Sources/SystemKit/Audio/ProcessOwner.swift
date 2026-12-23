@@ -30,23 +30,34 @@ public enum ProcessOwner {
         return NSString.path(withComponents: Array(components[...index]))
     }
 
-    /// How far up the parent chain `regularAppOwner` looks for an app.
-    public static let parentSearchDepth = 6
+    /// How many parents up a search goes: twice the longest way to `launchd` measured, 8 steps,
+    /// among the 1,000 or so processes of a Mac in use. The longest way to a Dock app had 7.
+    public static let parentSearchDepth = 16
 
-    /// The Dock app `pid` plays for, or nil: `pid` itself when it is one, else the process
-    /// responsible for it or one of that process's parents, else one of `pid`'s own parents.
-    /// Daemons, agents and menu bar apps with no Dock icon have none.
+    /// The app with a Dock icon that `pid` works for, as a person would name it, or nil for a
+    /// daemon or a menu bar app.
+    ///
+    /// The first Dock app found counts, looking in this order:
+    /// 1. `pid` itself, then its parents, nearest first. A process an app started is that app's,
+    ///    whatever started the app: a browser opened from a terminal is still what plays, though
+    ///    macOS then holds the terminal responsible for the browser's helpers.
+    /// 2. `responsible`, the process macOS holds responsible for it, then that one's parents.
+    ///    XPC services such as WebKit's are started by `launchd`, so their parents name no app.
+    ///
+    /// - Parameters:
+    ///   - isRegularApp: Whether a process is an app with a Dock icon.
+    ///   - parent: A process's parent; 0 or 1 (`launchd`) ends the way up.
     public static func regularAppOwner(
         of pid: pid_t, responsible: pid_t?, isRegularApp: (pid_t) -> Bool, parent: (pid_t) -> pid_t
     ) -> pid_t? {
-        guard pid > 0 else { return nil }
-        if isRegularApp(pid) { return pid }
-        for start in [responsible, pid].compactMap({ $0 }) where start > 0 {
-            var current = start
+        // Nothing is looked at twice, so parents that go round in a circle end the search too.
+        var seen: Set<pid_t> = []
+        for start in [pid, responsible].compactMap({ $0 }) {
+            var next = start
             for _ in 0...parentSearchDepth {
-                if isRegularApp(current) { return current }
-                current = parent(current)
-                guard current > 1 else { break }
+                guard next > 1, seen.insert(next).inserted else { break }
+                if isRegularApp(next) { return next }
+                next = parent(next)
             }
         }
         return nil

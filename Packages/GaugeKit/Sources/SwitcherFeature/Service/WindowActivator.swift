@@ -1,137 +1,158 @@
-import AppKit
-import ApplicationServices
-import GaugeCore
-import OSLog
+import CoreGraphics
 
-/// Brings the chosen window forward: only that window, on its own Space, restored if it was
-/// minimized and with its app unhidden.
+/// What ``WindowActivator`` needs from macOS and from apps. ``RealWindowDesk`` is the real one;
+/// tests use a fake.
+@MainActor
+protocol ActivationDesk {
+    /// The process that is active now.
+    var frontProcess: pid_t? { get }
+    /// The time since the user last pressed a mouse button, or since the last key press.
+    var sinceLastClick: Duration { get }
+    var sinceLastKey: Duration { get }
+    /// The window that has focus in `process`; nil when it doesn't say.
+    func focusedWindow(of process: pid_t) async -> CGWindowID?
+    func isHidden(_ app: pid_t) -> Bool
+    func unhide(_ app: pid_t)
+    /// Takes a window out of the Dock.
+    func restore(_ window: CGWindowID, of process: pid_t) async
+    /// Puts just `window` in front with focus, at once and without waiting for the app. False when
+    /// macOS doesn't offer that.
+    func focus(_ window: CGWindowID, of process: pid_t) -> Bool
+    /// Does the same by asking the app, which sends it no event. Without the private calls, the
+    /// app's other windows come along.
+    func focusByAsking(_ window: CGWindowID, of process: pid_t) async
+    /// Opens the running app again, as a click on its Dock icon does.
+    func reopen(_ app: RunningApp)
+    /// Puts one of Gauge's own windows in front with focus, out of the Dock if it is there.
+    func focusOwn(_ window: CGWindowID)
+    func pause(_ duration: Duration) async throws
+}
+
+/// Brings the chosen window forward: only that one, with focus, wherever it is.
+///
+/// An app may put another of its windows on top as it becomes active. So the result is looked
+/// at a few times, and put right for as long as the user hasn't gone elsewhere.
 @MainActor
 final class WindowActivator {
-    /// When to check again that the window really came forward.
-    static let retryDelays: [TimeInterval] = [0.12, 0.38]
+    /// The waits between looks: the first when an app has normally answered, the last a second
+    /// after the choice, when even a slow one has finished becoming active.
+    static let looks: [Duration] = [.milliseconds(100), .milliseconds(150), .milliseconds(250), .milliseconds(500)]
+    /// How long to wait for a hidden app to show itself, and how often to look. It normally takes
+    /// a few hundredths of a second; one that hangs shouldn't hold the switch up for ever.
+    static let unhiding: Duration = .seconds(1)
+    static let unhidingLook: Duration = .milliseconds(20)
 
-    private let queue = DispatchQueue(label: "io.github.gauge.switcher.activate", qos: .userInteractive)
-    private let spaceHop = SpaceHop()
-    private var generation = 0
+    private let desk: any ActivationDesk
+    private let traveller: SpaceTraveller
+    private let clock: () -> ContinuousClock.Instant
+    /// The switch under way.
+    private(set) var task: Task<Void, Never>?
 
-    private nonisolated static let logger = Log.logger(category: "switcher")
-
-    /// Switches to `entry`. `source` is the window that was in front.
-    func activate(_ entry: SwitcherWindow, from source: SwitcherWindow?) {
-        generation += 1
-        spaceHop.cancel()
-        let ownPID = ProcessInfo.processInfo.processIdentifier
-        if entry.pid == ownPID {
-            activateOwnWindow(entry)
-            return
-        }
-        guard let app = NSRunningApplication(processIdentifier: entry.pid) else { return }
-        // Unhiding an app that isn't hidden would bring all its windows forward.
-        if app.isHidden { app.unhide() }
-        guard let windowID = entry.windowID else {
-            openApp(app)
-            return
-        }
-        if entry.isOnOtherSpace && !entry.isMinimized {
-            spaceHop.start(windowID: windowID, entry: entry) { [weak self] in self?.focus(entry, windowID: windowID) }
-            return
-        }
-        focus(entry, windowID: windowID)
-        scheduleChecks(entry, windowID: windowID, generation: generation)
+    init(
+        desk: any ActivationDesk, traveller: SpaceTraveller,
+        clock: @escaping () -> ContinuousClock.Instant = { .now }
+    ) {
+        self.desk = desk
+        self.traveller = traveller
+        self.clock = clock
     }
 
-    /// Raises the window through Accessibility and makes it the front window, as a click on
-    /// it would.
-    func focus(_ entry: SwitcherWindow, windowID: CGWindowID) {
-        let owner = entry.ownerPID
-        let isWine = entry.bundleID == nil
-        if owner != entry.pid, let host = NSRunningApplication(processIdentifier: entry.pid) {
-            Self.activateCooperatively(host)
+    /// Ends the switch under way: nothing more is brought forward for it.
+    func cancel() {
+        task?.cancel()
+        task = nil
+        traveller.cancel()
+    }
+
+    /// Brings what `entry` stands for forward, in place of any switch under way. `focused` is the
+    /// window that has focus now.
+    func bringForward(_ entry: SwitcherEntry, focused: CGWindowID?) {
+        cancel()
+        guard let window = entry.window else { return desk.reopen(entry.app) }
+        let isOwn = window.process == OwnWindows.pid
+        if window.id == focused, window.isInView, desk.frontProcess == window.process { return }
+        guard !isOwn, window.isMinimized || desk.isHidden(window.app.pid) else { return go(to: window) }
+        task = Task {
+            // Replaced before it began?
+            if !Task.isCancelled { await prepare(window) }
+            if !Task.isCancelled { go(to: window) }
         }
-        queue.async {
-            let raised = Self.raise(pid: owner, windowID: windowID)
-            DispatchQueue.main.async {
-                MainActor.assumeIsolated {
-                    let fronted = WindowServer.front(window: windowID, of: owner, sendsClick: !isWine)
-                    if !fronted || !raised, let app = NSRunningApplication(processIdentifier: owner) {
-                        Self.activateCooperatively(app)
-                    }
-                }
+    }
+
+    /// Shows a hidden app and takes the window out of the Dock, neither of which makes it active.
+    private func prepare(_ window: ListedWindow) async {
+        let app = window.app.pid
+        if desk.isHidden(app) {
+            desk.unhide(app)
+            // Made active before it has shown itself, it would bring every window along.
+            let limit = clock() + Self.unhiding
+            while desk.isHidden(app), clock() < limit {
+                do { try await desk.pause(Self.unhidingLook) } catch { return }
+            }
+        }
+        if window.isMinimized, !Task.isCancelled { await desk.restore(window.id, of: window.process) }
+    }
+
+    private func go(to window: ListedWindow) {
+        guard window.isElsewhere, !window.isMinimized else { return focus(window) }
+        let chosen = clock()
+        var isArrival = false
+        traveller.go(to: window.id) { [weak self] in
+            guard let self else { return }
+            // On the way Gauge presses keys itself, so only a click tells that the user has
+            // gone elsewhere since.
+            if isArrival, desk.sinceLastClick < clock() - chosen { return }
+            isArrival = true
+            focus(window)
+        }
+    }
+
+    private func focus(_ window: ListedWindow) {
+        guard window.process != OwnWindows.pid else { return desk.focusOwn(window.id) }
+        // Under Wine an app has no bundle identifier. What it makes of an event it didn't expect
+        // isn't known, so it gets none.
+        let takesEvents = window.app.bundleID != nil
+        let earlier = desk.frontProcess
+        let start = clock()
+        let isDone = takesEvents && desk.focus(window.id, of: window.process)
+        task?.cancel()
+        task = Task {
+            if !isDone { await desk.focusByAsking(window.id, of: window.process) }
+            await follow(window, from: earlier, since: start, canFocus: isDone)
+        }
+    }
+
+    /// Looks a few times whether `window` has focus, and gives it again if not.
+    private func follow(
+        _ window: ListedWindow, from earlier: pid_t?, since start: ContinuousClock.Instant, canFocus: Bool
+    ) async {
+        var hasArrived = false
+        var hasFailed = false
+        for wait in Self.looks {
+            do { try await desk.pause(wait) } catch { return }
+            guard isStillWanted(window, from: earlier, since: start) else { return }
+            let focused = await desk.focusedWindow(of: window.process)
+            guard !Task.isCancelled, isStillWanted(window, from: earlier, since: start) else { return }
+            let isActive = desk.frontProcess == window.process
+            if isActive, focused == window.id { hasArrived = true }
+            // One that says nothing is taken at the window server's word.
+            if isActive, focused == window.id || focused == nil { continue }
+            // Had it no effect at all the first time, the other way may.
+            if canFocus, hasArrived || !hasFailed, desk.focus(window.id, of: window.process) {
+                hasFailed = !hasArrived
+            } else {
+                await desk.focusByAsking(window.id, of: window.process)
             }
         }
     }
 
-    /// Checks shortly after that the window came forward, and tries again if another window
-    /// of the app took its place. Stops once something else has come to the front.
-    private func scheduleChecks(_ entry: SwitcherWindow, windowID: CGWindowID, generation: Int) {
-        for delay in Self.retryDelays {
-            DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
-                guard let self, self.generation == generation else { return }
-                let front = NSWorkspace.shared.frontmostApplication?.processIdentifier
-                guard front == entry.pid || front == entry.ownerPID else { return }
-                self.queue.async {
-                    let focused = AXWindows.focusedWindow(of: entry.ownerPID)
-                    guard focused != windowID else { return }
-                    DispatchQueue.main.async {
-                        MainActor.assumeIsolated {
-                            guard self.generation == generation else { return }
-                            self.focus(entry, windowID: windowID)
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    /// Restores, focuses and raises the window. Runs off the main thread.
-    private nonisolated static func raise(pid: pid_t, windowID: CGWindowID) -> Bool {
-        guard let window = AXWindows.element(of: pid, windowID: windowID) else { return false }
-        let app = AXUIElementCreateApplication(pid)
-        AXUIElementSetMessagingTimeout(app, AXWindows.windowTimeout)
-        var minimized: CFTypeRef?
-        if AXUIElementCopyAttributeValue(window, kAXMinimizedAttribute as CFString, &minimized) == .success,
-            (minimized as? Bool) == true
-        {
-            AXUIElementSetAttributeValue(window, kAXMinimizedAttribute as CFString, kCFBooleanFalse)
-        }
-        AXUIElementSetAttributeValue(app, kAXMainWindowAttribute as CFString, window)
-        AXUIElementSetAttributeValue(app, kAXFocusedWindowAttribute as CFString, window)
-        AXUIElementSetAttributeValue(window, kAXMainAttribute as CFString, kCFBooleanTrue)
-        AXUIElementSetAttributeValue(window, kAXFocusedAttribute as CFString, kCFBooleanTrue)
-        return AXUIElementPerformAction(window, kAXRaiseAction as CFString) == .success
-    }
-
-    /// Hands activation to `app` the way macOS asks apps to: Gauge, which has no Dock icon,
-    /// takes it first so it has something to hand over.
-    static func activateCooperatively(_ app: NSRunningApplication, allWindows: Bool = false) {
-        let options: NSApplication.ActivationOptions = allWindows ? [.activateAllWindows] : []
-        NSApp.activate(ignoringOtherApps: true)
-        NSApp.yieldActivation(to: app)
-        if !app.activate(from: .current, options: options) { app.activate(options: options) }
-    }
-
-    /// Switches to an app with no open window: activates it and asks it to reopen, which opens
-    /// a new window as clicking its Dock icon does.
-    private func openApp(_ app: NSRunningApplication) {
-        Self.activateCooperatively(app, allWindows: true)
-        guard let url = app.bundleURL else { return }
-        let configuration = NSWorkspace.OpenConfiguration()
-        configuration.activates = false
-        configuration.addsToRecentItems = false
-        configuration.promptsUserIfNeeded = false
-        NSWorkspace.shared.openApplication(at: url, configuration: configuration) { _, error in
-            if let error { Self.logger.notice("Couldn't reopen an app: \(error.localizedDescription)") }
-        }
-    }
-
-    private func activateOwnWindow(_ entry: SwitcherWindow) {
-        guard let window = NSApp.windows.first(where: { OwnWindows.id(of: $0) == entry.windowID }) else {
-            NSApp.activate(ignoringOtherApps: true)
-            return
-        }
-        if window.isMiniaturized { window.deminiaturize(nil) }
-        NSApp.activate(ignoringOtherApps: true)
-        window.makeKeyAndOrderFront(nil)
-        window.orderFrontRegardless()
+    /// Whether the user has done nothing since, and no third app has come forward.
+    private func isStillWanted(
+        _ window: ListedWindow, from earlier: pid_t?, since start: ContinuousClock.Instant
+    ) -> Bool {
+        let elapsed = clock() - start
+        guard desk.sinceLastClick >= elapsed, desk.sinceLastKey >= elapsed else { return false }
+        guard let front = desk.frontProcess else { return true }
+        return front == window.process || front == earlier
     }
 }

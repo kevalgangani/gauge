@@ -164,6 +164,14 @@ import Testing
         #expect(cache.icon(for: finder) === cache.icon(for: finder))
     }
 
+    @Test func aProcessNumberAloneFindsARunningAppsIcon() throws {
+        let cache = ProcessIconCache()
+        let running = NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.finder")
+        let finder = try #require(running.first).processIdentifier
+        #expect(cache.icon(for: finder) !== cache.icon(for: Int32(999_999)))
+        #expect(cache.icon(for: finder) === cache.icon(for: finder))
+    }
+
     @Test func cacheEmptiesWhenItReachesItsLimit() {
         let cache = ProcessIconCache(limit: 3)
         for pid in Int32(999_990)...999_992 { _ = cache.icon(for: process(pid)) }
