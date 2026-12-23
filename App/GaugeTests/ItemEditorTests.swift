@@ -201,6 +201,20 @@ final class ItemEditorTests {
         #expect(redraws == 1)
     }
 
+    /// The popover's crossed-out swatch gives a clear colour, which must never be saved.
+    @Test func theCrossedOutSwatchMakesAColourAutomaticAgain() async throws {
+        model.setAppearance(
+            MenuBarAppearance(color: RGBAColor(red: 1, green: 0, blue: 0), textSize: .small), instanceID: "cpu")
+        let (window, _) = AccessibilityElement.host(ItemOptions(model: model, target: .instance("cpu")))
+        defer { window.close() }
+        let well = try #require(window.contentView?.firstColorWell)
+        well.pick(NSColor(srgbRed: 0, green: 1, blue: 0, alpha: 1))
+        #expect(settings.appearance(itemID: "cpu").color?.hex == "#00FF00FF")
+        well.pick(.clear)
+        #expect(settings.appearance(itemID: "cpu") == MenuBarAppearance(textSize: .small))
+        await model.settledUpdate?.value
+    }
+
     @Test(arguments: [
         (MenuBarStyle.value, ["Colour", "Text size", "Weight"]), (.graph, ["Colour", "Width", "Show value"]),
         (.ring, ["Colour", "Show value"]), (.stack, ["Colour", "Text size", "Weight"]),

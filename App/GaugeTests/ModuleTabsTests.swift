@@ -110,6 +110,24 @@ final class ModuleTabsTests {
         #expect(try texts(on: .alerts, of: model).contains("Turn red past a limit"))
     }
 
+    @Test func aColourOfTheDropdownIsPickedAndPutBack() throws {
+        let feature = PageFeature<AlphaID>()
+        let customization = DropdownCustomization(
+            featureID: AlphaID.id, sections: [DropdownSection(id: "graph", title: "Graph")],
+            colorWells: [DropdownColorWell(id: "user", title: "User", defaultColor: .blue)], settings: settings)
+        feature.dropdownCustomization = customization
+        let model = makeModel([feature])
+        try onPage(.dropdown, of: model) { view in
+            let well = try #require(view.firstColorWell)
+            #expect(well.accessibilityLabel() == "User")
+            well.pick(NSColor(srgbRed: 0, green: 1, blue: 0, alpha: 1))
+            #expect(customization.palette.overrides["user"]?.hex == "#00FF00FF")
+            well.pick(.clear)
+            #expect(customization.isStandard)
+            #expect(settings.dropdownColor(featureID: AlphaID.id, wellID: "user") == nil)
+        }
+    }
+
     /// 1.7.0 asked for them once per item, so Sound's showed twice.
     @Test func theOptionsOfAModuleWithTwoItemsShowOnce() throws {
         let feature = PageFeature<AlphaID>()
@@ -183,6 +201,15 @@ final class ModuleTabsTests {
 
     /// Every text on the tab of the first module's page.
     private func texts(on tab: SettingsTab, of model: SettingsModel) throws -> [String] {
+        try onPage(tab, of: model) { view in
+            AccessibilityElement(of: view).all.flatMap { [$0.text, $0.label] }.filter { !$0.isEmpty }
+        }
+    }
+
+    /// Runs `body` with the first module's page, open at `tab`.
+    private func onPage<Result>(
+        _ tab: SettingsTab, of model: SettingsModel, _ body: (NSView) throws -> Result
+    ) rethrows -> Result {
         let module = model.modules[0]
         model.destination = .module(module.id, tab)
         let hotkeys = DropdownHotkeys(featureIDs: [module.id], store: MemoryHotkeyStore(), setActions: { _ in })
@@ -196,7 +223,8 @@ final class ModuleTabsTests {
                 .environment(hotkeys)
                 .environment(AlertPermission(provider: FakeAlertNotifier())))
         window.contentView = view
-        return AccessibilityElement(of: view).all.flatMap { [$0.text, $0.label] }.filter { !$0.isEmpty }
+        view.layoutSubtreeIfNeeded()
+        return try body(view)
     }
 }
 

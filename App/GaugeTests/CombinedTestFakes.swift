@@ -72,3 +72,23 @@ final class CombinedQuietActivator: DropdownActivating {
     func makeKey(_ window: NSWindow?) {}
     func returnFocus() {}
 }
+
+// MARK: - Colour wells
+
+extension NSView {
+    /// The first colour well below this view.
+    var firstColorWell: NSColorWell? {
+        for view in subviews {
+            if let well = view as? NSColorWell ?? view.firstColorWell { return well }
+        }
+        return nil
+    }
+}
+
+extension NSColorWell {
+    /// What macOS does when a swatch is clicked.
+    func pick(_ color: NSColor) {
+        self.color = color
+        sendAction(action, to: target)
+    }
+}
