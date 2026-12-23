@@ -240,8 +240,10 @@ public final class ProcessTapRouter: @unchecked Sendable {
         deinit { gauge_atomic_float_destroy(pointer) }
     }
 
+    /// Runs on the audio thread, so it goes by index, as ``AudioTapRenderer`` does.
     private static func silence(_ list: UnsafeMutableAudioBufferListPointer) {
-        for buffer in list {
+        for index in 0..<list.count {
+            let buffer = list[index]
             guard let data = buffer.mData else { continue }
             memset(data, 0, Int(buffer.mDataByteSize))
         }
