@@ -1,56 +1,147 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "%@ left" : {},
-    "< %@" : {},
-    "Adapter" : {},
-    "Battery" : {},
-    "Battery Power" : {},
-    "Battery charge history" : {},
-    "Battery charge." : {},
-    "Charge" : {},
-    "Charge level, health, time remaining and Bluetooth devices." : {},
-    "Charged" : {},
-    "Charging" : {},
-    "Charging · Full in %@" : {},
-    "Condition" : {},
-    "Cycle Count" : {},
-    "Devices" : {},
-    "Different look per power state" : {},
-    "Discharging" : {},
-    "Energy Use" : {},
-    "Energy use" : {},
-    "Full in %@" : {},
-    "Graph" : {},
-    "Group by app" : {},
-    "Health" : {},
-    "Lists each app once, with its helpers added in." : {},
-    "Maximum Capacity" : {},
-    "Menu bar shows" : {},
-    "No data" : {},
-    "No processes to show" : {},
-    "None" : {},
-    "Normal" : {},
-    "Not Connected" : {},
-    "On Battery · %@ left" : {},
-    "On Battery · Calculating…" : {},
-    "On battery" : {},
-    "Open Battery Settings" : {},
-    "Plugged In · Fully Charged" : {},
-    "Plugged In · Not Charging" : {},
-    "Power" : {},
-    "Power Adapter" : {},
-    "Power Source" : {},
-    "Processor energy of your own processes. The display, graphics and system processes aren't counted, so this doesn't add up to what the whole Mac uses." : {},
-    "Processor only" : {},
-    "Service Recommended" : {},
-    "Temperature" : {},
-    "The Battery item takes the style chosen for charging, on battery or charged." : {},
-    "This Mac" : {},
-    "Time Remaining" : {},
-    "Without a time estimate, the menu bar shows the charge." : {},
-    "charging" : {},
-    "plugged in" : {}
+    "%@ adapter" : {
+      "comment" : "The power source in the Power section: the adapter's wattage, such as \"96 W adapter\"."
+    },
+    "%@ left" : {
+      "comment" : "On battery: how long it lasts, such as \"3 hr, 12 min left\". Also read by VoiceOver for the menu bar item."
+    },
+    "**%@** now" : {
+      "comment" : "Health: what the battery holds today, such as \"7,905 mAh now\". Keep the two asterisks around the number; they make it bold."
+    },
+    "**%@** when new" : {
+      "comment" : "Health: what the battery held when new, such as \"8,694 mAh when new\". Keep the two asterisks around the number; they make it bold."
+    },
+    "< %@" : {
+      "comment" : "An app's energy use too small to show; the placeholder is the smallest power shown, \"0.01 W\"."
+    },
+    "Battery" : {
+      "comment" : "The module's name, and the power source while the Mac runs on it."
+    },
+    "Battery charge history" : {
+      "comment" : "What VoiceOver calls the charge graph."
+    },
+    "Battery charge." : {
+      "comment" : "What the Battery menu bar item shows, in the list of items to add."
+    },
+    "Battery power" : {
+      "comment" : "Label of the battery's power in watts while it neither charges nor discharges; also while unknown."
+    },
+    "Calculating…" : {
+      "comment" : "Under the charge while macOS has no time estimate yet."
+    },
+    "Charge" : {
+      "comment" : "The charge: the graph's line and its colour, and a choice of what the menu bar shows."
+    },
+    "Charge history" : {
+      "comment" : "Title of the charge graph, in the dropdown and in Settings' list of sections. In Combined it isn't shown."
+    },
+    "Charge level, health and time remaining." : {
+      "comment" : "Under the module's name in Settings."
+    },
+    "Charged" : {
+      "comment" : "Settings: the power state \"plugged in and full\", labelling the style used then."
+    },
+    "Charging" : {
+      "comment" : "The battery is charging: under the charge in the dropdown and in Combined, and the power state whose style Settings asks for."
+    },
+    "charging" : {
+      "comment" : "Read by VoiceOver after the menu bar item's charge."
+    },
+    "Charging at" : {
+      "comment" : "Power section: label before the power going into the battery, such as \"Charging at  41.2 W\"."
+    },
+    "Condition" : {
+      "comment" : "Health: label of the battery's condition."
+    },
+    "Cycle count" : {
+      "comment" : "Health: label of the number of charge cycles."
+    },
+    "Devices" : {
+      "comment" : "In Settings' list of dropdown sections: the line that leads to the Bluetooth devices."
+    },
+    "Different style for each power state" : {
+      "comment" : "Settings switch for a menu bar style each for charging, on battery and charged."
+    },
+    "Discharging at" : {
+      "comment" : "Power section: label before the power coming out of the battery, such as \"Discharging at  9.4 W\"."
+    },
+    "Energy use" : {
+      "comment" : "The list of apps using the most energy: its title, and the Settings row for how many it lists."
+    },
+    "Full in %@" : {
+      "comment" : "While charging: how long until full, such as \"Full in 38 min\". Also read by VoiceOver for the menu bar item."
+    },
+    "Fully charged" : {
+      "comment" : "Under the charge when the battery is full."
+    },
+    "Health" : {
+      "comment" : "Title of the section about the battery's health."
+    },
+    "Maximum capacity" : {
+      "comment" : "Health: label of the share of its first capacity the battery still holds, as macOS shows it."
+    },
+    "Menu bar shows" : {
+      "comment" : "Settings: whether the Battery item shows the charge or the time remaining."
+    },
+    "No data" : {
+      "comment" : "In place of a value that couldn't be read."
+    },
+    "No processes to show" : {
+      "comment" : "The energy list is empty."
+    },
+    "Normal" : {
+      "comment" : "Battery condition, as in System Settings."
+    },
+    "Not charging" : {
+      "comment" : "Under the charge while plugged in but holding it, for example at 80%."
+    },
+    "On battery" : {
+      "comment" : "The Mac runs on its battery: under the charge, and the power state whose style Settings asks for."
+    },
+    "Open Battery Settings" : {
+      "comment" : "Button that opens the Battery pane of System Settings."
+    },
+    "Plugged in" : {
+      "comment" : "Under \"Not charging\" or \"Fully charged\"."
+    },
+    "plugged in" : {
+      "comment" : "Read by VoiceOver after the menu bar item's charge."
+    },
+    "Power" : {
+      "comment" : "Title of the power section, the column of watts in the energy list, and the power chart in the history window."
+    },
+    "Power adapter" : {
+      "comment" : "The power source when macOS gives neither watts nor a name for the adapter."
+    },
+    "Processor energy of your own processes. The display, graphics and system processes aren't counted, so this doesn't add up to what the whole Mac uses." : {
+      "comment" : "Footnote under the energy list."
+    },
+    "Service recommended" : {
+      "comment" : "Battery condition, as in System Settings."
+    },
+    "Source" : {
+      "comment" : "Power section: label of where the power comes from."
+    },
+    "Style" : {
+      "comment" : "Settings group heading: how the menu bar item looks."
+    },
+    "Temperature" : {
+      "comment" : "Label of the battery's temperature."
+    },
+    "The Battery item changes when you plug in or unplug." : {
+      "comment" : "Under the switch \"Different style for each power state\"."
+    },
+    "Time Remaining" : {
+      "comment" : "A choice of what the menu bar shows."
+    },
+    "Whole Mac" : {
+      "comment" : "Power section: label of the power the whole Mac draws."
+    },
+    "Without a time estimate, the menu bar shows the charge." : {
+      "comment" : "Under \"Menu bar shows\"."
+    }
   },
   "version" : "1.0"
 }

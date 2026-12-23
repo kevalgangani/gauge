@@ -2,118 +2,106 @@ import GaugeCore
 import GaugeUI
 import SwiftUI
 
-/// The Battery dropdown: charge, a charge history graph, the Health and Power tiles
-/// (UI spec §5.2), and the apps using the most energy, built
-/// from the shared GaugeUI parts in the same structure as CPU's.
+/// The Battery dropdown: the overview, charge history, health, power, the apps using the most
+/// energy, the line that leads to Bluetooth and the apps row, in the order the user chose.
 struct BatteryDetailView: View {
-    /// The tiles the dropdown can show, top to bottom by default.
-    enum TileKind: String, Equatable {
-        case history = "graph"
-        case health, power, energy, apps
-    }
-
     let model: BatteryModel
     /// The apps using the most energy; nil in previews without them.
     let energy: EnergyModel?
     /// The user's temperature unit, read on every render so a change shows at once.
     let temperatureUnit: @MainActor () -> TemperatureUnit
+    /// The charge below which the overview is red; nil while the warning is off.
+    let lowChargeLimit: @MainActor () -> Double?
     /// The user's section order, colours and apps row; nil for the defaults and no apps.
     let customization: DropdownCustomization?
 
     init(
         model: BatteryModel, energy: EnergyModel? = nil,
-        temperatureUnit: @escaping @MainActor () -> TemperatureUnit, customization: DropdownCustomization? = nil
+        temperatureUnit: @escaping @MainActor () -> TemperatureUnit,
+        lowChargeLimit: @escaping @MainActor () -> Double? = { nil }, customization: DropdownCustomization? = nil
     ) {
         self.model = model
         self.energy = energy
         self.temperatureUnit = temperatureUnit
+        self.lowChargeLimit = lowChargeLimit
         self.customization = customization
     }
-
-    private var palette: DropdownPalette { customization?.palette ?? DropdownPalette() }
 
     private var snapshot: BatterySnapshot? { model.displayedSnapshot }
     /// Loading until the first read; unavailable only on a failed read.
     private var loadState: LoadState { LoadState(status: model.status, hasData: snapshot != nil) }
 
-    @Environment(\.isDropdownSummary) private var isSummary
-
-    var body: some View {
-        DropdownContainer {
-            DropdownHeader(
-                title: BatteryMonitor.displayName,
-                context: snapshot.map { BatteryText.context(state: $0.state, minutes: $0.minutesRemaining) },
-                value: snapshot.map { Formatters.percent($0.charge) }, unit: nil,
-                isLoading: loadState == .loading)
-        } content: {
-            ForEach(
-                DropdownSummary.tiles(
-                    Self.visibleTiles(
-                        showsEnergy: showsEnergy, hasApps: !(customization?.apps.isEmpty ?? true),
-                        order: customization?.visibleSectionIDs ?? BatteryDropdown.sections.map(\.id)),
-                    isSummary: isSummary),
-                id: \.self
-            ) { tile in
-                switch tile {
-                case .history:
-                    historyTile
-                case .health:
-                    BatteryHealthTile(
-                        snapshot: snapshot, maximumCapacity: model.displayedMaximumCapacity, loadState: loadState)
-                case .power:
-                    BatteryPowerTile(
-                        snapshot: snapshot, systemWatts: model.displayedSystemWatts, loadState: loadState,
-                        temperatureUnit: temperatureUnit())
-                case .energy:
-                    BatteryEnergyTile(rows: energy?.rows ?? [], loadState: energy?.loadState ?? .loading)
-                case .apps:
-                    DropdownAppsTile(bundleIDs: customization?.apps ?? [])
-                }
-            }
-        }
-        .environment(\.dropdownPalette, palette)
-    }
-
-    /// The tiles to show, in the shown sections' `order`: the graph, Health and Power
-    /// always, Energy Use when `showsEnergy`, the apps row when `hasApps`.
-    static func visibleTiles(showsEnergy: Bool, hasApps: Bool, order: [String]) -> [TileKind] {
-        order.compactMap(TileKind.init(rawValue:)).filter { kind in
-            switch kind {
-            case .energy: showsEnergy
-            case .apps: hasApps
-            default: true
-            }
-        }
-    }
-
-    /// Whether the Energy Use tile lists any rows; its row count set to None hides it.
+    /// Whether the Energy use section lists any rows; its row count set to None hides it.
     var showsEnergy: Bool { (energy?.limit ?? 0) > 0 }
 
-    /// Whether the graph draws in its live style: while loading too, so it doesn't look
-    /// unavailable during the first second after launch.
-    var isGraphAvailable: Bool { loadState != .unavailable }
-
-    /// The legend's charge: empty while loading (the dot and label stay), "—" when unavailable.
-    var legendValue: String {
-        if let snapshot { return Formatters.percent(snapshot.charge) }
-        return loadState == .loading ? "" : "—"
+    var body: some View {
+        SectionedDropdown(customization: customization, sections: BatteryDropdown.sections, present: present) {
+            DropdownHeader(
+                title: BatteryMonitor.displayName, context: nil,
+                value: snapshot.map { Formatters.percent($0.charge) }, unit: nil, isLoading: loadState == .loading)
+        } section: { id in
+            section(id)
+        }
     }
 
-    private var historyTile: some View {
-        let chargeLabel = LocalizedStringResource("Charge", bundle: .batteryFeature)
-        let charge = ChartSeries(
-            id: "charge", color: palette.color(BatteryDropdown.charge), label: chargeLabel,
-            values: model.history.elements)
-        return Tile(title: nil) {
-            HistoryChart(
-                series: [charge], range: 0...1, stacked: false,
-                label: LocalizedStringResource("Battery charge history", bundle: .batteryFeature),
-                isAvailable: isGraphAvailable
-            )
-            .showsHistoryOnHover(of: BatteryMonitor.id)
-            LegendRow(items: [
-                LegendItem(color: palette.color(BatteryDropdown.charge), label: chargeLabel, value: legendValue)
-            ])
+    /// A Mac with a battery has all of these; the energy list only when it has rows to hold.
+    private var present: Set<String> {
+        let always = [
+            DropdownSection.overview.id, BatteryDropdown.historyID, BatteryDropdown.healthID,
+            BatteryDropdown.powerID, BatteryDropdown.devicesID,
+        ]
+        return Set(always + (showsEnergy ? [BatteryDropdown.energyID] : []))
+    }
+
+    @ViewBuilder private func section(_ id: String) -> some View {
+        switch id {
+        case DropdownSection.overview.id:
+            BatteryOverview(snapshot: snapshot, loadState: loadState, lowChargeLimit: lowChargeLimit())
+        case BatteryDropdown.historyID: history
+        case BatteryDropdown.healthID:
+            BatteryHealth(
+                snapshot: snapshot, maximumCapacity: model.displayedMaximumCapacity, loadState: loadState,
+                temperatureUnit: temperatureUnit())
+        case BatteryDropdown.powerID:
+            BatteryPower(
+                snapshot: snapshot, systemWatts: model.displayedSystemWatts, loadState: loadState,
+                // Temperature was in Power before Health got it: hiding Health must not take it away.
+                temperatureUnit: customization?.isShown(BatteryDropdown.healthID) == false ? temperatureUnit() : nil)
+        case BatteryDropdown.energyID: energyUse
+        case BatteryDropdown.devicesID: RelatedModuleRow("bluetooth")
+        default: EmptyView()
         }
+    }
+
+    private var history: some View {
+        // Empty while loading, so the dot and the label stay.
+        let text = snapshot.map { Formatters.percent($0.charge) } ?? (loadState == .loading ? "" : "—")
+        return HistorySection(
+            title: LocalizedStringResource("Charge history", bundle: .batteryFeature),
+            graph: .recorded(
+                BatteryDropdown.chargeChart,
+                [LiveLine(seriesKey: BatteryDropdown.chargeSeriesKey, samples: model.history.elements, text: text)]),
+            label: LocalizedStringResource("Battery charge history", bundle: .batteryFeature),
+            isAvailable: loadState != .unavailable)
+    }
+
+    private var powerColumn: ProcessColumn<Double> {
+        ProcessColumn(title: LocalizedStringResource("Power", bundle: .batteryFeature)) {
+            BatteryText.energyUse(watts: $0)
+        }
+    }
+
+    private var energyUse: some View {
+        ProcessSection(
+            title: LocalizedStringResource("Energy use", bundle: .batteryFeature), rows: energy?.rows ?? [],
+            columns: [powerColumn],
+            loadState: energy?.loadState ?? .loading,
+            emptyText: LocalizedStringResource("No processes to show", bundle: .batteryFeature),
+            // The rows must not look like a breakdown of the Power section's Whole Mac.
+            note: LocalizedStringResource(
+                """
+                Processor energy of your own processes. The display, graphics and system processes aren't \
+                counted, so this doesn't add up to what the whole Mac uses.
+                """, bundle: .batteryFeature))
     }
 }

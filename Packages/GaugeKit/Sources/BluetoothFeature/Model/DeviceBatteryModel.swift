@@ -18,7 +18,7 @@ final class DeviceBatteryModel {
 
     /// The connected devices that report a level, sorted by name.
     private(set) var connected: [DeviceBattery] = []
-    /// Called when a device connects or goes away, or is chosen or removed; not when a
+    /// Called when a device connects or goes away, or the shared warning changes; not when a
     /// level changes.
     @ObservationIgnored var onChange: (@MainActor () -> Void)?
 
@@ -29,7 +29,7 @@ final class DeviceBatteryModel {
     @ObservationIgnored private var reportTime: ContinuousClock.Instant?
     /// The report being read, if one is.
     @ObservationIgnored private var reportTask: Task<Void, Never>?
-    /// Bumped by `setChosen` and `settingsDidChange`, so views reading saved settings update.
+    /// Bumped by `settingsDidChange`, so views reading saved settings update.
     private var choiceStamp = 0
 
     init(
@@ -65,14 +65,6 @@ final class DeviceBatteryModel {
     func isChosen(_ id: String) -> Bool {
         _ = choiceStamp
         return settings.isEnabled(itemID: Self.itemID(id), default: false)
-    }
-
-    /// Shows or hides the device with `id` in the menu bar.
-    func setChosen(_ isOn: Bool, _ id: String) {
-        guard isChosen(id) != isOn else { return }
-        settings.setEnabled(isOn, itemID: Self.itemID(id))
-        choiceStamp += 1
-        onChange?()
     }
 
     /// Whether the user chose the device somewhere, in the menu bar or as a Combined reading,

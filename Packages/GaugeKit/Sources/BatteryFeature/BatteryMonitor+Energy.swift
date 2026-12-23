@@ -6,10 +6,10 @@ extension BatteryMonitor {
     /// taken only while the dropdown is open and shows the tile. A Mac without a battery has
     /// no Battery dropdown, so it takes none.
     func updateEnergySampling() {
-        energy.limit = preferences.topProcessCount
-        energy.groupsProcesses = preferences.groupsProcesses
+        energy.limit = preferences.processes.topProcessCount
+        energy.groupsProcesses = preferences.processes.groupsProcesses
         let isShown = dropdownCustomization?.isShown(BatteryDropdown.energyID) ?? true
-        if isAvailable, isDetailOpen, isShown, preferences.topProcessCount > 0 {
+        if isAvailable, isDetailOpen, isShown, preferences.processes.topProcessCount > 0 {
             energy.open()
         } else if energy.isOpen {
             energy.close()

@@ -19,7 +19,7 @@ public final class BatteryMonitor: Feature {
     public static let tint = Color.green
     /// The line under its name in Settings.
     public static let summary = LocalizedStringResource(
-        "Charge level, health, time remaining and Bluetooth devices.", bundle: .batteryFeature)
+        "Charge level, health and time remaining.", bundle: .batteryFeature)
 
     /// The Battery pane of System Settings, which "Open Battery Settings" opens.
     static let batterySettingsURL =
@@ -65,7 +65,7 @@ public final class BatteryMonitor: Feature {
         self.dropdownCustomization = BatteryDropdown.customization(settings: settings)
         self.isAvailable = reader.hasBattery()
         updateEnergySampling()
-        preferences.onChange = { [weak self] in self?.updateEnergySampling() }
+        preferences.processes.onChange = { [weak self] in self?.updateEnergySampling() }
     }
 
     /// The "Battery" item showing the charge; none on a Mac without a battery.
@@ -75,15 +75,24 @@ public final class BatteryMonitor: Feature {
             id: "battery", title: Self.displayName, caption: Self.displayName,
             summary: LocalizedStringResource("Battery charge.", bundle: .batteryFeature),
             symbolName: Self.symbolName, tint: .green, defaultEnabled: true,
-            // On battery power the charge can only fall, unless macOS corrects its estimate by a
-            // point: off 2 points above. Plugging in ends the warning at once (`warningApplies`).
-            warningRule: WarningRule(
-                comparison: .below, range: 0.05...0.5, step: 0.05, defaultThreshold: 0.2, defaultEnabled: true,
-                margin: 0.02),
+            warningRule: Self.warningRule,
             formatThreshold: { Formatters.percent($0) },
             styleOverride: { [model, preferences] in Self.powerStateStyle(model, preferences) },
             reading: { [model, preferences] in Self.menuBarReading(model, shows: preferences.menuBarValue) })
         return [item]
+    }
+
+    /// When the charge is low. On battery power it can only fall, unless macOS corrects its
+    /// estimate by a point: off 2 points above. Plugging in ends the warning at once.
+    private static let warningRule = WarningRule(
+        comparison: .below, range: 0.05...0.5, step: 0.05, defaultThreshold: 0.2, defaultEnabled: true,
+        margin: 0.02)
+
+    /// The charge below which the item and the dropdown are red; nil while that is switched off.
+    var lowChargeLimit: Double? {
+        let id = Self.id.rawValue
+        guard settings.warningEnabled(itemID: id, default: Self.warningRule.defaultEnabled) else { return nil }
+        return settings.warningThreshold(itemID: id, rule: Self.warningRule)
     }
 
     /// Bluetooth devices, where Battery's dropdown used to list them.
@@ -144,21 +153,17 @@ public final class BatteryMonitor: Feature {
             BatteryDetailView(
                 model: model, energy: energy,
                 temperatureUnit: { [settings] in settings.temperatureUnit },
-                customization: dropdownCustomization))
+                lowChargeLimit: { [weak self] in self?.lowChargeLimit }, customization: dropdownCustomization))
     }
 
     /// The Charge chart, then the signed Power chart.
     public var historyCharts: [HistoryChartSpec] {
-        let chargeLabel = LocalizedStringResource("Charge", bundle: .batteryFeature)
-        let powerLabel = LocalizedStringResource("Power", bundle: .batteryFeature)
-        let charge = HistoryLine(seriesKey: "battery.charge", label: chargeLabel, color: GaugeColor.battery)
-        let power = HistoryLine(seriesKey: "battery.power", label: powerLabel, color: GaugeColor.batteryPower)
+        let label = LocalizedStringResource("Power", bundle: .batteryFeature)
+        let power = HistoryLine(seriesKey: "battery.power", label: label, color: GaugeColor.batteryPower)
         return [
+            BatteryDropdown.chargeChart,
             HistoryChartSpec(
-                id: "battery.charge", title: chargeLabel, layout: .lines([charge]), scale: .fixed(0...1),
-                format: { Formatters.percent($0) }),
-            HistoryChartSpec(
-                id: "battery.power", title: powerLabel, layout: .lines([power]), scale: .signedPeak(floor: 10),
+                id: "battery.power", title: label, layout: .lines([power]), scale: .signedPeak(floor: 10),
                 format: { BatteryText.signedPower($0) }),
         ]
     }
@@ -177,10 +182,27 @@ public final class BatteryMonitor: Feature {
         return ([HistoryValue("battery.charge", snapshot.charge)] + power).filter { $0.value.isFinite }
     }
 
-    /// The Battery options: what the menu bar shows, the look per power state and the Energy
-    /// Use tile's rows.
-    public var settingsView: AnyView? {
-        AnyView(BatteryOptionsView(preferences: preferences, settings: settings))
+    /// Nil: the options are in ``settingsSections(in:)`` and ``settingsRows(in:)``.
+    public var settingsView: AnyView? { nil }
+
+    /// On Options, a style for each power state.
+    public func settingsSections(in tab: SettingsTab) -> AnyView? {
+        guard tab == .options else { return nil }
+        return AnyView(BatteryStyleSettings(preferences: preferences, settings: settings))
+    }
+
+    /// Under the item, what the menu bar shows; in the dropdown's contents, the energy list's
+    /// options.
+    public func settingsRows(in group: SettingsRowGroup) -> AnyView? {
+        switch group {
+        case .dropdownContents:
+            AnyView(
+                ProcessOptionsRows(
+                    preferences.processes,
+                    title: LocalizedStringResource("Energy use", bundle: .batteryFeature)))
+        case .itemOptions(Self.id.rawValue): AnyView(BatteryItemRows(preferences: preferences))
+        case .itemOptions, .shortcut: nil
+        }
     }
 
     /// "Open Battery Settings".

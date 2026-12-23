@@ -38,6 +38,12 @@ private func snapshot(
         #expect(snap.charge == 0.8)
     }
 
+    @Test func keepsTheCapacitiesForHealth() {
+        let snap = snapshot(status(), battery: battery(design: 8694, nominal: 7905))
+        #expect(snap.designCapacity == 8694 && snap.currentCapacity == 7905)
+        #expect(snapshot(status(), battery: nil).designCapacity == nil)
+    }
+
     /// 7719 ÷ 8579 is 89.97%, which macOS showed as 89%.
     @Test(arguments: [
         (8579, 7719, 0.89), (8579, 7623, 0.88), (8579, 8579, 1), (8579, 9000, 1), (100, 29, 0.29), (100, 0, 0),

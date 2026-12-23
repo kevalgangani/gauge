@@ -5,24 +5,42 @@ import SwiftUI
 /// What Edit Dropdown can change in the Battery dropdown: its sections, in today's order,
 /// and the charge graph's colour.
 enum BatteryDropdown {
+    /// The graph's section id.
+    static let historyID = "graph"
+    static let healthID = "health"
+    static let powerID = "power"
+    static let energyID = "energy"
+    /// The line that leads to Bluetooth, where the dropdown used to list its devices.
+    static let devicesID = "devices"
+
     /// The sections, top to bottom by default.
     static let sections = [
-        DropdownSection(id: "graph", title: resource("Graph")),
-        DropdownSection(id: "health", title: resource("Health")),
-        DropdownSection(id: "power", title: resource("Power")),
-        DropdownSection(id: energyID, title: resource("Energy Use")),
-        DropdownSection(id: "devices", title: resource("Devices")),
+        DropdownSection.overview,
+        DropdownSection(id: historyID, title: resource("Charge history")),
+        DropdownSection(id: healthID, title: resource("Health")),
+        DropdownSection(id: powerID, title: resource("Power")),
+        DropdownSection(id: energyID, title: resource("Energy use")),
+        DropdownSection(id: devicesID, title: resource("Devices")),
         DropdownSection.apps,
     ]
 
-    /// The Energy Use section's id.
-    static let energyID = "energy"
-
-    /// The charge in the graph.
+    /// The charge in the battery picture, its capacity bar and the graph.
     static let charge = DropdownColorWell(id: "charge", title: resource("Charge"), defaultColor: GaugeColor.battery)
 
-    /// Every colour Edit Dropdown offers.
+    /// Every colour Settings offers.
     static let colorWells = [charge, .sectionTitles]
+
+    /// The recorded charge's series.
+    static let chargeSeriesKey = "battery.charge"
+
+    /// The recorded charge, drawn in the dropdown and in the history window.
+    static var chargeChart: HistoryChartSpec {
+        let line = HistoryLine(
+            seriesKey: chargeSeriesKey, label: resource("Charge"), color: GaugeColor.battery, wellID: charge.id)
+        return HistoryChartSpec(
+            id: "battery.charge", title: resource("Charge"), layout: .lines([line]), scale: .fixed(0...1),
+            format: { Formatters.percent($0) })
+    }
 
     /// The Battery dropdown's customization, read from `settings`, with an empty apps row.
     @MainActor static func customization(settings: SettingsStore = SettingsStore()) -> DropdownCustomization {

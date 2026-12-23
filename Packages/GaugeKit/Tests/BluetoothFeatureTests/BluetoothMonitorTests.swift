@@ -28,7 +28,7 @@ private typealias Fixture = BluetoothReportFixture
     func monitorWithBuds() async -> BluetoothMonitor {
         reader.reportData = Fixture.report(connected: [Fixture.buds()])
         let monitor = monitor()
-        monitor.devices.setChosen(true, Fixture.budsAddress)
+        settings.setEnabled(true, itemID: budsItemID)
         await monitor.devices.refresh(forceReport: true)
         return monitor
     }
@@ -110,7 +110,7 @@ private let mouseItemID = "battery.device.\(Fixture.mouseAddress)"
         #expect(monitor.alertItems(in: harness.settings).map(\.id) == [budsItemID])
         let away = DeviceMenuBarItems.reading(nil, kind: .other, name: "Buds")
         #expect(away.warningValue == nil && away.warningApplies)
-        monitor.devices.setChosen(false, Fixture.budsAddress)
+        harness.settings.setEnabled(false, itemID: budsItemID)
         #expect(monitor.alertItems(in: harness.settings).isEmpty)
     }
 

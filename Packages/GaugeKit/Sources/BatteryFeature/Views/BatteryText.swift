@@ -1,9 +1,9 @@
 import Foundation
 import SystemKit
 
-/// The power figure in the Power tile: its row label and formatted value.
+/// The power figure in the Power section: its row label and formatted value.
 struct BatteryRate: Equatable {
-    /// "Charging", "Discharging" or "Battery Power", already localized.
+    /// "Charging at", "Discharging at" or "Battery power", already localized.
     let label: String
     /// The power in watts without a sign, for example "12.3 W", or "—" when unknown.
     let value: String
@@ -15,20 +15,34 @@ enum BatteryText {
     static let idleWatts = 0.05
     private static let placeholder = "—"
 
-    /// The header's context line, for example "Charging · Full in 38 min".
-    static func context(state: ChargingState, minutes: Int?) -> String {
+    /// What the battery is doing, under the charge.
+    static func stateName(_ state: ChargingState) -> String {
         switch state {
-        case .charging:
-            guard let minutes else { return String(localized: "Charging", bundle: .module) }
-            return String(localized: "Charging · Full in \(duration(minutes: minutes))", bundle: .module)
-        case .discharging:
-            guard let minutes else { return String(localized: "On Battery · Calculating…", bundle: .module) }
-            return String(localized: "On Battery · \(duration(minutes: minutes)) left", bundle: .module)
-        case .notCharging:
-            return String(localized: "Plugged In · Not Charging", bundle: .module)
-        case .charged:
-            return String(localized: "Plugged In · Fully Charged", bundle: .module)
+        case .charging: String(localized: "Charging", bundle: .module)
+        case .discharging: String(localized: "On battery", bundle: .module)
+        case .notCharging: String(localized: "Not charging", bundle: .module)
+        case .charged: String(localized: "Fully charged", bundle: .module)
         }
+    }
+
+    /// The line under ``stateName(_:)``: the time until full or empty, or that it is plugged in.
+    static func stateDetail(_ state: ChargingState, minutes: Int?) -> String {
+        switch state {
+        case .charging, .discharging:
+            guard let minutes else { return String(localized: "Calculating…", bundle: .module) }
+            let time = duration(minutes: minutes)
+            return state == .charging
+                ? String(localized: "Full in \(time)", bundle: .module)
+                : String(localized: "\(time) left", bundle: .module)
+        case .notCharging, .charged:
+            return String(localized: "Plugged in", bundle: .module)
+        }
+    }
+
+    /// A capacity as the battery's makers give it, for example "7,905 mAh".
+    static func capacity(milliampHours: Int) -> String {
+        Measurement(value: Double(milliampHours), unit: UnitElectricCharge.milliampereHours)
+            .formatted(.measurement(width: .abbreviated, usage: .asProvided))
     }
 
     /// A time estimate in hours and minutes, for example "38 min" or "3 hr, 12 min".
@@ -57,7 +71,7 @@ enum BatteryText {
     static func condition(_ condition: BatteryCondition) -> String {
         switch condition {
         case .normal: String(localized: "Normal", bundle: .module)
-        case .serviceRecommended: String(localized: "Service Recommended", bundle: .module)
+        case .serviceRecommended: String(localized: "Service recommended", bundle: .module)
         }
     }
 
@@ -72,24 +86,21 @@ enum BatteryText {
     /// "Battery Power" when idle or unknown.
     static func rateLabel(watts: Double?) -> LocalizedStringResource {
         guard let watts, abs(watts) >= idleWatts else {
-            return LocalizedStringResource("Battery Power", bundle: .batteryFeature)
+            return LocalizedStringResource("Battery power", bundle: .batteryFeature)
         }
         return watts > 0
-            ? LocalizedStringResource("Charging", bundle: .batteryFeature)
-            : LocalizedStringResource("Discharging", bundle: .batteryFeature)
+            ? LocalizedStringResource("Charging at", bundle: .batteryFeature)
+            : LocalizedStringResource("Discharging at", bundle: .batteryFeature)
     }
 
-    /// The adapter's name, else its wattage, else "Not Connected".
-    static func adapter(_ adapter: PowerAdapterDetails?) -> String {
-        guard let adapter else { return String(localized: "Not Connected", bundle: .module) }
-        if let name = adapter.name { return name }
-        return adapter.watts.map { power(Double($0)) } ?? placeholder
-    }
-
-    /// "Power Adapter" on external power, "Battery" otherwise.
-    static func powerSource(isOnACPower: Bool) -> String {
-        isOnACPower
-            ? String(localized: "Power Adapter", bundle: .module) : String(localized: "Battery", bundle: .module)
+    /// Where the power comes from: "96 W adapter", macOS's name for one that gives no watts,
+    /// or "Battery".
+    static func source(isOnACPower: Bool, adapter: PowerAdapterDetails?) -> String {
+        guard isOnACPower else { return String(localized: "Battery", bundle: .module) }
+        if let watts = adapter?.watts {
+            return String(localized: "\(power(Double(watts))) adapter", bundle: .module)
+        }
+        return adapter?.name ?? String(localized: "Power adapter", bundle: .module)
     }
 
     /// Signed watts with one decimal, for example "−7.5 W", for the history window.
