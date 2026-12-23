@@ -124,6 +124,8 @@ import Testing
         let control = try #require(try await tree.element("Mute")).frame
         #expect(label.maxX <= control.minX)
         #expect(label.height >= 21)
+        // Up to the controls: no space between them that reacts to nothing.
+        #expect(control.minX - label.maxX <= 8.5)
     }
 
     private func image(_ selection: DisclosureSelection) throws -> NSBitmapImageRep {

@@ -93,7 +93,7 @@ final class StatusItemMenuTests {
         let controller = StatusBarController(
             features: features, settings: settings, sampler: Sampler(), activator: QuietDropdownActivator())
         controller.reload()
-        try? await Task.sleep(for: .milliseconds(300))
+        #expect(await controller.itemsArePlaced())
         return controller
     }
 
@@ -110,6 +110,67 @@ final class StatusItemMenuTests {
         controller.pause.toggle()
         #expect(titles(controller.menuEntries(instanceID: "main")).contains("Resume Monitoring"))
         controller.pause.toggle()
+    }
+
+    /// Its icon stays until the menu bar reloads, and still means the item, not the Combined one.
+    @Test func anItemThatJustWentAwayHasAMenuOfItsModule() async {
+        let main = MainFeature(itemIDs: ["main"])
+        let controller = await controller([main])
+        main.itemIDs = []
+        #expect(
+            titles(controller.menuEntries(instanceID: "main")) == [
+                "Open Something", "-", "Pause Monitoring", "Hide Main", "-", "Gauge Settings", "Quit Gauge",
+            ])
+    }
+
+    /// Makes `type` the event being handled, as when macOS sends a click to the app.
+    private func handle(_ type: NSEvent.EventType, flags: NSEvent.ModifierFlags = []) throws {
+        let event = try #require(
+            NSEvent.mouseEvent(
+                with: type, location: .zero, modifierFlags: flags, timestamp: 0, windowNumber: 0, context: nil,
+                eventNumber: 0, clickCount: 1, pressure: 0))
+        NSApp.postEvent(event, atStart: true)
+        _ = NSApp.nextEvent(matching: .any, until: .now + 1, inMode: .default, dequeue: true)
+        #expect(NSApp.currentEvent?.type == type)
+    }
+
+    /// From the click to what the lines do, all but macOS drawing the menu.
+    @Test(arguments: [NSEvent.EventType.rightMouseUp, .leftMouseUp])
+    func aRightOrControlClickOpensAMenuThatWorks(type: NSEvent.EventType) async throws {
+        let main = MainFeature(itemIDs: ["main"])
+        let controller = await controller([main])
+        var opened: [NSMenu] = []
+        var hidden: [String] = []
+        controller.openMenu = { opened.append(contentsOf: [$0.menu].compactMap(\.self)) }
+        controller.itemActions.hide = { hidden.append($0) }
+        let statusItem = try #require(controller.entries["main"]?.statusItem)
+        let button = try #require(statusItem.button)
+        try handle(type, flags: type == .leftMouseUp ? .control : [])
+        button.sendAction(button.action, to: button.target)
+        let menu = try #require(opened.first)
+        func choose(_ title: String) throws {
+            try #require(menu.items.first { $0.title == title } as? ActionMenuItem).run()
+        }
+        try choose("Pause Monitoring")
+        #expect(controller.pause.isPaused)
+        controller.pause.toggle()
+        try choose("Hide Item")
+        #expect(hidden == ["main"])
+        // The menu is only there for that click: the next one opens the dropdown.
+        #expect(opened.count == 1 && statusItem.menu == nil)
+        try handle(.leftMouseUp)
+        button.sendAction(button.action, to: button.target)
+        #expect(opened.count == 1)
+        #expect(controller.shownDropdownIDs == ["main"])
+        controller.closeAllDropdowns(nil)
+        #expect(await settles { !controller.isAnyDropdownOpen })
+    }
+
+    /// The app connects the menus to Settings, which decides what hiding or a style means.
+    @Test func theAppLetsTheMenusChangeSettings() {
+        let model = AppDelegate().settingsModel
+        model.controller.itemActions.selectSettingsPage("memory")
+        #expect(model.requestedModule == "memory")
     }
 
     @Test func theCombinedItemHasAMenuToo() async {

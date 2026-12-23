@@ -129,8 +129,7 @@ final class StatusBarControllerTests {
             features: [ItemsFeature(itemIDs: ["a1", "a2"])], settings: settings, sampler: Sampler(),
             activator: QuietActivator())
         controller.reload()
-        // New status items are placed in the menu bar on the next turns of the run loop.
-        try? await Task.sleep(for: .milliseconds(300))
+        #expect(await controller.itemsArePlaced())
         controller.toggleDropdown(itemID: "a1")
         #expect(await settles { controller.shownDropdownIDs == ["a1"] })
         controller.toggleDropdown(itemID: "a2")
@@ -145,7 +144,7 @@ final class StatusBarControllerTests {
         let controller = StatusBarController(
             features: [feature], settings: settings, sampler: Sampler(), activator: QuietActivator())
         controller.reload()
-        try? await Task.sleep(for: .milliseconds(300))
+        #expect(await controller.itemsArePlaced())
         controller.toggleDropdown(itemID: "a1")
         #expect(await settles { controller.shownDropdownIDs == ["a1"] })
         feature.present = ["a1", "a2"]
@@ -154,16 +153,6 @@ final class StatusBarControllerTests {
         #expect(controller.displayedItemIDs == ["a1"])
         controller.toggleDropdown(itemID: "a1")
         #expect(await settles { controller.displayedItemIDs == ["a1", "a2"] })
-    }
-
-    /// Waits up to two seconds, letting the run loop turn, for `condition` to hold.
-    private func settles(_ condition: () -> Bool) async -> Bool {
-        let deadline = ContinuousClock.now + .seconds(2)
-        while !condition() {
-            guard ContinuousClock.now < deadline else { return false }
-            try? await Task.sleep(for: .milliseconds(20))
-        }
-        return true
     }
 
     @Test func itemsThatAreNotPresentAreNotShown() {
@@ -215,7 +204,7 @@ final class StatusBarControllerTests {
             activator: QuietActivator())
         controller.reload()
         #expect(controller.displayedItemIDs == ["a1#2", "a2", "a1"])
-        try? await Task.sleep(for: .milliseconds(300))
+        #expect(await controller.itemsArePlaced())
         controller.toggleDropdown(itemID: "a1#2")
         #expect(await settles { controller.shownDropdownIDs == ["a1#2"] })
         controller.toggleDropdown(itemID: "a1#2")

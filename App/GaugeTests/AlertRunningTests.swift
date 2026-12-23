@@ -124,7 +124,7 @@ final class AlertRunningTests {
         let controller = makeController()
         let model = makeModel(controller)
         controller.reload()
-        try? await Task.sleep(for: .milliseconds(300))
+        #expect(await controller.itemsArePlaced())
         model.open(target)
         #expect(await settles { controller.shownDropdownIDs == [LevelFeature.itemID] })
         // Clicking another alert about it leaves it open.
@@ -140,7 +140,7 @@ final class AlertRunningTests {
         settings.setEnabled(false, itemID: LevelFeature.itemID)
         let controller = makeController()
         controller.reload()
-        try? await Task.sleep(for: .milliseconds(300))
+        #expect(await controller.itemsArePlaced())
         #expect(controller.openDropdown(for: target))
         #expect(await settles { controller.shownDropdownIDs == ["first"] })
         controller.closeAllDropdowns(nil)
@@ -153,7 +153,7 @@ final class AlertRunningTests {
         settings.combinedEntries = [CombinedEntry(templateID: LevelFeature.itemID, style: .value)]
         let controller = makeController()
         controller.reload()
-        try? await Task.sleep(for: .milliseconds(300))
+        #expect(await controller.itemsArePlaced())
         #expect(controller.openDropdown(for: target))
         #expect(await settles { controller.isCombinedDropdownShown })
         #expect(controller.openDropdown(for: target))

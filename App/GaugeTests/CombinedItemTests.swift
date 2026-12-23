@@ -100,13 +100,27 @@ final class CombinedItemTests {
         #expect(alpha.closeCount == 1 && beta.closeCount == 1)
     }
 
+    /// A module opened before macOS reports the dropdown, half a second after the click.
+    @Test func aLateReportDoesNotOpenTheModulesThatWereReplaced() {
+        let lifecycle = CombinedDropdownLifecycle()
+        lifecycle.focus(on: beta, isPaused: false)
+        lifecycle.open([alpha, beta], isPaused: false)
+        #expect(alpha.openCount == 0 && beta.openCount == 1)
+        lifecycle.close()
+        #expect(alpha.closeCount == 0 && beta.closeCount == 1)
+        // The next time it opens on all of them again.
+        lifecycle.open([alpha, beta], isPaused: false)
+        #expect(alpha.openCount == 1 && beta.openCount == 2)
+        lifecycle.close()
+    }
+
     @Test func theDropdownOpensAndClosesEveryModuleItShows() async throws {
         settings.isCombinedEnabled = true
         settings.combinedEntries = [CombinedEntry(templateID: "b1", style: .value)]
         settings.combinedDropdownModules = [BetaID.id, AlphaID.id]
         let controller = controller()
         controller.reload()
-        try? await Task.sleep(for: .milliseconds(300))
+        #expect(await controller.itemsArePlaced())
         #expect(controller.toggleCombinedDropdown())
         #expect(await settles { controller.isCombinedDropdownShown })
         #expect(await settles { self.alpha.openCount == 1 && self.beta.openCount == 1 })
@@ -126,7 +140,7 @@ final class CombinedItemTests {
         settings.combinedDropdownModules = [BetaID.id, AlphaID.id]
         let controller = controller()
         controller.reload()
-        try? await Task.sleep(for: .milliseconds(300))
+        #expect(await controller.itemsArePlaced())
         controller.toggleCombinedDropdown()
         #expect(await settles { self.alpha.openCount == 1 && self.beta.openCount == 1 })
         let combined = try #require(controller.combined)
@@ -141,7 +155,7 @@ final class CombinedItemTests {
     @Test func rebuildingWhileAModulesDropdownClosesStillTellsIt() async throws {
         let controller = controller()
         controller.reload()
-        try? await Task.sleep(for: .milliseconds(300))
+        #expect(await controller.itemsArePlaced())
         controller.toggleDropdown(itemID: "b1")
         #expect(await settles { self.beta.openCount == 1 })
         let popover = try #require(controller.entries["b1"]?.popover)
@@ -160,7 +174,7 @@ final class CombinedItemTests {
         settings.combinedDropdownModules = [AlphaID.id, BetaID.id]
         let controller = controller()
         controller.reload()
-        try? await Task.sleep(for: .milliseconds(300))
+        #expect(await controller.itemsArePlaced())
         controller.toggleCombinedDropdown()
         #expect(await settles { self.beta.openCount == 1 })
         controller.showModuleInCombined(alpha)
@@ -206,15 +220,5 @@ final class CombinedItemTests {
         let edit = HotkeysSettingsSection.Edit(name: HotkeysSettingsSection.combinedName, model: draft)
         #expect(String(localized: edit.name) == "Combined")
         #expect(edit.model === draft && edit.id == draft.id)
-    }
-
-    /// Waits up to two seconds, letting the run loop turn, for `condition` to hold.
-    private func settles(_ condition: () -> Bool) async -> Bool {
-        let deadline = ContinuousClock.now + .seconds(2)
-        while !condition() {
-            guard ContinuousClock.now < deadline else { return false }
-            try? await Task.sleep(for: .milliseconds(20))
-        }
-        return true
     }
 }

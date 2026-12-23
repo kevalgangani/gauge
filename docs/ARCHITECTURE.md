@@ -88,10 +88,10 @@ Features describe; `GaugeUI` renders, so every feature looks the same. Features 
 
 **`Dropdown/`** (who renders what: a feature's `detailView` builds its dropdown from these; the app hosts it in the popover and adds the menu items below it).
 
-- `DropdownContainer` (320 pt, pinned header, scrolling tiles, height capped to the visible screen via `\.dropdownVisibleHeight`, leaving room for the `\.dropdownMenuItemCount` menu items the app shows below it), `DropdownHeader` (with `StackedValue`), `Tile`.
+- `DropdownContainer` (320 pt, pinned header, scrolling tiles, height capped to the visible screen via `\.dropdownVisibleHeight`), `DropdownHeader` (with `StackedValue`), `Tile`.
 - `LoadingIndicator`: the small spinner shown in place of a value or tile content while `LoadState` is `.loading`.
 - `HistoryChart`, `MirroredChart`, `LegendRow` / `LegendItem`, `ProcessRows` (a list of `ProcessRow`s with their actions; see [Process lists](#process-lists)).
-- `DropdownMenuItem` (returned by `Feature.menuItems`) and `MenuItemRow` (rendered by the app).
+- `DropdownMenuItem`: a module's own command (the first of `Feature.menuItems`), in the title bar and the right-click menu.
 - `GaugeColor`: the one place that maps meanings (user load, download, memory used, ...) to system colours.
 - `DropdownCustomization` (`@Observable`, one per feature, returned by `Feature.dropdownCustomization`): the feature's `DropdownSection`s and `DropdownColorWell`s, the saved order, visibility, colours and apps row, read from `SettingsStore`. A feature's detail view renders its tiles in `visibleSectionIDs` order, sets `\.dropdownPalette` (a `DropdownPalette`: the user's colour or the well's `GaugeColor` default), and ends with a `DropdownAppsTile` (icons of the apps row, found and opened through `ApplicationResolving`, `NSWorkspace` in `WorkspaceApplications`). The app's Edit Dropdown sheet (`EditDropdownSheet` with `EditDropdownModel`) saves through the same object, so an open dropdown follows a save at once. `Tile` draws its title in the "Section titles" colour when one is picked.
 

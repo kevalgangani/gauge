@@ -50,8 +50,9 @@ struct HistoryHover {
 
 /// Tracks the pointer over the plot and draws the hover rule and annotation.
 ///
-/// The annotation sits inside the plot area beside the rule (right of it in the left half,
-/// left of it in the right half), so it never covers the axis labels.
+/// The annotation sits in the plot area beside the rule (right of it in the left half, left of it in
+/// the right half), so it never covers the axis labels. One with more lines than the plot has room
+/// for reaches over its top, onto the title.
 struct HistoryHoverLayer: View {
     let model: HistoryChartModel
     /// Where times lie in the plot, which this layer covers exactly.
@@ -74,30 +75,33 @@ struct HistoryHoverLayer: View {
 
     private func marker(_ current: HistoryHover, ruleX: CGFloat, plot: CGRect) -> some View {
         let onRight = ruleX > plot.width / 2
-        return ZStack(alignment: .topLeading) {
-            Rectangle().fill(Color.secondary)
-                .frame(width: 1, height: plot.height)
-                .offset(x: ruleX)
-            HistoryHoverAnnotation(hover: current, style: HistoryChartMath.timeStyle(for: model.range))
-                .fixedSize()
-                .frame(maxHeight: Self.annotationMaxHeight(plotHeight: plot.height), alignment: .top)
-                .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
-                .alignmentGuide(.leading) { size in onRight ? size.width - (ruleX - 6) : -(ruleX + 6) }
-                .alignmentGuide(.top) { _ in -Self.annotationInset }
-        }
-        .frame(width: plot.width, height: plot.height, alignment: .topLeading)
-        .foregroundStyle(.primary)
-        .allowsHitTesting(false)
+        // Overlays, which a tall annotation can reach out of without moving the rule or itself.
+        return Color.clear
+            .frame(width: plot.width, height: plot.height)
+            .overlay(alignment: .topLeading) {
+                Rectangle().fill(Color.secondary)
+                    .frame(width: 1, height: plot.height)
+                    .offset(x: ruleX)
+            }
+            .overlay(alignment: .topLeading) {
+                HistoryHoverAnnotation(hover: current, style: HistoryChartMath.timeStyle(for: model.range))
+                    .fixedSize()
+                    .alignmentGuide(.leading) { size in onRight ? size.width - (ruleX - 6) : -(ruleX + 6) }
+                    .alignmentGuide(.top) { size in
+                        -Self.annotationTop(height: size.height, plotHeight: plot.height)
+                    }
+            }
+            .foregroundStyle(.primary)
+            .allowsHitTesting(false)
     }
 
     /// Space between the annotation and the top and bottom of the plot.
     nonisolated static let annotationInset: CGFloat = 4
 
-    /// The tallest the annotation may be: the plot height less an inset above and below, so
-    /// a label with many series is cut off inside the plot rather than covering the x-axis
-    /// labels and the legend.
-    static func annotationMaxHeight(plotHeight: CGFloat) -> CGFloat {
-        max(plotHeight - 2 * annotationInset, 0)
+    /// Where the top of an annotation of `height` lies below that of the plot: just inside it, or above
+    /// it when the annotation would otherwise reach the times under the plot.
+    nonisolated static func annotationTop(height: CGFloat, plotHeight: CGFloat) -> CGFloat {
+        min(annotationInset, plotHeight - annotationInset - height)
     }
 
     /// The hovered time in Unix seconds, or `nil` when the pointer left the plot.

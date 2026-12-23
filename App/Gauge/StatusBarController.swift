@@ -87,6 +87,8 @@ final class StatusBarController: NSObject {
     var openDetails: [ObjectIdentifier: any Feature] = [:]
     /// What the items' menus and dropdowns change in Settings.
     var itemActions = MenuBarItemActions()
+    /// Opens the menu that a status item was just given; tests pass one that only reads it.
+    var openMenu: @MainActor (NSStatusItem) -> Void = { $0.button?.performClick(nil) }
     #if DEBUG
         var didOpenDemoDropdown = false
     #endif

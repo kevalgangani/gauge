@@ -1,4 +1,5 @@
 import CoreGraphics
+import GaugeUI
 
 /// How the Menu Bar Items editor reads a drag. The editor tracks every drag itself, from the
 /// point where it began, so hiding the dragged Shown tile can't cancel the gesture (a gesture

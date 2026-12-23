@@ -118,7 +118,7 @@ final class MonitoringPauseTests {
         let controller = StatusBarController(
             features: [feature], settings: settings, sampler: Sampler(), activator: SilentActivator())
         controller.reload()
-        try? await Task.sleep(for: .milliseconds(300))
+        #expect(await controller.itemsArePlaced())
         controller.pause.toggle()
         controller.toggleDropdown(itemID: CountingFeature.itemID)
         #expect(await settles { controller.shownDropdownIDs == [CountingFeature.itemID] })
@@ -137,16 +137,6 @@ final class MonitoringPauseTests {
         }
         #expect(titles[0].contains("Pause Monitoring") && !titles[0].contains("Resume Monitoring"))
         #expect(titles[1].contains("Resume Monitoring") && !titles[1].contains("Pause Monitoring"))
-    }
-
-    /// Waits up to two seconds, letting the run loop turn, for `condition` to hold.
-    private func settles(_ condition: () -> Bool) async -> Bool {
-        let deadline = ContinuousClock.now + .seconds(2)
-        while !condition() {
-            guard ContinuousClock.now < deadline else { return false }
-            try? await Task.sleep(for: .milliseconds(20))
-        }
-        return true
     }
 }
 

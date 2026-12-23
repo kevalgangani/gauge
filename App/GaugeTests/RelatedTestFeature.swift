@@ -16,7 +16,8 @@ class RelatedTestFeature: Feature {
     class var symbolName: String { "circle" }
 
     @ObservationIgnored let isAvailable: Bool
-    @ObservationIgnored let itemIDs: [String]
+    /// The items on this Mac now.
+    @ObservationIgnored var itemIDs: [String]
     @ObservationIgnored let supportedStyles: [MenuBarStyle]
     @ObservationIgnored let isShownByDefault: Bool
     @ObservationIgnored var startsWhilePaused = false

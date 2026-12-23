@@ -58,7 +58,7 @@ final class DropdownHotkeyTests {
         let controller = controller()
         settings.setModuleEnabled(false, HotkeyFeatureB.id)
         controller.reload()
-        try? await Task.sleep(for: .milliseconds(300))
+        #expect(await controller.itemsArePlaced())
         #expect(controller.hotkeyTarget(for: HotkeyFeatureB.id) == nil)
         #expect(!controller.toggleDropdown(featureID: HotkeyFeatureB.id))
         #expect(controller.shownDropdownIDs.isEmpty)
@@ -69,7 +69,7 @@ final class DropdownHotkeyTests {
     @Test func togglesTheModulesDropdown() async {
         let controller = controller()
         controller.reload()
-        try? await Task.sleep(for: .milliseconds(300))
+        #expect(await controller.itemsArePlaced())
         controller.toggleDropdown(itemID: "b1")
         #expect(await settles { controller.shownDropdownIDs == ["b1"] })
         #expect(controller.toggleDropdown(featureID: HotkeyFeatureA.id))
@@ -82,7 +82,7 @@ final class DropdownHotkeyTests {
     @Test func closesTheModulesDropdownOpenFromAnotherInstance() async {
         let controller = controller()
         controller.reload()
-        try? await Task.sleep(for: .milliseconds(300))
+        #expect(await controller.itemsArePlaced())
         controller.toggleDropdown(itemID: "a2")
         #expect(await settles { controller.shownDropdownIDs == ["a2"] })
         controller.toggleDropdown(featureID: HotkeyFeatureA.id)
@@ -92,7 +92,7 @@ final class DropdownHotkeyTests {
     @Test func opensWhileMonitoringIsPaused() async {
         let controller = controller()
         controller.reload()
-        try? await Task.sleep(for: .milliseconds(300))
+        #expect(await controller.itemsArePlaced())
         controller.pause.toggle()
         controller.toggleDropdown(featureID: HotkeyFeatureB.id)
         #expect(await settles { controller.shownDropdownIDs == ["b1"] })
@@ -151,7 +151,7 @@ final class DropdownHotkeyTests {
         var reported: Set<FeatureID> = []
         controller.onShownModulesChange = { modules, _ in reported = modules }
         controller.reload()
-        try? await Task.sleep(for: .milliseconds(300))
+        #expect(await controller.itemsArePlaced())
         #expect(controller.hotkeyTarget(for: MainFeature.id) == .related(item: "side", SideFeature.id))
         // Registered with the system, or the key would do nothing.
         #expect(reported == [MainFeature.id, SideFeature.id])
@@ -230,16 +230,6 @@ final class DropdownHotkeyTests {
         settings.setEnabled(false, itemID: "a2")
         controller.reload()
         #expect(reported?.modules == [])
-    }
-
-    /// Waits up to two seconds, letting the run loop turn, for `condition` to hold.
-    private func settles(_ condition: () -> Bool) async -> Bool {
-        let deadline = ContinuousClock.now + .seconds(2)
-        while !condition() {
-            guard ContinuousClock.now < deadline else { return false }
-            try? await Task.sleep(for: .milliseconds(20))
-        }
-        return true
     }
 }
 
