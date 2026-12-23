@@ -1,6 +1,7 @@
 import AppKit
 import Foundation
 import GaugeCore
+import GaugeTestSupport
 import GaugeUI
 import HotkeyKit
 import SwiftUI
@@ -10,27 +11,17 @@ import Testing
 
 /// Pins the Combined item: the features it keeps running, its status item, its
 /// dropdown's open and close calls on every module it shows, and its hotkey.
-///
-/// Serialized because every test shares one stable defaults suite, cleared in `init` and `deinit`.
 @MainActor
 @Suite(.serialized)
 final class CombinedItemTests {
-    private let defaults: UserDefaults
+    private let defaults = TestDefaults().defaults
     private let settings: SettingsStore
     private let alpha = CombinedTestFeature<AlphaID>(itemIDs: ["a1", "a2"])
     private let beta = CombinedTestFeature<BetaID>(itemIDs: ["b1"])
 
     init() {
-        defaults = UserDefaults(suiteName: Self.suiteName) ?? .standard
-        defaults.removePersistentDomain(forName: Self.suiteName)
         settings = SettingsStore(defaults: defaults)
     }
-
-    isolated deinit {
-        defaults.removePersistentDomain(forName: Self.suiteName)
-    }
-
-    private nonisolated static let suiteName = "test.gauge.CombinedItemTests"
 
     private var features: [any Feature] { [alpha, beta] }
 
@@ -128,6 +119,20 @@ final class CombinedItemTests {
         #expect(alpha.openCount == 1 && beta.openCount == 1)
         lifecycle.close()
         #expect(alpha.closeCount == 1 && beta.closeCount == 1)
+    }
+
+    /// A module opened before macOS reports the dropdown, half a second after the click.
+    @Test func aLateReportDoesNotOpenTheModulesThatWereReplaced() {
+        let lifecycle = CombinedDropdownLifecycle()
+        lifecycle.focus(on: beta, isPaused: false)
+        lifecycle.open([alpha, beta], isPaused: false)
+        #expect(alpha.openCount == 0 && beta.openCount == 1)
+        lifecycle.close()
+        #expect(alpha.closeCount == 0 && beta.closeCount == 1)
+        // The next time it opens on all of them again.
+        lifecycle.open([alpha, beta], isPaused: false)
+        #expect(alpha.openCount == 1 && beta.openCount == 2)
+        lifecycle.close()
     }
 
     @Test func theDropdownOpensAndClosesEveryModuleItShows() async throws {
@@ -236,15 +241,5 @@ final class CombinedItemTests {
         let edit = HotkeysSettingsSection.Edit(name: HotkeysSettingsSection.combinedName, model: draft)
         #expect(String(localized: edit.name) == "Combined")
         #expect(edit.model === draft && edit.id == draft.id)
-    }
-
-    /// Waits up to two seconds, letting the run loop turn, for `condition` to hold.
-    private func settles(_ condition: () -> Bool) async -> Bool {
-        let deadline = ContinuousClock.now + .seconds(2)
-        while !condition() {
-            guard ContinuousClock.now < deadline else { return false }
-            try? await Task.sleep(for: .milliseconds(20))
-        }
-        return true
     }
 }

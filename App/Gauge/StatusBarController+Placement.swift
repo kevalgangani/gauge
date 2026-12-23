@@ -1,7 +1,7 @@
 import AppKit
 import GaugeCore
 
-// MARK: - Items without a place in the menu bar yet
+// MARK: - Dropdowns that have to wait
 
 extension StatusBarController {
     /// Whether macOS has given `statusItem` its place. That takes half a second after launch, longer on
@@ -26,7 +26,19 @@ extension StatusBarController {
         }
     }
 
-    /// Drops the dropdown that waits for its item, if any.
+    /// Calls `open` once `popover` has closed, for a dropdown asked for while it still does: clicking an
+    /// alert closes the dropdown first. Forgotten when another one is asked for first.
+    func openOnceClosed(_ popover: DropdownPopover, open: @escaping @MainActor () -> Void) {
+        forgetWaitingDropdown()
+        waitingDropdown = NotificationObservation(NSPopover.didCloseNotification, center: .default) { [weak self] in
+            guard let self, self.waitingDropdown != nil, !popover.isShown else { return }
+            self.forgetWaitingDropdown()
+            // Once everybody has heard of the close.
+            RunLoop.main.perform { MainActor.assumeIsolated { open() } }
+        }
+    }
+
+    /// Drops the dropdown that waits, if any.
     func forgetWaitingDropdown() {
         waitingDropdown?.cancel()
         waitingDropdown = nil

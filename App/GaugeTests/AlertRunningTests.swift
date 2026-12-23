@@ -14,21 +14,13 @@ import Testing
 @MainActor
 @Suite(.serialized)
 final class AlertRunningTests {
-    private let defaults: UserDefaults
+    private let defaults = TestDefaults().defaults
     private let settings: SettingsStore
     private let feature = LevelFeature(value: 0.5)
 
     init() {
-        defaults = UserDefaults(suiteName: Self.suiteName) ?? .standard
-        defaults.removePersistentDomain(forName: Self.suiteName)
         settings = SettingsStore(defaults: defaults)
     }
-
-    isolated deinit {
-        defaults.removePersistentDomain(forName: Self.suiteName)
-    }
-
-    private nonisolated static let suiteName = "test.gauge.AlertRunningTests"
     private let target = AlertTarget(featureID: LevelFeature.id, itemID: LevelFeature.itemID)
 
     private func makeController(_ features: [any Feature]? = nil, recorder: HistoryRecorder? = nil)

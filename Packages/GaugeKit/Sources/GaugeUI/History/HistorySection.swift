@@ -133,9 +133,7 @@ public struct HistorySection: View {
             if let source, ranges.count > 1 {
                 Divider()
                 Button {
-                    // Carry on in the window from the range on screen.
-                    if let stored = shown.stored { source.selection.windowRange = stored }
-                    source.openWindow()
+                    openWindow(from: source)
                 } label: {
                     Text("Open in Window", bundle: .module)
                 }
@@ -159,11 +157,20 @@ public struct HistorySection: View {
         Binding {
             range(in: source)
         } set: { range in
-            guard let source, let chart = chart(in: source) else { return }
-            withAnimation(DisclosureMotion.animation(reduceMotion: reduceMotion)) {
-                source.selection.setRange(range, of: chart.id)
-            }
+            withAnimation(DisclosureMotion.animation(reduceMotion: reduceMotion)) { pick(range, in: source) }
         }
+    }
+
+    /// Draws `range` of what `source` has from now on.
+    func pick(_ range: GraphRange, in source: DropdownHistorySource?) {
+        guard let source, let chart = chart(in: source) else { return }
+        source.selection.setRange(range, of: chart.id)
+    }
+
+    /// Opens the history window, which carries on from the range on screen.
+    func openWindow(from source: DropdownHistorySource) {
+        if let stored = range(in: source).stored { source.selection.windowRange = stored }
+        source.openWindow()
     }
 
     @ViewBuilder private var liveGraph: some View {

@@ -16,7 +16,8 @@ class RelatedTestFeature: Feature {
     class var symbolName: String { "circle" }
 
     @ObservationIgnored let isAvailable: Bool
-    @ObservationIgnored let itemIDs: [String]
+    /// The items on this Mac now.
+    @ObservationIgnored var itemIDs: [String]
     @ObservationIgnored let supportedStyles: [MenuBarStyle]
     @ObservationIgnored let isShownByDefault: Bool
     @ObservationIgnored var startsWhilePaused = false
@@ -50,6 +51,7 @@ class RelatedTestFeature: Feature {
                 reading: { MenuBarReading(valueText: "1", fraction: 0.1, warningValue: nil) })
         }
     }
+    var historyCharts: [HistoryChartSpec] { [] }
     var detailView: AnyView { AnyView(Color.clear.frame(width: 100, height: 40)) }
     var settingsView: AnyView? { nil }
     func start(sampler: Sampler) { startCount += 1 }

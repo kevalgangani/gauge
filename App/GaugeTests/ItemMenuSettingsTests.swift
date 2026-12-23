@@ -1,6 +1,7 @@
 import AppKit
 import Foundation
 import GaugeCore
+import GaugeTestSupport
 import GaugeUI
 import HistoryKit
 import Testing
@@ -8,20 +9,16 @@ import Testing
 @testable import Gauge
 
 /// Pins what the right-click menu and the title bar of a dropdown change in Settings.
-///
-/// Serialized because every test shares one stable defaults suite, cleared in `init` and `deinit`.
 @MainActor
 @Suite(.serialized)
 final class ItemMenuSettingsTests {
-    private let defaults: UserDefaults
+    private let defaults = TestDefaults().defaults
     private let settings: SettingsStore
     private let controller: StatusBarController
     private let model: SettingsModel
     private let alpha = CombinedTestFeature<AlphaID>(itemIDs: ["one", "two"])
 
     init() throws {
-        defaults = try #require(UserDefaults(suiteName: Self.suiteName))
-        defaults.removePersistentDomain(forName: Self.suiteName)
         settings = SettingsStore(defaults: defaults)
         alpha.presentedUnder = ["two": "one"]
         alpha.dropdownCustomization = DropdownCustomization(
@@ -38,12 +35,6 @@ final class ItemMenuSettingsTests {
         model.refreshEntries()
         model.serveMenuBar()
     }
-
-    isolated deinit {
-        defaults.removePersistentDomain(forName: Self.suiteName)
-    }
-
-    private nonisolated static let suiteName = "test.gauge.ItemMenuSettingsTests"
 
     /// The menu bar isn't loaded here, so the test host opens no window.
     @Test func editDropdownOpensTheModulesDropdownTab() {

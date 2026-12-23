@@ -15,7 +15,7 @@ trap 'rm -rf "$work"' EXIT
 git -C "$(git -C "$here" rev-parse --show-toplevel)" archive "$release:Packages/GaugeKit" | tar -x -C "$work"
 target="$work/Tests/GaugeFeaturesTests"
 cp "$here/PrintAnswers.swift" "$here/../Support/MenuBarOf170.swift" "$target/"
-cp "$tests/GaugeTestSupport/SavedSettings.swift" "$target/"
+cp "$tests/GaugeTestSupport/SavedSettings.swift" "$tests/GaugeTestSupport/MemoryDefaults.swift" "$target/"
 cp -R "$tests/GaugeTestSupport/Fixtures" "$target/"
 perl -0pi -e 's/name: "GaugeFeaturesTests", dependencies: \["GaugeFeatures", "GaugeUI"\]/name: "GaugeFeaturesTests",
             dependencies: ["GaugeFeatures", "GaugeCore", "GaugeUI", "SystemKit", "CPUFeature", "DiskFeature",

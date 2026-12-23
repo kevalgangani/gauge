@@ -35,8 +35,7 @@ import Testing
             DiskDropdown.sections.map(\.id) == [
                 "activity", "volumes", "networkDisks", "removable", "notMounted", "apps",
             ])
-        let (defaults, name) = try testDefaults()
-        defer { defaults.removePersistentDomain(forName: name) }
+        let (defaults, _) = try testDefaults()
         let customization = DiskDropdown.customization(settings: SettingsStore(defaults: defaults))
         #expect(DiskDropdown.sectionOptions(customization) == .standard)
         #expect(
@@ -60,8 +59,7 @@ import Testing
     }
 
     @Test func removableAndNotMountedShareTheOptionsKeys() throws {
-        let (defaults, name) = try testDefaults()
-        defer { defaults.removePersistentDomain(forName: name) }
+        let (defaults, _) = try testDefaults()
         let customization = DiskDropdown.customization(settings: SettingsStore(defaults: defaults))
         customization.setShown(false, sectionID: "removable")
         customization.setShown(true, sectionID: "notMounted")

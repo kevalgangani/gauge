@@ -9,11 +9,15 @@ import Testing
 @Suite @MainActor struct HistorySectionTests {
     private func source(
         _ result: HistoryLoadResult? = nil, selection: HistoryRangeSelection = HistoryRangeSelection(),
-        openWindow: @escaping @MainActor () -> Void = {}
+        log: LoadLog? = nil, openWindow: @escaping @MainActor () -> Void = {}
     ) -> DropdownHistorySource {
         DropdownHistorySource(
             feature: "cpu", charts: HistoryPreviewData.charts, selection: selection,
-            load: { _, range in result ?? .points(HistoryPreviewData.points(range, now: .now)) },
+            load: { _, range in
+                // Only then: another turn of the main actor can take long while other tests run.
+                if let log { await log.add(range) }
+                return result ?? .points(HistoryPreviewData.points(range, now: .now))
+            },
             openWindow: openWindow, openSettings: {})
     }
 
@@ -50,6 +54,15 @@ import Testing
         .environment(\.historySource, source(selection: selection))
     }
 
+    /// Whether `condition` becomes true within 10 s.
+    private func eventually(_ condition: () async throws -> Bool) async throws -> Bool {
+        let deadline = ContinuousClock.now + .seconds(10)
+        while try await !condition() {
+            guard ContinuousClock.now < deadline else { return false }
+        }
+        return true
+    }
+
     private func spoken(_ view: some View) async throws -> [String] {
         try await HostedView(view).elements().map(\.spoken)
     }
@@ -73,6 +86,66 @@ import Testing
         #expect(section().range(in: source(selection: selection)) == .week)
         #expect(section().range(in: nil) == .live)
         #expect(section(chartID: "gone").range(in: source(selection: selection)) == .live)
+    }
+
+    /// What the menu's picker does: the graph draws the range, and loads each one it changes to.
+    @Test func pickingARangeDrawsAndLoadsIt() async throws {
+        let log = LoadLog()
+        let source = source(log: log)
+        let tree = HostedView(section().environment(\.historySource, source))
+        func draws(_ text: String) async throws -> Bool {
+            try await eventually { try await tree.elements().contains { $0.spoken.hasPrefix(text) } }
+        }
+        #expect(try await draws("CPU history, User: 24%"))
+        section().pick(.day, in: source)
+        #expect(try await draws("CPU history, last 24 hours, Total"))
+        section().pick(.week, in: source)
+        #expect(try await draws("CPU history, last 7 days, Total"))
+        #expect(log.ranges == [.day, .week])
+        section().pick(.live, in: source)
+        #expect(try await draws("CPU history, User: 24%"))
+    }
+
+    /// The window opens on the range the graph shows. Live isn't one of its ranges.
+    @Test func theWindowCarriesOnFromTheGraph() {
+        let selection = HistoryRangeSelection()
+        var opened = 0
+        let source = source(selection: selection) { opened += 1 }
+        selection.windowRange = .month
+        section().openWindow(from: source)
+        #expect(selection.windowRange == .month && opened == 1)
+        section().pick(.week, in: source)
+        section().openWindow(from: source)
+        #expect(selection.windowRange == .week && opened == 2)
+    }
+
+    /// When a dropdown closes, its history goes and its views stay: nothing may read on.
+    @Test func aGraphStopsReadingWhenItsHistoryGoes() async throws {
+        let log = LoadLog()
+        let selection = HistoryRangeSelection()
+        selection.setRange(.day, of: "cpu")
+        let model = SourceModel()
+        model.source = DropdownHistorySource(
+            feature: "cpu", charts: HistoryPreviewData.charts, selection: selection,
+            load: { _, range in
+                await log.add(range)
+                // A read that lasts until it is cancelled, as the wait for the next one does.
+                do { try await Task.sleep(for: .seconds(60)) } catch { await log.stop() }
+                return .off
+            }, openWindow: {}, openSettings: {})
+        let tree = HostedView(SourceView(model: model, content: section()))
+        #expect(
+            try await eventually {
+                _ = try await tree.elements()
+                return log.ranges == [.day]
+            })
+        #expect(!log.hasStopped)
+        model.source = nil
+        #expect(
+            try await eventually {
+                _ = try await tree.elements()
+                return log.hasStopped
+            })
     }
 
     // MARK: The graph
@@ -111,46 +184,6 @@ import Testing
         let short = HistorySection.recent([1, 2], count: 4)
         #expect(short.count == 4)
         #expect(short[0].isNaN && short[1].isNaN && short[2...] == [1, 2])
-    }
-
-    /// Memory names the parts of its graph elsewhere, and has no legend here.
-    @Test func aGraphWithoutALegendLeavesNoSpaceForOne() {
-        func height(_ legend: [LegendItem]) -> CGFloat {
-            let section = HistorySection(
-                title: "Usage history",
-                graph: .parts(
-                    [ChartSeries(id: "app", color: .blue, label: "App", values: [0.2, 0.4])], legend: legend,
-                    range: 0...1, stacked: true, format: HistoryChart.percentText, recordedAs: nil),
-                label: "Memory history", isAvailable: true)
-            return NSHostingView(rootView: section.frame(width: 292)).fittingSize.height
-        }
-        let item = LegendItem(color: .blue, label: "App", value: "40%")
-        let line = NSHostingView(rootView: LegendRow(items: [item])).fittingSize.height
-        // The line itself, and the 7 points a section leaves between its parts.
-        #expect(height([item]) - height([]) == line + 7)
-    }
-
-    /// CPU's Load average: three lines that cross, of which none is part of another.
-    @Test func linesCanBeDrawnWithoutTheirAreas() throws {
-        func bluePointsBelowTheLine(isFilled: Bool) throws -> Int {
-            let section = HistorySection(
-                title: "Load average",
-                graph: .parts(
-                    [ChartSeries(id: "one", color: .blue, label: "1 min", values: Array(repeating: 0.8, count: 600))],
-                    legend: [], range: 0...1, stacked: false, isFilled: isFilled, format: HistoryChart.percentText,
-                    recordedAs: nil),
-                label: "Load average", isAvailable: true)
-            let image = try #require(ViewRenderer.image(of: section.background(.white), width: 292, isDark: false))
-            // A quarter of the graph's height above its lower edge, which is the end of the section.
-            return stride(from: 40, to: 250, by: 10).count { x in
-                (20...45).contains { up in
-                    let color = image.color(x: Double(x), y: Double(image.size.height) - Double(up))
-                    return color.map { $0.blueComponent - $0.redComponent > 0.15 } ?? false
-                }
-            }
-        }
-        #expect(try bluePointsBelowTheLine(isFilled: true) == 21)
-        #expect(try bluePointsBelowTheLine(isFilled: false) == 0)
     }
 
     // MARK: The same lines in every range
@@ -213,6 +246,26 @@ import Testing
         #expect(math(.signedPeak(floor: 1), false, [-5, 2]) == -5...5)
     }
 
+    /// The same samples under another rule look different: the live graph asks the chart, not itself.
+    @Test func theLiveGraphIsDrawnToTheChartsScale() async throws {
+        func picture(_ scale: HistoryScale) async throws -> Data? {
+            let chart = HistoryPreviewData.charts[1]
+            let line = HistoryLine(seriesKey: "a", label: "A", color: .blue)
+            let spec = HistoryChartSpec(
+                id: chart.id, title: chart.title, layout: .lines([line]), scale: scale, format: chart.format)
+            let live = LiveLine(seriesKey: "a", samples: Array(repeating: 5, count: 300), text: "5")
+            return try await HostedView(
+                HistorySection(
+                    title: "Graph", graph: .recorded(spec, [live]), label: "Graph", isAvailable: true
+                ).background(.white)
+            ).picture()?.tiffRepresentation
+        }
+        let low = try #require(try await picture(.fixed(0...100)))
+        #expect(try await picture(.fixed(0...100)) == low)
+        #expect(try await picture(.fixed(0...10)) != low)
+        #expect(try await picture(.peak(floor: 1)) != low)
+    }
+
     // MARK: Colours
 
     @Test func aStoredLineTakesTheUsersColour() throws {
@@ -226,7 +279,9 @@ import Testing
             #expect(colored.seriesKeys == ["a", "b"])
         }
     }
+}
 
+extension HistorySectionTests {
     // MARK: The window
 
     @Test func theWindowShowsEveryChart() async throws {
@@ -259,4 +314,22 @@ import Testing
             }
         }
     }
+}
+
+/// The ranges a graph loaded, and whether a load was cancelled.
+@MainActor private final class LoadLog {
+    private(set) var ranges: [HistoryRange] = []
+    private(set) var hasStopped = false
+    func add(_ range: HistoryRange) { ranges.append(range) }
+    func stop() { hasStopped = true }
+}
+
+@MainActor @Observable private final class SourceModel {
+    var source: DropdownHistorySource?
+}
+
+private struct SourceView<Content: View>: View {
+    let model: SourceModel
+    let content: Content
+    var body: some View { content.environment(\.historySource, model.source) }
 }

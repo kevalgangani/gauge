@@ -1,4 +1,5 @@
 import Foundation
+import GaugeTestSupport
 import Testing
 
 @testable import GaugeCore
@@ -12,13 +13,6 @@ import Testing
         DropdownSectionDefault(id: "extra", isShownByDefault: false),
         DropdownSectionDefault(id: "apps"),
     ]
-
-    private func makeDefaults(_ test: String = #function) throws -> (UserDefaults, String) {
-        let name = "test.gauge.DropdownLayoutTests.\(test.filter { $0.isLetter || $0.isNumber })"
-        let defaults = try #require(UserDefaults(suiteName: name))
-        defaults.removePersistentDomain(forName: name)
-        return (defaults, name)
-    }
 
     @Test func nothingSavedGivesTheDefaultOrderAndVisibility() {
         let merged = DropdownLayout.merge(order: nil, hidden: [], sections: defaultsList)
@@ -53,8 +47,7 @@ import Testing
     }
 
     @Test func layoutRoundTripsThroughTheStore() throws {
-        let (d, name) = try makeDefaults()
-        defer { d.removePersistentDomain(forName: name) }
+        let (d, _) = try testDefaults()
         let s = SettingsStore(defaults: d)
         #expect(
             s.dropdownSections(featureID: "cpu", sections: defaultsList).map(\.id) == [
@@ -71,8 +64,7 @@ import Testing
     }
 
     @Test func aSectionWithItsOwnKeyKeepsItsShownFlagThere() throws {
-        let (d, name) = try makeDefaults()
-        defer { d.removePersistentDomain(forName: name) }
+        let (d, _) = try testDefaults()
         let sections = [
             DropdownSectionDefault(id: "disks"),
             DropdownSectionDefault(id: "notMounted", isShownByDefault: false, visibilityKey: "disk.showNotMounted"),
@@ -90,8 +82,7 @@ import Testing
     }
 
     @Test func colourOverridesAreSavedAsHexAndRemovedWhenCleared() throws {
-        let (d, name) = try makeDefaults()
-        defer { d.removePersistentDomain(forName: name) }
+        let (d, _) = try testDefaults()
         let s = SettingsStore(defaults: d)
         #expect(s.dropdownColor(featureID: "cpu", wellID: "user") == nil)
         s.setDropdownColor(RGBAColor(red: 1, green: 0, blue: 0), featureID: "cpu", wellID: "user")
@@ -102,8 +93,7 @@ import Testing
     }
 
     @Test func appsRowIsNilUntilSavedThenKeepsItsOrder() throws {
-        let (d, name) = try makeDefaults()
-        defer { d.removePersistentDomain(forName: name) }
+        let (d, _) = try testDefaults()
         let s = SettingsStore(defaults: d)
         #expect(s.dropdownApps(featureID: "cpu") == nil)
         s.setDropdownApps(["com.b", "com.a", "com.b"], featureID: "cpu")

@@ -11,7 +11,7 @@ import Testing
 @MainActor
 @Suite(.serialized)
 struct AlertCenterTests {
-    private let harness = AlertHarness(suiteName: "test.gauge.AlertCenterTests")
+    private let harness = AlertHarness()
     private var feature: LevelFeature { harness.feature }
     private var settings: SettingsStore { harness.settings }
     private var controller: StatusBarController { harness.controller }

@@ -1,4 +1,5 @@
 import Foundation
+import GaugeTestSupport
 import Testing
 
 @testable import GaugeCore
@@ -6,13 +7,9 @@ import Testing
 /// Pins the two process list options every module shares: they are read from, and saved under,
 /// the keys the modules have always used.
 @Suite @MainActor struct ProcessListPreferencesTests {
-    private let name = "test.gauge.ProcessListPreferencesTests.\(UUID().uuidString)"
-
     /// Runs `body` with an empty store of its own.
     private func withDefaults(_ body: (UserDefaults) throws -> Void) throws {
-        let defaults = try #require(UserDefaults(suiteName: name))
-        defer { defaults.removePersistentDomain(forName: name) }
-        try body(defaults)
+        try body(TestDefaults().defaults)
     }
 
     @Test func readsWhatTheModuleStoredBefore() throws {

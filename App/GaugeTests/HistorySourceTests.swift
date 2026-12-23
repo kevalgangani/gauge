@@ -2,6 +2,7 @@ import AppKit
 import Foundation
 import GaugeCore
 import GaugeFeatures
+import GaugeTestSupport
 import GaugeUI
 import HistoryKit
 import SwiftUI
@@ -15,20 +16,12 @@ import Testing
 @MainActor
 @Suite(.serialized)
 final class HistorySourceTests {
-    private let defaults: UserDefaults
+    private let defaults = TestDefaults().defaults
     private let settings: SettingsStore
 
     init() throws {
-        defaults = try #require(UserDefaults(suiteName: Self.suiteName))
-        defaults.removePersistentDomain(forName: Self.suiteName)
         settings = SettingsStore(defaults: defaults)
     }
-
-    isolated deinit {
-        defaults.removePersistentDomain(forName: Self.suiteName)
-    }
-
-    private nonisolated static let suiteName = "test.gauge.HistorySourceTests"
 
     /// The windows shown, none of which come on screen.
     private var presented: [NSWindow] = []
@@ -36,7 +29,7 @@ final class HistorySourceTests {
     private func makeController(recorder: HistoryRecorder?) -> StatusBarController {
         StatusBarController(
             features: [], settings: settings, sampler: Sampler(interval: .seconds(5)), historyRecorder: recorder,
-            historyWindow: HistoryWindowController { [weak self] in self?.presented.append($0) })
+            historyWindow: HistoryWindowController(presence: .quiet { [weak self] in self?.presented.append($0) }))
     }
 
     /// A recorder with history on whose store has been opened.
@@ -173,18 +166,6 @@ final class HistorySourceTests {
         #expect(points.isEmpty)
         recorder.stop()
     }
-}
-
-/// A store with no rows.
-private actor EmptyHistoryStore: HistoryStoring {
-    func write(_ buckets: [SeriesBucket], flushedThrough: Int64, now: Int64) {}
-    func points(seriesKeys: [String], range: HistoryRange, from start: Int64, to end: Int64)
-        -> [String: [HistoryPoint]]
-    { [:] }
-    func purge(after now: Int64) {}
-    func lastWriteTime() -> Int64? { nil }
-    func clear() {}
-    func deleteFiles() {}
 }
 
 /// A feature with `chartCount` history charts.

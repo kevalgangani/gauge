@@ -15,19 +15,25 @@ extension StatusBarController {
         !featuresRunningUnseen.contains(source.historySourceID)
     }
 
-    /// Opens what a clicked alert is about: the dropdown of its item, else its module where the
-    /// module's hotkey opens it (``hotkeyTarget(for:)``), else the Combined dropdown if it includes the
-    /// module. A dropdown that already shows it stays open. Returns false, doing nothing, when the
-    /// menu bar has no place for it.
+    /// Opens what a clicked alert is about, the first of these that there is:
+    /// 1. the dropdown of its item, else of another item of its module;
+    /// 2. the Combined dropdown, if it shows the module;
+    /// 3. the module, in place of one that has a line of it, such as the GPU at CPU's item.
+    ///
+    /// Never another module's dropdown, which a shortcut may open (``hotkeyTarget(for:)``): that says
+    /// nothing of the alert. A dropdown that already shows the module stays open. Returns false, doing
+    /// nothing, when the menu bar has no place for it.
     func openDropdown(for target: AlertTarget) -> Bool {
+        let featureID = target.featureID
+        let open = displayedItemIDs.filter { entries[$0]?.popover.isOpen == true }
         let own = displayedItemIDs.filter { entries[$0]?.itemID == target.itemID }
-        if let id = own.first(where: shownDropdownIDs.contains) ?? own.first {
-            return showModule(target.featureID, atItem: id)
+        if let id = own.first(where: open.contains) ?? own.first {
+            return showModule(featureID, atItem: id)
         }
-        if openModule(target.featureID) { return true }
-        guard combined != nil, combinedDropdownFeatures.contains(where: { $0.featureID == target.featureID })
-        else { return false }
-        if !isCombinedDropdownShown { toggleCombinedDropdown() }
-        return true
+        if open.contains(where: { moduleShown(inDropdownOf: $0)?.featureID == featureID }) { return true }
+        if let id = firstShownInstance(of: featureID) { return showModule(featureID, atItem: id) }
+        if openCombinedDropdown(showing: featureID) { return true }
+        guard moduleOn(featureID) != nil, let id = firstShownInstance(withLineOf: featureID) else { return false }
+        return showModule(featureID, atItem: id)
     }
 }

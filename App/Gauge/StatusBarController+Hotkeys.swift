@@ -26,7 +26,13 @@ extension StatusBarController {
         displayedItemIDs.first { self.featureID(ofShownInstance: $0) == featureID }
     }
 
-    /// Where a module opens from outside its own dropdown: for its hotkey, or for a clicked alert.
+    /// The first shown instance of a module that has a line of the module `featureID` in its dropdown.
+    func firstShownInstance(withLineOf featureID: FeatureID) -> String? {
+        features.lazy.filter { $0.relatedModules.contains { $0.featureID == featureID } }
+            .compactMap { self.firstShownInstance(of: $0.featureID) }.first
+    }
+
+    /// Where a module opens for its hotkey.
     enum HotkeyTarget: Equatable {
         /// The module's own dropdown, from the instance with this id.
         case item(String)
@@ -47,17 +53,15 @@ extension StatusBarController {
     /// 3. its own again, at the item of a shown module that has a line of it.
     ///
     /// The GPU and Bluetooth devices were part of CPU and Battery up to 1.7.0. So a shortcut saved
-    /// for either may be all that opens them (2), and an alert about them opened that dropdown (3).
+    /// for either may be all that opens them (2). A clicked alert has a rule of its own
+    /// (``openDropdown(for:)``).
     func hotkeyTarget(for featureID: FeatureID) -> HotkeyTarget? {
         if let id = firstShownInstance(of: featureID) { return .item(id) }
         for module in features.first(where: { $0.featureID == featureID })?.relatedModules ?? [] {
             if let id = firstShownInstance(of: module.featureID) { return .related(item: id, module.featureID) }
         }
         guard moduleOn(featureID) != nil else { return nil }
-        for feature in features where feature.relatedModules.contains(where: { $0.featureID == featureID }) {
-            if let id = firstShownInstance(of: feature.featureID) { return .related(item: id, featureID) }
-        }
-        return nil
+        return firstShownInstance(withLineOf: featureID).map { .related(item: $0, featureID) }
     }
 
     /// Whether a dropdown that shows the module `featureID` is open; its item's id.
@@ -82,7 +86,7 @@ extension StatusBarController {
     /// Shows the module `featureID` in the dropdown of the item `id`, opening it if it isn't open.
     /// Returns false when it can't be opened.
     func showModule(_ featureID: FeatureID, atItem id: String) -> Bool {
-        guard entries[id]?.popover.isShown == true else {
+        guard entries[id]?.popover.isOpen == true else {
             return openDropdown(itemID: id, showing: moduleOn(featureID))
         }
         showModule(featureID, inDropdownOf: id)

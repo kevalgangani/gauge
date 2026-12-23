@@ -1,14 +1,12 @@
 import Foundation
+import GaugeTestSupport
 import Testing
 
 @testable import GaugeCore
 
 @Suite struct UserDefaultsFlagTests {
     @Test func readsBoolsStringsAndNumbersAndFallsBackWhenMissing() throws {
-        let name = "test.gauge.UserDefaultsFlagTests"
-        let defaults = try #require(UserDefaults(suiteName: name))
-        defaults.removePersistentDomain(forName: name)
-        defer { defaults.removePersistentDomain(forName: name) }
+        let defaults = TestDefaults().defaults
         #expect(defaults.flag(forKey: "missing", default: true))
         #expect(!defaults.flag(forKey: "missing", default: false))
         // A launch argument such as `-key YES` arrives as the string "YES".

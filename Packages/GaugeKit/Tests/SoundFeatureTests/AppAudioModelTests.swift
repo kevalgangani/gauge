@@ -1,5 +1,6 @@
 import CoreAudio
 import Foundation
+import GaugeTestSupport
 import SystemKit
 import Testing
 
@@ -7,11 +8,7 @@ import Testing
 
 @MainActor
 struct AppAudioModelTests {
-    func defaults(_ name: String = #function) throws -> UserDefaults {
-        let defaults = try #require(UserDefaults(suiteName: "apps-\(name)"))
-        defaults.removePersistentDomain(forName: "apps-\(name)")
-        return defaults
-    }
+    func defaults() throws -> UserDefaults { TestDefaults().defaults }
 
     func model(_ system: FakeAppAudio, _ defaults: UserDefaults, defaultUID: String? = "speakers")
         -> AppAudioModel

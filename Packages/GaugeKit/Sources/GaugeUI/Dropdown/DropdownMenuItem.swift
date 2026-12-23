@@ -3,11 +3,10 @@ import GaugeCore
 import SwiftUI
 import os
 
-/// A command of a dropdown: a row below the sections, like an `NSMenuItem`, or the button at the
-/// left of the title bar.
+/// A module's own command, such as "Open Activity Monitor": the button at the left of its dropdown's
+/// title bar, and the first line of the menu a right click on its items opens.
 ///
-/// Features return these from ``Feature/menuItems``; the app appends its own
-/// "Gauge Settings" item and renders each one with ``MenuItemRow``.
+/// Features return these from ``Feature/menuItems``. Only the first is shown.
 public struct DropdownMenuItem: Identifiable, Sendable {
     /// Stable identifier, unique within one dropdown.
     public let id: String
@@ -15,7 +14,7 @@ public struct DropdownMenuItem: Identifiable, Sendable {
     public let title: LocalizedStringResource
     /// The symbol of the button in the ``DropdownHeader``.
     public let symbolName: String
-    /// The keyboard shortcut shown on the right and bound while the dropdown is open.
+    /// The keyboard shortcut bound while the dropdown is open.
     public let shortcut: KeyboardShortcut?
     /// What clicking the item does. The dropdown closes afterwards.
     public let action: @MainActor () -> Void

@@ -8,18 +8,11 @@ import os
 @testable import SensorsFeature
 
 @Suite @MainActor final class SensorsDetailViewTests {
-    /// Suites handed out by this test's helpers; cleared when the test's suite instance goes away.
-    private var suiteNames: [String] = []
-
-    isolated deinit {
-        for name in suiteNames { UserDefaults(suiteName: name)?.removePersistentDomain(forName: name) }
-    }
 
     private let locale = Locale(identifier: "en_US")
 
     private func makePreferences(_ test: String = #function) throws -> SensorsPreferences {
-        let (defaults, name) = try testDefaults(test)
-        suiteNames.append(name)
+        let (defaults, _) = try testDefaults(test)
         return SensorsPreferences(defaults: defaults)
     }
 
