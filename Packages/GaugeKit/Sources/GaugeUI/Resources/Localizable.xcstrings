@@ -43,10 +43,16 @@
     "Cancel" : {
 
     },
+    "Collapsed" : {
+
+    },
     "Do you want to force “%@” to quit?" : {
 
     },
     "Do you want to quit “%@”?" : {
+
+    },
+    "Expanded" : {
 
     },
     "Force Quit" : {
@@ -101,6 +107,9 @@
 
     },
     "Open System Settings" : {
+
+    },
+    "Opens its dropdown." : {
 
     },
     "Overview" : {

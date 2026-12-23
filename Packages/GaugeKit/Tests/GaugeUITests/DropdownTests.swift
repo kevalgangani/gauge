@@ -208,7 +208,12 @@ import Testing
     private var empty: some View { Tile(title: nil) { Color.clear.frame(height: 20) } }
 
     @Test func aHairlineRunsFromEdgeToEdgeAndThereIsNoCard() throws {
-        let image = try image(empty)
+        // The first of the two carries on from the header, so it has no hairline of its own.
+        let image = try image(
+            VStack(spacing: 0) {
+                empty
+                empty
+            })
         let columns = try #require(image.drawnColumns(in: 0...319))
         #expect(columns == 0...319)
         let rows = try #require(image.drawnRows())

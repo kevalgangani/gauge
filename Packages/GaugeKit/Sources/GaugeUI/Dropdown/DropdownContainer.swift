@@ -15,6 +15,9 @@ public struct DropdownContainer<Header: View, Content: View>: View {
     /// The space at both sides of the header and the sections. A ``Tile``'s hairline crosses it.
     nonisolated static var inset: CGFloat { 14 }
 
+    /// The size of the sections' text, a step below the title's.
+    private nonisolated static var font: Font { .callout }
+
     /// Room kept free above and below the dropdown: the menu bar, the popover arrow, the
     /// separator above the menu items and a small margin.
     nonisolated static var reservedHeight: CGFloat { 36 }
@@ -69,6 +72,7 @@ public struct DropdownContainer<Header: View, Content: View>: View {
             // Inside another dropdown, which insets it already. The header isn't drawn, but stays
             // behind the sections so its ``DropdownHeadlineKey`` reading reaches the Combined dropdown.
             VStack(spacing: 0) { content }
+                .font(Self.font)
                 .background { header.hidden().accessibilityHidden(true) }
         } else {
             dropdown
@@ -84,7 +88,9 @@ public struct DropdownContainer<Header: View, Content: View>: View {
                     .padding(.bottom, 8)
                 ViewThatFits(in: .vertical) {
                     sections
-                    ScrollView(.vertical) { sections }
+                    ScrollViewReader { proxy in
+                        ScrollView(.vertical) { sections }.modifier(ScrollsToOpenRow(proxy: proxy))
+                    }
                 }
             }
         }
@@ -95,7 +101,24 @@ public struct DropdownContainer<Header: View, Content: View>: View {
         VStack(spacing: 0) {
             content
         }
+        .font(Self.font)
         .padding(.horizontal, Self.inset)
+        .coordinateSpace(.dropdownSections)
+    }
+}
+
+/// Keeps a row the user opens in view. Rows near the end of a long dropdown would open out of sight.
+private struct ScrollsToOpenRow: ViewModifier {
+    let proxy: ScrollViewProxy
+    @Environment(\.disclosureSelection) private var selection
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func body(content: Content) -> some View {
+        // Also when it appears: opening the row may be what made the dropdown scroll.
+        content.onChange(of: selection?.openID, initial: true) { _, openID in
+            guard let openID else { return }
+            withAnimation(DisclosureMotion.animation(reduceMotion: reduceMotion)) { proxy.scrollTo(openID) }
+        }
     }
 }
 

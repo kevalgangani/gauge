@@ -23,14 +23,21 @@ public struct OverviewRow: Identifiable {
     var spokenValue: String { ValueRow.spokenText(value) }
 }
 
+extension EnvironmentValues {
+    /// What an ``OverviewSection`` shows above its readings in a Combined summary: the Combined
+    /// dropdown's button with the module's name. Not drawn anywhere else.
+    @Entry public var overviewTitle: AnyView?
+}
+
 /// The first section of a dropdown: usually a ``RingView``, beside up to three readings.
 ///
 /// In a Combined summary (`\.isDropdownSummary`) it shows at most two readings, each on one line
-/// with its value at the right edge.
+/// with its value at the right edge, under the title it is given (`\.overviewTitle`).
 public struct OverviewSection<Leading: View>: View {
     private let rows: [OverviewRow]
     private let leading: Leading
     @Environment(\.isDropdownSummary) private var isSummary
+    @Environment(\.overviewTitle) private var title
 
     /// Creates an overview.
     ///
@@ -53,7 +60,10 @@ public struct OverviewSection<Leading: View>: View {
         if isSummary {
             HStack(spacing: Self.columnSpacing) {
                 leading
-                VStack(spacing: 2) { ForEach(rows, content: summaryRow) }
+                VStack(alignment: .leading, spacing: 2) {
+                    if let title { title }
+                    ForEach(rows, content: summaryRow)
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         } else {
@@ -64,6 +74,7 @@ public struct OverviewSection<Leading: View>: View {
             }
             .padding(.top, 6)
             .padding(.bottom, 15)
+            .sectionHairline(showsBelowHeader: false)
         }
     }
 

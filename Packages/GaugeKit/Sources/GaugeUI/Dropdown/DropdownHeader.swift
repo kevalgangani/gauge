@@ -137,6 +137,7 @@ public struct DropdownHeader: View {
         }
         .buttonStyle(.borderless)
         .foregroundStyle(.secondary)
+        .highlightsOnHover()
         .help(Text(title))
         .accessibilityLabel(Text(title))
     }

@@ -4,13 +4,19 @@ import AppKit
 extension NSBitmapImageRep {
     private var scale: CGFloat { CGFloat(pixelsWide) / size.width }
 
-    private func isDrawn(_ x: Int, _ y: Int) -> Bool { (colorAt(x: x, y: y)?.alphaComponent ?? 0) > 0.01 }
+    private func isDrawn(_ x: Int, _ y: Int, above alpha: CGFloat = 0.01) -> Bool {
+        (colorAt(x: x, y: y)?.alphaComponent ?? 0) > alpha
+    }
 
-    /// The first and last point columns with something drawn among `columns`; nil when all are clear.
-    func drawnColumns(in columns: ClosedRange<Int>) -> ClosedRange<CGFloat>? {
+    /// The first and last point columns with something drawn among `columns`, in all rows or only in
+    /// `rows`; nil when all are clear. A higher `alpha` leaves out faint backgrounds.
+    func drawnColumns(
+        in columns: ClosedRange<Int>, rows: Range<Int>? = nil, above alpha: CGFloat = 0.01
+    ) -> ClosedRange<CGFloat>? {
+        let rows = rows.map { Int(CGFloat($0.lowerBound) * scale)..<Int(CGFloat($0.upperBound) * scale) }
         let pixels =
             Int(CGFloat(columns.lowerBound) * scale)..<min(Int(CGFloat(columns.upperBound + 1) * scale), pixelsWide)
-        let drawn = pixels.filter { x in (0..<pixelsHigh).contains { isDrawn(x, $0) } }
+        let drawn = pixels.filter { x in (rows ?? 0..<pixelsHigh).contains { isDrawn(x, $0, above: alpha) } }
         return points(drawn)
     }
 

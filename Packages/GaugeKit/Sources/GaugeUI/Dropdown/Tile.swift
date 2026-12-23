@@ -1,9 +1,33 @@
 import SwiftUI
 
+extension CoordinateSpaceProtocol where Self == NamedCoordinateSpace {
+    /// The column of sections in a ``DropdownContainer``.
+    static var dropdownSections: Self { .named("dropdownSections") }
+}
+
+extension View {
+    /// Draws the hairline between this section and the one above it, from edge to edge.
+    ///
+    /// The first section has none above it but the header. There the hairline shows only with
+    /// `showsBelowHeader`: a section title is set off from the dropdown's own, while a ring or a
+    /// slider carries straight on.
+    func sectionHairline(showsBelowHeader: Bool) -> some View {
+        overlay(alignment: .top) {
+            Divider()
+                .padding(.horizontal, -DropdownContainer<EmptyView, EmptyView>.inset)
+                .visualEffect { content, proxy in
+                    let isFirst = proxy.frame(in: .dropdownSections).minY < 1
+                    return content.opacity(isFirst && !showsBelowHeader ? 0 : 1)
+                }
+        }
+    }
+}
+
 /// A section of a dropdown: a hairline from edge to edge, a small title with an optional control
 /// or note at its right, and the content, straight on the popover's own material.
 ///
-/// The space at its sides comes from ``DropdownContainer``. In a Combined summary
+/// The space at its sides comes from ``DropdownContainer``. Right under the header a section without a
+/// title has no hairline. In a Combined summary
 /// (`\.isDropdownSummary`) the Combined dropdown separates the modules, so the hairline and the
 /// space above and below are left out.
 public struct Tile<Accessory: View, Content: View>: View {
@@ -42,9 +66,7 @@ public struct Tile<Accessory: View, Content: View>: View {
             section
                 .padding(.top, 9)
                 .padding(.bottom, 11)
-                .overlay(alignment: .top) {
-                    Divider().padding(.horizontal, -DropdownContainer<EmptyView, EmptyView>.inset)
-                }
+                .sectionHairline(showsBelowHeader: hasTitleRow)
         }
     }
 
