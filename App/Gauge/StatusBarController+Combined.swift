@@ -95,6 +95,21 @@ extension StatusBarController {
         }
     }
 
+    /// Makes the Combined dropdown show the module `featureID`, opening it if it isn't open. Returns
+    /// false, doing nothing, when there is none or it doesn't have the module.
+    func openCombinedDropdown(showing featureID: FeatureID) -> Bool {
+        guard let combined, let feature = combinedDropdownFeatures.first(where: { $0.featureID == featureID })
+        else { return false }
+        if combined.popover.isClosing {
+            openOnceClosed(combined.popover) { [weak self] in _ = self?.openCombinedDropdown(showing: featureID) }
+        } else if !combined.popover.isOpen {
+            toggleCombinedDropdown()
+        } else if let focused = combined.lifecycle.focused, focused !== feature {
+            showModuleInCombined(feature)
+        }
+        return true
+    }
+
     /// Replaces the open Combined dropdown with `feature`'s full dropdown.
     func showModuleInCombined(_ feature: any Feature) {
         guard let combined, combined.popover.isShown else { return }

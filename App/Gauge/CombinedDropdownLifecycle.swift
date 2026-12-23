@@ -12,13 +12,13 @@ import GaugeUI
 final class CombinedDropdownLifecycle {
     /// The features told `detailDidOpen()` and not yet `detailDidClose()`, top to bottom.
     private(set) var openFeatures: [any Feature] = []
-    /// Whether a module's full dropdown has replaced the Combined one, until it closes.
-    private var isFocused = false
+    /// The module whose full dropdown has replaced the Combined one, until that closes.
+    private(set) var focused: (any Feature)?
 
     /// The Combined dropdown opened showing `features`. macOS reports that half a second late; when a
     /// module's dropdown has replaced it by then, the others aren't on screen and hear nothing.
     func open(_ features: [any Feature], isPaused: Bool) {
-        guard !isFocused else { return }
+        guard focused == nil else { return }
         close()
         openFeatures = features.filter { $0.hearsOfItsDropdown(isPaused: isPaused) }
         for feature in openFeatures { feature.detailDidOpen() }
@@ -27,7 +27,7 @@ final class CombinedDropdownLifecycle {
     /// `feature`'s full dropdown replaced the Combined one: the others are closed, and
     /// `feature` is told it is open if it wasn't (and it hears of it now).
     func focus(on feature: any Feature, isPaused: Bool) {
-        isFocused = true
+        focused = feature
         let others = openFeatures.filter { $0 !== feature }
         let wasOpen = others.count != openFeatures.count
         openFeatures = []
@@ -42,7 +42,7 @@ final class CombinedDropdownLifecycle {
 
     /// The dropdown closed: every feature still open is told.
     func close() {
-        isFocused = false
+        focused = nil
         let open = openFeatures
         openFeatures = []
         for feature in open { feature.detailDidClose() }

@@ -18,7 +18,7 @@ final class StatusBarController: NSObject {
         let itemID: String
         let statusItem: NSStatusItem
         let hostingView: StatusItemHostingView
-        let popover: NSPopover
+        let popover: DropdownPopover
         /// The popover's content controller; its root view is refreshed before each show.
         let popoverContent: DropdownPopoverController
     }
@@ -285,10 +285,9 @@ final class StatusBarController: NSObject {
     /// A transient popover sized to its SwiftUI content, so it is never taller than the
     /// dropdown; ``DropdownPopoverController`` animates size changes while it is shown.
     private func makePopover(for feature: any Feature, itemID: String)
-        -> (NSPopover, DropdownPopoverController)
+        -> (DropdownPopover, DropdownPopoverController)
     {
-        let popover = NSPopover()
-        popover.behavior = .transient
+        let popover = DropdownPopover()
         popover.delegate = self
         let content = ownContent(of: feature, itemID: itemID, in: popover)
         let controller = DropdownPopoverController(content: NSHostingController(rootView: content), popover: popover)
@@ -319,7 +318,10 @@ final class StatusBarController: NSObject {
     /// Opens the dropdown of the instance `id`, closing any other: on its own module, or on
     /// `feature`, a related one.
     func openDropdown(itemID id: String, showing feature: (any Feature)? = nil) {
-        guard let entry = entries[id], let button = entry.statusItem.button, !entry.popover.isShown else { return }
+        guard let entry = entries[id], let button = entry.statusItem.button, !entry.popover.isOpen else { return }
+        guard !entry.popover.isClosing else {
+            return openOnceClosed(entry.popover) { [weak self] in self?.openDropdown(itemID: id, showing: feature) }
+        }
         guard Self.hasPlace(entry.statusItem) else {
             return openOncePlaced(
                 { [weak self] in self?.entries[id]?.statusItem },
@@ -329,7 +331,8 @@ final class StatusBarController: NSObject {
         // outside a transient popover, so the open one is closed here.
         closeAllDropdowns(button)
         let feature = feature ?? entry.feature
-        if feature !== entry.feature { setModule(feature, inDropdownOf: id) }
+        // Not only another module than the item's own: one asked for before may never have shown.
+        if feature !== moduleShown(inDropdownOf: id) { setModule(feature, inDropdownOf: id) }
         // Cap the dropdown for the screen this status item is on, not the main screen.
         // Set synchronously on the root view so the popover opens at its final size.
         // History is checked again on every open: the store opens after launch.
@@ -362,8 +365,10 @@ extension StatusBarController {
     /// reaches the menu bar on the next turn of the run loop: quit after that, not at once.
     func leaveMenuBar() {
         hasLeftMenuBar = true
-        // macOS forgets where the user dragged an item when its app removes it. Version 27 doesn't
-        // while the app is quitting; put the places back in case earlier ones do.
+        // AppKit deletes where the user dragged an item when its app removes it. It makes an exception
+        // only when it expects the app to end, as with `NSApp.terminate`. When macOS asks Gauge to quit,
+        // for an update or on logging out, it doesn't as long as "Close windows when quitting an
+        // application" is on, which is the default (seen in 27.3). So the places are written back.
         let defaults = UserDefaults.standard
         let saved = defaults.dictionaryRepresentation().filter { $0.key.hasPrefix("NSStatusItem ") }
         removeAllItems()

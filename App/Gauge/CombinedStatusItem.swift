@@ -9,7 +9,7 @@ import SwiftUI
 final class CombinedStatusItem: NSObject, NSPopoverDelegate {
     let statusItem: NSStatusItem
     let hostingView: StatusItemHostingView
-    let popover: NSPopover
+    let popover: DropdownPopover
     let popoverContent: DropdownPopoverController
     /// The features of the open dropdown that were told it is open.
     let lifecycle = CombinedDropdownLifecycle()
@@ -27,8 +27,7 @@ final class CombinedStatusItem: NSObject, NSPopoverDelegate {
     init(statusItem: NSStatusItem, hostingView: StatusItemHostingView, emptyContent: PopoverContent) {
         self.statusItem = statusItem
         self.hostingView = hostingView
-        let popover = NSPopover()
-        popover.behavior = .transient
+        let popover = DropdownPopover()
         self.popover = popover
         self.popoverContent = DropdownPopoverController(
             content: NSHostingController(rootView: emptyContent), popover: popover)

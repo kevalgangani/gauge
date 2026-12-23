@@ -84,6 +84,102 @@ final class RelatedAlertTests {
         #expect(await settles { !side.isDetailOpen })
     }
 
+    /// Combined shows the module among its own; at another module's item it stands in for that one.
+    @Test func theCombinedDropdownComesBeforeAnotherModulesItem() async {
+        settings.isCombinedEnabled = true
+        settings.combinedEntries = [CombinedEntry(templateID: "side", style: .value)]
+        settings.combinedDropdownModules = [SideFeature.id, MainFeature.id]
+        let side = SideFeature(itemIDs: ["side"], isShownByDefault: false)
+        let controller = await controller(side)
+        #expect(controller.openDropdown(for: alert))
+        #expect(await settles { side.isDetailOpen })
+        #expect(controller.isCombinedDropdownShown && controller.shownDropdownIDs.isEmpty)
+        // Open on another module's full dropdown, it changes to this one's.
+        controller.showModuleInCombined(main)
+        #expect(main.isDetailOpen && !side.isDetailOpen)
+        #expect(controller.openDropdown(for: alert))
+        #expect(side.isDetailOpen && !main.isDetailOpen)
+        await close(controller)
+        #expect(await settles { !side.isDetailOpen })
+        // Without the module in Combined, the item with a line of it is next.
+        settings.combinedDropdownModules = [MainFeature.id]
+        settings.combinedEntries = [CombinedEntry(templateID: "main", style: .value)]
+        controller.reload()
+        await controller.waitForItems()
+        #expect(controller.openDropdown(for: alert))
+        #expect(await settles { controller.shownDropdownIDs == ["main"] && side.isDetailOpen })
+        #expect(!controller.isCombinedDropdownShown)
+        await close(controller)
+    }
+
+    /// A shortcut may open a related module instead, as before the modules were split. An alert is
+    /// about this one, so Settings opens.
+    @Test func anAlertNeverOpensAnotherModule() async {
+        settings.setEnabled(false, itemID: "main")
+        let side = SideFeature(itemIDs: ["side"])
+        let controller = await controller(side)
+        #expect(controller.hotkeyTarget(for: MainFeature.id) == .related(item: "side", SideFeature.id))
+        #expect(!controller.openDropdown(for: AlertTarget(featureID: MainFeature.id, itemID: "main")))
+        #expect(!controller.isAnyDropdownOpen)
+    }
+
+    // MARK: While a dropdown closes
+
+    /// Clicking a notification closes the dropdown that is open, which takes half a second.
+    @Test func anAlertOpensTheDropdownThatIsClosing() async {
+        let side = SideFeature(itemIDs: ["side"])
+        let controller = await controller(side)
+        #expect(controller.openDropdown(for: alert))
+        #expect(await settles { side.openCount == 1 })
+        controller.closeAllDropdowns(nil)
+        #expect(controller.openDropdown(for: alert))
+        #expect(await settles { side.closeCount == 1 && side.openCount == 2 })
+        #expect(controller.shownDropdownIDs == ["side"])
+        await close(controller)
+    }
+
+    @Test func anAlertOpensTheCombinedDropdownThatIsClosing() async {
+        settings.isCombinedEnabled = true
+        settings.combinedEntries = [CombinedEntry(templateID: "side", style: .value)]
+        settings.combinedDropdownModules = [SideFeature.id]
+        settings.setEnabled(false, itemID: "main")
+        let side = SideFeature(itemIDs: ["side"], isShownByDefault: false)
+        let controller = await controller(side)
+        controller.toggleCombinedDropdown()
+        #expect(await settles { side.openCount == 1 })
+        controller.closeAllDropdowns(nil)
+        #expect(controller.openDropdown(for: alert))
+        #expect(await settles { side.closeCount == 1 && side.openCount == 2 })
+        #expect(controller.isCombinedDropdownShown)
+        await close(controller)
+    }
+
+    /// The click on an item that closes its dropdown must not open it again.
+    @Test func aClickOnTheItemOfAClosingDropdownLeavesItClosed() async throws {
+        let controller = await controller(SideFeature(itemIDs: ["side"]))
+        controller.toggleDropdown(itemID: "main")
+        #expect(await settles { main.openCount == 1 })
+        let popover = try #require(controller.entries["main"]?.popover)
+        controller.closeAllDropdowns(nil)
+        #expect(popover.isShown)
+        controller.toggleDropdown(itemID: "main")
+        #expect(await settles { main.closeCount == 1 && !popover.isShown })
+        #expect(controller.waitingDropdown == nil)
+        #expect(main.openCount == 1)
+    }
+
+    /// A dropdown can be asked for on another module and never appear. The next click is about the item.
+    @Test func aDropdownThatNeverShowedLeavesItsModuleBehind() async {
+        let side = SideFeature(itemIDs: ["side"])
+        let controller = await controller(side)
+        controller.setModule(side, inDropdownOf: "main")
+        controller.toggleDropdown(itemID: "main")
+        #expect(await settles { main.openCount == 1 })
+        #expect(side.openCount == 0)
+        #expect(controller.moduleShown(inDropdownOf: "main") === main)
+        await close(controller)
+    }
+
     @Test func onlyWhenNothingCanOpenItSettingsDoes() async {
         let side = SideFeature(itemIDs: ["side"], isShownByDefault: false)
         let controller = await controller(side)

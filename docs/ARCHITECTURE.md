@@ -86,7 +86,7 @@ Features describe; `GaugeUI` renders, so every feature looks the same. Features 
 - `StyleChoices`: the tiles a style grid lists for an item, from the item's `styleNames`, `sameDrawing` and `presentedUnder`, and which tile a saved style selects.
 - `WarningStates` (`@Observable`): which items are past their limit, remembered from one reading to the next, because a warning that is on turns off only once the value is the rule's `margin` back inside. `StatusBarController` owns the one instance and sets it as `\.warningStates` on every menu bar label and on the Combined item's; `GaugeApp` sets it on Settings, so its previews agree. A label only reads it while drawing (`MenuBarLabel(wasWarning:)`) and `LiveMenuBarLabel` records each new reading in `onChange`, after drawing. The memory is per item and limit: moving the limit starts afresh, a missing reading changes nothing, and `reload()` forgets items nothing shows. It keeps track whether or not the red warning is on.
 
-**`Dropdown/`** (who renders what: a feature's `detailView` builds its dropdown from these; the app hosts it in the popover and adds the menu items below it).
+**`Dropdown/`** (who renders what: a feature's `detailView` builds its dropdown from these; the app hosts it in the popover and gives its title bar the module's command and the gear).
 
 - `DropdownContainer` (320 pt, pinned header, scrolling tiles, height capped to the visible screen via `\.dropdownVisibleHeight`), `DropdownHeader` (with `StackedValue`), `Tile`.
 - `LoadingIndicator`: the small spinner shown in place of a value or tile content while `LoadState` is `.loading`.
