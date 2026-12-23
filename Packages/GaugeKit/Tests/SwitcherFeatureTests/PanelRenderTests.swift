@@ -23,6 +23,44 @@ struct PanelRenderTests {
         let image = try #require(Self.render(view, size: canvas, isDark: scheme == .dark))
         #expect(CGFloat(image.pixelsWide) >= canvas.width)
         try Self.write(image, "switcher-\(scene.rawValue)-\(scheme == .dark ? "dark" : "light")")
+        // The whole panel has its own background; what is drawn on it is in the parts.
+        let sight = model.plan.cardArea
+        let cards = model.plan.cards.map { $0.frame.intersection(sight) }.filter { !$0.isEmpty }
+        let parts = cards + model.plan.icons.map(\.frame) + (cards.isEmpty ? model.plan.pieces : [])
+        #expect(!parts.isEmpty)
+        for part in parts {
+            #expect(Self.isDrawnOn(image, part.offsetBy(dx: 24, dy: 24), of: canvas), "\(part)")
+        }
+    }
+
+    @Test func aBlankPictureIsNoticed() throws {
+        let size = CGSize(width: 60, height: 40)
+        let blank = try #require(Self.render(Color.white, size: size, isDark: false))
+        #expect(!Self.isDrawnOn(blank, CGRect(origin: .zero, size: size), of: size))
+        let words = Text(verbatim: "Text").foregroundStyle(.black).padding(20).background(.white)
+        let text = try #require(Self.render(words, size: size, isDark: false))
+        #expect(Self.isDrawnOn(text, CGRect(origin: .zero, size: size), of: size))
+    }
+
+    /// Whether there is something in `area` of `image`, whose size in points is `size`: whether the
+    /// pixels there differ clearly. A background that is only a little uneven doesn't count.
+    static func isDrawnOn(_ image: NSBitmapImageRep, _ area: CGRect, of size: CGSize) -> Bool {
+        let scale = CGFloat(image.pixelsWide) / size.width
+        let columns = Int(area.minX * scale)..<min(Int(area.maxX * scale), image.pixelsWide)
+        let rows = Int(area.minY * scale)..<min(Int(area.maxY * scale), image.pixelsHigh)
+        let clear = (1 << image.bitsPerSample) / 5
+        var pixel = [Int](repeating: 0, count: max(image.samplesPerPixel, 4))
+        var darkest = Int.max
+        var lightest = Int.min
+        for row in rows {
+            for column in columns {
+                image.getPixel(&pixel, atX: column, y: row)
+                darkest = min(darkest, pixel[0] + pixel[1] + pixel[2])
+                lightest = max(lightest, pixel[0] + pixel[1] + pixel[2])
+            }
+            if darkest <= lightest, lightest - darkest > 3 * clear { return true }
+        }
+        return false
     }
 
     static func write(_ image: NSBitmapImageRep, _ name: String) throws {
