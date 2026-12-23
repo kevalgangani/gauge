@@ -101,6 +101,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         historyRecorder.start(sampler: sampler)
         updater.start()
         observeSleepAndWake()
+        if Self.isRunningTests { TestHostExit.leavesMenuBar(of: statusBarController) }
     }
 
     /// Notifications through macOS, or none at all under unit tests, which must neither show one
@@ -185,9 +186,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         historyRecorder.systemDidWake()
     }
 
-    /// Writes buffered history before quitting, waiting at most 2 s.
+    /// Leaves the menu bar and writes buffered history before quitting, waiting at most 2 s. The reply
+    /// always comes on a later turn of the run loop, which `leaveMenuBar` needs.
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        terminationFlush.begin(
+        statusBarController.leaveMenuBar()
+        return terminationFlush.begin(
             flush: { [historyRecorder] in await historyRecorder.flush() },
             reply: { NSApp.reply(toApplicationShouldTerminate: true) })
     }

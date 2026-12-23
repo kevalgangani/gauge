@@ -58,6 +58,8 @@ final class StatusBarController: NSObject {
     var isRebuildPending = false
     /// Shown only while no feature item is, so Settings and Quit stay reachable.
     private var fallback: FallbackStatusItem?
+    /// Whether Gauge is quitting and has taken its items out (``leaveMenuBar()``).
+    private var hasLeftMenuBar = false
     private let settingsOpener = SettingsOpener()
     let activator: any DropdownActivating
     /// Hosts `SettingsOpenerView`; it lives in whichever status item button exists.
@@ -132,6 +134,7 @@ final class StatusBarController: NSObject {
     /// items or their order change, every item is removed and created again right to left.
     /// An item turned on later then lands in its place instead of at the far left.
     func reload() {
+        guard !hasLeftMenuBar else { return }
         #if DEBUG
             defer { openDemoDropdownIfAsked() }
         #endif
@@ -332,5 +335,30 @@ final class StatusBarController: NSObject {
         } window: {
             entry.popover.contentViewController?.view.window
         }
+    }
+}
+
+// MARK: - Quitting
+
+extension StatusBarController {
+    /// Whether anything of Gauge's is in the menu bar.
+    var isInMenuBar: Bool { fallback != nil || combined != nil || !entries.isEmpty || !spacers.isEmpty }
+
+    /// Takes every item out of the menu bar for good, because Gauge is about to quit.
+    ///
+    /// macOS removes the items of a process that has ended one by one. Drawing the next one in the
+    /// space the last left can make it start Gauge again, so none may be left by then. The removal
+    /// reaches the menu bar on the next turn of the run loop: quit after that, not at once.
+    func leaveMenuBar() {
+        hasLeftMenuBar = true
+        // macOS forgets where the user dragged an item when its app removes it. Version 27 doesn't
+        // while the app is quitting; put the places back in case earlier ones do.
+        let defaults = UserDefaults.standard
+        let saved = defaults.dictionaryRepresentation().filter { $0.key.hasPrefix("NSStatusItem ") }
+        removeAllItems()
+        displayedItemIDs = []
+        fallback?.remove()
+        fallback = nil
+        for (key, value) in saved { defaults.set(value, forKey: key) }
     }
 }
