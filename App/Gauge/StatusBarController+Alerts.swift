@@ -10,9 +10,9 @@ extension StatusBarController {
     }
 
     /// Whether `source`'s readings are kept in history: only those of modules shown in the menu
-    /// bar, not of one that runs just for an alert.
+    /// bar, not of one that runs just for an alert or while something holds it running.
     func keepsHistory(of source: any HistorySource) -> Bool {
-        !featuresRunningOnlyForAlerts.contains(source.historySourceID)
+        !featuresRunningUnseen.contains(source.historySourceID)
     }
 
     /// Opens what a clicked alert is about: the dropdown of its item, else of its module's first
@@ -20,7 +20,7 @@ extension StatusBarController {
     /// open stays open. Returns false, doing nothing, when the menu bar shows none of them.
     func openDropdown(for target: AlertTarget) -> Bool {
         let own = displayedItemIDs.filter { entries[$0]?.itemID == target.itemID }
-        if let id = own.first ?? dropdownHotkeyTarget(featureID: target.featureID) {
+        if let id = own.first ?? firstShownInstance(of: target.featureID) {
             let isOpen = shownDropdownIDs.contains { own.contains($0) || $0 == id }
             if !isOpen { toggleDropdown(itemID: id) }
             return true

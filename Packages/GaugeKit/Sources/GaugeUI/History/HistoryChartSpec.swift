@@ -68,6 +68,12 @@ public struct HistoryChartSpec: Identifiable, Sendable {
         }
     }
 
+    /// Whether one line is drawn above a zero line and the other below it.
+    var isMirrored: Bool {
+        if case .mirrored = layout { return true }
+        return false
+    }
+
     /// The stored keys of ``lines``.
     public var seriesKeys: [String] { lines.map(\.seriesKey) }
 

@@ -59,6 +59,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         self.alerts = AlertCenter(controller: controller, notifier: notifier)
         self.alertPermission = AlertPermission(provider: notifier)
         controller.onItemsChange = { [weak settingsModel] in settingsModel?.refreshEntries() }
+        settingsModel.serveMenuBar()
         self.settings = settings
         self.welcome = WelcomeWindowController {
             WelcomeModel(
@@ -91,7 +92,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         } toggleCombined: { [weak statusBarController] in
             statusBarController?.toggleCombinedDropdown()
         }
-        // Only modules with an item in the menu bar (and Combined while shown) keep a hotkey,
+        // Only modules whose hotkey can open a dropdown (and Combined while shown) keep it,
         // updated whenever the menu bar changes.
         statusBarController.onShownModulesChange = { [weak dropdownHotkeys] modules, combined in
             dropdownHotkeys?.activate(modules: modules, combined: combined)

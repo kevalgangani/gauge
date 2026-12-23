@@ -1,58 +1,79 @@
 import GaugeCore
 import SwiftUI
 
-/// The samples a ``HistorySection`` draws for the last ten minutes, and how.
+/// The live side of one line of a recorded chart: its samples, and its value for the legend.
+public struct LiveLine: Sendable {
+    /// The ``HistoryLine/seriesKey`` of the line.
+    public let seriesKey: String
+    /// The module's samples, oldest first; only the last ten minutes are drawn.
+    public let samples: [Double]
+    /// The latest value as the legend shows it, for example "2 MB/s"; empty while loading.
+    public let text: String
+
+    /// Creates the live side of the line with `seriesKey`.
+    public init(seriesKey: String, samples: [Double], text: String) {
+        self.seriesKey = seriesKey
+        self.samples = samples
+        self.text = text
+    }
+}
+
+/// What a ``HistorySection`` draws.
 public enum LiveGraph {
-    /// Lines on one axis, on top of each other when `stacked`; see ``HistoryChart``.
-    case lines([ChartSeries], range: ClosedRange<Double>, stacked: Bool)
-    /// Two directions on either side of a line, up to `peak`; see ``MirroredChart``.
-    case mirrored(up: ChartSeries, down: ChartSeries, peak: Double)  // swiftlint:disable:this identifier_name
+    /// A chart whose lines are recorded as they are drawn live, such as downloads and uploads.
+    ///
+    /// The chart is the one description of its lines for every range: their order, side, name and
+    /// colour, and the scale. The live side adds only samples and texts, so the two can't differ.
+    case recorded(HistoryChartSpec, [LiveLine])
+    /// Lines that aren't recorded one by one, such as CPU's user and system load, with their legend.
+    /// They lie on top of each other when `stacked`. `recordedAs` is the chart of what is recorded
+    /// of them, such as the total, for the longer ranges; `nil` when nothing is.
+    case parts(
+        [ChartSeries], legend: [LegendItem], range: ClosedRange<Double>, stacked: Bool,
+        format: @Sendable (Double) -> String, recordedAs: HistoryChartSpec?)
+
+    /// The chart for the recorded ranges.
+    var chart: HistoryChartSpec? {
+        switch self {
+        case .recorded(let chart, _): chart
+        case .parts(_, _, _, _, _, let chart): chart
+        }
+    }
 }
 
 /// A dropdown's graph with a menu for the time it covers: the last ten minutes live, or up to 30
 /// days from the recorded history, drawn in place. The menu also opens the history window.
 ///
-/// Every module's main graph is one of these. A recorded range draws the chart with `chartID` from
-/// the `\.historySource`, in the user's colours. Without that chart, or with history off, the menu
-/// has only the last ten minutes.
+/// Every module's main graph is one of these. Its lines have the user's colours in every range. When
+/// the `\.historySource` doesn't have the graph's chart, or there is none because history is off, the
+/// menu has only the last ten minutes.
 public struct HistorySection: View {
     private let title: LocalizedStringResource
-    private let chartID: String?
-    private let live: LiveGraph
-    private let legend: [LegendItem]
+    private let graph: LiveGraph
     private let label: LocalizedStringResource
-    private let format: @Sendable (Double) -> String
     private let isAvailable: Bool
     @Environment(\.historySource) private var source
     @Environment(\.samplingInterval) private var samplingInterval
+    @Environment(\.dropdownPalette) private var palette
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// Creates a section.
     ///
     /// - Parameters:
     ///   - title: The section's title, for example "Usage history".
-    ///   - chartID: The ``HistoryChartSpec/id`` of this graph's recorded history; `nil` for a graph
-    ///     nothing is recorded for.
-    ///   - live: The module's samples, oldest first; only the last ten minutes are drawn.
-    ///   - legend: The legend under the live graph. A recorded range has its own.
+    ///   - graph: The lines, live and recorded.
     ///   - label: What VoiceOver calls the live graph, for example "CPU history".
-    ///   - format: Formats a sample for VoiceOver.
     ///   - isAvailable: `false` dims the live graph and reads "No data".
-    public init(
-        title: LocalizedStringResource, chartID: String?, live: LiveGraph, legend: [LegendItem],
-        label: LocalizedStringResource, format: @escaping @Sendable (Double) -> String, isAvailable: Bool
-    ) {
+    public init(title: LocalizedStringResource, graph: LiveGraph, label: LocalizedStringResource, isAvailable: Bool) {
         self.title = title
-        self.chartID = chartID
-        self.live = live
-        self.legend = legend
+        self.graph = graph
         self.label = label
-        self.format = format
         self.isAvailable = isAvailable
     }
 
+    /// The graph's chart if `source` has its history.
     private func chart(in source: DropdownHistorySource?) -> HistoryChartSpec? {
-        source?.charts.first { $0.id == chartID }
+        graph.chart.flatMap { chart in source?.charts.contains { $0.id == chart.id } == true ? chart : nil }
     }
 
     /// The ranges the menu offers with `source`.
@@ -64,6 +85,18 @@ public struct HistorySection: View {
     func range(in source: DropdownHistorySource?) -> GraphRange {
         guard let source, let chart = chart(in: source) else { return .live }
         return source.selection.range(of: chart.id)
+    }
+
+    /// The lines of `chart` with the last `count` samples of `live`, in the order and the colours the
+    /// recorded ranges have.
+    static func series(
+        of chart: HistoryChartSpec, with live: [LiveLine], palette: DropdownPalette, count: Int
+    ) -> [ChartSeries] {
+        chart.colored(by: palette).lines.map { line in
+            let samples = live.first { $0.seriesKey == line.seriesKey }?.samples ?? []
+            return ChartSeries(
+                id: line.seriesKey, color: line.color, label: line.label, values: recent(samples, count: count))
+        }
     }
 
     /// The last `count` of `samples`. When there are fewer, the time before the first one stays
@@ -81,7 +114,6 @@ public struct HistorySection: View {
                 StoredGraph(chart: chart, range: stored, load: source.load)
             } else {
                 liveGraph
-                LegendRow(items: legend)
             }
         }
     }
@@ -134,22 +166,35 @@ public struct HistorySection: View {
     }
 
     @ViewBuilder private var liveGraph: some View {
-        switch live {
-        case .lines(let series, let range, let stacked):
+        let count = GraphRange.liveSampleCount(interval: samplingInterval)
+        switch graph {
+        case .recorded(let chart, let live):
+            let series = Self.series(of: chart, with: live, palette: palette, count: count)
+            let domain = HistoryChartMath.domain(
+                chart.scale, isMirrored: chart.isMirrored, values: series.flatMap(\.values))
+            if chart.isMirrored, series.count == 2 {
+                MirroredChart(
+                    up: series[0], down: series[1], peak: domain.upperBound, label: label, format: chart.format,
+                    isAvailable: isAvailable)
+            } else {
+                HistoryChart(
+                    series: series, range: domain, stacked: false, label: label, format: chart.format,
+                    isAvailable: isAvailable)
+            }
+            LegendRow(
+                items: zip(chart.lines, series).map { line, series in
+                    LegendItem(
+                        color: series.color, label: line.label,
+                        value: live.first { $0.seriesKey == line.seriesKey }?.text ?? "")
+                })
+        case .parts(let series, let legend, let range, let stacked, let format, _):
             HistoryChart(
-                series: series.map(recent), range: range, stacked: stacked, label: label, format: format,
-                isAvailable: isAvailable)
-        case .mirrored(let upper, let lower, let peak):
-            MirroredChart(
-                up: recent(upper), down: recent(lower), peak: peak, label: label, format: format,
-                isAvailable: isAvailable)
+                series: series.map {
+                    ChartSeries(
+                        id: $0.id, color: $0.color, label: $0.label, values: Self.recent($0.values, count: count))
+                }, range: range, stacked: stacked, label: label, format: format, isAvailable: isAvailable)
+            LegendRow(items: legend)
         }
-    }
-
-    private func recent(_ series: ChartSeries) -> ChartSeries {
-        ChartSeries(
-            id: series.id, color: series.color, label: series.label,
-            values: Self.recent(series.values, count: GraphRange.liveSampleCount(interval: samplingInterval)))
     }
 }
 

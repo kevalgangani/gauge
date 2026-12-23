@@ -13,8 +13,8 @@ enum HistorySectionPreviewData {
             + 0.02 * sin(phase * 90)
     }
     private static let system = samples { 0.06 + 0.03 * sin($0 * 40) }
-    private static let down = samples { 1.5e6 + 1.2e6 * sin($0 * 14) }
-    private static let up = samples { 0.8e6 + 0.7e6 * sin($0 * 21) }  // swiftlint:disable:this identifier_name
+    private static let download = samples { 1.5e6 + 1.2e6 * sin($0 * 14) }
+    private static let upload = samples { 0.8e6 + 0.7e6 * sin($0 * 21) }
 
     private static func source(_ range: GraphRange) -> DropdownHistorySource {
         let selection = HistoryRangeSelection()
@@ -31,26 +31,28 @@ enum HistorySectionPreviewData {
             DropdownHeader(title: "CPU", context: nil, value: nil, unit: nil)
         } content: {
             HistorySection(
-                title: "Usage history", chartID: "cpu",
-                live: .lines(
+                title: "Usage history",
+                graph: .parts(
                     [
                         ChartSeries(id: "user", color: GaugeColor.userLoad, label: "User", values: user),
                         ChartSeries(id: "system", color: GaugeColor.systemLoad, label: "System", values: system),
-                    ], range: 0...1, stacked: true),
-                legend: [
-                    LegendItem(color: GaugeColor.systemLoad, label: "System", value: "8%"),
-                    LegendItem(color: GaugeColor.userLoad, label: "User", value: "16%"),
-                    LegendItem(color: nil, label: "Idle", value: "76%"),
-                ], label: "CPU history", format: HistoryChart.percentText, isAvailable: true)
+                    ],
+                    legend: [
+                        LegendItem(color: GaugeColor.systemLoad, label: "System", value: "8%"),
+                        LegendItem(color: GaugeColor.userLoad, label: "User", value: "16%"),
+                        LegendItem(color: nil, label: "Idle", value: "76%"),
+                    ], range: 0...1, stacked: true, format: HistoryChart.percentText,
+                    recordedAs: HistoryPreviewData.charts[0]),
+                label: "CPU history", isAvailable: true)
             HistorySection(
-                title: "Traffic", chartID: "network",
-                live: .mirrored(
-                    up: ChartSeries(id: "down", color: GaugeColor.download, label: "Down", values: down),
-                    down: ChartSeries(id: "up", color: GaugeColor.upload, label: "Up", values: up), peak: 3e6),
-                legend: [
-                    LegendItem(color: GaugeColor.download, label: "Down", value: "8.4 MB/s"),
-                    LegendItem(color: GaugeColor.upload, label: "Up", value: "1.2 MB/s"),
-                ], label: "Network history", format: { "\(Int($0))" }, isAvailable: true)
+                title: "Traffic",
+                graph: .recorded(
+                    HistoryPreviewData.charts[1],
+                    [
+                        LiveLine(seriesKey: "network.download", samples: download, text: "8.4 MB/s"),
+                        LiveLine(seriesKey: "network.upload", samples: upload, text: "1.2 MB/s"),
+                    ]),
+                label: "Network history", isAvailable: true)
         }
         .environment(\.historySource, range.map(source))
         .background(Color(nsColor: .windowBackgroundColor))
