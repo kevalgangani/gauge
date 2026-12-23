@@ -26,6 +26,7 @@ public struct DropdownContainer<Header: View, Content: View>: View {
     private let maxHeight: CGFloat?
     @Environment(\.dropdownVisibleHeight) private var visibleHeight
     @Environment(\.isDropdownSummary) private var isSummary
+    @Environment(\.isSummaryDetail) private var isDetail
 
     /// Creates a dropdown.
     ///
@@ -59,7 +60,7 @@ public struct DropdownContainer<Header: View, Content: View>: View {
         if isSummary {
             // Inside another dropdown, which insets it already. The header isn't drawn, but stays
             // behind the sections so its ``DropdownHeadlineKey`` reading reaches the Combined dropdown.
-            VStack(spacing: 0) { content }
+            VStack(spacing: isDetail ? 10 : 0) { content }
                 .font(Self.font)
                 .background { header.hidden().accessibilityHidden(true) }
                 .modifier(InlineBarColumn())

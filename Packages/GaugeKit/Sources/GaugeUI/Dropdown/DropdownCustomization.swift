@@ -17,17 +17,22 @@ public struct DropdownSection: Identifiable, Sendable {
     /// The key of an older option that already stored whether the section is shown; see
     /// ``DropdownSectionDefault/visibilityKey``.
     public let visibilityKey: String?
+    /// Whether the module's block in the Combined dropdown shows the section once it is opened: its main
+    /// graph and its busiest processes, which then draw themselves in short. Few people want more there;
+    /// a button leads to the whole dropdown.
+    public let isInCombined: Bool
 
     /// Creates a section.
     public init(
         id: String, title: LocalizedStringResource, note: LocalizedStringResource? = nil,
-        isShownByDefault: Bool = true, visibilityKey: String? = nil
+        isShownByDefault: Bool = true, visibilityKey: String? = nil, isInCombined: Bool = false
     ) {
         self.id = id
         self.title = title
         self.note = note
         self.isShownByDefault = isShownByDefault
         self.visibilityKey = visibilityKey
+        self.isInCombined = isInCombined
     }
 
     /// The apps row, the last section of every dropdown that has one.

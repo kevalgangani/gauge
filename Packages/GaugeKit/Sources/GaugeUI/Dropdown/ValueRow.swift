@@ -11,7 +11,8 @@ public struct ValueRow: View {
     private let dot: Color?
     private let wraps: Bool
     private let isLoading: Bool
-    private let valueColor: Color?
+    /// The colour of a triangle before the value, for one that is a warning.
+    private let warning: Color?
     @Environment(\.isQuietRow) private var isQuiet
 
     /// Creates a row whose label is looked up in a String Catalog.
@@ -40,18 +41,18 @@ public struct ValueRow: View {
     /// Creates the line of an overview's reading in a summary.
     init(_ row: OverviewRow) {
         self.init(
-            text: Text(row.label), value: row.value, dot: nil, wraps: false, isLoading: false, valueColor: row.warning)
+            text: Text(row.label), value: row.value, dot: nil, wraps: false, isLoading: false, warning: row.warning)
     }
 
     private init(
-        text: Text, value: String?, dot: Color?, wraps: Bool, isLoading: Bool, valueColor: Color? = nil
+        text: Text, value: String?, dot: Color?, wraps: Bool, isLoading: Bool, warning: Color? = nil
     ) {
         self.label = text
         self.value = value
         self.dot = dot
         self.wraps = wraps
         self.isLoading = isLoading
-        self.valueColor = valueColor
+        self.warning = warning
     }
 
     /// The text shown for `value`: the value itself, or "—" when there is none. One that is still loading
@@ -80,8 +81,16 @@ public struct ValueRow: View {
                 // Shorter than a line of text, so the row doesn't move when the value arrives.
                 LoadingIndicator().frame(height: 8).alignmentGuide(.firstTextBaseline) { $0[.bottom] }
             } else {
-                RowValue(text: value, lines: wraps ? 2 : 1)
-                    .foregroundStyle(valueColor.map { AnyShapeStyle($0) } ?? AnyShapeStyle(.primary))
+                HStack(alignment: .firstTextBaseline, spacing: 4) {
+                    if let warning {
+                        Image(systemName: WarningLabel.symbolName)
+                            .imageScale(.small)
+                            .foregroundStyle(warning)
+                            .accessibilityHidden(true)
+                    }
+                    RowValue(text: value, lines: wraps ? 2 : 1)
+                        .environment(\.isQuietRow, isQuiet && warning == nil)
+                }
             }
         }
         .accessibilityElement(children: .combine)

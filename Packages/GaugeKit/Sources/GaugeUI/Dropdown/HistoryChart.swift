@@ -62,7 +62,8 @@ public struct HistoryChart: View {
     ///   - series: The series to draw, bottom to top.
     ///   - range: The y-axis domain; values outside it are clamped.
     ///   - stacked: Whether series accumulate on top of each other.
-    ///   - isFilled: Whether the area below each line is filled; `false` draws lines only.
+    ///   - isFilled: Whether the area below each line is filled. Those that are stacked always are: without
+    ///     their areas nobody could tell that they add up.
     ///   - label: What VoiceOver calls the chart, for example "CPU history".
     ///   - format: Formats a raw sample for VoiceOver; defaults to a whole percentage of 1.
     ///   - isAvailable: `false` dims the chart and reads "No data" (spec §5.1 "Unavailable").
@@ -74,7 +75,7 @@ public struct HistoryChart: View {
         self.series = series
         self.range = range
         self.stacked = stacked
-        self.isFilled = isFilled
+        self.isFilled = isFilled || stacked
         self.label = label
         self.format = format
         self.isAvailable = isAvailable

@@ -27,18 +27,19 @@ public enum LiveGraph {
     /// `showsLegend: false` leaves out the live legend, where its one value stands beside the graph.
     case recorded(HistoryChartSpec, [LiveLine], showsLegend: Bool = true)
     /// Lines that aren't recorded one by one, such as CPU's user and system load, with their legend.
-    /// They lie on top of each other when `stacked`. Without `isFilled` they are lines only, for values
-    /// that cross and aren't parts of anything, such as the load averages. `recordedAs` is the chart of
-    /// what is recorded of them, such as the total, for the longer ranges; `nil` when nothing is.
+    /// They lie on top of each other when `stacked`. `recordedAs` is the chart of what is recorded of
+    /// them, such as the total, for the longer ranges; `nil` when nothing is. It also says whether the
+    /// areas below the lines are filled (``HistoryChartSpec/isFilled``), so the graph looks the same in
+    /// every range; those that are stacked always are.
     case parts(
-        [ChartSeries], legend: [LegendItem], range: ClosedRange<Double>, stacked: Bool, isFilled: Bool = true,
+        [ChartSeries], legend: [LegendItem], range: ClosedRange<Double>, stacked: Bool,
         format: @Sendable (Double) -> String, recordedAs: HistoryChartSpec?)
 
     /// The chart for the recorded ranges.
     var chart: HistoryChartSpec? {
         switch self {
         case .recorded(let chart, _, _): chart
-        case .parts(_, _, _, _, _, _, let chart): chart
+        case .parts(_, _, _, _, _, let chart): chart
         }
     }
 }
@@ -58,6 +59,7 @@ public struct HistorySection: View {
     @Environment(\.samplingInterval) private var samplingInterval
     @Environment(\.dropdownPalette) private var palette
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.isSummaryDetail) private var isDetail
 
     /// Creates a section.
     ///
@@ -107,15 +109,19 @@ public struct HistorySection: View {
         Array(repeating: .nan, count: max(count - samples.count, 0)) + samples.suffix(count)
     }
 
-    /// The section.
+    /// The section; in an open block of the Combined dropdown only the live graph.
     public var body: some View {
-        Tile(title: title) {
-            menu
-        } content: {
-            if let source, let chart = chart(in: source), let stored = range(in: source).stored {
-                StoredGraph(chart: chart, range: stored, load: source.load)
-            } else {
-                liveGraph
+        if isDetail {
+            liveGraph
+        } else {
+            Tile(title: title) {
+                menu
+            } content: {
+                if let source, let chart = chart(in: source), let stored = range(in: source).stored {
+                    StoredGraph(chart: chart, range: stored, load: source.load)
+                } else {
+                    liveGraph
+                }
             }
         }
     }
@@ -183,30 +189,37 @@ public struct HistorySection: View {
                 chart.scale, isMirrored: chart.isMirrored, values: series.flatMap(\.values))
             if chart.isMirrored, series.count == 2 {
                 MirroredChart(
-                    up: series[0], down: series[1], peak: domain.upperBound, label: label, format: chart.format,
+                    up: series[0], down: series[1], peak: domain.upperBound, isFilled: chart.isFilled, label: label,
+                    format: chart.format,
                     isAvailable: isAvailable)
             } else {
                 HistoryChart(
-                    series: series, range: domain, stacked: false, label: label, format: chart.format,
+                    series: series, range: domain, stacked: false, isFilled: chart.isFilled, label: label,
+                    format: chart.format,
                     isAvailable: isAvailable)
             }
             if showsLegend {
-                LegendRow(
-                    items: zip(chart.lines, series).map { line, series in
+                legend(
+                    zip(chart.lines, series).map { line, series in
                         LegendItem(
                             color: series.color, label: line.label,
                             value: live.first { $0.seriesKey == line.seriesKey }?.text ?? "")
                     })
             }
-        case .parts(let series, let legend, let range, let stacked, let isFilled, let format, _):
+        case .parts(let series, let legend, let range, let stacked, let format, let chart):
             HistoryChart(
                 series: series.map {
                     ChartSeries(
                         id: $0.id, color: $0.color, label: $0.label, values: Self.recent($0.values, count: count))
-                }, range: range, stacked: stacked, isFilled: isFilled, label: label, format: format,
+                }, range: range, stacked: stacked, isFilled: chart?.isFilled ?? true, label: label, format: format,
                 isAvailable: isAvailable)
-            LegendRow(items: legend)
+            self.legend(legend)
         }
+    }
+
+    /// What the colours are. The ring above an open block's graph has the same ones.
+    @ViewBuilder private func legend(_ items: [LegendItem]) -> some View {
+        if !isDetail { LegendRow(items: items) }
     }
 }
 
