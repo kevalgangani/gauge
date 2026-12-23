@@ -2,6 +2,7 @@
   "sourceLanguage" : "en",
   "strings" : {
     "%lld devices" : {
+      "comment" : "How many Bluetooth devices are connected, beside the Bluetooth module's name in the Combined dropdown.",
       "localizations" : {
         "en" : {
           "variations" : {
@@ -23,26 +24,56 @@
         }
       }
     },
-    "AirPods as one item" : {},
+    "AirPods as one item" : {
+      "comment" : "Switch in Settings: one menu bar item for AirPods."
+    },
     "AirPods show their earbuds and their case on two lines." : {},
-    "Batteries in the Menu Bar" : {},
-    "Battery" : {},
+    "Batteries in the Menu Bar" : {
+      "comment" : "Heading in Settings over the list of devices whose battery can be shown in the menu bar."
+    },
+    "Battery" : {
+      "comment" : "Label before the battery bar of a device that reports one level."
+    },
     "Bluetooth" : {},
-    "Bluetooth Device" : {},
+    "Bluetooth Device" : {
+      "comment" : "Name of a connected device that reports none of its own."
+    },
     "Bluetooth device batteries." : {},
-    "Case" : {},
-    "Connected" : {},
+    "Case" : {
+      "comment" : "The AirPods charging case: label before its battery bar."
+    },
+    "Connected" : {
+      "comment" : "State of a Bluetooth device, at the right of its name in the dropdown."
+    },
     "Connected Bluetooth devices that report a battery appear here." : {},
-    "Earbuds" : {},
-    "Highlight in red below" : {},
-    "Left" : {},
-    "Low" : {},
-    "Low battery" : {},
-    "Not Connected" : {},
+    "Earbuds" : {
+      "comment" : "The two AirPods earbuds together, naming their line of the menu bar item. The case has the other line."
+    },
+    "Highlight in red below" : {
+      "comment" : "Settings switch and slider: a battery level under this percentage is drawn in red."
+    },
+    "Left" : {
+      "comment" : "The left earbud: label before its battery bar. Not \"remaining\"."
+    },
+    "Low" : {
+      "comment" : "Said by VoiceOver after a battery level that is low, such as \"Left, 15%, Low\"."
+    },
+    "Low battery" : {
+      "comment" : "State of a Bluetooth device with a battery under the warning level."
+    },
+    "Not Connected" : {
+      "comment" : "In the Settings list, beside a chosen device that is away."
+    },
     "Open Bluetooth Settings" : {},
-    "Right" : {},
-    "Turn a battery on to show it in the menu bar." : {},
-    "case" : {}
+    "Right" : {
+      "comment" : "The right earbud: label before its battery bar. Not \"correct\"."
+    },
+    "Turn a battery on to show it in the menu bar." : {
+      "comment" : "Under the list of devices in Settings, each with a switch."
+    },
+    "case" : {
+      "comment" : "The AirPods charging case, naming its line of the menu bar item under the earbuds' line."
+    }
   },
   "version" : "1.0"
 }

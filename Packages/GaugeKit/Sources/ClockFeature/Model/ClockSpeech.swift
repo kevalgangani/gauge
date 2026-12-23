@@ -18,6 +18,10 @@ enum ClockSpeech {
             isDay
             ? String(localized: "day", bundle: .module, locale: locale)
             : String(localized: "night", bundle: .module, locale: locale)
-        return ([name, time] + difference + [light]).compactMap(\.self).joined(separator: ", ")
+        // Joined by the catalog's text, so each language chooses its own separator.
+        let start = String(localized: "\(name), \(time)", bundle: .module, locale: locale)
+        return (difference + [light]).compactMap(\.self).reduce(start) { said, fact in
+            String(localized: "\(said), \(fact)", bundle: .module, locale: locale)
+        }
     }
 }
