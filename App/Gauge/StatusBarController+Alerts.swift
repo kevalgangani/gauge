@@ -22,8 +22,7 @@ extension StatusBarController {
     func openDropdown(for target: AlertTarget) -> Bool {
         let own = displayedItemIDs.filter { entries[$0]?.itemID == target.itemID }
         if let id = own.first(where: shownDropdownIDs.contains) ?? own.first {
-            showModule(target.featureID, atItem: id)
-            return true
+            return showModule(target.featureID, atItem: id)
         }
         if openModule(target.featureID) { return true }
         guard combined != nil, combinedDropdownFeatures.contains(where: { $0.featureID == target.featureID })

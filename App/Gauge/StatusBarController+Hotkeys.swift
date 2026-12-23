@@ -76,17 +76,17 @@ extension StatusBarController {
         guard let target = hotkeyTarget(for: featureID) else { return false }
         let module = module(at: target, for: featureID)
         guard openDropdownID(showing: module) == nil else { return true }
-        showModule(module, atItem: target.itemID)
-        return true
+        return showModule(module, atItem: target.itemID)
     }
 
     /// Shows the module `featureID` in the dropdown of the item `id`, opening it if it isn't open.
-    func showModule(_ featureID: FeatureID, atItem id: String) {
-        if entries[id]?.popover.isShown == true {
-            showModule(featureID, inDropdownOf: id)
-        } else {
-            openDropdown(itemID: id, showing: moduleOn(featureID))
+    /// Returns false when it can't be opened.
+    func showModule(_ featureID: FeatureID, atItem id: String) -> Bool {
+        guard entries[id]?.popover.isShown == true else {
+            return openDropdown(itemID: id, showing: moduleOn(featureID))
         }
+        showModule(featureID, inDropdownOf: id)
+        return true
     }
 
     /// What a module's dropdown hotkey does: closes the dropdown it opens if that is open, from any
