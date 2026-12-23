@@ -81,28 +81,10 @@ enum AppAudioRules {
         return clamped.formatted(.percent.precision(.fractionLength(0)).locale(locale))
     }
 
-    /// How the mixer treats an app with bundle id `id` and name `name`.
+    /// How the mixer treats the app with bundle id `id` and name `name`.
     static func kind(id: String, name: String) -> AppAudioKind {
-        let lowered = id.lowercased()
-        if ownAudioPrefixes.contains(where: lowered.hasPrefix) || ownAudioNames.contains(name.lowercased()) {
-            return .ownAudio
-        }
-        if callAppPrefixes.contains(where: lowered.hasPrefix) { return .callApp }
-        return .normal
+        AppAudioCatalog.kind(id: id, name: name)
     }
-
-    /// Apps that run their own audio engine: pro-audio hosts, whose low-latency routing a tap
-    /// would break, and Zoom, whose echo cancellation a tap would defeat.
-    static let ownAudioPrefixes = [
-        "com.apple.logic", "com.apple.garageband", "com.apple.mainstage", "com.ableton.", "com.avid.",
-        "com.cockos.", "com.steinberg.", "com.presonus.", "com.bitwig.", "com.image-line.", "com.motu.",
-        "com.fender.", "us.zoom.",
-    ]
-    /// Names Zoom runs under without its bundle id (a helper that plays for it).
-    static let ownAudioNames: Set<String> = ["zoom", "zoom.us", "zoom workplace"]
-    /// Call apps that leave their own audio out of what they share; a tap plays it back from
-    /// another process, so the people on the call hear an echo. Left alone unless allowed.
-    static let callAppPrefixes = ["com.hnc.discord", "com.microsoft.teams"]
 
     /// Whether `volume` is a boost past 100%.
     static func isBoosted(_ volume: Double) -> Bool { volume > 1.005 }

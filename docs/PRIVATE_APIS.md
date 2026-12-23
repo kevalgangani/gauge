@@ -53,7 +53,7 @@ The public `IOHIDEventSystemClientCreateSimpleClient` was tried as a replacement
 
 **Why.** No public API reports Bluetooth accessory batteries. `IOBluetooth` and Core Bluetooth would need Bluetooth permission, which Gauge doesn't ask for.
 
-**Where.** `Packages/GaugeKit/Sources/SystemKit/Bluetooth/AccessoryBatteries.swift` (IORegistry) and `BluetoothReport.swift` (runs `system_profiler` with a 5 s timeout, at most every 30 s, never on the main actor or the sampler's tick). `Packages/GaugeKit/Sources/BatteryFeature/Reader/DeviceBatteryParser.swift` merges the two by address and ignores unknown keys.
+**Where.** `Packages/GaugeKit/Sources/SystemKit/Bluetooth/AccessoryBatteries.swift` (IORegistry) and `BluetoothReport.swift` (runs `system_profiler` with a 5 s timeout, at most every 30 s, never on the main actor or the sampler's tick). `Packages/GaugeKit/Sources/BatteryFeature/Reader/DeviceBatteryParser.swift` merges the two by address and ignores unknown keys. `Packages/GaugeKit/Sources/SoundFeature/Reader/BluetoothOutputKinds.swift` reads `device_minorType`, from `device_connected` and `device_not_connected`, once for each Bluetooth output that is played through, to tell headphones from speakers; without it, Sound goes by the device's name.
 
 **If it changes.** A missing property skips that accessory. A report that fails, times out or doesn't parse is dropped: accessories stay, with their remembered names, and AirPods disappear until a report works. Nothing crashes.
 
@@ -151,7 +151,7 @@ The process lists in CPU, Memory, Network and Battery add an app's helpers to it
 
 **Where.** `Packages/GaugeKit/Sources/SystemKit/Audio/ProcessOwner.swift` (`ProcessOwner.responsiblePID(for:)`) looks the symbol up with `dlsym` at first use. It has three callers: `SystemAppAudio.identity(of:)` in the Sound module; `DiskUser.find(_:)` in the Disk module, which names the app using a disk that couldn't be ejected; and `SystemProcessInspector` (`SystemKit/Processes`), which `ProcessDirectory` asks once per process, off the main thread and only while a dropdown with a process list is open. The process lists ask only about XPC services under `/System` and executables inside an app's bundle.
 
-**If Apple removes or changes it.** `dlsym` finds nothing and `responsiblePID(for:)` returns nil, so the mixer falls back to the app around the helper's executable and to bundle-id prefixes. Chrome's helpers still resolve that way; WebKit processes would then be listed under their own name. The process lists do the same: helpers inside an app's bundle are still added to it, WebKit processes get their own rows, and Xcode's tools always count as Xcode. The Disk dropdown would name some helpers by their own name instead of their app's.
+**If Apple removes or changes it.** `dlsym` finds nothing and `responsiblePID(for:)` returns nil, so the mixer finds an app only among a process's parents. Chrome's helpers still resolve that way; WebKit's processes, which `launchd` starts, are then counted under Other Audio. In the process lists, helpers inside an app's bundle are still added to it, WebKit processes get their own rows, and Xcode's tools always count as Xcode. The Disk dropdown would name some helpers by their own name instead of their app's.
 
 ## IOAVServiceCreateWithService, IOAVServiceReadI2C, IOAVServiceWriteI2C (private)
 
@@ -171,10 +171,10 @@ The process lists in CPU, Memory, Network and Battery add an app's helpers to it
 - `_AXUIElementGetWindow` matches an app's Accessibility windows to the window server's list, so dialogs, sheets and panels can be told from real windows.
 - The Spaces calls tell which windows are on another desktop or a fullscreen app's Space, and how far away that Space is.
 - `_SLPSSetFrontProcessWithOptions` and `SLPSPostEventRecordTo` bring one window forward, as a click on it does, without bringing the app's other windows along. The public `activate` calls only raise a whole app.
-- The symbolic hotkey calls turn macOS's own ⌘Tab and ⌘` off while Gauge's switcher uses those keys (macOS handles them before any app sees them), give them back when it stops, and read the person's "Move left/right a space" shortcuts to reach a window's Space.
+- The symbolic hotkey calls turn macOS's own ⌘Tab and ⌘` off while Gauge's switcher uses those keys (macOS handles them before any app sees them), give them back when it stops, and read the person's "Move left/right a space" shortcuts, which Gauge presses (`SpaceTraveller`) to reach a window's Space when macOS doesn't go there by itself.
 - `CGSHWCaptureWindowList` takes pictures of windows that are minimized, covered or on another Space, which the public capture calls can't.
 
 **Where.** `Packages/GaugeKit/Sources/SwitcherFeature/System/WindowServer.swift` looks every symbol up with `dlsym` at first use. Only the App Switcher calls it, and only while it is turned on in Settings. Which macOS shortcuts were turned off is saved before they are, and any a crash left off are turned back on at the next launch.
 
-**If Apple removes or changes them.** `dlsym` finds nothing and each call reports that it can't help: windows are matched by the window server's list alone, Space marks and Space hops are skipped, windows come forward through the public activation calls (with their app's other windows), cards show app icons instead of pictures, and macOS's own ⌘Tab stays on. Nothing crashes.
+**If Apple removes or changes them.** `dlsym` finds nothing and each call reports that it can't help: windows are matched by the window server's list alone, Space marks are skipped, reaching a window on another Space is left to macOS, windows come forward through the public activation calls (with their app's other windows), cards show app icons instead of pictures, and macOS's own ⌘Tab stays on. Nothing crashes.
 

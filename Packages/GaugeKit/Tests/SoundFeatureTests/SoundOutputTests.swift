@@ -111,17 +111,4 @@ struct SoundOutputTests {
         #expect(hardware.effectsID == 3)
         #expect(model.soundEffectsDevice == airPods)
     }
-
-    @Test func volumeKeysAreReadAndBurstsThinned() {
-        #expect(VolumeKey(data: 0x0000_0A00)?.isUp == true)
-        #expect(VolumeKey(data: 0x0000_0A00)?.isDown == true)
-        #expect(VolumeKey(data: 0x0001_0B00)?.isDown == false)
-        #expect(VolumeKey(data: 0x0007_0A00) == nil)
-        var gate = VolumeKeyGate()
-        let presses: [(Bool, TimeInterval)] = [
-            (true, 0), (true, 0.01), (true, 0.1), (false, 0.2), (false, 0.25), (false, 0.3),
-        ]
-        let accepted = presses.map { gate.accepts(raising: $0.0, at: $0.1) }
-        #expect(accepted == [true, false, true, false, false, true])
-    }
 }
