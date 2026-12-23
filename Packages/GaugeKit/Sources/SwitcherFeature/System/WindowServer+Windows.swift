@@ -8,6 +8,7 @@ extension WindowServer {
     private typealias PostRecord =
         @convention(c) (UnsafeMutablePointer<ProcessSerialNumber>, UnsafeMutableRawPointer) -> Int32
     private typealias RecordLength = @convention(c) () -> Int
+    private typealias NewConnection = @convention(c) (UnsafeRawPointer?, UnsafeMutablePointer<Connection>) -> CGError
     private typealias CapturePictures =
         @convention(c) (Connection, UnsafeMutablePointer<CGWindowID>, UInt32, UInt32) -> Unmanaged<CFArray>?
 
@@ -75,11 +76,20 @@ extension WindowServer {
 
     // MARK: - Pictures
 
+    /// A connection to the window server only for pictures. While one is being taken, everything
+    /// else on the same connection waits: moving a window of Gauge's own took up to half a second
+    /// on the main one, and no longer than usual with this.
+    private static let pictureConnection: Connection? = {
+        var connection: Connection = 0
+        let connect = function("CGSNewConnection", as: NewConnection.self)
+        return connect?(nil, &connection) == .success && connection != 0 ? connection : nil
+    }()
+
     /// A picture of `window` in full resolution, without its shadow, even while it is minimised,
-    /// covered or on another Space. Nil without Screen Recording permission. It can take a tenth
-    /// of a second or more, so never call it on the main thread.
+    /// covered or on another Space. Nil without Screen Recording permission. It takes hundredths of
+    /// a second, or much longer on a busy Mac, so never call it on the main thread.
     static func picture(of window: CGWindowID) -> CGImage? {
-        guard let connection, let capturePictures else { return nil }
+        guard let connection = pictureConnection, let capturePictures else { return nil }
         var window = window
         let pictures = capturePictures(connection, &window, 1, 0)?.takeRetainedValue() as? [CGImage]
         return pictures?.first

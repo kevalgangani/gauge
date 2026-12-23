@@ -212,7 +212,10 @@ struct WindowRosterTests {
                 (window?.isElsewhere, "elsewhere"), (entry.app.isHidden, "hidden"), (entry.hasNoWindow, "no window"),
             ]
             .filter { $0.0 == true }.map(\.1).joined(separator: ", ")
-            print(entry.number, entry.app.name, "|", entry.title, "|", window?.frame ?? .zero, state)
+            var picture: CGImage?
+            if let window { picture = await PictureTaker().picture(of: window.id, longestSide: 640) }
+            let size = picture.map { "\($0.width) x \($0.height)" } ?? "no picture"
+            print(entry.number, entry.app.name, "|", entry.title, "|", window?.frame ?? .zero, "|", size, "|", state)
         }
     }
 }
