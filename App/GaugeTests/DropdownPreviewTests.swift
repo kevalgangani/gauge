@@ -1,6 +1,7 @@
 import AppKit
 import Foundation
 import GaugeCore
+import GaugeTestSupport
 import GaugeUI
 import HistoryKit
 import SwiftUI
@@ -43,8 +44,15 @@ final class DropdownPreviewTests {
 
     private nonisolated static let suiteName = "test.gauge.DropdownPreviewTests"
 
+    /// Whether another window covers the test's, as the test says: what is really on screen decides
+    /// that otherwise.
+    private var isCovered = false
+
     private func showPreview() {
-        window.contentView = NSHostingView(rootView: DropdownPreview(model: model, module: model.modules[0]))
+        window.contentView = NSHostingView(
+            rootView: DropdownPreview(
+                model: model, module: model.modules[0],
+                canBeSeen: { [unowned self] in $0.isVisible && !self.isCovered }))
         window.orderFrontRegardless()
         window.contentView?.layoutSubtreeIfNeeded()
     }
@@ -68,6 +76,41 @@ final class DropdownPreviewTests {
         #expect(await settles { self.feature.calls == ["open", "close"] })
         window.orderFrontRegardless()
         #expect(await settles { self.feature.calls == ["open", "close", "open"] })
+    }
+
+    /// Covered by another window, or on another Space, nobody sees what is read for it.
+    @Test func whileTheWindowIsCoveredNothingIsRead() async {
+        showPreview()
+        #expect(await settles { self.feature.calls == ["open"] })
+        for isCovered in [true, false] {
+            self.isCovered = isCovered
+            NotificationCenter.default.post(name: NSWindow.didChangeOcclusionStateNotification, object: window)
+        }
+        #expect(feature.calls == ["open", "close", "open"])
+    }
+
+    /// The dropdown's own fields and buttons are drawn, but the keyboard goes past them.
+    @Test func tabGoesPastThePreview() async throws {
+        let page = VStack {
+            TextField(text: .constant("before")) { Text(verbatim: "Before") }
+            DropdownPreview(model: model, module: model.modules[0], canBeSeen: { _ in true })
+            TextField(text: .constant("after")) { Text(verbatim: "After") }
+        }
+        let window = ActiveApp.Window(
+            contentRect: NSRect(x: 0, y: 0, width: 300, height: 400), styleMask: [.titled], backing: .buffered,
+            defer: false)
+        window.isReleasedWhenClosed = false
+        defer { window.close() }
+        window.contentView = NSHostingView(rootView: page)
+        try await ActiveApp.pretending {
+            try await ActiveApp.bringToFront(window)
+            var focused: [String] = []
+            for _ in 1...4 {
+                try await ActiveApp.press("\t", code: 48, in: window)
+                focused.append((window.firstResponder as? NSText)?.string ?? "something else")
+            }
+            #expect(Set(focused) == ["before", "after"])
+        }
     }
 
     @Test func aDropdownThatIsOpenKeepsItsDetail() async {
@@ -124,7 +167,17 @@ private final class PreviewedFeature: Feature {
     private var openDetails = DetailOpenCount()
     var isDetailOpen: Bool { openDetails.isOpen }
 
-    var detailView: AnyView { AnyView(Color.gray.frame(width: 320, height: 200)) }
+    var detailView: AnyView {
+        AnyView(
+            ZStack {
+                Color.gray
+                VStack {
+                    TextField(text: .constant("inside")) { Text(verbatim: "Inside") }
+                    Text(verbatim: "Row").focusable()
+                }
+            }
+            .frame(width: 320, height: 200))
+    }
     var settingsView: AnyView? { nil }
     func start(sampler: Sampler) {}
     func stop() {}

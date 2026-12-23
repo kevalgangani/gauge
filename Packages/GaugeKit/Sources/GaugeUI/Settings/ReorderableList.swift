@@ -19,6 +19,7 @@ public struct ReorderableList<Row: View>: View {
     private let row: (_ id: String) -> Row
     private var selectedID: String?
     private var select: ((_ id: String) -> Void)?
+    @FocusState private var isFocused: Bool
 
     /// Creates the list.
     ///
@@ -57,8 +58,11 @@ public struct ReorderableList<Row: View>: View {
     public var body: some View {
         if let select {
             rows
-                // Like a button: reached with Tab only when keyboard navigation is on.
-                .focusable(interactions: .activate)
+                // Like a table: a click takes the keyboard, so the arrow keys and Delete go here.
+                .focusable(interactions: .edit)
+                .focused($isFocused)
+                // The selected row says it, as in a table.
+                .focusEffectDisabled()
                 .onMoveCommand { direction in
                     if let id = neighbour(towards: direction) { select(id) }
                 }
@@ -70,15 +74,26 @@ public struct ReorderableList<Row: View>: View {
 
     private var rows: some View {
         DraggableRows(ids: ids, rowHeight: rowHeight) { id in
-            listRow(id)
-                .accessibilityElement(children: .contain)
-                .accessibilityLabel(name(id))
-                .accessibilityAddTraits(id == selectedID ? .isSelected : [])
-                .accessibilityAction { select?(id) }
+            selectable(id, listRow(id).accessibilityElement(children: .contain).accessibilityLabel(name(id)))
                 .accessibilityActions { actions(for: id) }
         }
         .onMoveRow(perform: onMove)
         .formListRows()
+    }
+
+    /// `row` with what selects it, in a list that has a selection.
+    @ViewBuilder private func selectable(_ id: String, _ row: some View) -> some View {
+        if let select {
+            row
+                .onTapGesture {
+                    isFocused = true
+                    select(id)
+                }
+                .accessibilityAddTraits(id == selectedID ? .isSelected : [])
+                .accessibilityAction { select(id) }
+        } else {
+            row
+        }
     }
 
     private func listRow(_ id: String) -> some View {
@@ -95,13 +110,12 @@ public struct ReorderableList<Row: View>: View {
         .background {
             if isSelected {
                 RoundedRectangle(cornerRadius: 7, style: .continuous)
-                    .fill(Color.accentColor.opacity(0.16))
+                    .fill(Color.accentColor.opacity(isFocused ? 0.28 : 0.16))
                     .padding(.horizontal, -Self.selectionInset)
                     .padding(.vertical, 3)
             }
         }
         .contentShape(.rect)
-        .onTapGesture { select?(id) }
     }
 
     /// How far the selection reaches past a row's content on each side.

@@ -63,6 +63,23 @@ import Testing
         #expect(well.supportsAlpha)
     }
 
+    @Test func theMenuGoesBackToTheStandardColour() async throws {
+        let (window, well) = try host()
+        defer { window.close() }
+        let menu = try #require(well.menu)
+        menu.update()
+        #expect(menu.items.map(\.title) == ["Use Standard Colour"])
+        // Nothing to go back from.
+        #expect(!menu.items[0].isEnabled)
+        model.color = red
+        #expect(await settles(window) { shown(well) == red.hex })
+        menu.update()
+        #expect(menu.items[0].isEnabled)
+        menu.performActionForItem(at: 0)
+        #expect(model.saves == [nil])
+        #expect(shown(well) == shade(.blue))
+    }
+
     /// Where keyboard navigation is on, Tab reaches the well as it does a button.
     @Test func theSpaceBarOpensThePopover() async throws {
         let (window, well) = try host()

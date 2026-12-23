@@ -14,14 +14,8 @@ import Testing
 @MainActor
 @Suite(.serialized, .enabled(if: ProcessInfo.processInfo.environment["GAUGE_RENDER_DIR"] != nil))
 struct SettingsPicturesTests {
-    /// The test host is the app itself; SwiftUI keeps its delegate behind one of its own.
-    private var app: AppDelegate? {
-        NSApp.delegate.flatMap { Mirror(reflecting: $0).children.first { $0.label == "appDelegate" }?.value }
-            as? AppDelegate
-    }
-
     @Test func everyModulePage() async throws {
-        let app = try #require(app)
+        let app = try #require(HostApp.delegate)
         let restore = try settingsRestorer()
         defer { restore() }
         let model = app.settingsModel
@@ -34,7 +28,7 @@ struct SettingsPicturesTests {
             // Set before the window opens: glass that is there already keeps some of its old look.
             NSApp.appearance = NSAppearance(named: isDark ? .darkAqua : .aqua)
             defer { NSApp.appearance = nil }
-            let window = try await openSettings(app)
+            let window = try await HostApp.openSettings()
             defer { window.close() }
             for module in model.sidebarModules {
                 for tab in model.tabs(of: module) {
@@ -55,7 +49,7 @@ struct SettingsPicturesTests {
     /// The popover of a colour, in CPU's Dropdown tab and in the options of its item:
     /// settings-colour-popover{,-item}-*.png.
     @Test func colourPopovers() async throws {
-        let app = try #require(app)
+        let app = try #require(HostApp.delegate)
         let restore = try settingsRestorer()
         defer { restore() }
         let model = app.settingsModel
@@ -64,7 +58,7 @@ struct SettingsPicturesTests {
         for isDark in [false, true] {
             NSApp.appearance = NSAppearance(named: isDark ? .darkAqua : .aqua)
             defer { NSApp.appearance = nil }
-            let window = try await openSettings(app)
+            let window = try await HostApp.openSettings()
             defer { window.close() }
             for (tab, suffix) in [(SettingsTab.dropdown, ""), (.menuBar, "-item")] {
                 model.destination = .module("cpu", tab)
@@ -108,12 +102,5 @@ struct SettingsPicturesTests {
         desktop.isReleasedWhenClosed = false
         desktop.backgroundColor = NSColor(srgbRed: 0.36, green: 0.4, blue: 0.43, alpha: 1)
         return desktop
-    }
-
-    private func openSettings(_ app: AppDelegate) async throws -> NSWindow {
-        _ = app.applicationShouldHandleReopen(NSApp, hasVisibleWindows: false)
-        try await Task.sleep(for: .seconds(1))
-        return try #require(
-            NSApp.windows.first { $0.identifier?.rawValue == "com_apple_SwiftUI_Settings_window" })
     }
 }

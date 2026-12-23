@@ -148,6 +148,81 @@ final class ModuleTabsTests {
         #expect(model.limits(of: model.modules[0]).map(\.item.id) == ["one", "three"])
     }
 
+    // MARK: - What the tabs change
+
+    @Test func theAlertsTabSavesEachPartOfALimit() throws {
+        let feature = PageFeature<AlphaID>()
+        feature.rules = ["one": Self.rule]
+        let model = makeModel([feature])
+        try onPage(.alerts, of: model) { view in
+            let page = AccessibilityElement(of: view)
+            let switches = page.all.filter { $0.role == NSAccessibility.Role.checkBox.rawValue }
+            try #require(switches.count == 2)
+            switches[0].press()
+            #expect(!settings.warningEnabled(itemID: "one", default: true))
+            #expect(!settings.alertEnabled(itemID: "one"))
+            switches[1].press()
+            #expect(settings.alertEnabled(itemID: "one"))
+            try #require(page.first(.slider, label: "Limit")).increment()
+            #expect(settings.warningThreshold(itemID: "one", rule: Self.rule) > 0.9)
+        }
+    }
+
+    /// As on the boards, and in 1.7.0.
+    @Test func theNamesOfHiddenSectionsAreGrey() throws {
+        let feature = PageFeature<AlphaID>()
+        let customization = customization()
+        feature.dropdownCustomization = customization
+        let model = makeModel([feature])
+        let shown = try darkestPoint(ofSectionRow: 0, model)
+        customization.setShown(false, sectionID: "graph")
+        #expect(try darkestPoint(ofSectionRow: 0, model) > shown + 0.2)
+        #expect(try abs(darkestPoint(ofSectionRow: 1, model) - shown) < 0.05)
+    }
+
+    /// The brightness of the darkest point of a section's name on the Dropdown tab, 0 for black.
+    private func darkestPoint(ofSectionRow row: Int, _ model: SettingsModel) throws -> Double {
+        try onPage(.dropdown, of: model) { view in
+            let switches = AccessibilityElement(of: view).all.filter {
+                $0.role == NSAccessibility.Role.checkBox.rawValue
+            }
+            let window = try #require(view.window)
+            let middle = window.convertFromScreen(try #require(switches.dropFirst(row).first).frame).midY
+            let image = try #require(view.bitmapImageRepForCachingDisplay(in: view.bounds))
+            view.cacheDisplay(in: view.bounds, to: image)
+            let scale = Double(image.pixelsWide) / view.bounds.width
+            var darkest = 1.0
+            // The name, between the handle and the switch.
+            for column in 60..<130 {
+                for line in -8..<8 {
+                    let color = image.colorAt(
+                        x: Int(Double(column) * scale), y: Int((view.bounds.height - middle + Double(line)) * scale))
+                    darkest = min(darkest, Double(color?.usingColorSpace(.sRGB)?.brightnessComponent ?? 1))
+                }
+            }
+            return darkest
+        }
+    }
+
+    /// The toolbar asks which tabs there are. Asking the module for its rows then, with live readings
+    /// on them, would redraw the whole window at each reading.
+    @Test func askingForTheTabsReadsNothingOfTheModule() {
+        let feature = PageFeature<AlphaID>()
+        let live = LiveRows()
+        feature.makeSettingsView = { live.reading > 0 ? AnyView(Text(verbatim: "Row")) : nil }
+        let model = makeModel([feature])
+        let module = model.modules[0]
+        nonisolated(unsafe) var isRedrawn = false
+        withObservationTracking {
+            #expect(model.tabs(of: module) == [.menuBar, .options])
+            #expect(model.openTab(of: module) == .menuBar)
+        } onChange: {
+            isRedrawn = true
+        }
+        live.reading += 1
+        #expect(!isRedrawn)
+    }
+
     // MARK: - Getting there
 
     @Test func theSidebarHasItsOwnOrder() {
@@ -228,6 +303,12 @@ final class ModuleTabsTests {
     }
 }
 
+/// Something a module's rows show that changes all the time.
+@MainActor @Observable
+private final class LiveRows {
+    var reading = 1
+}
+
 private enum SoundID: CombinedTestID {
     static let id: FeatureID = "sound"
 }
@@ -250,7 +331,11 @@ private final class PageFeature<ID: CombinedTestID>: Feature {
     var sharedLimits: [String: String] = [:]
     /// The text of the one row the module adds to a tab.
     var rows: [SettingsTab: String] = [:]
-    var settingsView: AnyView?
+    var makeSettingsView: () -> AnyView? = { nil }
+    var settingsView: AnyView? {
+        get { makeSettingsView() }
+        set { makeSettingsView = { newValue } }
+    }
     var dropdownCustomization: DropdownCustomization?
     var shortcuts: [FeatureShortcut] = []
 

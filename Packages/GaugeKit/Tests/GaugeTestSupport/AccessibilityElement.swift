@@ -19,6 +19,16 @@ public struct AccessibilityElement {
     public var isEnabled: Bool { object.value(forKey: "accessibilityEnabled") as? Bool ?? false }
     /// Whether it is the chosen one of several.
     public var isSelected: Bool { object.value(forKey: "accessibilitySelected") as? Bool ?? false }
+    /// What it is for, as help and hints say.
+    public var help: String { value("accessibilityHelp") as? String ?? "" }
+    /// Whether it can be pressed, as VoiceOver offers it.
+    public var canBePressed: Bool {
+        typealias IsAllowed = @convention(c) (NSObject, Selector, Selector) -> Bool
+        let question = NSSelectorFromString("isAccessibilitySelectorAllowed:")
+        guard object.responds(to: question) else { return false }
+        return unsafeBitCast(object.method(for: question), to: IsAllowed.self)(
+            object, question, NSSelectorFromString("accessibilityPerformPress"))
+    }
     /// Its place on the screen.
     public var frame: CGRect { (object.value(forKey: "accessibilityFrame") as? NSValue)?.rectValue ?? .null }
     /// The names of its custom actions, such as Move Up.
@@ -39,6 +49,12 @@ public struct AccessibilityElement {
         self.init(object: view)
     }
 
+    /// Everything in `window`, its toolbar included; see ``init(of:)-(NSView)``.
+    public init(of window: NSWindow) {
+        if let view = window.contentView { _ = AccessibilityElement(of: view) }
+        self.init(object: window)
+    }
+
     private init(object: NSObject) {
         self.object = object
     }
@@ -54,8 +70,14 @@ public struct AccessibilityElement {
     }
 
     /// Clicks it, as VoiceOver does.
+    ///
+    /// AppKit's switches and segmented controls stop the run loop they are pressed in. That would be
+    /// the one the whole test run waits in, which then ends at once and reports success, so this
+    /// presses them in a loop of its own.
     public func press() {
-        object.perform(NSSelectorFromString("accessibilityPerformPress"))
+        nonisolated(unsafe) let object = object
+        RunLoop.main.perform { _ = object.perform(NSSelectorFromString("accessibilityPerformPress")) }
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.3))
     }
 
     /// Moves a slider one step up, as VoiceOver does.
@@ -76,7 +98,7 @@ public struct AccessibilityElement {
     /// `rows` in a grouped form in a window, as Settings shows them, with VoiceOver's view of them
     /// ready. Keep the window while using its elements.
     public static func host(_ rows: some View) -> (window: NSWindow, root: AccessibilityElement) {
-        let window = NSWindow(
+        let window = ActiveApp.Window(
             contentRect: NSRect(x: 0, y: 0, width: 600, height: 400), styleMask: [.titled], backing: .buffered,
             defer: false)
         window.isReleasedWhenClosed = false

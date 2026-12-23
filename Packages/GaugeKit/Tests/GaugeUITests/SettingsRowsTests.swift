@@ -132,6 +132,21 @@ import Testing
         #expect(selected() == ["Two"])
     }
 
+    /// A list without a selection must not say it can be pressed.
+    @Test func aListWithoutASelectionHasNoPressAction() throws {
+        let (window, root) = AccessibilityElement.host(ListHost(model: model))
+        defer { window.close() }
+        #expect(try !#require(root.first(.group, label: "One")).canBePressed)
+        let (other, selecting) = AccessibilityElement.host(SelectingListHost(model: model))
+        defer { other.close() }
+        #expect(try #require(selecting.first(.group, label: "One")).canBePressed)
+    }
+
+    @Test func aListChangesAtOnceWithReduceMotion() {
+        #expect(Animation.listChange(reduceMotion: true) == nil)
+        #expect(Animation.listChange(reduceMotion: false) != nil)
+    }
+
     // MARK: - Trash button
 
     /// The symbol's strokes are about a point wide and never reach their full colour, so in dark,
@@ -213,8 +228,8 @@ private struct SelectingListHost: View {
 
     var body: some View {
         ReorderableList(
-            ids: model.ids, onMove: { _, _ in }, name: { Text(verbatim: $0.capitalized) },
-            row: { Text(verbatim: $0.capitalized) }
+            ids: model.ids, onMove: { _, _ in }, onRemove: { id in model.ids.removeAll { $0 == id } },
+            name: { Text(verbatim: $0.capitalized) }, row: { Text(verbatim: $0.capitalized) }
         )
         .onSelect(selected: model.selectedID) { model.selectedID = $0 }
     }

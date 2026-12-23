@@ -26,6 +26,11 @@ public enum WindowRenderer {
             guard let method = class_getInstanceMethod(NSWindow.self, NSSelectorFromString(name)) else { continue }
             method_setImplementation(method, imp_implementationWithBlock(always))
         }
+        // Off the screens they can't be seen, and what they show would not be kept up to date.
+        let inSight: @convention(block) (NSWindow) -> UInt = { _ in NSWindow.OcclusionState.visible.rawValue }
+        if let method = class_getInstanceMethod(NSWindow.self, #selector(getter: NSWindow.occlusionState)) {
+            method_setImplementation(method, imp_implementationWithBlock(inSight))
+        }
     }()
 
     /// What the window server shows of `window`, which must be on screen (any place will do).

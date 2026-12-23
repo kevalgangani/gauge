@@ -80,6 +80,7 @@ struct DropdownTab: View {
         HStack {
             title(id)
                 .lineLimit(1)
+                .foregroundStyle(customization.isShown(id) ? .primary : .secondary)
                 .accessibilityHidden(true)
             Spacer()
             Toggle(isOn: customization.shownBinding(id)) { title(id) }

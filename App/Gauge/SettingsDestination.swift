@@ -78,8 +78,8 @@ extension SettingsModel {
         }
     }
 
-    /// The tabs of `module`'s page: those with something on them.
-    func tabs(of module: Module) -> [SettingsTab] {
+    /// The tabs `module` has something for. Asks it for its rows: see ``tabs(of:)``.
+    func tabsWithContent(of module: Module) -> [SettingsTab] {
         SettingsTab.allCases.filter { tab in
             switch tab {
             case .menuBar: true

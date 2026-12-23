@@ -5,10 +5,13 @@ import SwiftUI
 
 /// A module's dropdown beside its options: the real one with live readings, made smaller.
 ///
-/// It can't be clicked, and VoiceOver skips it, as the options say the same.
+/// It is a picture: it can't be clicked, scrolled or reached with the keyboard, and VoiceOver skips
+/// it, as the options say the same.
 struct DropdownPreview: View {
     let model: SettingsModel
     let module: SettingsModel.Module
+    /// Whether anything of a window can be seen.
+    let canBeSeen: (NSWindow) -> Bool
     @State private var detail: PreviewedDetail
     @State private var height: CGFloat = 0
 
@@ -17,9 +20,16 @@ struct DropdownPreview: View {
     private static let scale = width / DropdownContainer<EmptyView, EmptyView>.width
     private static let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
 
-    init(model: SettingsModel, module: SettingsModel.Module) {
+    /// Tests pass their own `canBeSeen`: whether their windows can is up to what else is on screen.
+    init(
+        model: SettingsModel, module: SettingsModel.Module,
+        canBeSeen: @escaping (NSWindow) -> Bool = {
+            $0.isVisible && $0.occlusionState.contains(.visible)
+        }
+    ) {
         self.model = model
         self.module = module
+        self.canBeSeen = canBeSeen
         _detail = State(initialValue: PreviewedDetail(feature: module.feature))
     }
 
@@ -38,9 +48,8 @@ struct DropdownPreview: View {
             .clipShape(Self.shape)
             .overlay { Self.shape.strokeBorder(.separator) }
             .shadow(color: .black.opacity(0.12), radius: 10, y: 4)
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
-            .background { WindowPresence(detail: detail) }
+            .asPicture()
+            .background { WindowPresence(detail: detail, canBeSeen: canBeSeen) }
             // Like the dropdown, which shows the last values while monitoring is paused.
             .onChange(of: !isPaused && model.isModuleEnabled(module.id), initial: true) { _, isRunning in
                 detail.isRunning = isRunning
@@ -51,13 +60,13 @@ struct DropdownPreview: View {
 /// Tells a feature that its detail is on screen, exactly once, and exactly once that it is gone.
 ///
 /// The view can go in several ways: another tab or page takes its place, or the Settings window
-/// closes, which keeps its views.
+/// closes, which keeps its views, is covered by another or left behind on another Space.
 @MainActor
 final class PreviewedDetail {
     private let feature: any Feature
     private var isOpen = false
 
-    /// Whether the preview is in a window that is on screen.
+    /// Whether the preview is in a window that can be seen.
     var isInWindow = false {
         didSet { update() }
     }
@@ -78,20 +87,23 @@ final class PreviewedDetail {
     }
 }
 
-/// An invisible view that knows whether it is in a window that is on screen, which `onAppear` and
-/// `onDisappear` don't say for a window that was closed.
+/// An invisible view that knows whether it is in a window that can be seen, which `onAppear` and
+/// `onDisappear` don't say for a window that was closed or is covered.
 private struct WindowPresence: NSViewRepresentable {
     let detail: PreviewedDetail
+    let canBeSeen: (NSWindow) -> Bool
 
-    func makeNSView(context: Context) -> PresenceView { PresenceView(detail: detail) }
+    func makeNSView(context: Context) -> PresenceView { PresenceView(detail: detail, canBeSeen: canBeSeen) }
     func updateNSView(_ view: PresenceView, context: Context) {}
 
     final class PresenceView: NSView {
         private let detail: PreviewedDetail
+        private let canBeSeen: (NSWindow) -> Bool
         private var visibility: NSKeyValueObservation?
 
-        init(detail: PreviewedDetail) {
+        init(detail: PreviewedDetail, canBeSeen: @escaping (NSWindow) -> Bool) {
             self.detail = detail
+            self.canBeSeen = canBeSeen
             super.init(frame: .zero)
         }
 
@@ -100,10 +112,21 @@ private struct WindowPresence: NSViewRepresentable {
 
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
-            visibility = window?.observe(\.isVisible, options: [.initial, .new]) { [weak self] window, _ in
-                MainActor.assumeIsolated { self?.detail.isInWindow = window.isVisible }
+            let center = NotificationCenter.default
+            center.removeObserver(self, name: NSWindow.didChangeOcclusionStateNotification, object: nil)
+            visibility = window?.observe(\.isVisible) { [weak self] _, _ in
+                MainActor.assumeIsolated { self?.update() }
             }
-            if window == nil { detail.isInWindow = false }
+            if let window {
+                center.addObserver(
+                    self, selector: #selector(update), name: NSWindow.didChangeOcclusionStateNotification,
+                    object: window)
+            }
+            update()
+        }
+
+        @objc private func update() {
+            detail.isInWindow = window.map(canBeSeen) ?? false
         }
     }
 }

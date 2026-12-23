@@ -5,7 +5,8 @@ import SwiftUI
 /// A colour the user can change: a click opens macOS's popover of swatches beside it, where "Show
 /// Colors…" opens the Colours window. SwiftUI's `ColorPicker` opens that window at once.
 ///
-/// The popover's crossed-out swatch goes back to the standard colour. Colours have no opacity.
+/// The popover's crossed-out swatch and the menu of a right-click go back to the standard colour.
+/// Colours have no opacity.
 public struct ColorWell: View {
     private let title: LocalizedStringResource
     private let color: Binding<RGBAColor?>
@@ -50,6 +51,7 @@ private struct MinimalColorWell: NSViewRepresentable {
         well.supportsAlpha = true
         well.target = context.coordinator
         well.action = #selector(Coordinator.picked(_:))
+        well.menu = context.coordinator.menu(for: well)
         return well
     }
 
@@ -80,9 +82,28 @@ private struct MinimalColorWell: NSViewRepresentable {
     }
 
     @MainActor
-    final class Coordinator: NSObject {
+    final class Coordinator: NSObject, NSMenuItemValidation {
         var color: Binding<RGBAColor?>?
         var standard: RGBAColor?
+
+        private weak var well: NSColorWell?
+
+        func menu(for well: NSColorWell) -> NSMenu {
+            self.well = well
+            let menu = NSMenu()
+            let item = menu.addItem(
+                withTitle: String(localized: "Use Standard Colour", bundle: .module), action: #selector(useStandard),
+                keyEquivalent: "")
+            item.target = self
+            return menu
+        }
+
+        func validateMenuItem(_ item: NSMenuItem) -> Bool { color?.wrappedValue != nil }
+
+        @objc private func useStandard() {
+            color?.wrappedValue = nil
+            if let well { show(nil, in: well) }
+        }
 
         @objc func picked(_ well: NSColorWell) {
             guard let picked = Color(nsColor: well.color).rgbaColor else { return }

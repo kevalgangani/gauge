@@ -13,6 +13,7 @@ struct ItemEditor<Extra: View>: View {
     private let extra: (_ selectedItemID: String) -> Extra
     @State private var editor: ItemEditorModel
     @State private var isAdding = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     init(
         model: SettingsModel, module: SettingsModel.Module,
@@ -117,7 +118,7 @@ struct ItemEditor<Extra: View>: View {
         .popover(isPresented: $isAdding, arrowEdge: .bottom) {
             AddItemPopover(
                 items: editor.addable, isShown: editor.isShown, canAdd: editor.canAdd,
-                add: { item in withAnimation(.snappy(duration: 0.2)) { editor.add(item) } })
+                add: { item in withAnimation(.listChange(reduceMotion: reduceMotion)) { editor.add(item) } })
         }
     }
 

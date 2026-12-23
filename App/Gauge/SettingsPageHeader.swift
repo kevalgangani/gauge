@@ -39,13 +39,6 @@ struct SettingsPageAppearance {
             title: Text(module.displayName), symbolName: module.symbolName, tint: module.tint,
             description: Text(module.summary))
     }
-
-    /// A feature's own page, drawn from what the feature gives.
-    static func page(_ page: FeatureSettingsPage) -> SettingsPageAppearance {
-        SettingsPageAppearance(
-            title: Text(page.title), symbolName: page.symbolName, tint: page.tint,
-            description: Text(page.summary))
-    }
 }
 
 /// The first section of every Settings page, like the header of System Settings'

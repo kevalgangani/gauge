@@ -59,26 +59,6 @@ public enum MenuBarOrder {
         return min(max(index, 0), count - 1)
     }
 
-    /// The ids of `members` in `order`, each followed by the spacers right after it, so a
-    /// group of instances can be shown with the spacers the user put after them.
-    public static func group(
-        _ members: Set<String>, in order: [String], isSpacer: (String) -> Bool
-    ) -> [String] {
-        var group: [String] = []
-        var followsMember = false
-        for id in order {
-            if members.contains(id) {
-                group.append(id)
-                followsMember = true
-            } else if isSpacer(id) {
-                if followsMember { group.append(id) }
-            } else {
-                followsMember = false
-            }
-        }
-        return group
-    }
-
     /// `order` with `id` placed at `index` among `siblings`, a group of ids in `order`
     /// (`id` may be one of them, or new): before the sibling then at `index`, or right after
     /// the last sibling when `index` is past the end; at the end of `order` when there is no
