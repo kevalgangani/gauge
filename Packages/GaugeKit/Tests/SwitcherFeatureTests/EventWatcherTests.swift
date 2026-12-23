@@ -54,27 +54,29 @@ struct EventWatcherTests {
         #expect(ScrollEvent(pad).momentum == .ended)
     }
 
-    /// How many event taps this process has with macOS.
-    private var taps: Int {
+    /// The event taps this process has with macOS. macOS takes a moment to drop one that has gone,
+    /// such as an earlier test's, so tests look at which are new and not at how many there are.
+    private var taps: Set<UInt32> {
         var count: UInt32 = 0
-        guard CGGetEventTapList(0, nil, &count) == .success, count > 0 else { return 0 }
+        guard CGGetEventTapList(0, nil, &count) == .success, count > 0 else { return [] }
         var list = [CGEventTapInformation](repeating: CGEventTapInformation(), count: Int(count))
-        guard CGGetEventTapList(count, &list, &count) == .success else { return 0 }
-        return list.prefix(Int(count)).filter { $0.tappingProcess == getpid() }.count
+        guard CGGetEventTapList(count, &list, &count) == .success else { return [] }
+        return Set(list.prefix(Int(count)).filter { $0.tappingProcess == getpid() }.map(\.eventTapID))
     }
 
     @Test(.enabled(if: AXIsProcessTrusted()))
     func stoppingLeavesNoTapBehind() async throws {
         let before = taps
         for _ in 0..<5 {
+            let earlier = taps
             let watcher = listener()
             #expect(watcher.start())
-            #expect(taps == before + 2)
+            #expect(taps.subtracting(earlier).count == 2)
             watcher.stop()
         }
         // macOS takes a moment to notice.
-        for _ in 0..<200 where taps != before { try await Task.sleep(for: .milliseconds(10)) }
-        #expect(taps == before)
+        for _ in 0..<200 where !taps.isSubset(of: before) { try await Task.sleep(for: .milliseconds(10)) }
+        #expect(taps.isSubset(of: before))
     }
 
     @Test(.enabled(if: AXIsProcessTrusted()))
