@@ -34,13 +34,14 @@
     "Connected" : {},
     "Connected Bluetooth devices that report a battery appear here." : {},
     "Earbuds" : {},
-    "Highlight in red below" : {},
+    "Every device" : {},
     "Left" : {},
     "Low battery" : {},
     "Not Connected" : {},
     "Open Bluetooth Settings" : {},
     "Right" : {},
     "Turn a battery on to show it in the menu bar." : {},
+    "Turn red below a limit" : {},
     "case" : {}
   },
   "version" : "1.0"

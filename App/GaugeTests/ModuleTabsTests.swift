@@ -1,6 +1,7 @@
 import AppKit
 import Foundation
 import GaugeCore
+import GaugeFeatures
 import GaugeTestSupport
 import GaugeUI
 import HistoryKit
@@ -146,6 +147,42 @@ final class ModuleTabsTests {
         feature.sharedLimits = ["two": "one"]
         let model = makeModel([feature])
         #expect(model.limits(of: model.modules[0]).map(\.item.id) == ["one", "three"])
+    }
+
+    /// The limit of all Bluetooth devices isn't any one device's, so the module shows it itself.
+    @Test func aLimitOfNoItemIsLeftToTheModule() throws {
+        let feature = PageFeature<AlphaID>()
+        feature.dropdownCustomization = customization()
+        feature.itemIDs = ["one", "two"]
+        feature.rules = ["one": Self.rule, "two": Self.rule]
+        feature.sharedLimits = ["one": "every", "two": "every"]
+        feature.rows[.alerts] = "Every item"
+        let model = makeModel([feature])
+        #expect(model.limits(of: model.modules[0]).isEmpty)
+        #expect(model.tabs(of: model.modules[0]) == [.menuBar, .dropdown, .alerts])
+        let texts = try texts(on: .alerts, of: model)
+        #expect(texts.contains("Every item"))
+        #expect(!texts.contains("Turn red past a limit"))
+    }
+
+    /// The modules the redesign adds, as the boards have them, whatever this Mac has connected.
+    @Test func theNewModulesArePlacedAndSplitAsDrawn() throws {
+        let model = makeModel(FeatureRegistry.makeAll(migrating: defaults))
+        let ids = model.sidebarModules.map(\.id)
+        // A Mac whose GPU says nothing (a virtual one) has no GPU module.
+        if ids.contains("gpu") { #expect(ids.prefix(3) == ["cpu", "gpu", "memory"]) }
+        #expect(ids.suffix(4) == ["bluetooth", "clock", "sound", "keepAwake"])
+
+        let tints: [FeatureID: Color] = ["gpu": .purple, "bluetooth": .blue, "clock": .red]
+        for module in model.modules {
+            guard let tint = tints[module.id] else { continue }
+            let page = SettingsPageAppearance.module(module.feature)
+            #expect(page.symbolName == "gauge.\(module.id.rawValue)" && page.tint == tint, "\(module.id)")
+            #expect(
+                model.tabs(of: module) == [.menuBar, .dropdown, module.id == "clock" ? .options : .alerts],
+                "\(module.id)")
+            #expect(model.isModuleEnabled(module.id) == (module.id != "clock"))
+        }
     }
 
     // MARK: - Getting there
