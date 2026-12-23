@@ -182,6 +182,7 @@ import Testing
         let system = FakeVolumeActions([.failed(code: 1)])
         let lists = (0..<4).map { Result<VolumesSnapshot, any Error>.success(volumes([startup(), backup], at: $0)) }
         let m = try diskMonitor(reader: FakeDiskReader(volumes: lists), volumeActions: system)
+        m.detailDidOpen()
         await m.model.refreshVolumeList()
         await m.actions.eject(backup.id)?.value
         #expect(m.actions.states[backup.id] == .failed("“Backup” couldn't be ejected."))

@@ -34,10 +34,7 @@ public final class CPUMonitor: Feature {
     /// The dropdown's sections, colours and apps row, edited in Edit Dropdown.
     public let dropdownCustomization: DropdownCustomization?
     private var subscription: SamplerSubscription?
-    /// How many views show the detail, such as the dropdown and a preview of it; it is open
-    /// while this is above 0.
-    private var openDetailCount = 0
-    private var isDetailOpen: Bool { openDetailCount > 0 }
+    private var openDetails = DetailOpenCount()
     private var freshness = HistoryFreshness()
     /// Creates the feature, reading the CPU from the system.
     public convenience init() {
@@ -218,15 +215,14 @@ public final class CPUMonitor: Feature {
     /// Starts collecting per-process times while the detail view is visible, unless the
     /// Top Processes tile is turned off.
     public func detailDidOpen() {
-        openDetailCount += 1
+        openDetails.open()
         applyPreferences()
         sampleNow()
     }
 
     /// Stops collecting per-process times, which are only shown in the detail view.
     public func detailDidClose() {
-        openDetailCount = max(openDetailCount - 1, 0)
-        guard openDetailCount == 0 else { return }
+        guard openDetails.close() else { return }
         applyPreferences()
     }
 
@@ -235,7 +231,7 @@ public final class CPUMonitor: Feature {
     private func applyPreferences() {
         model.processLimit = preferences.topProcessCount
         model.groupsProcesses = preferences.groupsProcesses
-        model.includeProcesses = isDetailOpen && preferences.topProcessCount > 0
+        model.includeProcesses = openDetails.isOpen && preferences.topProcessCount > 0
     }
 
     /// Applies changed options; samples right away when the open dropdown now needs more or

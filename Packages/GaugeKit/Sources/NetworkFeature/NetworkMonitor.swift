@@ -44,10 +44,9 @@ public final class NetworkMonitor: Feature {
     let localNetwork: LocalNetworkModel
     /// The busiest processes, sampled only while the dropdown is open.
     let processes: NetworkProcessModel
-    /// How many views show the detail, such as the dropdown and a preview of it.
-    private var openDetailCount = 0
+    private var openDetails = DetailOpenCount()
     /// Whether the dropdown is open.
-    var isDetailOpen: Bool { openDetailCount > 0 }
+    var isDetailOpen: Bool { openDetails.isOpen }
     /// Whether monitoring is paused: nothing is looked up or watched until it resumes.
     var isPaused = false
     /// The public address option as last seen.
@@ -221,7 +220,7 @@ public final class NetworkMonitor: Feature {
     /// at once and, with the option on, looks up the public addresses not yet cached for
     /// this network.
     public func detailDidOpen() {
-        openDetailCount += 1
+        openDetails.open()
         model.includeWiFi = true
         processes.open()
         sampleNow()
@@ -232,8 +231,7 @@ public final class NetworkMonitor: Feature {
 
     /// Stops reading Wi-Fi state and processes, which are only shown in the detail view.
     public func detailDidClose() {
-        openDetailCount = max(openDetailCount - 1, 0)
-        guard openDetailCount == 0 else { return }
+        guard openDetails.close() else { return }
         model.includeWiFi = false
         processes.close()
         publicAddresses.close()

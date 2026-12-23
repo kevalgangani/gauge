@@ -47,11 +47,10 @@ public final class BatteryMonitor: Feature {
     let hasBattery: Bool
     private let settings: SettingsStore
     private var subscription: SamplerSubscription?
-    /// How many views show the detail, such as the dropdown and a preview of it.
-    private var openDetailCount = 0
+    private var openDetails = DetailOpenCount()
     /// Whether the dropdown is open, which lists every connected device and the apps using
     /// the most energy.
-    var isDetailOpen: Bool { openDetailCount > 0 }
+    var isDetailOpen: Bool { openDetails.isOpen }
     /// Lets history take each sample once.
     private var historyFreshness = HistoryFreshness()
 
@@ -314,7 +313,7 @@ public final class BatteryMonitor: Feature {
 
     /// Samples right away so the dropdown opens with fresh values.
     public func detailDidOpen() {
-        openDetailCount += 1
+        openDetails.open()
         updateEnergySampling()
         sampleNow(forceReport: true)
         refreshMaximumCapacity()
@@ -323,8 +322,7 @@ public final class BatteryMonitor: Feature {
     /// Stops refreshing what is listed only while the dropdown is open: devices and the apps
     /// using the most energy.
     public func detailDidClose() {
-        openDetailCount = max(openDetailCount - 1, 0)
-        guard openDetailCount == 0 else { return }
+        guard openDetails.close() else { return }
         updateEnergySampling()
     }
 

@@ -84,7 +84,11 @@ import Testing
             uniqueKeysWithValues: FeatureRegistry.makeAll().flatMap { feature in
                 feature.menuBarItems.map { ($0.id, (item: $0.tint, module: type(of: feature).tint)) }
             })
-        for id in ["cpu", "cpu.gpu", "memory", "temperature", "fans", "network", "disk", "battery"] {
+        for id in ["cpu", "memory", "network", "disk"] {
+            #expect(tints[id] != nil, "\(id) is missing")
+        }
+        // The last four are absent on a Mac without the hardware.
+        for id in ["cpu", "memory", "network", "disk", "cpu.gpu", "temperature", "fans", "battery"] {
             guard let tint = tints[id] else { continue }
             #expect(tint.item == tint.module, "\(id)")
         }
