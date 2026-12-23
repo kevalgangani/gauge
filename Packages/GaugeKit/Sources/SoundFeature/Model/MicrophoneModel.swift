@@ -56,6 +56,8 @@ final class MicrophoneModel {
 
     /// Called with the inputs and the one in use after each read, for device priority.
     @ObservationIgnored var onDevicesRead: (@MainActor ([AudioDevice], String?) -> Void)?
+    /// Called once the user has switched microphones here, after the read that follows it.
+    @ObservationIgnored var onInputPicked: (@MainActor () -> Void)?
     /// Whether device priority decides the microphone, so the preferred one waits.
     @ObservationIgnored var priorityDecides: @MainActor () -> Bool = { false }
     /// Called when Mic Mute turns on (true) or off, to show it on screen.
@@ -143,7 +145,8 @@ final class MicrophoneModel {
             defaults.set(preferredUID, forKey: Self.preferredKey)
         }
         guard let device else { return }
-        perform("switch input") { try hardware.setDefaultDevice(device.id, scope: .input) }
+        let isDone = perform("switch input") { try hardware.setDefaultDevice(device.id, scope: .input) }
+        if isDone { onInputPicked?() }
     }
 
     /// Whether the preferred microphone is unplugged, so the default is used until it's back.
@@ -176,13 +179,17 @@ final class MicrophoneModel {
         perform("set input level") { try hardware.setVolume(volume, current.id, scope: .input) }
     }
 
-    func perform(_ action: String, _ change: () throws -> Void) {
+    /// Makes a change and reads everything again; returns whether it worked.
+    @discardableResult
+    func perform(_ action: String, _ change: () throws -> Void) -> Bool {
+        defer { refresh() }
         do {
             try change()
+            return true
         } catch {
             Self.logger.error("Couldn't \(action, privacy: .public): \(String(describing: error), privacy: .public)")
+            return false
         }
-        refresh()
     }
 }
 

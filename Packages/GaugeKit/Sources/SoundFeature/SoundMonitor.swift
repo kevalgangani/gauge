@@ -76,6 +76,7 @@ public final class SoundMonitor: Feature {
         microphone.onDevicesRead = { [weak self] devices, current in
             self?.inputPriority.devicesRead(devices, currentUID: current)
         }
+        microphone.onInputPicked = { [weak self] in self?.inputPriority.pickedByHand() }
         preferences.onFinerVolumeStepsChanged = { [weak self] in self?.updateVolumeKeys(prompting: true) }
         microphone.priorityDecides = { [weak self] in self?.inputPriority.isEnabled ?? false }
         microphone.onMicMuteChanged = { [weak self] muted in
