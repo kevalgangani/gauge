@@ -52,6 +52,33 @@ import Testing
         #expect(feature.historyCharts.isEmpty)
     }
 
+    @Test func aFeatureSaysNothingOfItselfUnlessItWantsTo() {
+        let feature: any Feature = StubFeature()
+        #expect(type(of: feature).tint == .gray)
+        #expect(String(localized: type(of: feature).summary).isEmpty)
+        #expect(SettingsTab.allCases.allSatisfy { feature.settingsSections(in: $0) == nil })
+        #expect(feature.relatedModules.isEmpty && feature.relatedValue == nil)
+    }
+
+    @Test func settingsTabsAreInTheOrderShown() {
+        #expect(SettingsTab.allCases.map(\.id) == ["menuBar", "dropdown", "alerts", "options"])
+    }
+
+    /// Without the app, as in previews, a dropdown knows no other module.
+    @Test func aDropdownKnowsNoOtherModuleUntilTheAppSaysSo() {
+        var environment = EnvironmentValues()
+        #expect(environment.relatedModules.summary("gpu") == nil)
+        environment.relatedModules.open("gpu")
+
+        var opened: [FeatureID] = []
+        environment.relatedModules = RelatedModulesAction(
+            summary: { RelatedSummary(title: "GPU", symbolName: "gauge.gpu", value: $0 == "gpu" ? "17%" : nil) },
+            open: { opened.append($0) })
+        #expect(environment.relatedModules.summary("gpu")?.value == "17%")
+        environment.relatedModules.open("gpu")
+        #expect(opened == ["gpu"])
+    }
+
     /// A feature that doesn't tell its items apart gives every item its own dropdown,
     /// history charts and settings rows.
     @Test func perItemDropdownDefaultsToTheFeaturesOwn() {

@@ -42,7 +42,7 @@ public final class SensorsModel {
     @ObservationIgnored private let logger = Log.logger(category: "sensors")
 
     /// Creates a model reading from `reader`, keeping `historyCapacity` samples for the graphs.
-    public init(reader: any SensorReading, historyCapacity: Int = 300) {
+    public init(reader: any SensorReading, historyCapacity: Int = 600) {
         self.reader = reader
         self.historyCapacity = historyCapacity
         self.history = RingBuffer(capacity: historyCapacity)

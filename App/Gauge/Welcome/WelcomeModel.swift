@@ -125,6 +125,6 @@ final class WelcomeModel {
     private static func unavailableRow(_ item: WelcomeItem) -> Row {
         Row(
             id: item.id, title: item.title, subtitle: "Not available on this Mac", symbolName: item.symbolName,
-            tint: SettingsPageAppearance.tint(itemID: item.id) ?? .gray, isAvailable: false)
+            tint: item.tint, isAvailable: false)
     }
 }

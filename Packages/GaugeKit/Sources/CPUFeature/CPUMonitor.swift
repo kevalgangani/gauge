@@ -18,6 +18,11 @@ public final class CPUMonitor: Feature {
     public static let displayName = LocalizedStringResource("CPU", bundle: .cpuFeature)
     /// SF Symbol shown in Settings, `"cpu"`.
     public static let symbolName = "gauge.cpu"
+    /// Colour of its tile in Settings.
+    public static let tint = Color.blue
+    /// The line under its name in Settings.
+    public static let summary = LocalizedStringResource(
+        "Processor load, cores and the busiest processes.", bundle: .cpuFeature)
 
     /// Bundle identifier of the app "Open Activity Monitor" opens.
     static let activityMonitorBundleID = "com.apple.ActivityMonitor"
@@ -29,7 +34,10 @@ public final class CPUMonitor: Feature {
     /// The dropdown's sections, colours and apps row, edited in Edit Dropdown.
     public let dropdownCustomization: DropdownCustomization?
     private var subscription: SamplerSubscription?
-    private var isDetailOpen = false
+    /// How many views show the detail, such as the dropdown and a preview of it; it is open
+    /// while this is above 0.
+    private var openDetailCount = 0
+    private var isDetailOpen: Bool { openDetailCount > 0 }
     private var freshness = HistoryFreshness()
     /// Reads GPU utilisation; `nil` for no GPU.
     let gpuReader: (any GPUReading)?
@@ -173,7 +181,7 @@ public final class CPUMonitor: Feature {
     /// from 0 to the core count (or the recent peak, if higher).
     static func loadReading(_ model: CPUModel) -> MenuBarReading {
         let load = model.displayedLoadAverage?.oneMinute
-        let history = model.loadAverageHistory.elements.map(\.oneMinute)
+        let history = MenuBarReading.recent(model.loadAverageHistory.elements).map(\.oneMinute)
         let top = loadScaleTop(coreCount: model.topology.coreCount, history: history + (load.map { [$0] } ?? []))
         return MenuBarReading(
             valueText: load.map { formatLoad($0) }, fraction: load.map { min($0 / top, 1) },
@@ -278,14 +286,15 @@ public final class CPUMonitor: Feature {
     /// Starts collecting per-process times while the detail view is visible, unless the
     /// Top Processes tile is turned off.
     public func detailDidOpen() {
-        isDetailOpen = true
+        openDetailCount += 1
         applyPreferences()
         sampleNow()
     }
 
     /// Stops collecting per-process times, which are only shown in the detail view.
     public func detailDidClose() {
-        isDetailOpen = false
+        openDetailCount = max(openDetailCount - 1, 0)
+        guard openDetailCount == 0 else { return }
         applyPreferences()
     }
 

@@ -16,6 +16,10 @@ public final class DiskMonitor: Feature {
     public static let displayName = LocalizedStringResource("Disk", bundle: .diskFeature)
     /// SF Symbol shown in Settings, `"internaldrive"`.
     public static let symbolName = "gauge.disk"
+    /// Colour of its tile in Settings.
+    public static let tint = Color.gray
+    /// The line under its name in Settings.
+    public static let summary = LocalizedStringResource("Startup disk space and mounted volumes.", bundle: .diskFeature)
 
     /// Bundle identifier of the app "Open Disk Utility" opens.
     static let diskUtilityBundleID = "com.apple.DiskUtility"
@@ -48,6 +52,9 @@ public final class DiskMonitor: Feature {
     private var subscription: SamplerSubscription?
     private var observers: [any NSObjectProtocol] = []
     private var freshness = HistoryFreshness()
+    /// How many views show the detail, such as the dropdown and a preview of it; it is open
+    /// while this is above 0.
+    private var openDetailCount = 0
 
     /// Creates the feature. Pass a custom `reader` only in tests or previews.
     public convenience init(reader: any DiskReading = SystemDiskReader()) {
@@ -201,6 +208,7 @@ public final class DiskMonitor: Feature {
 
     /// Reads the full volume list now, then every 30 seconds while the dropdown is open.
     public func detailDidOpen() {
+        openDetailCount += 1
         model.isDetailOpen = true
         sampleNow()
     }
@@ -208,6 +216,8 @@ public final class DiskMonitor: Feature {
     /// Goes back to reading only the startup volume, every 30 seconds, and forgets the rows'
     /// questions and failures. An eject in progress goes on.
     public func detailDidClose() {
+        openDetailCount = max(openDetailCount - 1, 0)
+        guard openDetailCount == 0 else { return }
         model.isDetailOpen = false
         actions.detailDidClose()
     }

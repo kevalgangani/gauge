@@ -62,7 +62,7 @@ public final class BatteryModel {
     /// Creates a model reading from `reader`, keeping `historyCapacity` samples for the
     /// graph. Pass `now` only in tests.
     public init(
-        reader: any BatteryReading, historyCapacity: Int = 300,
+        reader: any BatteryReading, historyCapacity: Int = 600,
         now: @escaping () -> ContinuousClock.Instant = { ContinuousClock.now }
     ) {
         self.reader = reader

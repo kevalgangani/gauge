@@ -47,7 +47,7 @@ import Testing
         #expect(String(localized: CPUMonitor.displayName) == "CPU")
         #expect(monitor.menuBarItems.map(\.id) == ["cpu", "cpu.load"])
         let item = monitor.menuBarItems.first
-        #expect(item?.supportedStyles == MenuBarStyle.allCases)
+        #expect(item?.supportedStyles == MenuBarStyle.standard)
         #expect(
             item?.warningRule
                 == WarningRule(
@@ -153,6 +153,22 @@ import Testing
         let preferences = CPUPreferences(defaults: defaults)
         preferences.topProcessCount = topProcessCount
         return preferences
+    }
+
+    /// The dropdown and a preview of it can be open at once: closing one keeps the other going.
+    @Test func theDetailStaysOnUntilItsLastViewCloses() throws {
+        let monitor = CPUMonitor(reader: FakeCPUReader([]), preferences: try preferences(topProcessCount: 5))
+        monitor.detailDidOpen()
+        monitor.detailDidOpen()
+        monitor.detailDidClose()
+        #expect(monitor.model.includeProcesses)
+        monitor.detailDidClose()
+        #expect(!monitor.model.includeProcesses)
+        // A close without an open doesn't swallow the next open.
+        monitor.detailDidClose()
+        monitor.detailDidOpen()
+        #expect(monitor.model.includeProcesses)
+        monitor.detailDidClose()
     }
 
     @Test func noProcessSamplingWhenTileHidden() async throws {

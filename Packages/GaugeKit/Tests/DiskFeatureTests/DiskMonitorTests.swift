@@ -39,7 +39,7 @@ private func succeedingVolumes(_ count: Int = 20) -> FakeDiskReader {
         let item = try #require(m.menuBarItems.first)
         #expect(m.menuBarItems.map(\.id) == ["disk", "disk.activity", "disk.activityDots"])
         #expect(item.defaultEnabled == false)
-        #expect(item.supportedStyles == MenuBarStyle.allCases)
+        #expect(item.supportedStyles == MenuBarStyle.standard)
         #expect(
             item.warningRule
                 == WarningRule(
@@ -100,6 +100,22 @@ private func succeedingVolumes(_ count: Int = 20) -> FakeDiskReader {
         #expect(await waitUntil { reader.volumesReadCount == 1 })
         m.detailDidClose()
         #expect(!m.model.isDetailOpen)
+    }
+
+    /// The dropdown and a preview of it can be open at once: closing one keeps the other going.
+    @Test func theDetailStaysOnUntilItsLastViewCloses() throws {
+        let m = try diskMonitor(reader: succeedingVolumes())
+        m.detailDidOpen()
+        m.detailDidOpen()
+        m.detailDidClose()
+        #expect(m.model.isDetailOpen)
+        m.detailDidClose()
+        #expect(!m.model.isDetailOpen)
+        // A close without an open doesn't swallow the next open.
+        m.detailDidClose()
+        m.detailDidOpen()
+        #expect(m.model.isDetailOpen)
+        m.detailDidClose()
     }
 
     @Test func mountNotificationWhileClosedReadsNothing() async throws {
