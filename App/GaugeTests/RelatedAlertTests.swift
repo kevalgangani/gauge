@@ -74,6 +74,21 @@ final class RelatedAlertTests {
         #expect(await settles { main.closeCount == 2 })
     }
 
+    /// Between the click and the item's place in the menu bar the module can be switched off.
+    @Test func aModuleSwitchedOffMeanwhileLeadsToItsSettings() async {
+        let side = SideFeature(itemIDs: ["side"], isShownByDefault: false)
+        let controller = StatusBarController(
+            features: [main, side], settings: settings, sampler: Sampler(), activator: QuietDropdownActivator())
+        var pages: [SettingsDestination.Page] = []
+        controller.itemActions.openSettingsPage = { pages.append($0) }
+        controller.reload()
+        #expect(controller.openDropdown(for: alert))
+        settings.setModuleEnabled(false, SideFeature.id)
+        controller.reload()
+        #expect(await settles { pages == [.module(SideFeature.id)] })
+        #expect(controller.shownDropdownIDs.isEmpty && side.openCount == 0 && main.openCount == 0)
+    }
+
     @Test func itsOwnItemComesFirst() async {
         let side = SideFeature(itemIDs: ["side"])
         let controller = await controller(side)

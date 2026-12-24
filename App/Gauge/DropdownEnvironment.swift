@@ -14,6 +14,8 @@ struct DropdownEnvironment: ViewModifier {
     /// How the dropdown shows and opens other modules.
     var related: RelatedModulesAction
     var isPaused: Bool
+    /// Which menu bar items are past their limit, so a dropdown warns exactly when its item does.
+    var warnings: WarningStates?
     /// What the gear in the title bar does.
     var openSettings: @MainActor () -> Void
 
@@ -23,6 +25,7 @@ struct DropdownEnvironment: ViewModifier {
             .environment(\.openModuleSettings, openSettings)
             .environment(\.relatedModules, related)
             .environment(\.isMonitoringPaused, isPaused)
+            .environment(\.warningStates, warnings)
             .environment(\.historySource, history)
             .environment(\.samplingInterval, samplingInterval)
     }
@@ -39,6 +42,6 @@ extension DropdownEnvironment {
             history: controller.historySource(for: feature), samplingInterval: controller.samplingInterval,
             related: RelatedModulesAction(
                 summary: { [weak controller] in controller?.relatedSummary(of: $0) }, open: { _ in }),
-            isPaused: controller.pause.isPaused, openSettings: {})
+            isPaused: controller.pause.isPaused, warnings: controller.warnings, openSettings: {})
     }
 }

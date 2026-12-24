@@ -64,6 +64,9 @@ public struct Tile<Accessory: View, Content: View>: View {
             title: title, hasTitleRow: true, isSetOffFromHeader: true, accessory: accessory(), content: content())
     }
 
+    /// The space between the title and the contents' parts.
+    static var spacing: CGFloat { 7 }
+
     /// The section.
     public var body: some View {
         if isSummary {
@@ -77,7 +80,7 @@ public struct Tile<Accessory: View, Content: View>: View {
     }
 
     private var section: some View {
-        VStack(alignment: .leading, spacing: 7) {
+        VStack(alignment: .leading, spacing: Self.spacing) {
             if hasTitleRow {
                 titleRow
             }

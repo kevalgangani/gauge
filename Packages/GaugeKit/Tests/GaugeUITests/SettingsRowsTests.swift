@@ -151,6 +151,20 @@ import Testing
         #expect(root.first(.button) == nil)
     }
 
+    /// Combined's modules that are switched off have no place to move from.
+    @Test func aRowThatCannotBeMovedOffersNothing() throws {
+        let list = ReorderableList(
+            ids: ["one", "two", "three"], onMove: { _, _ in }, canMove: { $0 != "three" },
+            name: { Text(verbatim: $0) }, row: { Text(verbatim: $0) })
+        let (window, root) = AccessibilityElement.host(list)
+        defer { window.close() }
+        let actions = { (name: String) throws in try #require(root.first(.group, label: name)).actionNames }
+        #expect(try actions("one") == ["Move Down"])
+        // Not past the end of those that can.
+        #expect(try actions("two") == ["Move Up"])
+        #expect(try actions("three").isEmpty)
+    }
+
     @Test func aRowIsSelectedByPressingIt() throws {
         let (window, root) = AccessibilityElement.host(SelectingListHost(model: model))
         defer { window.close() }

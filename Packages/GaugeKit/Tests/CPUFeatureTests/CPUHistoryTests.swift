@@ -1,21 +1,11 @@
 import Foundation
 import GaugeCore
+import GaugeTestSupport
 import GaugeUI
+import SystemKit
 import Testing
 
 @testable import CPUFeature
-
-/// Polls `condition` on the main actor until it holds or `timeout` passes.
-@MainActor private func waitUntil(
-    timeout: Duration = .seconds(10), _ condition: @MainActor () -> Bool
-) async -> Bool {
-    let deadline = ContinuousClock.now + timeout
-    while !condition() {
-        guard ContinuousClock.now < deadline else { return false }
-        try? await Task.sleep(for: .milliseconds(5))
-    }
-    return true
-}
 
 @Suite @MainActor struct CPUHistoryTests {
     /// A monitor subscribed to a sampler that never ticks, with its baseline already read.
@@ -80,5 +70,17 @@ import Testing
             return
         }
         #expect(spec.format(0.5) == Formatters.percent(0.5))
+    }
+
+    /// A load is a number of threads: its scale reaches the core count, or the highest of the range.
+    @Test func theLoadAverageHasItsOwnScale() throws {
+        let topology = CPUTopology(chipName: "Test", kinds: [(.efficiency, 4), (.performance, 10)])
+        let monitor = CPUMonitor(
+            reader: FakeCPUReader([]), topology: topology,
+            preferences: CPUPreferences(defaults: TestDefaults().defaults))
+        let spec = try #require(monitor.historyCharts.last)
+        #expect(spec.id == "cpu.load" && spec.seriesKeys == ["cpu.load1"])
+        #expect(spec.scale == .peak(floor: 14))
+        #expect(spec.format(2.071) == 2.07.formatted(.number.precision(.fractionLength(2))))
     }
 }

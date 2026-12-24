@@ -87,7 +87,7 @@ extension StatusBarController {
     /// Returns false when it can't be opened.
     func showModule(_ featureID: FeatureID, atItem id: String) -> Bool {
         guard entries[id]?.popover.isOpen == true else {
-            return openDropdown(itemID: id, showing: moduleOn(featureID))
+            return openDropdown(itemID: id, showing: featureID)
         }
         showModule(featureID, inDropdownOf: id)
         return true

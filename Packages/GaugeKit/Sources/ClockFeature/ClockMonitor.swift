@@ -75,9 +75,9 @@ public final class ClockMonitor: Feature {
         AnyView(ClockDetailView(model: model, preferences: preferences, place: place, customization: customization))
     }
 
-    /// The world clocks, once there are any.
-    public var combinedDetail: AnyView? {
-        ClockCity.known(preferences.cities, locale: place.locale).isEmpty ? nil : markedSections
+    /// There are world clocks once a city was added.
+    public func hasContent(inSection id: String) -> Bool {
+        id != "worldClocks" || !ClockCity.known(preferences.cities, locale: place.locale).isEmpty
     }
 
     /// The looks, beside the dropdown's preview, and on the Options tab the cities and the week.

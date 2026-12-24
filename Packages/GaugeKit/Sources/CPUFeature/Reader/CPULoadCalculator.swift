@@ -4,15 +4,16 @@ import SystemKit
 public struct CPULoad: Sendable, Equatable {
     /// Busy fraction across all cores combined.
     public let total: Double
-    /// Busy fraction of each core, in core order.
-    public let perCore: [Double]
+    /// Busy fraction of each core, in core order; `nil` for one that slept all the time, so that its
+    /// ticks didn't move.
+    public let perCore: [Double?]
     /// Fraction spent in user mode (including niced processes), across all cores.
     public let user: Double
     /// Fraction spent in the kernel, across all cores.
     public let system: Double
 
     /// Creates a load value.
-    public init(total: Double, perCore: [Double], user: Double, system: Double) {
+    public init(total: Double, perCore: [Double?], user: Double, system: Double) {
         self.total = total
         self.perCore = perCore
         self.user = user
@@ -58,7 +59,7 @@ func cpuLoad(from: [CPUTicks], to later: [CPUTicks]) -> CPULoad {
     let all = deltas.reduce(0) { $0 + $1.all }
     return CPULoad(
         total: ratio(user + system, all),
-        perCore: deltas.map { ratio($0.busy, $0.all) },
+        perCore: deltas.map { $0.all == 0 ? nil : ratio($0.busy, $0.all) },
         user: ratio(user, all),
         system: ratio(system, all))
 }
