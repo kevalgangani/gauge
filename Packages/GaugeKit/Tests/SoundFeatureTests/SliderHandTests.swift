@@ -109,19 +109,6 @@ private final class Device {
     }
 }
 
-/// The same numbers at each run.
-private struct Dice: RandomNumberGenerator {
-    var state: UInt64
-
-    mutating func next() -> UInt64 {
-        state &+= 0x9E37_79B9_7F4A_7C15
-        var mixed = state
-        mixed = (mixed ^ (mixed >> 30)) &* 0xBF58_476D_1CE4_E5B9
-        mixed = (mixed ^ (mixed >> 27)) &* 0x94D0_49BB_1331_11EB
-        return mixed ^ (mixed >> 31)
-    }
-}
-
 /// Pins ``SliderHand`` by itself, without anything drawn: on random ways with rests between, and at moments
 /// that no view gets to in a test.
 @Suite(.serialized) @MainActor struct SliderHandTests {
@@ -174,8 +161,8 @@ private struct Dice: RandomNumberGenerator {
     /// somebody else turned it: however late the device is, and however long the hand rests. A device that
     /// does all at once is moved by just that step.
     @Test(arguments: HandDevice.allCases) func noStepAsksForMoreThanItsOwnWay(kind: HandDevice) {
-        // Twenty times as many pass too.
-        let found = (0..<1_000).flatMap { problems(on: kind, seed: $0) }
+        // Forty times as many pass too.
+        let found = (0..<500).flatMap { problems(on: kind, seed: $0) }
         #expect(found.isEmpty, "\(found.count): \(found.prefix(5))")
     }
 

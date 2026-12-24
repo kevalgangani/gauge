@@ -22,6 +22,24 @@ final class FakeSoundHardware: SoundHardware {
     var inputVolumes: [AudioObjectID: Float] = [:]
     var inputMutes: [AudioObjectID: Bool] = [:]
     var headphones: Set<AudioObjectID> = []
+    /// Whether the inputs' drivers take their time: what they are told waits for ``settleInputs()``.
+    var isSlow = false
+    private var inputsWaiting: [() -> Void] = []
+
+    /// The inputs do the next `count` things they were told, and say so.
+    func settleInputs(_ count: Int = .max) {
+        for _ in 0..<min(count, inputsWaiting.count) {
+            inputsWaiting.removeFirst()()
+            report()
+        }
+    }
+
+    private func tellInput(_ change: @escaping () -> Void) {
+        inputWrites += 1
+        // In order, also once it is quick again.
+        if isSlow || !inputsWaiting.isEmpty { inputsWaiting.append(change) } else { change() }
+    }
+
     /// Inputs whose driver takes writes and ignores them, reading back as before.
     var refusingInputs: Set<AudioObjectID> = []
     /// How many input mute and level writes were made.
@@ -94,7 +112,9 @@ final class FakeSoundHardware: SoundHardware {
         waiting = [:]
     }
     private(set) var observedOutputs: [AudioObjectID?] = []
-    private var observers: [String: @MainActor () -> Void] = [:]
+    private var observers: [String: (device: AudioObjectID?, onChange: @MainActor () -> Void)] = [:]
+    /// The devices somebody watches, one for each who does.
+    var watched: [AudioObjectID] { observers.values.compactMap(\.device).sorted() }
 
     init(outputs: [AudioDevice], defaultID: AudioObjectID?) {
         self.outputs = outputs
@@ -121,8 +141,7 @@ final class FakeSoundHardware: SoundHardware {
         if scope == .output {
             tell(id, volume)
         } else {
-            inputWrites += 1
-            if !refusingInputs.contains(id) { inputVolumes[id] = volume }
+            tellInput { if !self.refusingInputs.contains(id) { self.inputVolumes[id] = volume } }
         }
     }
 
@@ -135,8 +154,7 @@ final class FakeSoundHardware: SoundHardware {
         if scope == .output {
             mutes[id] = muted
         } else {
-            inputWrites += 1
-            if !refusingInputs.contains(id) { inputMutes[id] = muted }
+            tellInput { if !self.refusingInputs.contains(id) { self.inputMutes[id] = muted } }
         }
     }
 
@@ -164,14 +182,19 @@ final class FakeSoundHardware: SoundHardware {
 
     func observe(key: String, device: AudioObjectID?, scope: AudioScope, onChange: @escaping @MainActor () -> Void) {
         if scope == .output { observedOutputs.append(device) }
-        observers[key] = onChange
+        observers[key] = (device, onChange)
     }
 
     func stopObserving(key: String) { observers[key] = nil }
 
     /// What Core Audio does when something changes outside Gauge.
     func report() {
-        for observer in observers.values { observer() }
+        for observer in observers.values { observer.onChange() }
+    }
+
+    /// The same for a change of one device: only who watches it hears of that.
+    func report(_ device: AudioObjectID) {
+        for observer in observers.values where observer.device == device { observer.onChange() }
     }
 }
 
