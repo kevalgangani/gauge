@@ -202,6 +202,9 @@
     },
     "The speed of the fastest fan." : {
       "comment" : "What the Fans item shows."
+    },
+    "Fan" : {
+      "comment" : "Read by VoiceOver only, put before 'history' in the name of the fan speed graph, such as 'Fan history, last hour'. One word for fans in general, in the form your language uses there."
     }
   },
   "version" : "1.0"
