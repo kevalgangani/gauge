@@ -23,7 +23,7 @@ extension GaugeIcon {
         "gauge.memory.pages": .fixed { traffic(over: smallMemoryModule) },
         "gauge.disk.activity": .fixed { traffic(over: driveBase) },
         "gauge.country": .fixed(flag),
-        "gauge.bluetooth": .fixed(headphones),
+        "gauge.bluetooth": .fixed(bluetooth),
         "gauge.combined": .fixed(blocks),
         "gauge.general": .fixed(gear),
         "gauge.about": .fixed(info),
@@ -237,7 +237,19 @@ extension GaugeIcon {
         return GaugeIcon(width: 11, solid: joined([box(0, 0, 2, 13, radius: 0.9), cloth]))
     }
 
-    /// Headphones, for Bluetooth devices.
+    /// The Bluetooth sign.
+    private static func bluetooth() -> GaugeIcon {
+        let sign = Path { path in
+            path.addLines([
+                CGPoint(x: 0.7, y: 3.4), CGPoint(x: 8.3, y: 9.6), CGPoint(x: 4.5, y: 12.4), CGPoint(x: 4.5, y: 0.6),
+                CGPoint(x: 8.3, y: 3.4), CGPoint(x: 0.7, y: 9.6),
+            ])
+        }
+        .strokedPath(StrokeStyle(lineWidth: 1.3, lineCap: .round, lineJoin: .round))
+        return GaugeIcon(width: 9, solid: filling(CGRect(x: 0, y: 0, width: 9, height: 13), with: sign))
+    }
+
+    /// Headphones.
     static func headphones() -> GaugeIcon {
         let band = Path { path in
             path.move(to: CGPoint(x: 2, y: 8))

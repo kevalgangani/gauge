@@ -91,7 +91,7 @@ public final class BluetoothMonitor: Feature {
         let openSettings = DropdownMenuItem(
             id: "bluetoothSettings",
             title: LocalizedStringResource("Open Bluetooth Settings", bundle: .bluetoothFeature),
-            symbolName: "headphones"
+            symbolName: Self.symbolName
         ) { SystemSettingsPage.bluetooth.open() }
         return [openSettings]
     }

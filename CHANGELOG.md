@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- The Bluetooth module has the Bluetooth sign as its icon instead of headphones. In the menu bar and in lists every device still has its own.
+
 ### Fixed
 
 - In Settings, the mark of the open tab was drawn too thin and in the wrong place for a moment at every change of tab or page, and stopped on the way while the window changed its height. It now moves from tab to tab.

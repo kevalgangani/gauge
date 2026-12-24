@@ -120,7 +120,7 @@ import Testing
         let monitor = BluetoothMonitor(
             reader: FakeDeviceBatteryReader(), settings: settings,
             preferences: BluetoothPreferences(defaults: store.defaults))
-        #expect(monitor.menuItems.map(\.symbolName) == ["headphones"])
+        #expect(monitor.menuItems.map(\.symbolName) == ["gauge.bluetooth"])
         store.cleanUp()
     }
 }
