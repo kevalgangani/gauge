@@ -88,6 +88,16 @@ import Testing
     }
 
     /// Writes shortcut-rows-{light,dark}.png when GAUGE_RENDER_DIR is set.
+    /// The package's field is 130 points wide whatever it says; "Record Shortcut" fits, German doesn't.
+    @Test func theFieldIsAsWideAsWhatItSays() {
+        let font = NSFont.systemFont(ofSize: NSFont.systemFontSize)
+        #expect(HotkeyRecorder.width(for: "Record Shortcut", font: font) == 130)
+        let german = "Kurzbefehl aufnehmen"
+        let width = HotkeyRecorder.width(for: german, font: font)
+        #expect(width >= (german as NSString).size(withAttributes: [.font: font]).width + 16)
+        #expect(width > 130)
+    }
+
     @Test func rendersTheRows() async throws {
         let image = try #require(ViewRenderer.image(of: ShortcutRowSample(), width: 648, isDark: false))
         #expect(image.size.height > 100)

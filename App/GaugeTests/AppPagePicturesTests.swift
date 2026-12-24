@@ -62,7 +62,7 @@ final class AppPagePicturesTests {
     /// The Settings window at `page`, in both appearances. `before` runs once it is open.
     private func write(
         _ page: SettingsDestination, named name: String, isConfigured: Bool = true, height: CGFloat = 640,
-        then before: (NSWindow) async throws -> Void = { _ in }
+        sidebarSize: SidebarRowSize? = nil, then before: (NSWindow) async throws -> Void = { _ in }
     ) async throws {
         for isDark in [false, true] {
             // Set before the window opens: glass that is there already keeps some of its old look.
@@ -71,7 +71,9 @@ final class AppPagePicturesTests {
             model.destination = page
             let content = NSHostingController(
                 rootView: environment(
-                    SettingsView(model: model, appSwitcher: app.appSwitcher), isConfigured: isConfigured))
+                    SettingsView(model: model, appSwitcher: app.appSwitcher)
+                        .transformEnvironment(\.sidebarRowSize) { $0 = sidebarSize ?? $0 },
+                    isConfigured: isConfigured))
             content.sceneBridgingOptions = [.toolbars, .title]
             // On no screen from the start: the view brings its window to the front by itself.
             let window = NSWindow(
@@ -93,6 +95,11 @@ final class AppPagePicturesTests {
             try await before(window)
             try await WindowRenderer.write(window, named: name, isDark: isDark)
         }
+    }
+
+    /// The sidebar at System Settings' large icon size, which also draws the names larger.
+    @Test func theLargeSidebar() async throws {
+        try await write(.general, named: "sidebar-large", sidebarSize: .large)
     }
 
     // MARK: - General

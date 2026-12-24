@@ -24,9 +24,11 @@ enum SettingsSidebarWidth {
 
 extension View {
     /// Tells `action` how wide `name` is in this view's font, all of it, also where the name shown is cut.
+    /// In the regular weight, also in the selected row, so selecting a page doesn't move the window.
     func measuringName(_ name: Text, _ action: @escaping (CGFloat) -> Void) -> some View {
         background(alignment: .leading) {
             name
+                .fontWeight(.regular)
                 .fixedSize()
                 .onGeometryChange(for: CGFloat.self, of: \.size.width, action: action)
                 .hidden()
