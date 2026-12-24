@@ -60,9 +60,9 @@ Target dependencies in `Packages/GaugeKit/Package.swift`:
 | Memory | `memory`, `memory.pages`, `memory.usedFree` | `memory` |
 | Sensors | `temperature`, `fans` (one dropdown) | `temperature` |
 | Network | `network`, `network.vpn`, `network.country` | `network`; Country only while the public address lookup knows the country |
-| Disk | `disk`, `disk.activity`, `disk.activityDots`, `disk.volume.<volume UUID>` per chosen volume | none; a volume item only while the volume is mounted |
+| Disk | `disk`, `disk.activity`, `disk.activityDots`, `disk.volume.<volume UUID>` per known volume | none; a volume item only while the volume is mounted |
 | Battery | `battery` | yes, on a Mac with a battery; unavailable elsewhere |
-| Bluetooth | `battery.device.<id>` per device (the ids they had as part of Battery) | none |
+| Bluetooth | `battery.device.<id>` per known device (the ids they had as part of Battery) | none |
 | Sound | `sound.volume`, `sound.mic` | none |
 | Keep Awake | `keepAwake` | none |
 | Clock | `clock`, `clock.city.<key>` per city | the module is off (`isOnByDefault`) |

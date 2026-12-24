@@ -139,7 +139,7 @@ let wasPast = warnings?.isPast(limit, itemID: "<id>") == true
 let isPast = rule.isTriggered(value: value, threshold: limit, enabled: true, wasTriggered: wasPast)
 ```
 
-Say it in words or with a symbol as well as in red: `WarningLabel` does both. `OverviewRow(warning:)` only colours the symbol, and in Combined a triangle before the value, so the value itself must say what is wrong, as "High" does.
+Say it in words or with a symbol as well as in red: `WarningLabel` does both. `OverviewRow(warning:)` colours the symbol only; Combined, which has none, puts a triangle before the value. So the value itself must say what is wrong, as "High" does.
 
 ## 4. Reading the system
 

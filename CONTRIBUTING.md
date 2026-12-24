@@ -85,21 +85,21 @@ The same text can be in several catalogs. If you don't work with code, [report t
 
 ```sh
 python3 scripts/translations.py export --work ~/gauge-texts
-# In ~/gauge-texts/de.jsonl, fill in "translation" where "status" is "todo".
+# In ~/gauge-texts/de.jsonl, fill in "translation" where "status" is "todo" or "changed".
 python3 scripts/check-translations.py --work ~/gauge-texts --language de
 python3 scripts/translations.py import --work ~/gauge-texts
 ```
 
-If you change an English text, translate it again in every language: lint names those that were made from the old one. If you can't, leave that failure and say so in the pull request.
+If you change an English text, its translations have to be made again: lint names them, and the exported files have the old ones under "previous". If you can't, leave that failure and say so in the pull request.
 
 **Add a language.** Open an issue first. It takes all of the roughly 900 texts at once, since lint fails on a missing one, and somebody who reads the language well.
 
 1. Name it in `LANGUAGES` in `scripts/translations.py`, with its [plural categories](https://www.unicode.org/cldr/charts/latest/supplemental/language_plural_rules.html); in `WRONG_QUOTES` in `scripts/translation_rules.py`; in `REGIONS` in `scripts/draw-translations.py`; and in Xcode, in the project's Localizations and in `CFBundleLocalizations` in `App/Gauge/Info.plist`. `python3 scripts/test_check_translations.py` says what is missing; two of its tests count the languages.
 2. Export, translate, check and import, as above.
-3. Look at it. This draws the dropdowns in that language, without the app; with `--app` it prepares the Settings pages instead.
+3. Look at it. This draws the dropdowns in that language, without the app; with `--app` it prepares the Settings pages instead. `--work` draws files that aren't imported yet.
 
    ```sh
-   python3 scripts/draw-translations.py --work ~/gauge-texts --out ~/gauge-pictures --language de
+   python3 scripts/draw-translations.py --out ~/gauge-pictures --language de
    ```
 
 ## Code guidelines
