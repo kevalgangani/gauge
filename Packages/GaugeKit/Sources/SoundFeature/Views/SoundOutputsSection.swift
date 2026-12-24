@@ -54,7 +54,7 @@ extension SoundModel {
     /// The volume of the output in use.
     var level: SoundLevel {
         SoundLevel(
-            id: { self.current?.uid }, volume: { Double(self.volume ?? 0) }, refresh: { self.refresh() },
+            id: { self.current?.uid }, volume: { self.volume.map(Double.init) }, refresh: { self.refresh() },
             set: { self.setVolume(Float($0)) })
     }
 

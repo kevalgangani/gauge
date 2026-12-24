@@ -15,6 +15,8 @@ public enum Mouse {
                 view
                 Spacer(minLength: 0)
             })
+        // Else SwiftUI works out how small and how large the window may get, which takes a third of the time.
+        host.sizingOptions = []
         window.contentView = host
         host.layoutSubtreeIfNeeded()
         return window

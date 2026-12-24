@@ -82,6 +82,22 @@ extension WheelTests {
             #expect(volume > 1.05 && volume < 1.2, "\(volume)")
         }
 
+        /// The device can't say its volume for a moment, as while headphones connect again. That isn't 0: the
+        /// next notch would set 5%, and one after a long way down something else.
+        @Test(arguments: ["Output volume", "Input level"]) func aVolumeThatIsMissingIsNotZero(slider: String) throws {
+            let pointer = SliderPointer(sound.dropdown)
+            try pointer.enter(slider)
+            try pointer.notch()
+            let (writes, before) = (sound.hardware.writes, (volume, sound.hardware.inputVolumes[10]))
+            system { $0.speechless = [3, 10] }
+            for _ in 0..<3 { try pointer.notch() }
+            #expect(sound.hardware.writes == writes)
+            #expect((volume, sound.hardware.inputVolumes[10]) == before)
+            system { $0.speechless = [] }
+            try pointer.notch(up: false)
+            #expect(isNear(volume, 0.45) && isNear(sound.hardware.inputVolumes[10] ?? -1, 0.7))
+        }
+
         @Test func oneNotchIsOneChange() throws {
             let pointer = SliderPointer(sound.dropdown)
             try pointer.enter("Input level")

@@ -46,6 +46,28 @@ extension WheelTests {
             #expect(try !isTaken(SliderPointer.wheel(1, unit: .line)))
         }
 
+        /// The page scrolls, and the pointer moves on meanwhile. The scroll ends where it is then, whether or
+        /// not it still moves anything there. A slider that came under it waits.
+        @Test(arguments: [.changed, .ended] as [CGScrollPhase]) func aScrollOfThePageEndsWhereItsLastEventIs(
+            last: CGScrollPhase
+        ) throws {
+            let (scrolls, target) = (SliderScrolls(), SliderScrolls.Target())
+            func isTaken(_ distance: Int32, _ phase: CGScrollPhase, x: Double) throws -> Bool {
+                let wheel = try SliderPointer.wheel(distance, phase: phase)
+                wheel.location = CGPoint(x: x, y: 100)
+                return scrolls.takes(SliderScrolls.Scroll(try #require(NSEvent(cgEvent: wheel))))
+            }
+            #expect(try !isTaken(5, .began, x: 100))
+            #expect(try !isTaken(0, last, x: 200))
+            scrolls.pointerEntered(target, in: nil)
+            #expect(try !isTaken(5, .began, x: 200))
+            #expect(try !isTaken(0, .ended, x: 200))
+            // Moved on purpose. Fingers that are only laid down and lifted again scroll nothing.
+            #expect(try !isTaken(0, .mayBegin, x: 240))
+            #expect(try !isTaken(0, .cancelled, x: 240))
+            #expect(try isTaken(5, .began, x: 240))
+        }
+
         /// Each begins with a touch, which isn't a scroll of the page.
         @Test func aSecondSwipeWorksWithoutMovingThePointer() throws {
             let pointer = SliderPointer(sound.dropdown)

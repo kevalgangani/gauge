@@ -13,7 +13,7 @@ struct SoundVolumeRow<MuteButton: View>: View {
     @ViewBuilder let muteButton: MuteButton
 
     var body: some View {
-        let text = SoundText.volume(level.volume(), isMuted: isMuted)
+        let text = SoundText.volume(level.volume() ?? 0, isMuted: isMuted)
         HStack(spacing: 8) {
             muteButton
             SoundSlider(level: level, isMuted: isMuted, label: label, spokenValue: text).disabled(isLocked)

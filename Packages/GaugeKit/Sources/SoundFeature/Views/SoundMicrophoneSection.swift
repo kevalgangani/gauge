@@ -50,7 +50,7 @@ struct SoundMicrophoneSection: View {
 
     private func level(of microphone: MicrophoneModel) -> SoundLevel {
         SoundLevel(
-            id: { microphone.current?.uid }, volume: { Double(microphone.volume ?? 0) },
+            id: { microphone.current?.uid }, volume: { microphone.volume.map(Double.init) },
             refresh: { microphone.refresh() }, set: { microphone.setVolume(Float($0)) })
     }
 
