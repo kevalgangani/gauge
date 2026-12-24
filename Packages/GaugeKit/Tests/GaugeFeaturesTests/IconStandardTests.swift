@@ -107,8 +107,9 @@ import Testing
 
     /// Symbols of macOS, such as a device's, are placed by what one sees of them, to one pixel.
     @Test(arguments: [
-        "airpods", "airpodspro", "keyboard", "magicmouse", "rectangle.and.hand.point.up.left", "headphones", "wifi",
+        "airpods", "airpodspro", "keyboard", "magicmouse", "rectangle.and.hand.point.up.left", "wifi",
         "network", "cube", "square.grid.2x2", "server.rack", "arrow.up.circle", "arrow.left.arrow.right.circle",
+        "laptopcomputer", "display", "hifispeaker.fill", "arrow.up", "arrow.down",
     ])
     func symbolsOfMacOSAreCentredToo(symbol: String) throws {
         let space = try margins(symbol, scale: 2)

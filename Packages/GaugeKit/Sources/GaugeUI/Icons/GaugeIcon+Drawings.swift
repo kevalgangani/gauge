@@ -238,7 +238,7 @@ extension GaugeIcon {
     }
 
     /// Headphones, for Bluetooth devices.
-    private static func headphones() -> GaugeIcon {
+    static func headphones() -> GaugeIcon {
         let band = Path { path in
             path.move(to: CGPoint(x: 2, y: 8))
             path.addLine(to: CGPoint(x: 2, y: 6.5))

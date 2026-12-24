@@ -13,8 +13,9 @@ struct SoundDeviceRow: View {
         case compact
     }
 
-    /// The side of the round symbol, and of the buttons in the same column.
-    static let iconSize: CGFloat = 26
+    /// The side of the round symbol, and of the buttons in the same column. Odd, as a symbol's sizes are, so
+    /// that it stands in the exact middle.
+    static let iconSize: CGFloat = 27
 
     let name: String
     /// How it connects, which the symbol shows: read out, and said while the pointer rests on the row.
@@ -91,15 +92,14 @@ struct SoundDeviceRow: View {
     @ViewBuilder private var icon: some View {
         switch size {
         case .regular:
-            Image(systemName: symbol)
-                .font(.system(size: 11.5, weight: .medium))
+            GaugeSymbol(symbol)
                 .foregroundStyle(isSelected ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
                 .frame(width: Self.iconSize, height: Self.iconSize)
                 .background {
                     Circle().fill(isSelected ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.quaternary))
                 }
         case .compact:
-            Image(systemName: symbol).foregroundStyle(isSelected ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
+            GaugeSymbol(symbol).foregroundStyle(isSelected ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
         }
     }
 }

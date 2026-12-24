@@ -64,7 +64,8 @@ struct MicMuteNoticeView: View {
         return Image(systemName: isOn ? "mic.slash.fill" : "mic.fill")
             .font(.system(size: 17, weight: .medium))
             .foregroundStyle(isOn ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
-            .frame(width: 38, height: 38)
+            // Odd, as the symbol's own height is.
+            .frame(width: 39, height: 39)
             .background(isOn ? AnyShapeStyle(.red) : AnyShapeStyle(.quaternary), in: .circle)
             .accessibilityHidden(true)
     }

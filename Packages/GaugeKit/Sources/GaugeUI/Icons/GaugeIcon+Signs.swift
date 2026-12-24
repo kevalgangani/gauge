@@ -9,6 +9,7 @@ extension GaugeIcon {
         "gauge.battery.charging": smallBattery,
         "gauge.battery.plugged": smallBattery,
         "clock": clock,
+        "headphones": headphones,
         "speaker.wave.2": speaker,
         "mic": microphone,
         "cup.and.saucer": cup,

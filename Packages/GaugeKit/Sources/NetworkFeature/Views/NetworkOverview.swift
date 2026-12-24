@@ -74,10 +74,9 @@ struct NetworkOverview: View {
     ) -> some View {
         let color = palette.color(well)
         return HStack(spacing: 8) {
-            Image(systemName: symbol)
-                .font(.system(size: 14, weight: .semibold))
+            GaugeSymbol(symbol)
                 .foregroundStyle(color)
-                .frame(width: 28, height: 28)
+                .frame(width: 29, height: 29)
                 .background(color.opacity(0.2), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
             VStack(alignment: .leading, spacing: 0) {
                 Text(verbatim: text(value)).font(.title3).fontWeight(.semibold).monospacedDigit()
