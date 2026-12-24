@@ -220,4 +220,13 @@ private func succeedingVolumes(_ count: Int = 20) -> FakeDiskReader {
         m.preferences.countsPurgeableAsFree = false
         #expect(!m.model.countsPurgeableAsFree)
     }
+
+    @Test func aSummaryListsNoVolumes() async throws {
+        let reader = FakeDiskReader()
+        let m = try diskMonitor(reader: reader)
+        m.summaryDidOpen()
+        #expect(await waitUntil { reader.startupReadCount == 1 && reader.activityReadCount == 1 })
+        #expect(reader.volumesReadCount == 0)
+        m.summaryDidClose()
+    }
 }
