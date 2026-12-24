@@ -61,7 +61,7 @@ struct SoundAppsSection: View {
             WarningLabel(
                 Text("Couldn't change \(names). Allow Gauge under System Audio Recording.", bundle: .module))
             Button {
-                SoundSystemSettings.audioRecording.open()
+                SystemSettingsPage.audioRecording.open()
             } label: {
                 Text("Open Privacy & Security", bundle: .module)
             }

@@ -1,4 +1,3 @@
-import AppKit
 import GaugeCore
 import GaugeUI
 import SwiftUI
@@ -18,13 +17,6 @@ public final class BluetoothMonitor: Feature {
     public static let tint = Color.blue
     /// The line under its name in Settings.
     public static let summary = LocalizedStringResource("Bluetooth device batteries.", bundle: .bluetoothFeature)
-
-    /// The Bluetooth pane of System Settings, which "Open Bluetooth Settings" opens.
-    static let bluetoothSettingsURL =
-        URL(string: "x-apple.systempreferences:com.apple.BluetoothSettings")
-        ?? URL(fileURLWithPath: "/System/Applications/System Settings.app")
-
-    private static let logger = Log.logger(category: "bluetooth")
 
     /// Connected devices and which are chosen.
     let devices: DeviceBatteryModel
@@ -101,11 +93,7 @@ public final class BluetoothMonitor: Feature {
             id: "bluetoothSettings",
             title: LocalizedStringResource("Open Bluetooth Settings", bundle: .bluetoothFeature),
             symbolName: "headphones"
-        ) {
-            if !NSWorkspace.shared.open(Self.bluetoothSettingsURL) {
-                Self.logger.error("Couldn't open Bluetooth Settings")
-            }
-        }
+        ) { SystemSettingsPage.bluetooth.open() }
         return [openSettings]
     }
 

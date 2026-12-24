@@ -35,7 +35,7 @@ struct SoundOptions: View {
             PermissionRow(
                 Text("Allow Gauge under Accessibility, then turn this off and on again.", bundle: .module),
                 button: Text("Open Accessibility Settings", bundle: .module)
-            ) { SoundSystemSettings.accessibility.open() }
+            ) { SystemSettingsPage.accessibility.open() }
         }
     }
 

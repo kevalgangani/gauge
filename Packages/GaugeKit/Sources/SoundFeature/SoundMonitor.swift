@@ -1,4 +1,3 @@
-import AppKit
 import GaugeCore
 import GaugeUI
 import SwiftUI
@@ -25,8 +24,6 @@ public final class SoundMonitor: Feature {
     static let volumeItemID = "sound.volume"
     /// Bundle identifier of Audio MIDI Setup, in the dropdown's apps row by default.
     static let audioMIDISetupBundleID = "com.apple.audio.AudioMIDISetup"
-
-    private static let logger = Log.logger(category: "sound")
 
     let model: SoundModel
     let microphone: MicrophoneModel
@@ -184,9 +181,7 @@ public final class SoundMonitor: Feature {
         let openSettings = DropdownMenuItem(
             id: "soundSettings", title: LocalizedStringResource("Open Sound Settings", bundle: .soundFeature),
             symbolName: "speaker.wave.2"
-        ) {
-            if !SoundSystemSettings.sound.open() { Self.logger.error("Couldn't open Sound Settings") }
-        }
+        ) { SystemSettingsPage.sound.open() }
         return [openSettings]
     }
 

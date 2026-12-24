@@ -1,9 +1,7 @@
-import AppKit
 import GaugeCore
 import GaugeUI
 import SwiftUI
 import SystemKit
-import os
 
 /// Network download and upload rates across Wi-Fi and Ethernet, plus each adapter's
 /// address and the totals for this session.
@@ -23,11 +21,6 @@ public final class NetworkMonitor: Feature {
     public static let tint = Color.purple
     /// The line under its name in Settings.
     public static let summary = LocalizedStringResource("Upload and download speeds.", bundle: .networkFeature)
-
-    /// System Settings' Network pane. A local URL scheme handled by the system, not a request.
-    static let networkSettingsURL = URL(string: "x-apple.systempreferences:com.apple.Network-Settings.extension")!
-    /// System Settings' bundle identifier, the fallback when the pane URL doesn't open.
-    static let systemSettingsBundleID = "com.apple.systempreferences"
 
     /// The feature's observable state.
     let model: NetworkModel
@@ -56,7 +49,6 @@ public final class NetworkMonitor: Feature {
     private var historyFreshness = HistoryFreshness()
     /// The Wi-Fi name option as last seen, so a change to it (not to another option) is noticed.
     private var showedWiFiName: Bool
-    private let logger = Log.logger(category: "network")
 
     /// Creates the feature. Pass a custom `reader` or `publicAddress` only in tests or
     /// previews; `nil` asks geojs.io.
@@ -140,9 +132,7 @@ public final class NetworkMonitor: Feature {
             id: "networkSettings",
             title: LocalizedStringResource("Open Network Settings", bundle: .networkFeature),
             symbolName: "wifi"
-        ) { [logger] in
-            Self.openNetworkSettings(logger: logger)
-        }
+        ) { SystemSettingsPage.network.open() }
         return [openSettings]
     }
 
@@ -243,22 +233,6 @@ public final class NetworkMonitor: Feature {
         showedWiFiName = preferences.showWiFiName
         guard turnedOn, !locationAccess.isAuthorized else { return }
         locationAccess.requestAccess()
-    }
-
-    /// Opens the Network pane, or System Settings itself when the pane URL is refused.
-    private static func openNetworkSettings(logger: Logger) {
-        let workspace = NSWorkspace.shared
-        guard !workspace.open(networkSettingsURL) else { return }
-        logger.error("Couldn't open the Network settings pane; opening System Settings")
-        guard let app = workspace.urlForApplication(withBundleIdentifier: systemSettingsBundleID) else {
-            logger.error("App not found: \(systemSettingsBundleID, privacy: .public)")
-            return
-        }
-        workspace.openApplication(at: app, configuration: NSWorkspace.OpenConfiguration()) { _, error in
-            if let error {
-                logger.error("Couldn't open System Settings: \(String(describing: error), privacy: .public)")
-            }
-        }
     }
 
     /// Takes a sample now instead of waiting up to one interval for the next tick.

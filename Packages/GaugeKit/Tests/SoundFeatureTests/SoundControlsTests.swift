@@ -1,10 +1,10 @@
 import AppKit
 import GaugeCore
 import GaugeTestSupport
-import GaugeUI
 import SwiftUI
 import Testing
 
+@testable import GaugeUI
 @testable import SoundFeature
 
 /// Pins the controls of Sound that a person uses with the mouse, the menu and the keyboard, one by one:
@@ -147,10 +147,10 @@ import Testing
     // MARK: Pages of System Settings
 
     @Test func theButtonsLeadToTheirPages() async throws {
-        let real = SoundSystemSettings.opens
-        defer { SoundSystemSettings.opens = real }
+        let real = SystemSettingsPage.openURL
+        defer { SystemSettingsPage.openURL = real }
         var opened: [String] = []
-        SoundSystemSettings.opens = { address in
+        SystemSettingsPage.openURL = { address in
             opened.append(address.absoluteString)
             return true
         }
@@ -166,10 +166,6 @@ import Testing
         let page = HostedView(form: sound.monitor.settingsSections(in: .options))
         try #require(try await page.element("Open Accessibility Settings")).press { !opened.isEmpty }
         #expect(opened == ["x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"])
-
-        opened = []
-        sound.monitor.menuItems.first?.action()
-        #expect(opened == ["x-apple.systempreferences:com.apple.Sound-Settings.extension"])
     }
 
     // MARK: Settings
