@@ -65,19 +65,10 @@ private struct ResizableWindow: NSViewRepresentable {
             window?.styleMask.insert(.resizable)
         }
 
-        override func layout() {
-            super.layout()
-            setLeastSize()
-        }
-
+        /// Not before: SwiftUI takes a limit off again shortly after it has shown the sheet, and the bar with
+        /// Done, which isn't part of the content, has its height only then.
         override func viewWillStartLiveResize() {
             super.viewWillStartLiveResize()
-            setLeastSize()
-        }
-
-        /// SwiftUI sets the window's limits itself as it shows the sheet, and the bar with Done, which isn't
-        /// part of the content, has its height only then.
-        private func setLeastSize() {
             guard let window, let whole = window.contentView?.bounds.height else { return }
             let bar = max(0, whole - bounds.height)
             window.contentMinSize = CGSize(width: leastSize.width, height: leastSize.height + bar)

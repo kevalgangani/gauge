@@ -157,15 +157,44 @@ def _new_or_changed(lines, before):
             if had.get((line["catalog"], line["key"])) != (source_english(line), line["comment"])]
 
 
+def _why_not_current(line, localization, recorded):
+    """Why the translation a catalog has for `line` can't be trusted, or None."""
+    states = sorted({str(state) for state in _states(localization)} - {"translated"})
+    if states:
+        return "its state is %s" % ", ".join(states)
+    if recorded is None:
+        return "no record of the English it was made from; import it"
+    return None if recorded == source_english(line) else "the English changed since it was translated"
+
+
+def _to_translate_again(line, strings, sources, language):
+    """`line` as "changed" where the catalog's translation was not made from this English: else an import
+    of the exported file would record it as if it had been."""
+    localization = strings[line["catalog"]][line["key"]].get("localizations", {}).get(language)
+    recorded = sources.get((line["catalog"], line["key"], language))
+    if not localization or not _why_not_current(line, localization, recorded):
+        return line
+    empty = dict.fromkeys(line["translation"], "") if line["plural"] else ""
+    result = {**line, "translation": empty, "previous": line["translation"], "status": "changed"}
+    if "substitutions" in line:
+        result["substitutions"] = {
+            name: {**part, "translation": dict.fromkeys(part["translation"], "")}
+            for name, part in line["substitutions"].items()}
+    return result
+
+
 def export(work, root=ROOT, since=None):
     """Writes the working files; with `since`, a folder of earlier ones, only what is new or changed."""
     if since and since.resolve() == work.resolve():
         raise ValueError("the files to compare with would be overwritten; give another folder")
     work.mkdir(parents=True, exist_ok=True)
+    sources = read_sources(root)
+    strings = {catalog: json.loads((root / catalog).read_text(encoding="utf-8"))["strings"]
+               for catalog in catalogs(root)}
     for language in LANGUAGES:
         path = work / (language + ".jsonl")
         old = {(line["catalog"], line["key"]): line for line in read_work(path)} if path.exists() else {}
-        lines = records(language, root)
+        lines = [_to_translate_again(line, strings, sources, language) for line in records(language, root)]
         if since:
             lines = _new_or_changed(lines, since / (language + ".jsonl"))
         lines = [_carried(line, old.get((line["catalog"], line["key"]))) for line in lines]
@@ -282,12 +311,8 @@ def stale(root=ROOT):
             for language, localization in entry.get("localizations", {}).items():
                 if language not in LANGUAGES:
                     continue
-                english = source_english(record(catalog, key, entry, language))
-                states = sorted({str(state) for state in _states(localization)} - {"translated"})
-                recorded = sources.get((catalog, key, language))
-                why = ("its state is %s" % ", ".join(states) if states
-                       else "no record of the English it was made from; import it" if recorded is None
-                       else "the English changed since it was translated" if recorded != english else None)
+                line = record(catalog, key, entry, language)
+                why = _why_not_current(line, localization, sources.get((catalog, key, language)))
                 if why:
                     found.append("%s: %s %r: %s" % (language, module(catalog), key, why))
     return found

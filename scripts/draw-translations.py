@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """Draws Gauge's dropdowns and rows in another language from the working files, without starting the app.
 
-    python3 scripts/draw-translations.py --work DIR [--work DIR2] --out OUT [--language de ...]
+    python3 scripts/draw-translations.py --out OUT [--language de ...] [--work DIR ...]
 
 builds the package's tests once, lays each language's translations into a copy of the built bundles and
 runs the tests that write pictures, into OUT/<code>/. The repository and its catalogs stay as they are.
 The tests also check English texts, so they fail in another language; only a test run that stops is an error.
 
-    python3 scripts/draw-translations.py --work DIR --out OUT --language de --app
+    python3 scripts/draw-translations.py --out OUT --language de --app
 
 prepares the Settings pages with their tabs, which only the app's test host can draw: a copy of the
 repository with the translations in its catalogs, and the command to run. It does not run it.
@@ -145,7 +145,8 @@ def prepare_app(folders, out, language):
 
 def main(arguments):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--work", type=pathlib.Path, action="append", required=True)
+    parser.add_argument("--work", type=pathlib.Path, action="append", default=[],
+                        help="working files not imported yet; else what the catalogs have is drawn")
     parser.add_argument("--out", type=pathlib.Path, required=True)
     parser.add_argument("--language", action="append", choices=list(translations.LANGUAGES))
     parser.add_argument("--filter", help="only the tests whose name matches")

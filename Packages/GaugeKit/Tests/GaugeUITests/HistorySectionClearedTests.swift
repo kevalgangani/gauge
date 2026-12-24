@@ -84,17 +84,17 @@ extension HistorySectionTests {
     func onlyRecordedPointsAreRemembered(result: HistoryLoadResult) async throws {
         let selection = HistoryRangeSelection()
         selection.setRange(.day, of: "cpu")
-        let log = LoadLog()
+        // Something from an earlier look: it is gone once the answer was taken in, and not before.
+        selection.lastLoads["cpu"] = HistoryFeed.Loaded(
+            result: .points(HistoryPreviewData.points(.hour, now: .now)),
+            key: HistoryRefreshKey(range: .day, charts: [HistoryPreviewData.charts[0]]), now: .distantPast)
         let tree = HostedView(
             section(opensAt: .day)
-                .environment(\.historySource, source(result, selection: selection, log: log)))
+                .environment(\.historySource, source(result, selection: selection, log: LoadLog())))
         #expect(
             try await eventually {
                 _ = try await tree.elements()
-                return !log.ranges.isEmpty
+                return selection.lastLoads.isEmpty
             })
-        try await Task.sleep(for: .milliseconds(100))
-        _ = try await tree.elements()
-        #expect(selection.lastLoads.isEmpty)
     }
 }

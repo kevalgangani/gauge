@@ -131,8 +131,12 @@ public struct OverviewSection<Leading: View>: View {
             VStack(alignment: .leading, spacing: 0) {
                 Text(verbatim: ValueRow.displayText(row.value)).font(.body.weight(.semibold)).monospacedDigit()
                 // A name longer than its place in some languages, such as "Fan 2, fastest", gets a
-                // little smaller before it is cut.
-                Text(row.label).font(.subheadline).foregroundStyle(.secondary).minimumScaleFactor(0.8)
+                // little smaller before it is cut. The unseen space keeps the line as high as the others.
+                ZStack(alignment: Alignment(horizontal: .leading, vertical: .firstTextBaseline)) {
+                    Text(verbatim: " ").hidden()
+                    Text(row.label).foregroundStyle(.secondary).minimumScaleFactor(0.8)
+                }
+                .font(.subheadline)
             }
             .lineLimit(1)
         }

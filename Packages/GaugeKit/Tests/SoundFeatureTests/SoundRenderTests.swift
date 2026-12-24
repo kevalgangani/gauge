@@ -108,8 +108,10 @@ import Testing
         for (name, notice) in notices {
             let view = MicMuteNoticeView(notice: notice).padding(20)
                 .background(Color(nsColor: .windowBackgroundColor))
-            #expect(try #require(ViewRenderer.image(of: view, width: 280, isDark: false)).size.height == 104)
-            try ViewRenderer.write(view, named: "sound-notice-\(name)", width: 280)
+            // As wide as its texts, as the panel that shows it is: longer in some languages.
+            let width = max(280, NSHostingView(rootView: view).fittingSize.width)
+            #expect(try #require(ViewRenderer.image(of: view, width: width, isDark: false)).size.height == 104)
+            try ViewRenderer.write(view, named: "sound-notice-\(name)", width: width)
         }
     }
 
