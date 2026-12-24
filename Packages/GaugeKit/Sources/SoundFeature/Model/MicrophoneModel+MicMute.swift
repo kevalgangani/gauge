@@ -41,7 +41,9 @@ extension MicrophoneModel {
     func toggleMicMute() {
         isReadOnly = false
         if isMicMuted { unmute() } else { mute() }
+        // Silences the inputs, once.
         refresh()
+        if isMicMuted { onMicMuteChanged?(true) }
     }
 
     private func mute() {
@@ -52,8 +54,6 @@ extension MicrophoneModel {
         warning = nil
         isMicMuted = true
         checkedInputs = nil
-        enforceMute(hardware.devices(.input))
-        onMicMuteChanged?(true)
     }
 
     private func unmute() {

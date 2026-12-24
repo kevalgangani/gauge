@@ -29,14 +29,16 @@ final class SampleSound {
     private(set) var notices: [MicMuteNotice] = []
     /// How often the switch for finer volume keys was used. The real one asks for a permission.
     private(set) var volumeKeyChanges = 0
-    private let store = TestDefaults()
+    private let store: TestDefaults
 
     /// `saved` is what 1.7.0 left in the settings. The app volumes of the boards are set unless
-    /// something else was saved. The module runs with its dropdown open unless `isRunning` is false.
+    /// something else was saved. The module runs with its dropdown open unless `isRunning` is false. With
+    /// `announcesChanges` the settings say when they change, as the real ones do.
     init(
-        saved: [String: Any] = [:], isRunning: Bool = true,
+        saved: [String: Any] = [:], isRunning: Bool = true, announcesChanges: Bool = false,
         change: (FakeSoundHardware, FakeAppAudio) -> Void = { _, _ in }
     ) {
+        store = TestDefaults(announcesChanges: announcesChanges)
         defaults = store.defaults
         hardware = FakeSoundHardware(outputs: [Self.airPods, Self.speakers, Self.display], defaultID: 3)
         hardware.volumes = [3: 0.45, 1: 0.6, 5: 0.5]
