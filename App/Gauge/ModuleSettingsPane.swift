@@ -48,6 +48,7 @@ struct OptionsTab: View {
     }
 
     private var featureShortcuts: [FeatureShortcut] {
+        // not a text: for who builds the app.
         assert(Self.answersOnlyForItsShortcuts(module.feature), "\(module.id) has rows for a shortcut there isn't")
         return module.feature.shortcuts
     }

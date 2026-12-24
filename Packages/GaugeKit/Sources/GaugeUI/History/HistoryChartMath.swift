@@ -55,7 +55,7 @@ enum HistoryChartMath {
             let label = String(localized: line.label)
             let average = spec.format(mean(buckets))
             let peakText = spec.format(peak)
-            return String(localized: "\(label): average \(average), peak \(peakText)", bundle: .module)
+            return String(localized: "\(label): average \(average), peak \(peakText).", bundle: .module)
         }
     }
 

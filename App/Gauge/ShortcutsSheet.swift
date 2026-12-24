@@ -41,7 +41,7 @@ struct ShortcutsSheet: View {
     }
 
     /// How far a line's middle is above its baseline.
-    private static let halfCapHeight = NSFont.preferredFont(forTextStyle: .body).capHeight / 2
+    private nonisolated static let halfCapHeight = NSFont.preferredFont(forTextStyle: .body).capHeight / 2
 
     static let combinedName: LocalizedStringResource = "Combined"
 

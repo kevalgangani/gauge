@@ -2,23 +2,17 @@
   "sourceLanguage" : "en",
   "strings" : {
     "%@ already opens the %@ dropdown." : {
-
+      "comment" : "Shown under a shortcut that was refused. The first placeholder is the keys, such as '⌘⇧C', the second a module's name, such as CPU. Quotation marks around the name are fine."
     },
     "%@ at %@" : {
-
+      "comment" : "Title of an alert notification: an item's name and its value, such as 'CPU at 92%'. 'at' means the value it has reached, not a place or a time; '%1$@: %2$@' is fine."
     },
-    "%@ Hotkey" : {
-
-    },
+    "%@ Hotkey" : {},
     "%@ is already the shortcut for %@." : {
-
+      "comment" : "Shown under a shortcut that was refused. The first placeholder is the keys, the second the name of what already has them, such as 'Mic Mute'."
     },
-    "%@ Options" : {
-
-    },
-    "%@ Style" : {
-
-    },
+    "%@ Options" : {},
+    "%@ Style" : {},
     "%@, %@" : {
       "comment" : "VoiceOver's name of a menu bar item in a list: its name and its style, e.g. “CPU, Graph”, or why it isn't in the menu bar now, e.g. “Combined, Off”."
     },
@@ -26,52 +20,39 @@
       "comment" : "VoiceOver's name of a row of the menu bar order: the item, its style, and why it isn't in the menu bar now, e.g. “Memory, Graph, Off”."
     },
     "About" : {
-
+      "comment" : "Settings: name of the last page in the sidebar and its title: about Gauge."
     },
     "Above your %@ limit for 30 seconds." : {
-
+      "comment" : "Text of an alert notification. The placeholder is the limit the user set, such as '90%'."
     },
     "Add App" : {
-
+      "comment" : "Settings, Dropdown: button that picks an app for the dropdown's row of app icons."
     },
-    "Add a reading below." : {
-
-    },
+    "Add a reading below." : {},
     "Add Gap" : {
       "comment" : "General page, menu bar order. Button that adds a blank gap between two menu bar items."
     },
-    "Add in Another Style" : {
-
-    },
-    "Add Item" : {
-
-    },
-    "Add Reading" : {
-
-    },
+    "Add in Another Style" : {},
+    "Add Item" : {},
+    "Add Reading" : {},
     "AirPods, mouse, keyboard" : {
       "comment" : "Welcome window. What the Bluetooth card shows: the batteries of such devices."
     },
     "Alerts" : {
-
+      "comment" : "Settings: title of a tab of a module's page, and name of its notifications. Room for about 12 characters."
     },
-    "Already used by the %@ dropdown. Choose another shortcut." : {
-
-    },
+    "Already used by the %@ dropdown. Choose another shortcut." : {},
     "App Switcher" : {
       "comment" : "Settings. Name of the page about switching between apps and windows, in the sidebar and as the title."
-    },
-    "Approve Gauge in System Settings → General → Login Items." : {
-
     },
     "Asks first. This can't be undone." : {
       "comment" : "General page. Under “Recorded so far”, next to the button Clear History, which asks before it deletes."
     },
     "Automatic" : {
-
+      "comment" : "Settings, Menu Bar: choice of 'Colour' of a menu bar item: the standard colour."
     },
     "Below your %@ limit for 30 seconds." : {
-
+      "comment" : "Text of an alert notification. The placeholder is the limit the user set, such as '20%'."
     },
     "Blank gap between items" : {
       "comment" : "General page, menu bar order. Label of the button Add Gap."
@@ -80,13 +61,13 @@
       "comment" : "Welcome window. What the Clock card shows."
     },
     "Cancel" : {
-
+      "comment" : "Button that closes a sheet or question without doing anything."
     },
     "Celsius" : {
       "comment" : "General page. Segment of “Temperature unit”."
     },
     "Change Style" : {
-
+      "comment" : "Right-click menu of a menu bar item: submenu with the styles."
     },
     "Charge and health" : {
       "comment" : "Welcome window. What the Battery card shows."
@@ -100,41 +81,31 @@
     "Checking for updates" : {
       "comment" : "About page. State of updates, while a check runs."
     },
-    "Choose modules for this dropdown in Settings." : {
-
-    },
+    "Choose modules for this dropdown in Settings." : {},
     "Choose what to show in your menu bar. You can change it any time." : {
       "comment" : "Welcome window. Under the greeting."
     },
-    "Clear" : {
-
-    },
+    "Clear" : {},
     "Clear History" : {
-
+      "comment" : "Settings, General: button that deletes the recorded history, and the same button in the question that asks first."
     },
-    "Clear Shortcut" : {
-
-    },
+    "Clear Shortcut" : {},
     "Clear all recorded history?" : {
-
+      "comment" : "Settings, General: question before the history is deleted."
     },
     "Colour" : {
-
+      "comment" : "Settings, Menu Bar: label of the choice of a menu bar item's colour (Automatic, Custom)."
     },
     "Colours" : {
-
+      "comment" : "Settings, Dropdown: heading of the colour choices of the dropdown."
     },
     "Combined" : {
-
+      "comment" : "Name of the menu bar item that shows several readings, and of its Settings page. Also used inside other sentences."
     },
-    "Combined has no readings to show, so it isn't in the menu bar. Add at least one below." : {
-
-    },
-    "Combined is off. Turn it on in the sidebar to show it in the menu bar." : {
-
-    },
+    "Combined has no readings to show, so it isn't in the menu bar. Add at least one below." : {},
+    "Combined is off. Turn it on in the sidebar to show it in the menu bar." : {},
     "Contents" : {
-
+      "comment" : "Settings, Dropdown: heading of the options about what the dropdown's sections hold."
     },
     "Continue" : {
       "comment" : "Welcome window. Button that saves the choices and closes the window."
@@ -146,10 +117,10 @@
       "comment" : "About page. State of updates: downloading or installing failed. The reason follows on a second line."
     },
     "Custom" : {
-
+      "comment" : "Settings, Menu Bar: choice of 'Colour': a colour the user picks."
     },
     "Custom colour" : {
-
+      "comment" : "Settings, Menu Bar: label of the colour swatch shown when 'Colour' is Custom."
     },
     "Done" : {
       "comment" : "Keyboard shortcuts sheet. Button that closes it."
@@ -158,23 +129,17 @@
       "comment" : "About page. State of updates. %@ is the new version, e.g. 2.0.0."
     },
     "Drag an item to move it. Items of a module that is off are dimmed and keep their place." : {
-
+      "comment" : "Settings, General: note under the menu bar order list."
     },
     "Drag to reorder. The preview follows." : {
-
+      "comment" : "Settings, Dropdown: note under the list of the dropdown's sections."
     },
     "Dropdown" : {
-
+      "comment" : "Settings: title of a tab of a module's page: the window that opens from the menu bar. Room for about 12 characters."
     },
-    "Each module shows its first dropdown section. Click a module's name there for its full dropdown." : {
-
-    },
-    "Edit Combined Hotkey" : {
-
-    },
-    "Edit" : {
-
-    },
+    "Each module shows its first dropdown section. Click a module's name there for its full dropdown." : {},
+    "Edit Combined Hotkey" : {},
+    "Edit" : {},
     "Edit Dropdown" : {
       "comment" : "Right-click menu of a menu bar item. Opens the Dropdown tab of that module in Settings."
     },
@@ -241,7 +206,7 @@
       }
     },
     "Gauge" : {
-
+      "comment" : "The app's name. Do not translate."
     },
     "Gauge %@" : {
       "comment" : "About page. State of updates before a check has ended. %@ is the version in use."
@@ -256,13 +221,13 @@
       "comment" : "About page. State of updates."
     },
     "Gauge Settings" : {
-
+      "comment" : "Right-click menu of a menu bar item: opens Gauge's Settings."
     },
     "Gauge will have nothing in the menu bar. You can turn items on in Settings." : {
       "comment" : "Welcome window. Shown when every switch is off."
     },
     "General" : {
-
+      "comment" : "Settings: name of the first page in the sidebar and its title."
     },
     "graph.width.narrow" : {
       "comment" : "Width of an item's graph in the menu bar.",
@@ -301,37 +266,31 @@
       "comment" : "Welcome window. What the GPU card shows: how busy the graphics processor is."
     },
     "Hide %@" : {
-
+      "comment" : "Right-click menu of a menu bar item: takes it out of the menu bar. The placeholder is its name, such as CPU."
     },
     "History" : {
       "comment" : "General page. Heading of the group about recorded readings."
     },
     "History is off. Recorded history was deleted." : {
-
+      "comment" : "Settings, General: sentence under the switch 'Keep history' while it is off."
     },
-    "Hotkey" : {
-
-    },
+    "Hotkey" : {},
     "Hottest sensor" : {
       "comment" : "Welcome window. What the Sensors card shows on a Mac without fans."
     },
     "Hottest sensor and fans" : {
       "comment" : "Welcome window. What the Sensors card shows."
     },
-    "In the Dropdown" : {
-
-    },
-    "In the Menu Bar" : {
-
-    },
+    "In the Dropdown" : {},
+    "In the Menu Bar" : {},
     "Items keep their last values, dimmed." : {
       "comment" : "General page. Under “Pause monitoring”: what the menu bar items do meanwhile."
     },
     "Its sections, colours and app shortcuts go back to how they were at first." : {
-
+      "comment" : "Settings, Dropdown: small print of the question before a dropdown is reset. 'App shortcuts' are the icons that open apps, not keyboard shortcuts."
     },
     "Keep history" : {
-
+      "comment" : "Settings, General: title of a switch: readings are recorded."
     },
     "Keyboard shortcuts" : {
       "comment" : "General page, and the heading of the sheet its button opens."
@@ -346,7 +305,7 @@
       "comment" : "About page. When updates were last checked for. %@ is a time, e.g. 18:40."
     },
     "Launch at login" : {
-
+      "comment" : "Settings, General, and Welcome window: title of a switch: Gauge starts when the user logs in."
     },
     "Licence" : {
       "comment" : "About page. The licence Gauge is under; its value is MIT."
@@ -355,20 +314,16 @@
       "comment" : "Welcome window. What the CPU card shows. Top apps are those that use the most."
     },
     "Menu Bar" : {
-
+      "comment" : "Settings: title of a tab of a module's page: its menu bar items. Use macOS's name for the menu bar. Room for about 12 characters."
     },
     "Menu bar order" : {
       "comment" : "General page. Heading of the list of menu bar items."
     },
     "Modules" : {
-
+      "comment" : "Settings: heading in the sidebar above CPU, Memory and the others."
     },
-    "Move Down" : {
-
-    },
-    "Move Up" : {
-
-    },
+    "Move Down" : {},
+    "Move Up" : {},
     "Never checked for updates" : {
       "comment" : "About page. In place of when updates were last checked for."
     },
@@ -378,12 +333,8 @@
     "No update found" : {
       "comment" : "About page. State of updates after a check that found nothing, without knowing why."
     },
-    "None" : {
-
-    },
-    "Not Available" : {
-
-    },
+    "None" : {},
+    "Not Available" : {},
     "Not available on this Mac" : {
       "comment" : "Welcome window. On the greyed-out card of a module this Mac has no hardware for."
     },
@@ -393,17 +344,15 @@
     "Not connected" : {
       "comment" : "Add Item list, right of something that is away, such as an ejected disk."
     },
-    "Nothing here is in the menu bar." : {
-
-    },
+    "Nothing here is in the menu bar." : {},
     "now" : {
-
+      "comment" : "Settings, Alerts: time of the sample notification, as macOS writes it in a notification that just arrived."
     },
     "Off" : {
       "comment" : "General page, menu bar order. The module of this item is off."
     },
     "One menu bar item that shows several readings side by side. Saves room next to the notch." : {
-
+      "comment" : "Settings: sentence under the title of the Combined page and help tag in the sidebar. The notch is the camera cut-out of the Mac's screen."
     },
     "Open" : {
       "comment" : "About page. Button beside “What's new” that opens a web page."
@@ -412,26 +361,19 @@
       "comment" : "About page. Button beside “Source code”."
     },
     "Open its dropdown" : {
-
-    },
-    "Open Login Items" : {
-
+      "comment" : "Settings: name of a keyboard shortcut on a module's page. 'its' is that module."
     },
     "Open What's New" : {
       "comment" : "About page. VoiceOver's name of the button Open beside “What's new”."
     },
-    "Opens the module's full dropdown." : {
-
-    },
+    "Opens the module's full dropdown." : {},
     "Opens this dropdown from any app." : {
-
+      "comment" : "Settings, Dropdown: sentence under 'Shortcut'."
     },
     "Options" : {
-
+      "comment" : "Settings: title of a tab of a module's page: its other settings. Room for about 12 characters."
     },
-    "Options for %@" : {
-
-    },
+    "Options for %@" : {},
     "Outputs and app volume" : {
       "comment" : "Welcome window. What the Sound card shows: the sound outputs and the volume of each app."
     },
@@ -439,82 +381,72 @@
       "comment" : "General page. Button that pauses monitoring."
     },
     "Pause monitoring" : {
-
+      "comment" : "Settings, General: label of a row with the button 'Pause' or 'Resume'. Translate it like 'Pause Monitoring', the menu command."
     },
     "Pause Monitoring" : {
-
+      "comment" : "Right-click menu item, and VoiceOver's name of the button on the General page: stops reading the Mac's values until resumed."
     },
     "Paused. Menu bar items show their last values, dimmed, and history isn't recorded." : {
-
+      "comment" : "Settings, General: sentence under 'Pause monitoring' while paused."
     },
-    "Pick a ticked one to add it again in another style." : {
-
-    },
+    "Pick a ticked one to add it again in another style." : {},
     "Press one in any app to open or close that dropdown." : {
       "comment" : "Keyboard shortcuts sheet. Above the shortcuts of the modules. “One” is a shortcut; a dropdown is what opens below a menu bar item."
     },
-    "Press this shortcut anywhere to open or close the %@ dropdown." : {
-
-    },
-    "Preview" : {
-
-    },
+    "Press this shortcut anywhere to open or close the %@ dropdown." : {},
+    "Preview" : {},
     "Quit Gauge" : {
-
+      "comment" : "Button on the About page and right-click menu item: quits the app. 'Gauge' is the app's name."
     },
     "Quitting removes Gauge from the menu bar." : {
-
+      "comment" : "Settings, About: help tag of the button 'Quit Gauge'."
     },
     "Recorded so far" : {
       "comment" : "General page. The readings recorded for history; beside the button Clear History."
     },
-    "Remove" : {
-
-    },
+    "Remove" : {},
     "Remove %@" : {
-
+      "comment" : "Read by VoiceOver only: the button that takes an app out of the dropdown's row of icons. The placeholder is the app's name."
     },
     "Reset" : {
-
+      "comment" : "Settings, Menu Bar: button that gives a menu bar item its standard look again. A verb."
     },
     "Reset the %@ dropdown?" : {
-
+      "comment" : "Settings, Dropdown: question before a dropdown is reset. The placeholder is a module's name, such as CPU."
     },
     "Reset to Standard" : {
-
+      "comment" : "Settings, Dropdown: button, and the same button in the question that asks first: the dropdown is as at first again."
     },
     "Resume" : {
       "comment" : "General page. Button that resumes monitoring."
     },
     "Resume Monitoring" : {
-
+      "comment" : "Right-click menu item, and VoiceOver's name of the button on the General page while paused."
     },
-    "Save" : {
-
-    },
+    "Save" : {},
     "Sections" : {
-
+      "comment" : "Settings, Dropdown: heading of the list of the dropdown's parts."
     },
     "Semibold" : {
-
+      "comment" : "Settings, Menu Bar: one of three segments of 'Weight' (Regular, Medium, Semibold): thickness of the text."
     },
     "Several in one item" : {
       "comment" : "Welcome window. What the Combined card does: several readings in one menu bar item."
     },
     "Shortcut" : {
-
+      "comment" : "Settings: label of a row that records a keyboard shortcut."
     },
     "Show" : {
       "comment" : "General page. Button beside “Welcome window”."
     },
     "Show Menu" : {
-
+      "comment" : "Read by VoiceOver only: action of a menu bar item that opens its right-click menu."
     },
     "Shortcuts" : {
-
+      "comment" : "Settings: heading of the keyboard shortcuts on a module's page."
     },
     "Show the value next to it" : {
-
+      "comment" : "Settings, Menu Bar: title of a switch: the value is written beside the graph or symbol."
     },
     "Show Update" : {
       "comment" : "About page. Button that brings the window with the new version forward."
@@ -522,17 +454,13 @@
     "Show Welcome Window" : {
       "comment" : "General page. VoiceOver's name of the button Show beside “Welcome window”."
     },
-    "Shown in the menu bar" : {
-
-    },
-    "Shown left to right; drag to reorder. Modules that are off are left out." : {
-
-    },
+    "Shown in the menu bar" : {},
+    "Shown left to right; drag to reorder. Modules that are off are left out." : {},
     "Slow" : {
       "comment" : "General page. Segment of “Update frequency”."
     },
     "Small" : {
-
+      "comment" : "Settings, Menu Bar: one of two segments of 'Text size' (Small, Regular)."
     },
     "Source code" : {
       "comment" : "About page. Label of the button Open GitHub."
@@ -550,25 +478,23 @@
       "comment" : "Welcome window. What the Keep Awake card does."
     },
     "Stops updates and history until you resume. Gauge always starts monitoring when it opens." : {
-
+      "comment" : "Settings, General: help tag of 'Pause monitoring'."
     },
     "Stored only on this Mac, for up to 30 days." : {
-
+      "comment" : "Settings, General: sentence under the switch 'Keep history'."
     },
-    "Style" : {
-
-    },
+    "Style" : {},
     "Switch between apps and windows with ⌘Tab, with previews." : {
       "comment" : "Settings sidebar. Help tag of App Switcher: what it does."
     },
     "Tab" : {
-
+      "comment" : "Read by VoiceOver only: name of the tab bar of a Settings page. A tab of a window, not the Tab key."
     },
     "Temperature unit" : {
-
+      "comment" : "Settings, General: label of the choice Celsius or Fahrenheit."
     },
     "Text size" : {
-
+      "comment" : "Settings, Menu Bar: label of the choice of a menu bar item's text size."
     },
     "text.size.regular" : {
       "comment" : "Size of an item's text in the menu bar; the other is Small.",
@@ -610,22 +536,20 @@
       "comment" : "Keyboard shortcuts sheet. Above the shortcuts that don't open a dropdown."
     },
     "This can't be undone." : {
-
+      "comment" : "Small print of the question whether to delete the history."
     },
-    "This module is off. Turn it on in the sidebar to show its items." : {
-
-    },
+    "This module is off. Turn it on in the sidebar to show its items." : {},
     "Tools" : {
       "comment" : "Settings sidebar. Heading above App Switcher."
     },
     "Update frequency" : {
-
+      "comment" : "Settings, General: label of the choice of how often values are read."
     },
     "Updates" : {
-
+      "comment" : "Settings, About: heading of the group about new versions of Gauge."
     },
     "Updates aren't set up in this build." : {
-
+      "comment" : "Settings, About: state of updates in a copy of Gauge built without them."
     },
     "Upload and download" : {
       "comment" : "Welcome window. What the Network card shows: the speeds."
@@ -633,9 +557,7 @@
     "Usage and pressure" : {
       "comment" : "Welcome window. What the Memory card shows. Pressure is macOS's “memory pressure”."
     },
-    "Use at least one of ⌘, ⌃ or ⌥ (Shift alone isn't enough), or a function key such as F5." : {
-
-    },
+    "Use at least one of ⌘, ⌃ or ⌥ (Shift alone isn't enough), or a function key such as F5." : {},
     "Use at least one of ⌘, ⌃ or ⌥, or a function key." : {
       "comment" : "Keyboard shortcuts sheet. Which shortcuts are possible."
     },
@@ -643,13 +565,13 @@
       "comment" : "About page. The version and its build number, e.g. Version 2.0.0 (31)."
     },
     "Version, licence, source code and updates." : {
-
+      "comment" : "Settings: help tag of the About page in the sidebar."
     },
     "Very Slow" : {
       "comment" : "General page. Segment of “Update frequency”."
     },
     "Weight" : {
-
+      "comment" : "Settings, Menu Bar: label of the choice of how thick a menu bar item's text is. Not a mass."
     },
     "Welcome to Gauge" : {
       "comment" : "Welcome window. The greeting, and the window's name for VoiceOver."
@@ -662,6 +584,12 @@
     },
     "Width" : {
       "comment" : "General page: VoiceOver's name of the choice of a gap's width. Also the label of a graph's width in an item's options."
+    },
+    "Approve Gauge in System Settings." : {
+      "comment" : "Settings, General, and Welcome window: note under 'Launch at login' while macOS waits for approval, beside the button 'Open System Settings'. 'System Settings' is Apple's app, use its name."
+    },
+    "Open System Settings" : {
+      "comment" : "Settings, General, and Welcome window: button that opens the Login Items page of macOS's System Settings; use its name in macOS."
     }
   },
   "version" : "1.0"
