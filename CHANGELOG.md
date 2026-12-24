@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-25
+
 ### Changed
 
 - The Bluetooth module has the Bluetooth sign as its icon instead of headphones. In the menu bar and in lists every device still has its own.
@@ -443,7 +445,8 @@ The first stable release. It has everything in the 1.0.0 betas below.
 - Temperature unit (Celsius or Fahrenheit) in Settings → General.
 - Added: Sparkle 2.10.1 update checks with consent on second launch; Settings → General → Updates; release workflow producing an unsigned .dmg and an EdDSA-signed appcast.
 
-[Unreleased]: https://github.com/kevalgangani/gauge/compare/v2.0.0...HEAD
+[Unreleased]: https://github.com/kevalgangani/gauge/compare/v2.1.0...HEAD
+[2.1.0]: https://github.com/kevalgangani/gauge/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/kevalgangani/gauge/compare/v1.7.0...v2.0.0
 [1.7.0]: https://github.com/kevalgangani/gauge/compare/v1.6.6...v1.7.0
 [1.6.6]: https://github.com/kevalgangani/gauge/compare/v1.6.5...v1.6.6
