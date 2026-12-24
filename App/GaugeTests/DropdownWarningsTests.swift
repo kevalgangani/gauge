@@ -15,7 +15,7 @@ import Testing
         let popover = controller.dropdownContent(of: feature, in: NSPopover()) { _ in }
         #expect(warnings(readIn: popover) === app.warnings)
         #expect(warnings(readIn: controller.combinedContent(features: [])) === app.warnings)
-        #expect(DropdownEnvironment.picture(of: feature, in: controller).warnings === app.warnings)
+        #expect(DropdownEnvironment.picture(of: feature, in: controller, isLooking: true).warnings === app.warnings)
     }
 
     /// What a view in the place of `content`'s dropdown reads.

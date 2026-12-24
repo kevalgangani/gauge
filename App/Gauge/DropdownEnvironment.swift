@@ -33,13 +33,17 @@ struct DropdownEnvironment: ViewModifier {
 
 extension DropdownEnvironment {
     /// For a picture of `feature`'s dropdown: it looks the same, but its buttons and their shortcuts
-    /// do nothing.
-    @MainActor static func picture(of feature: any Feature, in controller: StatusBarController) -> Self {
+    /// do nothing. While nobody `isLooking` it has no recorded history: a graph reads that every minute
+    /// for as long as it has it.
+    @MainActor static func picture(
+        of feature: any Feature, in controller: StatusBarController, isLooking: Bool
+    ) -> Self {
         DropdownEnvironment(
             command: feature.menuItems.first.map {
                 DropdownMenuItem(id: $0.id, title: $0.title, symbolName: $0.symbolName) {}
             },
-            history: controller.historySource(for: feature), samplingInterval: controller.samplingInterval,
+            history: isLooking ? controller.historySource(for: feature) : nil,
+            samplingInterval: controller.samplingInterval,
             related: RelatedModulesAction(
                 summary: { [weak controller] in controller?.relatedSummary(of: $0) }, open: { _ in }),
             isPaused: controller.pause.isPaused, warnings: controller.warnings, openSettings: {})
