@@ -182,6 +182,11 @@ public final class BatteryMonitor: Feature {
         return ([HistoryValue("battery.charge", snapshot.charge)] + power).filter { $0.value.isFinite }
     }
 
+    /// The energy list can be set to None.
+    public func hasContent(inSection id: String) -> Bool {
+        id != BatteryDropdown.energyID || preferences.processes.topProcessCount > 0
+    }
+
     /// Nil: the options are in ``settingsSections(in:)`` and ``settingsRows(in:)``.
     public var settingsView: AnyView? { nil }
 
@@ -254,6 +259,12 @@ public final class BatteryMonitor: Feature {
         sampleNow()
         refreshMaximumCapacity()
     }
+
+    /// Samples at once, without the apps using energy: the summary has no list of them.
+    public func summaryDidOpen() { sampleNow() }
+
+    /// Nothing went on for it.
+    public func summaryDidClose() {}
 
     /// Stops refreshing the apps using the most energy, listed only while the dropdown is open.
     public func detailDidClose() {

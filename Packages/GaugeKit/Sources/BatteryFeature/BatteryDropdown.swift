@@ -16,10 +16,10 @@ enum BatteryDropdown {
     /// The sections, top to bottom by default.
     static let sections = [
         DropdownSection.overview,
-        DropdownSection(id: historyID, title: resource("Charge history")),
+        DropdownSection(id: historyID, title: resource("Charge history"), isInCombined: true),
         DropdownSection(id: healthID, title: resource("Health")),
         DropdownSection(id: powerID, title: resource("Power")),
-        DropdownSection(id: energyID, title: resource("Energy use")),
+        DropdownSection(id: energyID, title: resource("Energy use"), isInCombined: true),
         DropdownSection(id: devicesID, title: resource("Devices")),
         DropdownSection.apps,
     ]
