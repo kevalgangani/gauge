@@ -31,24 +31,39 @@ public enum ActiveApp {
         return try await body()
     }
 
-    /// Puts `window` on screen, invisible, ready for clicks: the first one only makes it the front one.
-    public static func bringToFront(_ window: NSWindow) async throws {
+    /// Puts `window` on screen, invisible. Clicks, drags and keys reach SwiftUI only in such a window.
+    public static func show(_ window: NSWindow) {
         window.alphaValue = 0
         window.orderFrontRegardless()
+    }
+
+    /// Puts `window` on screen, invisible, ready for clicks: the first one only makes it the front one.
+    public static func bringToFront(_ window: NSWindow) async throws {
+        show(window)
         try await Task.sleep(for: .milliseconds(300))
         try await click(CGPoint(x: 2, y: 2), in: window)
+    }
+
+    private static func send(_ type: NSEvent.EventType, at point: CGPoint, to window: NSWindow) {
+        let event = NSEvent.mouseEvent(
+            with: type, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+            windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)
+        if let event { window.sendEvent(event) }
     }
 
     /// Clicks at `point` in `window`.
     public static func click(_ point: CGPoint, in window: NSWindow) async throws {
         for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
-            let event = NSEvent.mouseEvent(
-                with: type, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
-                windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)
-            if let event { window.sendEvent(event) }
+            send(type, at: point, to: window)
             try await Task.sleep(for: .milliseconds(50))
         }
         try await Task.sleep(for: .milliseconds(200))
+    }
+
+    /// Clicks at `point` in `window`, which ``show(_:)`` put on screen, without any waiting: a button has
+    /// done what it does when this returns. What SwiftUI draws anew because of it comes later.
+    public static func clickAtOnce(_ point: CGPoint, in window: NSWindow) {
+        for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] { send(type, at: point, to: window) }
     }
 
     /// Clicks at `point` until `tookEffect`, five times at most. When the window of another suite came to
@@ -59,11 +74,16 @@ public enum ActiveApp {
 
     /// Presses a key in `window`: its characters and its key code.
     public static func press(_ characters: String, code: UInt16, in window: NSWindow) async throws {
+        pressAtOnce(characters, code: code, in: window)
+        try await Task.sleep(for: .milliseconds(150))
+    }
+
+    /// Presses a key without any waiting; see ``clickAtOnce(_:in:)``.
+    public static func pressAtOnce(_ characters: String, code: UInt16, in window: NSWindow) {
         let event = NSEvent.keyEvent(
             with: .keyDown, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
             windowNumber: window.windowNumber, context: nil, characters: characters,
             charactersIgnoringModifiers: characters, isARepeat: false, keyCode: code)
         if let event { window.sendEvent(event) }
-        try await Task.sleep(for: .milliseconds(150))
     }
 }

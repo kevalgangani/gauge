@@ -29,7 +29,7 @@ struct SoundPercentField: View {
 
     var body: some View {
         if isEditing {
-            TextField(text: $typed) { label }
+            TextField(text: typing) { label }
                 .textFieldStyle(.roundedBorder)
                 .multilineTextAlignment(.trailing)
                 .labelsHidden()
@@ -37,7 +37,6 @@ struct SoundPercentField: View {
                 .focused($isFocused)
                 .onSubmit(commit)
                 .onExitCommand { isEditing = false }
-                .onChange(of: typed) { hasTyped = true }
                 // The slider or something else changed it: the number here is old.
                 .onChange(of: value) { isEditing = false }
                 .onChange(of: isFocused) { _, focused in if !focused, isEditing { commit() } }
@@ -55,6 +54,16 @@ struct SoundPercentField: View {
             .accessibilityLabel(label)
             .accessibilityValue(Text(verbatim: text))
         }
+    }
+
+    /// Notes at once that something was typed. On a busy Mac Return can follow before anything is drawn.
+    private var typing: Binding<String> {
+        Binding(
+            get: { typed },
+            set: { text in
+                if text != typed { hasTyped = true }
+                typed = text
+            })
     }
 
     private func commit() {

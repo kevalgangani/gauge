@@ -28,31 +28,32 @@ enum HistorySectionPreviewData {
 
     private static func dropdown(range: GraphRange?) -> some View {
         DropdownContainer(maxHeight: 900) {
-            DropdownHeader(title: "CPU")
+            DropdownHeader(title: .verbatim("CPU"))
         } content: {
             HistorySection(
-                title: "Usage history",
+                title: .verbatim("Usage history"),
                 graph: .parts(
                     [
-                        ChartSeries(id: "user", color: GaugeColor.userLoad, label: "User", values: user),
-                        ChartSeries(id: "system", color: GaugeColor.systemLoad, label: "System", values: system),
+                        ChartSeries(id: "user", color: GaugeColor.userLoad, label: .verbatim("User"), values: user),
+                        ChartSeries(
+                            id: "system", color: GaugeColor.systemLoad, label: .verbatim("System"), values: system),
                     ],
                     legend: [
-                        LegendItem(color: GaugeColor.systemLoad, label: "System", value: "8%"),
-                        LegendItem(color: GaugeColor.userLoad, label: "User", value: "16%"),
-                        LegendItem(color: nil, label: "Idle", value: "76%"),
+                        LegendItem(color: GaugeColor.systemLoad, label: .verbatim("System"), value: "8%"),
+                        LegendItem(color: GaugeColor.userLoad, label: .verbatim("User"), value: "16%"),
+                        LegendItem(color: nil, label: .verbatim("Idle"), value: "76%"),
                     ], range: 0...1, stacked: true, format: HistoryChart.percentText,
                     recordedAs: HistoryPreviewData.charts[0]),
-                label: "CPU history", isAvailable: true)
+                label: .verbatim("CPU history"), isAvailable: true)
             HistorySection(
-                title: "Traffic",
+                title: .verbatim("Traffic"),
                 graph: .recorded(
                     HistoryPreviewData.charts[1],
                     [
                         LiveLine(seriesKey: "network.download", samples: download, text: "8.4 MB/s"),
                         LiveLine(seriesKey: "network.upload", samples: upload, text: "1.2 MB/s"),
                     ]),
-                label: "Network history", isAvailable: true)
+                label: .verbatim("Network history"), isAvailable: true)
         }
         .environment(\.historySource, range.map(source))
         .background(Color(nsColor: .windowBackgroundColor))

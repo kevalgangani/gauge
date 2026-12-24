@@ -16,7 +16,8 @@
 // CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR
 // PERFORMANCE OF THIS SOFTWARE.
 //
-// Lucide's "info" icon is derived from the Feather project, under the MIT License:
+// Some of Lucide's icons, among them "clock", "headphones" and "info", are derived from the Feather
+// project, under the MIT License:
 // Copyright (c) 2013-present Cole Bemis. Permission is hereby granted, free of charge, to any
 // person obtaining a copy of this software and associated documentation files (the "Software"),
 // to deal in the Software without restriction, including without limitation the rights to use,

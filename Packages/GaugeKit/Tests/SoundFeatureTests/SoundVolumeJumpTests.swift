@@ -82,6 +82,22 @@ extension WheelTests {
             #expect(volume > 1.05 && volume < 1.2, "\(volume)")
         }
 
+        /// The device can't say its volume for a moment, as while headphones connect again. That isn't 0: the
+        /// next notch would set 5%, and one after a long way down something else.
+        @Test(arguments: ["Output volume", "Input level"]) func aVolumeThatIsMissingIsNotZero(slider: String) throws {
+            let pointer = SliderPointer(sound.dropdown)
+            try pointer.enter(slider)
+            try pointer.notch()
+            let (writes, before) = (sound.hardware.writes, (volume, sound.hardware.inputVolumes[10]))
+            system { $0.speechless = [3, 10] }
+            for _ in 0..<3 { try pointer.notch() }
+            #expect(sound.hardware.writes == writes)
+            #expect((volume, sound.hardware.inputVolumes[10]) == before)
+            system { $0.speechless = [] }
+            try pointer.notch(up: false)
+            #expect(isNear(volume, 0.45) && isNear(sound.hardware.inputVolumes[10] ?? -1, 0.7))
+        }
+
         @Test func oneNotchIsOneChange() throws {
             let pointer = SliderPointer(sound.dropdown)
             try pointer.enter("Input level")
@@ -164,7 +180,7 @@ extension WheelTests {
             try pointer.notch()
             sound.monitor.toggleMicMute()
             // That notch was the page's, so the scroll stays with the page now that the slider is enabled.
-            await waitUntil { (try? pointer.slider("Input level").isEnabled) == true }
+            #expect(await waitUntil { pointer.found("Input level")?.isEnabled == true })
             try await Task.sleep(for: .milliseconds(50))
             try pointer.notch()
             #expect(sound.hardware.inputVolumes[10] == 0.7)
@@ -195,17 +211,17 @@ extension WheelTests {
             let device = RoundingDevice()
             try await ActiveApp.pretending {
                 let pointer = SliderPointer(RoundingHost(device: device).padding(20))
-                try await ActiveApp.bringToFront(pointer.window)
+                ActiveApp.show(pointer.window)
                 let frame = pointer.window.convertFromScreen(try pointer.slider("Volume").frame)
                 var knobs: [Double] = []
-                try await Mouse.drag(
+                Mouse.dragAtOnce(
                     from: CGPoint(x: frame.midX, y: frame.midY), to: CGPoint(x: frame.midX + 26, y: frame.midY),
                     in: pointer.window
                 ) {
                     if let knob = try? pointer.knob("Volume") { knobs.append(knob) }
                 }
                 #expect(knobs.isEmpty || Set(knobs.map { Int($0 * 100) }).count > 4, "\(knobs)")
-                #expect(isNear(try pointer.knob("Volume"), device.volume))
+                #expect(await pointer.knob("Volume", comesTo: device.volume))
             }
         }
 
@@ -214,11 +230,11 @@ extension WheelTests {
             sound.monitor.appAudio.setVolume(0.9, app: "com.apple.Music")
             try await ActiveApp.pretending {
                 let pointer = SliderPointer(sound.dropdown)
-                try await ActiveApp.bringToFront(pointer.window)
+                ActiveApp.show(pointer.window)
                 let frame = pointer.window.convertFromScreen(try pointer.slider("Music volume").frame)
                 let start = CGPoint(x: frame.minX + frame.width * 0.455, y: frame.midY)
                 var pairs: [(knob: Double, volume: Double)] = []
-                try await Mouse.drag(from: start, to: CGPoint(x: start.x + 14, y: start.y), in: pointer.window) {
+                Mouse.dragAtOnce(from: start, to: CGPoint(x: start.x + 14, y: start.y), in: pointer.window) {
                     guard let knob = try? pointer.knob("Music volume") else { return }
                     pairs.append((knob, sound.setting("com.apple.Music").volume))
                 }
@@ -232,16 +248,15 @@ extension WheelTests {
         @Test func aKeyStartsFromWhatTheSystemSetMeanwhile() async throws {
             try await ActiveApp.pretending {
                 let pointer = SliderPointer(sound.dropdown)
-                try await ActiveApp.bringToFront(pointer.window)
+                ActiveApp.show(pointer.window)
                 try await pointer.focus("Output volume")
-                try await pointer.pressRight()
+                try pointer.arrow(isRight: true)
                 let first = volume
                 #expect(first > 0.45 && first <= 0.56)
                 // The knob follows the system again, though a key has no end as a drag has.
                 system { $0.volumes[3] = 0.1 }
-                try await Task.sleep(for: .milliseconds(100))
-                #expect(isNear(try pointer.knob("Output volume"), 0.1))
-                try await pointer.pressRight()
+                #expect(await pointer.knob("Output volume", comesTo: 0.1))
+                try pointer.arrow(isRight: true)
                 #expect(isNear(volume, 0.1 + Double(first - 0.45)), "\(volume)")
             }
         }
@@ -252,19 +267,18 @@ extension WheelTests {
             try await ActiveApp.pretending {
                 let shown = Shown()
                 let pointer = SliderPointer(ShownHost(shown: shown, dropdown: AnyView(sound.dropdown)))
-                try await ActiveApp.bringToFront(pointer.window)
+                ActiveApp.show(pointer.window)
                 try pointer.enter("Output volume")
                 try pointer.notch()
                 #expect(isNear(volume, 0.5))
                 try await pointer.focus("Output volume")
-                try await pointer.pressRight()
+                try pointer.arrow(isRight: true)
                 #expect(isNear(volume, 0.6), "\(volume)")
                 shown.isShown = false
-                try await Task.sleep(for: .milliseconds(100))
+                #expect(await waitUntil { pointer.found("Output volume") == nil })
                 system { $0.volumes[3] = 0.2 }
                 shown.isShown = true
-                try await Task.sleep(for: .milliseconds(100))
-                #expect(isNear(try pointer.knob("Output volume"), 0.2))
+                #expect(await pointer.knob("Output volume", comesTo: 0.2))
                 try pointer.enter("Output volume")
                 try pointer.notch(after: 1)
                 #expect(isNear(volume, 0.25), "\(volume)")

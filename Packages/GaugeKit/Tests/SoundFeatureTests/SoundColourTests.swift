@@ -64,6 +64,12 @@ import Testing
         }
         #expect(try hues(button(true), width: 26) == [0])
         #expect(try hues(button(false), width: 26).isEmpty)
+
+        let sound = SampleSound()
+        let section = SoundMicrophoneSection(microphone: sound.monitor.microphone)
+        #expect(try !hues(section, width: 320).contains(0))
+        sound.monitor.toggleMicMute()
+        #expect(try hues(section, width: 320).contains(0))
     }
 
     /// The app has no icon here, so the green is the dot's.

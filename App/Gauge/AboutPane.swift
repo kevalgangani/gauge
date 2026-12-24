@@ -2,9 +2,11 @@ import AppKit
 import GaugeUI
 import SwiftUI
 
-/// The app's icon, name and version, its updates, what is new, its source and licence, and Quit.
+/// The app's icon, name and version, its updates, what is new, its source and licence, what it is built
+/// with, and Quit.
 struct AboutPane: View {
     @Environment(\.openURL) private var openURL
+    @State private var isShowingPackages = false
     /// Where the source code lives. Placeholder until the repository is public.
     static let sourceURL = URL(string: "https://github.com/kevalgangani/gauge")
     /// What every version brought, newest first.
@@ -50,6 +52,12 @@ struct AboutPane: View {
                     }
                 }
                 LabeledContent("Licence") { Text(verbatim: "MIT") }
+                LabeledContent("Open-source packages") {
+                    Button("Show") { isShowingPackages = true }
+                        .accessibilityLabel("Show Open-Source Packages")
+                        .centeredInFormRow()
+                        .sheet(isPresented: $isShowingPackages) { OpenSourceSheet() }
+                }
             } footer: {
                 Button("Quit Gauge") { NSApp.terminate(nil) }
                     .help("Quitting removes Gauge from the menu bar.")

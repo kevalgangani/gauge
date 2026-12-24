@@ -207,7 +207,7 @@ let boardFans = [fan(0, rpm: 1_860), fan(1, rpm: 1_994)]
             .elements { $0.filter { $0.spoken.contains("average") && $0.spoken.contains("last") }.count >= 2 }
             .map(\.spoken)
         #expect(said.contains { $0.hasPrefix("Temperature history, last 24 hours, Hottest: average") }, "\(said)")
-        #expect(said.contains { $0.hasPrefix("Fans history, last 7 days, Fan 1: average") }, "\(said)")
+        #expect(said.contains { $0.hasPrefix("Fan history, last 7 days, Fan 1: average") }, "\(said)")
     }
 
     /// A scale that follows the readings would draw 66° at the top edge, as if it were the most.

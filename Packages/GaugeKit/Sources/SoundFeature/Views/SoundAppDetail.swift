@@ -79,7 +79,7 @@ struct SoundAppDetail: View {
 
     /// Whether the app's chosen output is unplugged, so it plays through the default for now.
     private var isOutputMissing: Bool {
-        guard let chosen = app.setting.outputUID else { return false }
+        guard let chosen = app.setting.outputUID, !sound.isUnreadable else { return false }
         return !sound.outputs.contains { $0.uid == chosen }
     }
 

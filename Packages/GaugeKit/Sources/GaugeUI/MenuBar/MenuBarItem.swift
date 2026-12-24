@@ -58,6 +58,11 @@ public struct MenuBarItem: Identifiable {
     public let absentText: LocalizedStringResource
     /// ``absentText`` while the item is not present; nil while it is.
     public var awayText: LocalizedStringResource? { isPresent ? nil : absentText }
+    /// What the user can do about ``absentText``, shown as a help tag beside it; nil where there is
+    /// nothing to say.
+    public let absentHelp: LocalizedStringResource?
+    /// ``absentHelp`` while the item is not present; nil while it is.
+    public var awayHelp: LocalizedStringResource? { isPresent ? nil : absentHelp }
     /// Whether the item's alert applies: false for an item listed only so it can be chosen,
     /// such as a Bluetooth device nothing shows.
     public let isWatched: Bool
@@ -81,7 +86,7 @@ public struct MenuBarItem: Identifiable {
         id: String,
         title: LocalizedStringResource,
         caption: LocalizedStringResource,
-        summary: LocalizedStringResource = "",
+        summary: LocalizedStringResource = .blank,
         symbolName: String,
         tint: Color,
         defaultEnabled: Bool,
@@ -96,6 +101,7 @@ public struct MenuBarItem: Identifiable {
         warningSettingsID: String? = nil,
         isPresent: Bool = true,
         absentText: LocalizedStringResource? = nil,
+        absentHelp: LocalizedStringResource? = nil,
         isWatched: Bool = true,
         isOfferedToAdd: Bool = true,
         dimsWhenPaused: Bool = true,
@@ -120,6 +126,7 @@ public struct MenuBarItem: Identifiable {
         self.warningSettingsID = warningSettingsID ?? id
         self.isPresent = isPresent
         self.absentText = absentText ?? LocalizedStringResource("Not connected", bundle: .gaugeUI)
+        self.absentHelp = absentHelp
         self.isWatched = isWatched
         self.isOfferedToAdd = isOfferedToAdd
         self.dimsWhenPaused = dimsWhenPaused

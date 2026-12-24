@@ -52,6 +52,9 @@ public struct HistoryChartSpec: Identifiable, Sendable {
     public let id: String
     /// The section title, such as "Network".
     public let title: LocalizedStringResource
+    /// What the chart's history is of, where a sentence says it ("Fan history, last hour"): the title
+    /// unless that reads wrong before "history".
+    public let subject: LocalizedStringResource
     /// How the series share the chart.
     public let layout: Layout
     /// How the value axis is chosen. A `.fixed` range used with `.mirrored` must be symmetric
@@ -82,11 +85,13 @@ public struct HistoryChartSpec: Identifiable, Sendable {
 
     /// Creates a chart description.
     public init(
-        id: String, title: LocalizedStringResource, layout: Layout, scale: HistoryScale, isFilled: Bool = true,
+        id: String, title: LocalizedStringResource, subject: LocalizedStringResource? = nil, layout: Layout,
+        scale: HistoryScale, isFilled: Bool = true,
         format: @escaping @Sendable (Double) -> String
     ) {
         self.id = id
         self.title = title
+        self.subject = subject ?? title
         self.layout = layout
         self.scale = scale
         self.isFilled = isFilled
@@ -104,7 +109,8 @@ extension HistoryChartSpec {
                 .mirrored(up: upper.colored(by: palette), down: lower.colored(by: palette))
             }
         return HistoryChartSpec(
-            id: id, title: title, layout: layout, scale: scale, isFilled: isFilled, format: format)
+            id: id, title: title, subject: subject, layout: layout, scale: scale, isFilled: isFilled,
+            format: format)
     }
 }
 

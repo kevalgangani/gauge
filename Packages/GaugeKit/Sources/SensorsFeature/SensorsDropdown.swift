@@ -83,7 +83,8 @@ import SystemKit
         }
         let saysMaximum = fans.contains { $0.maximumRPM.isFinite && $0.maximumRPM > 0 }
         return HistoryChartSpec(
-            id: SensorsMonitor.fansItemID, title: resource("Fans"), layout: .lines(lines),
+            id: SensorsMonitor.fansItemID, title: resource("Fans"), subject: resource("Fan"),
+            layout: .lines(lines),
             scale: saysMaximum
                 ? .fixed(SensorsMonitor.fanGraphRange(fans)) : .peak(floor: SensorsMonitor.fanScaleFloor),
             isFilled: count <= 1, format: { SensorFormat.rpm($0) })
