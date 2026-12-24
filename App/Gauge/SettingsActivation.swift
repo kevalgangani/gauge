@@ -10,7 +10,7 @@ enum SettingsActivation {
     /// Opens Settings in front of other apps, using SwiftUI's `openSettings` action.
     static func open(with openSettings: OpenSettingsAction) {
         DockPresence.shared.prepareForWindow()
-        NSApp.activate()
+        DockPresence.activateApp()
         openSettings()
     }
 }

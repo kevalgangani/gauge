@@ -23,7 +23,7 @@ final class MenuBarExitTests {
 
     /// The app these tests run in, which XCTest ends without asking it.
     @Test func theTestHostTakesItsItemsAlong() {
-        #expect(TestHostExit.controller?.isInMenuBar == true)
+        #expect(TestHost.controller?.isInMenuBar == true)
     }
 
     /// Every way to quit asks the delegate: the menus, ⌘Q, logging out, an update.

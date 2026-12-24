@@ -181,6 +181,8 @@ struct OptionsOf170Tests {
             contentRect: NSRect(x: 0, y: 0, width: 900, height: 1_600), styleMask: [.titled], backing: .buffered,
             defer: false)
         window.isReleasedWhenClosed = false
+        // The Settings view orders its window in.
+        window.alphaValue = 0
         window.contentView = NSHostingView(
             rootView:
                 view
