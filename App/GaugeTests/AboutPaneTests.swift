@@ -33,13 +33,17 @@ import Testing
         let spoken = elements.map(\.spoken)
         for text in [
             "Gauge", "Updates", "Gauge 1.7.0", "Never checked for updates", "What's new", "Source code", "Licence",
-            "MIT", "Open-source packages",
+            "MIT", "Open-source packages", "Wrong word or translation",
         ] {
             #expect(spoken.contains(text), "\(text)")
         }
         #expect(spoken.contains { $0.hasPrefix("Version ") })
         let buttons = elements.filter(\.isButton).map(\.label)
-        #expect(buttons == ["Check Now", "Open What's New", "Open GitHub", "Show Open-Source Packages", "Quit Gauge"])
+        #expect(
+            buttons == [
+                "Check Now", "Open What's New", "Open GitHub", "Report a wrong word or translation",
+                "Show Open-Source Packages", "Quit Gauge",
+            ])
         #expect(elements.last { $0.isButton }?.help == "Quitting removes Gauge from the menu bar.")
         // "Later" in the design.
         #expect(!spoken.contains { $0.contains("Install updates") })
@@ -95,11 +99,15 @@ import Testing
         for (button, url) in [
             ("Open What's New", "https://github.com/kevalgangani/gauge/releases"),
             ("Open GitHub", "https://github.com/kevalgangani/gauge"),
+            (
+                "Report a wrong word or translation",
+                "https://github.com/kevalgangani/gauge/issues/new?template=translation.yml"
+            ),
         ] {
             try #require(try await page.element(button)).press { opened.urls.last == url }
             #expect(opened.urls.last == url)
         }
-        #expect(opened.urls.count == 2)
+        #expect(opened.urls.count == 3)
     }
 }
 

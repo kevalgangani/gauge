@@ -5,7 +5,7 @@ import SwiftUI
 enum SettingsSidebarWidth {
     static let standard: CGFloat = 214
     /// The most it takes; a longer name is cut.
-    static let limit: CGFloat = 270
+    static let limit: CGFloat = 300
     /// What a row has besides the name: the icon, the switch and the room around them.
     private static let besidesName: CGFloat = 104
     /// How much wider the name of the selected row is, which macOS draws bolder.
@@ -14,6 +14,18 @@ enum SettingsSidebarWidth {
     /// The sidebar's width for names of which the widest is `name` wide.
     static func fitting(name: CGFloat) -> CGFloat {
         min(max(standard, (name * selected + besidesName).rounded(.up)), limit)
+    }
+
+    /// Gives the sidebar of the split view in `content` the width `width`. The split view saves its width
+    /// and restores it, so a wider one for another language would stay: it saves none from here on.
+    @MainActor static func hold(_ width: CGFloat, in content: NSView) {
+        guard let split = splitView(in: content), let sidebar = split.arrangedSubviews.first else { return }
+        split.autosaveName = nil
+        if abs(sidebar.frame.width - width) > 0.5 { split.setPosition(width, ofDividerAt: 0) }
+    }
+
+    @MainActor private static func splitView(in view: NSView) -> NSSplitView? {
+        view as? NSSplitView ?? view.subviews.lazy.compactMap(splitView).first
     }
 
     /// Whether a name that wide is cut even so.

@@ -51,7 +51,7 @@ struct SettingsView: View {
                 .overlay(alignment: .top) { Divider() }
         }
         .overlay(alignment: .topLeading) {
-            SettingsWindowTracker(sizer: sizer)
+            SettingsWindowTracker(sizer: sizer, sidebarWidth: sidebarWidth)
                 .frame(width: 0, height: 0)
         }
         .frame(width: Self.windowSize.width + sidebarWidth - SettingsSidebarWidth.standard)

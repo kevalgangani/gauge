@@ -120,8 +120,10 @@ struct SoundMuteButton: View {
 }
 
 extension View {
-    /// Draws a volume at the end of its row, with room for the usual ones so the sliders line up.
+    /// Draws a volume at the end of its row, with room for the usual ones so the sliders line up. A longer
+    /// word, such as some languages have for "Muted", takes what it needs.
     func soundVolumeColumn() -> some View {
         fontWeight(.semibold).monospacedDigit().fixedSize().frame(minWidth: 44, alignment: .trailing)
+            .fixedSize()
     }
 }

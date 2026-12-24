@@ -71,6 +71,11 @@ jobs:
             exit 1
           fi
 
+      - name: Translations
+        # Every text in all seven languages, none made from English that has changed since. Lint lets a
+        # contributor's new or changed text pass without them; a release does not.
+        run: python3 scripts/check-translations.py --complete
+
       - name: Secret guard
         # Checks only that each secret is set; their values stay out of this step.
         env:
