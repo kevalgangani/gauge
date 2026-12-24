@@ -1,5 +1,6 @@
 import AppKit
 import GaugeCore
+import GaugeTestSupport
 import SwiftUI
 import Testing
 
@@ -19,9 +20,9 @@ import Testing
         defer { window.close() }
         #expect(shown(well) == shade(.blue))
         model.color = red
-        #expect(await settles(window) { shown(well) == red.hex })
+        #expect(await waitUntil(each: window.layOut) { shown(well) == red.hex })
         model.color = nil
-        #expect(await settles(window) { shown(well) == shade(.blue) })
+        #expect(await waitUntil(each: window.layOut) { shown(well) == shade(.blue) })
         #expect(well.accessibilityLabel() == "User")
         #expect(well.isEnabled)
     }
@@ -58,7 +59,7 @@ import Testing
         #expect(shown(well) == shade(.blue))
         // Again: nothing changes, and the well must not stay empty.
         pick(.clear, in: well)
-        #expect(await settles(window) { shown(well) == shade(.blue) })
+        #expect(await waitUntil(each: window.layOut) { shown(well) == shade(.blue) })
         // macOS switches that swatch off in a well without opacity.
         #expect(well.supportsAlpha)
     }
@@ -72,7 +73,7 @@ import Testing
         // Nothing to go back from.
         #expect(!menu.items[0].isEnabled)
         model.color = red
-        #expect(await settles(window) { shown(well) == red.hex })
+        #expect(await waitUntil(each: window.layOut) { shown(well) == red.hex })
         menu.update()
         #expect(menu.items[0].isEnabled)
         menu.performActionForItem(at: 0)
@@ -92,7 +93,7 @@ import Testing
             context: nil, characters: " ", charactersIgnoringModifiers: " ", isARepeat: false, keyCode: 49)
         well.keyDown(with: try #require(space))
         // The well takes the colours that are picked, and it is the popover that picks them.
-        #expect(await settles(window) { well.isActive })
+        #expect(await waitUntil(each: window.layOut) { well.isActive })
         #expect(!NSColorPanel.shared.isVisible)
     }
 
@@ -105,7 +106,7 @@ import Testing
         defer { NSColorPanel.shared.close() }
         #expect(!NSColorPanel.shared.showsAlpha)
         NSColorPanel.shared.color = NSColor(srgbRed: 1, green: 0, blue: 0, alpha: 1)
-        #expect(await settles(window) { model.color == red })
+        #expect(await waitUntil(each: window.layOut) { model.color == red })
     }
 
     @Test(arguments: [true, false])
@@ -116,7 +117,7 @@ import Testing
         defer { NSColorPanel.shared.close() }
         #expect(well.isActive)
         if byClosing { window.close() } else { model.isShown = false }
-        #expect(await settles(window) { !well.isActive })
+        #expect(await waitUntil(each: window.layOut) { !well.isActive })
         NSColorPanel.shared.color = NSColor(srgbRed: 1, green: 0, blue: 0, alpha: 1)
         try await Task.sleep(for: .milliseconds(100))
         #expect(model.saves.isEmpty)
@@ -158,15 +159,6 @@ import Testing
         return Color(color.resolve(in: environment)).rgbaColor?.hex
     }
 
-    private func settles(_ window: NSWindow, _ condition: () -> Bool) async -> Bool {
-        let deadline = ContinuousClock.now + .seconds(3)
-        while !condition() {
-            guard ContinuousClock.now < deadline else { return false }
-            window.contentView?.layoutSubtreeIfNeeded()
-            try? await Task.sleep(for: .milliseconds(10))
-        }
-        return true
-    }
 }
 
 @MainActor @Observable

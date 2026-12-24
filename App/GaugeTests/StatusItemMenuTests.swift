@@ -156,7 +156,7 @@ final class StatusItemMenuTests {
         #expect(opened.count == 1)
         #expect(controller.shownDropdownIDs == ["main"])
         controller.closeAllDropdowns(nil)
-        #expect(await settles { !controller.isAnyDropdownOpen })
+        #expect(await waitUntil { !controller.isAnyDropdownOpen })
     }
 
     /// The app connects the menus to Settings, which decides what hiding or a style means.
@@ -186,9 +186,9 @@ final class StatusItemMenuTests {
             controller?.reload()
         }
         controller.toggleDropdown(itemID: "main")
-        #expect(await settles { feature.isDetailOpen })
+        #expect(await waitUntil { feature.isDetailOpen })
         controller.hideItem("main")
-        #expect(await settles { controller.displayedItemIDs == ["second"] })
+        #expect(await waitUntil { controller.displayedItemIDs == ["second"] })
         #expect(controller.shownDropdownIDs.isEmpty)
         #expect(feature.openCount == 1 && feature.closeCount == 1)
     }

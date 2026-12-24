@@ -1,5 +1,6 @@
 import Foundation
 import GaugeCore
+import GaugeTestSupport
 import GaugeUI
 import SystemKit
 import Testing
@@ -105,10 +106,7 @@ private let fourCores = CPUTopology(chipName: "Test", kinds: [(.efficiency, 2), 
         let monitor = CPUMonitor(
             reader: FakeCPUReader([.success(snapshot(load: 1, at: 0)), .success(snapshot(load: 3, at: 1))]))
         monitor.start(sampler: Sampler(interval: .seconds(60)))
-        let deadline = ContinuousClock.now + .seconds(10)
-        while !monitor.model.hasBaseline, ContinuousClock.now < deadline {
-            try? await Task.sleep(for: .milliseconds(5))
-        }
+        #expect(await waitUntil { monitor.model.hasBaseline })
         await monitor.model.sample()
         let values = monitor.historyValues()
         #expect(values.contains(HistoryValue("cpu.load1", 3)))

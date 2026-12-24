@@ -43,9 +43,9 @@ final class DropdownHistoryTests {
         let controller = await makeController()
         for _ in 0..<2 {
             controller.toggleDropdown(itemID: "main")
-            #expect(await settles { main.historyRead == HistoryTestFeature.id })
+            #expect(await waitUntil { main.historyRead == HistoryTestFeature.id })
             controller.closeAllDropdowns(nil)
-            #expect(await settles { main.historyRead == nil })
+            #expect(await waitUntil { main.historyRead == nil })
         }
         // Settings changing something else doesn't put it back.
         controller.reload()
@@ -56,19 +56,19 @@ final class DropdownHistoryTests {
     @Test func aDropdownClosedOnAnotherModuleHasNoneEither() async {
         let controller = await makeController()
         controller.toggleDropdown(itemID: "main")
-        #expect(await settles { main.historyRead == HistoryTestFeature.id })
+        #expect(await waitUntil { main.historyRead == HistoryTestFeature.id })
         controller.showModule(OtherHistoryTestFeature.id, inDropdownOf: "main")
-        #expect(await settles { side.historyRead == OtherHistoryTestFeature.id })
+        #expect(await waitUntil { side.historyRead == OtherHistoryTestFeature.id })
         controller.closeAllDropdowns(nil)
-        #expect(await settles { controller.moduleShown(inDropdownOf: "main") === main })
+        #expect(await waitUntil { controller.moduleShown(inDropdownOf: "main") === main })
         #expect(controller.entries["main"]?.popoverContent.content.rootView.history == nil)
         // The next click draws the item's own dropdown, not only tells its module so.
-        #expect(await settles { side.historyRead == nil })
+        #expect(await waitUntil { side.historyRead == nil })
         controller.toggleDropdown(itemID: "main")
-        #expect(await settles { main.historyRead == HistoryTestFeature.id })
+        #expect(await waitUntil { main.historyRead == HistoryTestFeature.id })
         #expect(side.historyRead == nil)
         controller.closeAllDropdowns(nil)
-        #expect(await settles { !controller.isAnyDropdownOpen })
+        #expect(await waitUntil { !controller.isAnyDropdownOpen })
     }
 
     @Test func theCombinedDropdownHasNoneOnceClosed() async throws {
@@ -78,9 +78,9 @@ final class DropdownHistoryTests {
         let combined = try #require(controller.combined)
         controller.toggleCombinedDropdown()
         controller.showModuleInCombined(main)
-        #expect(await settles { main.historyRead == HistoryTestFeature.id })
+        #expect(await waitUntil { main.historyRead == HistoryTestFeature.id })
         controller.closeAllDropdowns(nil)
-        #expect(await settles { main.historyRead == nil })
+        #expect(await waitUntil { main.historyRead == nil })
         #expect(combined.popoverContent.content.rootView.history == nil)
     }
 
@@ -90,12 +90,12 @@ final class DropdownHistoryTests {
         let controller = await makeController()
         controller.toggleDropdown(itemID: "main")
         controller.showModule(OtherHistoryTestFeature.id, inDropdownOf: "main")
-        #expect(await settles { side.historyRead == OtherHistoryTestFeature.id })
+        #expect(await waitUntil { side.historyRead == OtherHistoryTestFeature.id })
         controller.reload()
         #expect(
             controller.entries["main"]?.popoverContent.content.rootView.history?.feature
                 == OtherHistoryTestFeature.id)
         controller.closeAllDropdowns(nil)
-        #expect(await settles { !controller.isAnyDropdownOpen })
+        #expect(await waitUntil { !controller.isAnyDropdownOpen })
     }
 }

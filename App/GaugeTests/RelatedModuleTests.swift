@@ -32,7 +32,7 @@ final class RelatedModuleTests {
 
     private func close(_ controller: StatusBarController) async {
         controller.closeAllDropdowns(nil)
-        #expect(await settles { !controller.isAnyDropdownOpen })
+        #expect(await waitUntil { !controller.isAnyDropdownOpen })
     }
 
     // MARK: Running
@@ -42,12 +42,12 @@ final class RelatedModuleTests {
         let controller = await controller(side)
         #expect(!side.isRunning)
         controller.toggleDropdown(itemID: "main")
-        #expect(await settles { main.isDetailOpen })
+        #expect(await waitUntil { main.isDetailOpen })
         #expect(side.isRunning)
         // Only its line is on screen, not its dropdown.
         #expect(side.openCount == 0)
         await close(controller)
-        #expect(await settles { !side.isRunning })
+        #expect(await waitUntil { !side.isRunning })
         #expect(side.startCount == 1 && side.stopCount == 1)
     }
 
@@ -56,9 +56,9 @@ final class RelatedModuleTests {
         let controller = await controller(side)
         #expect(side.isRunning)
         controller.toggleDropdown(itemID: "main")
-        #expect(await settles { main.isDetailOpen })
+        #expect(await waitUntil { main.isDetailOpen })
         await close(controller)
-        #expect(await settles { !main.isDetailOpen })
+        #expect(await waitUntil { !main.isDetailOpen })
         #expect(side.startCount == 1 && side.stopCount == 0)
     }
 
@@ -68,10 +68,10 @@ final class RelatedModuleTests {
             settings.setModuleEnabled(!isAvailable, SideFeature.id)
             let controller = await controller(side)
             controller.toggleDropdown(itemID: "main")
-            #expect(await settles { main.isDetailOpen })
+            #expect(await waitUntil { main.isDetailOpen })
             #expect(side.startCount == 0)
             await close(controller)
-            #expect(await settles { !main.isDetailOpen })
+            #expect(await waitUntil { !main.isDetailOpen })
         }
     }
 
@@ -80,10 +80,10 @@ final class RelatedModuleTests {
         let side = SideFeature(itemIDs: ["side"], isShownByDefault: false)
         let controller = await controller(side)
         controller.toggleDropdown(itemID: "main")
-        #expect(await settles { main.isDetailOpen })
+        #expect(await waitUntil { main.isDetailOpen })
         #expect(controller.featuresRunningUnseen == [SideFeature.id])
         await close(controller)
-        #expect(await settles { controller.featuresRunningUnseen.isEmpty })
+        #expect(await waitUntil { controller.featuresRunningUnseen.isEmpty })
     }
 
     // MARK: Holding a module running
@@ -152,31 +152,31 @@ final class RelatedModuleTests {
         let side = SideFeature(itemIDs: ["side"], isShownByDefault: false)
         let controller = await controller(side)
         controller.toggleDropdown(itemID: "main")
-        #expect(await settles { main.isDetailOpen })
+        #expect(await waitUntil { main.isDetailOpen })
         controller.showModule(SideFeature.id, inDropdownOf: "main")
         #expect(controller.shownDropdownIDs == ["main"])
         #expect(main.closeCount == 1)
         #expect(side.openCount == 1 && side.isRunning)
         await close(controller)
-        #expect(await settles { side.closeCount == 1 })
+        #expect(await waitUntil { side.closeCount == 1 })
         // Told once, though its content was swapped out before the dropdown closed.
         #expect(main.openCount == 1 && main.closeCount == 1)
-        #expect(await settles { !side.isRunning })
+        #expect(await waitUntil { !side.isRunning })
     }
 
     @Test func theNextClickShowsTheItemsOwnModule() async {
         let side = SideFeature(itemIDs: ["side"], isShownByDefault: false)
         let controller = await controller(side)
         controller.toggleDropdown(itemID: "main")
-        #expect(await settles { main.isDetailOpen })
+        #expect(await waitUntil { main.isDetailOpen })
         controller.showModule(SideFeature.id, inDropdownOf: "main")
         await close(controller)
-        #expect(await settles { !side.isDetailOpen })
+        #expect(await waitUntil { !side.isDetailOpen })
         controller.toggleDropdown(itemID: "main")
-        #expect(await settles { main.openCount == 2 })
+        #expect(await waitUntil { main.openCount == 2 })
         #expect(side.openCount == 1)
         await close(controller)
-        #expect(await settles { main.closeCount == 2 })
+        #expect(await waitUntil { main.closeCount == 2 })
     }
 
     @Test func aClosedDropdownOrAMissingModuleChangesNothing() async {
@@ -185,11 +185,11 @@ final class RelatedModuleTests {
         controller.showModule(SideFeature.id, inDropdownOf: "main")
         #expect(side.openCount == 0)
         controller.toggleDropdown(itemID: "main")
-        #expect(await settles { main.isDetailOpen })
+        #expect(await waitUntil { main.isDetailOpen })
         controller.showModule("missing", inDropdownOf: "main")
         #expect(main.closeCount == 0)
         await close(controller)
-        #expect(await settles { !main.isDetailOpen })
+        #expect(await waitUntil { !main.isDetailOpen })
     }
 
     // MARK: Opening and closing
@@ -198,12 +198,12 @@ final class RelatedModuleTests {
     @Test func aRepeatedReportOfTheSameDropdownCountsOnce() async throws {
         let controller = await controller(SideFeature(itemIDs: ["side"]))
         controller.toggleDropdown(itemID: "main")
-        #expect(await settles { main.isDetailOpen })
+        #expect(await waitUntil { main.isDetailOpen })
         let popover = try #require(controller.entries["main"]?.popover)
         controller.popoverDidShow(Notification(name: NSPopover.didShowNotification, object: popover))
         #expect(main.openCount == 1)
         await close(controller)
-        #expect(await settles { main.closeCount == 1 })
+        #expect(await waitUntil { main.closeCount == 1 })
     }
 
     // MARK: Opened rows
@@ -212,11 +212,11 @@ final class RelatedModuleTests {
     @Test func openedRowsCloseWithTheDropdown() async throws {
         let controller = await controller(SideFeature(itemIDs: ["side"]))
         controller.toggleDropdown(itemID: "main")
-        #expect(await settles { main.isDetailOpen })
+        #expect(await waitUntil { main.isDetailOpen })
         let rows = try #require(controller.entries["main"]?.popoverContent.content.rootView.openRow)
         rows.toggle("process")
         await close(controller)
-        #expect(await settles { rows.openID == nil })
+        #expect(await waitUntil { rows.openID == nil })
     }
 
     @Test func openedRowsCloseWithTheCombinedDropdown() async throws {
@@ -224,11 +224,11 @@ final class RelatedModuleTests {
         settings.combinedEntries = [CombinedEntry(templateID: "main", style: .value)]
         let controller = await controller(SideFeature(itemIDs: ["side"]))
         #expect(controller.toggleCombinedDropdown())
-        #expect(await settles { controller.isCombinedDropdownShown })
+        #expect(await waitUntil { controller.isCombinedDropdownShown })
         let rows = try #require(controller.combined?.popoverContent.content.rootView.openRow)
         rows.toggle("process")
         await close(controller)
-        #expect(await settles { rows.openID == nil })
+        #expect(await waitUntil { rows.openID == nil })
     }
 
     /// From Combined, a module's full dropdown has its related line too.
@@ -238,11 +238,11 @@ final class RelatedModuleTests {
         let side = SideFeature(itemIDs: ["side"], isShownByDefault: false)
         let controller = await controller(side)
         controller.toggleCombinedDropdown()
-        #expect(await settles { controller.isCombinedDropdownShown && main.isDetailOpen })
+        #expect(await waitUntil { controller.isCombinedDropdownShown && main.isDetailOpen })
         #expect(!side.isRunning)
         controller.showModuleInCombined(main)
         #expect(side.isRunning)
         await close(controller)
-        #expect(await settles { !side.isRunning })
+        #expect(await waitUntil { !side.isRunning })
     }
 }

@@ -1,23 +1,12 @@
 import AppKit
 import Foundation
 import GaugeCore
+import GaugeTestSupport
 import SwiftUI
 import Testing
 
 @testable import NetworkFeature
 @testable import SystemKit
-
-/// Polls `condition` on the main actor until it holds or `timeout` passes.
-@MainActor private func waitUntil(
-    timeout: Duration = .seconds(10), _ condition: @MainActor () -> Bool
-) async -> Bool {
-    let deadline = ContinuousClock.now + timeout
-    while !condition() {
-        guard ContinuousClock.now < deadline else { return false }
-        try? await Task.sleep(for: .milliseconds(5))
-    }
-    return true
-}
 
 private func traffic(_ pid: Int32, _ download: Double) -> ProcessTraffic {
     ProcessTraffic(pid: pid, name: "p\(pid)", download: download, upload: 0)

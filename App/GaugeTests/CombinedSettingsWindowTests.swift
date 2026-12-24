@@ -28,15 +28,15 @@ struct CombinedSettingsWindowTests {
         let item = try #require(model.combined.addable.first?.items.first)
         for (button, content) in [(" Options", "Colour"), ("Add Reading", String(localized: item.title))] {
             let find = { root.all.first { $0.label.hasSuffix(button) && $0.canBePressed } }
-            #expect(await settles { find() != nil })
+            #expect(await waitUntil { find() != nil })
             let popover = try await OpenedPopover.window(over: window) { try #require(find()).press() }
             let opened = AccessibilityElement(of: try #require(popover.contentView))
-            #expect(await settles { opened.all.contains { [$0.label, $0.text].contains(content) } }, "\(button)")
+            #expect(await waitUntil { opened.all.contains { [$0.label, $0.text].contains(content) } }, "\(button)")
             if button == "Add Reading" {
                 #expect(popover.contentView?.firstTable?.numberOfRows == model.combined.addable.count)
             }
             popover.close()
-            #expect(await settles { !popover.isVisible })
+            #expect(await waitUntil { !popover.isVisible })
         }
     }
 
@@ -55,7 +55,7 @@ struct CombinedSettingsWindowTests {
         let rows = {
             root.all.filter { names.contains($0.label) && $0.role == NSAccessibility.Role.group.rawValue }
         }
-        #expect(await settles { rows().count == names.count })
+        #expect(await waitUntil { rows().count == names.count })
         #expect(rows().map(\.label) == names)
         #expect(Set(rows().map { $0.frame.minX.rounded() }).count == 3)
     }

@@ -110,16 +110,16 @@ final class CombinedPageTests {
         defer { opened.close() }
         let popover = try #require(opened.contentView)
         let options = AccessibilityElement(of: popover)
-        #expect(await settles { options.first(.radioButton, label: "Small") != nil })
+        #expect(await waitUntil { options.first(.radioButton, label: "Small") != nil })
         try #require(options.first(.radioButton, label: "Small")).press()
-        #expect(await settles { self.settings.combinedAppearance(entryID: "b1:value").textSize == .small })
+        #expect(await waitUntil { self.settings.combinedAppearance(entryID: "b1:value").textSize == .small })
 
         combined.setAppearance(
             MenuBarAppearance(color: RGBAColor(red: 1, green: 0, blue: 0), textSize: .small), entryID: "b1:value")
-        #expect(await settles { popover.firstColorWell != nil })
+        #expect(await waitUntil { popover.firstColorWell != nil })
         try #require(popover.firstColorWell).pick(NSColor(srgbRed: 0, green: 1, blue: 0, alpha: 1))
         #expect(
-            await settles {
+            await waitUntil {
                 self.settings.combinedAppearance(entryID: "b1:value").color == RGBAColor(red: 0, green: 1, blue: 0)
             })
         #expect(settings.combinedAppearance(entryID: "a1:value") == .standard)
@@ -177,7 +177,7 @@ final class CombinedPageTests {
             let list = try self.modules(in: window)
             let beta = list.convert(list.rect(ofRow: 1), to: nil)
             try await ActiveApp.click(CGPoint(x: beta.midX, y: beta.midY), in: window)
-            #expect(await settles { root.first(.button, label: "b1") != nil })
+            #expect(await waitUntil { root.first(.button, label: "b1") != nil })
             #expect(root.first(.button, label: "a1") == nil && list.selectedRow == 1)
             // Below the last one there is nothing to choose.
             let below = list.convert(CGPoint(x: list.bounds.midX, y: list.rect(ofRow: 1).maxY + 5), to: nil)
@@ -185,7 +185,7 @@ final class CombinedPageTests {
             try await Task.sleep(for: .milliseconds(200))
             #expect(list.selectedRow == 1 && root.first(.button, label: "b1") != nil)
             try await ActiveApp.press("\u{F700}", code: 126, in: window)
-            #expect(await settles { root.first(.button, label: "a1") != nil })
+            #expect(await waitUntil { root.first(.button, label: "a1") != nil })
             #expect(list.selectedRow == 0)
         }
     }

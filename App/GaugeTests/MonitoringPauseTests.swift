@@ -114,10 +114,10 @@ final class MonitoringPauseTests {
         await controller.waitForItems()
         controller.pause.toggle()
         controller.toggleDropdown(itemID: CountingFeature.itemID)
-        #expect(await settles { controller.shownDropdownIDs == [CountingFeature.itemID] })
+        #expect(await waitUntil { controller.shownDropdownIDs == [CountingFeature.itemID] })
         #expect(feature.openCount == 0)
         controller.toggleDropdown(itemID: CountingFeature.itemID)
-        #expect(await settles { controller.shownDropdownIDs.isEmpty })
+        #expect(await waitUntil { controller.shownDropdownIDs.isEmpty })
         #expect(feature.closeCount == 0)
         controller.pause.toggle()
     }

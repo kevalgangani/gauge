@@ -1,5 +1,6 @@
 import Foundation
 import GaugeCore
+import GaugeTestSupport
 import Testing
 
 @testable import Gauge
@@ -43,7 +44,7 @@ final class TestClock {
     /// Returns once a timer has been asked for, and then none for 25 turns of the main thread, which take
     /// longer on a busy Mac just as what asks for them does.
     func isLeftAlone() async throws {
-        #expect(await settles { timersMade > 0 })
+        #expect(await waitUntil { timersMade > 0 })
         var (seen, turns) = (timersMade, 0)
         while turns < 25 {
             try await Task.sleep(for: .milliseconds(20))

@@ -121,9 +121,9 @@ final class StatusBarControllerTests {
         controller.reload()
         await controller.waitForItems()
         controller.toggleDropdown(itemID: "a1")
-        #expect(await settles { controller.shownDropdownIDs == ["a1"] })
+        #expect(await waitUntil { controller.shownDropdownIDs == ["a1"] })
         controller.toggleDropdown(itemID: "a2")
-        #expect(await settles { controller.shownDropdownIDs == ["a2"] })
+        #expect(await waitUntil { controller.shownDropdownIDs == ["a2"] })
         controller.toggleDropdown(itemID: "a2")
     }
 
@@ -136,13 +136,13 @@ final class StatusBarControllerTests {
         controller.reload()
         await controller.waitForItems()
         controller.toggleDropdown(itemID: "a1")
-        #expect(await settles { controller.shownDropdownIDs == ["a1"] })
+        #expect(await waitUntil { controller.shownDropdownIDs == ["a1"] })
         feature.present = ["a1", "a2"]
         feature.itemsChanged()
         #expect(controller.shownDropdownIDs == ["a1"])
         #expect(controller.displayedItemIDs == ["a1"])
         controller.toggleDropdown(itemID: "a1")
-        #expect(await settles { controller.displayedItemIDs == ["a1", "a2"] })
+        #expect(await waitUntil { controller.displayedItemIDs == ["a1", "a2"] })
     }
 
     @Test func itemsThatAreNotPresentAreNotShown() {
@@ -196,7 +196,7 @@ final class StatusBarControllerTests {
         #expect(controller.displayedItemIDs == ["a1#2", "a2", "a1"])
         await controller.waitForItems()
         controller.toggleDropdown(itemID: "a1#2")
-        #expect(await settles { controller.shownDropdownIDs == ["a1#2"] })
+        #expect(await waitUntil { controller.shownDropdownIDs == ["a1#2"] })
         controller.toggleDropdown(itemID: "a1#2")
     }
 

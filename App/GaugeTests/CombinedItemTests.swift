@@ -38,10 +38,10 @@ final class CombinedItemTests {
         controller.reload()
         #expect(!controller.areItemsPlaced)
         #expect(controller.toggleCombinedDropdown())
-        #expect(await settles { controller.isCombinedDropdownShown })
-        #expect(await settles { alpha.summaryOpenCount == 1 })
+        #expect(await waitUntil { controller.isCombinedDropdownShown })
+        #expect(await waitUntil { alpha.summaryOpenCount == 1 })
         controller.closeAllDropdowns(nil)
-        #expect(await settles { !controller.isCombinedDropdownShown })
+        #expect(await waitUntil { !controller.isCombinedDropdownShown })
     }
 
     // MARK: - Settings
@@ -115,15 +115,15 @@ final class CombinedItemTests {
         controller.reload()
         await controller.waitForItems()
         #expect(controller.toggleCombinedDropdown())
-        #expect(await settles { controller.isCombinedDropdownShown })
-        #expect(await settles { self.alpha.isSummaryOpen && self.beta.isSummaryOpen })
+        #expect(await waitUntil { controller.isCombinedDropdownShown })
+        #expect(await waitUntil { self.alpha.isSummaryOpen && self.beta.isSummaryOpen })
         #expect(alpha.openCount == 0 && beta.openCount == 0)
         // A module's dropdown closes the Combined one.
         controller.toggleDropdown(itemID: "b1")
-        #expect(await settles { !controller.isCombinedDropdownShown && controller.shownDropdownIDs == ["b1"] })
+        #expect(await waitUntil { !controller.isCombinedDropdownShown && controller.shownDropdownIDs == ["b1"] })
         #expect(!alpha.isSummaryOpen)
         controller.toggleDropdown(itemID: "b1")
-        #expect(await settles { controller.shownDropdownIDs.isEmpty })
+        #expect(await waitUntil { controller.shownDropdownIDs.isEmpty })
     }
 
     /// The menu bar can be rebuilt after a dropdown has left the screen but before macOS says
@@ -136,11 +136,11 @@ final class CombinedItemTests {
         controller.reload()
         await controller.waitForItems()
         controller.toggleCombinedDropdown()
-        #expect(await settles { self.alpha.isSummaryOpen && self.beta.isSummaryOpen })
+        #expect(await waitUntil { self.alpha.isSummaryOpen && self.beta.isSummaryOpen })
         let combined = try #require(controller.combined)
         combined.popover.delegate = nil
         combined.popover.close()
-        #expect(await settles { !controller.isCombinedDropdownShown })
+        #expect(await waitUntil { !controller.isCombinedDropdownShown })
         #expect(alpha.isSummaryOpen)
         controller.removeCombined()
         #expect(!alpha.isSummaryOpen && !beta.isSummaryOpen)
@@ -151,11 +151,11 @@ final class CombinedItemTests {
         controller.reload()
         await controller.waitForItems()
         controller.toggleDropdown(itemID: "b1")
-        #expect(await settles { self.beta.openCount == 1 })
+        #expect(await waitUntil { self.beta.openCount == 1 })
         let popover = try #require(controller.entries["b1"]?.popover)
         popover.delegate = nil
         popover.close()
-        #expect(await settles { controller.shownDropdownIDs.isEmpty })
+        #expect(await waitUntil { controller.shownDropdownIDs.isEmpty })
         #expect(beta.closeCount == 0)
         settings.setModuleEnabled(false, AlphaID.id)
         controller.reload()

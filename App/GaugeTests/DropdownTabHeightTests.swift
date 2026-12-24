@@ -1,5 +1,6 @@
 import AppKit
 import GaugeCore
+import GaugeTestSupport
 import GaugeUI
 import SwiftUI
 import Testing
@@ -33,7 +34,7 @@ final class DropdownTabHeightTests: ModulePageTests {
         // The preview's margins above and below it, and the dropdown at the preview's scale.
         let needed = 40 + (TwoSections.height * DropdownPreview.width / 320).rounded(.up)
         try #require(needed > usual)
-        #expect(await settles { window.contentLayoutRect.height == needed })
+        #expect(await waitUntil { window.contentLayoutRect.height == needed })
 
         // In its first second a page may still need less than it said. After that the window stays as it is
         // until the tab is left. The sizer waits 0.1 seconds before it does anything.
@@ -42,7 +43,7 @@ final class DropdownTabHeightTests: ModulePageTests {
         try await Task.sleep(for: .milliseconds(400))
         #expect(window.contentLayoutRect.height == needed)
         model.destination = .module(PageFeature<AlphaID>.id, .menuBar)
-        #expect(await settles { window.contentLayoutRect.height == usual })
+        #expect(await waitUntil { window.contentLayoutRect.height == usual })
     }
 }
 

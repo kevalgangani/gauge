@@ -46,8 +46,7 @@ private let mouseItemID = "battery.device.\(Fixture.mouseAddress)"
     let probe = sampler.subscribe { count += 1 }
     monitor.start(sampler: sampler)
     sampler.start()
-    let deadline = ContinuousClock.now + .seconds(10)
-    while count < 3, ContinuousClock.now < deadline { try? await Task.sleep(for: .milliseconds(5)) }
+    #expect(await waitUntil { count >= 3 })
     monitor.stop()
     sampler.stop()
     probe.cancel()
@@ -172,10 +171,7 @@ private let mouseItemID = "battery.device.\(Fixture.mouseAddress)"
         harness.reader.hid = [Fixture.mouseHID()]
         let monitor = harness.monitor()
         monitor.detailDidOpen()
-        let deadline = ContinuousClock.now + .seconds(10)
-        while monitor.devices.connected.count < 2, ContinuousClock.now < deadline {
-            try? await Task.sleep(for: .milliseconds(5))
-        }
+        #expect(await waitUntil { monitor.devices.connected.count >= 2 })
         #expect(monitor.relatedValue == "2 devices")
         // Without a ring to say something, Combined says it beside the name.
         let block = HostedView(CombinedBlock(monitor) {})

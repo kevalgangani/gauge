@@ -28,7 +28,7 @@ final class WelcomeWindowTests: WelcomeTestCase {
     private func element(_ label: String, in window: NSWindow) async throws -> AccessibilityElement {
         var found: AccessibilityElement?
         #expect(
-            await settles {
+            await waitUntil {
                 found = window.contentView.flatMap { view in
                     AccessibilityElement(of: view).all.first { $0.label.hasPrefix(label) }
                 }
@@ -75,7 +75,9 @@ final class WelcomeWindowTests: WelcomeTestCase {
         #expect(!settings.hasSeenWelcome)
         let view = try #require(window.contentView)
         #expect(
-            await settles { AccessibilityElement(of: view).all.contains { $0.spoken.contains("Registration failed.") } }
+            await waitUntil {
+                AccessibilityElement(of: view).all.contains { $0.spoken.contains("Registration failed.") }
+            }
         )
     }
 

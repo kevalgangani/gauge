@@ -98,11 +98,11 @@ final class DropdownHotkeyTests {
         controller.reload()
         await controller.waitForItems()
         controller.toggleDropdown(itemID: "b1")
-        #expect(await settles { controller.shownDropdownIDs == ["b1"] })
+        #expect(await waitUntil { controller.shownDropdownIDs == ["b1"] })
         #expect(controller.toggleDropdown(featureID: HotkeyFeatureA.id))
-        #expect(await settles { controller.shownDropdownIDs == ["a1"] })
+        #expect(await waitUntil { controller.shownDropdownIDs == ["a1"] })
         #expect(controller.toggleDropdown(featureID: HotkeyFeatureA.id))
-        #expect(await settles { controller.shownDropdownIDs.isEmpty })
+        #expect(await waitUntil { controller.shownDropdownIDs.isEmpty })
     }
 
     /// With the module's dropdown open from another of its instances, the hotkey closes it.
@@ -111,9 +111,9 @@ final class DropdownHotkeyTests {
         controller.reload()
         await controller.waitForItems()
         controller.toggleDropdown(itemID: "a2")
-        #expect(await settles { controller.shownDropdownIDs == ["a2"] })
+        #expect(await waitUntil { controller.shownDropdownIDs == ["a2"] })
         controller.toggleDropdown(featureID: HotkeyFeatureA.id)
-        #expect(await settles { controller.shownDropdownIDs.isEmpty })
+        #expect(await waitUntil { controller.shownDropdownIDs.isEmpty })
     }
 
     @Test func opensWhileMonitoringIsPaused() async {
@@ -122,9 +122,9 @@ final class DropdownHotkeyTests {
         await controller.waitForItems()
         controller.pause.toggle()
         controller.toggleDropdown(featureID: HotkeyFeatureB.id)
-        #expect(await settles { controller.shownDropdownIDs == ["b1"] })
+        #expect(await waitUntil { controller.shownDropdownIDs == ["b1"] })
         controller.toggleDropdown(featureID: HotkeyFeatureB.id)
-        #expect(await settles { controller.shownDropdownIDs.isEmpty })
+        #expect(await waitUntil { controller.shownDropdownIDs.isEmpty })
         controller.pause.toggle()
     }
 
@@ -183,10 +183,10 @@ final class DropdownHotkeyTests {
         // Registered with the system, or the key would do nothing.
         #expect(reported == [MainFeature.id, SideFeature.id])
         #expect(controller.toggleDropdown(featureID: MainFeature.id))
-        #expect(await settles { side.isDetailOpen })
+        #expect(await waitUntil { side.isDetailOpen })
         #expect(controller.shownDropdownIDs == ["side"])
         #expect(controller.toggleDropdown(featureID: MainFeature.id))
-        #expect(await settles { controller.shownDropdownIDs.isEmpty })
+        #expect(await waitUntil { controller.shownDropdownIDs.isEmpty })
     }
 
     @Test func opensItsOwnDropdownAsLongAsItHasOne() {

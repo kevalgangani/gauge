@@ -1,5 +1,6 @@
 import Foundation
 import GaugeCore
+import GaugeTestSupport
 import GaugeUI
 import Testing
 
@@ -231,7 +232,7 @@ struct AlertCenterTests {
         controller.reload()
         center.start(sampler: sampler) { _ in }
         sampler.start()
-        #expect(await settles { notifier.shown.count == 1 })
+        #expect(await waitUntil { notifier.shown.count == 1 })
         controller.pause.toggle()
         #expect(!sampler.isRunning)
         try? await Task.sleep(for: .milliseconds(30))

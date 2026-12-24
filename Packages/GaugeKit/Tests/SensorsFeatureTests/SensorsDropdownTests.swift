@@ -247,10 +247,7 @@ let boardFans = [fan(0, rpm: 1_860), fan(1, rpm: 1_994)]
             reader: reader, preferences: SensorsPreferences(defaults: store.defaults),
             temperatureUnit: { .celsius }, settings: SettingsStore(defaults: store.defaults))
         monitor.summaryDidOpen()
-        let deadline = ContinuousClock.now + .seconds(10)
-        while reader.readCount == 0, ContinuousClock.now < deadline {
-            try? await Task.sleep(for: .milliseconds(10))
-        }
+        #expect(await waitUntil { reader.readCount > 0 })
         #expect(reader.includeAllRequests == [false])
         #expect(!monitor.model.includeAll)
         monitor.summaryDidClose()

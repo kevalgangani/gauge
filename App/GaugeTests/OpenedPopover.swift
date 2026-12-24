@@ -1,4 +1,5 @@
 import AppKit
+import GaugeTestSupport
 import Testing
 
 /// Finds the popover a press brings up. SwiftUI shows none in a window that isn't on screen.
@@ -10,7 +11,7 @@ enum OpenedPopover {
         let before = Set(NSApp.windows.filter(\.isVisible).map(\.windowNumber))
         try open()
         let opened = { NSApp.windows.first { $0.isVisible && !before.contains($0.windowNumber) } }
-        #expect(await settles { opened() != nil })
+        #expect(await waitUntil { opened() != nil })
         return try #require(opened())
     }
 }

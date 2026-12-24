@@ -84,11 +84,7 @@ import Testing
         defer { store.cleanUp() }
         let monitor = monitor()
         monitor.summaryDidOpen()
-        let deadline = ContinuousClock.now + .seconds(60)
-        while monitor.model.snapshot == nil, ContinuousClock.now < deadline {
-            try await Task.sleep(for: .milliseconds(10))
-        }
-        #expect(monitor.model.snapshot != nil)
+        #expect(await waitUntil(timeout: .seconds(60)) { monitor.model.snapshot != nil })
         #expect(!monitor.energy.isOpen && energy.readCount == 0)
         monitor.detailDidOpen()
         #expect(monitor.energy.isOpen)

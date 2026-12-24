@@ -20,7 +20,7 @@ struct OptionsOf170Tests {
         defer { window.close() }
         // SwiftUI builds the elements in the next turns of the run loop.
         let elements = { self.elements(of: option.page, in: window) }
-        #expect(await settles { control(of: option, in: elements()) != nil }, "It has no control: \(option.control)")
+        #expect(await waitUntil { control(of: option, in: elements()) != nil }, "It has no control: \(option.control)")
         let control = try #require(control(of: option, in: elements()))
         #expect(control.isEnabled)
         let before = modules.saved
@@ -44,7 +44,7 @@ struct OptionsOf170Tests {
             let well = try #require(window.contentView?.colorWell(named: name))
             #expect(well.color.usingColorSpace(.sRGB).map { Color(nsColor: $0).rgbaColor?.hex } == shows)
             well.pick(.init(srgbRed: 1, green: 0, blue: 0, alpha: 1))
-            _ = await settles(hasSaved)
+            _ = await waitUntil { hasSaved() }
         }
         let after = modules.saved
         #expect(after[option.key].map(Self.plain) == option.saves)
@@ -78,7 +78,7 @@ struct OptionsOf170Tests {
             let title = try #require(modules.model.moduleName(forHotkey: name), "\(name)")
             let keys = store.hotkey(named: name)?.displayText
             #expect(
-                await settles {
+                await waitUntil {
                     window.contentView.map { AccessibilityElement(of: $0).all }?
                         .contains {
                             $0.role == NSAccessibility.Role.textField.rawValue && $0.label == title && $0.text == keys

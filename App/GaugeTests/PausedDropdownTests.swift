@@ -32,7 +32,7 @@ final class PausedDropdownTests {
 
     private func close(_ controller: StatusBarController) async {
         controller.closeAllDropdowns(nil)
-        #expect(await settles { !controller.isAnyDropdownOpen })
+        #expect(await waitUntil { !controller.isAnyDropdownOpen })
     }
 
     /// The Clock goes on while monitoring is paused, so it has to know that it is looked at.
@@ -41,25 +41,25 @@ final class PausedDropdownTests {
         let controller = await controller(SideFeature(itemIDs: ["side"]))
         controller.pause.toggle()
         controller.toggleDropdown(itemID: "main")
-        #expect(await settles { main.openCount == 1 })
+        #expect(await waitUntil { main.openCount == 1 })
         // Resumed while it is open, it still hears of the close, and only once.
         controller.pause.toggle()
         await close(controller)
-        #expect(await settles { main.closeCount == 1 })
+        #expect(await waitUntil { main.closeCount == 1 })
         #expect(main.openCount == 1)
     }
 
     @Test func pausingWhileADropdownIsOpenKeepsTheCallsBalanced() async throws {
         let controller = await controller(SideFeature(itemIDs: ["side"]))
         controller.toggleDropdown(itemID: "main")
-        #expect(await settles { main.openCount == 1 })
+        #expect(await waitUntil { main.openCount == 1 })
         controller.pause.toggle()
         await close(controller)
-        #expect(await settles { main.closeCount == 1 })
+        #expect(await waitUntil { main.closeCount == 1 })
         // Opened while paused and closed after resuming, it hears of neither.
         let report = PopoverReport(try #require(controller.entries["main"]?.popover))
         controller.toggleDropdown(itemID: "main")
-        #expect(await settles { report.hasShown })
+        #expect(await waitUntil { report.hasShown })
         controller.pause.toggle()
         await close(controller)
         try? await Task.sleep(for: .milliseconds(100))
@@ -73,7 +73,7 @@ final class PausedDropdownTests {
         let controller = await controller(side)
         controller.pause.toggle()
         controller.toggleDropdown(itemID: "main")
-        #expect(await settles { main.openCount == 1 })
+        #expect(await waitUntil { main.openCount == 1 })
         controller.showModule(SideFeature.id, inDropdownOf: "main")
         #expect(main.closeCount == 1)
         #expect(side.openCount == 0)
