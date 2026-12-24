@@ -100,6 +100,7 @@ import Testing
             let whole = CGSize(width: columns * ColumnsHost.pitch, height: lines * ColumnsHost.rowHeight)
             let end = CGPoint(x: start.x + whole.width, y: start.y - whole.height)
             var moves: CGFloat = 0
+            ActiveApp.keepInFront(window)
             try await Mouse.drag(from: start, to: end, in: window) {
                 moves += 1
                 guard let watch else { return }

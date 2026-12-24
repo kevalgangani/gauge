@@ -44,6 +44,12 @@ public enum ActiveApp {
         try await click(CGPoint(x: 2, y: 2), in: window)
     }
 
+    /// The click of ``bringToFront(_:)`` once more, without waiting. Right before a drag, so that nothing can
+    /// come between: a drag in a window that lost its place only brings it back, and is lost itself.
+    public static func keepInFront(_ window: NSWindow) {
+        clickAtOnce(CGPoint(x: 2, y: 2), in: window)
+    }
+
     private static func send(_ type: NSEvent.EventType, at point: CGPoint, to window: NSWindow) {
         let event = NSEvent.mouseEvent(
             with: type, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,

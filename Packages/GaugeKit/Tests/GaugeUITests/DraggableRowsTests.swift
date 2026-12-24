@@ -48,6 +48,7 @@ import Testing
             let row = try #require(root.all.first { $0.label.hasPrefix(id) }, "\(id)")
             let frame = window.convertFromScreen(row.frame)
             let start = CGPoint(x: frame.midX, y: frame.midY)
+            ActiveApp.keepInFront(window)
             try await Mouse.drag(from: start, to: CGPoint(x: start.x, y: start.y - distance), in: window)
         }
     }
