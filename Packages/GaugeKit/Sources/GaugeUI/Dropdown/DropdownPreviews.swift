@@ -21,27 +21,28 @@ private struct SampleDropdown: View {
 
     var body: some View {
         DropdownContainer(maxHeight: maxHeight) {
-            DropdownHeader(title: "CPU")
+            DropdownHeader(title: .verbatim("CPU"))
         } content: {
             Tile(title: nil) {
                 HistoryChart(
                     series: [
-                        ChartSeries(id: "user", color: GaugeColor.userLoad, label: "User", values: user),
-                        ChartSeries(id: "system", color: GaugeColor.systemLoad, label: "System", values: system),
+                        ChartSeries(id: "user", color: GaugeColor.userLoad, label: .verbatim("User"), values: user),
+                        ChartSeries(
+                            id: "system", color: GaugeColor.systemLoad, label: .verbatim("System"), values: system),
                     ],
-                    range: 0...1, stacked: true, label: "CPU history")
+                    range: 0...1, stacked: true, label: .verbatim("CPU history"))
                 LegendRow(items: [
-                    LegendItem(color: GaugeColor.systemLoad, label: "System", value: "11%"),
-                    LegendItem(color: GaugeColor.userLoad, label: "User", value: "27%"),
+                    LegendItem(color: GaugeColor.systemLoad, label: .verbatim("System"), value: "11%"),
+                    LegendItem(color: GaugeColor.userLoad, label: .verbatim("User"), value: "27%"),
                 ])
             }
-            Tile(title: "Network", qualifier: "Peak 4.2 MB/s") {
+            Tile(title: .verbatim("Network"), qualifier: "Peak 4.2 MB/s") {
                 MirroredChart(
-                    up: ChartSeries(id: "down", color: GaugeColor.download, label: "Download", values: user),
-                    down: ChartSeries(id: "up", color: GaugeColor.upload, label: "Upload", values: system),
-                    peak: 1, label: "Network history", format: HistoryChart.percentText)
+                    up: ChartSeries(id: "down", color: GaugeColor.download, label: .verbatim("Download"), values: user),
+                    down: ChartSeries(id: "up", color: GaugeColor.upload, label: .verbatim("Upload"), values: system),
+                    peak: 1, label: .verbatim("Network history"), format: HistoryChart.percentText)
             }
-            Tile(title: "Top Processes") {
+            Tile(title: .verbatim("Top Processes")) {
                 ForEach(processes, id: \.pid) { process in
                     ProcessRow(
                         subject: ProcessSubject(pid: process.pid, name: process.name), value: process.value)

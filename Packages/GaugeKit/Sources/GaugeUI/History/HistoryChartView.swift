@@ -54,7 +54,7 @@ struct HistoryChartView: View {
     private var chart: some View {
         HistoryPlot(model: model, now: now, showsValues: !isCompact, hover: hover)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text(verbatim: HistoryAudioGraph.label(title: model.spec.title, range: model.range)))
+            .accessibilityLabel(Text(verbatim: HistoryAudioGraph.label(title: model.spec.subject, range: model.range)))
             .accessibilityValue(accessibilityValue)
             .accessibilityChartDescriptor(
                 HistoryAudioGraph(

@@ -79,6 +79,7 @@ struct AddItemList: View {
         }
         .buttonStyle(.accessoryBar)
         .disabled(!canAdd(item))
+        .help(item.awayHelp.map { Text($0) } ?? Text(verbatim: ""))
         .accessibilityLabel(Text(item.title))
         .accessibilityValue(Text(verbatim: value ?? ""))
         .accessibilityAddTraits(isShown ? .isSelected : [])

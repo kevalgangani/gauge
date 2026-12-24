@@ -71,7 +71,9 @@ extension NetworkMonitor {
             isPresent: preferences.showPublicAddress && refresher.countryCode != nil,
             absentText: preferences.showPublicAddress
                 ? LocalizedStringResource("Not known yet", bundle: .networkFeature)
-                : LocalizedStringResource("Turn on Show public IP address", bundle: .networkFeature),
+                : LocalizedStringResource("Option is off", bundle: .networkFeature),
+            absentHelp: preferences.showPublicAddress
+                ? nil : LocalizedStringResource("Turn on Show public IP address", bundle: .networkFeature),
             reading: { [refresher] in Self.countryReading(refresher.countryCode) })
     }
 

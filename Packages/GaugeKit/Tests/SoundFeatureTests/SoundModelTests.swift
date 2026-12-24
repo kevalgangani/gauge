@@ -64,6 +64,9 @@ final class FakeSoundHardware: SoundHardware {
         }
     }
 
+    /// Devices that can't say their volume for a moment, though they have one.
+    var speechless: Set<AudioObjectID> = []
+
     /// What was still on its way arrives.
     func settle() {
         for (id, late) in waiting { if let last = late.last { volumes[id] = last } }
@@ -89,7 +92,7 @@ final class FakeSoundHardware: SoundHardware {
     }
 
     func volume(_ id: AudioObjectID, scope: AudioScope) -> Float? {
-        scope == .output ? volumes[id] : inputVolumes[id]
+        speechless.contains(id) ? nil : scope == .output ? volumes[id] : inputVolumes[id]
     }
 
     func setVolume(_ volume: Float, _ id: AudioObjectID, scope: AudioScope) throws {
@@ -116,7 +119,9 @@ final class FakeSoundHardware: SoundHardware {
         }
     }
 
-    func canSetVolume(_ id: AudioObjectID, scope: AudioScope) -> Bool { volume(id, scope: scope) != nil }
+    func canSetVolume(_ id: AudioObjectID, scope: AudioScope) -> Bool {
+        (scope == .output ? volumes[id] : inputVolumes[id]) != nil
+    }
     func canMute(_ id: AudioObjectID, scope: AudioScope) -> Bool { isMuted(id, scope: scope) != nil }
     func isHeadphones(_ device: AudioDevice) -> Bool { headphones.contains(device.id) }
     var effectsID: AudioObjectID?

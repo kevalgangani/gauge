@@ -134,7 +134,7 @@
       "comment" : "Settings, Menu Bar: label of the colour swatch shown when 'Colour' is Custom."
     },
     "Done" : {
-      "comment" : "Keyboard shortcuts sheet. Button that closes it."
+      "comment" : "Keyboard shortcuts sheet and list of open-source packages. Button that closes it."
     },
     "Downloading Gauge %@" : {
       "comment" : "About page. State of updates. %@ is the new version, e.g. 2.0.0."
@@ -165,6 +165,9 @@
     },
     "Fast" : {
       "comment" : "General page. Segment of “Update frequency”."
+    },
+    "Finds and installs updates." : {
+      "comment" : "List of open-source packages, opened from the About page. What Gauge uses the package Sparkle for: updates of Gauge."
     },
     "For every dropdown, Next Sound Output, Mic Mute and Keep Awake." : {
       "comment" : "General page. Under “Keyboard shortcuts”. The last three are names of things that have a shortcut of their own."
@@ -228,6 +231,9 @@
     "Gauge %@ is ready to install" : {
       "comment" : "About page. State of updates: downloaded. %@ is the new version."
     },
+    "Gauge is built with these, each under its own licence." : {
+      "comment" : "List of open-source packages, opened from the About page. Under its title."
+    },
     "Gauge is up to date" : {
       "comment" : "About page. State of updates."
     },
@@ -276,8 +282,14 @@
     "Graphics load" : {
       "comment" : "Welcome window. What the GPU card shows: how busy the graphics processor is."
     },
+    "Hide" : {
+      "comment" : "List of open-source packages, opened from the About page. Button beside “Licence” that hides the licence’s text again."
+    },
     "Hide %@" : {
       "comment" : "Right-click menu of a menu bar item: takes it out of the menu bar. The placeholder is its name, such as CPU."
+    },
+    "Hide the licence of %@" : {
+      "comment" : "List of open-source packages, opened from the About page. VoiceOver's name of the button Hide. %@ is the package's name, such as Sparkle."
     },
     "History" : {
       "comment" : "General page. Heading of the group about recorded readings."
@@ -285,11 +297,17 @@
     "History is off. Recorded history was deleted." : {
       "comment" : "Settings, General: sentence under the switch 'Keep history' while it is off."
     },
+    "Holds the latest readings for graphs." : {
+      "comment" : "List of open-source packages, opened from the About page. What Gauge uses the package Swift Collections for: keeping the last measured values in memory."
+    },
     "Hottest sensor" : {
       "comment" : "Welcome window. What the Sensors card shows on a Mac without fans."
     },
     "Hottest sensor and fans" : {
       "comment" : "Welcome window. What the Sensors card shows."
+    },
+    "Icons in the menu bar and in Settings." : {
+      "comment" : "List of open-source packages, opened from the About page. What Gauge uses the icons of Lucide for."
     },
     "Items keep their last values, dimmed." : {
       "comment" : "General page. Under “Pause monitoring”: what the menu bar items do meanwhile."
@@ -313,10 +331,10 @@
       "comment" : "About page. When updates were last checked for. %@ is a time, e.g. 18:40."
     },
     "Launch at login" : {
-      "comment" : "Settings, General, and Welcome window: title of a switch: Gauge starts when the user logs in."
+      "comment" : "Settings, General, and Welcome window: title of a switch: Gauge starts when the user logs in. macOS's own setting is 'Open at Login'; use the words your macOS uses for it."
     },
     "Licence" : {
-      "comment" : "About page. The licence Gauge is under; its value is MIT."
+      "comment" : "About page. The licence Gauge is under; its value is MIT. Also in the list of open-source packages, for the licences each is under."
     },
     "Load, cores and top apps" : {
       "comment" : "Welcome window. What the CPU card shows. Top apps are those that use the most."
@@ -366,8 +384,17 @@
     "Open its dropdown" : {
       "comment" : "Settings: name of a keyboard shortcut on a module's page. 'its' is that module."
     },
+    "Open Page" : {
+      "comment" : "List of open-source packages, opened from the About page. Button that opens the package's web page."
+    },
+    "Open the page of %@" : {
+      "comment" : "List of open-source packages, opened from the About page. VoiceOver's name of the button Open Page. %@ is the package's name, such as Sparkle."
+    },
     "Open What's New" : {
       "comment" : "About page. VoiceOver's name of the button Open beside “What's new”."
+    },
+    "Open-source packages" : {
+      "comment" : "About page. Label of the button Show, which lists the packages by others that Gauge is built with. Also the title of that list."
     },
     "Opens this dropdown from any app." : {
       "comment" : "Settings, Dropdown: sentence under 'Shortcut'."
@@ -414,6 +441,9 @@
     "Recorded so far" : {
       "comment" : "General page. The readings recorded for history; beside the button Clear History."
     },
+    "Records keyboard shortcuts." : {
+      "comment" : "List of open-source packages, opened from the About page. What Gauge uses the package KeyboardShortcuts for."
+    },
     "Remove" : {
       "comment" : "Right-click menu of a reading in Settings, Combined (action): takes the reading out of the menu bar item. Nothing is deleted."
     },
@@ -448,13 +478,19 @@
       "comment" : "Settings: label of a row that records a keyboard shortcut."
     },
     "Show" : {
-      "comment" : "General page. Button beside “Welcome window”."
+      "comment" : "General page, beside “Welcome window”; About page, beside “Open-source packages”; and in the list of those, beside “Licence”. Button."
     },
     "Show Menu" : {
       "comment" : "Read by VoiceOver only: action of a menu bar item that opens its right-click menu."
     },
     "Shortcuts" : {
       "comment" : "Settings: heading of the keyboard shortcuts on a module's page."
+    },
+    "Show Open-Source Packages" : {
+      "comment" : "About page. VoiceOver's name of the button Show beside “Open-source packages”."
+    },
+    "Show the licence of %@" : {
+      "comment" : "List of open-source packages, opened from the About page. VoiceOver's name of the button Show, which shows a licence's whole text. %@ is the package's name, such as Sparkle."
     },
     "Show the value next to it" : {
       "comment" : "Settings, Menu Bar: title of a switch: the value is written beside the graph or symbol."

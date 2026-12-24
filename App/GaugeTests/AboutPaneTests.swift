@@ -33,13 +33,13 @@ import Testing
         let spoken = elements.map(\.spoken)
         for text in [
             "Gauge", "Updates", "Gauge 1.7.0", "Never checked for updates", "What's new", "Source code", "Licence",
-            "MIT",
+            "MIT", "Open-source packages",
         ] {
             #expect(spoken.contains(text), "\(text)")
         }
         #expect(spoken.contains { $0.hasPrefix("Version ") })
         let buttons = elements.filter(\.isButton).map(\.label)
-        #expect(buttons == ["Check Now", "Open What's New", "Open GitHub", "Quit Gauge"])
+        #expect(buttons == ["Check Now", "Open What's New", "Open GitHub", "Show Open-Source Packages", "Quit Gauge"])
         #expect(elements.last { $0.isButton }?.help == "Quitting removes Gauge from the menu bar.")
         // "Later" in the design.
         #expect(!spoken.contains { $0.contains("Install updates") })
