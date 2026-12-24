@@ -10,6 +10,9 @@ struct OptionOf170: CustomTestStringConvertible, Sendable {
         /// A tab of the App Switcher's page.
         case switcher(String)
         case general
+        case combined
+        /// The popover of the Combined reading with this id.
+        case reading(String)
         /// The switches beside the pages' names.
         case sidebar
     }
@@ -61,7 +64,44 @@ extension OptionOf170 {
     /// The switcher with pictures of windows.
     private static let pictures: [String: any Sendable] = ["switcher.layout": "previews"]
 
-    static let all = app + cpuAndGPU + memory + keepAwakeAndBluetooth + switcher + batteryAndSensors + network + sound
+    static let all =
+        app + cpuAndGPU + memory + keepAwakeAndBluetooth + switcher + batteryAndSensors + network + sound
+        + combined
+
+    /// A reading in a text style: the one of the settings is a graph.
+    private static let textReading: [String: any Sendable] = [
+        "combined.entry.temperature:value.textSize": "small", "combined.entry.temperature:value.textWeight": "medium",
+    ]
+    /// All that is saved of the look of CPU's reading.
+    private static let looks = ["showValue", "color", "graphWidth", "textSize", "textWeight"]
+
+    private static let combined = [
+        // Its style, with the look moving along.
+        OptionOf170(
+            "combined.entries", .reading("cpu:graph"), .segment(shows: "Graph", pick: "Ring"),
+            saves: "( cpu:ring , cpu.gpu:ring , temperature:value , battery.device.aa-bb-cc-dd-ee-ff:value )",
+            alongWith: looks.flatMap { ["combined.entry.cpu:graph.\($0)", "combined.entry.cpu:ring.\($0)"] }),
+        OptionOf170(
+            "combined.entries", .combined, .remove("CPU, Graph"),
+            saves: "( cpu.gpu:ring , temperature:value , battery.device.aa-bb-cc-dd-ee-ff:value )",
+            alongWith: looks.map { "combined.entry.cpu:graph.\($0)" }),
+        OptionOf170(
+            "combined.entry.cpu:graph.showValue", .reading("cpu:graph"), .toggle("Show the value next to it"),
+            saves: "0"),
+        OptionOf170(
+            "combined.entry.cpu:graph.color", .reading("cpu:graph"),
+            .menu("Colour", shows: "Custom", pick: "Automatic"), saves: nil),
+        OptionOf170(
+            "combined.entry.cpu:graph.graphWidth", .reading("cpu:graph"), .segment(shows: "Wide", pick: "Narrow"),
+            saves: "narrow"),
+        OptionOf170(
+            "combined.entry.temperature:value.textSize", .reading("temperature:value"),
+            .segment(shows: "Small", pick: "Regular"), saves: nil, given: textReading),
+        OptionOf170(
+            "combined.entry.temperature:value.textWeight", .reading("temperature:value"),
+            .segment(shows: "Medium", pick: "Semibold"), saves: "semibold", given: textReading),
+        OptionOf170("combined.dropdown", .combined, .toggle("Memory", hides: nil), saves: "( cpu )"),
+    ]
 
     private static let app = [
         OptionOf170(
