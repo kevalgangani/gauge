@@ -83,6 +83,17 @@ import Testing
 
     // MARK: The menu
 
+    /// Its chevron ends where the values of the sections below do.
+    @Test func theMenuEndsAtTheSectionsEdge() async throws {
+        let tree = HostedView(section(), width: 292)
+        let title = try #require(try await tree.elements().first { $0.label == "Time range" }).frame
+        let image = try #require(try await tree.picture())
+        let top = Int(tree.window.frame.maxY - title.maxY)
+        let drawn = try #require(
+            image.drawnColumns(in: 200...291, rows: top..<top + Int(title.height), above: 0.3))
+        #expect((290...291).contains(drawn.upperBound), "\(drawn)")
+    }
+
     @Test func theMenuListsEveryRangeWhileHistoryIsRecorded() {
         #expect(section().ranges(in: source()) == GraphRange.allCases)
     }

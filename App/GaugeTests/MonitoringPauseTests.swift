@@ -48,6 +48,24 @@ final class MonitoringPauseTests {
         sampler.stop()
     }
 
+    /// Counters go on or start over while the Mac sleeps, and the night isn't part of any rate.
+    @Test func afterTheMacSleptEveryRunningModuleMeasuresAnew() {
+        let running = CountingFeature()
+        let controller = StatusBarController(
+            features: [running], settings: settings, sampler: Sampler(interval: .seconds(60)),
+            activator: QuietActivator())
+        let wakeUp = {
+            NSWorkspace.shared.notificationCenter.post(
+                name: NSWorkspace.didWakeNotification, object: NSWorkspace.shared)
+        }
+        wakeUp()
+        #expect(running.baselineResets == 0)
+        controller.reload()
+        wakeUp()
+        #expect(running.baselineResets == 1)
+        #expect(running.startCount == 1 && running.stopCount == 0)
+    }
+
     /// A module turned on while paused samples and looks up nothing until resume.
     @Test func aFeatureTurnedOnWhilePausedStartsOnResume() {
         let sampler = Sampler(interval: .seconds(60))

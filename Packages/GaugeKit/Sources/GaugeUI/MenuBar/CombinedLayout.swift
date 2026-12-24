@@ -109,10 +109,11 @@ public enum CombinedLayout {
     }
 
     /// The features the Combined item needs running, whether or not they have instances of
-    /// their own: those of its readings and of its dropdown. Empty while it is off.
+    /// their own: those of its readings and of its dropdown. Empty while it is off. A reading's feature
+    /// runs while what it shows is away, or it wouldn't notice that come back.
     public static func featureIDsToRun(features: [any Feature], settings: SettingsStore) -> Set<FeatureID> {
         guard settings.isCombinedEnabled else { return [] }
-        let label = labelEntries(features: features, settings: settings).map(\.feature.featureID)
+        let label = readings(features: features, settings: settings).map(\.feature.featureID)
         let dropdown = dropdownFeatures(features: features, settings: settings).map(\.featureID)
         return Set(label + dropdown)
     }

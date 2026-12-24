@@ -173,6 +173,38 @@ import os
         #expect(DiskMonitor.volumeReading(model, uuid: "U-STICK", isWatched: true).valueText != nil)
     }
 
+    /// The list hangs from the second one on, as with a server that is gone, while samples go on.
+    @Test func aWatchedVolumeThatNoLongerAnswersHasNoValue() async {
+        let release = DispatchSemaphore(value: 0)
+        let calls = OSAllocatedUnfairLock(initialState: 0)
+        let clock = TestClock()
+        let stick = volume("Stick", kind: .external, total: 1000, free: 250, uuid: "U-STICK")
+        let reader = FakeDiskReader(
+            volumes: (0..<4).map { .success(volumes([boardStartup, stick], at: $0)) },
+            listGate: {
+                let call = calls.withLock {
+                    $0 += 1
+                    return $0
+                }
+                if call > 1 { release.wait() }
+            })
+        let model = DiskModel(reader: reader, now: { clock.now }, patience: .milliseconds(20))
+        model.trackedVolumeIDs = ["U-STICK"]
+        let value = { DiskMonitor.volumeReading(model, uuid: "U-STICK", isWatched: true).valueText }
+        await model.sample()
+        #expect(value() != nil)
+        clock.advance(by: .seconds(31))
+        await model.sample()
+        #expect(value() != nil)
+        clock.advance(by: .seconds(31))
+        await model.sample()
+        #expect(value() == nil)
+        // It answers again.
+        for _ in 0..<4 { release.signal() }
+        #expect(await waitUntil { !model.isReadingVolumes })
+        #expect(value() != nil)
+    }
+
     @Test func aVolumeJustChosenGetsNoOldSample() async {
         let clock = TestClock()
         let stick = volume("Stick", kind: .external, total: 1000, free: 250, uuid: "U-STICK")

@@ -149,7 +149,7 @@ public final class DiskMonitor: SamplingFeature {
     public var menuItems: [DropdownMenuItem] {
         let openDiskUtility = DropdownMenuItem.openApplication(
             id: "diskUtility", title: LocalizedStringResource("Open Disk Utility", bundle: .diskFeature),
-            bundleIdentifier: Self.diskUtilityBundleID)
+            symbolName: Self.symbolName, bundleIdentifier: Self.diskUtilityBundleID)
         return [openDiskUtility]
     }
 

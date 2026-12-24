@@ -252,6 +252,7 @@
 {"catalog": "Packages/GaugeKit/Sources/BluetoothFeature/Resources/Localizable.xcstrings", "key": "Case", "english": "Case", "languages": ["hi", "es", "de", "fr", "pt-BR", "ja", "zh-Hans"]}
 {"catalog": "Packages/GaugeKit/Sources/BluetoothFeature/Resources/Localizable.xcstrings", "key": "Connected", "english": "Connected", "languages": ["hi", "es", "de", "fr", "pt-BR", "ja", "zh-Hans"]}
 {"catalog": "Packages/GaugeKit/Sources/BluetoothFeature/Resources/Localizable.xcstrings", "key": "Connected Bluetooth devices that report a battery appear here.", "english": "Connected Bluetooth devices that report a battery appear here.", "languages": ["hi", "es", "de", "fr", "pt-BR", "ja", "zh-Hans"]}
+{"catalog": "Packages/GaugeKit/Sources/BluetoothFeature/Resources/Localizable.xcstrings", "key": "Devices", "english": "Devices", "languages": ["hi", "es", "de", "fr", "pt-BR", "ja", "zh-Hans"]}
 {"catalog": "Packages/GaugeKit/Sources/BluetoothFeature/Resources/Localizable.xcstrings", "key": "Earbuds", "english": "Earbuds", "languages": ["hi", "es", "de", "fr", "pt-BR", "ja", "zh-Hans"]}
 {"catalog": "Packages/GaugeKit/Sources/BluetoothFeature/Resources/Localizable.xcstrings", "key": "Every device", "english": "Every device", "languages": ["hi", "es", "de", "fr", "pt-BR", "ja", "zh-Hans"]}
 {"catalog": "Packages/GaugeKit/Sources/BluetoothFeature/Resources/Localizable.xcstrings", "key": "Left", "english": "Left", "languages": ["hi", "es", "de", "fr", "pt-BR", "ja", "zh-Hans"]}

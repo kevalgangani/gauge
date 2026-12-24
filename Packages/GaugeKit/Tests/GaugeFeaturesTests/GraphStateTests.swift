@@ -58,15 +58,19 @@ import Testing
         #expect(!found.values.contains("No data"), "\(found)")
     }
 
-    /// GPU and Disk forget their reading then, and keep what was drawn. The others show the last value
-    /// until the next one, in the ring too.
+    /// The histories stay. A module that measures again after its next reading has a value, as Sensors and
+    /// Battery, shows the last one until then.
     @Test func afterAStopNoOldValueIsReadAsNow() async throws {
         let modules = await MadeUpModules(.fine)
         for module in modules.all { module.stop() }
         // What Disk does as it is started again, before its first reading.
         (modules["disk"] as? DiskMonitor)?.model.reset()
         let found = try await words(of: modules)
-        #expect(found.filter { $0.value == "Loading" }.keys.sorted() == ["Disk Activity", "GPU history"], "\(found)")
+        let loading = [
+            "CPU history", "Disk Activity", "GPU history", "Load average history", "Memory history",
+            "Network history",
+        ]
+        #expect(found.filter { $0.value == "Loading" }.keys.sorted() == loading, "\(found)")
         #expect(found.count == 9 && !found.values.contains("No data"), "\(found)")
     }
 }

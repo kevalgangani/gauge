@@ -79,7 +79,7 @@ import Testing
     /// not take the place of the list, or the dropdown says "No processes to show".
     @Test func aDropdownBesideThePictureKeepsItsListUntilItHasItsOwn() async {
         func reading(_ second: Int, processes: Bool) -> Result<CPUSnapshot, any Error> {
-            let busy = [ProcessCPUTime(pid: 7, name: "busy", cpuTimeNanos: UInt64(second) * 500_000_000)]
+            let busy = [ProcessCPUTime(pid: 7, startedAt: 1, name: "busy", cpuTimeNanos: UInt64(second) * 500_000_000)]
             return .success(
                 snapshot(
                     busy: UInt32(second), idle: UInt32(second), processes: processes ? busy : [], at: second))

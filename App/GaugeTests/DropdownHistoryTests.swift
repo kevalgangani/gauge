@@ -4,6 +4,7 @@ import GaugeCore
 import GaugeTestSupport
 import GaugeUI
 import HistoryKit
+import SwiftUI
 import Testing
 
 @testable import Gauge
@@ -97,5 +98,35 @@ final class DropdownHistoryTests {
                 == OtherHistoryTestFeature.id)
         controller.closeAllDropdowns(nil)
         #expect(await waitUntil { !controller.isAnyDropdownOpen })
+    }
+
+    /// Settings keeps its views when its window closes, and a graph reads its range every minute for as long
+    /// as it has the history.
+    @Test func thePreviewInSettingsHasNoneWhileNobodySeesIt() async throws {
+        let controller = await makeController()
+        let model = SettingsModel(
+            features: controller.features, settings: settings, sampler: controller.sampler, controller: controller,
+            historyRecorder: recorder)
+        let module = try #require(model.modules.first { $0.id == HistoryTestFeature.id })
+        var isCovered = false
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 300, height: 300), styleMask: [.titled], backing: .buffered,
+            defer: false)
+        window.isReleasedWhenClosed = false
+        window.alphaValue = 0
+        window.contentView = NSHostingView(
+            rootView: DropdownPreview(model: model, module: module, canBeSeen: { $0.isVisible && !isCovered }))
+        defer { window.close() }
+        for _ in 0..<2 {
+            window.orderFrontRegardless()
+            #expect(await waitUntil(each: window.layOut) { main.historyRead == HistoryTestFeature.id })
+            window.close()
+            #expect(await waitUntil(each: window.layOut) { main.historyRead == nil })
+        }
+        window.orderFrontRegardless()
+        #expect(await waitUntil(each: window.layOut) { main.historyRead == HistoryTestFeature.id })
+        isCovered = true
+        NotificationCenter.default.post(name: NSWindow.didChangeOcclusionStateNotification, object: window)
+        #expect(await waitUntil(each: window.layOut) { main.historyRead == nil })
     }
 }

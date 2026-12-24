@@ -75,9 +75,11 @@ final class ItemMenuSettingsTests {
         try run("Graph", in: menu.items.first { $0.title == "Change Style" }?.submenu)
         try run("Hide one", in: menu)
         try run("Gauge Settings", in: menu)
+        // What changes the menu bar waits until the click is over.
+        #expect(await waitUntil { asked.count == 4 })
         #expect(
             asked == [
-                "edit alpha", "one:graph for one", "hide one", "open \(SettingsDestination.Page.module(AlphaID.id))",
+                "edit alpha", "open \(SettingsDestination.Page.module(AlphaID.id))", "one:graph for one", "hide one",
             ])
     }
 }

@@ -18,18 +18,15 @@ public enum PowerReport {
                 executable: SystemCommand.systemProfiler, arguments: arguments, timeout: timeout))
     }
 
-    /// The maximum capacity in a report, such as 0.89 for `"89%"`. Only the digits are read,
-    /// in any script, so it doesn't matter how the language writes a percentage. `nil` when
-    /// the figure is missing or isn't within 1...100.
+    /// The maximum capacity in a report, such as 0.89 for `"89%"`. `nil` when the figure is missing or
+    /// isn't within 1...100.
     static func maximumCapacity(in report: Data) -> Double? {
         guard let root = try? JSONSerialization.jsonObject(with: report) as? [String: Any],
             let sections = root[sectionKey] as? [[String: Any]],
             let health = sections.lazy.compactMap({ $0[healthKey] as? [String: Any] }).first,
-            let text = health[maximumCapacityKey] as? String
+            let text = health[maximumCapacityKey] as? String,
+            let capacity = ReportedPercentage.fraction(text), capacity > 0
         else { return nil }
-        let digits = text.compactMap(\.wholeNumberValue)
-        guard (1...3).contains(digits.count) else { return nil }
-        let percent = digits.reduce(0) { $0 * 10 + $1 }
-        return (1...100).contains(percent) ? Double(percent) / 100 : nil
+        return capacity
     }
 }

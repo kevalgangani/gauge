@@ -31,6 +31,8 @@ final class DeviceBatteryModel {
     @ObservationIgnored private let settings: SettingsStore
     @ObservationIgnored private let now: () -> ContinuousClock.Instant
     @ObservationIgnored private var report: Data?
+    /// Whether the last try to read one failed.
+    @ObservationIgnored private var hasReportFailed = false
     @ObservationIgnored private var reportTime: ContinuousClock.Instant?
     /// The report being read, if one is.
     @ObservationIgnored private var reportTask: Task<Void, Never>?
@@ -65,15 +67,12 @@ final class DeviceBatteryModel {
     }
 
     /// Whether the user chose the device somewhere, in the menu bar or as a Combined reading,
-    /// so it is read in the background and its alert applies.
+    /// so its alert applies.
     func isWatched(_ id: String) -> Bool {
         isChosen(id)
             || (settings.isCombinedEnabled
                 && settings.combinedEntries.contains { $0.templateID == Self.itemID(id) })
     }
-
-    /// Whether any device is watched.
-    var hasWatchedDevices: Bool { settings.knownDevices.keys.contains(where: isWatched) }
 
     /// Whether the menu bar item of the device with `id` is past the limit, as far as `warnings` knows.
     func isPast(_ id: String, in warnings: WarningStates?) -> Bool {
@@ -114,8 +113,8 @@ final class DeviceBatteryModel {
     ///
     /// The report runs in the background, one at a time; with `waitForReport` false (a
     /// sampler tick), the levels are updated at once and the report is applied when it
-    /// arrives. A failed report drops the last one, so devices only it reported (AirPods)
-    /// go away instead of showing old levels.
+    /// arrives. The second failed report in a row drops the last good one, so devices only it
+    /// reported (AirPods) go away instead of showing old levels.
     func refresh(forceReport: Bool, waitForReport: Bool = true) async {
         let isDue = reportTime.map { now() - $0 >= Self.reportInterval } ?? true
         if (forceReport || isDue) && reportTask == nil {
@@ -123,16 +122,26 @@ final class DeviceBatteryModel {
             let reader = reader
             reportTask = Task { [weak self] in
                 let fresh = await reader.report()
-                self?.apply(report: fresh)
+                if !Task.isCancelled { self?.apply(report: fresh) }
             }
         }
         if waitForReport, let reportTask { await reportTask.value }
         update()
     }
 
+    /// Forgets the devices, once nobody reads them any more: how many there are later is another matter.
+    func clear() {
+        reportTask?.cancel()
+        reportTask = nil
+        reportTime = nil
+        report = nil
+        connected = []
+    }
+
     /// Takes a finished report, or its failure, and lists the devices again.
     private func apply(report fresh: Data?) {
-        report = fresh
+        if fresh != nil || hasReportFailed { report = fresh }
+        hasReportFailed = fresh == nil
         reportTask = nil
         update()
     }

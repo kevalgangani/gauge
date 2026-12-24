@@ -183,10 +183,11 @@ public final class CPUMonitor: SamplingFeature {
         sampleNow()
     }
 
-    /// Stops sampling.
+    /// Stops sampling and forgets the last readings.
     public func stop() {
         subscription?.cancel()
         subscription = nil
+        model.clear()
     }
 
     /// Measures the next load from the next sample, not from the one before a pause.

@@ -117,6 +117,17 @@ import Testing
         #expect(CombinedLayout.featureIDsToRun(features: features, settings: s) == ["second"])
     }
 
+    /// Nobody else would notice the mouse or the disk of a reading coming back.
+    @Test func theModuleOfAReadingThatIsAwayRuns() throws {
+        let (d, _) = try testDefaults()
+        let s = SettingsStore(defaults: d)
+        s.isCombinedEnabled = true
+        s.combinedEntries = ["net", "b"].map { CombinedEntry(templateID: $0, style: .value) }
+        s.combinedDropdownModules = ["second"]
+        #expect(CombinedLayout.labelEntries(features: features, settings: s).map(\.id) == ["net:value"])
+        #expect(CombinedLayout.featureIDsToRun(features: features, settings: s) == ["first", "second"])
+    }
+
     @Test func dropdownDefaultsToTheModulesOfTheEntriesInOrder() throws {
         let (d, _) = try testDefaults()
         let s = SettingsStore(defaults: d)
