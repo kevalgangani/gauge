@@ -118,7 +118,11 @@ extension WheelTests {
         }
 
         private func sample(_ answer: FakeSoundHardware.Answer, level: Float = 0.3) -> SampleSound {
-            SampleSound { hardware, _ in
+            // Only the section the slider is in: laying out all of them took most of the time.
+            SampleSound(saved: [
+                "dropdown.sound.sections": ["outputs", "mixer", "input", "apps"],
+                "dropdown.sound.hidden": ["mixer", "input", "apps"],
+            ]) { hardware, _ in
                 hardware.volumes = [3: level, 1: 0.25, 5: 0.5]
                 hardware.answers = [3: answer, 1: answer, 5: answer]
             }
@@ -210,8 +214,7 @@ extension WheelTests {
                 sound.hardware.settle()
                 sound.hardware.volumes[3] = level
                 sound.hardware.report()
-                #expect(await waitUntil { abs(((try? pointer.knob("Output volume")) ?? 0) - Double(level)) < 0.001 })
-                try await Task.sleep(for: .milliseconds(50))
+                #expect(await pointer.knob("Output volume", comesTo: Double(level)))
             }
             try pointer.notch(after: 1)
             #expect(abs((sound.hardware.commands.last?.volume ?? 0) - 0.35) < 0.004)
@@ -236,11 +239,11 @@ extension WheelTests {
             let hand = Hand(sound)
             let pointer = SliderPointer(sound.dropdown)
             try await ActiveApp.pretending {
-                try await ActiveApp.bringToFront(pointer.window)
+                ActiveApp.show(pointer.window)
                 let frame = pointer.window.convertFromScreen(try pointer.slider("Output volume").frame)
                 let start = CGPoint(x: frame.minX + frame.width * 0.32, y: frame.midY)
                 var (moves, commands) = (0, 0)
-                try await Mouse.drag(from: start, to: CGPoint(x: start.x + 60, y: start.y), in: pointer.window) {
+                Mouse.dragAtOnce(from: start, to: CGPoint(x: start.x + 60, y: start.y), in: pointer.window) {
                     moves += 1
                     // Five points at a time, on a track a little shorter than the frame.
                     if moves == 1 {

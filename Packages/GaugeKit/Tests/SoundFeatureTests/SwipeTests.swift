@@ -86,11 +86,11 @@ extension WheelTests {
             let before = others.map { sound.setting($0) }
             try await ActiveApp.pretending {
                 let pointer = SliderPointer(sound.dropdown)
-                try await ActiveApp.bringToFront(pointer.window)
+                ActiveApp.show(pointer.window)
                 let frame = pointer.window.convertFromScreen(try pointer.slider("Music volume").frame)
                 let start = CGPoint(x: frame.minX + frame.width * 0.2, y: frame.midY)
                 var (moves, atItsEnd) = (0, 0.0)
-                try await Mouse.drag(from: start, to: CGPoint(x: start.x + 60, y: start.y), in: pointer.window) {
+                Mouse.dragAtOnce(from: start, to: CGPoint(x: start.x + 60, y: start.y), in: pointer.window) {
                     moves += 1
                     guard moves == 5 else { return }
                     switch fate {

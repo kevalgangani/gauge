@@ -36,6 +36,15 @@ public enum Mouse {
     public static func drag(
         from start: CGPoint, to end: CGPoint, in window: NSWindow, onMove: @escaping @MainActor () -> Void = {}
     ) async throws {
+        dragAtOnce(from: start, to: end, in: window, onMove: onMove)
+        try await Task.sleep(for: .milliseconds(100))
+    }
+
+    /// The same without waiting afterwards. What was dragged has done what it does when this returns, and
+    /// what SwiftUI draws anew because of it comes later.
+    public static func dragAtOnce(
+        from start: CGPoint, to end: CGPoint, in window: NSWindow, onMove: @escaping @MainActor () -> Void = {}
+    ) {
         let steps = 12
         for step in 1...steps {
             let share = CGFloat(step) / CGFloat(steps)
@@ -51,6 +60,5 @@ public enum Mouse {
                 if next.type == .leftMouseDragged { onMove() }
             }
         }
-        try await Task.sleep(for: .milliseconds(100))
     }
 }
