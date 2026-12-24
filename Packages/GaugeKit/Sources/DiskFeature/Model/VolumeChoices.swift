@@ -72,6 +72,22 @@ final class VolumeChoices {
             for uuid in unused.prefix(excess) { known[uuid] = nil }
         }
         if known != saved { preferences.knownVolumes = known }
+        rememberImages(volumes, among: known)
         return renamed
+    }
+
+    /// Whether the volume with `uuid` was a disk image when last listed.
+    func isImage(_ uuid: String) -> Bool { preferences.knownImages.contains(uuid) }
+
+    /// Saves which of the `known` volumes are disk images, from the `listed` ones and, for the
+    /// others, from before.
+    private func rememberImages(_ listed: [Volume], among known: [String: String]) {
+        var images = Set(preferences.knownImages)
+        for volume in listed {
+            guard let uuid = volume.uuid else { continue }
+            if volume.kind == .diskImage { images.insert(uuid) } else { images.remove(uuid) }
+        }
+        let kept = images.filter { known[$0] != nil }.sorted()
+        if kept != preferences.knownImages { preferences.knownImages = kept }
     }
 }

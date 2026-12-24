@@ -114,7 +114,7 @@ private struct CombinedReadingName: View {
                 .lineLimit(1)
                 .foregroundStyle(reading.isPresent ? .primary : .secondary)
             if !reading.isPresent {
-                Text("Not Available")
+                Text(item.absentText)
                     .foregroundStyle(.secondary)
             }
         }

@@ -11,10 +11,12 @@ import Testing
 @MainActor
 @Suite(.serialized)
 struct AddItemPopoverTests {
-    private func item(_ number: Int, isPresent: Bool = true) -> MenuBarItem {
+    private func item(
+        _ number: Int, isPresent: Bool = true, absentText: LocalizedStringResource? = nil
+    ) -> MenuBarItem {
         MenuBarItem(
             id: "made.up.\(number)", title: .verbatim("Item \(number)"), caption: .verbatim("Item"),
-            symbolName: "circle", tint: .gray, defaultEnabled: false, isPresent: isPresent,
+            symbolName: "circle", tint: .gray, defaultEnabled: false, isPresent: isPresent, absentText: absentText,
             reading: { MenuBarReading(valueText: "\(number)%", fraction: nil, warningValue: nil) })
     }
 
@@ -36,5 +38,12 @@ struct AddItemPopoverTests {
         let found = try await hosted.elements()
         #expect(found.contains { $0.role == NSAccessibility.Role.scrollArea.rawValue } == (count > 14))
         #expect(hosted.window.frame.height < 500, "\(hosted.window.frame.height)")
+    }
+
+    @Test func anItemSaysInItsOwnWordsWhyItIsAway() async throws {
+        let off = item(3, isPresent: false, absentText: "Turn on the thing")
+        let found = try await view([off]).elements()
+        #expect(found.contains { $0.spoken.contains("Turn on the thing") }, "\(found.map(\.spoken))")
+        #expect(!found.contains { $0.spoken.contains("Not connected") })
     }
 }

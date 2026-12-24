@@ -192,7 +192,7 @@ public final class DiskMonitor: Feature {
         model.reset()
         model.listVolumesOnNextSample()
         subscription = sampler.subscribe { [weak self] in
-            await self?.sample()
+            await self?.tick()
         }
         observers = Self.volumeNotifications.map { name in
             notificationCenter.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
@@ -202,7 +202,20 @@ public final class DiskMonitor: Feature {
         sampleNow()
     }
 
-    /// One tick: reads the volumes shown now, then reports items that changed. The app saves a
+    /// One tick of the sampler: the rates, then the volumes on their own, so neither the menu bar
+    /// nor the modules sampled after this one wait for a disk.
+    func tick() async {
+        model.trackedVolumeIDs = Set(choices.watchedIDs)
+        await model.sampleActivity()
+        model.recordHistories()
+        Task { [weak self, model] in
+            await model.readVolumesIfDue()
+            self?.reportItemChanges()
+        }
+        reportItemChanges()
+    }
+
+    /// A sample that waits for the volumes, then reports items that changed. The app saves a
     /// newly added item without telling the feature, so this is where it is noticed.
     func sample() async {
         model.trackedVolumeIDs = Set(choices.watchedIDs)

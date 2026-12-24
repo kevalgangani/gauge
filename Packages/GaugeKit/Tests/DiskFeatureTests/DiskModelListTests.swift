@@ -1,6 +1,7 @@
 import Dispatch
 import SystemKit
 import Testing
+import os
 
 @testable import DiskFeature
 
@@ -52,17 +53,66 @@ import Testing
     }
 
     @Test func onlyWatchedVolumesAreMeasuredUntilTheyAreLookedAt() async {
-        let other = volume("Other", total: 0, free: 0, uuid: "U-2")
+        let other = volume("Other", total: 0, free: 0, uuid: "U-2", measured: false)
         let reader = FakeDiskReader(
             volumes: (0..<3).map { .success(volumes([startup(), other], at: $0)) })
         let model = model(reader)
         model.trackedVolumeIDs = ["U-1"]
         await model.sample()
-        #expect(model.volumesLoadState == .loading)
+        // The list is shown; the volume never measured is the one that is still loading.
+        #expect(model.volumesLoadState == .ready && model.volumes.last?.isMeasured == false)
         model.isDetailOpen = true
         await model.sample()
         await model.refreshVolumeList()
         #expect(reader.measured == [["U-1"], nil, nil])
         #expect(model.volumesLoadState == .ready)
+    }
+
+    /// One chosen volume, and another that was seen when the dropdown was last open.
+    @Test func aListOfNamesKeepsTheFiguresReadBefore() async {
+        let chosen = volume("Chosen", uuid: "U-1")
+        let other = volume("Other", kind: .external, total: 500, free: 100, uuid: "U-2")
+        let named = volume("Other", total: 0, free: 0, uuid: "U-2", measured: false)
+        let reader = FakeDiskReader(
+            volumes: [
+                .success(volumes([startup(), chosen, other], at: 0)),
+                .success(volumes([startup(), chosen, named], at: 31)),
+            ])
+        let model = model(reader)
+        model.trackedVolumeIDs = ["U-1"]
+        model.isDetailOpen = true
+        await model.sample()
+        model.isDetailOpen = false
+        clock.advance(by: .seconds(31))
+        await model.sample()
+        #expect(reader.volumesReadCount == 2)
+        #expect(model.volumes == [startup(), chosen, other])
+        #expect(model.volumesLoadState == .ready)
+    }
+
+    @Test func theRatesDoNotWaitForTheVolumes() async {
+        let release = DispatchSemaphore(value: 0)
+        let calls = OSAllocatedUnfairLock(initialState: 0)
+        let reader = FakeDiskReader(
+            activity: [
+                .success(activity([drive(1, read: 0, written: 0)], at: 0)),
+                .success(activity([drive(1, read: 4_000, written: 2_000)], at: 2)),
+            ],
+            startup: [.success(volumes([startup()], at: 0)), .success(volumes([startup()], at: 31))],
+            volumeGate: {
+                let call = calls.withLock {
+                    $0 += 1
+                    return $0
+                }
+                if call > 1 { release.wait() }
+            })
+        let model = model(reader)
+        await model.sample()
+        clock.advance(by: .seconds(31))
+        let second = Task { await model.sample() }
+        #expect(await waitUntil { reader.startupReadCount == 2 })
+        #expect(await waitUntil(timeout: .seconds(2)) { model.rates != nil })
+        release.signal()
+        await second.value
     }
 }

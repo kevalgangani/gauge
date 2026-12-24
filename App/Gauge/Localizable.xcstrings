@@ -334,15 +334,8 @@
       "comment" : "About page. State of updates after a check that found nothing, without knowing why."
     },
     "None" : {},
-    "Not Available" : {},
     "Not available on this Mac" : {
       "comment" : "Welcome window. On the greyed-out card of a module this Mac has no hardware for."
-    },
-    "Not Connected" : {
-      "comment" : "General page, menu bar order. The Bluetooth device of this item isn't connected."
-    },
-    "Not connected" : {
-      "comment" : "Add Item list, right of something that is away, such as an ejected disk."
     },
     "Nothing here is in the menu bar." : {},
     "now" : {

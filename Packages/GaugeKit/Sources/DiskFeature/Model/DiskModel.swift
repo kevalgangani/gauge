@@ -5,18 +5,19 @@ import os
 
 /// Observable disk state shared by the menu bar label and the detail view.
 ///
-/// Each `sample()` reads the I/O counters and, when due, volumes, both off the main actor, so
-/// a slow volume read never delays the rates. The first activity sample is only a baseline, so
-/// `rates` stays `nil` until the second.
+/// Each `sample()` reads the I/O counters and then, when due, volumes, both off the main actor.
+/// The rates are recorded first, so a slow volume read never delays them; the menu bar's tick
+/// doesn't wait for volumes at all. The first activity sample is only a baseline, so `rates`
+/// stays `nil` until the second.
 ///
 /// The startup volume is read by itself, or with the list of every volume while that is
 /// wanted: the dropdown is open, another volume is watched for the menu bar or Combined, or
 /// names are to be learned. A list measures only the volumes that are watched or looked at;
-/// the others are listed by name, which touches no disk. A list that doesn't come back, as
-/// with a disk that stopped answering, leaves the startup volume read by itself. Either read
-/// happens at most every ``volumeRefreshInterval``, never two of a kind at once, and a failed
-/// one waits a whole interval. Activity and volumes keep separate statuses: one failing
-/// doesn't hide the other.
+/// the others are listed by name, which touches no disk, and keep the figures read before. A
+/// list that doesn't come back, as with a disk that stopped answering, leaves the startup volume
+/// read by itself. Either read happens at most every ``volumeRefreshInterval``, never two of a
+/// kind at once, and a failed one waits a whole interval. Activity and volumes keep separate
+/// statuses: one failing doesn't hide the other.
 @MainActor
 @Observable
 public final class DiskModel {
@@ -32,8 +33,8 @@ public final class DiskModel {
     public private(set) var rateHistory: RingBuffer<DiskRates>
     /// Counts stored rates, so history can report each one once.
     @ObservationIgnored public private(set) var sampleStamp = 0
-    /// The last volume list, startup first, as read (purgeable space counted as free). A volume
-    /// that wasn't measured has a total of 0.
+    /// The last volume list, startup first, with purgeable space counted as free. A volume that
+    /// was never measured has a total of 0.
     private(set) var readVolumes: [Volume] = []
     /// The startup volume as read, from whichever volume read came last.
     private(set) var readStartupVolume: Volume?
@@ -86,7 +87,7 @@ public final class DiskModel {
     /// How many samples each volume history keeps.
     @ObservationIgnored let historyCapacity: Int
     /// Whether the list in ``volumes`` may not be shown as it is: a mount, unmount or rename
-    /// happened while the dropdown was closed, or not every volume in it was measured.
+    /// happened while the dropdown was closed.
     private(set) var volumeListIsStale = false
 
     /// The rates views should display: `nil` when activity is unavailable, so they show "—".
@@ -219,8 +220,8 @@ public final class DiskModel {
         }
     }
 
-    /// Records a list, measured in full when `isComplete`, or says why there is none.
-    func recordList(_ result: Result<VolumesSnapshot, any Error>, isComplete: Bool) {
+    /// Records a list, or says why there is none.
+    func recordList(_ result: Result<VolumesSnapshot, any Error>) {
         switch result {
         case .success(let snapshot):
             setVolumesStatus(volumesFailures.success(), error: nil)
@@ -228,13 +229,32 @@ public final class DiskModel {
             if let listTimestamp, snapshot.timestamp < listTimestamp { return }
             listTimestamp = snapshot.timestamp
             record(startup: snapshot)
-            readVolumes = snapshot.volumes
+            readVolumes = snapshot.volumes.map(keepingFigures)
             unmountedVolumes = snapshot.unmounted
-            volumeListIsStale = !isComplete && snapshot.volumes.contains { !$0.isStartup && $0.totalBytes == 0 }
-            onVolumeList?(snapshot.volumes)
+            volumeListIsStale = false
+            onVolumeList?(readVolumes)
         case .failure(let error):
             recordVolumesFailure(error)
         }
+    }
+
+    /// `volume` with the figures read before, when this list has only its name.
+    private func keepingFigures(_ volume: Volume) -> Volume {
+        guard !volume.isMeasured,
+            let known = readVolumes.first(where: { $0.isMeasured && $0.id == volume.id && $0.uuid == volume.uuid })
+        else { return volume }
+        return Volume(
+            id: volume.id, name: volume.name, kind: known.kind, isStartup: volume.isStartup,
+            totalBytes: known.totalBytes, availableBytes: known.availableBytes, uuid: volume.uuid,
+            isRemovable: known.isRemovable, purgeableBytes: known.purgeableBytes,
+            driveID: volume.driveID ?? known.driveID)
+    }
+
+    /// Takes the volumes `ids` out of the lists, when one was ejected or mounted and no new
+    /// list can be read.
+    func unlist(_ ids: Set<String>) {
+        readVolumes.removeAll { ids.contains($0.id) }
+        unmountedVolumes.removeAll { ids.contains($0.id) }
     }
 
     /// Records a read of the startup volume alone.
@@ -263,26 +283,26 @@ public final class DiskModel {
     private func setActivityStatus(_ status: SampleStatus, error: (any Error)?) {
         guard status != activityStatus else { return }
         activityStatus = status
-        log(area: "Disk activity", status: status, error: error)
+        log(subject: "Disk activity", status: status, error: error)
     }
 
     /// Updates the volumes status, logging only when it changes.
     private func setVolumesStatus(_ status: SampleStatus, error: (any Error)?) {
         guard status != volumesStatus else { return }
         volumesStatus = status
-        log(area: "Volumes", status: status, error: error)
+        log(subject: "Volumes", status: status, error: error)
     }
 
-    private func log(area: String, status: SampleStatus, error: (any Error)?) {
+    private func log(subject: String, status: SampleStatus, error: (any Error)?) {
         if let error {
             logger.error(
                 """
-                \(area, privacy: .public) read failed, now \(String(describing: status), privacy: .public): \
+                \(subject, privacy: .public) read failed, now \(String(describing: status), privacy: .public): \
                 \(String(describing: error), privacy: .public)
                 """
             )
         } else {
-            logger.info("\(area, privacy: .public) readings available")
+            logger.info("\(subject, privacy: .public) readings available")
         }
     }
 }

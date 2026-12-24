@@ -92,11 +92,13 @@ func activity(_ drives: [BlockDriveCounters], at offset: Duration) -> DiskActivi
 /// A volume; `total` and `free` in bytes.
 func volume(
     _ name: String, id: String? = nil, kind: VolumeKind = .internal, startup: Bool = false, total: Int64 = 1000,
-    free: Int64 = 250, uuid: String? = nil, removable: Bool = false, purgeable: Int64 = 0, driveID: UInt64? = nil
+    free: Int64 = 250, uuid: String? = nil, removable: Bool = false, purgeable: Int64 = 0, driveID: UInt64? = nil,
+    measured: Bool = true
 ) -> Volume {
     Volume(
         id: id ?? "/Volumes/\(name)", name: name, kind: kind, isStartup: startup, totalBytes: total,
-        availableBytes: free, uuid: uuid, isRemovable: removable, purgeableBytes: purgeable, driveID: driveID)
+        availableBytes: free, uuid: uuid, isRemovable: removable, purgeableBytes: purgeable, driveID: driveID,
+        isMeasured: measured)
 }
 
 /// A volumes snapshot taken `seconds` after a fixed origin.

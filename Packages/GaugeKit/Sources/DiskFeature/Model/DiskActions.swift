@@ -138,13 +138,20 @@ final class DiskActions {
     ) -> Task<Void, Never> {
         forgetQuestions()
         states[id] = .working
+        // What leaves its list when this works: the volume, and with an eject the others on its disk.
+        var gone: Set<String> = [id]
+        if action == .eject, let volume = model.volumes.first(where: { $0.id == id }) {
+            gone.formUnion(VolumeAction.siblings(of: volume, in: model.volumes).map(\.id))
+        }
         return Task {
+            var worked = false
             do throws(VolumeActionError) {
                 try await work()
+                worked = true
             } catch {
                 fail(error, action: action, id: id, name: name)
             }
-            await refreshList()
+            await refreshList(without: worked ? gone : [])
             if states[id] == .working { states[id] = nil }
         }
     }
@@ -163,11 +170,12 @@ final class DiskActions {
     }
 
     /// Reads the volume list now, for when monitoring is paused and no mount notification is
-    /// observed, and once more when Disk Arbitration has caught up.
-    private func refreshList() async {
+    /// observed, and once more when Disk Arbitration has caught up. A list held up by another
+    /// disk isn't waited for: the volumes `gone` are taken out of the one shown.
+    private func refreshList(without gone: Set<String>) async {
         model.invalidateVolumes()
-        await model.refreshVolumeList()
+        guard await model.refreshVolumeListWithinPatience() else { return model.unlist(gone) }
         try? await Task.sleep(for: settleDelay)
-        await model.refreshVolumeList()
+        if await !model.refreshVolumeListWithinPatience() { model.unlist(gone) }
     }
 }

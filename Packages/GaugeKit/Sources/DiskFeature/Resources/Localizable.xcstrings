@@ -13,19 +13,19 @@
       }
     },
     "%@ free" : {
-      "comment" : "Disk dropdown, right of a disk's name, and said for a menu bar item showing free space: the space left, such as \"382 GB\"."
+      "comment" : "Disk dropdown, right of a disk's name, and said for a menu bar item showing free space: the space left. The placeholder is a size, such as \"382 GB\"."
     },
     "%@ is using “%@”. Quit it or close its files, then try again." : {
-      "comment" : "Under a disk that could not be ejected. First an app name, then the disk's name."
+      "comment" : "Under a disk that could not be ejected. First an app name, such as \"Preview\", then the disk's name, such as \"Backup\"."
     },
     "%@ of %@ used" : {
-      "comment" : "Disk dropdown, under a disk's bar: the space used, then the disk's size."
+      "comment" : "Disk dropdown, under a disk's bar. First the space used, then the disk's size, such as \"612 GB of 995 GB used\"."
     },
     "%@, peak %@" : {
-      "comment" : "Legend of the activity graph: the rate now, then the highest of the last ten minutes."
+      "comment" : "Legend of the activity graph: the rate now, then the highest of the last ten minutes, such as \"1.8 MB/s, peak 40 MB/s\". Little room."
     },
     "A disk image stored on “%@” is open. Eject it first, then try again." : {
-      "comment" : "Under a disk that could not be ejected; the placeholder is its name."
+      "comment" : "Under a disk that could not be ejected; the placeholder is its name, such as \"Backup\"."
     },
     "Activity" : {
       "comment" : "Disk dropdown section: the graph of reading and writing. Also the Settings choice between Total and Per Disk."
@@ -34,7 +34,7 @@
       "comment" : "Name of a menu bar style: two dots for reading and writing."
     },
     "Also ejects %@, on the same disk." : {
-      "comment" : "Asked before ejecting; the placeholder lists the names of the other disks."
+      "comment" : "Asked before ejecting; the placeholder is the list of the other disks' names, such as \"“Photos” and “Music”\"."
     },
     "Cancel" : {
       "comment" : "Button that takes back the question before ejecting."
@@ -43,16 +43,13 @@
       "comment" : "Settings switch among the options of the Disk menu bar item. \"Purgeable\" is Apple's word in Disk Utility."
     },
     "Disconnect %@" : {
-      "comment" : "Said by VoiceOver and shown as help for the button that disconnects a network share; the placeholder is its name."
+      "comment" : "Said by VoiceOver and shown as help for the button that disconnects a network share; the placeholder is its name, such as \"Backup\"."
     },
     "Disk" : {
       "comment" : "Name of the module, and what a physical disk without a name is called."
     },
     "Disk Activity" : {
-      "comment" : "Name of a menu bar item: two dots for reading and writing."
-    },
-    "Disk activity" : {
-      "comment" : "Said by VoiceOver for the activity graph."
+      "comment" : "Name of the menu bar item with two dots for reading and writing. Also said by VoiceOver for the graph of reading and writing in the dropdown."
     },
     "Disk Image" : {
       "comment" : "Kind of disk, under its bar: a mounted disk image file."
@@ -67,13 +64,13 @@
       "comment" : "Settings choice among the options of the Disk menu bar item: Used or Free Space."
     },
     "Eject %@" : {
-      "comment" : "Said by VoiceOver and shown as help for a disk's Eject button; the placeholder is its name."
+      "comment" : "Said by VoiceOver and shown as help for a disk's Eject button; the placeholder is its name, such as \"Backup\"."
     },
     "Eject All" : {
       "comment" : "Button that ejects a disk with every volume on it."
     },
     "External" : {
-      "comment" : "Kind of disk, under its bar."
+      "comment" : "Kind of disk, under its bar: a disk connected from outside the Mac."
     },
     "Free" : {
       "comment" : "Label of the free space in Combined's summary, and in the dropdown while the disk's size is not known."
@@ -82,25 +79,25 @@
       "comment" : "Label under the free space in the dropdown; the placeholder is the size of the disk, such as \"995 GB\"."
     },
     "Free Space" : {
-      "comment" : "Choice for what disks show in the menu bar: the space left."
+      "comment" : "Settings, Disk: a segment of the choice of what disks show in the menu bar: the space left."
     },
     "How full %@ is." : {
-      "comment" : "Description of a disk's menu bar item; the placeholder is the disk's name."
+      "comment" : "Description of a disk's menu bar item; the placeholder is the disk's name, such as \"Backup\"."
     },
     "How full the startup disk is." : {
       "comment" : "Description of the Disk menu bar item."
     },
     "Internal" : {
-      "comment" : "Kind of disk, under its bar."
+      "comment" : "Kind of disk, under its bar: built into the Mac."
     },
     "macOS says you don't have permission to do this." : {
       "comment" : "Under a disk that could not be ejected or mounted."
     },
     "Mount" : {
-      "comment" : "Button that mounts a disk that is attached but not mounted."
+      "comment" : "Button (action) beside a disk that is attached but not mounted, as in Disk Utility."
     },
     "Mount %@" : {
-      "comment" : "Said by VoiceOver for the Mount button; the placeholder is the disk's name."
+      "comment" : "Said by VoiceOver for the Mount button; the placeholder is the disk's name, such as \"Backup\"."
     },
     "Network" : {
       "comment" : "Kind of disk, under its bar: a share on the network."
@@ -118,16 +115,16 @@
       "comment" : "Button and menu item that opens Apple's Disk Utility."
     },
     "peak %@" : {
-      "comment" : "Legend of the activity graph: the highest rate of the last ten minutes."
+      "comment" : "Legend of the activity graph, after \"Read\" or \"Write\": the highest rate of the last ten minutes, such as \"40 MB/s\". Little room."
     },
     "Per Disk" : {
-      "comment" : "Choice for Activity: a read and write rate for each disk."
+      "comment" : "Settings, Disk: a segment of the Activity choice. A read rate and a write rate for each disk."
     },
     "Read" : {
-      "comment" : "Bytes read from disk: a label in the dropdown, in the graph, the legend and by a colour in Settings."
+      "comment" : "Noun beside a rate: bytes read from disk. A label in the dropdown, under the graph, and by a colour in Settings."
     },
     "Read %@, write %@" : {
-      "comment" : "Said by VoiceOver for one disk's rates."
+      "comment" : "Said by VoiceOver for one disk's rates, such as \"Backup\"."
     },
     "Read / write" : {
       "comment" : "Combined's summary: the label of one line with both rates of the disks, read first."
@@ -142,7 +139,7 @@
       "comment" : "Said by VoiceOver for the Disk Activity menu bar item."
     },
     "Removable" : {
-      "comment" : "Kind of disk, under its bar: a memory stick or card."
+      "comment" : "Kind of disk, under its bar: a memory stick or card that can be taken out."
     },
     "Removable disks" : {
       "comment" : "Disk dropdown section, and its switch in Settings."
@@ -151,7 +148,7 @@
       "comment" : "Help tag of \"Count purgeable space as free\"."
     },
     "Speed" : {
-      "comment" : "Name of a menu bar style: the read and write rates."
+      "comment" : "Settings, Disk: name of a menu bar style that shows the read and write rates as numbers."
     },
     "Startup disk space and mounted volumes." : {
       "comment" : "The line under the module's name in Settings."
@@ -160,40 +157,40 @@
       "comment" : "Description of the Read and Write menu bar item."
     },
     "Total" : {
-      "comment" : "Choice for Activity: one read and write rate for every disk together."
+      "comment" : "Settings, Disk: a segment of the Activity choice. One read rate and one write rate for every disk together."
     },
     "Two dots: the top fills while the disk is read, the bottom while it is written." : {
       "comment" : "Description of the Disk Activity menu bar item."
     },
     "Used" : {
-      "comment" : "Choice for what disks show in the menu bar, and the colour in Settings of the used part."
+      "comment" : "Settings, Disk: a segment of the choice of what disks show in the menu bar (how full), and the name of the colour of the used part of a bar."
     },
     "Write" : {
-      "comment" : "Bytes written to disk: a label in the dropdown, graph, legend and colour in Settings."
+      "comment" : "Noun beside a rate: bytes written to disk. A label in the dropdown, under the graph, and by a colour in Settings."
     },
     "Writing, not reading" : {
       "comment" : "Said by VoiceOver for the Disk Activity menu bar item."
     },
     "“%@”" : {
-      "comment" : "The name of a disk in quotation marks, in a list of disks."
+      "comment" : "The name of a disk in quotation marks, such as \"“Photos”\", in a list of disks."
     },
     "“%@” couldn't be disconnected." : {
-      "comment" : "Under a network share; the placeholder is its name."
+      "comment" : "Under a network share; the placeholder is its name, such as \"Backup\"."
     },
     "“%@” couldn't be ejected." : {
-      "comment" : "Under a disk; the placeholder is its name."
+      "comment" : "Under a disk; the placeholder is its name, such as \"Backup\"."
     },
     "“%@” couldn't be mounted." : {
-      "comment" : "Under a disk that is not mounted; the placeholder is its name."
+      "comment" : "Under a disk that is not mounted; the placeholder is its name, such as \"Backup\"."
     },
     "“%@” is encrypted. Unlock it in Disk Utility first." : {
-      "comment" : "Under a disk that could not be mounted; the placeholder is its name."
+      "comment" : "Under a disk that could not be mounted; the placeholder is its name, such as \"Backup\"."
     },
     "“%@” is in use. Close its files, then try again." : {
-      "comment" : "Under a disk that could not be ejected; the placeholder is its name."
+      "comment" : "Under a disk that could not be ejected; the placeholder is its name, such as \"Backup\"."
     },
     "“%@” is no longer connected." : {
-      "comment" : "Under a disk that went away; the placeholder is its name."
+      "comment" : "Under a disk that went away; the placeholder is its name, such as \"Backup\"."
     }
   },
   "version" : "1.0"

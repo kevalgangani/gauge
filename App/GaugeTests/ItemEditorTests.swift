@@ -42,6 +42,12 @@ final class ItemEditorTests {
         StyleChoice(itemID: itemID, style: style, name: "Any")
     }
 
+    @Test func addItemLeavesOutWhatIsOnlyRemembered() {
+        let editor = ItemEditorModel(settings: model, moduleID: module.id)
+        #expect(editor.addable.map(\.id).contains("cpu"))
+        #expect(!editor.addable.map(\.id).contains("remembered"))
+    }
+
     // MARK: - Picking a style
 
     /// Two Bars belongs to an item of its own, so picking it swaps the item, which must not show.
@@ -262,6 +268,10 @@ private final class EditedFeature: Feature {
             sampleItem(
                 "memory.usedFree", "Used and Free", styles: [.value, .labelValue, .bar], presentedUnder: "memory",
                 styleNames: [.value: "Stack", .bar: "Two Bars"], sameDrawing: [.labelValue: .value], isOn: false),
+            MenuBarItem(
+                id: "remembered", title: "Remembered", caption: "Remembered", symbolName: "circle", tint: .gray,
+                defaultEnabled: false, isPresent: false, isOfferedToAdd: false,
+                reading: { MenuBarReading(valueText: nil, fraction: nil, warningValue: nil) }),
         ]
     }
     var detailView: AnyView { AnyView(EmptyView()) }

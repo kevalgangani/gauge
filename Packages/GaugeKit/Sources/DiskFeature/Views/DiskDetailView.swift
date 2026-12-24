@@ -24,9 +24,19 @@ struct DiskDetailView: View {
         }
         // In Combined the open block has rows too, and can't be told apart here: every view
         // forgets when its window goes.
+        // A dropdown opened while monitoring is paused is never told to its feature, so it reads
+        // what was never read itself.
+        .task(id: hasUnread) {
+            if hasUnread { await model.refreshVolumeList() }
+        }
         .background {
             DropdownClosing { actions.detailDidClose() }.accessibilityHidden(true)
         }
+    }
+
+    /// Whether a list is asked for and none is here yet, or a volume in it was listed by name alone.
+    private var hasUnread: Bool {
+        (model.volumes.isEmpty && model.wantsVolumeList) || !model.volumes.allSatisfy(\.isMeasured)
     }
 
     @ViewBuilder private func section(_ id: String, sections: DiskSections, group: [String]) -> some View {

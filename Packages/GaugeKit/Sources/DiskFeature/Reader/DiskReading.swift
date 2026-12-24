@@ -117,7 +117,7 @@ public struct SystemDiskReader: DiskReading {
         return Volume(
             id: fileSystem.mountPoint, name: described?.volumeName ?? Self.name(of: fileSystem), kind: kind,
             isStartup: false, totalBytes: 0, availableBytes: 0, uuid: described?.volumeUUID,
-            isRemovable: isRemovable, driveID: bsdName.flatMap(driveID))
+            isRemovable: isRemovable, driveID: bsdName.flatMap(driveID), isMeasured: false)
     }
 
     private static func name(of fileSystem: MountedFileSystem) -> String {

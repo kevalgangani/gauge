@@ -22,7 +22,8 @@ enum DiskMenuBarValue: String, CaseIterable, Sendable {
 /// The Disk options, stored in `UserDefaults`.
 ///
 /// Keys never change once shipped: `disk.menuBarValue`, `disk.countsPurgeableAsFree`,
-/// `disk.activityMode` and `disk.knownVolumes`. Which volume sections are shown (`disk.showRemovable`,
+/// `disk.activityMode`, `disk.knownVolumes` and `disk.knownImages`. Which volume sections are
+/// shown (`disk.showRemovable`,
 /// `disk.showNetwork`, `disk.showNotMounted`) is the dropdown's, in ``DiskDropdown``.
 /// Copies `MemoryPreferences`.
 @MainActor
@@ -33,6 +34,7 @@ final class DiskPreferences {
         static let countsPurgeableAsFree = "disk.countsPurgeableAsFree"
         static let activityMode = "disk.activityMode"
         static let knownVolumes = "disk.knownVolumes"
+        static let knownImages = "disk.knownImages"
     }
 
     /// What the Disk item and the volume items show in the menu bar: how full they are by default.
@@ -59,6 +61,12 @@ final class DiskPreferences {
         }
     }
 
+    /// Which of the ``knownVolumes`` are disk images, by UUID, so one that is away still offers
+    /// no limit.
+    var knownImages: [String] {
+        didSet { store(knownImages, Key.knownImages) }
+    }
+
     /// Called after every stored change, once the new value is readable.
     @ObservationIgnored var onChange: (@MainActor () -> Void)?
 
@@ -71,6 +79,7 @@ final class DiskPreferences {
         countsPurgeableAsFree = defaults.flag(forKey: Key.countsPurgeableAsFree, default: true)
         activityMode = defaults.string(forKey: Key.activityMode).flatMap(DiskActivityMode.init(rawValue:)) ?? .total
         knownVolumes = StoredJSON.dictionary(String.self, forKey: Key.knownVolumes, in: defaults)
+        knownImages = defaults.stringArray(forKey: Key.knownImages) ?? []
     }
 
     private func store(_ value: Any, _ key: String) {

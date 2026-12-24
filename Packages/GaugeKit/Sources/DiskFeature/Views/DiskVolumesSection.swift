@@ -52,10 +52,15 @@ struct DiskVolumeRow: View {
             }
             message
         }
+        // Where the free space will stand.
+        .overlay(alignment: .topTrailing) {
+            if !volume.isMeasured { LoadingIndicator().scaleEffect(0.6) }
+        }
     }
 
-    /// "382 GB free"; "—" when the total, and so the free space, is unknown.
+    /// "382 GB free"; "—" when the total, and so the free space, is unknown; empty until read.
     private var freeText: String {
+        guard volume.isMeasured else { return "" }
         guard volume.usedFraction != nil else { return "—" }
         let free = Formatters.bytes(volume.availableBytes)
         return String(localized: "\(free) free", bundle: .module)

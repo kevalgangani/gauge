@@ -11,6 +11,37 @@ import Testing
 @MainActor
 @Suite(.serialized)
 struct AlertListTests {
+    @Test func aReadingAddedToCombinedReachesAlertsWhilePaused() throws {
+        let settings = SettingsStore(defaults: TestDefaults().defaults)
+        settings.isCombinedEnabled = true
+        settings.combinedEntries = [CombinedEntry(templateID: "other", style: .value)]
+        let features: [any Feature] = [ShownOnlyFeature(settings: settings)]
+        let sampler = Sampler(interval: .seconds(60))
+        let controller = StatusBarController(
+            features: features, settings: settings, sampler: sampler, activator: CombinedQuietActivator())
+        let model = SettingsModel(
+            features: features, settings: settings, sampler: sampler, controller: controller,
+            historyRecorder: HistoryRecorder(sources: [], isEnabled: false) { nil })
+        controller.pause.toggle()
+        #expect(model.entry(id: "shown.only")?.item.warningRule == nil)
+
+        model.combined.add(try #require(model.entry(id: "shown.only")).item)
+        #expect(model.entry(id: "shown.only")?.item.warningRule != nil)
+    }
+
+    /// The migration found only readings 1.7.0 didn't show, so Combined drew nothing.
+    @Test func aCombinedLeftWithoutReadingsIsGivenNoneUntilTurnedOnByHand() {
+        let settings = SettingsStore(defaults: TestDefaults().defaults)
+        settings.isCombinedEnabled = true
+        settings.keepsNoCombinedReadings = true
+        let features: [any Feature] = [ShownOnlyFeature(settings: settings)]
+        let combined = CombinedSettingsModel(features: features, settings: settings)
+        #expect(settings.combinedEntries.isEmpty)
+        combined.setEnabled(false)
+        combined.setEnabled(true)
+        #expect(!settings.combinedEntries.isEmpty)
+    }
+
     @Test func anItemAddedOrRemovedReachesAlertsWhilePaused() throws {
         let defaults = TestDefaults().defaults
         let settings = SettingsStore(defaults: defaults)
@@ -48,7 +79,9 @@ private final class ShownOnlyFeature: Feature {
     }
 
     var menuBarItems: [MenuBarItem] {
-        let isShown = settings.isEnabled(itemID: "shown.only", default: false)
+        let isShown =
+            settings.isEnabled(itemID: "shown.only", default: false)
+            || settings.combinedEntries.contains { $0.templateID == "shown.only" }
         let limit = WarningRule(
             comparison: .above, range: 0.5...1, step: 0.05, defaultThreshold: 0.9, defaultEnabled: false)
         let item =

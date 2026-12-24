@@ -135,6 +135,20 @@ import Testing
         }
     }
 
+    /// 1.7.0 drew no Combined item when its only reading was one of these. Starter readings
+    /// would put one in the menu bar.
+    @Test func aCombinedLeftWithoutReadingsStaysSo() {
+        let saved: [String: Any] = [
+            "combined.enabled": true, "combined.entries": ["disk.volume.GONE:bar"],
+            "item.disk.volume.GONE.enabled": false, "disk.knownVolumes": ["GONE": "Old"],
+        ]
+        withStore(saved) { _, defaults in
+            SettingsMigration.run(defaults)
+            #expect(defaults.stringArray(forKey: "combined.entries") == [])
+            #expect(defaults.bool(forKey: "combined.keepsNoReadings"))
+        }
+    }
+
     /// No release offered a device in Combined, so there is no reading of one to take out.
     @Test func devicesReadingsAreKeptAsTheyAre() {
         let entries = ["cpu:graph", "battery.device.gone:value"]

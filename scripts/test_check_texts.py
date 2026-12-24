@@ -65,6 +65,7 @@ class CheckTextsTests(unittest.TestCase):
         Self.logger.error("Power report failed: \\(error)")
         let log = FailureTransitionLog(category: "memory", subject: "Swap usage")
         Text(verbatim: "Total")
+        throw StorageError.capacityUnavailable(mountPoint: "/", reason: "no root file system mounted")
         let kind = "Mouse" // not a text: the report's word
         #Preview("Loading, light") { View() }
         // "A comment"

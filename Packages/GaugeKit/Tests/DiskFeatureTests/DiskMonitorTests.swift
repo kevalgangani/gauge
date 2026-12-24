@@ -143,12 +143,17 @@ private func succeedingVolumes(_ count: Int = 20) -> FakeDiskReader {
         let sampler = Sampler(interval: .seconds(10))
         m.start(sampler: sampler)
         m.start(sampler: sampler)
-        #expect(await waitUntil { reader.activityReadCount == 2 && !m.model.isReadingVolumes })
+        // The list starts after the rates are read.
+        #expect(
+            await waitUntil {
+                reader.activityReadCount == 2 && reader.volumesReadCount == 1 && !m.model.isReadingVolumes
+            })
         m.detailDidOpen()
         #expect(await waitUntil { reader.activityReadCount == 3 && reader.volumesReadCount == 2 })
         #expect(await waitUntil { !m.model.isReadingVolumes })
         center.post(name: NSWorkspace.didMountNotification, object: nil)
-        #expect(await waitUntil { reader.activityReadCount == 4 })
+        #expect(await waitUntil { reader.activityReadCount == 4 && reader.volumesReadCount == 3 })
+        // A second observer would read again.
         try await Task.sleep(for: .milliseconds(50))
         #expect(reader.activityReadCount == 4 && reader.volumesReadCount == 3)
         m.stop()

@@ -24,7 +24,8 @@ public final class DiskArbitrationInventory: DiskInventory {
     static let apfsRoleKey = "Role"
 
     private let state = OSAllocatedUnfairLock<[String: DiskDescription]>(initialState: [:])
-    /// The session, kept alive while the inventory exists; only touched in `init` and `deinit`.
+    /// The session, kept alive while the inventory exists; only touched in `init`, `deinit` and
+    /// on ``queue``.
     private nonisolated(unsafe) let session: DASession?
     private let queue = DispatchQueue(label: "Gauge.DiskArbitrationInventory")
 
@@ -55,10 +56,12 @@ public final class DiskArbitrationInventory: DiskInventory {
     /// The disk with `bsdName` as Disk Arbitration describes it now, without waiting to be told
     /// of it. It asks Disk Arbitration's daemon, not the disk. Without APFS roles.
     public func disk(bsdName: String) -> DiskDescription? {
-        guard let session, let disk = DADiskCreateFromBSDName(kCFAllocatorDefault, session, bsdName),
-            let raw = DADiskCopyDescription(disk) as? [String: Any]
-        else { return nil }
-        return DiskDescription(description: raw)
+        queue.sync {
+            guard let session, let disk = DADiskCreateFromBSDName(kCFAllocatorDefault, session, bsdName),
+                let raw = DADiskCopyDescription(disk) as? [String: Any]
+            else { return nil }
+            return DiskDescription(description: raw)
+        }
     }
 
     private static func inventory(_ context: UnsafeMutableRawPointer?) -> DiskArbitrationInventory? {

@@ -54,6 +54,8 @@ public struct MenuBarItem: Identifiable {
     /// connected. An item that is not present stays off the menu bar but keeps its
     /// settings and its place in the order.
     public let isPresent: Bool
+    /// What is said of the item while it is not present, such as "Not connected".
+    public let absentText: LocalizedStringResource
     /// Whether the item's alert applies: false for an item listed only so it can be chosen,
     /// such as a Bluetooth device nothing shows.
     public let isWatched: Bool
@@ -94,6 +96,7 @@ public struct MenuBarItem: Identifiable {
         formatThreshold: @escaping @Sendable (Double) -> String = { $0.formatted() },
         warningSettingsID: String? = nil,
         isPresent: Bool = true,
+        absentText: LocalizedStringResource? = nil,
         hasSettingsPage: Bool = true,
         isWatched: Bool = true,
         isOfferedToAdd: Bool = true,
@@ -118,6 +121,7 @@ public struct MenuBarItem: Identifiable {
         self.formatThreshold = formatThreshold
         self.warningSettingsID = warningSettingsID ?? id
         self.isPresent = isPresent
+        self.absentText = absentText ?? LocalizedStringResource("Not connected", bundle: .gaugeUI)
         self.hasSettingsPage = hasSettingsPage
         self.isWatched = isWatched
         self.isOfferedToAdd = isOfferedToAdd

@@ -26,7 +26,7 @@ struct DiskActivity: View {
                     line("disk.read", history.map(\.readBytesPerSecond), rates?.readBytesPerSecond),
                     line("disk.write", history.map(\.writeBytesPerSecond), rates?.writeBytesPerSecond),
                 ]),
-            label: LocalizedStringResource("Disk activity", bundle: .diskFeature), isAvailable: rates != nil
+            label: LocalizedStringResource("Disk Activity", bundle: .diskFeature), isAvailable: rates != nil
         )
         .footer {
             if mode == .perDisk, model.activityStatus != .unavailable, !model.driveRates.isEmpty {
@@ -52,21 +52,16 @@ struct DiskActivity: View {
     /// One row per physical drive: its volumes' names, then its read and write rates.
     private var perDiskRows: some View {
         let volumes = model.volumes
-        let colors = Self.driveColors(palette)
         return VStack(spacing: 2) {
             ForEach(model.driveRates) { drive in
                 let label = DiskSections.label(for: drive, volumes: volumes)
                 let read = Formatters.bytesPerSecond(drive.rates.readBytesPerSecond)
                 let write = Formatters.bytesPerSecond(drive.rates.writeBytesPerSecond)
                 DiskDriveRow(
-                    label: label, read: read, write: write, readColor: colors.read, writeColor: colors.write)
+                    label: label, read: read, write: write, readColor: palette.color(DiskDropdown.read),
+                    writeColor: palette.color(DiskDropdown.write))
             }
         }
-    }
-
-    /// The colours of a drive's two dots.
-    static func driveColors(_ palette: DropdownPalette) -> (read: Color, write: Color) {
-        (palette.color(DiskDropdown.read), palette.color(DiskDropdown.write))
     }
 
     /// The graph scale: the highest read or write rate in `history`, at least ``peakFloor``.

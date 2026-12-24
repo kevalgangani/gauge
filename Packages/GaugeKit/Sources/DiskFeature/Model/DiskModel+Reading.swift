@@ -6,16 +6,28 @@ extension DiskModel {
 
     /// Takes one sample and updates the published state.
     public func sample() async {
-        async let activityResult = Self.readActivity(from: reader)
+        await sampleActivity()
         await readVolumesIfDue()
-        recordActivity(await activityResult)
         recordHistories()
+    }
+
+    /// Reads the I/O counters alone and records the rates.
+    func sampleActivity() async {
+        recordActivity(await Self.readActivity(from: reader))
     }
 
     /// Reads and measures every volume now, for the Settings page (the feature may not be
     /// running) and after an eject or a mount.
     public func refreshVolumeList() async {
         await listVolumes(measuringAll: true)
+    }
+
+    /// ``refreshVolumeList()``, but waiting no longer than ``patience``: false when the list
+    /// isn't back by then, as with a disk that doesn't answer.
+    func refreshVolumeListWithinPatience() async -> Bool {
+        wantsVolumeList = true
+        wantsEveryCapacity = true
+        return await finishes(startListing())
     }
 
     /// Lists the volumes now, or after the list being read, and waits for it.
@@ -25,7 +37,8 @@ extension DiskModel {
         await startListing().value
     }
 
-    private func readVolumesIfDue() async {
+    /// Reads the volumes that are due.
+    func readVolumesIfDue() async {
         if readsFullList, listing == nil, isDue(lastListRead, invalidated: listIsInvalidated) {
             // The list has the startup volume in it.
             lastStartupRead = now()
@@ -75,7 +88,7 @@ extension DiskModel {
             let result = await Task.detached(priority: .utility) {
                 Result { try reader.readVolumes(measuring: measured) }
             }.value
-            recordList(result, isComplete: measured == nil)
+            recordList(result)
             if case .failure = result {
                 // Still wanted, after the interval.
                 wantsVolumeList = true

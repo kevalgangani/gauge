@@ -18,7 +18,7 @@ SOURCES = ROOT / "Packages/GaugeKit/Sources"
 APP = ROOT / "App/Gauge"
 
 # Modules whose texts are not ready for translation yet. Take a module out once it passes; new ones are checked.
-NOT_READY = {"DiskFeature", "SoundFeature"}
+NOT_READY = {"SoundFeature"}
 
 # Files other work still changes, by folder: their texts count as used and aren't checked yet.
 LATER = {
@@ -63,7 +63,7 @@ _SHOWN = re.compile(
     r"\bresource|\.help|\.accessibility(?:Label|Hint|Value)|\.navigationTitle)\s*(?:\(\s*)?$")
 _NOT_SHOWN = re.compile(
     r"(?:\b(?:verbatim|systemName|systemImage|symbolName|category|subject|debugDescription|defaultValue):|"
-    r"#Preview\(|\bfunction\(|\b(?:valueMissing|serviceNotFound|fatalError|preconditionFailure|assertionFailure)\(|"
+    r"#Preview\(|\bfunction\(|\b(?:valueMissing|serviceNotFound|fatalError|preconditionFailure|assertionFailure)\(|\bcapacityUnavailable\([^()]*\breason:|"
     r"(?:\b[lL]ogger|Log\.logger\([^()]*\))\s*\.(?:debug|info|notice|warning|error|fault|log)\()\s*$")
 _DEFAULT_VALUE = re.compile(r"\"§\"\s*,\s*defaultValue:\s*$")
 _SPECIFIER = re.compile(r"%(?:\d+\$)?[-+0-9.]*(?:lld|llu|ld|lu|lf|[@dfsu])")

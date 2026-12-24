@@ -8,9 +8,6 @@ struct DiskOverview: View {
     @Environment(\.dropdownPalette) private var palette
     @Environment(\.isDropdownSummary) private var isSummary
 
-    /// The arrows of the menu bar item: what is read comes down, what is written goes up.
-    static let rateSymbols = (read: "arrow.down", write: "arrow.up")
-
     var body: some View {
         let used = model.displayedStartupVolume?.usedFraction
         let state = model.startupLoadState
@@ -48,14 +45,15 @@ struct DiskOverview: View {
                     label: LocalizedStringResource("Read / write", bundle: .diskFeature)),
             ]
         }
+        // The arrows of the menu bar item: what is read comes down, what is written goes up.
         return [
             free,
             OverviewRow(
-                id: "read", symbolName: Self.rateSymbols.read,
+                id: "read", symbolName: "arrow.down",
                 value: activity.text(read),
                 label: LocalizedStringResource("Read", bundle: .diskFeature)),
             OverviewRow(
-                id: "write", symbolName: Self.rateSymbols.write,
+                id: "write", symbolName: "arrow.up",
                 value: activity.text(write),
                 label: LocalizedStringResource("Write", bundle: .diskFeature)),
         ]

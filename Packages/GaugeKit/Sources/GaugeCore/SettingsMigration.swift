@@ -53,7 +53,10 @@ public enum SettingsMigration {
             guard let itemID = CombinedEntry(id: id)?.templateID, itemID.hasPrefix(volumePrefix) else { return true }
             return existed(itemID, in: defaults)
         }
-        if kept != entries { defaults.set(kept, forKey: key) }
+        guard kept != entries else { return }
+        defaults.set(kept, forKey: key)
+        // 1.7.0 drew no Combined item then. With none left it would be given starter readings.
+        if kept.isEmpty { defaults.set(true, forKey: "combined.keepsNoReadings") }
     }
 
     /// Copies the value as it is, so the new key reads exactly as the old one does. A value given

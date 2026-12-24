@@ -104,7 +104,7 @@ struct ItemEditor: View {
                     .lineLimit(1)
                 if !item.isPresent {
                     Spacer(minLength: 0)
-                    Text("Not Available").foregroundStyle(.secondary)
+                    Text(item.absentText).foregroundStyle(.secondary)
                 }
             }
         }
