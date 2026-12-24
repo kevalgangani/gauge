@@ -24,7 +24,7 @@ struct SoundAppRow: View {
         HStack(spacing: 8) {
             SoundAppIcon(app: app).frame(width: SoundDeviceRow.iconSize)
             VStack(alignment: .leading, spacing: 0) {
-                Text(verbatim: app.name)
+                Text(verbatim: app.name).rowName()
                 if let caption = Self.caption(of: app, outputs: sound.outputs) {
                     Text(verbatim: caption).font(.caption).foregroundStyle(.secondary).minimumScaleFactor(0.85)
                 }

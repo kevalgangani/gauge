@@ -7,6 +7,7 @@ import SystemKit
 /// outputs to switch to.
 struct SoundOutputsSection: View {
     let model: SoundModel
+    @Environment(\.macKind) private var mac
 
     var body: some View {
         Tile(title: nil) {
@@ -17,7 +18,7 @@ struct SoundOutputsSection: View {
                 }
                 ForEach(model.outputs) { device in
                     SoundDeviceRow(
-                        device, symbol: model.symbol(for: device), isSelected: device.uid == model.current?.uid
+                        device, symbol: model.symbol(for: device, on: mac), isSelected: device.uid == model.current?.uid
                     ) { model.select(device) }
                 }
             }
@@ -50,7 +51,7 @@ struct SoundOutputsSection: View {
 extension SoundModel {
     /// The symbol of an output, the same wherever it is listed. Only of the one in use is it known
     /// whether it is headphones.
-    func symbol(for device: AudioDevice) -> String {
-        SoundRules.deviceSymbol(device, isHeadphones: isCurrentHeadphones && device.uid == current?.uid)
+    func symbol(for device: AudioDevice, on mac: MacKind?) -> String {
+        SoundRules.deviceSymbol(device, isHeadphones: isCurrentHeadphones && device.uid == current?.uid, mac: mac)
     }
 }

@@ -10,6 +10,7 @@ struct SoundAppDetail: View {
     /// The outputs it can play through.
     let sound: SoundModel
     @Environment(\.disclosureSelection) private var selection
+    @Environment(\.macKind) private var mac
 
     var body: some View {
         VStack(alignment: .leading, spacing: 9) {
@@ -61,7 +62,7 @@ struct SoundAppDetail: View {
             ) { appAudio.setOutput(nil, app: app.id) }
             ForEach(sound.outputs) { device in
                 SoundDeviceRow(
-                    device, symbol: sound.symbol(for: device),
+                    device, symbol: sound.symbol(for: device, on: mac),
                     isSelected: app.setting.outputUID == device.uid, size: .compact
                 ) { appAudio.setOutput(device.uid, app: app.id) }
             }

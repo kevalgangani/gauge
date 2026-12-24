@@ -146,7 +146,7 @@ public struct DisclosureRow<Label: View, Trailing: View, Detail: View>: View {
     }
 
     private var labelLine: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 5) {
+        NameAndChevronLayout {
             label.lineLimit(1)
             if isOpenable { RowChevron(direction: isOpen ? .up : .down) }
         }
@@ -189,5 +189,73 @@ extension DisclosureRow where Trailing == RowValue {
             id: id, canOpen: canOpen, wraps: wraps, label: label,
             trailing: { RowValue(text: value, lines: wraps ? 2 : 1) },
             detail: detail)
+    }
+}
+
+extension HorizontalAlignment {
+    private enum NameEnd: AlignmentID {
+        static func defaultValue(in context: ViewDimensions) -> CGFloat { context[.trailing] }
+    }
+
+    /// Where the name in a row's label ends: at the label's end unless ``SwiftUICore/View/rowName()``
+    /// marks a part of it.
+    fileprivate static let nameEnd = HorizontalAlignment(NameEnd.self)
+}
+
+extension View {
+    /// Marks the name in the label of a ``DisclosureRow``, for a label with another line under it. The
+    /// chevron then stands behind the name and not behind the longer line.
+    public func rowName() -> some View { alignmentGuide(.nameEnd) { $0[.trailing] } }
+}
+
+/// Puts the chevron, if there is one, right behind the name in the label.
+private struct NameAndChevronLayout: Layout {
+    private static let gap: CGFloat = 5
+
+    private struct Places {
+        let label: ProposedViewSize
+        let chevron: CGPoint
+        let size: CGSize
+    }
+
+    private func places(_ subviews: Subviews, in width: CGFloat?) -> Places {
+        guard let label = subviews.first else { return Places(label: .unspecified, chevron: .zero, size: .zero) }
+        let width = width ?? .infinity
+        let wide = ProposedViewSize(width: width, height: nil)
+        guard subviews.count > 1 else {
+            return Places(label: wide, chevron: .zero, size: label.sizeThatFits(wide))
+        }
+        let chevron = subviews[1].dimensions(in: .unspecified)
+        let needed = Self.gap + chevron.width
+        // A name that fills the line gives way; a line under it may use all of it.
+        let isRoom = label.dimensions(in: wide)[.nameEnd] + needed <= width
+        let proposal = isRoom ? wide : ProposedViewSize(width: max(width - needed, 0), height: nil)
+        let size = label.dimensions(in: proposal)
+        let place = CGPoint(
+            x: size[.nameEnd] + Self.gap, y: size[.firstTextBaseline] - chevron[.firstTextBaseline])
+        return Places(
+            label: proposal, chevron: place,
+            size: CGSize(
+                width: max(size.width, place.x + chevron.width), height: max(size.height, place.y + chevron.height)))
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        places(subviews, in: proposal.width).size
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let places = places(subviews, in: bounds.width)
+        subviews.first?.place(at: bounds.origin, proposal: places.label)
+        guard subviews.count > 1 else { return }
+        subviews[1].place(
+            at: CGPoint(x: bounds.minX + places.chevron.x, y: bounds.minY + places.chevron.y), proposal: .unspecified)
+    }
+
+    func explicitAlignment(
+        of guide: VerticalAlignment, in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews,
+        cache: inout ()
+    ) -> CGFloat? {
+        guard guide == .firstTextBaseline, let label = subviews.first else { return nil }
+        return bounds.minY + label.dimensions(in: places(subviews, in: bounds.width).label)[.firstTextBaseline]
     }
 }

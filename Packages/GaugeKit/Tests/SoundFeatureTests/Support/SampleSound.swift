@@ -71,7 +71,8 @@ final class SampleSound {
 
     isolated deinit { store.cleanUp() }
 
-    var dropdown: some View { monitor.detailView }
+    /// The dropdown on a MacBook, whatever this Mac is.
+    var dropdown: some View { monitor.detailView.environment(\.macKind, .laptop) }
 
     /// Every element of the dropdown, as VoiceOver reads it.
     func spoken(open: String? = nil) async throws -> [String] {
