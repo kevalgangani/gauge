@@ -6,7 +6,7 @@
 
 They are the app's own views and windows on a made-up Mac, drawn by the tests in scripts/docs-pictures. The
 script runs those in a copy of the repository in DIR, which it keeps, so the next time is quick. Then it puts
-each picture where one of that name is: docs/images has both looks, site/src/assets the light one. For a new
+each picture where one of that name is: docs/images and site/src/assets have both looks. For a new
 picture, put any file of its name there first. The Settings pages start the test copy of Gauge.
 Look at each picture before you commit it: in a window that isn't on a screen, macOS sometimes cuts the highlight
 of the first or the last tab. Then draw again.
@@ -77,7 +77,7 @@ def put_in_place(pictures):
     """Replaces the pictures that have one of the same name in `pictures`; returns their names."""
     replaced = []
     for folder, looks in ((ROOT / "docs/images", {"": "light", "-dark": "dark"}),
-                          (ROOT / "site/src/assets", {"": "light"})):
+                          (ROOT / "site/src/assets", {"": "light", "-dark": "dark"})):
         for drawn in sorted(pictures.glob("*-light.png")):
             name = drawn.name.removesuffix("-light.png")
             for suffix, look in looks.items():
