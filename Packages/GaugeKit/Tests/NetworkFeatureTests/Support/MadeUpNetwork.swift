@@ -37,6 +37,20 @@ struct MadeUpNetwork {
     let store = TestDefaults()
     let preferences: NetworkPreferences
     let monitor: NetworkMonitor
+    let processReader: FakeProcessReader
+
+    /// The sample processes as apps that run, so their rows open, as real ones do.
+    static let owners: ProcessOwners = {
+        var processes: [Int32: ProcessOwners.Process] = [:]
+        var apps: [String: ProcessOwners.App] = [:]
+        for (pid, name) in [(Int32(11), "Browser"), (12, "Photos")] {
+            let path = "/Applications/\(name).app"
+            let identity = ProcessIdentity(pid: pid, startedAt: 1)
+            processes[pid] = .init(identity: identity, executablePath: nil, appPath: path, mayQuit: true)
+            apps[path] = .init(name: name, mainPIDs: [pid], showTargets: [identity], quitTargets: [identity])
+        }
+        return ProcessOwners(processes: processes, apps: apps)
+    }()
 
     init(
         configuration: NetworkConfiguration = configuration,
@@ -49,12 +63,13 @@ struct MadeUpNetwork {
         wifiName: String? = "Home Wi-Fi"
     ) {
         preferences = NetworkPreferences(defaults: store.defaults)
+        processReader = FakeProcessReader([.success(processes)], owners: Self.owners)
         monitor = NetworkMonitor(
             reader: FakeNetworkReader(snapshots), preferences: preferences,
             locationAccess: locationAccess, publicAddress: publicAddress,
             changeWatcher: FakeNetworkChangeWatcher(),
             configurationReader: FakeConfigurationReader(configuration, wifiName: wifiName),
-            processReader: FakeProcessReader([.success(processes)]),
+            processReader: processReader,
             settings: SettingsStore(defaults: store.defaults))
     }
 
@@ -83,9 +98,11 @@ struct MadeUpNetwork {
     }
 
     /// Everything VoiceOver reads in the dropdown.
-    func spoken() async throws -> [String] {
+    func spoken() async throws -> [String] { try await spoken(monitor.detailView) }
+
+    func spoken(_ view: some View) async throws -> [String] {
         // The space that keeps a number with its unit reads as any other.
-        try await HostedView(monitor.detailView).elements().map {
+        try await HostedView(view).elements().map {
             $0.spoken.replacingOccurrences(of: "\u{00A0}", with: " ")
         }
     }

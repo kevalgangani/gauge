@@ -23,7 +23,7 @@ import Testing
         let row = try #require(try await view.elements().first { $0.spoken.hasPrefix(label) && $0.canBePressed })
         inOwnRunLoop { row.press() }
         try await view.resizeToFit()
-        return try await view.elements().map(\.spoken)
+        return try await view.elements().map { $0.spoken.replacingOccurrences(of: "\u{00A0}", with: " ") }
     }
 
     @Test func theSectionsAreTheBoardsInOrder() {

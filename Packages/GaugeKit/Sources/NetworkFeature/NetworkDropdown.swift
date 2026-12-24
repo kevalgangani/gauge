@@ -15,13 +15,17 @@ enum NetworkDropdown {
     /// The sections, top to bottom by default.
     static let sections = [
         DropdownSection.overview,
-        DropdownSection(id: trafficID, title: LocalizedStringResource("Usage history", bundle: .networkFeature)),
+        DropdownSection(
+            id: trafficID, title: LocalizedStringResource("Usage history", bundle: .networkFeature),
+            isInCombined: true),
         DropdownSection(id: interfacesID, title: LocalizedStringResource("Interfaces", bundle: .networkFeature)),
         DropdownSection(id: addressesID, title: LocalizedStringResource("Addresses", bundle: .networkFeature)),
         DropdownSection(
             id: publicAddressID, title: LocalizedStringResource("Public address", bundle: .networkFeature)),
         DropdownSection(id: sessionID, title: LocalizedStringResource("This session", bundle: .networkFeature)),
-        DropdownSection(id: processesID, title: LocalizedStringResource("Top processes", bundle: .networkFeature)),
+        DropdownSection(
+            id: processesID, title: LocalizedStringResource("Top processes", bundle: .networkFeature),
+            isInCombined: true),
         DropdownSection.apps,
     ]
 

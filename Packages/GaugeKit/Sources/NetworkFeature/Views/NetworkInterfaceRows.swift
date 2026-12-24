@@ -26,10 +26,10 @@ struct NetworkInterfaceRows: View {
         }
     }
 
-    /// `text` with a space that follows a digit made one that doesn't break, so a number never
-    /// ends a line without its unit.
+    /// `text` with a space between a digit and a letter made one that doesn't break, so a number
+    /// never ends a line without its unit.
     static func keepingUnits(_ text: String) -> String {
-        text.replacing(/(\d) /) { "\($0.1)\u{00A0}" }
+        text.replacing(#/(\d) (?=\p{L})/#) { "\($0.1)\u{00A0}" }
     }
 
     private func name(_ name: Text, bsdName: String?) -> some View {
