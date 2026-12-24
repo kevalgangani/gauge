@@ -50,8 +50,10 @@ public enum CombinedLayout {
     /// Settings page that the menu bar shows by default, in its default style, in feature order,
     /// at most ``starterLimit``. When no module that is on has such an item, any first item
     /// does, as the Combined item would otherwise be on but absent from the menu bar.
-    public static func starterEntries(features: [any Feature], settings: SettingsStore) -> [CombinedEntry] {
-        let modules = modulesOn(features, settings)
+    public static func starterEntries(
+        features: [any Feature], settings: SettingsStore, choosing choices: MenuBarChoices = MenuBarChoices()
+    ) -> [CombinedEntry] {
+        let modules = modulesOn(features, settings, choices)
         let preferred = starters(modules) { $0.defaultEnabled }
         return preferred.isEmpty ? starters(modules) { _ in true } : preferred
     }
@@ -71,16 +73,21 @@ public enum CombinedLayout {
     /// also those that aren't present now, such as an ejected disk. A style the item doesn't
     /// support resolves to its default.
     public static func readings(features: [any Feature], settings: SettingsStore) -> [CombinedLabelEntry] {
-        let items = itemsByID(modulesOn(features, settings))
-        return settings.combinedEntries.compactMap { entry in
-            guard let (item, feature) = items[entry.templateID] else { return nil }
-            return resolve(entry, item: item, feature: feature, settings)
-        }
+        resolve(settings.combinedEntries, modulesOn(features, settings), settings)
     }
 
     /// The readings to draw: the present ones of ``readings(features:settings:)``.
-    public static func labelEntries(features: [any Feature], settings: SettingsStore) -> [CombinedLabelEntry] {
-        readings(features: features, settings: settings).filter(\.item.isPresent)
+    ///
+    /// With `choices` that turn Combined on, those it will have then: with none saved, the ones it
+    /// starts with.
+    public static func labelEntries(
+        features: [any Feature], settings: SettingsStore, choosing choices: MenuBarChoices = MenuBarChoices()
+    ) -> [CombinedLabelEntry] {
+        var entries = settings.combinedEntries
+        if entries.isEmpty, choices.isCombinedOn == true {
+            entries = starterEntries(features: features, settings: settings, choosing: choices)
+        }
+        return resolve(entries, modulesOn(features, settings, choices), settings).filter(\.item.isPresent)
     }
 
     /// The module ids the dropdown stacks: the saved ones, or the modules of the saved
@@ -121,8 +128,12 @@ public enum CombinedLayout {
         .joined(separator: ", ")
     }
 
-    private static func modulesOn(_ features: [any Feature], _ settings: SettingsStore) -> [any Feature] {
-        features.filter { $0.isAvailable && settings.isModuleEnabled($0.featureID) }
+    private static func modulesOn(
+        _ features: [any Feature], _ settings: SettingsStore, _ choices: MenuBarChoices = MenuBarChoices()
+    ) -> [any Feature] {
+        features.filter {
+            $0.isAvailable && (choices.modules[$0.featureID] ?? settings.isModuleEnabled($0.featureID))
+        }
     }
 
     private static func itemsByID(_ features: [any Feature]) -> [String: (item: MenuBarItem, feature: any Feature)] {
@@ -135,11 +146,16 @@ public enum CombinedLayout {
         return items
     }
 
+    /// `entries` with their items, without those that none of `features` has.
     private static func resolve(
-        _ entry: CombinedEntry, item: MenuBarItem, feature: any Feature, _ settings: SettingsStore
-    ) -> CombinedLabelEntry {
-        CombinedLabelEntry(
-            entry: entry, item: item, feature: feature, options: item.combinedOptions(entry, in: settings))
+        _ entries: [CombinedEntry], _ features: [any Feature], _ settings: SettingsStore
+    ) -> [CombinedLabelEntry] {
+        let items = itemsByID(features)
+        return entries.compactMap { entry in
+            guard let (item, feature) = items[entry.templateID] else { return nil }
+            return CombinedLabelEntry(
+                entry: entry, item: item, feature: feature, options: item.combinedOptions(entry, in: settings))
+        }
     }
 }
 

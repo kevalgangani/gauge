@@ -17,6 +17,7 @@ final class SparkleUpdater: NSObject, UpdaterControlling, SPUUpdaterDelegate, SP
     private lazy var controller = SPUStandardUpdaterController(
         startingUpdater: false, updaterDelegate: self, userDriverDelegate: self)
     private var canCheckObservation: NSKeyValueObservation?
+    private(set) var state = UpdateState.unknown
 
     var onStateChange: (@MainActor () -> Void)?
 
@@ -56,10 +57,67 @@ final class SparkleUpdater: NSObject, UpdaterControlling, SPUUpdaterDelegate, SP
         controller.checkForUpdates(nil)
     }
 
+    private func follow(_ event: UpdateState.Event) {
+        state.follow(event)
+        onStateChange?()
+    }
+
+    /// How a check ended that Sparkle ended with `error`. Finding nothing is an error to it, and so
+    /// is a user who calls it off.
+    nonisolated static func end(of error: (any Error)?) -> UpdateState.End {
+        guard let error = error as NSError? else { return .done }
+        guard error.domain == SUSparkleErrorDomain, let code = SUError(rawValue: OSStatus(error.code)) else {
+            return .failed(reason: error.localizedDescription)
+        }
+        return switch code {
+        case .noUpdateError: .done
+        case .installationCanceledError, .installationAuthorizeLaterError: .cancelled
+        default: .failed(reason: error.localizedDescription)
+        }
+    }
+
+    /// What it means that Sparkle found nothing. Its "error" says why, and calls the user up to date
+    /// even when it doesn't know.
+    nonisolated static func nothingFound(_ error: any Error) -> UpdateState {
+        let info = (error as NSError).userInfo
+        let reason = (info[SPUNoUpdateFoundReasonKey] as? NSNumber)
+            .flatMap { SPUNoUpdateFoundReason(rawValue: $0.int32Value) }
+        return switch reason {
+        case .onLatestVersion, .onNewerThanLatestVersion: .upToDate
+        case .systemIsTooOld, .systemIsTooNew, .hardwareDoesNotSupportARM64:
+            .noUpdate(reason: info[NSLocalizedRecoverySuggestionErrorKey] as? String ?? error.localizedDescription)
+        default: .noUpdate(reason: nil)
+        }
+    }
+
     // MARK: SPUUpdaterDelegate
 
     func feedURLString(for updater: SPUUpdater) -> String? {
         UpdateConfiguration.feedURLString
+    }
+
+    func updater(_ updater: SPUUpdater, mayPerform updateCheck: SPUUpdateCheck) throws {
+        follow(.checkStarted)
+    }
+
+    func updater(_ updater: SPUUpdater, didFindValidUpdate item: SUAppcastItem) {
+        follow(.found(version: item.displayVersionString))
+    }
+
+    func updaterDidNotFindUpdate(_ updater: SPUUpdater, error: any Error) {
+        follow(.foundNothing(Self.nothingFound(error)))
+    }
+
+    func updater(_ updater: SPUUpdater, willDownloadUpdate item: SUAppcastItem, with request: NSMutableURLRequest) {
+        follow(.downloadStarted(version: item.displayVersionString))
+    }
+
+    func updater(_ updater: SPUUpdater, didDownloadUpdate item: SUAppcastItem) {
+        follow(.downloaded(version: item.displayVersionString))
+    }
+
+    func userDidCancelDownload(_ updater: SPUUpdater) {
+        follow(.downloadCancelled)
     }
 
     func updater(
@@ -69,7 +127,7 @@ final class SparkleUpdater: NSObject, UpdaterControlling, SPUUpdaterDelegate, SP
         if let error {
             Self.logger.error("Update cycle ended with an error: \(error.localizedDescription, privacy: .public)")
         }
-        onStateChange?()
+        follow(.ended(Self.end(of: error)))
     }
 
     // MARK: SPUStandardUserDriverDelegate

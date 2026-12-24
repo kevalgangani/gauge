@@ -66,15 +66,15 @@ struct ItemOptions: View {
     private func textSizeRow(_ look: ItemLook) -> some View {
         Picker("Text size", selection: look.binding(\.textSize)) {
             Text("Small").tag(MenuBarTextSize.small)
-            Text("Regular").tag(MenuBarTextSize.regular)
+            Text(LocalizedStringResource("text.size.regular", defaultValue: "Regular")).tag(MenuBarTextSize.regular)
         }
         .pickerStyle(.segmented)
     }
 
     private func weightRow(_ look: ItemLook) -> some View {
         Picker("Weight", selection: look.weight) {
-            Text("Regular").tag(MenuBarTextWeight.regular)
-            Text("Medium").tag(MenuBarTextWeight.medium)
+            Text(LocalizedStringResource("text.weight.regular", defaultValue: "Regular")).tag(MenuBarTextWeight.regular)
+            Text(LocalizedStringResource("text.weight.medium", defaultValue: "Medium")).tag(MenuBarTextWeight.medium)
             Text("Semibold").tag(MenuBarTextWeight.semibold)
         }
         .pickerStyle(.segmented)
@@ -82,9 +82,9 @@ struct ItemOptions: View {
 
     private func widthRow(_ look: ItemLook) -> some View {
         Picker("Width", selection: look.binding(\.graphWidth)) {
-            Text("Narrow").tag(MenuBarGraphWidth.narrow)
-            Text("Regular").tag(MenuBarGraphWidth.regular)
-            Text("Wide").tag(MenuBarGraphWidth.wide)
+            Text(LocalizedStringResource("graph.width.narrow", defaultValue: "Narrow")).tag(MenuBarGraphWidth.narrow)
+            Text(LocalizedStringResource("graph.width.regular", defaultValue: "Regular")).tag(MenuBarGraphWidth.regular)
+            Text(LocalizedStringResource("graph.width.wide", defaultValue: "Wide")).tag(MenuBarGraphWidth.wide)
         }
         .pickerStyle(.segmented)
     }

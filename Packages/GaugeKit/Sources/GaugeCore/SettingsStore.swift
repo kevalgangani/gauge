@@ -141,7 +141,12 @@ public final class SettingsStore {
     /// settings saved before instances existed. Saved ids of other templates and repeats
     /// are ignored.
     public func instanceIDs(templateID: String, default fallback: Bool) -> [String] {
-        guard isEnabled(itemID: templateID, default: fallback) else { return [] }
+        isEnabled(itemID: templateID, default: fallback) ? savedInstanceIDs(templateID: templateID) : []
+    }
+
+    /// The instances the item has while it is shown, also when it is hidden now: those saved, or its
+    /// own.
+    public func savedInstanceIDs(templateID: String) -> [String] {
         var seen: Set<String> = []
         let stored = (defaults.stringArray(forKey: Self.instancesKey(templateID)) ?? []).filter {
             MenuBarInstanceID.templateID(of: $0) == templateID && seen.insert($0).inserted

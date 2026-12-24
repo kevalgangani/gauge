@@ -63,10 +63,11 @@ struct SettingsView: View {
     private var sidebar: some View {
         List(selection: sidebarSelection) {
             row(.general)
+                .explained(by: .general)
                 .tag(Page.general)
             Section("Modules") {
                 ForEach(model.sidebarModules) { module in
-                    moduleRow(module)
+                    switchRow(.module(module.feature), isOn: moduleBinding(module.id))
                         .tag(Page.module(module.id))
                 }
                 switchRow(.combined, isOn: combinedBinding)
@@ -78,6 +79,7 @@ struct SettingsView: View {
             }
             Section("Gauge") {
                 row(.about)
+                    .explained(by: .about)
                     .tag(Page.about)
             }
         }
@@ -104,16 +106,7 @@ struct SettingsView: View {
             })
     }
 
-    /// A module's row: its icon and name, and a small switch that turns the module on or off.
-    /// Resting on it says what the module is for.
-    private func moduleRow(_ module: SettingsModel.Module) -> some View {
-        let appearance = SettingsPageAppearance.module(module.feature)
-        return switchRow(appearance, isOn: moduleBinding(module.id))
-            .help(appearance.description)
-            .accessibilityHint(appearance.description)
-    }
-
-    /// A row with a small switch after the page's name, for a module or Combined.
+    /// A row with a small switch after the page's name, for a module, Combined or the App Switcher.
     private func switchRow(_ appearance: SettingsPageAppearance, isOn: Binding<Bool>) -> some View {
         HStack(spacing: 4) {
             // Takes its full width: in a sidebar row next to a switch, the label is otherwise
@@ -126,6 +119,7 @@ struct SettingsView: View {
                 .controlSize(.mini)
                 .fixedSize()
         }
+        .explained(by: appearance)
     }
 
     private var appSwitcherBinding: Binding<Bool> {
@@ -208,5 +202,13 @@ struct SettingsView: View {
             GeneralSettingsPane(model: model)
                 .navigationTitle("General")
         }
+    }
+}
+
+extension View {
+    /// Says what `page` is for, when the pointer rests on its row and to VoiceOver: the pages
+    /// themselves have no room for it.
+    fileprivate func explained(by page: SettingsPageAppearance) -> some View {
+        help(page.description).accessibilityHint(page.description)
     }
 }

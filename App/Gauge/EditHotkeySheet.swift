@@ -73,30 +73,3 @@ struct EditHotkeySheet: View {
         }
     }
 }
-
-extension SettingsModel {
-    /// A module as the list of hotkeys names it.
-    struct HotkeyModule: Identifiable {
-        let id: FeatureID
-        let name: LocalizedStringResource
-    }
-
-    /// The modules with a row in the list of hotkeys: those on this Mac, and those that aren't but
-    /// still have one, saved on another Mac or before a module was split. It keeps its keys taken
-    /// and may open a related module, so it has to be there to be cleared.
-    func modulesWithHotkeyRow(_ hotkeys: DropdownHotkeys) -> [HotkeyModule] {
-        features.filter { $0.isAvailable || hotkeys.hotkeys[$0.featureID] != nil }
-            .map { HotkeyModule(id: $0.featureID, name: type(of: $0).displayName) }
-    }
-
-    /// The name of the module whose dropdown hotkey is called `name`, also of one that isn't on
-    /// this Mac, or "Combined" for the Combined dropdown's.
-    func moduleName(forHotkey name: String) -> String? {
-        if name == DropdownHotkeys.combinedName { return String(localized: "Combined") }
-        if let shortcut = features.lazy.flatMap(\.shortcuts).first(where: { $0.id == name }) {
-            return String(localized: shortcut.title)
-        }
-        return features.first { DropdownHotkeys.name(for: $0.featureID) == name }
-            .map { String(localized: type(of: $0).displayName) }
-    }
-}

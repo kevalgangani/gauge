@@ -10,7 +10,7 @@ extension StatusBarController {
     func createSpacer(_ id: String) {
         let statusItem = NSStatusBar.system.statusItem(withLength: settings.spacerWidth(id: id).points)
         if let button = statusItem.button {
-            button.setAccessibilityLabel(String(localized: "Spacer"))
+            button.setAccessibilityLabel(String(localized: "Gap"))
             // Clicking it does nothing, and shows nothing.
             (button.cell as? NSButtonCell)?.highlightsBy = []
         }
