@@ -3850,53 +3850,6 @@
         }
       }
     },
-    "Icons in the menu bar and in Settings." : {
-      "comment" : "List of open-source packages, opened from the About page. What Gauge uses the icons of Lucide for.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Symbole in der Menüleiste und in den Einstellungen."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Iconos de la barra de menús y de Ajustes."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Icônes de la barre des menus et des réglages."
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "मेन्यू बार और सेटिंग के आइकॉन।"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "メニューバーとGauge設定で使用されているアイコンです。"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ícones na barra de menus e nos Ajustes."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "菜单栏和“设置”中的图标。"
-          }
-        }
-      }
-    },
     "Items keep their last values, dimmed." : {
       "comment" : "General page. Under “Pause monitoring”: what the menu bar items do meanwhile.",
       "localizations" : {

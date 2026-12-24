@@ -8,7 +8,7 @@ import SwiftUI
 /// Symbol and value are one line of type, like the system's own extras: both in the menu
 /// bar font (``fontSize``, 13 pt), the symbol at medium scale on the value's baseline, the
 /// value with monospaced digits. Meters are centred on the value's cap height. Gauge's own
-/// icons are solid and fill up with the reading's `fraction` (``MenuBarIcon``).
+/// icons are solid and fill up with the reading's `fraction` (``GaugeIcon``).
 ///
 /// Everything draws in the menu bar's foreground colour; only the value and meters turn
 /// system red when the item's ``WarningRule`` triggers. A label remembers nothing: what the rule
@@ -295,16 +295,16 @@ public struct MenuBarLabel: View {
     /// An `overlay` is drawn on the symbol and knocked out of it (see ``MenuBarSymbolOverlay``);
     /// it changes neither the symbol's size nor its baseline.
     ///
-    /// One of Gauge's own icons is solid and shows `level` (see ``MenuBarIcon``).
+    /// One of Gauge's own icons is solid and shows `level` (see ``GaugeIcon``).
     @ViewBuilder
     static func symbol(
         _ name: String, overlay: MenuBarSymbolOverlay? = nil, size: CGFloat = 0, level: Double? = nil,
         secondLevel: Double? = nil
     ) -> some View {
-        if let icon = MenuBarIcon.named(name, level: level, secondLevel: secondLevel) {
+        if let icon = GaugeIcon.named(name, level: level, secondLevel: secondLevel) {
             let scale = iconScale(fontSize: NSFont.menuBarFont(ofSize: size).pointSize)
-            MenuBarIconView(icon: icon, scale: scale)
-                .alignmentGuide(.firstTextBaseline) { _ in MenuBarIcon.baseline * scale }
+            GaugeIconView(icon: icon, scale: scale)
+                .alignmentGuide(.firstTextBaseline) { _ in GaugeIcon.baseline * scale }
         } else {
             systemSymbol(name, overlay: overlay, size: size)
         }
@@ -319,7 +319,7 @@ public struct MenuBarLabel: View {
     /// Layout space between the symbol `name` and what follows it. Gauge's own icons fill their
     /// width, so theirs is all of the visible gap.
     static func spacing(after name: String, otherwise: CGFloat = symbolSpacing) -> CGFloat {
-        MenuBarIcon.drawings[name] == nil ? otherwise : iconSpacing
+        GaugeIcon.drawings[name] == nil ? otherwise : iconSpacing
     }
 
     @ViewBuilder

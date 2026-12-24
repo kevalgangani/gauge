@@ -23,13 +23,6 @@ struct OpenSourcePackage: Identifiable {
             purpose: "Lets you set keyboard shortcuts.",
             licences: ["MIT"],
             page: URL(string: "https://github.com/sindresorhus/KeyboardShortcuts")),
-        // No package: `GaugeIcon.outlines` has the drawings, a few of which come from Feather.
-        OpenSourcePackage(
-            id: "lucide",
-            name: "Lucide",  // not a text: its own name.
-            purpose: "Icons in the menu bar and in Settings.",
-            licences: ["ISC", "MIT"],
-            page: URL(string: "https://lucide.dev")),
         OpenSourcePackage(
             id: "sparkle",
             name: "Sparkle",  // not a text: its own name.

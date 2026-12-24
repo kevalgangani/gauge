@@ -27,7 +27,7 @@ import Testing
     ) {
         let glyph = BatteryGlyph.for(isOnACPower: isOnACPower, isCharging: isCharging)
         #expect(glyph.overlay == overlay && glyph.symbolName == symbol)
-        #expect(MenuBarIcon.named(symbol, level: 0.5) != nil)
+        #expect(GaugeIcon.named(symbol, level: 0.5) != nil)
     }
 
     /// The menu bar draws the battery as full as it is: the reading's level is the charge.

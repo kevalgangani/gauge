@@ -44,8 +44,8 @@ import Testing
         #expect(Set(ids).count == ids.count)
     }
 
-    /// A new module's icon must not be the only thin one in the menu bar.
-    @Test func everyIconInTheMenuBarIsSolid() {
+    /// A name without a drawing would leave a hole in the menu bar.
+    @Test func everyIconInTheMenuBarIsDrawn() {
         for item in FeatureRegistry.makeAll().flatMap(\.menuBarItems) {
             let reading = item.reading()
             let isShown =
@@ -54,7 +54,7 @@ import Testing
                     && reading.pair?.hasSymbols != true
             let name = reading.symbolName ?? item.symbolName
             guard isShown, name.hasPrefix("gauge.") else { continue }
-            #expect(MenuBarIcon.named(name, level: 0.5) != nil, "\(item.id): \(name)")
+            #expect(GaugeIcon.named(name, level: 0.5) != nil, "\(item.id): \(name)")
         }
     }
 
@@ -103,18 +103,14 @@ import Testing
         }
     }
 
-    /// The coloured tiles in Settings read as one set, also where a tile stands for a menu bar item: the menu bar
-    /// has some of these symbols filled.
-    @Test func everyTileHasAnOutlinedSymbol() {
+    @Test func everyTileHasASymbol() {
         let features = FeatureRegistry.makeAll()
         let symbols = Set(features.flatMap { [type(of: $0).symbolName] + $0.menuBarItems.map(\.symbolName) })
-        #expect(symbols.isSuperset(of: ["speaker.wave.2.fill", "mic.fill", "cup.and.saucer.fill"]), "\(symbols)")
+        #expect(symbols.count > 15)
         for symbol in symbols {
-            let outline = SidebarIcon.outline(of: symbol)
-            #expect(!outline.hasSuffix(".fill"))
             #expect(
-                GaugeIcon.isGaugeIcon(outline)
-                    || NSImage(systemSymbolName: outline, accessibilityDescription: nil) != nil, "\(outline)")
+                GaugeIcon.isGaugeIcon(symbol)
+                    || NSImage(systemSymbolName: symbol, accessibilityDescription: nil) != nil, "\(symbol)")
         }
     }
 

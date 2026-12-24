@@ -34,7 +34,7 @@ struct MemoryOverview: View {
                 value: loadState.text(pressure.map { String(localized: $0.title) }),
                 label: LocalizedStringResource("Pressure", bundle: .memoryFeature), warning: pressure?.alertColor),
             OverviewRow(
-                id: "swap", symbolName: "arrow.clockwise",
+                id: "swap", symbolName: "arrow.left.arrow.right.circle",
                 value: loadState.text(model.displayedSwap.map { memoryText($0.usedBytes) }),
                 label: LocalizedStringResource("Swap used", bundle: .memoryFeature)),
         ]

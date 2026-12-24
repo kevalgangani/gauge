@@ -40,7 +40,7 @@ struct DiskOverview: View {
                     id: "free", symbolName: free.symbolName, value: free.value,
                     label: LocalizedStringResource("Free", bundle: .diskFeature)),
                 OverviewRow(
-                    id: "activity", symbolName: "arrow.up.arrow.down",
+                    id: "activity", symbolName: "arrow.up.arrow.down.circle",
                     value: activity.text(rates.map { _ in both(read, write) }),
                     label: LocalizedStringResource("Read / write", bundle: .diskFeature)),
             ]
@@ -49,11 +49,11 @@ struct DiskOverview: View {
         return [
             free,
             OverviewRow(
-                id: "read", symbolName: "arrow.down",
+                id: "read", symbolName: "arrow.down.circle",
                 value: activity.text(read),
                 label: LocalizedStringResource("Read", bundle: .diskFeature)),
             OverviewRow(
-                id: "write", symbolName: "arrow.up",
+                id: "write", symbolName: "arrow.up.circle",
                 value: activity.text(write),
                 label: LocalizedStringResource("Write", bundle: .diskFeature)),
         ]

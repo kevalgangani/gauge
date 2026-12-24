@@ -82,7 +82,7 @@ Then:
 1. **`Sources/GaugeFeatures/FeatureRegistry.swift`**: import the module and add it to `makeAll()`. The order there is the menu bar's order for a new user.
 2. **`App/Gauge/SettingsDestination.swift`**: add the id to `sidebarOrder`. A module that isn't named there comes last.
 3. **`App/Gauge/Welcome/WelcomeItem.swift`**: a card in `WelcomeItem.all`, at the same place as in `sidebarOrder`, such as `WelcomeItem(id: "<id>", subtitle: "What it shows", shows: .item("<id>"))`. The subtitle goes in the app's `Localizable.xcstrings`.
-4. If the symbol is filled for the menu bar, name an outlined one for its tile in Settings with `pageSymbolName`, as Sound does.
+4. The symbol is an SF Symbol, which tiles and rows draw filled, or one of Gauge's own: then draw it in `GaugeIcon.drawings`. It is solid and stands on a canvas 13 points high, its body from 1 to 12, one point over the digits of the menu bar above and below. Where its item has a value, let it fill up with the reading's `fraction`. `FeatureRegistryTests` fails for a name without a drawing.
 5. A module that should be **off until switched on** says `public static let isOnByDefault = false`, as Clock does.
 
 Some tests list every module, and fail until yours is in them. That is on purpose:

@@ -51,8 +51,8 @@ import os
                         label: "Disk used")
                 })
         }
-        #expect(try drawn == expected(read: "arrow.down", write: "arrow.up"))
-        #expect(try drawn != expected(read: "arrow.up", write: "arrow.down"))
+        #expect(try drawn == expected(read: "arrow.down.circle", write: "arrow.up.circle"))
+        #expect(try drawn != expected(read: "arrow.up.circle", write: "arrow.down.circle"))
     }
 
     /// In the drawn row of a drive, the dot of the read colour stands before the other.

@@ -7,8 +7,6 @@ import Testing
 @Suite struct OpenSourcePackageTests {
     /// Packages that are fetched with the others and not in the app: `sensor-probe`'s.
     private static let onlyInTools: Set<String> = ["swift-argument-parser"]
-    /// What isn't a package: `GaugeIcon.outlines` has Lucide's drawings.
-    private static let onlyInSources: Set<String> = ["lucide"]
 
     private static func pins() throws -> [PackagePin] {
         let app = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
@@ -27,7 +25,7 @@ import Testing
 
     @Test func everyPackageInTheAppIsListed() throws {
         let packages = Set(try Self.pins().map(\.identity)).subtracting(Self.onlyInTools)
-        let listed = Set(OpenSourcePackage.all.map(\.id)).subtracting(Self.onlyInSources)
+        let listed = Set(OpenSourcePackage.all.map(\.id))
         #expect(
             listed == packages,
             "Add it to OpenSourcePackage.all, and its licence as OpenSource/Licences/licence-<identity>.txt.")
@@ -46,14 +44,6 @@ import Testing
             #expect(!text.isEmpty && package.licenceText == text, "\(package.name)")
             // The Apache licence asks for this file to come along, where a package has one.
             #expect(!names.contains { $0.lowercased().hasPrefix("notice") }, "\(package.name)")
-        }
-    }
-
-    /// Our own sources have the same notice above the drawings.
-    @Test func lucidesLicenceNamesFeatherToo() throws {
-        let text = try #require(OpenSourcePackage.all.first { $0.id == "lucide" }).licenceText
-        for part in ["ISC License", "Lucide Icons and Contributors", "derived from the Feather project", "Cole Bemis"] {
-            #expect(text.contains(part), "\(part)")
         }
     }
 }

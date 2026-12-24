@@ -86,7 +86,7 @@ import Testing
     private func rowsOfIconAndDigits(
         _ ink: [[CGFloat]], _ name: String
     ) throws -> (icon: ClosedRange<Int>, digits: ClosedRange<Int>) {
-        let width = Int(try #require(MenuBarIcon.named(name, level: 1)).size.width)
+        let width = Int(try #require(GaugeIcon.named(name, level: 1)).size.width)
         return (
             try #require(rows(of: ink, columns: 0..<width)),
             try #require(rows(of: ink, columns: (width + 4)..<(width + 18)))
@@ -99,7 +99,7 @@ import Testing
     ])
     func theValueStartsFivePointsAfterTheIcon(name: String) throws {
         let ink = try ink(label(reading(name)))
-        let width = Int(try #require(MenuBarIcon.named(name, level: 1)).size.width)
+        let width = Int(try #require(GaugeIcon.named(name, level: 1)).size.width)
         let gap = try #require(firstInk(ink, from: width)) - width
         #expect((4...5).contains(gap), "\(gap)")
     }
@@ -113,7 +113,7 @@ import Testing
     /// Alone, the icon is as wide as its drawing, so the item's highlight is even on both sides.
     @Test func anIconAloneHasNoSpaceAfterIt() throws {
         let view = label(reading("gauge.vpn", layout: .symbolOnly))
-        let width = try #require(MenuBarIcon.named("gauge.vpn", level: nil)).size.width
+        let width = try #require(GaugeIcon.named("gauge.vpn", level: nil)).size.width
         #expect(NSHostingView(rootView: view).fittingSize.width == width)
     }
 
@@ -121,6 +121,11 @@ import Testing
         let small = try ink(label(reading("gauge.battery.full"), size: .small), scale: 2)
         let body = try #require(rows(of: small, columns: 16..<28))
         #expect((17...19).contains(body.count), "\(body.count) half points")
+    }
+
+    @Test func theBodyIsAWholeNumberOfPointsHigh() {
+        #expect(MenuBarLabel.iconScale(fontSize: 13) == 1)
+        #expect(MenuBarLabel.iconScale(fontSize: 11) * 11 == 9)
     }
 
     /// The part beyond the value is there, but clearly weaker.
@@ -148,12 +153,14 @@ import Testing
         #expect(strongest(uploading, 0..<7) < 0.5 && strongest(uploading, 9..<14) > 0.9)
     }
 
-    /// Set GAUGE_RENDER_DIR to write menu-bar-icons-{light,dark}.png, each icon at six levels.
+    /// Set GAUGE_RENDER_DIR to write menu-bar-icons-{light,dark}.png, each icon on a tile, in a row and at six levels.
     @Test func rendersEveryIcon() throws {
         let levels = [0, 0.05, 0.25, 0.5, 0.8, 1]
         let sheet = Grid(alignment: .leading, horizontalSpacing: 14, verticalSpacing: 6) {
-            ForEach(MenuBarIcon.drawings.keys.sorted(), id: \.self) { name in
+            ForEach(GaugeIcon.drawings.keys.sorted(), id: \.self) { name in
                 GridRow {
+                    SidebarIcon(symbolName: name, tint: .blue)
+                    DropdownSymbol(name: name).foregroundStyle(.secondary)
                     ForEach(levels, id: \.self) { level in
                         label(reading(name, level.formatted(.percent), level), color: nil)
                     }
@@ -162,8 +169,8 @@ import Testing
         }
         .padding(10)
         .background(Color(nsColor: .windowBackgroundColor))
-        let image = try #require(ViewRenderer.image(of: sheet.fixedSize(), width: 430, isDark: false))
+        let image = try #require(ViewRenderer.image(of: sheet.fixedSize(), width: 500, isDark: false))
         #expect(image.size.height > 300)
-        try ViewRenderer.write(sheet, named: "menu-bar-icons", width: 430)
+        try ViewRenderer.write(sheet, named: "menu-bar-icons", width: 500)
     }
 }

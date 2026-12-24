@@ -181,19 +181,26 @@ struct RowChevron: View {
     }
 }
 
-/// A symbol of a dropdown, in a row or on a button: one of Gauge's own or an SF Symbol.
+/// A symbol of a dropdown, in a row or on a button: one of Gauge's own or an SF Symbol. In a row it is
+/// solid, beside the text; a button has the outline, as macOS's toolbars do.
 struct DropdownSymbol: View {
     let name: String
+    var isButton = false
+
+    private static let box = CGSize(width: 16, height: 14)
 
     /// The clear space the symbol called `name` has at each side of its frame, to half a point.
-    static func margin(of name: String) -> CGFloat { GaugeIcon.isGaugeIcon(name) ? 0.8 : 1.75 }
+    static func margin(of name: String) -> CGFloat {
+        guard let icon = GaugeIcon.sign(name) else { return 1.75 }
+        return ((box.width - icon.size.width * GaugeSymbol.scale(of: icon, in: box)) / 2).rounded(.down)
+    }
 
     var body: some View {
         if GaugeIcon.isGaugeIcon(name) {
-            GaugeSymbol(name).frame(width: 16, height: 16)
+            GaugeSymbol(name).frame(width: Self.box.width, height: Self.box.height)
         } else {
             // At the size of text, so SF Symbols keep their own proportions.
-            Image(systemName: name).font(.system(size: 14))
+            Image(systemName: name).font(.system(size: 14)).symbolVariant(isButton ? .none : .fill)
         }
     }
 }

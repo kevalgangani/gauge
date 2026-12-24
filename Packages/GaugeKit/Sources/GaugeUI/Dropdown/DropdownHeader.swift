@@ -103,7 +103,7 @@ public struct DropdownHeader: View {
         action: @escaping @MainActor () -> Void
     ) -> some View {
         Button(action: action) {
-            DropdownSymbol(name: symbolName)
+            DropdownSymbol(name: symbolName, isButton: true)
                 .startsTitleBar(isFirst, after: DropdownSymbol.margin(of: symbolName))
                 .frame(width: Self.buttonSide, height: Self.buttonSide)
                 .contentShape(.rect)

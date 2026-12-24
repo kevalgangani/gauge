@@ -63,6 +63,6 @@ import Testing
         #expect(levels.map { String(localized: $0.title) } == ["Normal", "Warning", "Critical"])
         #expect(
             levels.map(\.symbolName)
-                == ["waveform.path.ecg", "exclamationmark.triangle.fill", "exclamationmark.triangle.fill"])
+                == ["gauge.load", "exclamationmark.triangle.fill", "exclamationmark.triangle.fill"])
     }
 }

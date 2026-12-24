@@ -22,7 +22,7 @@ extension MemoryPressure {
     /// The symbol beside the level. A level that needs attention gets a warning triangle.
     var symbolName: String {
         switch self {
-        case .normal: "waveform.path.ecg"
+        case .normal: "gauge.load"
         case .warning, .critical: "exclamationmark.triangle.fill"
         }
     }

@@ -139,9 +139,9 @@ private struct NetworkCircle: View {
 
     var body: some View {
         let diameter = RingView.diameter(isSummary: true)
-        GaugeSymbol(NetworkMonitor.symbolName, gridLineWidth: 2)
+        GaugeSymbol(NetworkMonitor.symbolName)
             .foregroundStyle(color)
-            .frame(width: 22, height: 22)
+            .frame(width: 23, height: 20)
             .frame(width: diameter, height: diameter)
             .background(color.opacity(0.2), in: .circle)
             .dimmedWhenUnavailable(!isAvailable || !isConnected)

@@ -79,7 +79,6 @@
 {"catalog": "App/Gauge/Localizable.xcstrings", "key": "History is off. Recorded history was deleted.", "english": "History is off. Recorded history was deleted.", "languages": ["hi", "es", "de", "fr", "pt-BR", "ja", "zh-Hans"]}
 {"catalog": "App/Gauge/Localizable.xcstrings", "key": "Holds the latest readings for graphs.", "english": "Holds the latest readings for graphs.", "languages": ["hi", "es", "de", "fr", "pt-BR", "ja", "zh-Hans"]}
 {"catalog": "App/Gauge/Localizable.xcstrings", "key": "Hottest sensor", "english": "Hottest sensor", "languages": ["hi", "es", "de", "fr", "pt-BR", "ja", "zh-Hans"]}
-{"catalog": "App/Gauge/Localizable.xcstrings", "key": "Icons in the menu bar and in Settings.", "english": "Icons in the menu bar and in Settings.", "languages": ["hi", "es", "de", "fr", "pt-BR", "ja", "zh-Hans"]}
 {"catalog": "App/Gauge/Localizable.xcstrings", "key": "Items keep their last values, dimmed.", "english": "Items keep their last values, dimmed.", "languages": ["hi", "es", "de", "fr", "pt-BR", "ja", "zh-Hans"]}
 {"catalog": "App/Gauge/Localizable.xcstrings", "key": "Its sections, colours and app shortcuts go back to how they were at first.", "english": "Its sections, colours and app shortcuts go back to how they were at first.", "languages": ["hi", "es", "de", "fr", "pt-BR", "ja", "zh-Hans"]}
 {"catalog": "App/Gauge/Localizable.xcstrings", "key": "Keep history", "english": "Keep history", "languages": ["hi", "es", "de", "fr", "pt-BR", "ja", "zh-Hans"]}
