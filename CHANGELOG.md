@@ -6,6 +6,68 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+The whole interface is new. Your menu bar, its styles, limits, shortcuts and history stay as they are. "Changed" says where to find what has moved.
+
+As before, the volumes and mutes you set for single apps hold only while Gauge runs. During the few seconds it takes to restart for this update, those apps play at their normal volume, also the muted ones.
+
+### Added
+
+- Clock, a new module: the time in the menu bar, and a dropdown with a clock face or a day ring, a month calendar and the time in the cities you choose, each with its day and night. Find a city by its name, its country or its time zone, also without a connection. A city can have its own menu bar item. It reads no calendars and needs no permission. The module is off until you turn it on in Settings.
+- Gauge speaks German, Spanish, French, Brazilian Portuguese, Hindi, Japanese and Simplified Chinese besides English, and follows your Mac's language. The translations were made with AI, and no native speaker has read them yet. If a word is wrong, please [tell us](https://github.com/kevalgangani/gauge/issues/new?template=translation.yml). In Hindi, the shortcut fields and the update window stay in English.
+- Right-click or Control-click a menu bar item for a menu: the module's command, such as Open Activity Monitor, edit its dropdown, change the style, pause monitoring, hide the item, open Settings or quit.
+- Click an app in CPU's, Memory's, Network's or Battery's list, and its row opens to the processes behind it, with buttons to show it, find it in Finder, quit it or force it to quit. The right-click menu is still there.
+- Settings shows a live preview of a module's dropdown beside its options. It follows each change at once, and the window grows for a long dropdown.
+- A history window with all of a module's graphs, from an hour to 30 days. Open it from the menu on a graph, with Open in Window.
+- In Combined's dropdown, click a module's name to open its graph and its busiest apps in place. A dropdown opened from Combined has a button that leads back.
+- Mic Mute's notice on the screen says which shortcut turns it off again.
+- Lists in Settings can be put in order from the keyboard: with macOS's Keyboard Navigation on, press Tab to a row's handle and move it with the arrow keys.
+- About lists the open-source packages in Gauge with their licences, has a link to what's new, and says how far a check or an update is.
+
+### Changed
+
+- Dropdowns look different. A ring with the main reading comes first, with up to three more readings beside it, and sections follow without boxes around them. In CPU's ring each kind of core has its own part, as long as its number of cores and filled by its load.
+- The buttons at the bottom of a dropdown have moved. The module's command, such as Open Activity Monitor, is the symbol at the top left, and Gauge Settings the gear at the top right. Pause Monitoring is in the menu of a right click on the menu bar item, and in Settings → General as before. ⌘, and ⌘Q still work in an open dropdown.
+- History: resting the pointer on a graph no longer opens it. Click "Last 10 min" above the graph and choose the last hour, 24 hours, 7 days or 30 days, which are drawn in the same place. The live graphs now cover ten minutes at every update frequency.
+- The GPU is a module of its own, with its own dropdown and page in Settings. CPU's dropdown keeps a line with its load that leads there. The GPU's menu bar item, style, colour, limit and history are kept. If you show only the GPU in the menu bar, it now opens the GPU's dropdown, and the CPU's history isn't recorded any more; add a CPU item to keep it.
+- Bluetooth devices are a module of their own too, with the items, the limit and AirPods as one item that Battery had. Battery's dropdown keeps a line that leads there. On a Mac without a battery, only Bluetooth is listed.
+- Sensors shows temperatures and fans in one dropdown, whichever of its items you click. A group of temperatures opens to its sensors with a click, and hidden groups and other sensors are in the last row.
+- A module's page in Settings has tabs: Menu Bar, Dropdown, Alerts and Options. The red warning and Notify Me are under Alerts, and what the dropdown lists, such as how many processes, is under Dropdown.
+- Edit Dropdown is the Dropdown tab. Changes there apply at once, without Save, and Reset to Standard asks first. A click on a colour opens a small palette instead of the Colours window.
+- Menu bar items are a list with an Add Item button, and their styles are pictures to click, in place of dragging tiles. To remove an item, click the trash button in its row, or select it and press Delete. A second copy of an item needs another style than the first; copies you already have stay.
+- A gap in the menu bar is added in Settings → General only, where its width is chosen in its row. It was called a spacer.
+- Shortcuts are edited in their own rows and saved at once: a module's own on its Dropdown or Options tab, all of them in Settings → General → Edit Shortcuts.
+- Checking for updates moved from General to About.
+- "Show cores" is now the switch of the Cores section on CPU's Dropdown tab. If you had it off, the section is off.
+- Processes in Memory's list always show their memory footprint, as in Activity Monitor. The choice of Real memory is gone.
+- Network: "Add up all interfaces" and "Primary interface" are one menu, "Count speed on", on the Options tab. Adapters always show their short name, such as en0, so "Show BSD names" is gone.
+- Disk's switches for network disks, removable disks and disks that aren't mounted are those sections' switches on the Dropdown tab.
+- Activity Dots, and Memory's Used and Free, are listed among the styles of the item they belong to, not as items of their own. Yours keep their place and look.
+- App Switcher: "Move the highlight without animation" is gone. The highlight follows Reduce Motion in macOS's Accessibility settings. Its page has tabs for shortcuts, appearance, windows and apps.
+- A click on a module's name in Combined's dropdown opens its block there. Its whole dropdown is one click further, with the button at the end of the block. A block always starts with the module's main readings, whichever section comes first in its own dropdown.
+- If Combined has a GPU or Bluetooth reading, its dropdown keeps the modules it has now. A reading you add later doesn't bring its module along; turn that on under "Modules in the dropdown".
+- The sections of CPU, Sensors and Network have a new order. If you arranged them yourself, yours is kept.
+- Battery's graph opens at the last 24 hours once they are recorded, and the uptime in CPU is given in its two largest units.
+- Welcome has a card for every module and shows the menu bar as it will look, with live values. Fans are part of Sensors' card; their own item is added on Sensors' page.
+- Gauge names the kinds of cores as macOS does, however many a chip has, such as Super and Performance on the M5 family.
+- Mic Mute watches more, so that it keeps what it says. It covers microphones that were already silent when you turned it on, in case an app opens them later. It holds from the moment Gauge starts, as long as Sound is on or Mic Mute has a shortcut, and says so if it had to silence one then. The notice says "Microphones muted" only when all of them read as silent.
+- A disk image that is nearly full no longer turns red, since nobody can free space on one.
+- In Sound's priority lists and microphones, a device that isn't connected is removed with the trash button in its row. A list you used before can be seen and put in order while it is off.
+
+### Fixed
+
+- Quitting Gauge no longer sometimes starts it again. macOS could do that when an app ended with several items in the menu bar.
+- VoiceOver can press the switches beside the modules in Settings and those of a dropdown's sections. Before, it could only read them.
+- Mic Mute keeps watching a microphone that disconnects and comes back, such as a headset. Before, it was muted when it came back, but an app could open it again and nothing said so.
+- With "Let call apps turn off Mic Mute" on, a headset that comes back during a call no longer turns Mic Mute off by itself.
+- A microphone that was unplugged when you turned Mic Mute off gets its level back when it returns, also while nothing of Sound is in the menu bar.
+- When macOS can't list the audio devices for a moment, Gauge no longer takes them all for unplugged, which could switch the output or the microphone.
+- Clicking an app's volume in percent and leaving it again changes nothing. Before, that set the same volume once more, and at 100% took the app's sound out of Gauge.
+- Sound's options are listed once in Settings. They were there twice, once for each of its menu bar items.
+- CPU, Network and Disk's activity keep their last value when a single reading fails right after a pause, instead of showing "—".
+- On Macs with an Ultra chip, each core has the colour of its kind. Gauge took the slower cores to come first, but there they alternate.
+- The batteries of AirPods show in languages that write %61 for 61%, such as Turkish.
+- The App Switcher's lists of apps no longer say "Safari.app" when Finder shows all filename extensions.
+
 ## [1.7.0] - 2026-12-23
 
 ### Added
