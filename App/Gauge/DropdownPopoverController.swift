@@ -20,6 +20,13 @@ final class DropdownPopoverController: NSViewController {
     private weak var popover: NSPopover?
     /// Whether the popover is on screen, between `viewDidAppear` and `viewWillDisappear`.
     private var isShowing = false
+    /// Whether it holds what the dropdown shows, which is let go of while it is closed.
+    private(set) var holdsDetail = true
+    /// How long a closed dropdown keeps what it drew, so opening it again soon is instant and
+    /// finds everything as it was.
+    static let holdAfterClosing: Duration = .seconds(60)
+    /// Waits for that time to pass.
+    private(set) var release: Task<Void, Never>?
     /// The resize in progress, if any.
     private var resize: DropdownResize?
     private var displayLink: CADisplayLink?
@@ -55,6 +62,40 @@ final class DropdownPopoverController: NSViewController {
     func setRootView(_ rootView: PopoverContent) {
         content.rootView = rootView
         reportHeights()
+    }
+
+    /// Replaces the dropdown with one that holds its detail again.
+    func setDropdown(_ rootView: PopoverContent) {
+        holdsDetail = true
+        setRootView(rootView)
+    }
+
+    /// The dropdown opens: what it drew stays. `rebuild` puts a dropdown in with ``setDropdown(_:)``
+    /// if this one was let go of, or with `rebuilding` in any case.
+    func reopen(rebuilding: Bool, _ rebuild: () -> Void) {
+        release?.cancel()
+        release = nil
+        if rebuilding || !holdsDetail { rebuild() }
+    }
+
+    /// The dropdown closed. The open row closes, so it opens the same way next time. The history
+    /// goes: a popover keeps its views, so a graph left on a recorded range would go on reading the
+    /// store. And what it drew is let go of once it has stayed closed for ``holdAfterClosing``, as it
+    /// would otherwise stay in memory until it opens again.
+    func dropdownDidClose(releasingOn clock: any Clock<Duration>) {
+        content.rootView.openRow.close()
+        setRootView(content.rootView.with { $0.history = nil })
+        release?.cancel()
+        release = Task { [weak self] in
+            try? await clock.sleep(for: Self.holdAfterClosing)
+            guard !Task.isCancelled, let self, self.popover?.isShown != true else { return }
+            self.releaseDetail()
+        }
+    }
+
+    private func releaseDetail() {
+        holdsDetail = false
+        content.rootView = content.rootView.with { $0.detail = AnyView(EmptyView()) }
     }
 
     private func reportHeights() {

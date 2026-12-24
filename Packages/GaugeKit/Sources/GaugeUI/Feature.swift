@@ -107,6 +107,13 @@ public protocol Feature: AnyObject, HistorySource {
     func detailDidOpen()
     /// Called when the detail view is dismissed.
     func detailDidClose()
+    /// Called instead of ``detailDidOpen()`` for the picture of the dropdown in Settings, which is
+    /// looked at for as long as the window stays open. A feature with a list of processes, which costs
+    /// much to read, reads it once for it, and again when an option of the list changes; everything
+    /// else stays live. Defaults to ``detailDidOpen()``.
+    func previewDidOpen()
+    /// Called when the picture is gone. Defaults to ``detailDidClose()``.
+    func previewDidClose()
     /// Called instead of ``detailDidOpen()`` when only ``combinedSummary`` becomes visible, in the
     /// Combined dropdown. ``detailDidOpen()`` follows once the feature's block is opened there, and
     /// ``detailDidClose()`` when it is closed again, while the summary stays.
@@ -136,6 +143,12 @@ extension Feature {
 
     /// No shortcuts of its own.
     public var shortcuts: [FeatureShortcut] { [] }
+
+    /// Reads as for the dropdown.
+    public func previewDidOpen() { detailDidOpen() }
+
+    /// Ends what ``previewDidOpen()`` began.
+    public func previewDidClose() { detailDidClose() }
 
     /// Reads for the whole dropdown.
     public func summaryDidOpen() { detailDidOpen() }

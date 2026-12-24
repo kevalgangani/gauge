@@ -120,6 +120,7 @@ final class SettingsModel {
         didSet {
             settings.keepsHistory = keepsHistory
             let isOn = keepsHistory
+            if !isOn { forgetDrawnHistory() }
             enqueueHistoryWork { await $0.setEnabled(isOn) }
         }
     }
@@ -255,7 +256,18 @@ final class SettingsModel {
 
     /// Deletes all recorded history.
     func clearHistory() {
-        enqueueHistoryWork { await $0.clear() }
+        forgetDrawnHistory()
+        let selection = controller.historySelection
+        enqueueHistoryWork {
+            await $0.clear()
+            // Again: a graph may have loaded before the files were emptied.
+            selection.forgetRecorded()
+        }
+    }
+
+    /// Keeps the graphs from drawing what is about to be deleted.
+    private func forgetDrawnHistory() {
+        controller.historySelection.forgetRecorded()
     }
 
     /// Redraws the menu bar with the saved settings.

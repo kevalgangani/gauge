@@ -66,6 +66,8 @@ final class StatusBarController: NSObject {
     private var hasLeftMenuBar = false
     private let settingsOpener = SettingsOpener()
     let activator: any DropdownActivating
+    /// Times how long a closed dropdown keeps what it drew.
+    let clock: any Clock<Duration>
     /// Hosts `SettingsOpenerView`; it lives in whichever status item button exists.
     private let settingsHelper: NSHostingView<SettingsOpenerView>
     /// Called after the menu bar reloads because a feature's items changed on their own,
@@ -102,8 +104,10 @@ final class StatusBarController: NSObject {
     init(
         features: [any Feature], settings: SettingsStore, sampler: Sampler,
         historyRecorder: HistoryRecorder? = nil, historyWindow: HistoryWindowController = HistoryWindowController(),
-        activator: any DropdownActivating = AppDropdownActivator(), isWaitingForWelcome: Bool = false
+        activator: any DropdownActivating = AppDropdownActivator(), isWaitingForWelcome: Bool = false,
+        clock: any Clock<Duration> = ContinuousClock()
     ) {
+        self.clock = clock
         self.features = features
         self.historyWindow = historyWindow
         self.historyRecorder = historyRecorder
@@ -294,71 +298,6 @@ final class StatusBarController: NSObject {
     }
 
     static let labelPadding: CGFloat = 1
-
-    // MARK: - Popovers
-
-    /// A transient popover sized to its SwiftUI content, so it is never taller than the
-    /// dropdown; ``DropdownPopoverController`` animates size changes while it is shown.
-    private func makePopover(for feature: any Feature, itemID: String)
-        -> (DropdownPopover, DropdownPopoverController)
-    {
-        let popover = DropdownPopover()
-        popover.delegate = self
-        let content = ownContent(of: feature, itemID: itemID, in: popover)
-        let controller = DropdownPopoverController(content: NSHostingController(rootView: content), popover: popover)
-        return (popover, controller)
-    }
-
-    /// Ids of the items whose dropdown is open; at most one.
-    var shownDropdownIDs: [String] {
-        displayedItemIDs.filter { entries[$0]?.popover.isShown == true }
-    }
-
-    /// Opens the dropdown of the instance `id`, closing any other: on its own module, or on the module
-    /// `featureID`, a related one. Returns false when there is nothing to open it at, or the module is off.
-    /// An item that has no place in the menu bar yet gets it as soon as it has one, and one that is closing
-    /// opens again. A module switched off by then leads to its Settings, as it does at once.
-    @discardableResult
-    func openDropdown(itemID id: String, showing featureID: FeatureID? = nil) -> Bool {
-        // AppKit raises an exception for a popover at a view without a window.
-        guard let entry = entries[id], let button = entry.statusItem.button, button.window != nil else { return false }
-        guard let feature = featureID.map(moduleOn) ?? entry.feature else { return false }
-        guard !entry.popover.isOpen else { return true }
-        let openLater: @MainActor () -> Void = { [weak self] in
-            guard let self, !self.openDropdown(itemID: id, showing: featureID), let featureID else { return }
-            self.openSettings(at: .module(featureID))
-        }
-        guard !entry.popover.isClosing else {
-            openOnceClosed(entry.popover, open: openLater)
-            return true
-        }
-        guard Self.hasPlace(entry.statusItem) else {
-            openOncePlaced({ [weak self] in self?.entries[id]?.statusItem }, open: openLater)
-            return true
-        }
-        // One dropdown at a time: a click on another Gauge item doesn't count as a click
-        // outside a transient popover, so the open one is closed here.
-        closeAllDropdowns(button)
-        // Not only another module than the item's own: one asked for before may never have shown.
-        if feature !== moduleShown(inDropdownOf: id) { setModule(feature, inDropdownOf: id) }
-        // Cap the dropdown for the screen this status item is on, not the main screen.
-        // Set synchronously on the root view so the popover opens at its final size.
-        // History is checked again on every open: the store opens after launch.
-        entry.popoverContent.setRootView(
-            entry.popoverContent.content.rootView.with {
-                $0.visibleHeight = button.window?.screen?.visibleFrame.height
-                $0.history = historySource(for: feature)
-                $0.samplingInterval = samplingInterval
-            })
-        // Started before the dropdown shows, so the lines of related modules are there at once.
-        runModules(shownIn: entry.popover, with: feature)
-        DropdownActivation.open(with: activator) {
-            entry.popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
-        } window: {
-            entry.popover.contentViewController?.view.window
-        }
-        return true
-    }
 }
 
 // MARK: - Quitting
