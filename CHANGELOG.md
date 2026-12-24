@@ -72,6 +72,7 @@ As before, the volumes and mutes you set for single apps hold only while Gauge r
 - The batteries of AirPods show in Turkish, where macOS writes %61 for 61%.
 - After your Mac slept, speeds and loads are measured anew. Before, the first reading was an average over the whole sleep, and Network's total of the session could grow by up to 4 GB that never went through.
 - A module that is off keeps its place in Combined's dropdown. Before, any change to the list took it out.
+- A disk you show in Combined is there again after a restart. Before, it stayed missing if you had taken Disk out of Combined's dropdown and nothing else of Disk was in the menu bar.
 - The App Switcher's lists of apps no longer say "Safari.app" when Finder shows all filename extensions.
 
 ## [1.7.0] - 2026-12-23
