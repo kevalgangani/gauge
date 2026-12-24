@@ -88,7 +88,8 @@ extension AppAudioModel {
                 objects: objects, output: output, key: key, gain: gain, isPlaying: isPlaying, lastPlayed: lastPlayed)
             build(id, group: group, plan: plan)
         }
-        failedApps = groups.filter { failed.contains($0.key) }.map(\.value.identity.name).sorted()
+        failedApps = groups.filter { failed.contains($0.key) }.map(\.value.identity.name)
+            .sorted { $0.localizedStandardCompare($1) == .orderedAscending }
     }
 
     private func wantsRoute(_ id: String, _ group: Group, now: Date) -> Bool {
