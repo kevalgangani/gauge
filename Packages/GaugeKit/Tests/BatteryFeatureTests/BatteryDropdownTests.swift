@@ -205,12 +205,28 @@ private func boardSnapshot(
             settings: SettingsStore(defaults: store.defaults),
             preferences: BatteryPreferences(defaults: store.defaults))
         let loading = try await said(monitor.detailView)
+        // The legend has its dot and name; the value isn't missing yet.
+        #expect(loading.components(separatedBy: "|").contains("Charge"), "\(loading)")
         #expect(loading.contains("Loading") && !loading.components(separatedBy: "|").contains("No data"), "\(loading)")
         await monitor.model.sample()
         let failed = try await HostedView(monitor.detailView).elements().map(\.spoken)
         #expect(failed.contains("No data"), "the overview says it alone, without a dash: \(failed)")
         #expect(!failed.contains { $0.contains("—, No data") || $0.contains("—\nNo data") }, "\(failed)")
         #expect(failed.contains { $0.hasPrefix("Battery charge history, No data") }, "\(failed)")
+        #expect(failed.contains("Charge, No data"), "\(failed)")
+    }
+
+    /// The graph has samples by then: it must not read them as if they were current.
+    @Test func afterGoodReadingsAFailureLeavesNoOldCharge() async throws {
+        defer { store.cleanUp() }
+        let monitor = await monitor()
+        let good = try await HostedView(monitor.detailView).elements().map(\.spoken)
+        #expect(!good.contains { $0.hasPrefix("Battery charge history, No data") }, "\(good)")
+        for _ in 0..<BatteryModel.failuresUntilUnavailable { await monitor.model.sample() }
+        let failed = try await HostedView(monitor.detailView).elements().map(\.spoken)
+        #expect(failed.contains { $0.hasPrefix("Battery charge history, No data") }, "\(failed)")
+        #expect(failed.contains("Charge, No data"), "\(failed)")
+        #expect(!failed.contains { $0.contains("80%") }, "\(failed)")
     }
 
     @Test func theGraphsLegendReadsTheCharge() async throws {

@@ -123,7 +123,7 @@ extension StatusBarController {
     }
 
     /// The Combined dropdown stacking `features`.
-    private func combinedContent(features: [any Feature]) -> PopoverContent {
+    func combinedContent(features: [any Feature]) -> PopoverContent {
         let detail = CombinedDropdownView(features: features) { [weak self] feature in
             self?.showModuleInCombined(feature)
         }

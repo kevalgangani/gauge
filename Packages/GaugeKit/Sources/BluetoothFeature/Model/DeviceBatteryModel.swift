@@ -1,5 +1,6 @@
 import Foundation
 import GaugeCore
+import GaugeUI
 import Observation
 
 /// The batteries of connected Bluetooth devices, and which devices the user chose to show.
@@ -73,14 +74,27 @@ final class DeviceBatteryModel {
     /// Whether any device is watched.
     var hasWatchedDevices: Bool { settings.knownDevices.keys.contains(where: isWatched) }
 
-    /// Whether `level` is at or below the limit every device shares; never with that warning off.
-    func isLow(_ level: Double) -> Bool {
+    /// Whether the menu bar item of the device with `id` is past the limit, as far as `warnings` knows.
+    func isPast(_ id: String, in warnings: WarningStates?) -> Bool {
+        _ = choiceStamp
+        return warnings?.isPast(warningLimit, itemID: Self.itemID(id)) == true
+    }
+
+    /// The limit every device shares.
+    private var warningLimit: Double {
+        settings.warningThreshold(
+            itemID: DeviceMenuBarItems.warningSettingsID, rule: DeviceMenuBarItems.warningRule)
+    }
+
+    /// Whether `level` is at or below the limit every device shares, or, while it `wasLow`, not yet
+    /// clearly above it; never with that warning off.
+    func isLow(_ level: Double, wasLow: Bool = false) -> Bool {
         _ = choiceStamp
         let rule = DeviceMenuBarItems.warningRule
         let id = DeviceMenuBarItems.warningSettingsID
         return rule.isTriggered(
-            value: level, threshold: settings.warningThreshold(itemID: id, rule: rule),
-            enabled: settings.warningEnabled(itemID: id, default: rule.defaultEnabled))
+            value: level, threshold: warningLimit,
+            enabled: settings.warningEnabled(itemID: id, default: rule.defaultEnabled), wasTriggered: wasLow)
     }
 
     /// Tells the app a device setting changed, such as the shared warning, so the menu bar

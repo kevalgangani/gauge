@@ -51,7 +51,8 @@ public enum LiveGraph {
 /// menu has only the last ten minutes.
 ///
 /// A section can open at a longer range than the live one. It does while the user has picked none and
-/// something of that range is recorded.
+/// something of that range is recorded. Until the user picks, the live graph has the longer range's
+/// height, so the dropdown doesn't move when one gives way to the other.
 public struct HistorySection: View {
     private let title: LocalizedStringResource
     private let graph: LiveGraph
@@ -139,6 +140,10 @@ public struct HistorySection: View {
             } content: {
                 if let source, let chart = chart(in: source), let stored = range(in: source).stored {
                     StoredGraph(chart: chart, range: stored, load: source.load)
+                } else if let source, let chart = chart(in: source), let stored = opensAt.stored,
+                    source.selection.pickedRange(of: chart.id) == nil
+                {
+                    liveGraph(inRoomOf: chart, stored)
                 } else {
                     liveGraph
                 }
@@ -199,6 +204,18 @@ public struct HistorySection: View {
     func openWindow(from source: DropdownHistorySource) {
         if let stored = range(in: source).stored { source.selection.windowRange = stored }
         source.openWindow()
+    }
+
+    /// The live graph at the height `range` of `chart` takes.
+    private func liveGraph(inRoomOf chart: HistoryChartSpec, _ range: HistoryRange) -> some View {
+        ZStack(alignment: .top) {
+            HistoryChartView(
+                model: HistoryChartModel(spec: chart.colored(by: palette), range: range, points: [:]), now: .now,
+                isCompact: true
+            )
+            .hidden()
+            VStack(alignment: .leading, spacing: Tile<EmptyView, EmptyView>.spacing) { liveGraph }
+        }
     }
 
     @ViewBuilder private var liveGraph: some View {
