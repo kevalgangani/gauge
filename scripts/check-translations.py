@@ -150,8 +150,8 @@ def lines_to_check(root, work, only):
     """{language: lines} of what there is to check."""
     languages = [only] if only else list(translations.LANGUAGES)
     if work:
-        paths = {language: work / (language + ".jsonl") for language in languages}
-        return {language: translations.read_work(path) for language, path in paths.items() if path.exists()}
+        lines = {language: translations.read_folders(work, language) for language in languages}
+        return {language: found for language, found in lines.items() if found}
     lines = {language: translations.records(language, root) for language in translations.LANGUAGES}
     if not any(line["status"] == "translated" for language in lines.values() for line in language):
         return {}
@@ -160,7 +160,8 @@ def lines_to_check(root, work, only):
 
 def main(arguments, root=translations.ROOT):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--work", type=pathlib.Path, help="check the working files of this folder")
+    parser.add_argument("--work", type=pathlib.Path, action="append",
+                        help="check the working files of this folder; a second one's lines stand for the first's")
     parser.add_argument("--language", choices=list(translations.LANGUAGES))
     parser.add_argument("--glossary", type=pathlib.Path, default=root / GLOSSARY)
     parsed = parser.parse_args(arguments)

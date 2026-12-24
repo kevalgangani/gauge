@@ -104,6 +104,30 @@ class TranslationsTests(unittest.TestCase):
         problems = translations.import_work(self.work, self.root)
         self.assertIn("English changed", problems[0])
 
+    def test_new_and_changed_texts_go_to_their_own_folder_and_back(self):
+        translations.export(self.work, self.root)
+        self.fill("de", "Gone", "Weg")
+        self.fill("de", "%lld files", {"one": "%lld Datei", "other": "%lld Dateien"})
+        later = self.root / "work-2"
+        changed = {**STRINGS, "Gone": {"comment": "A state of a disk."}, "New": {"comment": "A button."}}
+        del changed["%@, average of %lld"]
+        self.write(changed)
+        translations.export(later, self.root, since=self.work)
+        lines = translations.read_work(later / "de.jsonl")
+        self.assertEqual([line["key"] for line in lines], ["Gone", "New"])
+        with self.assertRaises(ValueError):
+            translations.export(self.work, self.root, since=self.work)
+
+        # Nothing filled in yet: the earlier translation of a text with the same English stays.
+        self.assertEqual(translations.import_work([self.work, later], self.root), [])
+        strings = json.loads(self.catalog.read_text(encoding="utf-8"))["strings"]
+        self.assertEqual(strings["Gone"]["localizations"]["de"], unit("Weg"))
+        lines[0]["translation"] = "Entfernt"
+        (later / "de.jsonl").write_text("".join(json.dumps(line) + "\n" for line in lines), encoding="utf-8")
+        self.assertEqual(translations.import_work([self.work, later], self.root), [])
+        strings = json.loads(self.catalog.read_text(encoding="utf-8"))["strings"]
+        self.assertEqual(strings["Gone"]["localizations"]["de"], unit("Entfernt"))
+
     def test_a_changed_text_keeps_the_old_translation_aside(self):
         translations.export(self.work, self.root)
         self.fill("de", "Gone", "Weg", status="checked")

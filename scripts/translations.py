@@ -2,7 +2,10 @@
 """Takes the texts from the String Catalogs to one working file per language, and the translations back.
 
     python3 scripts/translations.py export --work DIR    writes DIR/<code>.jsonl for the seven languages
-    python3 scripts/translations.py import --work DIR    puts what DIR's files translate into the catalogs
+    python3 scripts/translations.py export --work NEW --since DIR
+                                                         writes only what DIR's files don't have as it is now
+    python3 scripts/translations.py import --work DIR    puts what DIR's files translate into the catalogs;
+                                                         with a second --work, its lines stand for the first's
 
 One line of a working file is one text: what it is (catalog, key, english, comment, plural, placeholders, room)
 and what to fill in (translation, note, status). A plural text has one translation per CLDR category of the
@@ -137,13 +140,39 @@ def _carried(fresh, old):
     return {**fresh, "translation": empty, "previous": previous, "note": old.get("note", ""), "status": "changed"}
 
 
-def export(work, root=ROOT):
+def _new_or_changed(lines, before):
+    """The lines that the working file `before` doesn't have with this English and comment."""
+    had = {(line["catalog"], line["key"]): (line["english"], line["comment"]) for line in read_work(before)}
+    return [line for line in lines if had.get((line["catalog"], line["key"])) != (line["english"], line["comment"])]
+
+
+def export(work, root=ROOT, since=None):
+    """Writes the working files; with `since`, a folder of earlier ones, only what is new or changed."""
+    if since and since.resolve() == work.resolve():
+        raise ValueError("the files to compare with would be overwritten; give another folder")
     work.mkdir(parents=True, exist_ok=True)
     for language in LANGUAGES:
         path = work / (language + ".jsonl")
         old = {(line["catalog"], line["key"]): line for line in read_work(path)} if path.exists() else {}
-        lines = [_carried(line, old.get((line["catalog"], line["key"]))) for line in records(language, root)]
+        lines = records(language, root)
+        if since:
+            lines = _new_or_changed(lines, since / (language + ".jsonl"))
+        lines = [_carried(line, old.get((line["catalog"], line["key"]))) for line in lines]
         path.write_text("".join(json.dumps(line, ensure_ascii=False) + "\n" for line in lines), encoding="utf-8")
+
+
+def read_folders(folders, language):
+    """A language's lines from several folders of working files. A later folder's line stands for an
+    earlier one if it is filled in or its English is another; else what was filled in earlier stays."""
+    lines = {}
+    for folder in folders:
+        path = folder / (language + ".jsonl")
+        for line in read_work(path) if path.exists() else []:
+            key = (line["catalog"], line["key"])
+            old = lines.get(key)
+            if old is None or old["english"] != line["english"] or _filled(line["translation"]) is not None:
+                lines[key] = line
+    return list(lines.values())
 
 
 def _filled(translation):
@@ -177,8 +206,6 @@ def _localization(line, entry):
 
 def _problem(line, entry, language):
     """Why `line` can't go into the catalog, or None."""
-    if entry is None:
-        return "the catalog has no such text"
     now = record(line["catalog"], line["key"], entry, language)
     if now["english"] != line["english"]:
         return "the English changed since this file was made; export again"
@@ -198,39 +225,52 @@ def dump(data, like):
     return text + "\n" if like.endswith("\n") else text
 
 
-def import_work(work, root=ROOT):
-    """Writes the working files' translations into the catalogs; returns what stops it, and writes nothing then."""
+def import_work(work, root=ROOT, partial=False):
+    """Writes the translations of `work`, a folder or a list of them, into the catalogs.
+
+    Returns what stops it, and writes nothing then; with `partial` the good lines are written all the same.
+    A line whose text the catalogs no longer have is passed over.
+    """
+    folders = work if isinstance(work, list) else [work]
     loaded = {catalog: (root / catalog).read_text(encoding="utf-8") for catalog in catalogs(root)}
     data = {catalog: json.loads(text) for catalog, text in loaded.items()}
     problems, changed = [], set()
     for language in LANGUAGES:
-        path = work / (language + ".jsonl")
-        for line in read_work(path) if path.exists() else []:
-            if _filled(line["translation"]) is None:
-                continue
+        for line in read_folders(folders, language):
             entry = data.get(line["catalog"], {}).get("strings", {}).get(line["key"])
+            if entry is None or _filled(line["translation"]) is None:
+                continue
             problem = _problem(line, entry, language)
             if problem:
-                problems.append("%s: %s %r: %s" % (path.name, module(line["catalog"]), line["key"], problem))
-                continue
-            localizations = entry.get("localizations", {})
-            new = _localization(line, entry)
-            if localizations.get(language) != new:
-                entry["localizations"] = dict(sorted({**localizations, language: new}.items()))
+                problems.append("%s: %s %r: %s" % (language, module(line["catalog"]), line["key"], problem))
+            elif _put(entry, language, _localization(line, entry)):
                 changed.add(line["catalog"])
-    if not problems:
+    if partial or not problems:
         for catalog in changed:
             (root / catalog).write_text(dump(data[catalog], loaded[catalog]), encoding="utf-8")
     return problems
 
 
+def _put(entry, language, new):
+    """Gives `entry` its localization, and says whether that changed it."""
+    localizations = entry.get("localizations", {})
+    if localizations.get(language) == new:
+        return False
+    entry["localizations"] = dict(sorted({**localizations, language: new}.items()))
+    return True
+
+
 def main(arguments):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("action", choices=["export", "import"])
-    parser.add_argument("--work", type=pathlib.Path, required=True, help="the folder of the working files")
+    parser.add_argument("--work", type=pathlib.Path, required=True, action="append",
+                        help="the folder of the working files; import takes several, the later ones first")
+    parser.add_argument("--since", type=pathlib.Path, help="export only what these earlier files don't have")
     parsed = parser.parse_args(arguments)
     if parsed.action == "export":
-        export(parsed.work)
+        if len(parsed.work) > 1:
+            parser.error("export writes one folder")
+        export(parsed.work[0], since=parsed.since)
         return 0
     problems = import_work(parsed.work)
     for problem in problems:

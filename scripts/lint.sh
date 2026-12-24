@@ -18,4 +18,5 @@ python3 scripts/check-texts.py
 # The translations: nobody here reads the seven languages, so what a script can catch, it catches.
 python3 scripts/test_translations.py
 python3 scripts/test_check_translations.py
+python3 scripts/test_draw_translations.py
 python3 scripts/check-translations.py
