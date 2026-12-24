@@ -19,43 +19,22 @@ struct MenuBarStrip: View {
     let model: SettingsModel
     /// Whether the page is about an item.
     let isHighlighted: (MenuBarInstance) -> Bool
-    @Environment(\.colorScheme) private var colorScheme
 
     init(model: SettingsModel, isHighlighted: @escaping (MenuBarInstance) -> Bool) {
         self.model = model
         self.isHighlighted = isHighlighted
     }
 
-    private static let height: CGFloat = 24
-
     var body: some View {
-        HStack(spacing: 6) {
+        MenuBarStripFrame {
             ForEach(model.instances.filter(\.isShown)) { instance in
-                item(instance)
+                let isHighlighted = isHighlighted(instance)
+                content(instance)
+                    .modifier(MenuBarStripItem(isHighlighted: isHighlighted))
             }
         }
-        .fixedSize()
-        .font(.system(size: MenuBarPreview.fontSize))
-        .frame(maxWidth: .infinity, minHeight: Self.height, alignment: .trailing)
-        // Too many items run out at the left, like behind the notch.
-        .clipped()
-        .background { DesktopBackdrop() }
         // The list below says the same.
         .accessibilityHidden(true)
-    }
-
-    @ViewBuilder private func item(_ instance: MenuBarInstance) -> some View {
-        let isHighlighted = isHighlighted(instance)
-        content(instance)
-            .padding(.horizontal, 7)
-            .frame(height: Self.height)
-            .background {
-                if isHighlighted {
-                    RoundedRectangle(cornerRadius: 5, style: .continuous)
-                        .fill(Color.white.opacity(colorScheme == .dark ? 0.16 : 0.75))
-                }
-            }
-            .opacity(isHighlighted ? 1 : 0.45)
     }
 
     @ViewBuilder private func content(_ instance: MenuBarInstance) -> some View {
@@ -66,6 +45,42 @@ struct MenuBarStrip: View {
         } else {
             Color.clear.frame(width: model.spacerWidth(id: instance.id).points, height: 1)
         }
+    }
+}
+
+/// The strip itself: a piece of the menu bar with items at its right end.
+struct MenuBarStripFrame<Items: View>: View {
+    @ViewBuilder let items: Items
+
+    var body: some View {
+        HStack(spacing: 6) { items }
+            .fixedSize()
+            .font(.system(size: MenuBarPreview.fontSize))
+            .frame(maxWidth: .infinity, minHeight: MenuBarStripItem.height, alignment: .trailing)
+            // Too many items run out at the left, like behind the notch.
+            .clipped()
+            .background { DesktopBackdrop() }
+    }
+}
+
+/// An item in the strip, which stands out when the page is about it.
+struct MenuBarStripItem: ViewModifier {
+    var isHighlighted = true
+    @Environment(\.colorScheme) private var colorScheme
+
+    static let height: CGFloat = 24
+
+    func body(content: Content) -> some View {
+        content
+            .padding(.horizontal, 7)
+            .frame(height: Self.height)
+            .background {
+                if isHighlighted {
+                    RoundedRectangle(cornerRadius: 5, style: .continuous)
+                        .fill(Color.white.opacity(colorScheme == .dark ? 0.16 : 0.75))
+                }
+            }
+            .opacity(isHighlighted ? 1 : 0.45)
     }
 }
 

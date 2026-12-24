@@ -173,6 +173,9 @@
     "Open" : {
 
     },
+    "Open %@" : {
+      "comment" : "Button in an open block of the Combined dropdown. It leads to the module's whole dropdown. The placeholder is the module's name, such as CPU or Memory."
+    },
     "Open Activity Monitor" : {
 
     },

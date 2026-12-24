@@ -16,9 +16,6 @@
     "%@ Options" : {
 
     },
-    "%@ Style" : {
-
-    },
     "%@, %@" : {
 
     },
@@ -124,19 +121,16 @@
     "Drag an item to move it. Items of a module that is off are dimmed and keep their place." : {
 
     },
+    "Drag to change their order." : {
+      "comment" : "Settings, Combined: below the list of the modules that its dropdown shows."
+    },
     "Drag to reorder. The preview follows." : {
 
     },
     "Dropdown" : {
 
     },
-    "Each module shows its first dropdown section. Click a module's name there for its full dropdown." : {
-
-    },
     "Edit %@ Hotkey" : {
-
-    },
-    "Edit Combined Hotkey" : {
 
     },
     "Edit" : {
@@ -175,16 +169,7 @@
     "History is off. Recorded history was deleted." : {
 
     },
-    "Hotkey" : {
-
-    },
     "Hotkeys" : {
-
-    },
-    "In the Dropdown" : {
-
-    },
-    "In the Menu Bar" : {
 
     },
     "Its sections, colours and app shortcuts go back to how they were at first." : {
@@ -210,6 +195,9 @@
     },
     "Modules" : {
 
+    },
+    "Modules in the dropdown" : {
+      "comment" : "Settings, Combined: title of the list of modules, each with a switch for whether the Combined dropdown shows it."
     },
     "Move Down" : {
 
@@ -253,9 +241,6 @@
     "Open Login Items" : {
 
     },
-    "Opens the module's full dropdown." : {
-
-    },
     "Opens this dropdown from any app." : {
 
     },
@@ -286,14 +271,17 @@
     "Press this shortcut anywhere to open or close the %@ dropdown." : {
 
     },
-    "Preview" : {
-
-    },
     "Quit Gauge" : {
 
     },
     "Quitting removes Gauge from the menu bar." : {
 
+    },
+    "Readings in the menu bar item" : {
+      "comment" : "Settings, Combined: title of the list of readings, such as CPU load, that Combined shows side by side in the menu bar."
+    },
+    "Readings of modules that are off are left out." : {
+      "comment" : "Settings, Combined: below the list of readings, while there are some of modules that are switched off."
     },
     "Regular" : {
 
@@ -341,9 +329,6 @@
 
     },
     "Shown in the menu bar" : {
-
-    },
-    "Shown left to right; drag to reorder. Modules that are off are left out." : {
 
     },
     "Slow" : {

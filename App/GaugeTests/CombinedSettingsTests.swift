@@ -197,10 +197,24 @@ final class CombinedSettingsTests {
         #expect(model.dropdownRows.map(\.featureID) == [BetaID.id, AlphaID.id])
         model.setDropdownIncluded(true, featureID: AlphaID.id)
         #expect(model.dropdownIDs == [BetaID.id, AlphaID.id])
-        model.moveDropdownModule(AlphaID.id, by: -1)
+        model.moveDropdownModule(AlphaID.id, to: 0)
         #expect(settings.combinedDropdownModules == [AlphaID.id, BetaID.id])
         model.setDropdownIncluded(false, featureID: BetaID.id)
         #expect(model.dropdownIDs == [AlphaID.id])
+    }
+
+    /// A module that is switched off has no place, and dragging it back and forth chooses nothing.
+    @Test func movingWithoutAChangeSavesNoList() throws {
+        let model = CombinedSettingsModel(features: features, settings: settings)
+        model.add(try item("b1"))
+        #expect(model.dropdownRows.map(\.featureID) == [BetaID.id, AlphaID.id])
+        model.moveDropdownModule(AlphaID.id, to: 0)
+        model.moveDropdownModule(BetaID.id, to: 0)
+        #expect(settings.combinedDropdownModules == nil)
+        // Past the modules that are on is the end of those.
+        model.setDropdownIncluded(true, featureID: AlphaID.id)
+        model.moveDropdownModule(BetaID.id, to: 5)
+        #expect(settings.combinedDropdownModules == [AlphaID.id, BetaID.id])
     }
 
     /// Regression: turning Combined on with no readings left it on but out of the menu bar.
