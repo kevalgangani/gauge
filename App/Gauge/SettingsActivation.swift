@@ -54,16 +54,21 @@ struct SettingsOpenerView: View {
 /// brings it to the front and returns the app to `.accessory` once no window is open.
 struct SettingsWindowTracker: NSViewRepresentable {
     let sizer: SettingsWindowSizer
+    /// What the sidebar's names need now.
+    let sidebarWidth: CGFloat
 
     func makeNSView(context: Context) -> SettingsWindowTrackerView { SettingsWindowTrackerView(sizer: sizer) }
 
-    func updateNSView(_ nsView: SettingsWindowTrackerView, context: Context) {}
+    func updateNSView(_ nsView: SettingsWindowTrackerView, context: Context) { nsView.sidebarWidth = sidebarWidth }
 }
 
 /// The AppKit side of `SettingsWindowTracker`.
 final class SettingsWindowTrackerView: NSView {
     private let sizer: SettingsWindowSizer
     private var styleObservation: NSKeyValueObservation?
+    var sidebarWidth = SettingsSidebarWidth.standard {
+        didSet { holdSidebar() }
+    }
 
     init(sizer: SettingsWindowSizer) {
         self.sizer = sizer
@@ -95,6 +100,15 @@ final class SettingsWindowTrackerView: NSView {
         window.toolbarStyle = .unified
         keepResizable(window)
         DockPresence.shared.show(window)
+        holdSidebar()
+    }
+
+    /// Once the views are laid out, which is after the split view has restored its saved width.
+    private func holdSidebar() {
+        DispatchQueue.main.async { [weak self] in
+            guard let self, let content = window?.contentView else { return }
+            SettingsSidebarWidth.hold(sidebarWidth, in: content)
+        }
     }
 
     /// Invisible and never the target of a click.
