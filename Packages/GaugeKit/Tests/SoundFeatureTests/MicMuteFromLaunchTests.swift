@@ -7,6 +7,9 @@ import Testing
 /// Mic Mute was on when Gauge was quit, or the Mac restarted. It holds from launch, though nothing of Sound
 /// shows. In 1.7.0 it waited until something did.
 @MainActor struct MicMuteFromLaunchTests {
+    /// How somebody could end Mic Mute after a launch.
+    enum WayToEnd: CaseIterable { case module, shortcut, shortcutTakenAway, none }
+
     private static let shortcutKey = "KeyboardShortcuts_sound.micMute"
 
     /// What Gauge left: Mic Mute on, both microphones silent, and what they were before.
@@ -72,16 +75,14 @@ import Testing
 
     /// With the module off and no shortcut nobody could see it or end it, so it waits, as in 1.7.0. A
     /// shortcut that was taken away again is none.
-    @Test(
-        arguments: [
-            (isModuleOn: true, shortcut: nil, holds: true), (isModuleOn: false, shortcut: nil, holds: false),
-            (isModuleOn: false, shortcut: #"{"carbonKeyCode":46,"carbonModifiers":6144}"#, holds: true),
-            (isModuleOn: false, shortcut: "", holds: false),
-        ] as [(isModuleOn: Bool, shortcut: String?, holds: Bool)])
-    func itHoldsWhereSomebodyCanEndIt(isModuleOn: Bool, shortcut: String?, holds: Bool) throws {
+    @Test(arguments: WayToEnd.allCases) func itHoldsWhereSomebodyCanEndIt(way: WayToEnd) throws {
         let sound = try afterRestart()
-        SettingsStore(defaults: sound.defaults).setModuleEnabled(isModuleOn, sound.monitor.featureID)
-        if let shortcut { sound.defaults.set(shortcut.isEmpty ? false : shortcut, forKey: Self.shortcutKey) }
+        SettingsStore(defaults: sound.defaults).setModuleEnabled(way == .module, sound.monitor.featureID)
+        if way == .shortcut {
+            sound.defaults.set(#"{"carbonKeyCode":46,"carbonModifiers":6144}"#, forKey: Self.shortcutKey)
+        }
+        if way == .shortcutTakenAway { sound.defaults.set(false, forKey: Self.shortcutKey) }
+        let holds = way == .module || way == .shortcut
         (sound.hardware.inputVolumes[13], sound.hardware.inputMutes[13]) = (0.4, false)
         launch(sound)
         #expect((sound.hardware.writes > 0) == holds && (sound.hardware.inputVolumes[13] == 0) == holds)
