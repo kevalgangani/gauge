@@ -177,7 +177,9 @@
     "Open Activity Monitor" : {
       "comment" : "Dropdown: button that opens Apple's Activity Monitor app; use its name in macOS."
     },
-    "Open in Window" : {},
+    "Open in Window" : {
+      "comment" : "Dropdown: button under a history graph that opens the graph in a window of its own."
+    },
     "Open Settings" : {
       "comment" : "History window: button that opens Gauge's own Settings."
     },

@@ -107,6 +107,15 @@ class CheckTextsTests(unittest.TestCase):
                 json.dumps({"strings": {"NSSomeUsageDescription": entry(localizations=english)}}))
             self.assert_one(check_texts.check_info_plist(app), "NSSomeUsageDescription", "English")
 
+            # The export adds the app's name and copyright line; they need a comment like any text.
+            english["en"]["stringUnit"]["value"] = "Why."
+            strings = {"NSSomeUsageDescription": entry(localizations=english), "CFBundleName": entry()}
+            (app / "InfoPlist.xcstrings").write_text(json.dumps({"strings": strings}))
+            self.assertEqual(check_texts.check_info_plist(app), [])
+            strings["CFBundleName"] = {}
+            (app / "InfoPlist.xcstrings").write_text(json.dumps({"strings": strings}))
+            self.assert_one(check_texts.check_info_plist(app), "CFBundleName", "no comment")
+
 
 if __name__ == "__main__":
     unittest.main()

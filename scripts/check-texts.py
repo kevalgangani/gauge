@@ -20,13 +20,7 @@ APP = ROOT / "App/Gauge"
 # Modules whose texts are not ready for translation yet. Take a module out once it passes; new ones are checked.
 NOT_READY = set()
 
-# Files other work still changes, by folder: their texts count as used and aren't checked yet.
-LATER = {
-    "GaugeUI": {
-        "BarRow.swift", "DisclosureRow.swift", "DraggableRows.swift", "Feature.swift", "HistorySection.swift",
-        "MenuBarItem.swift", "RowParts.swift", "SwitchRow.swift",
-    },
-}
+LATER = {}
 
 # Texts with a number whose words are the same for every number in en, hi, es, de, fr, pt-BR, ja and zh-Hans.
 NO_PLURAL = {
@@ -224,13 +218,19 @@ def check_module(folder, later=()):
     return problems
 
 
+# The export adds these itself: the app's name and copyright line.
+_BUNDLE_TEXTS = {"CFBundleDisplayName", "CFBundleName", "NSHumanReadableCopyright"}
+
+
 def check_info_plist(folder):
     """The reasons macOS shows when it asks for a permission: each needs its copy in InfoPlist.xcstrings."""
     with (folder / "Info.plist").open("rb") as file:
         reasons = {key: value for key, value in plistlib.load(file).items() if key.endswith("UsageDescription")}
     catalog = _catalog(folder, "InfoPlist.xcstrings") or {}
     problems = ["Info.plist: not in InfoPlist.xcstrings: %r" % key for key in reasons if key not in catalog]
-    problems += ["InfoPlist.xcstrings: not used in Info.plist: %r" % key for key in catalog if key not in reasons]
+    problems += [
+        "InfoPlist.xcstrings: not used in Info.plist: %r" % key
+        for key in catalog if key not in reasons and key not in _BUNDLE_TEXTS]
     for key, entry in catalog.items():
         if key in reasons and _english(entry) != reasons[key]:
             problems.append("InfoPlist.xcstrings: the English for %r is not Info.plist's" % key)

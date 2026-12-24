@@ -1,6 +1,32 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "CFBundleDisplayName" : {
+      "comment" : "The app's name, as Finder shows it. Do not translate.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Gauge"
+          }
+        }
+      },
+      "shouldTranslate" : false
+    },
+    "CFBundleName" : {
+      "comment" : "The app's name in the menu bar. Do not translate.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Gauge"
+          }
+        }
+      },
+      "shouldTranslate" : false
+    },
     "NSAudioCaptureUsageDescription" : {
       "comment" : "macOS shows this when it asks whether Gauge may record the Mac's sound, which it needs to change one app's volume. 'Sound dropdown' is Gauge's Sound window.",
       "extractionState" : "manual",
@@ -9,6 +35,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Gauge changes the volume of the apps you adjust in the Sound dropdown, and plays them through the output you choose."
+          }
+        }
+      }
+    },
+    "NSHumanReadableCopyright" : {
+      "comment" : "The copyright line macOS shows for the app. 'Gauge' is the app's name; 'MIT License' is the licence's name and stays in English.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Copyright © 2026 Gauge contributors. MIT License."
           }
         }
       }
