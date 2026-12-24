@@ -1,8 +1,8 @@
 ---
 // Every page: the head with its SEO tags and structured data, the header and the footer.
 import '../styles/global.css';
-import MenuBar from '../components/MenuBar.tsx';
-import { modules, picture } from '../lib/modules';
+import MenuBar from '../mac/MenuBar.tsx';
+import { picture } from '../lib/modules';
 import { FOOTER_EXTRA, NAV, REPO_URL, SITE_NAME } from '../lib/docs.mjs';
 
 interface Props {
@@ -81,7 +81,7 @@ const jsonLd = graph.length ? JSON.stringify({ '@context': 'https://schema.org',
       <img src={wallpaper.light} width={wallpaper.width} height={wallpaper.height} alt="" fetchpriority="high">
     </picture>
   </div>
-  <MenuBar client:load modules={modules} pages={pages} home={base} logo={href('assets/gauge-icon-macos-256.png')} startOpen={path === ''} />
+  <MenuBar client:load pages={pages} home={base} />
 
   <slot />
 
