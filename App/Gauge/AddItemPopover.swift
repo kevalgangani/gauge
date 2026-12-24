@@ -12,8 +12,11 @@ struct AddItemPopover: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            ForEach(items) { item in
-                row(item)
+            if items.count > Self.rowsWithoutScrolling {
+                ScrollView { rows }
+                    .frame(height: Self.scrolledHeight)
+            } else {
+                rows
             }
             if items.contains(where: isShown) {
                 Divider().padding(.vertical, 4)
@@ -28,9 +31,21 @@ struct AddItemPopover: View {
         .frame(width: 340)
     }
 
+    /// A longer list scrolls, so the popover stays on the screen.
+    private static let rowsWithoutScrolling = 14
+    private static let scrolledHeight: CGFloat = 340
+
+    private var rows: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            ForEach(items) { item in
+                row(item)
+            }
+        }
+    }
+
     private func row(_ item: MenuBarItem) -> some View {
         let isShown = isShown(item)
-        let value = item.isPresent ? item.reading().valueText : nil
+        let value = item.isPresent ? item.reading().valueText : String(localized: "Not connected")
         return Button {
             add(item)
             dismiss()

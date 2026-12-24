@@ -235,6 +235,9 @@
     "Not Connected" : {
 
     },
+    "Not connected" : {
+      "comment" : "Add Item list, right of something that is away, such as an ejected disk."
+    },
     "Nothing here is in the menu bar." : {
 
     },

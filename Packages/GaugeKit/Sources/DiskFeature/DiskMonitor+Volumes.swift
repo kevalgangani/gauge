@@ -21,13 +21,17 @@ extension DiskMonitor {
     private func volumeItem(uuid: String, name: String) -> MenuBarItem {
         let title = LocalizedStringResource.verbatim(name)
         let isWatched = choices.isWatched(uuid)
+        let volume = model.volume(uuid: uuid)
         return MenuBarItem(
             id: VolumeChoices.itemID(uuid), title: title, caption: title,
             summary: LocalizedStringResource("How full \(name) is.", bundle: .diskFeature),
             symbolName: "gauge.disk.volume", tint: .gray, defaultEnabled: false,
-            warningRule: isWatched ? Self.usedWarningRule : nil,
-            formatThreshold: { Formatters.percent($0) }, isPresent: model.volume(uuid: uuid) != nil,
+            // Nobody can free space on a disk image, so it never turns red.
+            warningRule: isWatched && volume?.kind != .diskImage ? Self.usedWarningRule : nil,
+            formatThreshold: { Formatters.percent($0) }, isPresent: volume != nil,
             isWatched: isWatched,
+            // As 1.7.0: not every disk ever seen.
+            isOfferedToAdd: volume != nil || isWatched,
             reading: { [model, preferences] in
                 Self.volumeReading(model, uuid: uuid, shows: preferences.menuBarValue)
             })

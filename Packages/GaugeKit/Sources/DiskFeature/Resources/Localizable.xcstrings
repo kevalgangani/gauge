@@ -1,6 +1,17 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%@ / %@" : {
+      "comment" : "Combined's summary: the rate read from disk, then the rate written, such as \"1.8 MB/s / 344 kB/s\".",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ / %2$@"
+          }
+        }
+      }
+    },
     "%@ free" : {
       "comment" : "Disk dropdown, right of a disk's name, and said for a menu bar item showing free space: the space left, such as \"382 GB\"."
     },
@@ -65,7 +76,7 @@
       "comment" : "Kind of disk, under its bar."
     },
     "Free" : {
-      "comment" : "Label under the free space in the dropdown while the disk's size is not known."
+      "comment" : "Label of the free space in Combined's summary, and in the dropdown while the disk's size is not known."
     },
     "Free of %@" : {
       "comment" : "Label under the free space in the dropdown; the placeholder is the size of the disk, such as \"995 GB\"."
@@ -113,10 +124,13 @@
       "comment" : "Choice for Activity: a read and write rate for each disk."
     },
     "Read" : {
-      "comment" : "Bytes read from disk: a label in the dropdown, graph, legend and colour in Settings."
+      "comment" : "Bytes read from disk: a label in the dropdown, in the graph, the legend and by a colour in Settings."
     },
     "Read %@, write %@" : {
       "comment" : "Said by VoiceOver for one disk's rates."
+    },
+    "Read / write" : {
+      "comment" : "Combined's summary: the label of one line with both rates of the disks, read first."
     },
     "Read and Write" : {
       "comment" : "Name of a menu bar item."
@@ -132,9 +146,6 @@
     },
     "Removable disks" : {
       "comment" : "Disk dropdown section, and its switch in Settings."
-    },
-    "Size unknown" : {
-      "comment" : "Said by VoiceOver instead of the size of a disk that is not mounted."
     },
     "Space macOS can clear when it's needed, such as caches, counts as free, as in Finder." : {
       "comment" : "Help tag of \"Count purgeable space as free\"."
@@ -162,6 +173,9 @@
     },
     "Writing, not reading" : {
       "comment" : "Said by VoiceOver for the Disk Activity menu bar item."
+    },
+    "“%@”" : {
+      "comment" : "The name of a disk in quotation marks, in a list of disks."
     },
     "“%@” couldn't be disconnected." : {
       "comment" : "Under a network share; the placeholder is its name."

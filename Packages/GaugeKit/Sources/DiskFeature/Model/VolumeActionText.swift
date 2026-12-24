@@ -15,7 +15,7 @@ enum VolumeActionText {
     /// Asks before other volumes go too, for example "Also ejects “Photos” and “Music”, on the
     /// same disk."
     static func question(others: [String]) -> String {
-        let names = others.map { "“\($0)”" }.formatted(.list(type: .and))
+        let names = others.map { String(localized: "“\($0)”", bundle: .module) }.formatted(.list(type: .and))
         return String(localized: "Also ejects \(names), on the same disk.", bundle: .module)
     }
 

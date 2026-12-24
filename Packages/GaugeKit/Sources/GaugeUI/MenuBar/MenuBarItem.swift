@@ -57,6 +57,8 @@ public struct MenuBarItem: Identifiable {
     /// Whether the item's alert applies: false for an item listed only so it can be chosen,
     /// such as a Bluetooth device nothing shows.
     public let isWatched: Bool
+    /// Whether Add Item lists it: false for one only remembered, such as a disk image opened once.
+    public let isOfferedToAdd: Bool
     /// Whether the label is dimmed while monitoring is paused: false for one that shows
     /// nothing monitored, such as the time.
     public let dimsWhenPaused: Bool
@@ -94,6 +96,7 @@ public struct MenuBarItem: Identifiable {
         isPresent: Bool = true,
         hasSettingsPage: Bool = true,
         isWatched: Bool = true,
+        isOfferedToAdd: Bool = true,
         dimsWhenPaused: Bool = true,
         styleOverride: (@MainActor () -> MenuBarStyle?)? = nil,
         reading: @escaping @MainActor () -> MenuBarReading
@@ -117,6 +120,7 @@ public struct MenuBarItem: Identifiable {
         self.isPresent = isPresent
         self.hasSettingsPage = hasSettingsPage
         self.isWatched = isWatched
+        self.isOfferedToAdd = isOfferedToAdd
         self.dimsWhenPaused = dimsWhenPaused
         self.styleOverride = styleOverride
         self.reading = reading

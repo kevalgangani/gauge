@@ -57,7 +57,7 @@ final class ItemEditorModel {
     var selected: MenuBarInstance? { rows.first { $0.id == chosenID } ?? rows.first }
 
     /// What Add Item lists.
-    var addable: [MenuBarItem] { StyleChoices.listed(items) }
+    var addable: [MenuBarItem] { StyleChoices.listed(items).filter(\.isOfferedToAdd) }
 
     /// The tiles of the grid of `instance`.
     func choices(for instance: MenuBarInstance) -> ItemChoices? {

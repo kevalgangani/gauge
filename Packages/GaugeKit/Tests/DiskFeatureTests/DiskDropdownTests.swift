@@ -115,7 +115,7 @@ import Testing
         await fixture.read()
         let spoken = try await fixture.spoken(fixture.monitor.combinedSummary)
         #expect(titles(in: spoken).isEmpty, "\(spoken)")
-        #expect(spoken.contains { $0.hasPrefix("Free of") }, "\(spoken)")
+        #expect(spoken.contains { $0.hasPrefix("Free, ") }, "\(spoken)")
     }
 
     @Test func beforeTheFirstReadingItIsLoading() async throws {

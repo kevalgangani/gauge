@@ -17,22 +17,11 @@ struct DiskNotMountedSection: View {
     }
 
     private func row(_ volume: UnmountedVolume) -> some View {
-        let size = volume.sizeBytes.map { Formatters.bytes($0) }
-        return VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 7) {
-                HStack(spacing: 7) {
-                    GaugeSymbol(DiskMonitor.symbolName)
-                        .frame(width: 16, height: 16)
-                        .frame(width: 18)
-                        .foregroundStyle(.secondary)
-                    Text(verbatim: volume.name).fontWeight(.medium).lineLimit(1).truncationMode(.middle)
-                    Spacer(minLength: 1)
-                    Text(verbatim: size ?? "—")
-                        .monospacedDigit().foregroundStyle(.secondary).lineLimit(1).layoutPriority(1)
-                }
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(Text(verbatim: volume.name))
-                .accessibilityValue(Text(verbatim: size ?? String(localized: "Size unknown", bundle: .module)))
+        VStack(alignment: .leading, spacing: 4) {
+            BarRow(
+                name: volume.name, value: volume.sizeBytes.map { Formatters.bytes($0) } ?? "—",
+                symbolName: DiskMonitor.symbolName
+            ) {
                 VolumeActionButton(isWorking: actions.states[volume.id] == .working) {
                     Button {
                         actions.mount(volume.id)

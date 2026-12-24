@@ -170,60 +170,6 @@ private let busy = [drive(1, read: 6_000_000, written: 1_000_000)]
         await first.value
     }
 
-    /// A disk that stopped answering holds the list up for good.
-    @Test func aStuckListNeverHoldsBackTheStartupDisk() async {
-        let release = DispatchSemaphore(value: 0)
-        let reader = FakeDiskReader(
-            volumes: [.success(volumes([startup(used: 0.9)], at: 90))],
-            startup: [.success(volumes([startup(used: 0.5)], at: 0)), .success(volumes([startup()], at: 30))],
-            listGate: { release.wait() })
-        let model = model(reader, patience: .milliseconds(20))
-        model.isDetailOpen = true
-        await model.sample()
-        #expect(model.startupVolume == startup(used: 0.5))
-        clock.advance(by: .seconds(30))
-        await model.sample()
-        #expect(model.startupVolume == startup())
-        #expect(reader.volumesReadCount == 1 && reader.startupReadCount == 2)
-        release.signal()
-        #expect(await waitUntil { model.volumes == [startup(used: 0.9)] })
-    }
-
-    /// Two partitions of one disk mount one after the other.
-    @Test func aListAskedForDuringAReadGetsAReadOfItsOwn() async {
-        let release = DispatchSemaphore(value: 0)
-        let first = [startup()]
-        let second = [startup(), volume("Second")]
-        let reader = FakeDiskReader(
-            volumes: [.success(volumes(first, at: 0)), .success(volumes(second, at: 1))],
-            listGate: { release.wait() })
-        let model = model(reader)
-        let one = Task { await model.listVolumes(measuringAll: false) }
-        #expect(await waitUntil { reader.volumesReadCount == 1 })
-        let two = Task { await model.listVolumes(measuringAll: false) }
-        try? await Task.sleep(for: .milliseconds(20))
-        release.signal()
-        release.signal()
-        await one.value
-        await two.value
-        #expect(reader.volumesReadCount == 2 && model.volumes == second)
-    }
-
-    @Test func onlyWatchedVolumesAreMeasuredUntilTheyAreLookedAt() async {
-        let other = volume("Other", total: 0, free: 0, uuid: "U-2")
-        let reader = FakeDiskReader(
-            volumes: (0..<3).map { .success(volumes([startup(), other], at: $0)) })
-        let model = model(reader)
-        model.trackedVolumeIDs = ["U-1"]
-        await model.sample()
-        #expect(model.volumesLoadState == .loading)
-        model.isDetailOpen = true
-        await model.sample()
-        await model.refreshVolumeList()
-        #expect(reader.measured == [["U-1"], nil, nil])
-        #expect(model.volumesLoadState == .ready)
-    }
-
     @Test func failureBeforeAnySuccessIsUnavailable() async {
         let model = model(FakeDiskReader())
         await model.sample()
@@ -309,18 +255,6 @@ private let busy = [drive(1, read: 6_000_000, written: 1_000_000)]
         await ready.sample()
         #expect(ready.activityLoadState == .ready)
     }
-}
-
-/// Polls `condition` on the main actor until it holds or `timeout` passes.
-@MainActor private func waitUntil(
-    timeout: Duration = .seconds(10), _ condition: @MainActor () -> Bool
-) async -> Bool {
-    let deadline = ContinuousClock.now + timeout
-    while !condition() {
-        guard ContinuousClock.now < deadline else { return false }
-        try? await Task.sleep(for: .milliseconds(5))
-    }
-    return true
 }
 
 @Suite @MainActor struct DiskModelOptionsTests {

@@ -115,10 +115,16 @@ struct RowLineLayout: Layout {
 }
 
 /// The dot that ties a label to its colour in a ring, bar or graph.
-struct SeriesDot: View {
-    let color: Color
+public struct SeriesDot: View {
+    private let color: Color
 
-    var body: some View {
+    /// Creates a dot in `color`.
+    public init(color: Color) {
+        self.color = color
+    }
+
+    /// The dot.
+    public var body: some View {
         Circle().fill(color).frame(width: 8, height: 8)
     }
 }

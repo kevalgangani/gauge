@@ -11,18 +11,6 @@ import Testing
     var ticks = 0
 }
 
-/// Polls `condition` on the main actor until it holds or `timeout` passes.
-@MainActor private func waitUntil(
-    timeout: Duration = .seconds(10), _ condition: @MainActor () -> Bool
-) async -> Bool {
-    let deadline = ContinuousClock.now + timeout
-    while !condition() {
-        guard ContinuousClock.now < deadline else { return false }
-        try? await Task.sleep(for: .milliseconds(5))
-    }
-    return true
-}
-
 /// A reader whose volume and startup reads always succeed, each one timestamped after the last.
 private func succeedingVolumes(_ count: Int = 20) -> FakeDiskReader {
     FakeDiskReader(

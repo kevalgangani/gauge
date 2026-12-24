@@ -190,7 +190,12 @@ final class SettingsModel {
 
     /// Re-reads the settings and redraws the menu bar with them unless told not to.
     func apply(updatesMenuBar: Bool = true) {
+        let shown = Set(instances.map(\.templateID))
         readSettings()
+        // What an item offers, such as a limit, can depend on whether it is in the menu bar.
+        if Set(instances.map(\.templateID)) != shown {
+            refreshEntries()
+        }
         if updatesMenuBar {
             controller.reload()
         }

@@ -11,11 +11,7 @@ struct DiskVolumesSection: View {
 
     var body: some View {
         Tile(title: title) {
-            if loadState == .loading {
-                LoadingIndicator().frame(maxWidth: .infinity)
-            } else if volumes.isEmpty {
-                Text(verbatim: "—").foregroundStyle(.secondary)
-            } else {
+            LoadStateView(state) {
                 // Volumes from before repeated failures stay listed, dimmed like other stale data.
                 VStack(spacing: 13) {
                     ForEach(volumes) { DiskVolumeRow(volume: $0, actions: actions) }
@@ -25,13 +21,18 @@ struct DiskVolumesSection: View {
             }
         }
     }
+
+    private var state: LoadState {
+        if loadState == .loading { return .loading }
+        return volumes.isEmpty ? .unavailable : .ready
+    }
 }
 
 /// One mounted volume: its name with an Eject button, the space free, a capacity bar and, below
 /// it, what kind of disk it is and how much is used. Then the question before other volumes are
 /// ejected too, or why the last attempt failed.
 struct DiskVolumeRow: View {
-    /// The bar turns red from this share of the disk, where the menu bar's warning starts too.
+    /// The bar turns red from this share of the disk, where the menu bar's warning starts by default.
     static let fullFraction = DiskMonitor.usedWarningRule.defaultThreshold
 
     let volume: Volume
@@ -43,9 +44,9 @@ struct DiskVolumeRow: View {
         VStack(alignment: .leading, spacing: 4) {
             BarRow(
                 name: volume.name, value: freeText, fraction: used,
-                color: (used ?? 0) >= Self.fullFraction ? .red : palette.color(DiskDropdown.used),
+                color: Self.isFull(volume) ? .red : palette.color(DiskDropdown.used),
                 leading: String(localized: Self.kindTitle(of: volume)), trailing: usedText,
-                symbolName: volume.kind == .network ? "server.rack" : DiskMonitor.symbolName
+                symbolName: Self.symbolName(of: volume)
             ) {
                 if let action = actions.action(for: volume) { ejectButton(action) }
             }
@@ -66,6 +67,16 @@ struct DiskVolumeRow: View {
         let used = Formatters.bytes(volume.usedBytes)
         let total = Formatters.bytes(volume.totalBytes)
         return String(localized: "\(used) of \(total) used", bundle: .module)
+    }
+
+    /// Whether the bar is red. Nobody can free space on a disk image, so it never is.
+    static func isFull(_ volume: Volume) -> Bool {
+        volume.kind != .diskImage && (volume.usedFraction ?? 0) >= fullFraction
+    }
+
+    /// The symbol before the volume's name.
+    static func symbolName(of volume: Volume) -> String {
+        volume.kind == .network ? "server.rack" : DiskMonitor.symbolName
     }
 
     /// What the caption under the bar calls the volume.
