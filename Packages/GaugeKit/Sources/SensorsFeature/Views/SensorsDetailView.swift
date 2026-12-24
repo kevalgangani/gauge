@@ -13,6 +13,8 @@ struct SensorsDetailView: View {
     let inventory: SensorInventory
     /// The user's section order, colours and apps row; nil for the defaults and no apps.
     let customization: DropdownCustomization?
+    /// In Combined, where the only part below the overview is an open block's temperature graph.
+    @Environment(\.isDropdownSummary) private var isSummary
 
     private var present: Set<String> {
         SensorsDropdown.present(hasTemperatures: inventory.hasTemperatures, fanCount: inventory.fanCount)
@@ -60,7 +62,9 @@ struct SensorsDetailView: View {
 
     private func temperatureHistory(unit: TemperatureUnit) -> some View {
         let chart = SensorsDropdown.temperatureChart(
-            sensors: model.sensors, hidden: preferences.hiddenGroups, unit: { [temperatureUnit] in temperatureUnit() })
+            // A block of Combined has no legend, so only the line of the ring above the graph.
+            sensors: isSummary ? [] : model.sensors, hidden: preferences.hiddenGroups,
+            unit: { [temperatureUnit] in temperatureUnit() })
         return HistorySection(
             title: LocalizedStringResource("Temperature history", bundle: .sensorsFeature),
             graph: .recorded(chart, SensorsDropdown.temperatureLines(chart, model: model, unit: unit)),

@@ -216,6 +216,12 @@ public final class SensorsMonitor: Feature {
         sampleNow()
     }
 
+    /// Samples at once without reading every sensor: the overview needs no more than the menu bar.
+    public func summaryDidOpen() { sampleNow() }
+
+    /// Nothing went on for it.
+    public func summaryDidClose() {}
+
     /// Goes back to reading only the sensors the menu bar needs once no dropdown is open.
     public func detailDidClose() {
         guard openDetails.close() else { return }

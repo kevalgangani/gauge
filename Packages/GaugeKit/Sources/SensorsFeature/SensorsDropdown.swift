@@ -17,7 +17,7 @@ import SwiftUI
     /// The sections, top to bottom by default. The ids are those 1.7.0 saved.
     static let sections = [
         DropdownSection.overview,
-        DropdownSection(id: historyID, title: resource("Temperature history")),
+        DropdownSection(id: historyID, title: resource("Temperature history"), isInCombined: true),
         DropdownSection(id: fanHistoryID, title: resource("Fan history")),
         DropdownSection(id: fansID, title: resource("Fans")),
         DropdownSection(id: temperaturesID, title: resource("Temperatures")),
@@ -48,7 +48,8 @@ import SwiftUI
     // MARK: - Graphs
 
     /// The hottest sensor and each CPU, GPU and SoC group this Mac has and the user shows, in °C,
-    /// formatted in the unit chosen when the chart draws. Only one line has an area under it.
+    /// formatted in the unit chosen when the chart draws. Only one line has an area under it. The
+    /// scale is that of the ring and the menu bar item, so a height means the same in all three.
     static func temperatureChart(
         sensors: [Sensor], hidden: Set<SensorCategory>, unit: @escaping @Sendable () -> TemperatureUnit
     ) -> HistoryChartSpec {
@@ -62,18 +63,19 @@ import SwiftUI
         }
         return HistoryChartSpec(
             id: SensorsMonitor.temperatureItemID, title: resource("Temperature"),
-            layout: .lines([hottest] + groups), scale: .peak(floor: 50), isFilled: groups.isEmpty,
+            layout: .lines([hottest] + groups), scale: .fixed(SensorsMonitor.temperatureRange),
+            isFilled: groups.isEmpty,
             format: { Formatters.temperature(celsius: $0, unit: unit()) })
     }
 
-    /// One line per fan, in rpm.
+    /// One line per fan, in rpm. Only a fan that is alone has an area under it.
     static func fansChart(count: Int) -> HistoryChartSpec {
         let lines = (0..<count).map { index in
             HistoryLine(seriesKey: SensorsSeries.fan(index), label: fanLabel(index), color: fanColor(index))
         }
         return HistoryChartSpec(
             id: SensorsMonitor.fansItemID, title: resource("Fans"), layout: .lines(lines),
-            scale: .peak(floor: SensorsMonitor.fanScaleFloor), format: { SensorFormat.rpm($0) })
+            scale: .peak(floor: SensorsMonitor.fanScaleFloor), isFilled: count <= 1, format: { SensorFormat.rpm($0) })
     }
 
     /// The live side of the lines of `chart`, a ``temperatureChart(sensors:hidden:unit:)``.
@@ -110,7 +112,10 @@ import SwiftUI
     }
 
     /// The colour of the fan at `index`, the same in the graph, its legend and the history.
-    static func fanColor(_ index: Int) -> Color { GaugeColor.fans[index % GaugeColor.fans.count] }
+    static func fanColor(_ index: Int) -> Color { fanColors[index % fanColors.count] }
+
+    /// Far enough apart to follow each line, in light and dark; the first is that of the fans' bars.
+    private static let fanColors: [Color] = [GaugeColor.capacity, .orange, .green]
 
     /// "Fan 1" for index 0.
     static func fanLabel(_ index: Int) -> LocalizedStringResource {

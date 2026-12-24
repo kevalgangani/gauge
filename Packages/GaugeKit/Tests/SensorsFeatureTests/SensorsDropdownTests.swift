@@ -229,6 +229,51 @@ private let boardFans = [fan(0, rpm: 1_860), fan(1, rpm: 1_994)]
         #expect(said.contains { $0.hasPrefix("Fans history, last 7 days, Fan 1: average") }, "\(said)")
     }
 
+    /// A scale that follows the readings would draw 66° at the top edge, as if it were the most.
+    @Test func theTemperatureGraphKeepsTheRingsScale() {
+        let chart = SensorsDropdown.temperatureChart(sensors: boardSensors, hidden: [], unit: { .celsius })
+        #expect(chart.scale == .fixed(20...105))
+    }
+
+    /// Two areas would cover each other; lines in two colours don't. The first is the bars' blue.
+    @Test func severalFansAreLinesInColoursOfTheirOwn() {
+        let chart = SensorsDropdown.fansChart(count: 2)
+        #expect(!chart.isFilled)
+        #expect(chart.lines.map(\.color) == [GaugeColor.capacity, .orange])
+        #expect(SensorsDropdown.fansChart(count: 1).isFilled)
+    }
+
+    // MARK: - Combined
+
+    @Test func anOpenBlockOfCombinedShowsTheTemperatureHistory() async throws {
+        defer { store.cleanUp() }
+        let monitor = await monitor()
+        #expect(SensorsDropdown.sections.filter(\.isInCombined).map(\.id) == ["graph"])
+        let block = try #require(monitor.combinedDetail)
+        let said = try await said(block)
+        #expect(said.contains("Temperature history"), "\(said)")
+        // The graph has no legend there, so only the line of the ring above it.
+        #expect(said.contains("Hottest") && !said.contains("CPU") && !said.contains("SoC"), "\(said)")
+        #expect(!said.contains("Fans history") && !said.contains("CPU, average of"), "\(said)")
+    }
+
+    /// The overview needs the hottest sensor, the fans and the GPU, which the closed read has.
+    @Test func theSummaryReadsNoMoreThanTheMenuBar() async {
+        defer { store.cleanUp() }
+        let reader = FakeSensorReader()
+        let monitor = SensorsMonitor(
+            reader: reader, preferences: SensorsPreferences(defaults: store.defaults),
+            temperatureUnit: { .celsius }, settings: SettingsStore(defaults: store.defaults))
+        monitor.summaryDidOpen()
+        let deadline = ContinuousClock.now + .seconds(10)
+        while reader.readCount == 0, ContinuousClock.now < deadline {
+            try? await Task.sleep(for: .milliseconds(10))
+        }
+        #expect(reader.includeAllRequests == [false])
+        #expect(!monitor.model.includeAll)
+        monitor.summaryDidClose()
+    }
+
     // MARK: - Saved layouts
 
     @Test func aLayoutSavedByTheOldDropdownKeepsItsOrderAndColour() async throws {

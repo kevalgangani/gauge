@@ -15,7 +15,8 @@ import Testing
             let ids = feature.dropdownCustomization?.sections.filter(\.isInCombined).map(\.id) ?? []
             if !ids.isEmpty { result[feature.featureID.rawValue] = ids }
         }
-        #expect(marked == ["memory": ["pressure", "processes"], "clock": ["worldClocks"]])
+        #expect(
+            marked == ["memory": ["pressure", "processes"], "sensors": ["graph"], "clock": ["worldClocks"]])
     }
 
     /// The Combined dropdown draws the name of a module that doesn't, so nobody's is missing or there
