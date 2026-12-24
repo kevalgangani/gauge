@@ -71,12 +71,7 @@ import Testing
 
     @Test func generalOpensIt() async throws {
         let page = bench.general
-        // On no screen, and so the sheet neither.
-        page.window.setFrameOrigin(CGPoint(x: -6000, y: 200))
-        page.window.orderFrontRegardless()
-        try #require(try await page.element("Edit Shortcuts")).press { page.window.attachedSheet != nil }
-        let sheet = try #require(page.window.attachedSheet)
-        page.window.endSheet(sheet)
+        page.window.endSheet(try await page.sheet(openedWith: "Edit Shortcuts"))
     }
 }
 
