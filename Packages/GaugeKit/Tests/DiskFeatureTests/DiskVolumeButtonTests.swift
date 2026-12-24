@@ -19,10 +19,7 @@ import Testing
         _ label: String, in view: HostedView, until tookEffect: () -> Bool
     ) async throws {
         try await button(label, in: view).press()
-        let deadline = ContinuousClock.now + .seconds(10)
-        while !tookEffect(), ContinuousClock.now < deadline {
-            try await Task.sleep(for: .milliseconds(10))
-        }
+        #expect(await waitUntil { tookEffect() }, "\(label)")
     }
 
     private func element(

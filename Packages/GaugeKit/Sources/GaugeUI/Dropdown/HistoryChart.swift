@@ -1,3 +1,4 @@
+import GaugeCore
 import SwiftUI
 
 /// One line in a dropdown graph: its identity, colour, VoiceOver name and samples, oldest first.
@@ -70,7 +71,7 @@ public struct HistoryChart: View {
     public init(
         series: [ChartSeries], range: ClosedRange<Double>, stacked: Bool, isFilled: Bool = true,
         label: LocalizedStringResource,
-        format: @escaping @Sendable (Double) -> String = HistoryChart.percentText, isAvailable: Bool = true
+        format: @escaping @Sendable (Double) -> String = { Formatters.percent($0) }, isAvailable: Bool = true
     ) {
         self.series = series
         self.range = range
@@ -79,11 +80,6 @@ public struct HistoryChart: View {
         self.label = label
         self.format = format
         self.isAvailable = isAvailable
-    }
-
-    /// `value` as a whole percentage of 1, for example 0.27 → "27%".
-    public nonisolated static func percentText(_ value: Double) -> String {
-        value.formatted(.percent.precision(.fractionLength(0)))
     }
 
     /// One VoiceOver phrase per series with a finite sample: its label and latest raw value.
@@ -96,6 +92,13 @@ public struct HistoryChart: View {
             guard let label = line.label else { return value }
             return String(localized: "\(String(localized: label)): \(value)", bundle: .module)
         }
+    }
+
+    /// What VoiceOver reads as a chart's value: the phrases of its series, or that there is nothing.
+    static func spoken(_ summary: [String]) -> Text {
+        summary.isEmpty
+            ? Text("No data", bundle: .module)
+            : Text(verbatim: summary.formatted(.list(type: .and, width: .narrow)))
     }
 
     /// Cumulative bands per sample index, series in order, aligned on the newest sample.

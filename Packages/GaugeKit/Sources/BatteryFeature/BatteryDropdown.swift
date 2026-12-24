@@ -2,7 +2,7 @@ import GaugeCore
 import GaugeUI
 import SwiftUI
 
-/// What Edit Dropdown can change in the Battery dropdown: its sections, in today's order,
+/// What Settings can change in the Battery dropdown: its sections, in today's order,
 /// and the charge graph's colour.
 enum BatteryDropdown {
     /// The graph's section id.
@@ -12,6 +12,7 @@ enum BatteryDropdown {
     static let energyID = "energy"
     /// The line that leads to Bluetooth, where the dropdown used to list its devices.
     static let devicesID = "devices"
+    static let bluetoothID: FeatureID = "bluetooth"
 
     /// The sections, top to bottom by default.
     static let sections = [
@@ -30,15 +31,17 @@ enum BatteryDropdown {
     /// Every colour Settings offers.
     static let colorWells = [charge, .sectionTitles]
 
-    /// The recorded charge's series.
+    /// The recorded charge: its series, and the chart that shows it.
     static let chargeSeriesKey = "battery.charge"
+    /// The same for the power going into the battery or out of it.
+    static let powerSeriesKey = "battery.power"
 
     /// The recorded charge, drawn in the dropdown and in the history window.
     static var chargeChart: HistoryChartSpec {
         let line = HistoryLine(
             seriesKey: chargeSeriesKey, label: resource("Charge"), color: GaugeColor.battery, wellID: charge.id)
         return HistoryChartSpec(
-            id: "battery.charge", title: resource("Charge"), layout: .lines([line]), scale: .fixed(0...1),
+            id: chargeSeriesKey, title: resource("Charge"), layout: .lines([line]), scale: .fixed(0...1),
             format: { Formatters.percent($0) })
     }
 

@@ -71,9 +71,6 @@ public struct MenuBarItem: Identifiable {
     /// Whether the label is dimmed while monitoring is paused: false for one that shows
     /// nothing monitored, such as the time.
     public let dimsWhenPaused: Bool
-    /// Whether the item gets its own page in Settings. Items without one are set up on
-    /// their feature's ``Feature/settingsPage``.
-    public let hasSettingsPage: Bool
     /// Returns a style that replaces every instance's own style while the item is drawn in
     /// the menu bar, such as the battery's look for the current power state, or `nil` to
     /// keep the instance's. Called while rendering, like ``reading``, so a change re-renders
@@ -105,7 +102,6 @@ public struct MenuBarItem: Identifiable {
         isPresent: Bool = true,
         absentText: LocalizedStringResource? = nil,
         absentHelp: LocalizedStringResource? = nil,
-        hasSettingsPage: Bool = true,
         isWatched: Bool = true,
         isOfferedToAdd: Bool = true,
         dimsWhenPaused: Bool = true,
@@ -131,7 +127,6 @@ public struct MenuBarItem: Identifiable {
         self.isPresent = isPresent
         self.absentText = absentText ?? LocalizedStringResource("Not connected", bundle: .gaugeUI)
         self.absentHelp = absentHelp
-        self.hasSettingsPage = hasSettingsPage
         self.isWatched = isWatched
         self.isOfferedToAdd = isOfferedToAdd
         self.dimsWhenPaused = dimsWhenPaused

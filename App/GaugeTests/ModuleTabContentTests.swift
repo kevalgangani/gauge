@@ -100,9 +100,8 @@ final class ModuleTabContentTests: ModulePageTests {
         ]
         feature.groupRows[.shortcut(id: "next")] = "It moves between"
         feature.rows[.options] = "Volume"
-        feature.settingsView = AnyView(Text(verbatim: "Old row"))
         let texts = try texts(on: .options, of: makeModel([feature]))
-        let expected = ["Volume", "Old row", "Shortcuts", "Next Sound Output", "It moves between", "Mic Mute"]
+        let expected = ["Volume", "Shortcuts", "Next Sound Output", "It moves between", "Mic Mute"]
         #expect(texts.filter(expected.contains).reduce(into: []) { if !$0.contains($1) { $0.append($1) } } == expected)
     }
 
@@ -211,7 +210,7 @@ final class ModuleTabContentTests: ModulePageTests {
     @Test func askingForTheTabsReadsNothingOfTheModule() {
         let feature = PageFeature<AlphaID>()
         let live = LiveRows()
-        feature.makeSettingsView = { live.reading > 0 ? AnyView(Text(verbatim: "Row")) : nil }
+        feature.makeOptions = { live.reading > 0 ? AnyView(Text(verbatim: "Row")) : nil }
         let model = makeModel([feature])
         let module = model.modules[0]
         nonisolated(unsafe) var isRedrawn = false

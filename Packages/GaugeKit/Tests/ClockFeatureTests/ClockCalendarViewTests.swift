@@ -26,10 +26,16 @@ import Testing
         let calendar = ClockFixtures.calendar(try ClockFixtures.zone("GMT"))
         let model = try model(2026, 12, 23)
         let view = HostedView(calendarTile(model, calendar), width: 292)
+        func month() async throws -> String {
+            try await view.elements().first { $0.role == "AXHeading" }?.label ?? ""
+        }
         func press(_ label: String) async throws -> String {
+            let before = try await month()
             let button = try await view.elements().first { $0.role == "AXButton" && $0.label == label }
             try #require(button, "\(label)").press()
-            return try await view.elements().first { $0.role == "AXHeading" }?.label ?? ""
+            // Each press leads to another month.
+            _ = try await view.elements { $0.contains { $0.role == "AXHeading" && $0.label != before } }
+            return try await month()
         }
         #expect(try await press("Next month") == "January 2027")
         #expect(try await press("Previous month") == "December 2026")

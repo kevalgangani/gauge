@@ -94,15 +94,3 @@ let boardArchive = UnmountedVolume(id: "disk9s1", name: "Archive", sizeBytes: 50
     }
     return count
 }
-
-/// Polls `condition` on the main actor until it holds or `timeout` passes.
-@MainActor func waitUntil(
-    timeout: Duration = .seconds(10), _ condition: @MainActor () -> Bool
-) async -> Bool {
-    let deadline = ContinuousClock.now + timeout
-    while !condition() {
-        guard ContinuousClock.now < deadline else { return false }
-        try? await Task.sleep(for: .milliseconds(5))
-    }
-    return true
-}

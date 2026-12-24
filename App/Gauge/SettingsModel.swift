@@ -40,10 +40,6 @@ final class SettingsModel {
             self.feature = feature
             self.entries = entries
         }
-
-        /// The items set up on the module's page; device items are
-        /// switched on and off in the feature's own options instead.
-        @MainActor var templates: [Entry] { entries.filter(\.item.hasSettingsPage) }
     }
 
     /// Every menu bar item of the features that can run on this Mac, shown or not, in menu

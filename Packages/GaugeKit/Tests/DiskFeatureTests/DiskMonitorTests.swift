@@ -1,15 +1,11 @@
 import AppKit
 import Foundation
 import GaugeCore
+import GaugeTestSupport
 import GaugeUI
 import Testing
 
 @testable import DiskFeature
-
-/// Counts sampler ticks so tests can wait for whole passes instead of fixed sleeps.
-@MainActor private final class TickCounter {
-    var ticks = 0
-}
 
 /// A reader whose volume and startup reads always succeed, each one timestamped after the last.
 private func succeedingVolumes(_ count: Int = 20) -> FakeDiskReader {
@@ -164,22 +160,22 @@ private func succeedingVolumes(_ count: Int = 20) -> FakeDiskReader {
         let center = NotificationCenter()
         let m = try diskMonitor(reader: reader, notificationCenter: center)
         let sampler = Sampler(interval: .milliseconds(10))
-        let counter = TickCounter()
-        let probe = sampler.subscribe { counter.ticks += 1 }
+        var ticks = 0
+        let probe = sampler.subscribe { ticks += 1 }
         m.start(sampler: sampler)
         sampler.start()
         #expect(await waitUntil { reader.activityReadCount >= 1 })
 
         m.stop()
         // A read started before `stop()` may still land; let a few passes drain it.
-        var ticks = counter.ticks
-        #expect(await waitUntil { counter.ticks >= ticks + 3 })
+        var before = ticks
+        #expect(await waitUntil { ticks >= before + 3 })
         let reads = (reader.activityReadCount, reader.volumesReadCount)
         // Open, so a live mount observer would read the list.
         m.model.isDetailOpen = true
         center.post(name: NSWorkspace.didMountNotification, object: nil)
-        ticks = counter.ticks
-        #expect(await waitUntil { counter.ticks >= ticks + 3 })
+        before = ticks
+        #expect(await waitUntil { ticks >= before + 3 })
         sampler.stop()
         #expect(reader.activityReadCount == reads.0 && reader.volumesReadCount == reads.1)
         probe.cancel()

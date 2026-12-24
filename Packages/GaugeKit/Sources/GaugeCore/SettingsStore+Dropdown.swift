@@ -1,6 +1,6 @@
 import Foundation
 
-/// Each feature's Edit Dropdown choices: section order and visibility, colour overrides and
+/// What is chosen on each feature's Dropdown tab: section order and visibility, colour overrides and
 /// the apps row.
 ///
 /// Keys: `dropdown.<feature id>.sections` (ids in order), `dropdown.<feature id>.hidden`

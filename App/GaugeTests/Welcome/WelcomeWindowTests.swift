@@ -28,7 +28,7 @@ final class WelcomeWindowTests: WelcomeTestCase {
     private func element(_ label: String, in window: NSWindow) async throws -> AccessibilityElement {
         var found: AccessibilityElement?
         #expect(
-            await settles {
+            await waitUntil {
                 found = window.contentView.flatMap { view in
                     AccessibilityElement(of: view).all.first { $0.label.hasPrefix(label) }
                 }
@@ -38,7 +38,7 @@ final class WelcomeWindowTests: WelcomeTestCase {
     }
 
     @Test func aCardsSwitchChoosesItsModuleAndContinueSavesIt() async throws {
-        let disk = WelcomeFeature<DiskWelcomeID>(["disk": false])
+        let disk = WelcomeFeature<DiskID>(["disk": false])
         let (controller, window) = try open(modules(with: disk))
         defer { window.close() }
         let card = try await element("disk", in: window)
@@ -55,7 +55,7 @@ final class WelcomeWindowTests: WelcomeTestCase {
 
     /// The red button is Continue, and nothing goes on for a window that is gone.
     @Test func theRedButtonSavesAndEndsWhatTheWindowStarted() throws {
-        let bluetooth = WelcomeFeature<BluetoothWelcomeID>([:])
+        let bluetooth = WelcomeFeature<BluetoothID>([:])
         let (controller, window) = try open(modules(with: bluetooth))
         #expect(bluetooth.openDetails == 1)
         window.performClose(nil)
@@ -75,12 +75,14 @@ final class WelcomeWindowTests: WelcomeTestCase {
         #expect(!settings.hasSeenWelcome)
         let view = try #require(window.contentView)
         #expect(
-            await settles { AccessibilityElement(of: view).all.contains { $0.spoken.contains("Registration failed.") } }
+            await waitUntil {
+                AccessibilityElement(of: view).all.contains { $0.spoken.contains("Registration failed.") }
+            }
         )
     }
 
     @Test func aGreyCardCannotBeTurnedOn() async throws {
-        let (_, window) = try open(modules(with: WelcomeFeature<SensorsWelcomeID>([:], isAvailable: false)))
+        let (_, window) = try open(modules(with: WelcomeFeature<SensorsID>([:], isAvailable: false)))
         defer { window.close() }
         let card = try await element("sensors", in: window)
         #expect(!card.isEnabled)

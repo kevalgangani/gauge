@@ -13,7 +13,7 @@ extension SettingsModel {
     /// The module's instances its page lists, in menu bar order: those of its items with a page.
     /// Spacers belong to no module; they are arranged in General.
     func items(of module: Module) -> [MenuBarInstance] {
-        let templateIDs = Set(module.templates.map(\.id))
+        let templateIDs = Set(module.entries.map(\.id))
         return instances.filter { templateIDs.contains($0.templateID) }
     }
 
@@ -43,7 +43,7 @@ extension SettingsModel {
 
     /// The first style of `item`'s grid that no instance is drawn in; nil when all are used.
     func nextChoice(for item: MenuBarItem, in module: Module) -> StyleChoice? {
-        guard let choices = ItemChoices(itemID: item.id, among: module.templates.map(\.item)) else { return nil }
+        guard let choices = ItemChoices(itemID: item.id, among: module.entries.map(\.item)) else { return nil }
         let used = instances.compactMap { instance in
             options(instanceID: instance.id).flatMap {
                 choices.selected(itemID: instance.templateID, style: $0.style)?.id
@@ -109,15 +109,9 @@ extension SettingsModel {
         apply()
     }
 
-    /// Moves the instance `id` to where `target` is in the menu bar, as when its row is
-    /// dragged onto that row, saves the new order and redraws the menu bar. Instances of
-    /// modules that are off keep their place in the order. Unknown ids are ignored.
-    func moveItem(_ id: String, onto target: String) {
-        reorder(MenuBarOrder.moving(id, onto: target, in: instances.map(\.id)))
-    }
-
     /// Moves the instance `id` to `index` in the menu bar order, saves it and redraws the
-    /// menu bar. An unknown id is ignored.
+    /// menu bar. Instances of modules that are off keep their place in the order. An unknown id is
+    /// ignored.
     func moveItem(_ id: String, to index: Int) {
         reorder(MenuBarOrder.moving(id, to: index, in: instances.map(\.id)))
     }

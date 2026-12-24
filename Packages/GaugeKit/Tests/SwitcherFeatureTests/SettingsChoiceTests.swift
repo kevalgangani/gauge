@@ -52,34 +52,12 @@ extension SettingsTabsTests {
         #expect(store["switcher.appRules"] as? [String: String] == ["com.apple.calculator": "windowsOnly"])
     }
 
-    /// Opens the pop-up button called `name` and picks `title` from its menu, which is there for
-    /// a moment.
+    /// Opens the pop-up button called `name` and picks `title` from its menu.
     private func choose(
         _ title: String, from name: String, in rows: Rows, until tookEffect: () -> Bool
     ) throws {
         let button = try #require(rows.root.first(.popUpButton, label: name))
-        let observer = NotificationCenter.default.addObserver(
-            forName: NSMenu.didBeginTrackingNotification, object: nil, queue: nil
-        ) { note in
-            nonisolated(unsafe) let note = note
-            MainActor.assumeIsolated { Self.pick(title, in: note.object as? NSMenu) }
-        }
-        defer { NotificationCenter.default.removeObserver(observer) }
-        button.press(until: tookEffect)
-    }
-
-    /// A menu that has just begun tracking takes a choice only once it is up.
-    private static func pick(_ title: String, in menu: NSMenu?) {
-        guard let found = menu else { return }
-        nonisolated(unsafe) let menu = found
-        let timer = Timer(timeInterval: 0.1, repeats: false) { _ in
-            MainActor.assumeIsolated {
-                menu.cancelTrackingWithoutAnimation()
-                let index = menu.indexOfItem(withTitle: title)
-                if index >= 0 { menu.performActionForItem(at: index) }
-            }
-        }
-        RunLoop.main.add(timer, forMode: .common)
+        button.choose(title, until: tookEffect)
     }
 }
 

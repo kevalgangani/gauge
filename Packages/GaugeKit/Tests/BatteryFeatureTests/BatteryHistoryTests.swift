@@ -1,22 +1,11 @@
 import Foundation
 import GaugeCore
+import GaugeTestSupport
 import GaugeUI
 import SystemKit
 import Testing
 
 @testable import BatteryFeature
-
-/// Polls `condition` on the main actor until it holds or `timeout` passes.
-@MainActor private func waitUntil(
-    timeout: Duration = .seconds(10), _ condition: @MainActor () -> Bool
-) async -> Bool {
-    let deadline = ContinuousClock.now + timeout
-    while !condition() {
-        guard ContinuousClock.now < deadline else { return false }
-        try? await Task.sleep(for: .milliseconds(5))
-    }
-    return true
-}
 
 /// A discharging snapshot at `charge` with `watts` flowing into the battery.
 private func poweredSnapshot(charge: Double, watts: Double?) -> BatterySnapshot {

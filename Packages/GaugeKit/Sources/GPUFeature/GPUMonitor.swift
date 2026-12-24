@@ -121,9 +121,6 @@ public final class GPUMonitor: Feature {
     /// The popover detail view.
     public var detailView: AnyView { AnyView(GPUDetailView(model: model, customization: customization)) }
 
-    /// The GPU has no options of its own.
-    public var settingsView: AnyView? { nil }
-
     /// "Open Activity Monitor".
     public var menuItems: [DropdownMenuItem] { [.openActivityMonitor] }
 

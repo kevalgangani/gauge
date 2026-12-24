@@ -18,7 +18,6 @@ import Testing
     }
 
     @Test func theOnlyRowsAreTheGroupsToShow() {
-        #expect(monitor.settingsView == nil)
         #expect(monitor.settingsRows(in: .dropdownContents) != nil)
         #expect(monitor.settingsRows(in: .itemOptions(itemID: "temperature")) == nil)
         #expect(monitor.settingsRows(in: .itemOptions(itemID: "fans")) == nil)

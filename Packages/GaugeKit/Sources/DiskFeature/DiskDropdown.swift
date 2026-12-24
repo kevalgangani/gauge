@@ -43,7 +43,7 @@ enum DiskDropdown {
     /// The used part of the ring and of each volume's bar.
     static let used = DropdownColorWell(id: "used", title: resource("Used"), defaultColor: GaugeColor.capacity)
 
-    /// Every colour Edit Dropdown offers.
+    /// Every colour Settings offers.
     static let colorWells = [read, write, used, .sectionTitles]
 
     /// The Disk dropdown's customization, read from `settings`, with Disk Utility in the apps row.
@@ -56,9 +56,5 @@ enum DiskDropdown {
             present: { made.map { DiskSections.present(model: model, customization: $0) } ?? [] })
         made = customization
         return customization
-    }
-
-    private static func resource(_ key: String.LocalizationValue) -> LocalizedStringResource {
-        LocalizedStringResource(key, bundle: .diskFeature)
     }
 }

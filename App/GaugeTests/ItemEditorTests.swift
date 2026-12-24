@@ -26,7 +26,7 @@ final class ItemEditorTests {
         let features: [any Feature] = [EditedFeature(), EditedNetwork()]
         let sampler = Sampler()
         controller = StatusBarController(
-            features: features, settings: settings, sampler: sampler, activator: CombinedQuietActivator())
+            features: features, settings: settings, sampler: sampler, activator: QuietActivator())
         model = SettingsModel(
             features: features, settings: settings, sampler: sampler, controller: controller,
             historyRecorder: HistoryRecorder(sources: [], isEnabled: false) { nil })
@@ -275,7 +275,6 @@ private final class EditedFeature: Feature {
         ]
     }
     var detailView: AnyView { AnyView(EmptyView()) }
-    var settingsView: AnyView? { nil }
     func start(sampler: Sampler) {}
     func stop() {}
     func detailDidOpen() {}
@@ -291,7 +290,6 @@ private final class EditedNetwork: Feature {
     let isAvailable = true
     var menuBarItems: [MenuBarItem] { [sampleItem("network", "Network")] }
     var detailView: AnyView { AnyView(EmptyView()) }
-    var settingsView: AnyView? { nil }
     func start(sampler: Sampler) {}
     func stop() {}
     func detailDidOpen() {}

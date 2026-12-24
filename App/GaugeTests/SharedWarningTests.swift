@@ -22,19 +22,19 @@ final class SharedWarningTests {
 
     private func controller(_ feature: LevelFeature) -> StatusBarController {
         StatusBarController(
-            features: [feature], settings: settings, sampler: Sampler(), activator: CombinedQuietActivator())
+            features: [feature], settings: settings, sampler: Sampler(), activator: QuietActivator())
     }
 
     @Test func aShownLabelRecordsItsReadingAndHoldsTheWarning() async {
         let feature = LevelFeature(value: 0.95)
         let controller = controller(feature)
         controller.reload()
-        #expect(await settles { controller.warnings.isPast(0.9, itemID: LevelFeature.itemID) })
+        #expect(await waitUntil { controller.warnings.isPast(0.9, itemID: LevelFeature.itemID) })
         feature.level.value = 0.88
         try? await Task.sleep(for: .milliseconds(200))
         #expect(controller.warnings.isPast(0.9, itemID: LevelFeature.itemID))
         feature.level.value = 0.8
-        #expect(await settles { !controller.warnings.isPast(0.9, itemID: LevelFeature.itemID) })
+        #expect(await waitUntil { !controller.warnings.isPast(0.9, itemID: LevelFeature.itemID) })
     }
 
     /// A reading only the Combined item shows is remembered just the same.
@@ -45,7 +45,7 @@ final class SharedWarningTests {
         let feature = LevelFeature(value: 0.95)
         let controller = controller(feature)
         controller.reload()
-        #expect(await settles { controller.warnings.isPast(0.9, itemID: LevelFeature.itemID) })
+        #expect(await waitUntil { controller.warnings.isPast(0.9, itemID: LevelFeature.itemID) })
         controller.reload()
         #expect(controller.warnings.isPast(0.9, itemID: LevelFeature.itemID))
     }
@@ -54,7 +54,7 @@ final class SharedWarningTests {
     @Test func anItemNoLongerShownIsForgotten() async {
         let controller = controller(LevelFeature(value: 0.95))
         controller.reload()
-        #expect(await settles { controller.warnings.isPast(0.9, itemID: LevelFeature.itemID) })
+        #expect(await waitUntil { controller.warnings.isPast(0.9, itemID: LevelFeature.itemID) })
         settings.setEnabled(false, itemID: LevelFeature.itemID)
         controller.reload()
         #expect(!controller.warnings.isPast(0.9, itemID: LevelFeature.itemID))

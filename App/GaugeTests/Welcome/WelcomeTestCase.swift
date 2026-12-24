@@ -21,13 +21,13 @@ class WelcomeTestCase {
 
     /// The modules in the order the app registers them.
     static let everyModule: [any Feature] = [
-        WelcomeFeature<CPUPageID>(["cpu": true, "cpu.cores": false]), WelcomeFeature<GPUWelcomeID>(["cpu.gpu": false]),
-        WelcomeFeature<MemoryPageID>(["memory": true]),
-        WelcomeFeature<SensorsWelcomeID>(["temperature": true, "fans": false]),
-        WelcomeFeature<NetworkWelcomeID>(["network": true]), WelcomeFeature<DiskWelcomeID>(["disk": false]),
-        WelcomeFeature<BatteryWelcomeID>(["battery": true]), WelcomeFeature<BluetoothWelcomeID>([:]),
-        WelcomeFeature<SoundPageID>(["sound.volume": false, "sound.microphone": false]),
-        WelcomeFeature<KeepAwakeWelcomeID>(["keepAwake": false]), WelcomeFeature<ClockWelcomeID>(["clock": true]),
+        WelcomeFeature<CPUID>(["cpu": true, "cpu.cores": false]), WelcomeFeature<GPUID>(["cpu.gpu": false]),
+        WelcomeFeature<MemoryID>(["memory": true]),
+        WelcomeFeature<SensorsID>(["temperature": true, "fans": false]),
+        WelcomeFeature<NetworkID>(["network": true]), WelcomeFeature<DiskID>(["disk": false]),
+        WelcomeFeature<BatteryID>(["battery": true]), WelcomeFeature<BluetoothID>([:]),
+        WelcomeFeature<SoundID>(["sound.volume": false, "sound.microphone": false]),
+        WelcomeFeature<KeepAwakeID>(["keepAwake": false]), WelcomeFeature<ClockID>(["clock": true]),
     ]
 
     private(set) var controller: StatusBarController?
@@ -63,18 +63,9 @@ class WelcomeTestCase {
     func on(_ model: WelcomeModel) -> [FeatureID] { model.rows.filter(model.isOn).map(\.id) }
 }
 
-enum GPUWelcomeID: CombinedTestID { static let id: FeatureID = "gpu" }
-enum DiskWelcomeID: CombinedTestID { static let id: FeatureID = "disk" }
-enum SensorsWelcomeID: CombinedTestID { static let id: FeatureID = "sensors" }
-enum NetworkWelcomeID: CombinedTestID { static let id: FeatureID = "network" }
-enum BatteryWelcomeID: CombinedTestID { static let id: FeatureID = "battery" }
-enum BluetoothWelcomeID: CombinedTestID { static let id: FeatureID = "bluetooth" }
-enum KeepAwakeWelcomeID: CombinedTestID { static let id: FeatureID = "keepAwake" }
-enum ClockWelcomeID: CombinedTestID { static let id: FeatureID = "clock" }
-
 /// A module with the given items, each on or off by default. Clock is off until it is turned on.
 @MainActor
-final class WelcomeFeature<ID: CombinedTestID>: Feature {
+final class WelcomeFeature<ID: TestModuleID>: Feature {
     static var id: FeatureID { ID.id }
     static var displayName: LocalizedStringResource { LocalizedStringResource(stringLiteral: ID.id.rawValue) }
     static var symbolName: String { "circle" }
@@ -108,7 +99,6 @@ final class WelcomeFeature<ID: CombinedTestID>: Feature {
     func reportItems() { onItemsChange?() }
 
     var detailView: AnyView { AnyView(EmptyView()) }
-    var settingsView: AnyView? { nil }
     func start(sampler: Sampler) { isRunning = true }
     func stop() { isRunning = false }
     func detailDidOpen() { openDetails += 1 }

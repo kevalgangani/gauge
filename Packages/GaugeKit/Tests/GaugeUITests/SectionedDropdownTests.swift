@@ -202,17 +202,16 @@ import Testing
     }
 
     @Test func theRowIsAButtonThatOpensTheModule() async throws {
-        final class Box { var opened: [FeatureID] = [] }
-        let box = Box()
+        var opened: [FeatureID] = []
         let action = RelatedModulesAction(
             summary: { $0 == "gpu" ? RelatedSummary(title: "GPU", symbolName: "gauge.gpu", value: "17%") : nil },
-            open: { box.opened.append($0) })
+            open: { opened.append($0) })
         let tree = HostedView(RelatedModuleRow("gpu").environment(\.relatedModules, action))
         let button = try #require(try await tree.elements().first)
         #expect(button.isButton)
         #expect(button.spoken == "GPU, 17%")
         button.press()
-        #expect(box.opened == ["gpu"])
+        #expect(opened == ["gpu"])
     }
 }
 
@@ -225,14 +224,13 @@ import Testing
     }
 
     @Test func aSummaryShowsTheTitleItIsGiven() async throws {
-        final class Box { var presses = 0 }
-        let box = Box()
-        let title = AnyView(Button("CPU") { box.presses += 1 })
+        var presses = 0
+        let title = AnyView(Button("CPU") { presses += 1 })
         let tree = HostedView(view(isSummary: true).environment(\.overviewTitle, title))
         let elements = try await tree.elements()
         #expect(elements.map(\.spoken) == ["CPU load, 24%", "CPU", "Load average, 2.07"])
         elements[1].press()
-        #expect(box.presses == 1)
+        #expect(presses == 1)
     }
 
     @Test func aDropdownsOwnOverviewDoesNot() async throws {

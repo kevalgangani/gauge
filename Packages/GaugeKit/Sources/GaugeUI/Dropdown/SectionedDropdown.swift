@@ -2,7 +2,7 @@ import GaugeCore
 import SwiftUI
 
 /// A module's whole dropdown: its header, and its sections in the order, with the colours and the
-/// apps row the user chose in Edit Dropdown.
+/// apps row the user chose on the Dropdown tab.
 ///
 /// It draws the apps row itself and owns which ``DisclosureRow`` is open. That choice has to live
 /// here, above ``DropdownContainer``: the container lays the sections out twice, as they are and in
@@ -42,7 +42,7 @@ public struct SectionedDropdown<Header: View, Section: View>: View {
         let overview = DropdownSection.overview.id
         if isSummary, present.contains(overview) { return [overview] }
         let shown = order.filter { $0 == DropdownSection.appsID ? hasApps : present.contains($0) }
-        return DropdownSummary.tiles(shown, isSummary: isSummary)
+        return isSummary ? Array(shown.prefix(1)) : shown
     }
 
     private var apps: [String] { customization?.apps ?? [] }

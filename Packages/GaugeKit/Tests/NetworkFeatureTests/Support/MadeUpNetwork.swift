@@ -80,12 +80,9 @@ struct MadeUpNetwork {
         await monitor.model.sample()
         monitor.processes.open()
         if preferences.showPublicAddress { monitor.publicAddresses.open(network: nil) }
-        let deadline = ContinuousClock.now + .seconds(10)
-        while ContinuousClock.now < deadline,
-            monitor.localNetwork.configuration == nil || monitor.processes.processes == nil
-                || (preferences.showPublicAddress && monitor.publicAddresses.section.isLoading)
-        {
-            try await Task.sleep(for: .milliseconds(5))
+        _ = await waitUntil {
+            monitor.localNetwork.configuration != nil && monitor.processes.processes != nil
+                && !(preferences.showPublicAddress && monitor.publicAddresses.section.isLoading)
         }
         monitor.processes.close()
     }

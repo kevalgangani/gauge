@@ -28,7 +28,7 @@ import Testing
         await m.model.refreshVolumeList()
         #expect(changes == 1)
         var item = try #require(m.menuBarItems.first { $0.id == "disk.volume.U-1" })
-        #expect(String(localized: item.title) == "Backup" && item.isPresent && item.hasSettingsPage)
+        #expect(String(localized: item.title) == "Backup" && item.isPresent)
         // The user's own name, never looked up in a string catalog.
         #expect(item.title.table == LocalizedStringResource.verbatimTable)
         #expect(item.supportedStyles == MenuBarStyle.standard && !item.defaultEnabled)

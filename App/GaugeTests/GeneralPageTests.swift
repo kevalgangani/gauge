@@ -13,9 +13,9 @@ import Testing
     private let bench: AppPageBench
 
     init() {
-        let cpu = PageFeature<CPUPageID>()
+        let cpu = PageFeature<CPUID>()
         cpu.itemIDs = ["cpu"]
-        let memory = PageFeature<MemoryPageID>()
+        let memory = PageFeature<MemoryID>()
         memory.itemIDs = ["memory"]
         bench = AppPageBench([cpu, memory])
     }

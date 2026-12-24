@@ -159,8 +159,8 @@ import Testing
         try await network.read()
         try network.shown("session")
         let spoken = try await network.spoken()
-        #expect(has(spoken, "Downloaded", RateFormat.total(8_400_000)), "\(spoken)")
-        #expect(has(spoken, "Uploaded", RateFormat.total(1_200_000)), "\(spoken)")
+        #expect(has(spoken, "Downloaded", Formatters.bytes(8_400_000)), "\(spoken)")
+        #expect(has(spoken, "Uploaded", Formatters.bytes(1_200_000)), "\(spoken)")
     }
 
     @Test func topProcessesHaveADownAndAnUpColumn() async throws {

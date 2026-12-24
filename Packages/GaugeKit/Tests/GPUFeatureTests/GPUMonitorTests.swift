@@ -110,7 +110,6 @@ import os
         #expect(rule.range == 0.5...1)
         #expect(rule.defaultThreshold == 0.9)
         #expect(!rule.defaultEnabled)
-        #expect(monitor.settingsView == nil)
     }
 
     @Test func readingShowsThePercentAndHistory() async {

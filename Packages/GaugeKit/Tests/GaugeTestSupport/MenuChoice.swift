@@ -1,0 +1,33 @@
+import AppKit
+
+extension AccessibilityElement {
+    /// Opens the menu of this pop-up button and chooses the item called `title`, then waits as
+    /// ``press(until:)`` does.
+    public func choose(_ title: String, until tookEffect: () -> Bool) {
+        // The menu is there only while it is open.
+        let observer = NotificationCenter.default.addObserver(
+            forName: NSMenu.didBeginTrackingNotification, object: nil, queue: nil
+        ) { note in
+            nonisolated(unsafe) let note = note
+            MainActor.assumeIsolated { (note.object as? NSMenu)?.chooseOnceUp(title) }
+        }
+        defer { NotificationCenter.default.removeObserver(observer) }
+        press(until: tookEffect)
+    }
+}
+
+extension NSMenu {
+    /// A menu that has just begun tracking takes a choice only once it is up. Its tracking has a run loop
+    /// of its own, hence the timer.
+    fileprivate func chooseOnceUp(_ title: String) {
+        nonisolated(unsafe) let menu = self
+        let timer = Timer(timeInterval: 0.1, repeats: false) { _ in
+            MainActor.assumeIsolated {
+                menu.cancelTrackingWithoutAnimation()
+                let index = menu.indexOfItem(withTitle: title)
+                if index >= 0 { menu.performActionForItem(at: index) }
+            }
+        }
+        RunLoop.main.add(timer, forMode: .common)
+    }
+}

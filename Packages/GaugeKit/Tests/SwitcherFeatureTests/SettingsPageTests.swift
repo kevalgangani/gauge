@@ -69,4 +69,24 @@ struct SettingsPageTests {
         #expect(apps.map(\.id) == ["com.example.gone", "com.apple.finder"])
         #expect(apps[0].name == "com.example.gone" && apps[1].name == "Finder")
     }
+
+    /// Named as in every other list of apps: without ".app", also when Finder shows it.
+    @Test func aChosenAppHasTheNameGaugeGivesItElsewhere() {
+        let apps = ChosenApp.sorted(["b", "gone", "a"], from: NamedApplications(names: ["a": "Alpha", "b": "Beta"]))
+        #expect(apps.map(\.name) == ["Alpha", "Beta", "gone"])
+    }
+}
+
+/// Finds the apps it has names for.
+private struct NamedApplications: ApplicationResolving {
+    let names: [String: String]
+
+    func application(bundleID: String) -> ResolvedApplication? {
+        names[bundleID].map {
+            ResolvedApplication(id: bundleID, name: $0, url: URL(filePath: "/Applications/\($0).app"), icon: NSImage())
+        }
+    }
+
+    func bundleID(ofAppAt url: URL) -> String? { nil }
+    func open(_ app: ResolvedApplication) {}
 }

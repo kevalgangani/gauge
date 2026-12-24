@@ -11,10 +11,10 @@ public enum HoverPopoverSide: Sendable {
 public enum HoverPopoverPlacement {
     /// Room a popover needs beyond its content: its arrow and margins.
     public static let popoverAllowance: CGFloat = 24
-    /// How far beyond the rect it points at NSPopover draws its arrow's tip on the left (the
-    /// history popover's side), in points.
+    /// How far beyond the rect it points at NSPopover draws its arrow's tip on the left, in
+    /// points.
     public static let leftArrowTipInset: CGFloat = 2
-    /// The same on the right (the side menu's side), in points.
+    /// The same on the right, in points.
     public static let rightArrowTipInset: CGFloat = 1
 
     /// The dropdown edge to open on: the preferred side, unless a popover `width` wide

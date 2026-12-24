@@ -26,15 +26,10 @@ import Testing
         try await view.elements().filter { $0.role == NSAccessibility.Role.checkBox.rawValue }
     }
 
-    /// Everything is sorted into the tabs, so nothing shows twice and there is no Options tab.
-    @Test func nothingIsLeftInTheOldPlaces() {
+    /// Its rows are in the app's own groups.
+    @Test func itHasNoOptionsTab() {
         defer { store.cleanUp() }
         let monitor = monitor()
-        #expect(monitor.settingsView == nil)
-        for item in monitor.menuBarItems {
-            #expect(monitor.settingsView(for: item.id) == nil)
-            #expect(monitor.settingsSections(for: item.id) == nil)
-        }
         for tab in SettingsTab.allCases {
             #expect(monitor.settingsSections(in: tab) == nil)
         }

@@ -23,7 +23,7 @@ final class LongDropdownTests: ModulePageTests {
         let window = try await open(feature)
         defer { window.close() }
         let needed = 20 + dropdown * Self.scale + 20
-        #expect(await settles { abs(window.contentLayoutRect.height - needed) <= 1 })
+        #expect(await waitUntil { abs(window.contentLayoutRect.height - needed) <= 1 })
         let preview = try #require(window.contentView?.firstPreview)
         #expect((20...21).contains(preview.convert(preview.bounds, to: nil).minY))
     }
@@ -106,7 +106,6 @@ private final class SwitchesFeature: Feature {
     let isAvailable = true
     let menuBarItems: [MenuBarItem] = []
     var detailView: AnyView { AnyView(Color.clear.frame(width: 320, height: 40)) }
-    var settingsView: AnyView? { nil }
     func settingsSections(in tab: SettingsTab) -> AnyView? {
         guard tab == .dropdown else { return nil }
         return AnyView(
