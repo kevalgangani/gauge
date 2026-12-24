@@ -1,3 +1,4 @@
+import Foundation
 import GaugeCore
 import GaugeUI
 import Testing
@@ -19,10 +20,11 @@ struct OptionOf170: CustomTestStringConvertible, Sendable {
 
     /// How the option is changed. The first text is the control's name.
     enum Control: Sendable {
-        /// Turned the other way. `hides` is what it stands for in a list of hidden things.
-        case toggle(String, hides: String? = nil)
-        /// Taken off a list.
-        case remove(String)
+        /// Turned the other way. `hides` is what it stands for in a list of hidden things, `lists` in one
+        /// of chosen things.
+        case toggle(String, hides: String? = nil, lists: String? = nil)
+        /// A button, such as one that takes something off a list.
+        case press(String)
         case menu(String, shows: String, pick: String)
         /// One of several segments or pictures.
         case segment(shows: String, pick: String)
@@ -82,7 +84,7 @@ extension OptionOf170 {
             saves: "( cpu:ring , cpu.gpu:ring , temperature:value , battery.device.aa-bb-cc-dd-ee-ff:value )",
             alongWith: looks.flatMap { ["combined.entry.cpu:graph.\($0)", "combined.entry.cpu:ring.\($0)"] }),
         OptionOf170(
-            "combined.entries", .combined, .remove("CPU, Graph"),
+            "combined.entries", .combined, .press("Remove CPU, Graph"),
             saves: "( cpu.gpu:ring , temperature:value , battery.device.aa-bb-cc-dd-ee-ff:value )",
             alongWith: looks.map { "combined.entry.cpu:graph.\($0)" }),
         OptionOf170(
@@ -100,7 +102,7 @@ extension OptionOf170 {
         OptionOf170(
             "combined.entry.temperature:value.textWeight", .reading("temperature:value"),
             .segment(shows: "Medium", pick: "Semibold"), saves: "semibold", given: textReading),
-        OptionOf170("combined.dropdown", .combined, .toggle("Memory", hides: nil), saves: "( cpu )"),
+        OptionOf170("combined.dropdown", .combined, .toggle("Memory", lists: "memory"), saves: "( cpu )"),
     ]
 
     private static let app = [
@@ -177,7 +179,7 @@ extension OptionOf170 {
             "battery.airPodsAsOneItem", .module("bluetooth", .menuBar), .toggle("AirPods as one item"), saves: "0"),
         OptionOf170(
             "item.battery.device.aa-bb-cc-dd-ee-ff.enabled", .module("bluetooth", .menuBar),
-            .remove("Magic Mouse"), saves: "0",
+            .press("Remove Magic Mouse"), saves: "0",
             alongWith: ["item.battery.device.aa-bb-cc-dd-ee-ff.instances", "menuBar.order"]),
         OptionOf170(
             "item.battery.devices.warning.enabled", .module("bluetooth", .alerts),
@@ -292,6 +294,13 @@ extension OptionOf170 {
             saves: "com.apple.finder = showWithoutWindows"),
     ]
 
+    /// The speakers, and an output that isn't connected.
+    private static let awayOutput = Data(
+        #"""
+        [{"uid":"TV","name":"Living Room","isVirtual":false},
+        {"uid":"BuiltInSpeakerDevice","name":"Speakers","isVirtual":false}]
+        """#.utf8)
+
     private static let sound = [
         OptionOf170(
             "sound.apps.hideInactive", .module("sound", .dropdown), .toggle("Hide apps that aren't playing"),
@@ -313,5 +322,13 @@ extension OptionOf170 {
         OptionOf170(
             "sound.micMute.callAppsUnmute", .module("sound", .options), .toggle("Let call apps turn off Mic Mute"),
             saves: "0"),
+        OptionOf170(
+            "sound.cycleOutputs", .module("sound", .options), .toggle("Headphones", lists: "Headphones"),
+            saves: "( BuiltInSpeakerDevice, Headphones )"),
+        OptionOf170(
+            "sound.priority.output.list", .module("sound", .options), .press("Remove Living Room"),
+            saves: "isVirtual :false, name : Speakers , uid : BuiltInSpeakerDevice",
+            given: ["sound.priority.output.list": awayOutput]),
+        OptionOf170("sound.apps.hidden", .module("sound", .dropdown), .press("Show Safari"), saves: ""),
     ]
 }

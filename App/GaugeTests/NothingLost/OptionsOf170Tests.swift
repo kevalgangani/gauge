@@ -29,7 +29,7 @@ struct OptionsOf170Tests {
         case .toggle:
             #expect(control.text == (isOn(option, in: modules) ? "1" : "0"))
             control.press(until: hasSaved)
-        case .remove:
+        case .press:
             control.press(until: hasSaved)
         case .menu(_, let shows, let pick):
             #expect(control.text == shows)
@@ -134,16 +134,21 @@ struct OptionsOf170Tests {
     /// Whether what a switch stands for is on.
     private func isOn(_ option: OptionOf170, in modules: StandInModules) -> Bool {
         let value = modules.store.defaults.object(forKey: option.key)
-        if case .toggle(_, let hides?) = option.control {
-            return !(value as? [String] ?? []).contains(hides)
-        }
-        if case .combined = option.page { return modules.model.combined.dropdownIDs.contains("memory") }
+        if case .toggle(_, let hides?, _) = option.control { return !(value as? [String] ?? []).contains(hides) }
+        if case .toggle(_, _, let lists?) = option.control { return (value as? [String] ?? []).contains(lists) }
         return value as? Bool ?? false
     }
 
     /// A saved value on one line, as `OptionOf170` writes it.
     private static func plain(_ saved: String) -> String {
-        saved.replacing(/[\s"\[\]{};]+/, with: " ").trimmingCharacters(in: .whitespaces)
+        var saved = saved
+        // The names in JSON come in any order.
+        if let json = try? JSONSerialization.jsonObject(with: Data(saved.utf8)),
+            let sorted = try? JSONSerialization.data(withJSONObject: json, options: .sortedKeys)
+        {
+            saved = String(bytes: sorted, encoding: .utf8) ?? saved
+        }
+        return saved.replacing(/[\s"\[\]{};]+/, with: " ").trimmingCharacters(in: .whitespaces)
     }
 
     // MARK: - Pages and controls
@@ -199,8 +204,8 @@ struct OptionsOf170Tests {
             all.first { $0.role == role.rawValue && $0.label.hasPrefix(name) }
         }
         switch option.control {
-        case .toggle(let name, _): return named(.checkBox, name) ?? toggle(after: name, in: all)
-        case .remove(let name): return named(.button, "Remove \(name)")
+        case .toggle(let name, _, _): return named(.checkBox, name) ?? toggle(after: name, in: all)
+        case .press(let name): return named(.button, name)
         case .menu(let name, _, _): return named(.popUpButton, name)
         case .segment(let shows, _):
             return all.first {
