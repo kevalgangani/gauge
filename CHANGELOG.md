@@ -27,7 +27,7 @@ As before, the volumes and mutes you set for single apps hold only while Gauge r
 ### Added
 
 - Clock, a new module: the time in the menu bar, and a dropdown with a clock face or a day ring, a month calendar and the time in the cities you choose, each with its day and night. Find a city by its name, its country or its time zone, also without a connection. A city can have its own menu bar item. It reads no calendars and needs no permission. The module is off until you turn it on in Settings.
-- Gauge speaks German, Spanish, French, Brazilian Portuguese, Hindi, Japanese and Simplified Chinese besides English, and follows your Mac's language. The translations were made with AI, and no native speaker has read them yet. If a word is wrong, please tell us: Settings → About has a Report button for it. In Hindi, the shortcut fields and the update window stay in English.
+- Gauge speaks German, Spanish, French, Brazilian Portuguese, Hindi, Japanese and Simplified Chinese besides English, and follows your Mac's language. If a word is wrong, Settings → About has a Report button for it. In Hindi, the shortcut fields and the update window stay in English.
 - Right-click or Control-click a menu bar item for a menu: the module's command, such as Open Activity Monitor, edit its dropdown, change the style, pause monitoring, hide the item, open Settings or quit.
 - Click an app in CPU's, Memory's, Network's or Battery's list, and its row opens to the processes behind it, with buttons to show it, find it in Finder, quit it or force it to quit. The right-click menu is still there.
 - Settings shows a live preview of a module's dropdown beside its options. It follows each change at once, and the window grows for a long dropdown.

@@ -73,7 +73,7 @@ export const FAQ = [
   },
   {
     q: 'Which languages does Gauge speak?',
-    a: "English, German, French, Spanish, Brazilian Portuguese, Hindi, Japanese and Simplified Chinese. It follows your Mac's language. The translations were made with AI, and no native speaker has read them yet. If a word is wrong, please report it in Settings › About.",
+    a: "English, German, French, Spanish, Brazilian Portuguese, Hindi, Japanese and Simplified Chinese. It follows your Mac's language. If a word is wrong, you can report it in Settings › About.",
   },
   {
     q: 'Is Gauge signed and notarized?',

@@ -8,8 +8,7 @@ supports today, what it doesn't yet, and how to tell us about a barrier.
 
 - Apple Silicon Macs running macOS 14 Sonoma or later.
 - English, German, French, Spanish, Brazilian Portuguese, Hindi, Japanese and Simplified
-  Chinese, also in what VoiceOver says. The translations were made with AI and haven't been
-  read by native speakers yet.
+  Chinese, also in what VoiceOver says.
 
 ## What Gauge supports
 
