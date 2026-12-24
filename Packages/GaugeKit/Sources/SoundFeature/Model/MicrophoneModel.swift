@@ -54,6 +54,8 @@ final class MicrophoneModel {
     var isEverythingSilent = false
     /// Whether the model has read the system at least once.
     private(set) var hasRead = false
+    /// Whether the last reading failed, so nobody knows which inputs there are.
+    private(set) var isUnreadable = false
     /// Whether Mic Mute is on.
     var isMicMuted = false
     /// What Mic Mute couldn't confirm, if anything.
@@ -126,6 +128,7 @@ final class MicrophoneModel {
     /// switches back to the preferred microphone. While ``isReadOnly`` it only reads.
     func refresh() {
         let inputs = hardware.devices(.input)
+        isUnreadable = hardware.lastListFailed
         self.inputs = inputs
         if !isReadOnly {
             if isMicMuted { enforceMute(inputs) } else { restoreOwed(inputs) }
@@ -139,7 +142,8 @@ final class MicrophoneModel {
         isCurrentSilent = current.map(readsAsSilent) ?? false
         noteSilence()
         hasRead = true
-        onDevicesRead?(inputs, current?.uid)
+        // A list that can't be read says nothing about what was plugged in or out.
+        if !isUnreadable { onDevicesRead?(inputs, current?.uid) }
         if isObserving, defaultID != observedInput {
             observedInput = defaultID
             hardware.observe(key: Self.observerKey, device: defaultID, scope: .input) { [weak self] in
@@ -168,7 +172,7 @@ final class MicrophoneModel {
 
     /// Whether the preferred microphone is unplugged, so the default is used until it's back.
     var isPreferredMissing: Bool {
-        guard let preferredUID, !priorityDecides() else { return false }
+        guard let preferredUID, !priorityDecides(), !isUnreadable else { return false }
         return !inputs.contains { $0.uid == preferredUID }
     }
 

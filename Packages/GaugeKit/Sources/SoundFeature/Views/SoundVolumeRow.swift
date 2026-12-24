@@ -34,3 +34,10 @@ struct SoundNote: View {
         text.foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
     }
 }
+
+/// Instead of the devices while they can't be read: nobody knows then whether there are any.
+struct SoundNoData: View {
+    var body: some View {
+        SoundNote(Text(verbatim: "—")).accessibilityLabel(Text("No data", bundle: .module))
+    }
+}

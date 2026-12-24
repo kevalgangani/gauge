@@ -13,7 +13,9 @@ struct SoundOutputsSection: View {
         Tile(title: nil) {
             VStack(alignment: .leading, spacing: 4) {
                 volume
-                if model.hasRead, model.outputs.isEmpty {
+                if model.isUnreadable {
+                    SoundNoData()
+                } else if model.hasRead, model.outputs.isEmpty {
                     SoundNote(Text("No output devices.", bundle: .module))
                 }
                 ForEach(model.outputs) { device in
