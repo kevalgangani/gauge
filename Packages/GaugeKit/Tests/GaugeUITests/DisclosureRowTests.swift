@@ -133,23 +133,45 @@ import Testing
         return try #require(ViewRenderer.image(of: view, width: 320, isDark: false))
     }
 
-    /// Opening a row draws a background around it but leaves its text where it was, and closed rows
-    /// are as far apart as plain ones.
-    @Test func openingDoesNotMoveTheText() throws {
+    /// Opening a row draws a background around it. Its text goes down by the room the background has
+    /// above it, never sideways, and closed rows are as far apart as plain ones.
+    @Test func openingMovesTheTextOnlyDown() throws {
         let closed = try image(DisclosureSelection())
         #expect(try #require(closed.drawnColumns(in: 0...319)).lowerBound >= 14)
         let open = try image(DisclosureSelection(openID: "a"))
         #expect(try #require(open.drawnColumns(in: 0...319)) == 6...313)
-        func text(_ image: NSBitmapImageRep) -> ClosedRange<CGFloat>? {
-            image.drawnColumns(in: 0...319, rows: 0..<14, above: 0.4)
+        func text(_ image: NSBitmapImageRep, from top: Int) -> ClosedRange<CGFloat>? {
+            image.drawnColumns(in: 0...319, rows: top..<top + 14, above: 0.4)
         }
-        #expect(text(closed) == text(open))
+        #expect(text(closed, from: 0) == text(open, from: Int(OpenRow.inset - RowOutset.vertical)))
         #expect(open.size.height > closed.size.height + 30)
         let plain = VStack(spacing: 7) {
             ValueRow(label: "Row a", value: "58 °C")
             ValueRow(label: "Row b", value: "58 °C")
         }
         #expect(NSHostingView(rootView: plain).fittingSize.height == closed.size.height)
+    }
+
+    /// As much room above the row's line as below its detail, or it looks squeezed against the top.
+    @Test func anOpenRowHasTheSameRoomAboveAndBelow() throws {
+        let row = DisclosureRow(
+            id: "a", label: { Color.red.frame(width: 60, height: 16) }, detail: { Color.red.frame(height: 40) }
+        )
+        .environment(\.disclosureSelection, DisclosureSelection(openID: "a"))
+        let image = try #require(ViewRenderer.image(of: row.padding(20), width: 320, isDark: false))
+        // Right of the label the background's edges are straight.
+        func rows(x: CGFloat, above alpha: CGFloat) -> [CGFloat] {
+            stride(from: 0, to: image.size.height, by: 0.5).filter {
+                (image.color(x: x, y: $0)?.alphaComponent ?? 0) > alpha
+            }
+        }
+        let background = rows(x: 200, above: 0.01)
+        let content = rows(x: 30, above: 0.9)
+        let above = try #require(content.first) - (try #require(background.first))
+        let below = try #require(background.last) - (try #require(content.last))
+        #expect(abs(below - OpenRow.inset) <= 0.5, "\(below)")
+        // The line is a little higher than what stands in it.
+        #expect(abs(above - below) <= 1, "\(above) \(below)")
     }
 
     @Test func openingIsInstantWithReduceMotion() {

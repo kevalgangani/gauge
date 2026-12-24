@@ -47,6 +47,14 @@ public enum DisclosureMotion {
     }
 }
 
+/// The room in an open row's background.
+enum OpenRow {
+    /// Above the row's own line and below its detail.
+    static let inset: CGFloat = 9
+    /// Between the two.
+    static let spacing: CGFloat = 6
+}
+
 /// A row that opens in place to show more, with a chevron after its label.
 ///
 /// Open, the row and its detail share a light background that reaches past the text without moving
@@ -92,6 +100,9 @@ public struct DisclosureRow<Label: View, Trailing: View, Detail: View>: View {
     private var isOpenable: Bool { canOpen && selection != nil }
     private var lines: Int { wraps ? 2 : 1 }
     private var isOpen: Bool { isOpenable && selection?.openID == id }
+    /// More room above the line of an open row, so its background has as much there as below the detail.
+    /// It is part of the button.
+    private var roomAbove: CGFloat { isOpen ? OpenRow.inset - RowOutset.vertical : 0 }
 
     /// The row.
     public var body: some View {
@@ -105,8 +116,8 @@ public struct DisclosureRow<Label: View, Trailing: View, Detail: View>: View {
                         .environment(\.isQuietRow, true)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.horizontal, RowOutset.horizontal)
-                        .padding(.top, RowOutset.vertical)
-                        .padding(.bottom, 9)
+                        .padding(.top, OpenRow.spacing)
+                        .padding(.bottom, OpenRow.inset)
                         .transition(.move(edge: .top))
                 }
             }
@@ -131,7 +142,9 @@ public struct DisclosureRow<Label: View, Trailing: View, Detail: View>: View {
                 } else {
                     wideLabelLine
                 }
-                trailing.rowValueStyle(lines: lines).padding(.trailing, RowOutset.horizontal)
+                trailing.rowValueStyle(lines: lines)
+                    .padding(.trailing, RowOutset.horizontal)
+                    .padding(.top, roomAbove)
             }
         } else if isOpenable {
             button { line }
@@ -146,6 +159,7 @@ public struct DisclosureRow<Label: View, Trailing: View, Detail: View>: View {
             trailing.rowValueStyle(lines: lines)
         }
         .padding(.horizontal, RowOutset.horizontal)
+        .padding(.top, roomAbove)
     }
 
     private var labelLine: some View {
@@ -163,6 +177,7 @@ public struct DisclosureRow<Label: View, Trailing: View, Detail: View>: View {
             Spacer(minLength: 0)
         }
         .padding(.leading, RowOutset.horizontal)
+        .padding(.top, roomAbove)
     }
 
     private func button(@ViewBuilder _ line: () -> some View) -> some View {
