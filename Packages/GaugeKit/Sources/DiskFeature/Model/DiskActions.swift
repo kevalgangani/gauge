@@ -169,13 +169,14 @@ final class DiskActions {
         announce(message)
     }
 
-    /// Reads the volume list now, for when monitoring is paused and no mount notification is
-    /// observed, and once more when Disk Arbitration has caught up. A list held up by another
-    /// disk isn't waited for: the volumes `gone` are taken out of the one shown.
+    /// Takes the volumes `gone` out of the list shown, then reads it, for when monitoring is
+    /// paused and no mount notification is observed, and once more when Disk Arbitration has
+    /// caught up. A list held up by another disk isn't waited for.
     private func refreshList(without gone: Set<String>) async {
+        model.unlist(gone)
         model.invalidateVolumes()
-        guard await model.refreshVolumeListWithinPatience() else { return model.unlist(gone) }
+        guard await model.refreshVolumeListWithinPatience() else { return }
         try? await Task.sleep(for: settleDelay)
-        if await !model.refreshVolumeListWithinPatience() { model.unlist(gone) }
+        _ = await model.refreshVolumeListWithinPatience()
     }
 }

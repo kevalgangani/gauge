@@ -68,9 +68,9 @@ public final class DiskMonitor: Feature {
     /// on `notificationCenter`, with its options in `preferences` and chosen volumes in `settings`.
     init(
         reader: any DiskReading, volumeActions: any VolumeActing, notificationCenter: NotificationCenter,
-        settings: SettingsStore, preferences: DiskPreferences
+        settings: SettingsStore, preferences: DiskPreferences, patience: Duration = .seconds(1)
     ) {
-        let model = DiskModel(reader: reader)
+        let model = DiskModel(reader: reader, patience: patience)
         self.model = model
         self.actions = DiskActions(model: model, system: volumeActions)
         self.notificationCenter = notificationCenter

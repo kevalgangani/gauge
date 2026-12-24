@@ -18,7 +18,7 @@ import Testing
 struct LookingChangesNothingTests {
     /// What may be saved by looking: the names of the disks and devices seen, so that Settings can still
     /// name one that is gone. As in 1.7.0.
-    private static let namesSeen: Set = ["disk.knownVolumes", "devices.known"]
+    private static let namesSeen: Set = ["disk.knownVolumes", "disk.knownImages", "devices.known"]
 
     /// What there is before and after.
     private struct Moment {

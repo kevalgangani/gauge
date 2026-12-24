@@ -84,6 +84,11 @@ public final class DiskModel {
     @ObservationIgnored var startupIsInvalidated = false
     /// How long a sample waits for the list before it reads the startup volume by itself.
     @ObservationIgnored let patience: Duration
+    /// The volumes ejected or mounted since the list being read started.
+    @ObservationIgnored private(set) var departed: Set<String> = []
+    /// The volumes the last list measured, and when it came.
+    @ObservationIgnored private(set) var measuredIDs: Set<String> = []
+    @ObservationIgnored private(set) var listRecordedAt: ContinuousClock.Instant?
     /// How many samples each volume history keeps.
     @ObservationIgnored let historyCapacity: Int
     /// Whether the list in ``volumes`` may not be shown as it is: a mount, unmount or rename
@@ -188,7 +193,7 @@ public final class DiskModel {
     private func recordTrackedHistory() {
         volumeHistories = volumeHistories.filter { trackedVolumeIDs.contains($0.key) }
         for id in trackedVolumeIDs {
-            guard let used = volume(uuid: id)?.usedFraction else { continue }
+            guard let used = freshVolume(uuid: id)?.usedFraction else { continue }
             volumeHistories[id, default: RingBuffer(capacity: historyCapacity)].append(used)
         }
     }
@@ -220,6 +225,11 @@ public final class DiskModel {
         }
     }
 
+    /// The volumes `departed` before a list started are in it as they are now.
+    func confirm(departed ids: Set<String>) {
+        departed.subtract(ids)
+    }
+
     /// Records a list, or says why there is none.
     func recordList(_ result: Result<VolumesSnapshot, any Error>) {
         switch result {
@@ -229,8 +239,10 @@ public final class DiskModel {
             if let listTimestamp, snapshot.timestamp < listTimestamp { return }
             listTimestamp = snapshot.timestamp
             record(startup: snapshot)
-            readVolumes = snapshot.volumes.map(keepingFigures)
-            unmountedVolumes = snapshot.unmounted
+            readVolumes = snapshot.volumes.map(keepingFigures).filter { !departed.contains($0.id) }
+            unmountedVolumes = snapshot.unmounted.filter { !departed.contains($0.id) }
+            measuredIDs = Set(snapshot.volumes.filter(\.isMeasured).map(\.id))
+            listRecordedAt = now()
             volumeListIsStale = false
             onVolumeList?(readVolumes)
         case .failure(let error):
@@ -250,9 +262,10 @@ public final class DiskModel {
             driveID: volume.driveID ?? known.driveID)
     }
 
-    /// Takes the volumes `ids` out of the lists, when one was ejected or mounted and no new
-    /// list can be read.
+    /// Takes the volumes `ids` out of the lists, when one was ejected or mounted. A list that
+    /// was already being read doesn't bring them back.
     func unlist(_ ids: Set<String>) {
+        departed.formUnion(ids)
         readVolumes.removeAll { ids.contains($0.id) }
         unmountedVolumes.removeAll { ids.contains($0.id) }
     }

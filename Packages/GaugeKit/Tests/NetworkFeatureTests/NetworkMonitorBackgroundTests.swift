@@ -78,6 +78,17 @@ private func twoSamples() -> [Result<NetworkSnapshot, any Error>] {
         #expect(help() == nil)
     }
 
+    /// Its words follow the option, with no lookup to wait for, as when offline.
+    @Test func theCountryItemTellsWhenItsOptionChanges() throws {
+        let (monitor, preferences) = try makeMonitor()
+        var changes = 0
+        monitor.observeMenuBarItems { changes += 1 }
+        preferences.showPublicAddress = true
+        #expect(changes == 1)
+        preferences.showPublicAddress = false
+        #expect(changes == 2)
+    }
+
     @Test func theCountryReadingIsTheFlagReadAsTheCountry() {
         let reading = NetworkMonitor.countryReading("NZ", locale: Locale(identifier: "en_US"))
         #expect(reading.valueText == "🇳🇿")
@@ -91,8 +102,8 @@ private func twoSamples() -> [Result<NetworkSnapshot, any Error>] {
         let (monitor, preferences) = try makeMonitor(
             reader: FakeNetworkReader(twoSamples()), publicAddress: FakePublicAddress.both())
         var changes = 0
-        monitor.observeMenuBarItems { changes += 1 }
         preferences.showPublicAddress = true
+        monitor.observeMenuBarItems { changes += 1 }
         monitor.start(sampler: Sampler(interval: .seconds(60)))
         #expect(await waitUntil { changes == 1 })
         // Stopping keeps the country; turning the option off forgets it.
@@ -108,8 +119,8 @@ private func twoSamples() -> [Result<NetworkSnapshot, any Error>] {
         let client = FakePublicAddress.both()
         let (monitor, preferences) = try makeMonitor(reader: FakeNetworkReader(twoSamples()), publicAddress: client)
         var changes = 0
-        monitor.observeMenuBarItems { changes += 1 }
         preferences.showPublicAddress = true
+        monitor.observeMenuBarItems { changes += 1 }
         monitor.start(sampler: Sampler(interval: .seconds(60)))
         #expect(await waitUntil { monitor.refresher.countryCode == "IN" && !monitor.publicAddresses.isLookingUp })
         monitor.detailDidOpen()

@@ -19,6 +19,15 @@ extension DiskModel {
         return volumes.first { $0.uuid == uuid }
     }
 
+    /// ``volume(uuid:)`` while its figures are fresh: measured by the last list, which is no
+    /// older than two of its intervals. Figures kept from before are not.
+    func freshVolume(uuid: String) -> Volume? {
+        guard let volume = volume(uuid: uuid), measuredIDs.contains(volume.id), let listRecordedAt,
+            now() - listRecordedAt <= Self.volumeRefreshInterval * 2
+        else { return nil }
+        return volume
+    }
+
     /// Recent used fractions of the tracked volume with `uuid`, oldest first.
     func volumeHistory(uuid: String) -> [Double] {
         volumeHistories[uuid]?.elements ?? []

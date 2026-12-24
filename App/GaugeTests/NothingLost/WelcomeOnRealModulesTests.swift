@@ -27,7 +27,7 @@ struct WelcomeOnRealModulesTests {
 
     /// What is saved, without the names of disks and devices that are kept by looking.
     private func saved(_ modules: StandInModules) -> [String: String] {
-        modules.saved.filter { !["disk.knownVolumes", "devices.known"].contains($0.key) }
+        modules.saved.filter { !["disk.knownVolumes", "disk.knownImages", "devices.known"].contains($0.key) }
     }
 
     // MARK: Somebody new

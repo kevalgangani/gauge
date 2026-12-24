@@ -10,7 +10,7 @@ extension EnvironmentValues {
     @Entry public var isDropdownSummary = false
     /// Whether a summary draws what it adds once its block is opened instead of the overview: the
     /// sections marked ``DropdownSection/isInCombined``. Set together with `isDropdownSummary`.
-    @Entry var isSummaryDetail = false
+    @Entry public var isSummaryDetail = false
     /// Whether the header of a summary is kept, unseen, for its value (``DropdownHeadlineKey``).
     @Entry var keepsHeaderInSummary = false
 }
