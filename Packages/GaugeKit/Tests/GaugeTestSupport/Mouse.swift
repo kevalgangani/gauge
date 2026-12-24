@@ -53,13 +53,19 @@ public enum Mouse {
             let point = CGPoint(x: start.x + (end.x - start.x) * share, y: start.y + (end.y - start.y) * share)
             if let moved = event(.leftMouseDragged, point, in: window) { NSApp.postEvent(moved, atStart: false) }
         }
+        // A hand rests before it lets go. macOS 27.0 hands a move on with the next event only, and now and then
+        // not with the release: a drag that ends with its last move can end one move too early.
+        if let rested = event(.leftMouseDragged, end, in: window) { NSApp.postEvent(rested, atStart: false) }
         if let released = event(.leftMouseUp, end, in: window) { NSApp.postEvent(released, atStart: false) }
+        var moves = 0
         inOwnRunLoop {
             if let pressed = event(.leftMouseDown, start, in: window) { window.sendEvent(pressed) }
             let rest: NSEvent.EventTypeMask = [.leftMouseDragged, .leftMouseUp]
             while let next = NSApp.nextEvent(matching: rest, until: nil, inMode: .eventTracking, dequeue: true) {
                 window.sendEvent(next)
-                if next.type == .leftMouseDragged { onMove() }
+                guard next.type == .leftMouseDragged else { continue }
+                moves += 1
+                if moves <= steps { onMove() }
             }
         }
     }

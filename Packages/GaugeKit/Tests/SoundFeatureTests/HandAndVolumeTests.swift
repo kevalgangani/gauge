@@ -290,7 +290,10 @@ extension WheelTests {
                     onMove(moves)
                 }
                 #expect(moves == 12)
-                return sound.hardware.commands.map(\.volume)
+                // Where the hand rests, a device that hasn't answered yet may be asked for the same again.
+                return sound.hardware.commands.map(\.volume).reduce(into: []) { asked, volume in
+                    if asked.last != volume { asked.append(volume) }
+                }
             }
         }
 
