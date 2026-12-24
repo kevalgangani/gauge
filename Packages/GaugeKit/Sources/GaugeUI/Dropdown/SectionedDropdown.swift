@@ -10,7 +10,6 @@ import SwiftUI
 public struct SectionedDropdown<Header: View, Section: View>: View {
     private let customization: DropdownCustomization?
     private let sections: [DropdownSection]
-    private let present: Set<String>
     private let header: Header
     private let section: (String) -> Section
     @State private var ownSelection = DisclosureSelection()
@@ -24,16 +23,14 @@ public struct SectionedDropdown<Header: View, Section: View>: View {
     ///   - customization: The user's choices; `nil` for a dropdown that can't be edited, which shows
     ///     every section that is on by default.
     ///   - sections: Every section, in the default order.
-    ///   - present: The ids of the sections with something to show now. The apps row needs no entry.
     ///   - header: Usually a ``DropdownHeader``.
     ///   - section: Draws the section with an id, usually as a ``Tile`` or an ``OverviewSection``.
     public init(
-        customization: DropdownCustomization?, sections: [DropdownSection], present: Set<String>,
+        customization: DropdownCustomization?, sections: [DropdownSection],
         @ViewBuilder header: () -> Header, @ViewBuilder section: @escaping (String) -> Section
     ) {
         self.customization = customization
         self.sections = sections
-        self.present = present
         self.header = header()
         self.section = section
     }
@@ -52,6 +49,7 @@ public struct SectionedDropdown<Header: View, Section: View>: View {
 
     private var visibleIDs: [String] {
         let order = customization?.visibleSectionIDs ?? sections.filter(\.isShownByDefault).map(\.id)
+        let present = customization?.presentSections ?? Set(sections.map(\.id))
         if isDetail {
             let marked = Set(sections.filter(\.isInCombined).map(\.id))
             return order.filter { marked.contains($0) && present.contains($0) }

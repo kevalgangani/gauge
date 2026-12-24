@@ -31,26 +31,14 @@ struct BatteryDetailView: View {
     /// Loading until the first read; unavailable only on a failed read.
     private var loadState: LoadState { LoadState(status: model.status, hasData: snapshot != nil) }
 
-    /// Whether the Energy use section lists any rows; its row count set to None hides it.
-    var showsEnergy: Bool { (energy?.limit ?? 0) > 0 }
-
     var body: some View {
-        SectionedDropdown(customization: customization, sections: BatteryDropdown.sections, present: present) {
+        SectionedDropdown(customization: customization, sections: BatteryDropdown.sections) {
             DropdownHeader(
                 title: BatteryMonitor.displayName, context: nil,
                 value: snapshot.map { Formatters.percent($0.charge) }, unit: nil, isLoading: loadState == .loading)
         } section: { id in
             section(id)
         }
-    }
-
-    /// A Mac with a battery has all of these; the energy list only when it has rows to hold.
-    private var present: Set<String> {
-        let always = [
-            DropdownSection.overview.id, BatteryDropdown.historyID, BatteryDropdown.healthID,
-            BatteryDropdown.powerID, BatteryDropdown.devicesID,
-        ]
-        return Set(always + (showsEnergy ? [BatteryDropdown.energyID] : []))
     }
 
     @ViewBuilder private func section(_ id: String) -> some View {

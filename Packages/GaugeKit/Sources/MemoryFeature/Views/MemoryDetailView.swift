@@ -17,9 +17,7 @@ struct MemoryDetailView: View {
     private var processCount: Int { preferences.processes.topProcessCount }
 
     var body: some View {
-        SectionedDropdown(
-            customization: customization, sections: MemoryDropdown.sections, present: present
-        ) {
+        SectionedDropdown(customization: customization, sections: MemoryDropdown.sections) {
             DropdownHeader(
                 title: MemoryMonitor.displayName, context: nil,
                 value: usage.map { Formatters.percent($0.usedFraction) }, unit: nil,
@@ -27,14 +25,6 @@ struct MemoryDetailView: View {
         } section: { id in
             section(id)
         }
-    }
-
-    /// Every Mac has all of these; the process list only when it has rows to hold.
-    private var present: Set<String> {
-        let always = [
-            DropdownSection.overview.id, MemoryDropdown.historyID, MemoryDropdown.breakdownID, MemoryDropdown.pagesID,
-        ]
-        return Set(always + (processCount > 0 ? [MemoryDropdown.processesID] : []))
     }
 
     @ViewBuilder private func section(_ id: String) -> some View {

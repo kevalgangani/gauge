@@ -27,10 +27,15 @@ enum ClockDropdown {
     static let colorWells = [today, .sectionTitles]
 
     /// The Clock dropdown's customization, read from `settings`, with an empty apps row.
-    @MainActor static func customization(settings: SettingsStore) -> DropdownCustomization {
+    @MainActor static func customization(
+        settings: SettingsStore, preferences: ClockPreferences, place: ClockPlace
+    ) -> DropdownCustomization {
         DropdownCustomization(
             featureID: ClockMonitor.id, sections: sections, colorWells: colorWells, defaultApps: [],
-            settings: settings)
+            settings: settings,
+            present: {
+                present(hasCities: !ClockCity.known(preferences.cities, locale: place.locale).isEmpty)
+            })
     }
 
     private static func resource(_ key: String.LocalizationValue) -> LocalizedStringResource {

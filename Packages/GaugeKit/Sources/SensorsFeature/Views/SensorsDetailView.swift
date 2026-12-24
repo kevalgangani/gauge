@@ -16,13 +16,9 @@ struct SensorsDetailView: View {
     /// In Combined, where the only part below the overview is an open block's temperature graph.
     @Environment(\.isDropdownSummary) private var isSummary
 
-    private var present: Set<String> {
-        SensorsDropdown.present(hasTemperatures: inventory.hasTemperatures, fanCount: inventory.fanCount)
-    }
-
     var body: some View {
         let unit = temperatureUnit()
-        SectionedDropdown(customization: customization, sections: SensorsDropdown.sections, present: present) {
+        SectionedDropdown(customization: customization, sections: SensorsDropdown.sections) {
             header(unit: unit)
         } section: { id in
             section(id, unit: unit)

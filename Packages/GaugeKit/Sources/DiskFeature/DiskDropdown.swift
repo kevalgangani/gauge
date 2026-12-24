@@ -42,7 +42,9 @@ enum DiskDropdown {
     @MainActor static func customization(settings: SettingsStore = SettingsStore()) -> DropdownCustomization {
         DropdownCustomization(
             featureID: DiskMonitor.id, sections: sections, colorWells: colorWells,
-            defaultApps: [DiskMonitor.diskUtilityBundleID], settings: settings)
+            defaultApps: [DiskMonitor.diskUtilityBundleID], settings: settings,
+            // Read once the module's redesign is in; it says then which are there.
+            present: { Set(sections.map(\.id)) })
     }
 
     /// Which optional volume sections `customization` shows.

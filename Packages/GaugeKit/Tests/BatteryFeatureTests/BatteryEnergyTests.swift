@@ -76,12 +76,11 @@ import Testing
     @Test func noneHidesTheTileAndStopsReading() throws {
         let (defaults, _) = try testDefaults()
         let monitor = monitor(defaults)
-        let view = BatteryDetailView(
-            model: monitor.model, energy: monitor.energy, temperatureUnit: { .celsius }, lowChargeLimit: { nil })
+        let showsEnergy = { monitor.dropdownCustomization?.presentSections.contains("energy") }
         monitor.detailDidOpen()
-        #expect(monitor.energy.isOpen && view.showsEnergy)
+        #expect(monitor.energy.isOpen && showsEnergy() == true)
         monitor.preferences.processes.topProcessCount = 0
-        #expect(!monitor.energy.isOpen && !view.showsEnergy)
+        #expect(!monitor.energy.isOpen && showsEnergy() == false)
         monitor.preferences.processes.topProcessCount = 10
         #expect(monitor.energy.isOpen && monitor.energy.limit == 10)
         monitor.preferences.processes.groupsProcesses = false
@@ -107,7 +106,8 @@ import Testing
         let (defaults, _) = try testDefaults()
         defaults.set(["power", "graph", "health", "devices", "apps"], forKey: "dropdown.battery.sections")
         defaults.set(["health"], forKey: "dropdown.battery.hidden")
-        let customization = BatteryDropdown.customization(settings: SettingsStore(defaults: defaults))
+        let customization = BatteryDropdown.customization(
+            settings: SettingsStore(defaults: defaults), preferences: BatteryPreferences(defaults: defaults))
         #expect(customization.visibleSectionIDs == ["overview", "power", "energy", "graph", "devices", "apps"])
     }
 

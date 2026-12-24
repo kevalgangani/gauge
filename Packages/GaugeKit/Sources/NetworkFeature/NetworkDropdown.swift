@@ -29,7 +29,9 @@ enum NetworkDropdown {
     @MainActor static func customization(settings: SettingsStore = SettingsStore()) -> DropdownCustomization {
         DropdownCustomization(
             featureID: NetworkMonitor.id, sections: sections, colorWells: colorWells, defaultApps: [],
-            settings: settings)
+            settings: settings,
+            // Read once the module's redesign is in; it says then which are there.
+            present: { Set(sections.map(\.id)) })
     }
 
     private static func resource(_ key: String.LocalizationValue) -> LocalizedStringResource {

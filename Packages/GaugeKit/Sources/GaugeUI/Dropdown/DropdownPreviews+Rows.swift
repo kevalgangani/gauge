@@ -9,7 +9,7 @@ enum RowPreviewData {
 
     /// A dropdown made of the shared rows. Give it a ``DisclosureSelection`` with "cpu" to open a row.
     static var dropdown: some View {
-        SectionedDropdown(customization: nil, sections: sections, present: Set(sections.map(\.id))) {
+        SectionedDropdown(customization: nil, sections: sections) {
             DropdownHeader(title: "Rows", context: nil, value: nil, unit: nil)
         } section: { id in
             section(id)

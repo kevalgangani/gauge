@@ -125,7 +125,7 @@ final class ModuleTabContentTests: ModulePageTests {
             sections: [
                 DropdownSection(id: "graph", title: "Graph"),
                 DropdownSection(id: "cities", title: "Cities", note: "Choose cities in [Options](tab:options)."),
-            ], colorWells: [], settings: settings)
+            ], colorWells: [], settings: settings, present: { [] })
         feature.rows[.options] = "Options row"
         let model = makeModel([feature])
         let module = model.modules[0]
