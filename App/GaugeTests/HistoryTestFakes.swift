@@ -18,6 +18,21 @@ actor EmptyHistoryStore: HistoryStoring {
     func deleteFiles() {}
 }
 
+/// A store that counts `clear` and `deleteFiles` calls and keeps nothing.
+actor CountingHistoryStore: HistoryStoring {
+    private(set) var clearCount = 0
+    private(set) var deleteCount = 0
+
+    func write(_ buckets: [SeriesBucket], flushedThrough: Int64, now: Int64) {}
+    func points(seriesKeys: [String], range: HistoryRange, from start: Int64, to end: Int64)
+        -> [String: [HistoryPoint]]
+    { [:] }
+    func purge(after now: Int64) {}
+    func lastWriteTime() -> Int64? { nil }
+    func clear() { clearCount += 1 }
+    func deleteFiles() { deleteCount += 1 }
+}
+
 /// A module with one recorded chart and a dropdown that notes whose history it reads.
 @MainActor
 class HistoryTestFeature: RelatedTestFeature {

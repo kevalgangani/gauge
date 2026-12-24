@@ -42,7 +42,7 @@ struct CombinedSettingsPane: View {
                     Text("Add a reading below.").foregroundStyle(.secondary)
                 } else {
                     CombinedMenuBarLabel(entries: entries)
-                        .modifier(MenuBarStripItem())
+                        .modifier(MenuBarStripItem(isHighlighted: true))
                         .accessibilityHidden(true)
                 }
             }

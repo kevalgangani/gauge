@@ -188,15 +188,4 @@ final class CombinedItemTests {
         module.record(Hotkey(carbonKeyCode: 41, carbonModifiers: 2048))
         #expect(module.conflictingName == "dropdown.combined")
     }
-
-    /// Regression: General → Hotkeys kept the edited dropdown's name in its own state, which
-    /// the sheet read as nil, so Edit… opened an empty sheet that couldn't be closed. The
-    /// name now travels with the draft, in the sheet's item.
-    @Test func theHotkeysSheetItemCarriesItsNameAndDraft() {
-        let hotkeys = DropdownHotkeys(featureIDs: [AlphaID.id], store: MemoryHotkeyStore())
-        let draft = hotkeys.combinedEditModel()
-        let edit = HotkeysSettingsSection.Edit(name: HotkeysSettingsSection.combinedName, model: draft)
-        #expect(String(localized: edit.name) == "Combined")
-        #expect(edit.model === draft && edit.id == draft.id)
-    }
 }

@@ -106,6 +106,17 @@ import Testing
         #expect(fit(nil, now: 950) == 640)
     }
 
+    /// A page that has just come can take back a height that it gave too early, unless the user has
+    /// made the window another one.
+    @Test mutating func aPageThatIsStillSettlingCanNeedLess() {
+        let settling = { SettingsWindowHeight.Page(id: "cpu", height: $0, isSettling: true) }
+        #expect(rule.height(for: settling(760), now: 640, limit: 1400) == 760)
+        #expect(rule.height(for: settling(752), now: 760, limit: 1400) == 752)
+        #expect(fit("cpu", 700, now: 752) == 752)
+        #expect(rule.height(for: settling(690), now: 800, limit: 1400) == 800)
+        #expect(fit(nil, now: 800) == 800)
+    }
+
     @Test mutating func anotherModulesPageGetsItsOwnHeightAtOnce() {
         #expect(fit("cpu", 900, now: 640) == 900)
         #expect(fit("disk", 700, now: 900) == 700)

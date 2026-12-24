@@ -84,6 +84,18 @@ extension SettingsModel {
         place(id, at: index, among: items(of: module).map(\.id))
     }
 
+    /// Welcome brings back the items it hid with a module's card, but not once the module's items have
+    /// been changed, here or in its own options. One that is new or gone, such as a device, is no change.
+    func forgetWhatWelcomeHid() {
+        let known = knownInstances
+        let shown = Dictionary(grouping: instances, by: \.templateID).mapValues { Set($0.map(\.id)) }
+        knownInstances = Dictionary(
+            entries.map { ($0.id, shown[$0.id] ?? []) }, uniquingKeysWith: { first, _ in first })
+        for entry in entries where known[entry.id].map({ $0 != knownInstances[entry.id] }) ?? false {
+            settings.setItemsHiddenByWelcome([], entry.feature.featureID)
+        }
+    }
+
     /// Takes an item's instance off the item's list, with its settings unless it is the item's own.
     private func forget(_ instance: MenuBarInstance) {
         let remaining = instances.filter { $0.templateID == instance.templateID && $0.id != instance.id }

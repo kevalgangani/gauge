@@ -15,6 +15,22 @@ import Testing
         link.increment()
     }
 
+    /// Its value is an object, the chosen segment, and a new one at each look.
+    @Test func aSegmentedControlSaysItsChosenSegment() throws {
+        let (window, root) = AccessibilityElement.host(SegmentsHost())
+        defer { window.close() }
+        for _ in 1...2 { #expect(try #require(root.first(.radioGroup)).text == "Slow") }
+    }
+
+    /// Reading a page is over once two looks find the same.
+    @Test func aPageWithASegmentedControlSettles() async throws {
+        let page = HostedView(form: SegmentsHost())
+        var looks: [[String]] = []
+        for _ in 1...2 { looks.append(try await page.elements { _ in true }.map(\.spoken)) }
+        #expect(!looks[0].isEmpty)
+        #expect(looks[0] == looks[1])
+    }
+
     @Test func everyElementOfASidebarCanBeRead() {
         let (window, _) = AccessibilityElement.host(EmptyView())
         defer { window.close() }
@@ -34,5 +50,17 @@ import Testing
 private struct LinkHost: View {
     var body: some View {
         Text(AttributedString(localized: "Choose cities in [Options](tab:options)."))
+    }
+}
+
+private struct SegmentsHost: View {
+    var body: some View {
+        Picker(selection: .constant(1)) {
+            Text(verbatim: "Slow").tag(1)
+            Text(verbatim: "Fast").tag(2)
+        } label: {
+            Text(verbatim: "Speed")
+        }
+        .pickerStyle(.segmented)
     }
 }

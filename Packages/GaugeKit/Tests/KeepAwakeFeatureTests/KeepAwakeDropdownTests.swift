@@ -79,6 +79,15 @@ import Testing
         #expect(caption() == "Awake until you turn it off")
     }
 
+    /// The two clocks aren't read at one moment, so an hour from 9:23 can come out a hair before 10:23,
+    /// which would be shown as 10:22.
+    @Test(arguments: [-0.0004, 0, 0.0004]) func theEndIsOnAWholeSecond(offset: TimeInterval) throws {
+        let test = try Harness()
+        test.clock.dateOffset = offset
+        test.model.turnOn(.oneHour)
+        #expect(test.model.endDate == Date(timeIntervalSince1970: (10 * 60 + 23) * 60))
+    }
+
     /// The share of a 30-minute ring that `seconds` are.
     private func share(_ seconds: Double) -> [RingPart] {
         [RingPart(fraction: seconds / 1800, color: GaugeColor.keepAwake)]

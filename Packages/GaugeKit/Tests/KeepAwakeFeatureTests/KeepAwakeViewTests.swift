@@ -13,6 +13,14 @@ import Testing
         try #require(try await view.elements().first { $0.label == label }, "\(label)")
     }
 
+    /// Whether the element named `label` comes to be as `condition` says, after something changed.
+    private func shows(
+        _ label: String, in view: HostedView, _ condition: (AccessibilityElement) -> Bool
+    ) async throws -> Bool {
+        func isMet(_ found: [AccessibilityElement]) -> Bool { found.contains { $0.label == label && condition($0) } }
+        return isMet(try await view.elements(until: isMet))
+    }
+
     @Test(arguments: [
         ("30 Minutes", KeepAwakeDuration.thirtyMinutes), ("1 Hour", .oneHour), ("2 Hours", .twoHours),
         ("5 Hours", .fiveHours), ("Until I Turn It Off", .untilTurnedOff),
@@ -22,7 +30,7 @@ import Testing
         let view = HostedView(harness.monitor.detailView)
         try await element(title, in: view).press()
         #expect(harness.model.duration == duration)
-        #expect(try await element(title, in: view).isSelected)
+        #expect(try await shows(title, in: view) { $0.isSelected })
     }
 
     @Test func theSwitchKeepsTheDisplayOnToo() async throws {
@@ -33,7 +41,7 @@ import Testing
         toggle.press()
         #expect(harness.preferences.keepsDisplayOn)
         #expect(harness.sleep.heldKinds == [.display])
-        #expect(try await element("Keep the display on too", in: view).text == "1")
+        #expect(try await shows("Keep the display on too", in: view) { $0.text == "1" })
     }
 
     @Test func turnOffTurnsItOffAndIsDisabledThen() async throws {
@@ -43,7 +51,7 @@ import Testing
         #expect(try await element("Turn Off", in: view).isEnabled)
         try await element("Turn Off", in: view).press()
         #expect(!harness.model.isOn)
-        #expect(!(try await element("Turn Off", in: view).isEnabled))
+        #expect(try await shows("Turn Off", in: view) { !$0.isEnabled })
     }
 
     /// One text, so a language can put its word for "left" before the time.
@@ -70,12 +78,9 @@ import Testing
     @Test func theRingWithoutATimeIsNamedForTheModule() async throws {
         let harness = try Harness()
         let view = HostedView(harness.monitor.detailView)
-        func ring() async throws -> String? {
-            try await view.elements().first { $0.role == "AXImage" }.map { "\($0.label), \($0.text)" }
-        }
-        #expect(try await ring() == "Keep Awake, Off")
+        #expect(try await shows("Keep Awake", in: view) { $0.role == "AXImage" && $0.text == "Off" })
         harness.model.turnOn(.untilTurnedOff)
-        #expect(try await ring() == "Keep Awake, On")
+        #expect(try await shows("Keep Awake", in: view) { $0.role == "AXImage" && $0.text == "On" })
     }
 
     /// The ring draws the unit on a line of its own under the number; "On" and "Off" stand alone.

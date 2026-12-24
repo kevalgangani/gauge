@@ -17,10 +17,10 @@
 
     },
     "%@, %@" : {
-
+      "comment" : "VoiceOver's name of a menu bar item in a list: its name and its style, e.g. “CPU, Graph”, or why it isn't in the menu bar now, e.g. “Combined, Off”."
     },
-    "A blank gap between items." : {
-
+    "%@, %@, %@" : {
+      "comment" : "VoiceOver's name of a row of the menu bar order: the item, its style, and why it isn't in the menu bar now, e.g. “Memory, Graph, Off”."
     },
     "About" : {
 
@@ -34,6 +34,9 @@
     "Add a reading below." : {
 
     },
+    "Add Gap" : {
+      "comment" : "General page, menu bar order. Button that adds a blank gap between two menu bar items."
+    },
     "Add in Another Style" : {
 
     },
@@ -43,8 +46,8 @@
     "Add Reading" : {
 
     },
-    "Add Spacer" : {
-
+    "AirPods, mouse, keyboard" : {
+      "comment" : "Welcome window. What the Bluetooth card shows: the batteries of such devices."
     },
     "Alerts" : {
 
@@ -52,35 +55,53 @@
     "Already used by the %@ dropdown. Choose another shortcut." : {
 
     },
+    "App Switcher" : {
+      "comment" : "Settings. Name of the page about switching between apps and windows, in the sidebar and as the title."
+    },
     "Approve Gauge in System Settings → General → Login Items." : {
 
     },
-    "Automatic" : {
-
+    "Asks first. This can't be undone." : {
+      "comment" : "General page. Under “Recorded so far”, next to the button Clear History, which asks before it deletes."
     },
-    "Automatically check for updates" : {
+    "Automatic" : {
 
     },
     "Below your %@ limit for 30 seconds." : {
 
     },
+    "Blank gap between items" : {
+      "comment" : "General page, menu bar order. Label of the button Add Gap."
+    },
+    "Calendar and world clocks" : {
+      "comment" : "Welcome window. What the Clock card shows."
+    },
     "Cancel" : {
 
     },
-    "Celsius (°C)" : {
-
+    "Celsius" : {
+      "comment" : "General page. Segment of “Temperature unit”."
     },
     "Change Style" : {
 
     },
-    "Check Now" : {
-
+    "Charge and health" : {
+      "comment" : "Welcome window. What the Battery card shows."
     },
-    "Check for Updates" : {
-
+    "Check for updates automatically" : {
+      "comment" : "About page. Switch."
+    },
+    "Check Now" : {
+      "comment" : "About page. Button that checks for updates."
+    },
+    "Checking for updates" : {
+      "comment" : "About page. State of updates, while a check runs."
     },
     "Choose modules for this dropdown in Settings." : {
 
+    },
+    "Choose what to show in your menu bar. You can change it any time." : {
+      "comment" : "Welcome window. Under the greeting."
     },
     "Clear" : {
 
@@ -112,11 +133,26 @@
     "Contents" : {
 
     },
+    "Continue" : {
+      "comment" : "Welcome window. Button that saves the choices and closes the window."
+    },
+    "Couldn't check for updates" : {
+      "comment" : "About page. State of updates. The reason follows on a second line."
+    },
+    "Couldn't update Gauge" : {
+      "comment" : "About page. State of updates: downloading or installing failed. The reason follows on a second line."
+    },
     "Custom" : {
 
     },
     "Custom colour" : {
 
+    },
+    "Done" : {
+      "comment" : "Keyboard shortcuts sheet. Button that closes it."
+    },
+    "Downloading Gauge %@" : {
+      "comment" : "About page. State of updates. %@ is the new version, e.g. 2.0.0."
     },
     "Drag an item to move it. Items of a module that is off are dimmed and keep their place." : {
 
@@ -130,47 +166,151 @@
     "Dropdown" : {
 
     },
-    "Edit %@ Hotkey" : {
-
-    },
     "Edit" : {
 
     },
     "Edit Dropdown" : {
       "comment" : "Right-click menu of a menu bar item. Opens the Dropdown tab of that module in Settings."
     },
-    "Every 5 s · 3 s · 2 s · 1 s" : {
-
+    "Edit Shortcuts" : {
+      "comment" : "General page. Button that opens the list of keyboard shortcuts."
     },
-    "Fahrenheit (°F)" : {
-
+    "Every 5, 3, 2 or 1 seconds." : {
+      "comment" : "General page. Under “Update frequency”: what Very Slow, Slow, Medium and Fast mean, in that order."
+    },
+    "Fahrenheit" : {
+      "comment" : "General page. Segment of “Temperature unit”."
     },
     "Fast" : {
-
+      "comment" : "General page. Segment of “Update frequency”."
+    },
+    "For every dropdown, Next Sound Output, Mic Mute and Keep Awake." : {
+      "comment" : "General page. Under “Keyboard shortcuts”. The last three are names of things that have a shortcut of their own."
+    },
+    "frequency.medium" : {
+      "comment" : "General page. Segment of “Update frequency”, between Slow and Fast.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Medium"
+          }
+        }
+      }
+    },
+    "Gap" : {
+      "comment" : "A blank gap in the menu bar: its name in the menu bar order, and what VoiceOver calls it in the menu bar."
+    },
+    "gap.width.narrow" : {
+      "comment" : "Width of a blank gap between two menu bar items.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Narrow"
+          }
+        }
+      }
+    },
+    "gap.width.regular" : {
+      "comment" : "Width of a blank gap between two menu bar items.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Regular"
+          }
+        }
+      }
+    },
+    "gap.width.wide" : {
+      "comment" : "Width of a blank gap between two menu bar items.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wide"
+          }
+        }
+      }
     },
     "Gauge" : {
 
     },
-    "Gauge %@ · last checked %@" : {
-      "comment" : "Updates status line. The first %@ is the app version; the second is when, e.g. “today at 09:12”."
+    "Gauge %@" : {
+      "comment" : "About page. State of updates before a check has ended. %@ is the version in use."
     },
-    "Gauge %@ · never checked" : {
-      "comment" : "Updates status line before the first check. %@ is the app version."
+    "Gauge %@ is available" : {
+      "comment" : "About page. State of updates. %@ is the new version, e.g. 2.0.0."
+    },
+    "Gauge %@ is ready to install" : {
+      "comment" : "About page. State of updates: downloaded. %@ is the new version."
+    },
+    "Gauge is up to date" : {
+      "comment" : "About page. State of updates."
     },
     "Gauge Settings" : {
 
     },
+    "Gauge will have nothing in the menu bar. You can turn items on in Settings." : {
+      "comment" : "Welcome window. Shown when every switch is off."
+    },
     "General" : {
 
+    },
+    "graph.width.narrow" : {
+      "comment" : "Width of an item's graph in the menu bar.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Narrow"
+          }
+        }
+      }
+    },
+    "graph.width.regular" : {
+      "comment" : "Width of an item's graph in the menu bar.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Regular"
+          }
+        }
+      }
+    },
+    "graph.width.wide" : {
+      "comment" : "Width of an item's graph in the menu bar.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wide"
+          }
+        }
+      }
+    },
+    "Graphics load" : {
+      "comment" : "Welcome window. What the GPU card shows: how busy the graphics processor is."
     },
     "Hide %@" : {
 
     },
+    "History" : {
+      "comment" : "General page. Heading of the group about recorded readings."
+    },
     "History is off. Recorded history was deleted." : {
 
     },
-    "Hotkeys" : {
-
+    "Hottest sensor" : {
+      "comment" : "Welcome window. What the Sensors card shows on a Mac without fans."
+    },
+    "Hottest sensor and fans" : {
+      "comment" : "Welcome window. What the Sensors card shows."
+    },
+    "Items keep their last values, dimmed." : {
+      "comment" : "General page. Under “Pause monitoring”: what the menu bar items do meanwhile."
     },
     "Its sections, colours and app shortcuts go back to how they were at first." : {
 
@@ -178,20 +318,32 @@
     "Keep history" : {
 
     },
+    "Keyboard shortcuts" : {
+      "comment" : "General page, and the heading of the sheet its button opens."
+    },
+    "Last checked %@" : {
+      "comment" : "About page. When updates were last checked for. %@ is a date and a time in the language's own form, e.g. “1 Dec 2026 at 9:12”."
+    },
+    "Last checked today at %@" : {
+      "comment" : "About page. When updates were last checked for. %@ is a time, e.g. 09:12."
+    },
+    "Last checked yesterday at %@" : {
+      "comment" : "About page. When updates were last checked for. %@ is a time, e.g. 18:40."
+    },
     "Launch at login" : {
 
+    },
+    "Licence" : {
+      "comment" : "About page. The licence Gauge is under; its value is MIT."
+    },
+    "Load, cores and top apps" : {
+      "comment" : "Welcome window. What the CPU card shows. Top apps are those that use the most."
     },
     "Menu Bar" : {
 
     },
-    "MIT License" : {
-
-    },
-    "Medium" : {
-
-    },
-    "Menu Bar Order" : {
-
+    "Menu bar order" : {
+      "comment" : "General page. Heading of the list of menu bar items."
     },
     "Modules" : {
 
@@ -202,17 +354,17 @@
     "Move Down" : {
 
     },
-    "Move Left" : {
-
-    },
-    "Move Right" : {
-
-    },
     "Move Up" : {
 
     },
-    "Narrow" : {
-
+    "Never checked for updates" : {
+      "comment" : "About page. In place of when updates were last checked for."
+    },
+    "No device connected yet" : {
+      "comment" : "Welcome window. On the greyed-out Bluetooth card."
+    },
+    "No update found" : {
+      "comment" : "About page. State of updates after a check that found nothing, without knowing why."
     },
     "None" : {
 
@@ -220,8 +372,11 @@
     "Not Available" : {
 
     },
+    "Not available on this Mac" : {
+      "comment" : "Welcome window. On the greyed-out card of a module this Mac has no hardware for."
+    },
     "Not Connected" : {
-
+      "comment" : "General page, menu bar order. The Bluetooth device of this item isn't connected."
     },
     "Nothing here is in the menu bar." : {
 
@@ -230,16 +385,25 @@
 
     },
     "Off" : {
-
+      "comment" : "General page, menu bar order. The module of this item is off."
     },
     "One menu bar item that shows several readings side by side. Saves room next to the notch." : {
 
+    },
+    "Open" : {
+      "comment" : "About page. Button beside “What's new” that opens a web page."
+    },
+    "Open GitHub" : {
+      "comment" : "About page. Button beside “Source code”."
     },
     "Open its dropdown" : {
 
     },
     "Open Login Items" : {
 
+    },
+    "Open What's New" : {
+      "comment" : "About page. VoiceOver's name of the button Open beside “What's new”."
     },
     "Opens this dropdown from any app." : {
 
@@ -250,8 +414,11 @@
     "Options for %@" : {
 
     },
+    "Outputs and app volume" : {
+      "comment" : "Welcome window. What the Sound card shows: the sound outputs and the volume of each app."
+    },
     "Pause" : {
-
+      "comment" : "General page. Button that pauses monitoring."
     },
     "Pause monitoring" : {
 
@@ -265,8 +432,8 @@
     "Pick a ticked one to add it again in another style." : {
 
     },
-    "Press a module's shortcut anywhere to open or close its dropdown." : {
-
+    "Press one in any app to open or close that dropdown." : {
+      "comment" : "Keyboard shortcuts sheet. Above the shortcuts of the modules. “One” is a shortcut; a dropdown is what opens below a menu bar item."
     },
     "Press this shortcut anywhere to open or close the %@ dropdown." : {
 
@@ -283,8 +450,8 @@
     "Readings of modules that are off are left out." : {
       "comment" : "Settings, Combined: below the list of readings, while there are some of modules that are switched off."
     },
-    "Regular" : {
-
+    "Recorded so far" : {
+      "comment" : "General page. The readings recorded for history; beside the button Clear History."
     },
     "Remove" : {
 
@@ -302,7 +469,7 @@
 
     },
     "Resume" : {
-
+      "comment" : "General page. Button that resumes monitoring."
     },
     "Resume Monitoring" : {
 
@@ -316,8 +483,14 @@
     "Semibold" : {
 
     },
+    "Several in one item" : {
+      "comment" : "Welcome window. What the Combined card does: several readings in one menu bar item."
+    },
     "Shortcut" : {
 
+    },
+    "Show" : {
+      "comment" : "General page. Button beside “Welcome window”."
     },
     "Show Menu" : {
 
@@ -328,23 +501,35 @@
     "Show the value next to it" : {
 
     },
+    "Show Update" : {
+      "comment" : "About page. Button that brings the window with the new version forward."
+    },
+    "Show Welcome Window" : {
+      "comment" : "General page. VoiceOver's name of the button Show beside “Welcome window”."
+    },
     "Shown in the menu bar" : {
 
     },
     "Slow" : {
-
+      "comment" : "General page. Segment of “Update frequency”."
     },
     "Small" : {
 
     },
-    "Source code on GitHub" : {
-
+    "Source code" : {
+      "comment" : "About page. Label of the button Open GitHub."
     },
-    "Spacer" : {
-
+    "Space and activity" : {
+      "comment" : "Welcome window. What the Disk card shows."
     },
-    "Startup, menu bar order, refresh rate, units and updates." : {
-
+    "Start Gauge when you log in" : {
+      "comment" : "Welcome window. Help tag of the switch “Launch at login”."
+    },
+    "Startup, refresh rate, units, menu bar order, history and shortcuts." : {
+      "comment" : "Settings sidebar. Help tag of General: what is on that page."
+    },
+    "Stop your Mac sleeping" : {
+      "comment" : "Welcome window. What the Keep Awake card does."
     },
     "Stops updates and history until you resume. Gauge always starts monitoring when it opens." : {
 
@@ -355,6 +540,9 @@
     "Style" : {
 
     },
+    "Switch between apps and windows with ⌘Tab, with previews." : {
+      "comment" : "Settings sidebar. Help tag of App Switcher: what it does."
+    },
     "Tab" : {
 
     },
@@ -364,11 +552,53 @@
     "Text size" : {
 
     },
+    "text.size.regular" : {
+      "comment" : "Size of an item's text in the menu bar; the other is Small.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Regular"
+          }
+        }
+      }
+    },
+    "text.weight.medium" : {
+      "comment" : "Thickness of an item's text in the menu bar. Between Regular and Semibold.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Medium"
+          }
+        }
+      }
+    },
+    "text.weight.regular" : {
+      "comment" : "Thickness of an item's text in the menu bar. The thinnest.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Regular"
+          }
+        }
+      }
+    },
+    "The new version isn't for this Mac" : {
+      "comment" : "About page. State of updates: there is a newer version that this Mac or its macOS can't run. The reason follows on a second line."
+    },
+    "These work in any app too." : {
+      "comment" : "Keyboard shortcuts sheet. Above the shortcuts that don't open a dropdown."
+    },
     "This can't be undone." : {
 
     },
     "This module is off. Turn it on in the sidebar to show its items." : {
 
+    },
+    "Tools" : {
+      "comment" : "Settings sidebar. Heading above App Switcher."
     },
     "Update frequency" : {
 
@@ -379,32 +609,41 @@
     "Updates aren't set up in this build." : {
 
     },
+    "Upload and download" : {
+      "comment" : "Welcome window. What the Network card shows: the speeds."
+    },
+    "Usage and pressure" : {
+      "comment" : "Welcome window. What the Memory card shows. Pressure is macOS's “memory pressure”."
+    },
     "Use at least one of ⌘, ⌃ or ⌥ (Shift alone isn't enough), or a function key such as F5." : {
 
     },
+    "Use at least one of ⌘, ⌃ or ⌥, or a function key." : {
+      "comment" : "Keyboard shortcuts sheet. Which shortcuts are possible."
+    },
     "Version %@ (%@)" : {
-
+      "comment" : "About page. The version and its build number, e.g. Version 2.0.0 (31)."
     },
     "Version, licence, source code and updates." : {
 
     },
     "Very Slow" : {
-
+      "comment" : "General page. Segment of “Update frequency”."
     },
     "Weight" : {
 
     },
-    "Wide" : {
-
+    "Welcome to Gauge" : {
+      "comment" : "Welcome window. The greeting, and the window's name for VoiceOver."
+    },
+    "Welcome window" : {
+      "comment" : "General page. Label of the button Show, which opens that window again."
+    },
+    "What's new" : {
+      "comment" : "About page. Label of the button Open, which shows what each version brought."
     },
     "Width" : {
-
-    },
-    "today at %@" : {
-      "comment" : "When updates were last checked. %@ is a time, e.g. 09:12."
-    },
-    "yesterday at %@" : {
-      "comment" : "When updates were last checked. %@ is a time, e.g. 18:40."
+      "comment" : "General page: VoiceOver's name of the choice of a gap's width. Also the label of a graph's width in an item's options."
     }
   },
   "version" : "1.0"

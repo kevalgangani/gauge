@@ -1,46 +1,47 @@
 import Foundation
 import GaugeCore
 
-/// One of the menu bar items the Welcome window offers, in menu bar order.
-///
-/// The row shows the item's own title and symbol when this Mac has it. The title and symbol
-/// here are for the greyed-out row of an item this Mac can't read.
-struct WelcomeItem {
-    /// The menu bar item's id.
-    let id: String
-    /// The module the item belongs to, which gives the greyed-out row its colour.
-    let featureID: FeatureID
-    let title: LocalizedStringResource
-    /// What the item shows, in a few words.
-    let subtitle: LocalizedStringResource
-    let symbolName: String
-    /// Whether the item is on when the Welcome window first opens.
-    let isOnByDefault: Bool
+/// One of the cards of the Welcome window: a module, or Combined, in the sidebar's order.
+struct WelcomeItem: Identifiable {
+    /// What turning a card on shows when nothing of its module is in the menu bar yet.
+    enum Shows {
+        /// The menu bar item with this id.
+        case item(String)
+        /// An item for every connected device.
+        case devices
+        /// The Combined item.
+        case combined
+    }
 
-    /// The battery item, which is left out, not greyed out, on a Mac without a battery.
-    static let batteryID = "battery"
+    /// The module's id, or ``combinedID``.
+    let id: FeatureID
+    /// What the module shows, in a few words.
+    let subtitle: LocalizedStringResource
+    let shows: Shows
+    /// Whether it is on when the Welcome window first opens.
+    var isOnByDefault = false
+    /// What to say instead on a Mac without the item with an id.
+    var subtitleWithout: (itemID: String, subtitle: LocalizedStringResource)?
+
+    /// Battery, which is left out, not greyed out, on a Mac without a battery.
+    static let batteryID: FeatureID = "battery"
+    /// The Combined item, which is no module.
+    static let combinedID = FeatureID(rawValue: MenuBarInstanceID.combinedID)
 
     static let all: [WelcomeItem] = [
+        WelcomeItem(id: "cpu", subtitle: "Load, cores and top apps", shows: .item("cpu"), isOnByDefault: true),
+        WelcomeItem(id: "gpu", subtitle: "Graphics load", shows: .item("cpu.gpu")),
+        WelcomeItem(id: "memory", subtitle: "Usage and pressure", shows: .item("memory"), isOnByDefault: true),
+        WelcomeItem(id: "disk", subtitle: "Space and activity", shows: .item("disk")),
         WelcomeItem(
-            id: "cpu", featureID: "cpu", title: "CPU", subtitle: "Load across all cores", symbolName: "gauge.cpu",
-            isOnByDefault: true),
-        WelcomeItem(
-            id: "memory", featureID: "memory", title: "Memory", subtitle: "Usage and pressure",
-            symbolName: "gauge.memory", isOnByDefault: true),
-        WelcomeItem(
-            id: "temperature", featureID: "sensors", title: "Temperature", subtitle: "Hottest sensor",
-            symbolName: "gauge.temperature", isOnByDefault: true),
-        WelcomeItem(
-            id: "fans", featureID: "sensors", title: "Fans", subtitle: "Fan speed", symbolName: "gauge.fans",
-            isOnByDefault: false),
-        WelcomeItem(
-            id: "network", featureID: "network", title: "Network", subtitle: "Upload and download",
-            symbolName: "gauge.network", isOnByDefault: false),
-        WelcomeItem(
-            id: "disk", featureID: "disk", title: "Disk", subtitle: "Space and activity", symbolName: "gauge.disk",
-            isOnByDefault: false),
-        WelcomeItem(
-            id: batteryID, featureID: "battery", title: "Battery", subtitle: "Charge and health",
-            symbolName: "gauge.battery.full", isOnByDefault: false),
+            id: "sensors", subtitle: "Hottest sensor and fans", shows: .item("temperature"), isOnByDefault: true,
+            subtitleWithout: ("fans", "Hottest sensor")),
+        WelcomeItem(id: "network", subtitle: "Upload and download", shows: .item("network")),
+        WelcomeItem(id: batteryID, subtitle: "Charge and health", shows: .item("battery")),
+        WelcomeItem(id: "bluetooth", subtitle: "AirPods, mouse, keyboard", shows: .devices),
+        WelcomeItem(id: "clock", subtitle: "Calendar and world clocks", shows: .item("clock")),
+        WelcomeItem(id: "sound", subtitle: "Outputs and app volume", shows: .item("sound.volume")),
+        WelcomeItem(id: "keepAwake", subtitle: "Stop your Mac sleeping", shows: .item("keepAwake")),
+        WelcomeItem(id: combinedID, subtitle: "Several in one item", shows: .combined),
     ]
 }
