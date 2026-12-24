@@ -233,6 +233,7 @@ private let mouseItemID = "battery.device.\(Fixture.mouseAddress)"
         let monitor = harness.monitor()
         #expect(monitor.menuItems.map(\.id) == ["bluetoothSettings"])
         #expect(BluetoothDropdown.sections.map(\.id) == ["overview", "apps"])
+        #expect(BluetoothDropdown.sections.first.map { String(localized: $0.title) } == "Devices")
         #expect(monitor.historyCharts.isEmpty)
     }
 }

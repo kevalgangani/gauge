@@ -74,7 +74,7 @@ import Testing
             "gpu": ("How busy the graphics processor is.", .purple),
             "memory": ("Memory use, pressure and the busiest processes.", .green),
             "sensors": ("Temperatures, fan speeds and when they turn red.", .orange),
-            "network": ("Upload and download speeds.", .purple),
+            "network": ("Upload and download speeds.", .indigo),
             "disk": ("Startup disk space and mounted volumes.", .gray),
             "battery": ("Charge level, health and time remaining.", .green),
             "bluetooth": ("Bluetooth device batteries.", .blue),
@@ -87,6 +87,14 @@ import Testing
             #expect(String(localized: module.summary) == expected[feature.featureID]?.summary)
             #expect(module.tint == expected[feature.featureID]?.tint, "\(feature.featureID)")
         }
+    }
+
+    /// The tiles of Settings' sidebar read as one set: none of them has a filled symbol. A menu bar item may.
+    @Test func everyPageHasAnOutlinedSymbol() {
+        let symbols = Dictionary(
+            uniqueKeysWithValues: FeatureRegistry.makeAll().map { ($0.featureID, type(of: $0).pageSymbolName) })
+        #expect(symbols["sound"] == "speaker.wave.2" && symbols["keepAwake"] == "cup.and.saucer")
+        #expect(!symbols.values.contains { $0.hasSuffix(".fill") }, "\(symbols)")
     }
 
     /// The main items have their module's colour, so Settings reads as one set.

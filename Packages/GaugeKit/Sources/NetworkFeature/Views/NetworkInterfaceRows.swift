@@ -47,7 +47,7 @@ struct NetworkInterfaceRows: View {
         let wifiDetail = row.isConnected ? row.wifiDetail : nil
         return DisclosureRow(
             id: "network.interface.\(row.id)", canOpen: address != nil || wifiDetail != nil,
-            wraps: true, trailing: Self.keepingUnits(state(of: row))
+            wraps: true, trailing: Self.keepingUnits(state(of: row)), isAway: !row.isConnected
         ) {
             name(Text(verbatim: row.displayName), bsdName: row.displayName == row.id ? nil : row.id)
         } detail: {
@@ -77,7 +77,9 @@ struct NetworkInterfaceRows: View {
         let tunnel = configuration.vpnInterface
         let addresses = tunnel.map { AddressesPresentation.addresses(of: $0, in: configuration) } ?? []
         let state = AddressesPresentation.vpnState(isConnected: tunnel != nil)
-        return DisclosureRow(id: "network.vpn", canOpen: !addresses.isEmpty, wraps: true, trailing: state) {
+        return DisclosureRow(
+            id: "network.vpn", canOpen: !addresses.isEmpty, wraps: true, trailing: state, isAway: tunnel == nil
+        ) {
             name(Text("VPN", bundle: .module), bsdName: tunnel)
         } detail: {
             VStack(alignment: .leading, spacing: 4) {

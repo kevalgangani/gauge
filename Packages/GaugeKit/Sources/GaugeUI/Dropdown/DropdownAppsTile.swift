@@ -73,6 +73,8 @@ public struct WorkspaceApplications: ApplicationResolving {
 public struct DropdownAppsTile: View {
     /// The side of one icon.
     static let iconSize: CGFloat = 28
+    /// The clear space macOS's grid for app icons leaves at each side, 100 of 1024, to half a point.
+    private static let iconMargin: CGFloat = 2.5
 
     private let apps: [ResolvedApplication]
     private let resolver: any ApplicationResolving
@@ -102,6 +104,8 @@ public struct DropdownAppsTile: View {
                         .accessibilityAction(named: Text("Open", bundle: .module)) { resolver.open(app) }
                     }
                 }
+                // The first icon, not its margin, stands under the title.
+                .padding(.leading, -Self.iconMargin)
             }
         }
     }

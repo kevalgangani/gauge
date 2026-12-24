@@ -23,9 +23,11 @@ extension View {
 public struct RowValue: View {
     let text: String?
     var lines = 1
+    /// Whether it says that something isn't there or is off, such as "Not connected".
+    var isAway = false
 
     /// The value.
-    public var body: some View { SpokenValue(text).rowValueStyle(lines: lines) }
+    public var body: some View { SpokenValue(text).rowValueStyle(lines: lines, isAway: isAway) }
 }
 
 /// A value as text, with words for VoiceOver where there is none.
@@ -53,16 +55,20 @@ public struct SpokenValue: View {
 
 extension View {
     /// Draws a value that isn't a plain ``RowValue``, such as several columns, like one.
-    func rowValueStyle(lines: Int = 1) -> some View { modifier(RowValueStyle(lines: lines)) }
+    func rowValueStyle(lines: Int = 1, isAway: Bool = false) -> some View {
+        modifier(RowValueStyle(lines: lines, isAway: isAway))
+    }
 }
 
 private struct RowValueStyle: ViewModifier {
     let lines: Int
+    let isAway: Bool
     @Environment(\.isQuietRow) private var isQuiet
 
     func body(content: Content) -> some View {
         content
-            .fontWeight(isQuiet ? .regular : .semibold)
+            .fontWeight(isQuiet || isAway ? .regular : .semibold)
+            .foregroundStyle(isAway ? .secondary : .primary)
             .monospacedDigit()
             .multilineTextAlignment(.trailing)
             .lineLimit(lines)
@@ -161,6 +167,9 @@ struct RowChevron: View {
         case up = 180  // swiftlint:disable:this identifier_name
     }
 
+    /// The clear space at each side of the chevron itself.
+    static let margin: CGFloat = 2
+
     var direction = Direction.down
 
     var body: some View {
@@ -175,6 +184,9 @@ struct RowChevron: View {
 /// A symbol of a dropdown, in a row or on a button: one of Gauge's own or an SF Symbol.
 struct DropdownSymbol: View {
     let name: String
+
+    /// The clear space the symbol called `name` has at each side of its frame, to half a point.
+    static func margin(of name: String) -> CGFloat { GaugeIcon.isGaugeIcon(name) ? 0.8 : 1.75 }
 
     var body: some View {
         if GaugeIcon.isGaugeIcon(name) {

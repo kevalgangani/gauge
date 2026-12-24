@@ -27,12 +27,11 @@ public struct ColorWells: View {
 
     private var cells: some View {
         ForEach(wells) { well in
-            VStack(spacing: 3) {
+            VStack(alignment: .leading, spacing: 3) {
                 ColorWell(well.title, color: color(well), standard: well.defaultColor)
                 Text(well.title)
                     .font(.caption)
                     .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
                     .accessibilityHidden(true)
             }
         }
@@ -48,7 +47,7 @@ public struct ColorWells: View {
     private static let wellWidth: CGFloat = 48
 }
 
-/// Cells in columns of one width, each at least `minimum` wide and centred in its column: `count` of them, or
+/// Cells in columns of one width, each at least `minimum` wide and at the start of its column: `count` of them, or
 /// as many as fit.
 struct EvenColumns: Layout {
     let minimum: CGFloat
@@ -86,9 +85,9 @@ struct EvenColumns: Layout {
         var top = bounds.minY
         for (line, height) in lineHeights(subviews, columns).enumerated() {
             for column in 0..<columns.count where line * columns.count + column < subviews.count {
-                let middle = bounds.minX + CGFloat(column) * (columns.width + Self.spacing) + columns.width / 2
+                let start = bounds.minX + CGFloat(column) * (columns.width + Self.spacing)
                 subviews[line * columns.count + column].place(
-                    at: CGPoint(x: middle, y: top), anchor: .top,
+                    at: CGPoint(x: start, y: top), anchor: .topLeading,
                     proposal: ProposedViewSize(width: columns.width, height: nil))
             }
             top += height + Self.lineSpacing
