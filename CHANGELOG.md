@@ -19,7 +19,7 @@ As before, the volumes and mutes you set for single apps hold only while Gauge r
 - Settings shows a live preview of a module's dropdown beside its options. It follows each change at once, and the window grows for a long dropdown.
 - A history window with all of a module's graphs, from an hour to 30 days. Open it from the menu on a graph, with Open in Window.
 - In Combined's dropdown, click a module's name to open its graph and its busiest apps in place. A dropdown opened from Combined has a button that leads back.
-- Mic Mute's notice on the screen says which shortcut turns it off again.
+- Mic Mute's notice on the screen says which shortcut turns it off again, and also shows over apps in full screen.
 - Lists in Settings can be put in order from the keyboard: with macOS's Keyboard Navigation on, press Tab to a row's handle and move it with the arrow keys.
 - About lists the open-source packages in Gauge with their licences, has a link to what's new, and says how far a check or an update is.
 
@@ -50,6 +50,7 @@ As before, the volumes and mutes you set for single apps hold only while Gauge r
 - Welcome has a card for every module and shows the menu bar as it will look, with live values. Fans are part of Sensors' card; their own item is added on Sensors' page.
 - Gauge names the kinds of cores as macOS does, however many a chip has, such as Super and Performance on the M5 family.
 - Mic Mute watches more, so that it keeps what it says. It covers microphones that were already silent when you turned it on, in case an app opens them later. It holds from the moment Gauge starts, as long as Sound is on or Mic Mute has a shortcut, and says so if it had to silence one then. The notice says "Microphones muted" only when all of them read as silent.
+- With "Let call apps turn off Mic Mute" on, a call app does so with the microphone's mute switch only. Changing the input volume is no longer enough, unless the microphone has no such switch.
 - A disk image that is nearly full no longer turns red, since nobody can free space on one.
 - In Sound's priority lists and microphones, a device that isn't connected is removed with the trash button in its row. A list you used before can be seen and put in order while it is off.
 
@@ -60,6 +61,8 @@ As before, the volumes and mutes you set for single apps hold only while Gauge r
 - Mic Mute keeps watching a microphone that disconnects and comes back, such as a headset. Before, it was muted when it came back, but an app could open it again and nothing said so.
 - With "Let call apps turn off Mic Mute" on, a headset that comes back during a call no longer turns Mic Mute off by itself.
 - A microphone that was unplugged when you turned Mic Mute off gets its level back when it returns, also while nothing of Sound is in the menu bar.
+- The Mic Mute shortcut changes nothing else. While nothing of Sound was in the menu bar, it could also switch the microphone to the one you prefer.
+- Turning Sound on no longer lowers the volume for headphones that were unplugged while it was off.
 - When macOS can't list the audio devices for a moment, Gauge no longer takes them all for unplugged, which could switch the output or the microphone.
 - Clicking an app's volume in percent and leaving it again changes nothing. Before, that set the same volume once more, and at 100% took the app's sound out of Gauge.
 - Sound's options are listed once in Settings. They were there twice, once for each of its menu bar items.
