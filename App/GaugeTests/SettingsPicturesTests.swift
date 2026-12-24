@@ -95,10 +95,17 @@ struct SettingsPicturesTests {
             defer { window.close() }
             model.destination = .combined
             try await WindowRenderer.write(window, named: "settings-combined-page", isDark: isDark)
-            for (button, name) in [("CPU, Label & Value Options", "style"), ("Add Reading", "add")] {
+            // The labels as the app writes them in this language; the first reading's Options is CPU's.
+            let options = String(localized: "\("\u{1}") Options").components(separatedBy: "\u{1}")
+            let add = String(localized: "Add Reading")
+            let buttons: [(matches: (String) -> Bool, name: String)] = [
+                ({ $0.hasPrefix(options[0]) && $0.hasSuffix(options[options.count - 1]) }, "style"),
+                ({ $0 == add }, "add"),
+            ]
+            for (matches, name) in buttons {
                 try await writePopover(over: window, named: "settings-combined-\(name)", isDark: isDark) {
                     let root = AccessibilityElement(of: try #require(window.contentView))
-                    try #require(root.all.first { $0.label == button && $0.canBePressed }).press()
+                    try #require(root.all.first { matches($0.label ?? "") && $0.canBePressed }).press()
                 }
             }
             model.combined.setEnabled(false)

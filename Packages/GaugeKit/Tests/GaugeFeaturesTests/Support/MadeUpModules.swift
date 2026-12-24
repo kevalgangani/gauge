@@ -184,8 +184,10 @@ private struct Maker {
 
     var clock: ClockMonitor {
         let place = ClockPlace(
-            timeZone: TimeZone(identifier: "Asia/Kolkata") ?? .gmt, calendar: Calendar(identifier: .gregorian),
-            locale: Locale(identifier: "en_GB"))
+            timeZone: TimeZone(identifier: "Asia/Kolkata") ?? .gmt,
+            calendar: ViewRenderer.writes ? .current : Calendar(identifier: .gregorian),
+            // Pictures are drawn in a language: the dates read as they would on a Mac set to it.
+            locale: ViewRenderer.writes ? .current : Locale(identifier: "en_GB"))
         let clock = ClockMonitor(
             preferences: ClockPreferences(defaults: defaults), ticker: ClockTicker(), place: place, settings: settings)
         clock.model.tickedAt = StillMac.date
