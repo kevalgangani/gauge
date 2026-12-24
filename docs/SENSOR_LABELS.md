@@ -17,7 +17,7 @@ Gauge reads two kinds of sensors:
 
 For each raw name, Gauge tries the rules for the Mac's model identifier (`hw.model`, for example `Mac16,5`) first, then the generic rules. The first rule that matches wins. Then:
 
-- A sensor no rule matches keeps its raw name and is listed under "Other", shown only with "Show all".
+- A sensor no rule matches keeps its raw name and is listed under "Other", shown only in the row below the groups that lists the other sensors ("8 more sensors").
 - **A model's entry is authoritative for SMC keys.** Once your model has an entry, SMC keys that none of its rules (or the generic rules) match are hidden. Without an entry, every SMC temperature key is listed under "Other". So add a model entry only once you have verified its keys, and list every key you want shown.
 - Readings outside 1–150 °C are dropped. Duplicate HID names merge into the hottest reading.
 - The menu bar's Temperature item shows the hottest sensor in the CPU, GPU and SoC groups.
@@ -78,5 +78,5 @@ You need the repository checked out and Xcode installed. The `sensor-probe` tool
    - **Battery:** compare candidate keys with the HID `gas gauge battery` reading. They should agree within a degree or two and change together while charging.
 5. **Keep a key only if it tracks the load you applied**, and does so again when you repeat the test. Leave out keys you can't explain; Gauge hides them once your model has an entry.
 6. **Add the rules** under your model identifier in `SensorLabels.json`, and any new label text to the String Catalog.
-7. **Check the result.** Run `scripts/test-package.sh --filter SensorsFeatureTests`, then build Gauge and open the Sensors dropdown. The Temperatures tile shows one average per group; under "Show all", every sensor should have a name and sit in the right group, and nothing you meant to hide should appear.
+7. **Check the result.** Run `scripts/test-package.sh --filter SensorsFeatureTests`, then build Gauge and open the Sensors dropdown. The Temperatures tile shows one average per group; in the group rows and the row of other sensors, every sensor should have a name and sit in the right group, and nothing you meant to hide should appear.
 8. **Open a pull request** that states the model identifier, the macOS version, and which load you used to verify each key.

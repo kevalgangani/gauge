@@ -156,4 +156,15 @@ import Testing
         #expect(DisclosureMotion.animation(reduceMotion: true) == nil)
         #expect(DisclosureMotion.animation(reduceMotion: false) == .easeInOut(duration: 0.25))
     }
+
+    /// A row such as "3 more sensors" has nothing at its right edge, and VoiceOver none to read.
+    @Test func aRowWithoutAValueSaysNone() async throws {
+        let row = DisclosureRow(id: "more", label: { Text(verbatim: "3 more") }, detail: { Text(verbatim: "All") })
+            .environment(\.disclosureSelection, DisclosureSelection())
+        let view = HostedView(row)
+        try await view.resizeToFit()
+        let elements = try await view.elements()
+        #expect(elements.map(\.spoken) == ["3 more, Collapsed"])
+        #expect(elements.allSatisfy { $0.frame.height > 10 }, "\(elements.map(\.frame))")
+    }
 }

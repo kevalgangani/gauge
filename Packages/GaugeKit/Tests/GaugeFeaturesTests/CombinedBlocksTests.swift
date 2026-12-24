@@ -18,7 +18,8 @@ import Testing
         #expect(
             marked == [
                 "cpu": ["graph", "processes"], "gpu": ["graph"], "memory": ["pressure", "processes"],
-                "clock": ["worldClocks"],
+                "sensors": ["graph"], "battery": ["graph", "energy"], "clock": ["worldClocks"],
+                "network": ["traffic", "processes"],
             ])
     }
 

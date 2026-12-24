@@ -56,7 +56,6 @@ enum EntryState: CaseIterable {
             LocalizedStringResource("No open windows", bundle: .switcherFeature)
         // One that hasn't answered may have some, so nothing is claimed.
         case 0: .verbatim("")
-        case 1: LocalizedStringResource("1 window", bundle: .switcherFeature)
         case let count: LocalizedStringResource("\(count) windows", bundle: .switcherFeature)
         }
     }

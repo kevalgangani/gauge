@@ -324,28 +324,31 @@ final class StatusBarController: NSObject {
         }
     }
 
-    /// Opens the dropdown of the instance `id`, closing any other: on its own module, or on
-    /// `feature`, a related one. Returns false when there is nothing to open it at. An item that has no
-    /// place in the menu bar yet gets it as soon as it has one, and one that is closing opens again.
+    /// Opens the dropdown of the instance `id`, closing any other: on its own module, or on the module
+    /// `featureID`, a related one. Returns false when there is nothing to open it at, or the module is off.
+    /// An item that has no place in the menu bar yet gets it as soon as it has one, and one that is closing
+    /// opens again. A module switched off by then leads to its Settings, as it does at once.
     @discardableResult
-    func openDropdown(itemID id: String, showing feature: (any Feature)? = nil) -> Bool {
+    func openDropdown(itemID id: String, showing featureID: FeatureID? = nil) -> Bool {
         // AppKit raises an exception for a popover at a view without a window.
         guard let entry = entries[id], let button = entry.statusItem.button, button.window != nil else { return false }
+        guard let feature = featureID.map(moduleOn) ?? entry.feature else { return false }
         guard !entry.popover.isOpen else { return true }
+        let openLater: @MainActor () -> Void = { [weak self] in
+            guard let self, !self.openDropdown(itemID: id, showing: featureID), let featureID else { return }
+            self.openSettings(at: .module(featureID))
+        }
         guard !entry.popover.isClosing else {
-            openOnceClosed(entry.popover) { [weak self] in self?.openDropdown(itemID: id, showing: feature) }
+            openOnceClosed(entry.popover, open: openLater)
             return true
         }
         guard Self.hasPlace(entry.statusItem) else {
-            openOncePlaced(
-                { [weak self] in self?.entries[id]?.statusItem },
-                open: { [weak self] in self?.openDropdown(itemID: id, showing: feature) })
+            openOncePlaced({ [weak self] in self?.entries[id]?.statusItem }, open: openLater)
             return true
         }
         // One dropdown at a time: a click on another Gauge item doesn't count as a click
         // outside a transient popover, so the open one is closed here.
         closeAllDropdowns(button)
-        let feature = feature ?? entry.feature
         // Not only another module than the item's own: one asked for before may never have shown.
         if feature !== moduleShown(inDropdownOf: id) { setModule(feature, inDropdownOf: id) }
         // Cap the dropdown for the screen this status item is on, not the main screen.

@@ -54,7 +54,9 @@ struct ListSettings: View {
     private var windowlessApps: some View {
         let isOverridden = settings.keepsEveryAppReachable
         return Picker(selection: isOverridden ? .constant(.all) : $settings.windowlessApps) {
-            Text("None", bundle: .module).tag(WindowlessApps.none)
+            Text(
+                String(localized: "windowlessApps.none", defaultValue: "None", bundle: .module)
+            ).tag(WindowlessApps.none)
             Text("Finder", bundle: .module).tag(WindowlessApps.finder)
             Text("All", bundle: .module).tag(WindowlessApps.all)
         } label: {

@@ -19,7 +19,7 @@ extension NetworkMonitor {
         showedPublicAddress = preferences.showPublicAddress
         updateRefresher()
         if !showedPublicAddress {
-            publicAddresses.reset()
+            refresher.forget()
         } else if isDetailOpen, !isPaused {
             publicAddresses.open(network: model.latest.map(NetworkIdentity.init))
         }

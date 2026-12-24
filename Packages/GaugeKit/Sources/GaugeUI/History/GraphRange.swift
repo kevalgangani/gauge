@@ -58,6 +58,9 @@ public final class HistoryRangeSelection {
     /// The range of the graph with a ``HistoryChartSpec/id``; live until the user picks another.
     public func range(of chartID: String) -> GraphRange { ranges[chartID] ?? .live }
 
+    /// The range the user picked for the graph `chartID`; nil while they picked none.
+    func pickedRange(of chartID: String) -> GraphRange? { ranges[chartID] }
+
     /// Shows `range` in the graph `chartID`.
     public func setRange(_ range: GraphRange, of chartID: String) { ranges[chartID] = range }
 }

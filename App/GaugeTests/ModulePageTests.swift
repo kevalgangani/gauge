@@ -33,7 +33,7 @@ class ModulePageTests {
         DropdownCustomization(
             featureID: PageFeature<AlphaID>.id,
             sections: [DropdownSection(id: "graph", title: "Graph"), DropdownSection(id: "cores", title: "Cores")],
-            colorWells: wells, settings: settings)
+            colorWells: wells, settings: settings, present: { [] })
     }
 
     static let rule = WarningRule(

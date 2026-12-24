@@ -10,10 +10,7 @@ struct GPUDetailView: View {
     let customization: DropdownCustomization
 
     var body: some View {
-        SectionedDropdown(
-            customization: customization, sections: GPUDropdown.sections,
-            present: GPUDropdown.present(hasDetails: !model.reportedStages.isEmpty)
-        ) {
+        SectionedDropdown(customization: customization, sections: GPUDropdown.sections) {
             // The value isn't drawn here: Combined shows it beside the module's name.
             DropdownHeader(
                 title: GPUMonitor.displayName, context: nil,

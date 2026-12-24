@@ -211,14 +211,14 @@ private struct AppShortcutsRow: View {
         let apps = resolver.applications(customization.apps)
         ViewThatFits(in: .horizontal) {
             HStack(spacing: 8) {
-                Text("App shortcuts")
+                Text(DropdownSection.apps.title)
                 Spacer(minLength: 12)
                 icons(apps)
                 addButton
             }
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
-                    Text("App shortcuts")
+                    Text(DropdownSection.apps.title)
                     Spacer(minLength: 12)
                     addButton
                 }

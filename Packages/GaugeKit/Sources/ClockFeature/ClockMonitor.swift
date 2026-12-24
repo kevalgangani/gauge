@@ -48,7 +48,7 @@ public final class ClockMonitor: Feature {
         self.place = place
         self.model = ClockModel { [ticker] in ticker.now }
         self.listedCities = preferences.cities
-        let customization = ClockDropdown.customization(settings: settings)
+        let customization = ClockDropdown.customization(settings: settings, preferences: preferences, place: place)
         self.customization = customization
         self.dropdownCustomization = customization
         preferences.onChange = { [weak self] in self?.preferencesDidChange() }
@@ -73,11 +73,6 @@ public final class ClockMonitor: Feature {
     /// The popover detail view.
     public var detailView: AnyView {
         AnyView(ClockDetailView(model: model, preferences: preferences, place: place, customization: customization))
-    }
-
-    /// The world clocks, once there are any.
-    public var combinedDetail: AnyView? {
-        ClockCity.known(preferences.cities, locale: place.locale).isEmpty ? nil : markedSections
     }
 
     /// The looks, beside the dropdown's preview, and on the Options tab the cities and the week.

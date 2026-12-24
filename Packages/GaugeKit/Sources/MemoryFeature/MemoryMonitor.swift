@@ -38,7 +38,7 @@ public final class MemoryMonitor: Feature {
     init(reader: any MemoryReading, preferences: MemoryPreferences, settings: SettingsStore = SettingsStore()) {
         self.model = MemoryModel(reader: reader)
         self.preferences = preferences
-        self.dropdownCustomization = MemoryDropdown.customization(settings: settings)
+        self.dropdownCustomization = MemoryDropdown.customization(settings: settings, preferences: preferences)
         applyPreferences()
         preferences.onChange = { [weak self] in
             self?.preferencesDidChange()

@@ -114,7 +114,7 @@ private func byKey(_ values: [HistoryValue]) -> [String: Double] {
         #expect(String(localized: temperature.title) == "Temperature")
         #expect(temperature.seriesKeys == ["temperature.hottest", "temperature.cpu", "temperature.gpu"])
         #expect(temperature.lines.map { String(localized: $0.label) } == ["Hottest", "CPU", "GPU"])
-        #expect(temperature.scale == .peak(floor: 50))
+        #expect(temperature.scale == .fixed(20...105))
         let fans = try #require(charts.last)
         #expect(String(localized: fans.title) == "Fans")
         #expect(fans.seriesKeys == ["fans.0", "fans.1"])

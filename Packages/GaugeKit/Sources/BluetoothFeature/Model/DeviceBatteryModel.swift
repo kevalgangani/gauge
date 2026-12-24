@@ -1,5 +1,6 @@
 import Foundation
 import GaugeCore
+import GaugeUI
 import Observation
 
 /// The batteries of connected Bluetooth devices, and which devices the user chose to show.
@@ -18,7 +19,7 @@ final class DeviceBatteryModel {
 
     /// The connected devices that report a level, sorted by name.
     private(set) var connected: [DeviceBattery] = []
-    /// Called when a device connects or goes away, or is chosen or removed; not when a
+    /// Called when a device connects or goes away, or the shared warning changes; not when a
     /// level changes.
     @ObservationIgnored var onChange: (@MainActor () -> Void)?
 
@@ -29,7 +30,7 @@ final class DeviceBatteryModel {
     @ObservationIgnored private var reportTime: ContinuousClock.Instant?
     /// The report being read, if one is.
     @ObservationIgnored private var reportTask: Task<Void, Never>?
-    /// Bumped by `setChosen` and `settingsDidChange`, so views reading saved settings update.
+    /// Bumped by `settingsDidChange`, so views reading saved settings update.
     private var choiceStamp = 0
 
     init(
@@ -43,11 +44,6 @@ final class DeviceBatteryModel {
 
     /// The menu bar item id of the device with `id`.
     static func itemID(_ id: String) -> String { "battery.device.\(id)" }
-
-    /// Addresses of the chosen devices macOS has reported, sorted by name.
-    var chosenIDs: [String] {
-        knownByName.map(\.id).filter(isChosen)
-    }
 
     /// Every remembered device, sorted by name, and by address for devices with the same name,
     /// so a list of them never moves on its own.
@@ -67,14 +63,6 @@ final class DeviceBatteryModel {
         return settings.isEnabled(itemID: Self.itemID(id), default: false)
     }
 
-    /// Shows or hides the device with `id` in the menu bar.
-    func setChosen(_ isOn: Bool, _ id: String) {
-        guard isChosen(id) != isOn else { return }
-        settings.setEnabled(isOn, itemID: Self.itemID(id))
-        choiceStamp += 1
-        onChange?()
-    }
-
     /// Whether the user chose the device somewhere, in the menu bar or as a Combined reading,
     /// so it is read in the background and its alert applies.
     func isWatched(_ id: String) -> Bool {
@@ -86,14 +74,27 @@ final class DeviceBatteryModel {
     /// Whether any device is watched.
     var hasWatchedDevices: Bool { settings.knownDevices.keys.contains(where: isWatched) }
 
-    /// Whether `level` is at or below the limit every device shares; never with that warning off.
-    func isLow(_ level: Double) -> Bool {
+    /// Whether the menu bar item of the device with `id` is past the limit, as far as `warnings` knows.
+    func isPast(_ id: String, in warnings: WarningStates?) -> Bool {
+        _ = choiceStamp
+        return warnings?.isPast(warningLimit, itemID: Self.itemID(id)) == true
+    }
+
+    /// The limit every device shares.
+    private var warningLimit: Double {
+        settings.warningThreshold(
+            itemID: DeviceMenuBarItems.warningSettingsID, rule: DeviceMenuBarItems.warningRule)
+    }
+
+    /// Whether `level` is at or below the limit every device shares, or, while it `wasLow`, not yet
+    /// clearly above it; never with that warning off.
+    func isLow(_ level: Double, wasLow: Bool = false) -> Bool {
         _ = choiceStamp
         let rule = DeviceMenuBarItems.warningRule
         let id = DeviceMenuBarItems.warningSettingsID
         return rule.isTriggered(
-            value: level, threshold: settings.warningThreshold(itemID: id, rule: rule),
-            enabled: settings.warningEnabled(itemID: id, default: rule.defaultEnabled))
+            value: level, threshold: warningLimit,
+            enabled: settings.warningEnabled(itemID: id, default: rule.defaultEnabled), wasTriggered: wasLow)
     }
 
     /// Tells the app a device setting changed, such as the shared warning, so the menu bar

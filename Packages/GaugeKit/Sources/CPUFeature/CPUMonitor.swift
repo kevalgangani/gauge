@@ -51,7 +51,7 @@ public final class CPUMonitor: Feature {
     ) {
         self.model = CPUModel(reader: reader, topology: topology)
         self.preferences = preferences
-        self.dropdownCustomization = CPUDropdown.customization(settings: settings)
+        self.dropdownCustomization = CPUDropdown.customization(settings: settings, preferences: preferences)
         applyPreferences()
         // The monitor reacts to the changes that affect sampling; views observe the preferences.
         preferences.processes.onChange = { [weak self] in
@@ -149,13 +149,6 @@ public final class CPUMonitor: Feature {
     /// The popover detail view.
     public var detailView: AnyView {
         AnyView(CPUDetailView(model: model, preferences: preferences, customization: dropdownCustomization))
-    }
-
-    /// The graph and the first processes, or nil without either: the processes' section can be shown and
-    /// yet list none.
-    public var combinedDetail: AnyView? {
-        let hasGraph = dropdownCustomization?.isShown(CPUDropdown.graph.id) != false
-        return hasGraph || listsProcesses ? markedSections : nil
     }
 
     /// The options of the process list and the cores, among the dropdown's contents.

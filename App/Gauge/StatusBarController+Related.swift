@@ -17,6 +17,7 @@ extension StatusBarController {
             detail: itemID.map(feature.detailView(for:)) ?? feature.detailView,
             command: (itemID.map(feature.menuItems(for:)) ?? feature.menuItems).first,
             history: historySource(for: feature), samplingInterval: samplingInterval, pause: pause,
+            warnings: warnings,
             related: RelatedModulesAction(
                 summary: { [weak self] in self?.relatedSummary(of: $0) }, open: openModule),
             openSettings: { [weak self] in self?.openSettings(at: .module(featureID)) },
