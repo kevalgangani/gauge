@@ -203,3 +203,13 @@ struct EntryStateTests {
         #expect(EntryState.spoken(group, standingFor: entries[1]) == "Report, Pages, 2 windows")
     }
 }
+
+/// How many windows an app has, under its icon.
+struct WindowCountTests {
+    @Test func theNumberOfWindowsIsSaidInItsPluralForm() {
+        for (windows, words) in [(1, "1 window"), (2, "2 windows"), (5, "5 windows")] {
+            let entries = (1...windows).map { SwitcherSessionTests.entry(UInt32($0), "Page \($0)", name: "Pages") }
+            #expect(String(localized: EntryState.count(of: AppGroup.groups(of: entries)[0])) == words)
+        }
+    }
+}

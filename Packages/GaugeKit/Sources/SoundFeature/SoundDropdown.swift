@@ -19,7 +19,9 @@ enum SoundDropdown {
     @MainActor static func customization(settings: SettingsStore = SettingsStore()) -> DropdownCustomization {
         DropdownCustomization(
             featureID: SoundMonitor.id, sections: sections, colorWells: colorWells,
-            defaultApps: [SoundMonitor.audioMIDISetupBundleID], settings: settings)
+            defaultApps: [SoundMonitor.audioMIDISetupBundleID], settings: settings,
+            // Read once the module's redesign is in; it says then which are there.
+            present: { Set(sections.map(\.id)) })
     }
 
     private static func resource(_ key: String.LocalizationValue) -> LocalizedStringResource {

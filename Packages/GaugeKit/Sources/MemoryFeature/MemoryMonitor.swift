@@ -38,9 +38,12 @@ public final class MemoryMonitor: Feature {
     init(reader: any MemoryReading, preferences: MemoryPreferences, settings: SettingsStore = SettingsStore()) {
         self.model = MemoryModel(reader: reader)
         self.preferences = preferences
-        self.dropdownCustomization = MemoryDropdown.customization(settings: settings)
+        self.dropdownCustomization = MemoryDropdown.customization(settings: settings, preferences: preferences)
         applyPreferences()
         preferences.onChange = { [weak self] in
+            self?.preferencesDidChange()
+        }
+        dropdownCustomization?.onSectionsChange = { [weak self] in
             self?.preferencesDidChange()
         }
     }
@@ -222,7 +225,7 @@ public final class MemoryMonitor: Feature {
     }
 
     /// Starts collecting per-process footprints while the detail view is visible, unless the
-    /// process list is turned off.
+    /// process list is turned off or its section hidden.
     public func detailDidOpen() {
         openDetails.open()
         applyPreferences()
@@ -242,13 +245,15 @@ public final class MemoryMonitor: Feature {
     }
 
     /// Copies the options into the model: sample processes only while the detail view is open and
-    /// the list has at least one row.
+    /// shows a list with at least one row.
     private func applyPreferences() {
         let processes = preferences.processes
         model.processLimit = processes.topProcessCount
         model.groupsProcesses = processes.groupsProcesses
         model.countsInactiveAsFree = preferences.countsInactiveAsFree
-        model.includeProcesses = openDetails.isOpen && processes.topProcessCount > 0
+        model.includeProcesses =
+            openDetails.isOpen && processes.topProcessCount > 0
+            && dropdownCustomization?.isShown(MemoryDropdown.processesID) != false
     }
 
     /// Applies changed options; samples right away when used memory is now counted

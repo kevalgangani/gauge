@@ -40,7 +40,7 @@ import Testing
     {
         DropdownCustomization(
             featureID: "cpu", sections: Self.sections, colorWells: [Self.user, .sectionTitles], defaultApps: apps,
-            settings: SettingsStore(defaults: defaults))
+            settings: SettingsStore(defaults: defaults), present: { [] })
     }
 
     @Test func defaultsShowEverySectionAndTheDefaultApps() throws {
@@ -84,7 +84,7 @@ import Testing
         let c = DropdownCustomization(
             featureID: "cpu",
             sections: Self.sections + [DropdownSection(id: "gpu", title: "GPU", isShownByDefault: false)],
-            colorWells: [], settings: SettingsStore(defaults: d))
+            colorWells: [], settings: SettingsStore(defaults: d), present: { [] })
         c.setShown(false, sectionID: "cores")
         c.setOrder(["gpu", "cores", "graph"])
         #expect(c.sectionStates.map(\.id) == ["gpu", "cores", "graph", "apps"])
@@ -99,7 +99,7 @@ import Testing
         ]
         let c = DropdownCustomization(
             featureID: "cpu", sections: sections, colorWells: [Self.user], defaultApps: ["com.a"],
-            settings: SettingsStore(defaults: store.defaults))
+            settings: SettingsStore(defaults: store.defaults), present: { [] })
         c.setShown(false, sectionID: "graph")
         c.setShown(true, sectionID: "disks")
         c.setOrder(["disks", "graph"])
@@ -146,6 +146,19 @@ import Testing
         c.setShown(false, sectionID: "cores")
         #expect(c.visibleSectionIDs == ["graph", "apps"])
         #expect(make(d).isShown("cores") == false)
+    }
+
+    /// For a feature that reads something only while its section shows. A colour is no reason to.
+    @Test func itSaysWhenTheSectionsChange() throws {
+        let customization = make(try testDefaults().0)
+        var shown: [[String]] = []
+        customization.onSectionsChange = { shown.append(customization.visibleSectionIDs) }
+        customization.setShown(false, sectionID: "cores")
+        customization.setShown(false, sectionID: "cores")
+        customization.setOrder(["cores", "graph"])
+        customization.setColor(RGBAColor(hex: "#FF00FFFF"), wellID: "user")
+        customization.resetToStandard()
+        #expect(shown == [["graph", "apps"], ["graph", "apps"], ["graph", "cores", "apps"]])
     }
 
     @Test func appsRowListsOnlyInstalledAppsInOrder() {

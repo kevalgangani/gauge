@@ -58,9 +58,6 @@
     "Already used by the %@ dropdown. Choose another shortcut." : {
 
     },
-    "App shortcuts" : {
-
-    },
     "App Switcher" : {
       "comment" : "Settings. Name of the page about switching between apps and windows, in the sidebar and as the title."
     },

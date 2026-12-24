@@ -46,7 +46,7 @@ private typealias Fixture = BluetoothReportFixture
         let fields =
             #""device_batteryLevelLeft":"80%","device_batteryLevelRight":"15%","device_batteryLevelCase":"60%""#
         let monitor = await monitor([device(fields)])
-        #expect(monitor.devices.chosenIDs.isEmpty)
+        #expect(!monitor.devices.knownByName.map(\.id).contains(where: monitor.devices.isChosen))
         let read = try await spoken(monitor.detailView)
         #expect(read.contains("Pods, Low battery"), "\(read)")
         #expect(read.contains("Left, 80%"))

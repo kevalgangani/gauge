@@ -51,6 +51,49 @@ import Testing
         store.cleanUp()
     }
 
+    /// The item stays red until the level is 5 points clear; the dropdown reads the same memory.
+    @Test func aLowDeviceStaysLowForAsLongAsItsMenuBarItem() async throws {
+        defer { store.cleanUp() }
+        let (devices, settings) = model()
+        settings.knownDevices = ["k": KnownDevice(name: "Keyboard", kind: DeviceKind.keyboard.rawValue)]
+        let item = try #require(DeviceMenuBarItems.items(model: devices).first)
+        let warnings = WarningStates()
+        /// What the dropdown says once the item has taken a reading of `level`.
+        func said(at level: Double, remembering: Bool = true) async throws -> [String] {
+            let keyboard = try #require(DeviceBattery(id: "k", name: "Keyboard", kind: .keyboard, main: level))
+            warnings.record(
+                DeviceMenuBarItems.reading(keyboard, kind: .keyboard, name: "Keyboard"), of: item, limit: 0.2)
+            let block = DeviceBlock(devices: devices, device: keyboard)
+                .environment(\.warningStates, remembering ? warnings : nil)
+            return try await HostedView(block).elements().map(\.spoken)
+        }
+        func isLow(_ said: [String]) -> Bool { said.contains { $0.contains("Low battery") } }
+        #expect(try await isLow(said(at: 0.2)))
+        let held = try await said(at: 0.23)
+        #expect(isLow(held), "\(held)")
+        // The bar turns back with the words.
+        #expect(held.contains { $0.hasPrefix("Battery") && $0.contains("Low") }, "\(held)")
+        #expect(try await !isLow(said(at: 0.23, remembering: false)))
+        #expect(try await !isLow(said(at: 0.26)))
+    }
+
+    /// The item shows the lower earbud: the other one was never low, so it has no margin to clear.
+    @Test func onlyTheLevelTheItemShowsStaysLow() throws {
+        defer { store.cleanUp() }
+        let (devices, _) = model()
+        let warnings = WarningStates()
+        let buds = try #require(
+            DeviceBattery(id: "a", name: "AirPods", kind: .headphones, left: 0.22, right: 0.23, caseLevel: 0.9))
+        let settings = SettingsStore(defaults: store.defaults)
+        settings.knownDevices = ["a": KnownDevice(name: "AirPods", kind: DeviceKind.headphones.rawValue)]
+        let item = try #require(DeviceMenuBarItems.items(model: devices).first)
+        var low = item.reading()
+        low.warningValue = 0.1
+        warnings.record(low, of: item, limit: 0.2)
+        let red = DeviceBars.rows(buds).map { DeviceBars.isLow($0, of: buds, devices: devices, warnings: warnings) }
+        #expect(red == [true, false, false])
+    }
+
     /// A line under the header and one between two devices, none in a Combined block.
     @Test func eachDeviceIsSetOffByAHairline() async throws {
         defer { store.cleanUp() }

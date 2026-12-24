@@ -92,6 +92,8 @@ enum UserOf170: String, CaseIterable, Sendable {
     case showsOnlyTheGPU
     /// Hid the cores and never arranged the dropdown.
     case hidTheCores
+    /// Arranged CPU's dropdown and shows every section of it.
+    case arrangedTheSections
     /// Has values of the wrong type.
     case hasBrokenSettings
     /// Changed nothing.
@@ -116,6 +118,8 @@ enum UserOf170: String, CaseIterable, Sendable {
             return Dictionary(uniqueKeysWithValues: others.map { ("item.\($0).enabled", false as Any) })
                 .merging(["item.cpu.gpu.enabled": true]) { $1 }
         case .hidTheCores: return ["cpu.showCores": false]
+        case .arrangedTheSections:
+            return ["dropdown.cpu.sections": ["processes", "loadAverage", "cores", "graph", "gpu", "apps"]]
         case .hasBrokenSettings:
             return [
                 "module.cpu.enabled": "banana", "cpu.showCores": "banana",
