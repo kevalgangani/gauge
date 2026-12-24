@@ -5,7 +5,7 @@ import SwiftUI
 import SystemKit
 
 /// A module with a ring, a graph, cores and five processes.
-@MainActor final class BlockFeature: Feature {
+@MainActor final class BlockFeature: PlainFeature {
     static let id: FeatureID = "cpu"
     static let displayName: LocalizedStringResource = "CPU"
     static let symbolName = "cpu"
@@ -29,12 +29,6 @@ import SystemKit
     }
 
     var dropdownCustomization: DropdownCustomization? { customization }
-    let isAvailable = true
-    var menuBarItems: [MenuBarItem] { [] }
-    func start(sampler: Sampler) {}
-    func stop() {}
-    func detailDidOpen() {}
-    func detailDidClose() {}
 
     var detailView: AnyView {
         AnyView(

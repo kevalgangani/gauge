@@ -98,12 +98,10 @@ private struct PageView<Content: View>: View {
 
 /// A module with so many switches on its Dropdown tab that the options are longer than the window.
 @MainActor
-private final class SwitchesFeature: Feature {
+private final class SwitchesFeature: PlainFeature {
     static let id: FeatureID = "alpha"
     static let displayName: LocalizedStringResource = "Alpha"
-    static let symbolName = "circle"
 
-    let isAvailable = true
     let menuBarItems: [MenuBarItem] = []
     var detailView: AnyView { AnyView(Color.clear.frame(width: 320, height: 40)) }
     func settingsSections(in tab: SettingsTab) -> AnyView? {
@@ -115,8 +113,4 @@ private final class SwitchesFeature: Feature {
                 }
             })
     }
-    func start(sampler: Sampler) {}
-    func stop() {}
-    func detailDidOpen() {}
-    func detailDidClose() {}
 }

@@ -266,11 +266,9 @@ final class DropdownPreviewTests {
 
 /// Counts its open details as the real modules do, and logs what it is told.
 @MainActor
-private final class PreviewedFeature: Feature {
+private final class PreviewedFeature: PlainFeature {
     static let id: FeatureID = "previewed"
     static let displayName: LocalizedStringResource = "Previewed"
-    static let symbolName = "circle"
-    let isAvailable = true
     let menuBarItems: [MenuBarItem] = []
     var startsWhilePaused = false
     private(set) var calls: [String] = []
