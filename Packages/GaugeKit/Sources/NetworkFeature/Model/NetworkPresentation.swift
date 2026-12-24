@@ -78,7 +78,7 @@ enum NetworkPresentation {
         return parts.joined(separator: separator)
     }
 
-    private static var notConnected: String { String(localized: "Not Connected", bundle: .module) }
+    private static var notConnected: String { String(localized: "Not connected", bundle: .module) }
 
     private static func row(
         for port: HardwarePort, in snapshot: NetworkSnapshot, usage: NetworkUsage?, showWiFiName: Bool

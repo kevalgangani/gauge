@@ -56,7 +56,7 @@ private let down = HistoryLine(seriesKey: "down", label: "Download", color: .blu
     @Test func summaryReadsAverageAndPeakPerLine() {
         let points = ["cpu": [point(0, average: 0.2, max: 0.9), point(60, average: 0.3, max: 0.5)]]
         let summary = HistoryChartMath.summary(spec(.lines([cpu]), scale: .fixed(0...1)), points: points)
-        #expect(summary == ["CPU: average 25%, peak 90%"])
+        #expect(summary == ["CPU: average 25%, peak 90%."])
     }
 
     @Test func timeStyleAddsTheDayForWeekAndMonth() {

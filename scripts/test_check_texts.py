@@ -3,6 +3,7 @@
 import importlib.util
 import json
 import pathlib
+import plistlib
 import tempfile
 import unittest
 
@@ -16,13 +17,15 @@ def entry(comment="Title of a tile.", **more):
 
 
 class CheckTextsTests(unittest.TestCase):
-    def problems(self, source, strings, name="View.swift"):
+    def problems(self, source, strings, name="View.swift", later=(), catalog="Resources/Localizable.xcstrings", files=None):
         with tempfile.TemporaryDirectory() as folder:
             module = pathlib.Path(folder, "SomeFeature")
             (module / "Resources").mkdir(parents=True)
-            (module / "Resources/Localizable.xcstrings").write_text(json.dumps({"strings": strings}))
+            (module / catalog).write_text(json.dumps({"strings": strings}))
             (module / name).write_text(source)
-            return check_texts.check_module(module)
+            for path, text in (files or {}).items():
+                (module / path).write_text(text)
+            return check_texts.check_module(module, later=later)
 
     def assert_one(self, problems, *parts):
         self.assertEqual(len(problems), 1, problems)
@@ -68,9 +71,40 @@ class CheckTextsTests(unittest.TestCase):
         '''
         self.assertEqual(self.problems(source, {}), [])
 
+    def test_a_mark_after_a_line_does_not_hide_the_next_lines_text(self):
+        source = 'let kind = "Mouse"  // not a text: a key\nText("Gone missing")'
+        self.assert_one(self.problems(source, {}), "Gone missing")
+
     def test_a_multiline_text_is_read_as_the_compiler_reads_it(self):
         source = 'Text("""\n    One sentence \\\n    over two lines.\n    """, bundle: .module)'
         self.assertEqual(self.problems(source, {"One sentence over two lines.": entry()}), [])
+
+    def test_the_apps_catalog_beside_its_sources_is_read(self):
+        problems = self.problems('Text("Load")', {"Load": entry(comment=None)}, catalog="Localizable.xcstrings")
+        self.assert_one(problems, "no comment", "Load")
+
+    def test_a_file_left_for_later_is_not_checked_but_still_uses_its_texts(self):
+        source = 'Text("Load"); Text("Not there")'
+        self.assertEqual(self.problems(source, {"Load": entry(comment=None)}, name="Later.swift", later={"Later.swift"}), [])
+
+    def test_a_label_named_in_a_json_table_is_a_text(self):
+        table = {"Resources/Labels.json": json.dumps({"rules": [{"label": "Die {n}"}, {"label": ""}]})}
+        self.assert_one(self.problems("", {}, files=table), "not in the catalog", "Die {n}")
+        self.assertEqual(self.problems("", {"Die {n}": entry()}, files=table), [])
+
+    def test_what_stops_the_program_says_is_not_a_text(self):
+        source = 'fatalError("init(coder:) is not supported"); assertionFailure("Should not happen")'
+        self.assertEqual(self.problems(source, {}), [])
+
+    def test_a_reason_for_a_permission_needs_its_translatable_copy(self):
+        with tempfile.TemporaryDirectory() as folder:
+            app = pathlib.Path(folder)
+            (app / "Info.plist").write_bytes(plistlib.dumps({"NSSomeUsageDescription": "Why.", "CFBundleName": "A"}))
+            self.assert_one(check_texts.check_info_plist(app), "NSSomeUsageDescription", "not in")
+            english = {"en": {"stringUnit": {"state": "translated", "value": "Other."}}}
+            (app / "InfoPlist.xcstrings").write_text(
+                json.dumps({"strings": {"NSSomeUsageDescription": entry(localizations=english)}}))
+            self.assert_one(check_texts.check_info_plist(app), "NSSomeUsageDescription", "English")
 
 
 if __name__ == "__main__":
