@@ -1,9 +1,9 @@
-// Gauge's twelve modules: their colours in Settings, the app's own icons, and their dropdowns in both looks.
+// Gauge's twelve modules: their colours in Settings and the app's own icons.
 import { getImage } from 'astro:assets';
 import icons from '../data/icons.json';
 
 export type Picture = { light: string; dark: string; width: number; height: number };
-export type Module = { id: string; name: string; text: string; tint: string; icon: { w: number; d: string }; shot: Picture };
+export type Module = { id: string; name: string; text: string; tint: string; icon: { w: number; d: string } };
 
 const files = import.meta.glob<{ default: ImageMetadata }>('../assets/*.png', { eager: true });
 const file = (name: string) => files[`../assets/${name}.png`].default;
@@ -30,8 +30,6 @@ const all: [string, string, string, string, string][] = [
   ['combined', 'Combined', 'Several readings in one item.', '#8d8bff', '#4a47d1'],
 ];
 
-export const modules: Module[] = await Promise.all(
-  all.map(async ([id, name, text, from, to]) => ({
-    id, name, text, tint: `linear-gradient(${from}, ${to})`, icon: icons[id as keyof typeof icons], shot: await picture(`dropdown-${id}`, 356),
-  })),
-);
+export const modules: Module[] = all.map(([id, name, text, from, to]) => ({
+  id, name, text, tint: `linear-gradient(${from}, ${to})`, icon: icons[id as keyof typeof icons],
+}));
