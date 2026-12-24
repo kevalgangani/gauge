@@ -10,9 +10,17 @@ extension HistorySectionTests {
     @Test func aGraphOpensAtItsRangeWhileNothingIsPicked() async throws {
         let log = LoadLog()
         let tree = HostedView(section(opensAt: .day).environment(\.historySource, source(log: log)))
-        let said = try await tree.elements { $0.contains { $0.spoken.hasPrefix("CPU history, last 24 hours, Total") } }
-            .map(\.spoken)
-        #expect(said.contains { $0.hasPrefix("CPU history, last 24 hours, Total") }, "\(said)")
+        // A wait for each step, as the machine may be busy: the look for history, then the drawing of it.
+        #expect(
+            try await eventually {
+                _ = try await tree.elements()
+                return !log.ranges.isEmpty
+            })
+        #expect(
+            try await eventually {
+                try await tree.elements().contains { $0.spoken.hasPrefix("CPU history, last 24 hours, Total") }
+            })
+        let said = try await tree.elements().map(\.spoken)
         #expect(said.contains("Time range, Last 24 hours"), "\(said)")
     }
 
