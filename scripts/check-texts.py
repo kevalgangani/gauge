@@ -14,7 +14,7 @@ import sys
 SOURCES = pathlib.Path(__file__).resolve().parent.parent / "Packages/GaugeKit/Sources"
 
 # Modules whose texts are not ready for translation yet. Take a module out once it passes; new ones are checked.
-NOT_READY = {"DiskFeature", "GaugeCore", "GaugeUI", "NetworkFeature", "SensorsFeature", "SoundFeature"}
+NOT_READY = {"DiskFeature", "GaugeCore", "GaugeUI", "NetworkFeature", "SensorsFeature"}
 
 # Texts with a number whose words are the same for every number in en, hi, es, de, fr, pt-BR, ja and zh-Hans.
 NO_PLURAL = {

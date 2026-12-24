@@ -16,11 +16,11 @@ enum SoundText {
         switch transport {
         case .builtIn: LocalizedStringResource("Built-in", bundle: .soundFeature)
         case .usb: .verbatim("USB")
-        case .bluetooth: .verbatim("Bluetooth")
+        case .bluetooth: .verbatim("Bluetooth")  // not a text: a name, the same in every language.
         case .airPlay: .verbatim("AirPlay")
         case .hdmi: .verbatim("HDMI")
         case .displayPort: .verbatim("DisplayPort")
-        case .thunderbolt: .verbatim("Thunderbolt")
+        case .thunderbolt: .verbatim("Thunderbolt")  // not a text: a name, the same in every language.
         case .virtual: LocalizedStringResource("Virtual", bundle: .soundFeature)
         case .aggregate: LocalizedStringResource("Aggregate", bundle: .soundFeature)
         case .other: nil

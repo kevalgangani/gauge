@@ -157,6 +157,7 @@ final class MicrophoneModel {
             defaults.set(preferredUID, forKey: Self.preferredKey)
         }
         guard let device else { return }
+        // not a text: for the log.
         let isDone = perform("switch input") { try hardware.setDefaultDevice(device.id, scope: .input) }
         if isDone { onInputPicked?() }
     }
@@ -188,6 +189,7 @@ final class MicrophoneModel {
     /// Sets the current input's level; not while Mic Mute is on, which keeps it at 0.
     func setVolume(_ volume: Float) {
         guard let current, canSetVolume, !isMicMuted else { return }
+        // not a text: for the log.
         perform("set input level") { try hardware.setVolume(volume, current.id, scope: .input) }
     }
 
