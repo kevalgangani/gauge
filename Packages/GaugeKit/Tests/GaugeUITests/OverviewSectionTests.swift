@@ -37,6 +37,53 @@ import Testing
         #expect(height(nil) == height("4 days"))
     }
 
+    // MARK: What stands before the rows
+
+    /// Where a red box that wants to be `width` wide is drawn beside a row, and where the row's symbol is.
+    private func places(
+        width: CGFloat, alignment: HorizontalAlignment, isSummary: Bool = false
+    ) throws -> (box: ClosedRange<Double>?, rows: Double) {
+        let reading = OverviewRow(
+            id: "a", symbolName: "square.fill", value: "A long value, longer than its place", label: "A")
+        let view = OverviewSection(rows: [reading], leadingAlignment: alignment) {
+            // Text gives way, unlike a box with a fixed width.
+            Color.red.frame(minWidth: 10, idealWidth: width, maxWidth: width, minHeight: 20, maxHeight: 20)
+        }
+        .environment(\.isDropdownSummary, isSummary)
+        let image = try #require(ViewRenderer.image(of: view.background(.white), width: 292, isDark: false))
+        let middle = Double(image.size.height) / 2 - (isSummary ? 0 : 4.5)
+        // At the height of the row, below the hairline that runs from edge to edge.
+        func columns(where matches: (NSColor) -> Bool) -> [Double] {
+            stride(from: 0, to: 292, by: 0.5).filter { x in
+                (-5...5).contains { image.color(x: x, y: middle + Double($0)).map(matches) ?? false }
+            }
+        }
+        let box = columns { $0.redComponent > 0.8 && $0.greenComponent < 0.4 }
+        let row = columns { max($0.redComponent, $0.greenComponent, $0.blueComponent) < 0.7 }
+        return (box.first.flatMap { first in box.last.map { first...$0 } }, try #require(row.first))
+    }
+
+    /// Network's speeds. A ring stands in the middle of its column, and the rows begin at one place.
+    @Test func aViewOfTheModulesOwnKeepsItsSizeAndItsEdge() throws {
+        let centred = try places(width: 92, alignment: .center)
+        #expect(centred.box == 14...105.5)
+        let leading = try places(width: 92, alignment: .leading)
+        #expect(leading.box == 0...91.5)
+        #expect(leading.rows == centred.rows)
+        // One that needs more takes it from the rows.
+        let wide = try places(width: 134, alignment: .leading)
+        #expect(wide.box == 0...133.5)
+        #expect(wide.rows == centred.rows + 14)
+    }
+
+    /// The names of the modules stand under each other in the Combined dropdown.
+    @Test func inASummaryTheColumnIsAsWideAsARing() throws {
+        let ring = try places(width: 50, alignment: .center, isSummary: true)
+        let small = try places(width: 30, alignment: .center, isSummary: true)
+        #expect(ring.box == 0...49.5 && small.box == 10...39.5)
+        #expect(small.rows == ring.rows)
+    }
+
     // MARK: Warnings
 
     /// Where the picture of `row`, alone in an overview, is red or, with `isText`, as dark as text.

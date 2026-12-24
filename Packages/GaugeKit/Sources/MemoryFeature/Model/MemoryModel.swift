@@ -28,8 +28,8 @@ public final class MemoryModel {
     public private(set) var usageHistory: RingBuffer<MemoryUsage>
     /// Counts stored readings, so history can report each one once.
     @ObservationIgnored public private(set) var sampleStamp = 0
-    /// The largest apps or processes by `processMemory`; empty unless `includeProcesses` is on.
-    public private(set) var topProcesses: [ProcessListRow<ProcessMemoryAmount>] = []
+    /// The largest apps or processes by footprint, in bytes; empty unless `includeProcesses` is on.
+    public private(set) var topProcesses: [ProcessListRow<UInt64>] = []
     /// Health of the data: `.stale` before the first read and after a failed read,
     /// `.unavailable` after repeated failures or if the very first read fails.
     public private(set) var status: SampleStatus = .stale
@@ -47,8 +47,6 @@ public final class MemoryModel {
     @ObservationIgnored var processLimit = 5
     /// Whether `topProcesses` has one row per app, its helpers added in, or one per process.
     @ObservationIgnored var groupsProcesses = true
-    /// Which memory `topProcesses` ranks by.
-    @ObservationIgnored var processMemory = ProcessMemory.footprint
     /// Whether inactive app memory counts as free in `usage`.
     @ObservationIgnored var countsInactiveAsFree = false
 
@@ -135,8 +133,7 @@ public final class MemoryModel {
         usageHistory.append(current)
         sampleStamp += 1
         topProcesses = MemoryFeature.topProcesses(
-            snapshot.processes, owners: snapshot.owners, groupsByApp: groupsProcesses, limit: processLimit,
-            by: processMemory)
+            snapshot.processes, owners: snapshot.owners, groupsByApp: groupsProcesses, limit: processLimit)
         if withProcesses && includeProcesses { hasProcessSample = true }
         consecutiveFailures = 0
         if status != .ok {
