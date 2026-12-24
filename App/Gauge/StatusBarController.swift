@@ -95,6 +95,8 @@ final class StatusBarController: NSObject {
     var waitingDropdown: NotificationObservation?
     /// How long a dropdown waits for that place; tests on a busy Mac give it longer.
     var placePatience: Duration = .seconds(2)
+    /// Hears of the Mac waking up.
+    private var wake: NotificationObservation?
     /// What the items' menus and dropdowns change in Settings.
     var itemActions = MenuBarItemActions()
     /// Opens the menu that a status item was just given; tests pass one that only reads it.
@@ -123,6 +125,9 @@ final class StatusBarController: NSObject {
         settingsHelper.frame = .zero
         pause.onPause = { [weak self] in self?.pauseRunningFeatures() }
         pause.onResume = { [weak self] in self?.resumeRunningFeatures() }
+        wake = NotificationObservation(
+            NSWorkspace.didWakeNotification, center: NSWorkspace.shared.notificationCenter
+        ) { [weak self] in self?.resetBaselines() }
         historyRecorder?.isRecorded = { [weak self] in self?.keepsHistory(of: $0) ?? true }
         for feature in features {
             feature.observeMenuBarItems { [weak self] in
