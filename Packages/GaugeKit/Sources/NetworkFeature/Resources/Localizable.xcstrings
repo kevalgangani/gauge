@@ -250,7 +250,7 @@
       "comment" : "Network: title of a dropdown section and Settings row: the processes using the network most."
     },
     "Turn on Show public IP address" : {
-      "comment" : "Settings, menu bar items: why the Country item shows nothing. \"Show public IP address\" is the switch of that name in the Network options."
+      "comment" : "Help tag on that Country item while the setting is off. 'Show public IP address' is the title of a switch in Settings, Network; translate it the same way."
     },
     "unavailable" : {
       "comment" : "Read by VoiceOver only, in place of a public address that could not be found; follows 'Public IPv4 address, '."
@@ -317,6 +317,9 @@
           }
         }
       }
+    },
+    "Option is off" : {
+      "comment" : "In the list behind Add Item and in Settings' lists of items: in place of the value of the Country item while the setting 'Show public IP address' is switched off. State, short."
     }
   },
   "version" : "1.0"

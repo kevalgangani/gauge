@@ -12,11 +12,13 @@ import Testing
 @Suite(.serialized)
 struct AddItemPopoverTests {
     private func item(
-        _ number: Int, isPresent: Bool = true, absentText: LocalizedStringResource? = nil
+        _ number: Int, isPresent: Bool = true, absentText: LocalizedStringResource? = nil,
+        absentHelp: LocalizedStringResource? = nil
     ) -> MenuBarItem {
         MenuBarItem(
             id: "made.up.\(number)", title: .verbatim("Item \(number)"), caption: .verbatim("Item"),
             symbolName: "circle", tint: .gray, defaultEnabled: false, isPresent: isPresent, absentText: absentText,
+            absentHelp: absentHelp,
             reading: { MenuBarReading(valueText: "\(number)%", fraction: nil, warningValue: nil) })
     }
 
@@ -45,5 +47,11 @@ struct AddItemPopoverTests {
         let found = try await view([off]).elements()
         #expect(found.contains { $0.spoken.contains("Turn on the thing") }, "\(found.map(\.spoken))")
         #expect(!found.contains { $0.spoken.contains("Not connected") })
+    }
+
+    @Test func anItemThatIsAwaySaysWhatToDoInItsHelpTag() async throws {
+        let off = item(4, isPresent: false, absentText: "Option is off", absentHelp: "Turn on the option")
+        let found = try await view([off]).elements()
+        #expect(found.contains { $0.help == "Turn on the option" }, "\(found.map(\.help))")
     }
 }
