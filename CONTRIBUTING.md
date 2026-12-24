@@ -37,9 +37,10 @@ Tests use Swift Testing (`import Testing`). Tests that need real hardware (SMC, 
 
 The app's tests read and press views, but never see the real menu bar. Before a pull request that touches `App/`, run the app from Xcode and check:
 
-- [ ] Each enabled item appears in the menu bar and updates at the chosen interval; clicking it opens its popover, which shows data at once.
+- [ ] Each enabled item appears in the menu bar and updates at the chosen interval; clicking it opens its dropdown, which shows data at once.
 - [ ] Changing an item's style in Settings updates the menu bar immediately.
-- [ ] **No lockout:** turn off every item in Settings. A single Gauge icon (a gauge symbol) appears instead; its menu has **Gauge Settings…** (⌘,) and **Quit Gauge** (⌘Q), and Settings opens in front. Turning an item back on removes the icon.
+- [ ] **Right-click menu:** a right click or Control-click on an item offers the module's command, Edit Dropdown, Change Style, Pause Monitoring and Hide. While paused, items are dimmed and dropdowns say "Paused".
+- [ ] **No lockout:** turn off every item in Settings. A single Gauge icon (a gauge symbol) appears instead; its menu has **Gauge Settings** (⌘,) and **Quit Gauge** (⌘Q), and Settings opens in front. Turning an item back on removes the icon.
 - [ ] **First launch:** with fresh settings the menu bar stays empty and Welcome opens. Its strip follows the switches with live values, nothing is saved until Continue, and Continue puts the chosen items there.
 - [ ] **Welcome again** (General › Welcome window › Show): switches start as the current settings; turning a module off and on again brings back the items it had.
 - [ ] **General:** launch at login, update frequency, temperature unit, pause, menu bar order and gaps, history and Clear History, and Edit Shortcuts, where a shortcut that is taken is refused.
@@ -47,8 +48,10 @@ The app's tests read and press views, but never see the real menu bar. Before a 
 - [ ] **Reopen:** with Gauge running, open it again from Finder or Spotlight. The Settings window opens in front.
 - [ ] **Menu bar styles:** for each item, try every style it offers. Everything is template-coloured; the item's width does not change as the value moves (for example 5% to 100%) or shows "—".
 - [ ] **Warning:** turn on an item's warning in Settings and set the threshold below the current value; the item turns red. Raise it above the value, or turn it off, and it returns to normal.
-- [ ] **Dropdowns:** each opens fitted to its content (no empty space), 320 pt wide, with its title bar's command and gear. On a small display or with the Dock/menu bar occupying space, the popover stays on screen and the sections scroll under the pinned header. Switches in a module's Dropdown tab add and remove sections at once.
-- [ ] **Settings window:** sidebar plus a page per module with its tabs, matching System Settings (picture-tile style picker, even spacing around it, rows aligned), usable at the minimum window size.
+- [ ] **Dropdowns:** each opens fitted to its content (no empty space), 320 pt wide, with its title bar's command and gear. On a small display the dropdown stays on screen and its sections scroll under the title bar. A row opens and closes smoothly, and a graph's menu shows recorded history. Switches in a module's Dropdown tab add and remove sections at once.
+- [ ] **Combined:** a click on a module's name opens its block, one at a time, and leads on to the module's dropdown and back.
+- [ ] **Settings window:** a page per module with its tabs, usable at the smallest window size. On the Dropdown tab the preview follows each change, and the window grows for a long one.
+- [ ] **Sound,** if you changed it, on real devices: drag, scroll and swipe on a slider, the volume keys, unplugging headphones, Mic Mute with a headset that connects.
 - [ ] **Accessibility and appearance:** check Light and Dark mode, a non-default accent colour, Increase Contrast, Reduce Transparency and Reduce Motion; VoiceOver reads each label and chart.
 - [ ] Settings looks right in Light and Dark mode, and closing it removes Gauge from the Dock and app switcher.
 
@@ -58,7 +61,46 @@ The app's tests read and press views, but never see the real menu bar. Before a 
 scripts/lint.sh
 ```
 
-This runs the toolchain's `swift format lint --strict` (configured in `.swift-format`), `swiftlint --strict` (configured in `.swiftlint.yml`) and the check that each module's texts match its String Catalog (`scripts/check-texts.py`). Fix formatting with `swift format format -i -r <path>`. Main rules: no force-unwrap or force-try outside tests, files of at most 400 lines, functions of at most 50 lines, `///` doc comments on every `public` symbol.
+This runs the toolchain's `swift format lint --strict` (configured in `.swift-format`), `swiftlint --strict` (configured in `.swiftlint.yml`), the checks of the texts and translations (next section) and those scripts' own tests. Fix formatting with `swift format format -i -r <path>`. Main rules: no force-unwrap or force-try outside tests, files of at most 400 lines, functions of at most 50 lines, `///` doc comments on every `public` symbol.
+
+## Texts and translations
+
+Gauge's texts are written in English and translated into Hindi, Spanish, German, French, Brazilian Portuguese, Japanese and Simplified Chinese. Each module and the app have a String Catalog (`Localizable.xcstrings`) with their texts, a comment for translators on each, and the translations.
+
+Two scripts watch over them, and `scripts/lint.sh` runs both:
+
+- `scripts/check-texts.py` compares the code with the catalogs: a text that is missing or unused, has no comment, or counts something without plural forms.
+- `scripts/check-translations.py` looks at the translations: one that is missing, was made from other English, lacks a placeholder or a plural form, or breaks a rule of its language, such as its quotation marks. Warnings are only for a person to look at.
+
+**Mend a word.** Find it, change it in the catalog under the language's code, and check that language:
+
+```sh
+grep -rl "The wrong text" App Packages/GaugeKit/Sources --include="*.xcstrings"
+python3 scripts/check-translations.py --language de
+```
+
+The same text can be in several catalogs. If you don't work with code, [report the word](https://github.com/kevalgangani/gauge/issues/new?template=translation.yml) instead.
+
+**Translate new or changed texts.** The scripts write one file for each language, a text to a line, and take them back. Keep the folder outside the repository.
+
+```sh
+python3 scripts/translations.py export --work ~/gauge-texts
+# In ~/gauge-texts/de.jsonl, fill in "translation" where "status" is "todo".
+python3 scripts/check-translations.py --work ~/gauge-texts --language de
+python3 scripts/translations.py import --work ~/gauge-texts
+```
+
+If you change an English text, translate it again in every language: lint names those that were made from the old one. If you can't, leave that failure and say so in the pull request.
+
+**Add a language.** Open an issue first. It takes all of the roughly 900 texts at once, since lint fails on a missing one, and somebody who reads the language well.
+
+1. Name it in `LANGUAGES` in `scripts/translations.py`, with its [plural categories](https://www.unicode.org/cldr/charts/latest/supplemental/language_plural_rules.html); in `WRONG_QUOTES` in `scripts/translation_rules.py`; in `REGIONS` in `scripts/draw-translations.py`; and in Xcode, in the project's Localizations and in `CFBundleLocalizations` in `App/Gauge/Info.plist`. `python3 scripts/test_check_translations.py` says what is missing; two of its tests count the languages.
+2. Export, translate, check and import, as above.
+3. Look at it. This draws the dropdowns in that language, without the app; with `--app` it prepares the Settings pages instead.
+
+   ```sh
+   python3 scripts/draw-translations.py --work ~/gauge-texts --out ~/gauge-pictures --language de
+   ```
 
 ## Code guidelines
 
@@ -81,6 +123,7 @@ This runs the toolchain's `swift format lint --strict` (configured in `.swift-fo
 
 - Sensor labels for your Mac model, following [docs/SENSOR_LABELS.md](docs/SENSOR_LABELS.md) (measure on your own Mac; never copy another app's data).
 - A new feature module, following [docs/ADDING_A_FEATURE.md](docs/ADDING_A_FEATURE.md).
+- A wrong or clumsy word in a language you speak (see [Texts and translations](#texts-and-translations)).
 - Tests for untested edge cases, documentation fixes, accessibility improvements.
 
 A good first issue is small, has a clear definition of done, names the files involved, and can be verified without special hardware. If you are unsure whether an idea fits, open an issue first.

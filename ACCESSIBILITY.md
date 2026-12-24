@@ -7,13 +7,16 @@ supports today, what it doesn't yet, and how to tell us about a barrier.
 ## Supported environments
 
 - Apple Silicon Macs running macOS 14 Sonoma or later.
-- English is the only language for now.
+- English, German, French, Spanish, Brazilian Portuguese, Hindi, Japanese and Simplified
+  Chinese, also in what VoiceOver says. The translations were made with AI and haven't been
+  read by native speakers yet.
 
 ## What Gauge supports
 
 - **Menu bar.** Every item has a label and a live value, for example "CPU, 12%" or "Battery,
   80%, charging". An item without a reading says "No data", and an extra copy of an item also
-  says its style, such as "CPU, Graph".
+  says its style, such as "CPU, Graph". The menu of a right click is VoiceOver's action Show
+  Menu.
 - **Dropdowns.** Section titles are headings. A ring is read as one picture with what it shows
   and its value, and each reading beside it as its name and value. A row that opens says
   whether it is expanded or collapsed. A process row is read in one piece, with its context
@@ -57,6 +60,8 @@ supports today, what it doesn't yet, and how to tell us about a barrier.
 - Give a heading the header trait, a choice the selected trait, and anything done by dragging,
   hovering or a context menu an action too.
 - Animate only when Reduce Motion is off.
+- Use `BareSwitch` for a switch in a row that draws the name itself: with its label hidden,
+  VoiceOver can read a `Toggle` in a form or a list, but not press it.
 - Put every spoken text in the module's String Catalog, as visible texts are.
 - Test what VoiceOver gets: `HostedView` in `GaugeTestSupport` reads a view's accessibility
   elements and presses them.
