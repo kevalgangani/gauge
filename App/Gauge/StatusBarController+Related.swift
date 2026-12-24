@@ -78,12 +78,10 @@ extension StatusBarController {
         otherModulesShown[instanceID] = isOwn ? nil : feature
     }
 
-    /// Lets go of what the closed dropdown of the item `instanceID` showed. The next opening builds
-    /// its own module's, or the one asked for.
-    func releaseDropdown(of instanceID: String) {
-        guard let entry = entries[instanceID], !entry.popover.isShown else { return }
-        otherModulesShown[instanceID] = nil
-        entry.popoverContent.releaseDetail()
+    /// Puts the item's own module back into its dropdown, after it closed on another one.
+    func restoreOwnModule(_ instanceID: String) {
+        guard otherModulesShown[instanceID] != nil, let entry = entries[instanceID] else { return }
+        setModule(entry.feature, inDropdownOf: instanceID)
     }
 
     // MARK: Running and telling features

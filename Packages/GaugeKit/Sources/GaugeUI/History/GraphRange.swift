@@ -51,6 +51,10 @@ public final class HistoryRangeSelection {
     /// The history window's range; 24 hours until the user picks another.
     public var windowRange: HistoryRange = .day
     private var ranges: [String: GraphRange] = [:]
+    /// The graphs that have found something recorded to open at, and what each graph last loaded: a
+    /// dropdown that is built again draws them in its first frame.
+    @ObservationIgnored var recordedCharts: Set<String> = []
+    @ObservationIgnored var lastLoads: [String: HistoryFeed.Loaded] = [:]
 
     /// A selection with every graph live.
     public init() {}

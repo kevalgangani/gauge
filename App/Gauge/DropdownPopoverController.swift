@@ -21,6 +21,11 @@ final class DropdownPopoverController: NSViewController {
     private var isShowing = false
     /// Whether it holds what the dropdown shows, which is let go of while it is closed.
     private(set) var holdsDetail = true
+    /// How long a closed dropdown keeps what it drew, so opening it again soon is instant and
+    /// finds everything as it was.
+    static let holdAfterClosing: Duration = .seconds(60)
+    /// Waits for that time to pass.
+    private var release: Task<Void, Never>?
     /// The resize in progress, if any.
     private var resize: DropdownResize?
     private var displayLink: CADisplayLink?
@@ -64,9 +69,24 @@ final class DropdownPopoverController: NSViewController {
         setRootView(rootView)
     }
 
-    /// Lets go of what the closed dropdown drew, which would otherwise stay in memory until it
-    /// opens again. ``setDropdown(_:)`` puts it back.
-    func releaseDetail() {
+    /// Lets go of what the closed dropdown drew once it has stayed closed for ``holdAfterClosing``,
+    /// as it would otherwise stay in memory until it opens again. ``setDropdown(_:)`` puts it back.
+    func releaseDetailLater(on clock: any Clock<Duration>) {
+        release?.cancel()
+        release = Task { [weak self] in
+            try? await clock.sleep(for: Self.holdAfterClosing)
+            guard !Task.isCancelled, let self, self.popover?.isShown != true else { return }
+            self.releaseDetail()
+        }
+    }
+
+    /// The dropdown opens: what it drew stays.
+    func keepDetail() {
+        release?.cancel()
+        release = nil
+    }
+
+    private func releaseDetail() {
         holdsDetail = false
         content.rootView = content.rootView.with { $0.detail = AnyView(EmptyView()) }
     }

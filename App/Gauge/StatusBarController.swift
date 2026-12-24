@@ -66,6 +66,8 @@ final class StatusBarController: NSObject {
     private var hasLeftMenuBar = false
     private let settingsOpener = SettingsOpener()
     let activator: any DropdownActivating
+    /// Times how long a closed dropdown keeps what it drew.
+    let clock: any Clock<Duration>
     /// Hosts `SettingsOpenerView`; it lives in whichever status item button exists.
     private let settingsHelper: NSHostingView<SettingsOpenerView>
     /// Called after the menu bar reloads because a feature's items changed on their own,
@@ -102,8 +104,10 @@ final class StatusBarController: NSObject {
     init(
         features: [any Feature], settings: SettingsStore, sampler: Sampler,
         historyRecorder: HistoryRecorder? = nil, historyWindow: HistoryWindowController = HistoryWindowController(),
-        activator: any DropdownActivating = AppDropdownActivator(), isWaitingForWelcome: Bool = false
+        activator: any DropdownActivating = AppDropdownActivator(), isWaitingForWelcome: Bool = false,
+        clock: any Clock<Duration> = ContinuousClock()
     ) {
+        self.clock = clock
         self.features = features
         self.historyWindow = historyWindow
         self.historyRecorder = historyRecorder
@@ -340,6 +344,7 @@ final class StatusBarController: NSObject {
         // outside a transient popover, so the open one is closed here.
         closeAllDropdowns(button)
         // Not only another module than the item's own: one asked for before may never have shown.
+        entry.popoverContent.keepDetail()
         if !entry.popoverContent.holdsDetail || feature !== moduleShown(inDropdownOf: id) {
             setModule(feature, inDropdownOf: id)
         }

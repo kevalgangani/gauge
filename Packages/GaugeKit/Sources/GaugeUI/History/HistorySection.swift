@@ -105,7 +105,8 @@ public struct HistorySection: View {
     /// pick, ``opensAt`` once the section has found something of it, and live until then.
     func range(in source: DropdownHistorySource?) -> GraphRange {
         guard let source, let chart = chart(in: source) else { return .live }
-        return source.selection.pickedRange(of: chart.id) ?? (hasRecorded ? opensAt : .live)
+        let isRecorded = hasRecorded || source.selection.recordedCharts.contains(chart.id)
+        return source.selection.pickedRange(of: chart.id) ?? (isRecorded ? opensAt : .live)
     }
 
     /// Looks whether something of ``opensAt`` is recorded, while the user has picked no range.
@@ -115,6 +116,7 @@ public struct HistorySection: View {
             case .points(let points) = await source.load(chart.seriesKeys, stored)
         else { return }
         hasRecorded = points.values.contains { !$0.isEmpty }
+        if hasRecorded { source.selection.recordedCharts.insert(chart.id) }
     }
 
     /// The lines of `chart` with the last `count` samples of `live`, in the order and the colours the
@@ -144,7 +146,7 @@ public struct HistorySection: View {
                 menu
             } content: {
                 if let source, let chart = chart(in: source), let stored = range(in: source).stored {
-                    StoredGraph(chart: chart, range: stored, load: source.load)
+                    StoredGraph(chart: chart, range: stored, load: source.load, selection: source.selection)
                 } else if let source, let chart = chart(in: source), let stored = opensAt.stored,
                     source.selection.pickedRange(of: chart.id) == nil
                 {
@@ -271,9 +273,20 @@ private struct StoredGraph: View {
     let chart: HistoryChartSpec
     let range: HistoryRange
     let load: HistoryLoader
-    @State private var feed = HistoryFeed()
+    let selection: HistoryRangeSelection
+    @State private var feed: HistoryFeed
     @Environment(\.dropdownPalette) private var palette
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    init(
+        chart: HistoryChartSpec, range: HistoryRange, load: @escaping HistoryLoader, selection: HistoryRangeSelection
+    ) {
+        self.chart = chart
+        self.range = range
+        self.load = load
+        self.selection = selection
+        _feed = State(wrappedValue: HistoryFeed(loaded: selection.lastLoads[chart.id]))
+    }
 
     var body: some View {
         let key = HistoryRefreshKey(range: range, charts: [chart])
@@ -288,6 +301,7 @@ private struct StoredGraph: View {
                 feed.animatesRangeChanges = !reduceMotion
                 await feed.run(key, load: load)
             }
+            .onChange(of: feed.loaded?.now) { selection.lastLoads[chart.id] = feed.loaded }
     }
 
     @ViewBuilder private func status(_ result: HistoryLoadResult?, isEmpty: Bool) -> some View {

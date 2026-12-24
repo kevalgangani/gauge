@@ -36,29 +36,6 @@ final class ItemDropdownTests {
     }
 }
 
-extension ItemDropdownTests {
-    /// What a closed dropdown drew doesn't stay in memory: it is built again for the next opening.
-    @Test func aClosedDropdownLetsGoOfWhatItDrew() async throws {
-        let feature = TwoItemFeature()
-        let controller = StatusBarController(
-            features: [feature], settings: settings, sampler: Sampler(), activator: QuietDropdownActivator())
-        controller.reload()
-        await controller.waitForItems()
-        let content = try #require(controller.entries["left"]?.popoverContent)
-        for opening in 1...2 {
-            controller.toggleDropdown(itemID: "left")
-            #expect(content.holdsDetail)
-            #expect(await settles { controller.shownDropdownIDs == ["left"] })
-            #expect(feature.detailRequests.filter { $0 == "left" }.count == opening)
-            controller.closeAllDropdowns(nil)
-            #expect(await settles { !content.holdsDetail })
-        }
-        settings.setEnabled(false, itemID: "left")
-        settings.setEnabled(false, itemID: "right")
-        controller.reload()
-    }
-}
-
 /// A feature with a "left" and a "right" item, recording which item each dropdown is built for.
 @MainActor
 private final class TwoItemFeature: Feature {
