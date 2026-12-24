@@ -2,6 +2,7 @@ import AppKit
 import GaugeCore
 import GaugeTestSupport
 import GaugeUI
+import HotkeyKit
 import SwiftUI
 import Testing
 
@@ -53,6 +54,39 @@ struct OptionsOf170Tests {
         #expect(others.isEmpty)
     }
 
+    /// Every shortcut 1.7.0 could save has its row in General's sheet, which shows its keys.
+    @Test func everyShortcutIsInTheSheet() async throws {
+        let modules = StandInModules(saved: try SavedSettings.from170())
+        let store = MemoryHotkeyStore()
+        let prefix = "KeyboardShortcuts_"
+        let names = modules.saved.keys.filter { $0.hasPrefix(prefix) }.map { String($0.dropFirst(prefix.count)) }
+        // Keys of its own for each, so that no row can show another's.
+        for (index, name) in names.sorted().enumerated() {
+            store.setHotkey(Hotkey(carbonKeyCode: 18 + index, carbonModifiers: 6144), named: name)
+        }
+        let hotkeys = DropdownHotkeys(
+            featureIDs: modules.features.map(\.featureID), shortcuts: modules.features.flatMap(\.shortcuts),
+            store: store, setActions: { _ in })
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 480, height: 1_200), styleMask: [.titled], backing: .buffered,
+            defer: false)
+        window.isReleasedWhenClosed = false
+        defer { window.close() }
+        window.contentView = NSHostingView(
+            rootView: ShortcutsSheet(model: modules.model).environment(hotkeys))
+        for name in names {
+            let title = try #require(modules.model.moduleName(forHotkey: name), "\(name)")
+            let keys = store.hotkey(named: name)?.displayText
+            #expect(
+                await settles {
+                    window.contentView.map { AccessibilityElement(of: $0).all }?
+                        .contains {
+                            $0.role == NSAccessibility.Role.textField.rawValue && $0.label == title && $0.text == keys
+                        } == true
+                }, "\(name)")
+        }
+    }
+
     /// Everything 1.7.0 could save is in the table, or is named here with the reason why not.
     @Test func noKeyIsForgotten() throws {
         let table = Set(OptionOf170.all.map(\.key))
@@ -74,7 +108,7 @@ struct OptionsOf170Tests {
         // Places and lists, changed by dragging and adding.
         "menuBar.": "MenuBarOrderSettingsTests", "combined.": "CombinedSettingsTests",
         "switcher.previewPausedApps": "SettingsTabsTests", "switcher.shortcut.": "ShortcutRecorderTests",
-        "KeyboardShortcuts_": "DropdownHotkeyTests",
+        "KeyboardShortcuts_": "the sheet, above",
         // What Gauge remembers, without a control.
         "hasSeenWelcome": "WelcomeModelTests", "devices.known": "DeviceBatteryModelTests",
         "switcher.suppressedSystemShortcuts": "SystemShortcutKeeperTests", "SU": "Sparkle's own",

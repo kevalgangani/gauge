@@ -120,6 +120,8 @@ struct LookingChangesNothingTests {
             differences += try await looking(
                 at: Form { tab.content }.formStyle(.grouped).frame(width: 686, height: 588), "\(tab.id)", modules)
         }
+        differences += try await looking(
+            at: withEnvironment(ShortcutsSheet(model: modules.model)), "the shortcuts", modules)
         #expect(differences.isEmpty, "from 1.7.0: \(comesFrom170)")
     }
 
