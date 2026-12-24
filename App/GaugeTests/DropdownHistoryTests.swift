@@ -33,7 +33,7 @@ final class DropdownHistoryTests {
         _ = await recorder.points(seriesKeys: [], range: .hour)
         let controller = StatusBarController(
             features: [main, side], settings: settings, sampler: Sampler(), historyRecorder: recorder,
-            historyWindow: HistoryWindowController(presence: .quiet()), activator: QuietDropdownActivator())
+            historyWindow: HistoryWindowController(presence: .quiet()), activator: QuietActivator())
         controller.reload()
         await controller.waitForItems()
         return controller

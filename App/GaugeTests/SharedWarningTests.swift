@@ -22,7 +22,7 @@ final class SharedWarningTests {
 
     private func controller(_ feature: LevelFeature) -> StatusBarController {
         StatusBarController(
-            features: [feature], settings: settings, sampler: Sampler(), activator: CombinedQuietActivator())
+            features: [feature], settings: settings, sampler: Sampler(), activator: QuietActivator())
     }
 
     @Test func aShownLabelRecordsItsReadingAndHoldsTheWarning() async {

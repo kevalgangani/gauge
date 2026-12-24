@@ -26,7 +26,7 @@ final class RelatedAlertTests {
 
     private func controller(_ side: SideFeature) async -> StatusBarController {
         let controller = StatusBarController(
-            features: [main, side], settings: settings, sampler: Sampler(), activator: QuietDropdownActivator())
+            features: [main, side], settings: settings, sampler: Sampler(), activator: QuietActivator())
         controller.reload()
         await controller.waitForItems()
         return controller
@@ -78,7 +78,7 @@ final class RelatedAlertTests {
     @Test func aModuleSwitchedOffMeanwhileLeadsToItsSettings() async {
         let side = SideFeature(itemIDs: ["side"], isShownByDefault: false)
         let controller = StatusBarController(
-            features: [main, side], settings: settings, sampler: Sampler(), activator: QuietDropdownActivator())
+            features: [main, side], settings: settings, sampler: Sampler(), activator: QuietActivator())
         var pages: [SettingsDestination.Page] = []
         controller.itemActions.openSettingsPage = { pages.append($0) }
         controller.reload()

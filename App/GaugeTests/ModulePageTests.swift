@@ -23,7 +23,7 @@ class ModulePageTests {
     func makeModel(_ features: [any Feature]) -> SettingsModel {
         let sampler = Sampler()
         let controller = StatusBarController(
-            features: features, settings: settings, sampler: sampler, activator: CombinedQuietActivator())
+            features: features, settings: settings, sampler: sampler, activator: QuietActivator())
         return SettingsModel(
             features: features, settings: settings, sampler: sampler, controller: controller,
             historyRecorder: HistoryRecorder(sources: [], isEnabled: false) { nil })
@@ -77,7 +77,7 @@ class ModulePageTests {
 
 /// A module whose page is what a test makes it; its items are "one" unless told otherwise.
 @MainActor
-final class PageFeature<ID: CombinedTestID>: Feature {
+final class PageFeature<ID: TestModuleID>: Feature {
     static var id: FeatureID { ID.id }
     static var displayName: LocalizedStringResource { LocalizedStringResource(stringLiteral: ID.id.rawValue) }
     static var symbolName: String { "circle" }

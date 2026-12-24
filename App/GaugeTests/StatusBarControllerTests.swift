@@ -323,11 +323,3 @@ private final class RecordingFeature: Feature {
     func detailDidOpen() {}
     func detailDidClose() {}
 }
-
-/// Opens dropdowns without activating the test host or moving focus.
-@MainActor
-private final class QuietActivator: DropdownActivating {
-    func activateApp() {}
-    func makeKey(_ window: NSWindow?) {}
-    func returnFocus() {}
-}

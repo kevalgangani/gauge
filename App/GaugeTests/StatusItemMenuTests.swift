@@ -84,7 +84,7 @@ final class StatusItemMenuTests {
 
     private func controller(_ features: [any Feature]) async -> StatusBarController {
         let controller = StatusBarController(
-            features: features, settings: settings, sampler: Sampler(), activator: QuietDropdownActivator())
+            features: features, settings: settings, sampler: Sampler(), activator: QuietActivator())
         controller.reload()
         await controller.waitForItems()
         return controller

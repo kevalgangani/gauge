@@ -27,7 +27,7 @@ final class CombinedItemTests {
 
     private func controller() -> StatusBarController {
         StatusBarController(
-            features: features, settings: settings, sampler: Sampler(), activator: CombinedQuietActivator())
+            features: features, settings: settings, sampler: Sampler(), activator: QuietActivator())
     }
 
     /// As an alert or a shortcut can ask right after launch.

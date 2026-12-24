@@ -91,7 +91,7 @@ final class CombinedDropdownTests {
 
     private func openDropdown() async -> StatusBarController {
         let controller = StatusBarController(
-            features: [alpha, beta], settings: settings, sampler: Sampler(), activator: CombinedQuietActivator())
+            features: [alpha, beta], settings: settings, sampler: Sampler(), activator: QuietActivator())
         controller.reload()
         await controller.waitForItems()
         controller.toggleCombinedDropdown()
@@ -153,7 +153,7 @@ final class CombinedDropdownTests {
         settings.setEnabled(false, itemID: "b1")
         settings.combinedDropdownModules = [AlphaID.id]
         let controller = StatusBarController(
-            features: [alpha, beta], settings: settings, sampler: Sampler(), activator: CombinedQuietActivator())
+            features: [alpha, beta], settings: settings, sampler: Sampler(), activator: QuietActivator())
         controller.reload()
         await controller.waitForItems()
         controller.toggleCombinedDropdown()

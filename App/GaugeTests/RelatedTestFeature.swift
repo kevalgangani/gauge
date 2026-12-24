@@ -73,14 +73,6 @@ final class SideFeature: RelatedTestFeature {
     override static var symbolName: String { "gauge.gpu" }
 }
 
-/// Opens dropdowns without activating the test host or moving focus.
-@MainActor
-final class QuietDropdownActivator: DropdownActivating {
-    func activateApp() {}
-    func makeKey(_ window: NSWindow?) {}
-    func returnFocus() {}
-}
-
 /// Notes when macOS reports that a popover is on screen, which it does only once its animation has
 /// ended, half a second after it opened.
 @MainActor

@@ -51,7 +51,7 @@ final class StandInModules {
                 keeper: SystemShortcutKeeper(shortcuts: keys, defaults: defaults), keys: keys,
                 readConditions: { Conditions() }))
         controller = StatusBarController(
-            features: features, settings: settings, sampler: sampler, activator: CombinedQuietActivator(),
+            features: features, settings: settings, sampler: sampler, activator: QuietActivator(),
             isWaitingForWelcome: isWaitingForWelcome)
         model = SettingsModel(
             features: features, settings: settings, sampler: sampler, controller: controller,

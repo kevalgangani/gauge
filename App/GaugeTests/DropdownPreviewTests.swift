@@ -27,7 +27,7 @@ final class DropdownPreviewTests {
         let sampler = Sampler()
         let features: [any Feature] = [feature, related]
         let controller = StatusBarController(
-            features: features, settings: settings, sampler: sampler, activator: CombinedQuietActivator())
+            features: features, settings: settings, sampler: sampler, activator: QuietActivator())
         model = SettingsModel(
             features: features, settings: settings, sampler: sampler, controller: controller,
             historyRecorder: HistoryRecorder(sources: [], isEnabled: false) { nil })

@@ -14,13 +14,13 @@ import Testing
     private let bench: AppPageBench
 
     init() {
-        let sound = PageFeature<SoundPageID>()
+        let sound = PageFeature<SoundID>()
         sound.shortcuts = [
             FeatureShortcut(id: "sound.nextOutput", title: "Next Sound Output") {},
             FeatureShortcut(id: "sound.micMute", title: "Mic Mute") {},
         ]
         bench = AppPageBench([
-            PageFeature<CPUPageID>(), sound, PageFeature<MemoryPageID>(), AbsentPageFeature(),
+            PageFeature<CPUID>(), sound, PageFeature<MemoryID>(), AbsentPageFeature(),
         ])
     }
 

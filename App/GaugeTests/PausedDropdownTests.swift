@@ -24,7 +24,7 @@ final class PausedDropdownTests {
 
     private func controller(_ side: SideFeature) async -> StatusBarController {
         let controller = StatusBarController(
-            features: [main, side], settings: settings, sampler: Sampler(), activator: QuietDropdownActivator())
+            features: [main, side], settings: settings, sampler: Sampler(), activator: QuietActivator())
         controller.reload()
         await controller.waitForItems()
         return controller

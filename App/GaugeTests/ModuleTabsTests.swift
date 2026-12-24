@@ -196,11 +196,3 @@ final class ModuleTabsTests: ModulePageTests {
         #expect(model.shortcutIsTaken(keys, by: "mute") == "\(keys.displayText) is already the shortcut for Mic Mute.")
     }
 }
-
-private enum SoundID: CombinedTestID {
-    static let id: FeatureID = "sound"
-}
-
-private enum CPUID: CombinedTestID {
-    static let id: FeatureID = "cpu"
-}

@@ -28,7 +28,7 @@ final class AlertRunningTests {
     {
         StatusBarController(
             features: features ?? [feature], settings: settings, sampler: Sampler(interval: .seconds(60)),
-            historyRecorder: recorder, activator: CombinedQuietActivator())
+            historyRecorder: recorder, activator: QuietActivator())
     }
 
     private func makeModel(_ controller: StatusBarController) -> SettingsModel {

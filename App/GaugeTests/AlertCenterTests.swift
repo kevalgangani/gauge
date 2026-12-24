@@ -224,7 +224,7 @@ struct AlertCenterTests {
     @Test func looksAfterEachTickUntilPaused() async {
         let sampler = Sampler(interval: .milliseconds(5))
         let controller = StatusBarController(
-            features: [feature], settings: settings, sampler: sampler, activator: CombinedQuietActivator())
+            features: [feature], settings: settings, sampler: sampler, activator: QuietActivator())
         let center = AlertCenter(controller: controller, notifier: notifier) { [clock] in
             clock.wait(.seconds(2))
             return clock.now

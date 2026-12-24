@@ -25,7 +25,7 @@ final class CombinedPageTests {
         model = SettingsModel(
             features: features, settings: settings, sampler: Sampler(),
             controller: StatusBarController(
-                features: features, settings: settings, sampler: Sampler(), activator: CombinedQuietActivator()),
+                features: features, settings: settings, sampler: Sampler(), activator: QuietActivator()),
             historyRecorder: HistoryRecorder(sources: [], isEnabled: false) { nil })
     }
 
@@ -233,10 +233,10 @@ final class CombinedPageTests {
 
     /// As on the board: side by side, read line by line, and only those that are on have a handle.
     @Test func theModulesStandInThreeColumns() throws {
-        let ids: [any CombinedTestID.Type] = [
-            CPUTestID.self, GPUTestID.self, MemoryTestID.self, DiskTestID.self, SensorsTestID.self,
+        let ids: [any TestModuleID.Type] = [
+            CPUID.self, GPUID.self, MemoryID.self, DiskID.self, SensorsID.self,
         ]
-        func feature<ID: CombinedTestID>(_ id: ID.Type) -> any Feature {
+        func feature<ID: TestModuleID>(_ id: ID.Type) -> any Feature {
             CombinedTestFeature<ID>(itemIDs: ["\(ID.id.rawValue)1"])
         }
         let features = ids.map { feature($0) }
@@ -244,7 +244,7 @@ final class CombinedPageTests {
         let model = SettingsModel(
             features: features, settings: settings, sampler: Sampler(),
             controller: StatusBarController(
-                features: features, settings: settings, sampler: Sampler(), activator: CombinedQuietActivator()),
+                features: features, settings: settings, sampler: Sampler(), activator: QuietActivator()),
             historyRecorder: HistoryRecorder(sources: [], isEnabled: false) { nil })
         let names = features.map(\.featureID.rawValue)
         try read(CombinedSettingsPane(model: model).frame(width: 686, height: 1_000)) { root in
@@ -285,9 +285,3 @@ final class CombinedPageTests {
         #expect(!texts(page).contains { $0.hasPrefix("One menu bar item that shows several readings") })
     }
 }
-
-private enum CPUTestID: CombinedTestID { static let id: FeatureID = "cpu" }
-private enum GPUTestID: CombinedTestID { static let id: FeatureID = "gpu" }
-private enum MemoryTestID: CombinedTestID { static let id: FeatureID = "memory" }
-private enum DiskTestID: CombinedTestID { static let id: FeatureID = "disk" }
-private enum SensorsTestID: CombinedTestID { static let id: FeatureID = "sensors" }

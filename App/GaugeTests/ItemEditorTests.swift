@@ -26,7 +26,7 @@ final class ItemEditorTests {
         let features: [any Feature] = [EditedFeature(), EditedNetwork()]
         let sampler = Sampler()
         controller = StatusBarController(
-            features: features, settings: settings, sampler: sampler, activator: CombinedQuietActivator())
+            features: features, settings: settings, sampler: sampler, activator: QuietActivator())
         model = SettingsModel(
             features: features, settings: settings, sampler: sampler, controller: controller,
             historyRecorder: HistoryRecorder(sources: [], isEnabled: false) { nil })
