@@ -9,7 +9,7 @@ import SystemKit
 ///
 /// Off by default. Laid out like ``CPUMonitor``'s module: `Reader/` turns `SystemKit`
 /// readings into snapshots, `Model/` keeps observable state, `Views/` render it.
-public final class DiskMonitor: Feature {
+public final class DiskMonitor: SamplingFeature {
     /// Stable identifier, `"disk"`.
     public static let id: FeatureID = "disk"
     /// User-visible name.
@@ -263,17 +263,8 @@ public final class DiskMonitor: Feature {
         actions.detailDidClose()
     }
 
-    /// Combined's summary is the overview, which the startup volume and the rates fill: the
-    /// other volumes aren't listed for it.
-    public func summaryDidOpen() {
-        sampleNow()
-    }
-
-    /// Nothing went on for it.
-    public func summaryDidClose() {}
-
     /// Takes a sample now instead of waiting up to one interval for the next tick.
-    private func sampleNow() {
+    public func sampleNow() {
         Task { [weak self] in await self?.sample() }
     }
 }

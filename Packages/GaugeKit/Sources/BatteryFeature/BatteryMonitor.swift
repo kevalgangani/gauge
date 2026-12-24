@@ -40,12 +40,8 @@ public final class BatteryMonitor: Feature {
     public let isAvailable: Bool
     private let settings: SettingsStore
     private var subscription: SamplerSubscription?
-    private var openDetails = DetailOpenCount()
-    private var openPreviews = DetailOpenCount()
-    /// Whether the dropdown is open, which lists the apps using the most energy.
-    var isDetailOpen: Bool { openDetails.isOpen || openPreviews.isOpen }
-    /// Whether the list of apps stays live: not for the picture in Settings alone.
-    var isDropdownOpen: Bool { openDetails.isOpen }
+    /// Whether the dropdown, or its picture in Settings, is open, which lists the apps using the most energy.
+    var isDetailOpen: Bool { energy.reading.isShown }
     /// Lets history take each sample once.
     private var historyFreshness = HistoryFreshness()
 
@@ -255,7 +251,7 @@ public final class BatteryMonitor: Feature {
 
     /// Samples right away so the dropdown opens with fresh values.
     public func detailDidOpen() {
-        openDetails.open()
+        energy.reading.openDetail()
         updateEnergySampling()
         sampleNow()
         refreshMaximumCapacity()
@@ -263,7 +259,7 @@ public final class BatteryMonitor: Feature {
 
     /// Reads the apps using energy once for the picture in Settings.
     public func previewDidOpen() {
-        openPreviews.open()
+        energy.reading.openPreview()
         energy.readAgain(keepingList: false)
         updateEnergySampling()
         sampleNow()
@@ -271,7 +267,7 @@ public final class BatteryMonitor: Feature {
     }
 
     public func previewDidClose() {
-        guard openPreviews.close() else { return }
+        guard energy.reading.closePreview() else { return }
         updateEnergySampling()
     }
 
@@ -287,7 +283,7 @@ public final class BatteryMonitor: Feature {
 
     /// Stops refreshing the apps using the most energy, listed only while the dropdown is open.
     public func detailDidClose() {
-        guard openDetails.close() else { return }
+        guard energy.reading.closeDetail() else { return }
         updateEnergySampling()
     }
 

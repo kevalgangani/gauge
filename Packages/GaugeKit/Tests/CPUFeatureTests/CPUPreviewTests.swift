@@ -30,7 +30,7 @@ import Testing
         let (monitor, reader) = monitor()
         monitor.previewDidOpen()
         await samples(4, of: monitor, reader)
-        #expect(monitor.model.hasProcessSample && monitor.model.holdsProcesses)
+        #expect(monitor.model.hasProcessSample && monitor.model.processReading.holdsList)
         // A baseline and the list; the other values are read on.
         #expect(reader.includeProcessesRequests.prefix(2) == [true, true])
         #expect(reader.includeProcessesRequests.dropFirst(2).allSatisfy { !$0 })
@@ -43,9 +43,9 @@ import Testing
         await samples(3, of: monitor, reader)
         let before = reader.readCount
         monitor.preferences.processes.topProcessCount = 10
-        #expect(!monitor.model.holdsProcesses)
+        #expect(!monitor.model.processReading.holdsList)
         await samples(3, of: monitor, reader)
-        #expect(monitor.model.holdsProcesses)
+        #expect(monitor.model.processReading.holdsList)
         #expect(reader.includeProcessesRequests.dropFirst(before).contains(true))
         #expect(reader.includeProcessesRequests.last == false)
     }

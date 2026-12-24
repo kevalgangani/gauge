@@ -203,14 +203,16 @@ import Testing
     @Test func aSummaryReadsNoProcesses() async {
         let reader = FakeCPUReader([])
         let monitor = CPUMonitor(reader: reader, preferences: preferences(topProcessCount: 5))
-        monitor.summaryDidOpen()
+        // As the app asks, which knows it only as a feature.
+        let feature: any Feature = monitor
+        feature.summaryDidOpen()
         #expect(await waitUntil { reader.readCount == 1 })
         #expect(reader.includeProcessesRequests == [false])
         monitor.detailDidOpen()
         #expect(monitor.model.includeProcesses)
         monitor.detailDidClose()
         #expect(!monitor.model.includeProcesses)
-        monitor.summaryDidClose()
+        feature.summaryDidClose()
     }
 
     @Test func processLimitFollowsTheTopProcessCount() async {

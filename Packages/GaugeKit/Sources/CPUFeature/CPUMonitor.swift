@@ -11,7 +11,7 @@ import SystemKit
 ///   load figures (pure functions in `CPULoadCalculator.swift`).
 /// - `Model/` holds observable state and updates it once per sampler tick.
 /// - `Views/` render that state; they never read the system themselves.
-public final class CPUMonitor: Feature {
+public final class CPUMonitor: SamplingFeature {
     /// Stable identifier, `"cpu"`.
     public static let id: FeatureID = "cpu"
     /// User-visible name.
@@ -31,8 +31,6 @@ public final class CPUMonitor: Feature {
     /// The dropdown's sections, colours and apps row, changed on the Dropdown tab of Settings.
     public let dropdownCustomization: DropdownCustomization?
     private var subscription: SamplerSubscription?
-    private var openDetails = DetailOpenCount()
-    private var openPreviews = DetailOpenCount()
     private var freshness = HistoryFreshness()
 
     /// Creates the feature, reading the CPU from the system.
@@ -201,33 +199,26 @@ public final class CPUMonitor: Feature {
     /// Starts collecting per-process times while the detail view is visible, unless the
     /// process list is turned off or its section hidden.
     public func detailDidOpen() {
-        openDetails.open()
+        model.processReading.openDetail()
         applyPreferences()
         sampleNow()
     }
 
     /// Reads the processes once for the picture in Settings.
     public func previewDidOpen() {
-        openPreviews.open()
-        model.readProcessesAgain()
+        model.processReading.openPreview()
         applyPreferences()
         sampleNow()
     }
 
     public func previewDidClose() {
-        guard openPreviews.close() else { return }
+        guard model.processReading.closePreview() else { return }
         applyPreferences()
     }
 
-    /// Samples at once, without processes: the summary has no list of them.
-    public func summaryDidOpen() { sampleNow() }
-
-    /// Nothing went on for it.
-    public func summaryDidClose() {}
-
     /// Stops collecting per-process times, which are only shown in the detail view.
     public func detailDidClose() {
-        guard openDetails.close() else { return }
+        guard model.processReading.closeDetail() else { return }
         applyPreferences()
     }
 
@@ -236,14 +227,8 @@ public final class CPUMonitor: Feature {
     private func applyPreferences() {
         model.processLimit = preferences.processes.topProcessCount
         model.groupsProcesses = preferences.processes.groupsProcesses
-        model.readsProcessesOnce = openPreviews.isOpen && !openDetails.isOpen
-        model.includeProcesses = (openDetails.isOpen || openPreviews.isOpen) && listsProcesses
-    }
-
-    /// Whether the dropdown has a list of processes.
-    private var listsProcesses: Bool {
-        preferences.processes.topProcessCount > 0
-            && dropdownCustomization?.isShown(CPUDropdown.processes.id) != false
+        model.includeProcesses =
+            model.processReading.isShown && dropdownCustomization?.hasContent(CPUDropdown.processes.id) != false
     }
 
     /// Applies changed options; samples right away when the open dropdown now needs more or
@@ -252,16 +237,16 @@ public final class CPUMonitor: Feature {
         let wasSampling = model.includeProcesses
         let oldLimit = model.processLimit
         let wasGrouping = model.groupsProcesses
-        model.readProcessesAgain()
+        model.processReading.readAgain()
         applyPreferences()
         let rowsChanged = model.processLimit > oldLimit || model.groupsProcesses != wasGrouping
-        if model.includeProcesses, !wasSampling || rowsChanged || model.readsProcessesOnce {
+        if model.includeProcesses, !wasSampling || rowsChanged || model.processReading.readsOnce {
             sampleNow()
         }
     }
 
     /// Takes a sample now instead of waiting up to one interval for the next tick.
-    private func sampleNow() {
+    public func sampleNow() {
         Task { [model] in await model.sample() }
     }
 }

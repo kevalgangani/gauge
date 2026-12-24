@@ -49,10 +49,8 @@ final class EnergyModel {
     @ObservationIgnored private var gate = SampleGate()
     @ObservationIgnored private let reader: any EnergyReading
     @ObservationIgnored private let firstInterval: Duration
-    /// Whether it stops after one list, which is kept.
-    @ObservationIgnored private var readsOnce = false
-    /// Whether that one list is here.
-    @ObservationIgnored private var holdsList = false
+    /// Who the apps are read for: whether the readings go on, or stop once there is a list.
+    @ObservationIgnored var reading = ProcessListReading()
     /// Takes the first two readings; kept until ``close()``.
     @ObservationIgnored private var opening: Task<Void, Never>?
     /// The reading the next one is compared with.
@@ -70,15 +68,13 @@ final class EnergyModel {
         self.firstInterval = firstInterval
     }
 
-    /// The dropdown opened: takes the first two readings, then waits for ``sample()``. With `once`,
-    /// nothing more is read once there is a list.
-    func open(once: Bool = false) {
-        readsOnce = once
-        if !once { holdsList = false }
-        guard opening == nil, !holdsList else { return }
+    /// Takes the first two readings, then waits for ``sample()``. Nothing is read once the one list
+    /// that is enough for ``reading`` is here.
+    func open() {
+        guard opening == nil, reading.needsList else { return }
         resetBaseline()
         // A list read again takes the place of the kept one, without a spinner between them.
-        if !once || latest == nil { hasSample = false }
+        if !reading.readsOnce || latest == nil { hasSample = false }
         failures = 0
         status = .stale
         opening = Task { [weak self, firstInterval] in
@@ -97,10 +93,10 @@ final class EnergyModel {
         resetBaseline()
     }
 
-    /// Lets the next ``open(once:)`` read a new list; with `keepingList` false the kept one is
+    /// Lets the next ``open()`` read a new list; with `keepingList` false the kept one is
     /// forgotten, so a spinner shows until the new one is here.
     func readAgain(keepingList: Bool = true) {
-        holdsList = false
+        reading.readAgain()
         if !keepingList { latest = nil }
     }
 
@@ -148,10 +144,8 @@ final class EnergyModel {
         self.previous = snapshot
         list()
         hasSample = true
-        if readsOnce {
-            holdsList = true
-            close()
-        }
+        reading.received()
+        if reading.readsOnce { close() }
     }
 
     /// Keeps the last list, so a single failure doesn't blank it.

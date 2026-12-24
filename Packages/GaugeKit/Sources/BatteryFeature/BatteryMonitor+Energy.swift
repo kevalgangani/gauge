@@ -8,9 +8,9 @@ extension BatteryMonitor {
     func updateEnergySampling() {
         energy.limit = preferences.processes.topProcessCount
         energy.groupsProcesses = preferences.processes.groupsProcesses
-        let isShown = dropdownCustomization?.isShown(BatteryDropdown.energyID) ?? true
-        if isAvailable, isDetailOpen, isShown, preferences.processes.topProcessCount > 0 {
-            energy.open(once: !isDropdownOpen)
+        let hasContent = dropdownCustomization?.hasContent(BatteryDropdown.energyID) != false
+        if isAvailable, energy.reading.isShown, hasContent {
+            energy.open()
         } else if energy.isOpen {
             energy.close()
         }

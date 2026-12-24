@@ -13,16 +13,18 @@ import Testing
     @Test func readOnceItStopsAfterOneList() async throws {
         let reader = FakeProcessReader()
         let model = NetworkProcessModel(reader: reader, pause: .milliseconds(5))
-        model.open(once: true)
+        model.reading.openPreview()
+        model.open()
         #expect(try await eventually { !model.isSampling })
         #expect(reader.readCount == 1)
         // Asked again on a later tick or an option of something else, it keeps the list.
-        model.open(once: true)
+        model.open()
         #expect(!model.isSampling)
-        model.readAgain()
-        model.open(once: true)
+        model.reading.readAgain()
+        model.open()
         #expect(try await eventually { !model.isSampling && reader.readCount == 2 })
         // An open dropdown stays live.
+        model.reading.openDetail()
         model.open()
         #expect(try await eventually { reader.readCount >= 4 })
         model.close()

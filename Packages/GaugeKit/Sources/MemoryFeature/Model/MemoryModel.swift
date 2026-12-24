@@ -38,17 +38,14 @@ public final class MemoryModel {
         didSet {
             if includeProcesses && !oldValue {
                 hasProcessSample = false
-                holdsProcesses = false
+                processReading.readAgain()
             }
         }
     }
-    /// Whether the processes are read until there is one list, which is then kept: for the picture
-    /// of the dropdown in Settings.
-    @ObservationIgnored var readsProcessesOnce = false
-    /// Whether that one list is here.
-    @ObservationIgnored private(set) var holdsProcesses = false
+    /// Who the processes are read for, and whether the one list a picture needs is here.
+    @ObservationIgnored var processReading = ProcessListReading()
     /// Whether the next sample reads the processes.
-    var samplesProcesses: Bool { includeProcesses && !(readsProcessesOnce && holdsProcesses) }
+    var samplesProcesses: Bool { includeProcesses && processReading.needsList }
     /// `true` once a sample taken with `includeProcesses` on has arrived, so an empty
     /// `topProcesses` then means "nothing to show" rather than "not here yet".
     /// Cleared when process sampling is switched on and by `reset()`.
@@ -99,11 +96,6 @@ public final class MemoryModel {
         hasProcessSample = false
     }
 
-    /// Reads a new list in place of the kept one, which stays until it is here.
-    public func readProcessesAgain() {
-        holdsProcesses = false
-    }
-
     /// Takes one sample and updates the published state.
     public func sample() async {
         guard gate.enter() else { return }
@@ -147,13 +139,13 @@ public final class MemoryModel {
         history.append(current.usedFraction)
         usageHistory.append(current)
         sampleStamp += 1
-        if !readsProcessesOnce || (withProcesses && !holdsProcesses) {
+        if !processReading.readsOnce || (withProcesses && !processReading.holdsList) {
             topProcesses = MemoryFeature.topProcesses(
                 snapshot.processes, owners: snapshot.owners, groupsByApp: groupsProcesses, limit: processLimit)
         }
         if withProcesses && includeProcesses {
             hasProcessSample = true
-            holdsProcesses = readsProcessesOnce
+            processReading.received()
         }
         consecutiveFailures = 0
         if status != .ok {
