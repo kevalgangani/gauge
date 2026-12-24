@@ -113,6 +113,15 @@ public protocol Feature: AnyObject, HistorySource {
     func detailDidOpen()
     /// Called when the detail view is dismissed.
     func detailDidClose()
+    /// Called instead of ``detailDidOpen()`` when only ``combinedSummary`` becomes visible, in the
+    /// Combined dropdown. ``detailDidOpen()`` follows once the feature's block is opened there, and
+    /// ``detailDidClose()`` when it is closed again, while the summary stays.
+    ///
+    /// A feature that reads something only for the sections below its overview, above all processes,
+    /// does here what the overview needs. Defaults to ``detailDidOpen()``.
+    func summaryDidOpen()
+    /// Called when the summary is gone again. Defaults to ``detailDidClose()``.
+    func summaryDidClose()
 }
 
 extension Feature {
@@ -133,6 +142,12 @@ extension Feature {
 
     /// No shortcuts of its own.
     public var shortcuts: [FeatureShortcut] { [] }
+
+    /// Reads for the whole dropdown.
+    public func summaryDidOpen() { detailDidOpen() }
+
+    /// Ends what ``summaryDidOpen()`` began.
+    public func summaryDidClose() { detailDidClose() }
 
     /// No history window until the feature describes its charts.
     public var historyCharts: [HistoryChartSpec] { [] }
@@ -178,8 +193,13 @@ extension Feature {
         AnyView(detailView.environment(\.isDropdownSummary, true))
     }
 
-    /// The marked sections; see ``DropdownSection/isInCombined``.
-    public var combinedDetail: AnyView? {
+    /// The marked sections.
+    public var combinedDetail: AnyView? { markedSections }
+
+    /// The sections marked ``DropdownSection/isInCombined`` that the user hasn't hidden, in short, or nil
+    /// for none. For a feature that answers ``combinedDetail`` itself, because a marked section can be
+    /// there without anything in it.
+    public var markedSections: AnyView? {
         guard let customization = dropdownCustomization,
             customization.sections.contains(where: { $0.isInCombined && customization.isShown($0.id) })
         else { return nil }

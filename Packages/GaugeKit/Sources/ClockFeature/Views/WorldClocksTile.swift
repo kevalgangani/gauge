@@ -4,8 +4,8 @@ import SwiftUI
 /// The world clocks, as day and night bars or as small clock faces.
 struct WorldClocksTile: View {
     let rows: [ClockRow]
-    /// How much of the local day has passed: where "now" is on every bar.
-    let dayShare: Double
+    /// The local day: where "now" is on every bar.
+    let today: LocalDay
     let style: ClockCityStyle
 
     private static let columns = Array(repeating: GridItem(.flexible(), alignment: .top), count: 3)
@@ -37,7 +37,7 @@ struct WorldClocksTile: View {
                     .fixedSize()
             }
             .lineLimit(1)
-            DayNightBar(segments: row.segments, dayShare: dayShare)
+            DayNightBar(segments: row.segments, dayShare: today.dayShare)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: row.spoken))
@@ -49,10 +49,13 @@ struct WorldClocksTile: View {
                 .padding(.bottom, 6)
             Text(verbatim: row.name).font(.body.weight(.semibold))
             Text(verbatim: row.time).font(.body.weight(.medium)).monospacedDigit().fixedSize()
-            Text(verbatim: row.detail)
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .minimumScaleFactor(0.8)
+            Group {
+                Text(verbatim: row.offset)
+                if let day = row.dayLine { Text(verbatim: day) }
+            }
+            .font(.subheadline)
+            .foregroundStyle(.secondary)
+            .minimumScaleFactor(0.8)
         }
         .lineLimit(1)
         .accessibilityElement(children: .ignore)
@@ -62,29 +65,38 @@ struct WorldClocksTile: View {
 
 /// The local day from midnight to midnight, coloured by day and night in a city, with a mark
 /// at now.
-private struct DayNightBar: View {
+struct DayNightBar: View {
     let segments: [DaySegment]
     let dayShare: Double
 
     private static let barHeight: CGFloat = 7
+    /// Night is thinner, so the two are told apart without colour.
+    private static let nightHeight: CGFloat = 3
     private static let markOverhang: CGFloat = 3
+    @Environment(\.colorSchemeContrast) private var contrast
 
     var body: some View {
-        Canvas { context, size in
+        let isIncreased = contrast == .increased
+        let day = isIncreased ? GaugeColor.cityDayIncreased : GaugeColor.cityDay
+        let night = isIncreased ? GaugeColor.cityNightIncreased : GaugeColor.cityNight
+        return Canvas { context, size in
             for segment in segments {
                 // Half the gap between segments on each inner edge, so the mark stays true.
                 let left = segment.start * size.width + (segment.start > 0 ? 1 : 0)
                 let right = segment.end * size.width - (segment.end < 1 ? 1 : 0)
+                let height = segment.isDay ? Self.barHeight : Self.nightHeight
                 let rect = CGRect(
-                    x: left, y: Self.markOverhang, width: max(right - left, 1), height: Self.barHeight)
+                    x: left, y: (size.height - height) / 2, width: max(right - left, 1), height: height)
                 context.fill(
-                    Path(roundedRect: rect, cornerRadius: Self.barHeight / 2),
-                    with: .color(segment.isDay ? GaugeColor.cityDay : GaugeColor.cityNight))
+                    Path(roundedRect: rect, cornerRadius: height / 2),
+                    with: .color(segment.isDay ? day : night))
             }
             let now = min(max(dayShare * size.width, 1.5), size.width - 1.5)
             let mark = CGRect(x: now - 1.5, y: 0, width: 3, height: size.height)
             context.fill(Path(roundedRect: mark, cornerRadius: 1.5), with: .color(.primary))
         }
+        // The day runs the way text does.
+        .flipsForRightToLeftLayoutDirection(true)
         .frame(height: Self.barHeight + Self.markOverhang * 2)
     }
 }

@@ -68,6 +68,9 @@
     "Average" : {
 
     },
+    "Back to %@" : {
+      "comment" : "Button at the left of a dropdown's title bar, for VoiceOver and as a tooltip. It leads from a module's dropdown back to the one it was opened from. The placeholder is that one's name, such as Combined."
+    },
     "Bar" : {
 
     },

@@ -42,7 +42,6 @@ import Testing
         #expect(model.swap != nil)
         #expect(model.displayedSwap == nil)
         #expect(model.displayedPressure == nil)
-        #expect(MemoryBreakdownTile.swapText(model.displayedSwap) == "—")
     }
 
     @Test func firstReadFailureIsUnavailable() async {

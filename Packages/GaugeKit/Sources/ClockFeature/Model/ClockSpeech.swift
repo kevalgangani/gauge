@@ -10,12 +10,18 @@ enum ClockSpeech {
         return String(localized: "\(date), today", bundle: .module, locale: locale)
     }
 
-    /// "Tokyo, 2:41 AM, tomorrow, night".
-    static func city(name: String, time: String, dayWord: String?, isDay: Bool, locale: Locale) -> String {
+    /// "Tokyo, 2:41 AM, 17 hours ahead, tomorrow, night".
+    ///
+    /// - Parameter difference: How far the city is from here, then its day when that differs.
+    static func city(name: String, time: String, difference: [String?], isDay: Bool, locale: Locale) -> String {
         let light =
             isDay
             ? String(localized: "day", bundle: .module, locale: locale)
             : String(localized: "night", bundle: .module, locale: locale)
-        return [name, time, dayWord, light].compactMap(\.self).joined(separator: ", ")
+        // Joined by the catalog's text, so each language chooses its own separator.
+        let start = String(localized: "\(name), \(time)", bundle: .module, locale: locale)
+        return (difference + [light]).compactMap(\.self).reduce(start) { said, fact in
+            String(localized: "\(said), \(fact)", bundle: .module, locale: locale)
+        }
     }
 }

@@ -11,7 +11,7 @@ struct DeviceBlock: View {
 
     /// "Low battery" when any of its bars is red, else "Connected".
     static func state(_ device: DeviceBattery, devices: DeviceBatteryModel) -> LocalizedStringResource {
-        DeviceBars.rows(device).contains { devices.isLow($0.level) }
+        DeviceBars.isLow(device, devices: devices)
             ? LocalizedStringResource("Low battery", bundle: .bluetoothFeature)
             : LocalizedStringResource("Connected", bundle: .bluetoothFeature)
     }

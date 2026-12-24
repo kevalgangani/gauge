@@ -69,13 +69,16 @@ public struct RingView: View {
         self.isAvailable = isAvailable
     }
 
+    /// The ring's width and height, for something drawn in its place at the same size.
+    public static func diameter(isSummary: Bool) -> CGFloat { isSummary ? summaryDiameter : diameter }
+
     private var shownText: String? { isAvailable ? valueText : nil }
 
     private var shownUnit: String? { shownText == nil ? nil : unitText }
 
     /// The ring.
     public var body: some View {
-        let diameter = isSummary ? Self.summaryDiameter : Self.diameter
+        let diameter = Self.diameter(isSummary: isSummary)
         ZStack {
             ring
                 // Only the ring dims: a "—" must stay readable.

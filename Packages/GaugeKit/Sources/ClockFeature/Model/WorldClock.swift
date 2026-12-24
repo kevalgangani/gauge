@@ -20,18 +20,31 @@ enum WorldClock {
         }
     }
 
-    /// How far `zone` is ahead of or behind `local` at `date`, such as "+3 hr" or "-3 hr 30 min".
+    /// How far `zone` is ahead of or behind `local` at `date`, such as "+3 hr" or "-10:30 hr";
+    /// "Same time" when it isn't.
     static func offsetText(of zone: TimeZone, from local: TimeZone, at date: Date, locale: Locale) -> String {
-        let minutes = (zone.secondsFromGMT(for: date) - local.secondsFromGMT(for: date)) / 60
+        let minutes = minutesAhead(of: zone, from: local, at: date)
+        guard minutes != 0 else { return String(localized: "Same time", bundle: .module, locale: locale) }
         let sign = minutes < 0 ? "-" : "+"
         let (hours, rest) = abs(minutes).quotientAndRemainder(dividingBy: 60)
-        if rest == 0 {
-            return String(localized: "\(sign)\(hours) hr", bundle: .module, locale: locale)
-        }
-        if hours == 0 {
-            return String(localized: "\(sign)\(rest) min", bundle: .module, locale: locale)
-        }
-        return String(localized: "\(sign)\(hours) hr \(rest) min", bundle: .module, locale: locale)
+        guard rest != 0 else { return String(localized: "\(sign)\(hours) hr", bundle: .module, locale: locale) }
+        let clock = Duration.seconds(abs(minutes) * 60).formatted(.time(pattern: .hourMinute).locale(locale))
+        return String(localized: "\(sign)\(clock) hr", bundle: .module, locale: locale)
+    }
+
+    /// The same difference in words, for VoiceOver: "10 hours, 30 minutes behind".
+    static func spokenOffset(of zone: TimeZone, from local: TimeZone, at date: Date, locale: Locale) -> String {
+        let minutes = minutesAhead(of: zone, from: local, at: date)
+        guard minutes != 0 else { return String(localized: "same time", bundle: .module, locale: locale) }
+        let length = Duration.seconds(abs(minutes) * 60)
+            .formatted(.units(allowed: [.hours, .minutes], width: .wide).locale(locale))
+        return minutes < 0
+            ? String(localized: "\(length) behind", bundle: .module, locale: locale)
+            : String(localized: "\(length) ahead", bundle: .module, locale: locale)
+    }
+
+    private static func minutesAhead(of zone: TimeZone, from local: TimeZone, at date: Date) -> Int {
+        (zone.secondsFromGMT(for: date) - local.secondsFromGMT(for: date)) / 60
     }
 
     /// ``offsetText(of:from:at:locale:)``, followed by the day in `zone` when it isn't the local
@@ -39,7 +52,8 @@ enum WorldClock {
     static func offsetAndDayText(of zone: TimeZone, from local: TimeZone, at date: Date, locale: Locale) -> String {
         let offset = offsetText(of: zone, from: local, at: date, locale: locale)
         guard let day = dayText(of: zone, from: local, at: date, locale: locale) else { return offset }
-        return String(localized: "\(offset), \(day)", bundle: .module, locale: locale)
+        return String(
+            localized: "clock.offsetAndDay", defaultValue: "\(offset), \(day)", bundle: .module, locale: locale)
     }
 
     /// "tomorrow" or "yesterday" in `zone` as seen from `local`; `nil` on the same day.

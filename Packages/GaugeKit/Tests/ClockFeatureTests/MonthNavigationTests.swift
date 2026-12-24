@@ -20,7 +20,7 @@ import Testing
 
     @Test func itShowsTodaysMonthUntilAsked() throws {
         let navigation = MonthNavigation()
-        #expect(navigation.isCurrent)
+        #expect(navigation.isCurrent(today: try date(2026, 12, 23), calendar: try calendar()))
         #expect(try title(navigation, today: try date(2026, 12, 23)) == "December 2026")
         // Left alone past midnight, it follows today into the next month.
         #expect(try title(navigation, today: try date(2027, 1, 1)) == "January 2027")
@@ -31,9 +31,9 @@ import Testing
         let today = try date(2026, 12, 23)
         navigation.step(by: 1, today: today, calendar: try calendar())
         #expect(try title(navigation, today: today) == "January 2027")
-        #expect(!navigation.isCurrent)
+        #expect(!navigation.isCurrent(today: today, calendar: try calendar()))
         navigation.step(by: -1, today: today, calendar: try calendar())
-        #expect(navigation.isCurrent)
+        #expect(navigation.isCurrent(today: today, calendar: try calendar()))
         navigation.step(by: -12, today: today, calendar: try calendar())
         #expect(try title(navigation, today: today) == "December 2025")
     }
@@ -57,7 +57,17 @@ import Testing
         let today = try date(2026, 12, 23)
         navigation.step(by: 5, today: today, calendar: try calendar())
         navigation.showToday()
-        #expect(navigation.isCurrent)
+        #expect(navigation.isCurrent(today: today, calendar: try calendar()))
         #expect(try title(navigation, today: today) == "December 2026")
+    }
+
+    /// Browsing to next month, then the month turning, leaves the calendar on today's.
+    @Test func aMonthThatHasBecomeTodaysIsCurrent() throws {
+        let zone = try ClockFixtures.zone("GMT")
+        let calendar = ClockFixtures.calendar(zone)
+        var navigation = MonthNavigation()
+        navigation.step(by: 1, today: try ClockFixtures.date(2026, 12, 31, in: zone), calendar: calendar)
+        let next = try ClockFixtures.date(2027, 1, 1, in: zone)
+        #expect(navigation.isCurrent(today: next, calendar: calendar))
     }
 }
