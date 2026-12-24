@@ -90,8 +90,8 @@ final class MicrophoneModel {
     /// The time in seconds, and what waits for a while; tests bring their own.
     @ObservationIgnored var clock: @MainActor () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }
     @ObservationIgnored var after: DevicePriorityModel.Scheduler = DevicePriorityModel.afterInRealTime
-    /// Inputs Mic Mute has confirmed silent, so a reopened one is a change, not a slow driver. By id: one
-    /// that comes back has another, and hasn't been muted yet.
+    /// Inputs Mic Mute has confirmed silent, and whose mute switch, if any, is on, so a reopened one is a
+    /// change, not a slow driver. By id: one that comes back has another, and hasn't been muted yet.
     @ObservationIgnored var confirmed: Set<AudioObjectID> = []
     /// How many mutes in a row each input read live straight after, by uid.
     @ObservationIgnored var refusals: [String: Int] = [:]
@@ -131,14 +131,15 @@ final class MicrophoneModel {
     }
 
     /// Reads everything again: keeps Mic Mute in force, puts back inputs owed a restore, and
-    /// switches back to the preferred microphone. While ``isReadOnly`` it only reads.
+    /// switches back to the preferred microphone once started. While ``isReadOnly`` it only reads.
     func refresh() {
         let inputs = hardware.devices(.input)
         isUnreadable = hardware.lastListFailed
         self.inputs = inputs
         if !isReadOnly {
             if isMicMuted { enforceMute(inputs) } else { settleAfterMute(inputs) }
-            applyPreferred(inputs)
+            // Mic Mute's shortcut works while nothing of Sound runs, and changes nothing else then.
+            if isObserving { applyPreferred(inputs) }
         }
         let defaultID = hardware.defaultDevice(.input)
         let current = defaultID.flatMap { id in inputs.first { $0.id == id } }

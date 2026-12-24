@@ -45,11 +45,15 @@ final class SoundModel {
     @ObservationIgnored var onHeadphonesDisconnected: (@MainActor () -> Void)?
 
     /// Whether it only reads, for a look in Settings: no volume is lowered or put back.
-    @ObservationIgnored var isReadOnly = false
+    @ObservationIgnored var isReadOnly = false {
+        didSet { if oldValue, !isReadOnly { lastOutputState = nil } }
+    }
 
     @ObservationIgnored private let hardware: any SoundHardware
     @ObservationIgnored private var observedOutput: AudioObjectID?
     @ObservationIgnored private var isObserving = false
+    /// The output at the last reading; nil at first, and again when nobody has read for a while. What was
+    /// unplugged meanwhile went long ago.
     @ObservationIgnored private var lastOutputState: SoundOutputState?
     /// What lowering the volume for unplugged headphones changed, to put back when they return.
     @ObservationIgnored private(set) var lowered: LoweredSpeaker?
@@ -62,6 +66,7 @@ final class SoundModel {
     func start() {
         isObserving = true
         observedOutput = nil
+        lastOutputState = nil
         refresh()
     }
 
@@ -113,7 +118,7 @@ final class SoundModel {
         let state = current.map { SoundOutputState(uid: $0.uid, isHeadphones: isCurrentHeadphones) }
         let disconnected = SoundRules.headphonesDisconnected(
             previous: lastOutputState, current: state, connectedUIDs: Set(outputs.map(\.uid)))
-        let reconnected = state?.isHeadphones == true && lastOutputState?.isHeadphones != true && lastOutputState != nil
+        let reconnected = state?.isHeadphones == true && lastOutputState?.isHeadphones != true
         lastOutputState = state
         if disconnected { onHeadphonesDisconnected?() }
         if reconnected { restoreLoweredSpeaker() }

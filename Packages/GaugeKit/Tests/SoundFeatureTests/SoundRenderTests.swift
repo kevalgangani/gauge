@@ -104,6 +104,7 @@ import Testing
         let notices: [(String, MicMuteNotice)] = [
             ("on", .init(state: .muted, shortcut: "⌃⌥M")), ("on-without-shortcut", .init(state: .muted, shortcut: nil)),
             ("on-not-confirmed", .init(state: .on, shortcut: "⌃⌥M")), ("off", .init(state: .off, shortcut: nil)),
+            ("at-launch", .init(state: .muted, shortcut: nil, isReminder: true)),
         ]
         for (name, notice) in notices {
             let view = MicMuteNoticeView(notice: notice).padding(20)

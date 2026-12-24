@@ -14,6 +14,11 @@ struct MicMuteNotice: Equatable {
     let state: State
     /// The keys that turn it off again, as text; nil without any.
     let shortcut: String?
+    /// Whether it is shown at launch, where nobody has just turned Mic Mute on.
+    var isReminder = false
+
+    /// How long it stays before fading, in seconds.
+    var duration: TimeInterval { isReminder ? 4 : 1.3 }
 
     /// The first line.
     var title: Text {
@@ -22,6 +27,13 @@ struct MicMuteNotice: Equatable {
         case .on: Text("Mic Mute On", bundle: .module)
         case .off: Text("Mic Mute Off", bundle: .module)
         }
+    }
+
+    /// The second line: how to end Mic Mute. Without a shortcut only somebody who hasn't just turned it on
+    /// needs to know where.
+    var hint: Text? {
+        if let shortcut { return Text("\(shortcut) to unmute", bundle: .module) }
+        return isReminder ? Text("Unmute in Gauge, under Sound", bundle: .module) : nil
     }
 }
 
@@ -34,11 +46,7 @@ struct MicMuteNoticeView: View {
             symbol
             VStack(alignment: .leading, spacing: 1) {
                 notice.title.font(.system(size: 13, weight: .semibold))
-                if let shortcut = notice.shortcut {
-                    Text("\(shortcut) to unmute", bundle: .module)
-                        .font(.system(size: 11))
-                        .foregroundStyle(.secondary)
-                }
+                notice.hint?.font(.system(size: 11)).foregroundStyle(.secondary)
             }
             .lineLimit(1)
             .fixedSize()

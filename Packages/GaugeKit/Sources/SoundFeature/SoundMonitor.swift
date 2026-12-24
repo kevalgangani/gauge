@@ -75,7 +75,7 @@ public final class SoundMonitor: Feature {
         // Who forgot it must learn why nobody hears them. By then Gauge is up and knows its shortcuts.
         microphone.after(1) { [weak self] in
             guard let self, microphone.isMicMuted else { return }
-            microphone.onMicMuteChanged?(true)
+            sayMicMute(isOn: true, isReminder: true)
         }
     }
 
@@ -121,16 +121,21 @@ public final class SoundMonitor: Feature {
         model.onOutputPicked = { [weak self] in self?.outputPriority.pickedByHand() }
         microphone.onDevicesRead = { [weak self] devices, current in
             guard let self else { return }
-            inputPriority.devicesRead(devices, currentUID: current, onlyToLook: microphone.isReadOnly)
+            // Mic Mute's shortcut reads them too, while nothing of Sound runs, and switches none.
+            inputPriority.devicesRead(
+                devices, currentUID: current, onlyToLook: microphone.isReadOnly || !isRunning)
         }
         microphone.onInputPicked = { [weak self] in self?.inputPriority.pickedByHand() }
         preferences.onFinerVolumeStepsChanged = { [weak self] in self?.updateVolumeKeys(prompting: true) }
         microphone.priorityDecides = { [weak self] in self?.inputPriority.isEnabled ?? false }
-        microphone.onMicMuteChanged = { [weak self] muted in
-            guard let self else { return }
-            let state: MicMuteNotice.State = muted ? microphone.areAllSilent ? .muted : .on : .off
-            showNotice(MicMuteNotice(state: state, shortcut: muted ? shortcutText(Self.micMuteShortcutID) : nil))
-        }
+        microphone.onMicMuteChanged = { [weak self] in self?.sayMicMute(isOn: $0) }
+    }
+
+    /// Says on the screen that Mic Mute is on or off.
+    private func sayMicMute(isOn: Bool, isReminder: Bool = false) {
+        let state: MicMuteNotice.State = isOn ? microphone.areAllSilent ? .muted : .on : .off
+        let shortcut = isOn ? shortcutText(Self.micMuteShortcutID) : nil
+        showNotice(MicMuteNotice(state: state, shortcut: shortcut, isReminder: isReminder))
     }
 
     /// Every Mac has an audio system.
