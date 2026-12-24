@@ -19,6 +19,8 @@ final class DropdownPopoverController: NSViewController {
     private weak var popover: NSPopover?
     /// Whether the popover is on screen, between `viewDidAppear` and `viewWillDisappear`.
     private var isShowing = false
+    /// Whether it holds what the dropdown shows, which is let go of while it is closed.
+    private(set) var holdsDetail = true
     /// The resize in progress, if any.
     private var resize: DropdownResize?
     private var displayLink: CADisplayLink?
@@ -54,6 +56,19 @@ final class DropdownPopoverController: NSViewController {
     func setRootView(_ rootView: PopoverContent) {
         content.rootView = rootView
         reportHeights()
+    }
+
+    /// Replaces the dropdown with one that holds its detail again.
+    func setDropdown(_ rootView: PopoverContent) {
+        holdsDetail = true
+        setRootView(rootView)
+    }
+
+    /// Lets go of what the closed dropdown drew, which would otherwise stay in memory until it
+    /// opens again. ``setDropdown(_:)`` puts it back.
+    func releaseDetail() {
+        holdsDetail = false
+        content.rootView = content.rootView.with { $0.detail = AnyView(EmptyView()) }
     }
 
     private func reportHeights() {

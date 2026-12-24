@@ -339,7 +339,9 @@ final class StatusBarController: NSObject {
         // outside a transient popover, so the open one is closed here.
         closeAllDropdowns(button)
         // Not only another module than the item's own: one asked for before may never have shown.
-        if feature !== moduleShown(inDropdownOf: id) { setModule(feature, inDropdownOf: id) }
+        if !entry.popoverContent.holdsDetail || feature !== moduleShown(inDropdownOf: id) {
+            setModule(feature, inDropdownOf: id)
+        }
         // Cap the dropdown for the screen this status item is on, not the main screen.
         // Set synchronously on the root view so the popover opens at its final size.
         // History is checked again on every open: the store opens after launch.
