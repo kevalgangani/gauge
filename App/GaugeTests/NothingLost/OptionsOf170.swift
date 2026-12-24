@@ -1,0 +1,200 @@
+import GaugeCore
+import GaugeUI
+import Testing
+
+/// One option of 1.7.0: where its control is now, what it shows for the value that was saved, and what
+/// using it saves.
+struct OptionOf170: CustomTestStringConvertible, Sendable {
+    enum Page: Sendable {
+        case module(String, SettingsTab)
+        /// A tab of the App Switcher's page.
+        case switcher(String)
+        case general
+        /// The switches beside the pages' names.
+        case sidebar
+    }
+
+    /// How the option is changed. The first text is the control's name.
+    enum Control: Sendable {
+        /// Turned the other way.
+        case toggle(String)
+        case menu(String, shows: String, pick: String)
+        /// One of several segments or pictures.
+        case segment(shows: String, pick: String)
+        /// Moved one step up.
+        case slider(String, shows: Double)
+        case color(String, shows: String)
+    }
+
+    /// The key 1.7.0 reads.
+    let key: String
+    let page: Page
+    let control: Control
+    /// The saved value as text once the control was used; nil when the key is gone, which 1.7.0 reads as
+    /// the default.
+    let saves: String?
+    /// Settings that differ from `settings-1.7.0.json`, for an option that would not show with those.
+    var given: [String: any Sendable] = [:]
+    /// Another key that is always saved along.
+    var alongWith: String?
+
+    var testDescription: String { key }
+
+    init(
+        _ key: String, _ page: Page, _ control: Control, saves: String?, given: [String: any Sendable] = [:],
+        alongWith: String? = nil
+    ) {
+        self.key = key
+        self.page = page
+        self.control = control
+        self.saves = saves
+        self.given = given
+        self.alongWith = alongWith
+    }
+}
+
+extension OptionOf170 {
+    /// The second copy of CPU's item alone, which has a text style.
+    private static let textItem: [String: any Sendable] = ["item.cpu.instances": ["cpu#2"]]
+    /// The switcher with pictures of windows.
+    private static let pictures: [String: any Sendable] = ["switcher.layout": "previews"]
+
+    static let all = app + cpuAndGPU + memory + keepAwakeAndBluetooth + switcher
+
+    private static let app = [
+        OptionOf170(
+            "sampling.intervalSeconds", .general, .segment(shows: "Medium", pick: "Fast"), saves: "1"),
+        OptionOf170(
+            "display.temperatureUnit", .general,
+            .menu("Temperature unit", shows: "Fahrenheit (°F)", pick: "Celsius (°C)"), saves: "celsius"),
+        OptionOf170("history.enabled", .general, .toggle("Keep history"), saves: "0"),
+        OptionOf170("module.memory.enabled", .sidebar, .toggle("Memory"), saves: "0"),
+        OptionOf170("combined.enabled", .sidebar, .toggle("Combined"), saves: "0"),
+        OptionOf170("switcher.enabled", .sidebar, .toggle("App Switcher"), saves: "0"),
+    ]
+
+    private static let cpuAndGPU = [
+        OptionOf170(
+            "cpu.topProcessCount", .module("cpu", .dropdown), .menu("Top processes", shows: "10", pick: "3"),
+            saves: "3"),
+        OptionOf170("cpu.groupsProcesses", .module("cpu", .dropdown), .toggle("Group by app"), saves: "1"),
+        OptionOf170(
+            "cpu.groupCores", .module("cpu", .dropdown), .toggle("Group cores by type"), saves: "0",
+            given: ["cpu.showCores": true]),
+        // Off since "Show cores" was; hidden beside it was the load average.
+        OptionOf170(
+            "dropdown.cpu.hidden", .module("cpu", .dropdown), .toggle("Cores"), saves: "( loadAverage )",
+            alongWith: "dropdown.cpu.sections"),
+        OptionOf170(
+            "dropdown.cpu.color.user", .module("cpu", .dropdown), .color("User", shows: "#112233FF"),
+            saves: "#FF0000FF"),
+        OptionOf170(
+            "item.cpu.style", .module("cpu", .menuBar), .segment(shows: "Graph", pick: "Ring"), saves: "ring"),
+        OptionOf170(
+            "item.cpu.showValue", .module("cpu", .menuBar), .toggle("Show the value next to it"), saves: "0"),
+        OptionOf170(
+            "item.cpu.color", .module("cpu", .menuBar), .menu("Colour", shows: "Custom", pick: "Automatic"),
+            saves: nil),
+        OptionOf170(
+            "item.cpu.graphWidth", .module("cpu", .menuBar), .segment(shows: "Wide", pick: "Narrow"),
+            saves: "narrow"),
+        OptionOf170(
+            "item.cpu#2.textSize", .module("cpu", .menuBar), .segment(shows: "Small", pick: "Regular"), saves: nil,
+            given: textItem),
+        OptionOf170(
+            "item.cpu#2.textWeight", .module("cpu", .menuBar), .segment(shows: "Medium", pick: "Semibold"),
+            saves: "semibold", given: textItem),
+        OptionOf170(
+            "item.cpu.warning.enabled", .module("cpu", .alerts), .toggle("Turn red past a limit"), saves: "0"),
+        OptionOf170(
+            "item.cpu.warning.threshold", .module("cpu", .alerts), .slider("Limit", shows: 0.85), saves: "0.9"),
+        OptionOf170("item.cpu.alert.enabled", .module("cpu", .alerts), .toggle("Notify Me"), saves: "0"),
+        OptionOf170(
+            "item.cpu.gpu.style", .module("gpu", .menuBar), .segment(shows: "Ring", pick: "Bar"), saves: "bar"),
+    ]
+
+    private static let memory = [
+        OptionOf170(
+            "memory.topProcessCount", .module("memory", .dropdown), .menu("Top processes", shows: "3", pick: "None"),
+            saves: "0"),
+        OptionOf170("memory.groupsProcesses", .module("memory", .dropdown), .toggle("Group by app"), saves: "1"),
+        OptionOf170(
+            "memory.inactiveIsFree", .module("memory", .menuBar), .toggle("Count inactive memory as free"),
+            saves: "0"),
+    ]
+
+    private static let keepAwakeAndBluetooth = [
+        OptionOf170(
+            "keepAwake.keepsDisplayOn", .module("keepAwake", .options), .toggle("Keep the display on too"),
+            saves: "0"),
+        OptionOf170(
+            "keepAwake.batteryLimit", .module("keepAwake", .options),
+            .menu("Stop when the battery reaches", shows: "30%", pick: "10%"), saves: "10"),
+        OptionOf170(
+            "battery.airPodsAsOneItem", .module("bluetooth", .menuBar), .toggle("AirPods as one item"), saves: "0"),
+        OptionOf170(
+            "item.battery.device.aa-bb-cc-dd-ee-ff.enabled", .module("bluetooth", .menuBar),
+            .toggle("Magic Mouse"), saves: "0"),
+        OptionOf170(
+            "item.battery.devices.warning.enabled", .module("bluetooth", .alerts),
+            .toggle("Turn red below a limit"), saves: "0"),
+        OptionOf170(
+            "item.battery.devices.warning.threshold", .module("bluetooth", .alerts), .slider("Limit", shows: 0.2),
+            saves: "0.25"),
+        OptionOf170(
+            "item.battery.devices.alert.enabled", .module("bluetooth", .alerts), .toggle("Notify Me"), saves: "1"),
+    ]
+
+    private static let switcher = [
+        OptionOf170(
+            "switcher.shortcut.allWindows.enabled", .switcher("shortcuts"), .toggle("All windows"), saves: "0"),
+        OptionOf170(
+            "switcher.replacesSystemSwitcher", .switcher("shortcuts"),
+            .toggle("Replace macOS's shortcuts on the same keys"), saves: "1"),
+        OptionOf170(
+            "switcher.layout", .switcher("appearance"),
+            .segment(shows: "App Icons and Pictures", pick: "App Icons and Titles"), saves: "simple"),
+        OptionOf170(
+            "switcher.previewSize", .switcher("appearance"), .segment(shows: "Large", pick: "Extra Large"),
+            saves: "extraLarge"),
+        OptionOf170(
+            "switcher.showsHints", .switcher("appearance"), .toggle("Show which keys can be used"), saves: "1"),
+        OptionOf170(
+            "switcher.maximumColumns", .switcher("appearance"),
+            .menu("Most windows in a row", shows: "6", pick: "Automatic"), saves: "0", given: pictures),
+        OptionOf170(
+            "switcher.minimalPreviews", .switcher("appearance"), .toggle("Show only the pictures"), saves: "0",
+            given: pictures),
+        OptionOf170(
+            "switcher.placement", .switcher("appearance"),
+            .menu("Open on the display", shows: "With the menu bar", pick: "With the window in use"),
+            saves: "activeWindow"),
+        OptionOf170(
+            "switcher.appearanceDelay", .switcher("appearance"), .slider("Wait before opening", shows: 200),
+            saves: "225"),
+        OptionOf170(
+            "switcher.ignoresHover", .switcher("appearance"), .toggle("Ignore the pointer until it clicks"),
+            saves: "0"),
+        OptionOf170(
+            "switcher.minimizedPlacement", .switcher("windows"), .segment(shows: "At the End", pick: "Not at All"),
+            saves: "hidden"),
+        OptionOf170(
+            "switcher.hiddenAppsLikeMinimized", .switcher("windows"),
+            .toggle("Treat hidden apps' windows the same"), saves: "1"),
+        OptionOf170(
+            "switcher.showsFullscreen", .switcher("windows"), .toggle("List fullscreen windows"), saves: "1"),
+        OptionOf170(
+            "switcher.currentDesktopOnly", .switcher("windows"), .toggle("Leave out windows on other Spaces"),
+            saves: "0"),
+        OptionOf170(
+            "switcher.currentDisplayOnly", .switcher("windows"), .toggle("Leave out windows on other displays"),
+            saves: "0"),
+        OptionOf170("switcher.oneEntryPerApp", .switcher("windows"), .toggle("List each app once"), saves: "0"),
+        OptionOf170(
+            "switcher.windowlessApps", .switcher("windows"), .segment(shows: "All", pick: "Finder"), saves: "finder",
+            given: ["switcher.oneEntryPerApp": false]),
+        OptionOf170(
+            "switcher.appRules", .switcher("apps"), .menu("Finder", shows: "Never listed", pick: "Always listed"),
+            saves: "com.apple.finder = showWithoutWindows"),
+    ]
+}
