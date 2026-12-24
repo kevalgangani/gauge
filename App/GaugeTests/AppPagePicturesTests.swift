@@ -148,16 +148,16 @@ final class AppPagePicturesTests {
         for name in ["packages", "packages-licence"] {
             for isDark in [false, true] {
                 let page = HostedView(environment(AboutPane()), width: 686, isDark: isDark)
-                page.window.setFrameOrigin(CGPoint(x: -6000, y: 200))
-                page.window.orderFrontRegardless()
-                try #require(try await page.element("Show Open-Source Packages"))
-                    .press { page.window.attachedSheet != nil }
-                let sheet = try #require(page.window.attachedSheet)
+                let sheet = try await page.sheet(openedWith: "Show Open-Source Packages")
                 if name == "packages-licence" {
                     let controls = AccessibilityElement(of: sheet).all
                     try #require(controls.first { $0.label == "Show the licence of KeyboardShortcuts" }).press()
                 }
-                try await WindowRenderer.write(sheet, named: name, isDark: isDark)
+                // The window server has no picture of a transparent window, so the sheet draws itself, with the
+                // frame that the bar with Done has its background from.
+                try await Task.sleep(for: .seconds(1))
+                let frame = try #require(sheet.contentView?.superview)
+                try ViewRenderer.save(ViewRenderer.image(of: frame), named: name, isDark: isDark)
                 page.window.endSheet(sheet)
                 page.window.close()
             }
