@@ -14,6 +14,8 @@ public final class SoundMonitor: Feature {
     public static let displayName = LocalizedStringResource("Sound", bundle: .soundFeature)
     /// SF Symbol shown in Settings.
     public static let symbolName = "speaker.wave.2.fill"
+    /// The outline of it for its page.
+    public static let pageSymbolName = "speaker.wave.2"
     /// Colour of its tile in Settings.
     public static let tint = Color.pink
     /// The line under its name in Settings.

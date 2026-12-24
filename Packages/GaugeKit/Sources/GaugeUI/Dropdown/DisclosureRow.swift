@@ -197,15 +197,15 @@ extension DisclosureRow where Trailing == RowValue {
     /// Creates a row with a plain value, drawn and read like that of a ``ValueRow``: `nil` shows "—"
     /// and reads "No data", an empty text reads "Loading".
     ///
-    /// The other parameters are those of
-    /// ``init(id:canOpen:trailingHasControls:label:trailing:detail:)``.
+    /// With `isAway` the value says that something isn't there or is off, and is drawn quietly. The other
+    /// parameters are those of ``init(id:canOpen:trailingHasControls:label:trailing:detail:)``.
     public init(
-        id: String, canOpen: Bool = true, wraps: Bool = false, trailing value: String?,
+        id: String, canOpen: Bool = true, wraps: Bool = false, trailing value: String?, isAway: Bool = false,
         @ViewBuilder label: () -> Label, @ViewBuilder detail: () -> Detail
     ) {
         self.init(
             id: id, canOpen: canOpen, wraps: wraps, label: label,
-            trailing: { RowValue(text: value, lines: wraps ? 2 : 1) },
+            trailing: { RowValue(text: value, lines: wraps ? 2 : 1, isAway: isAway) },
             detail: detail)
     }
 }
