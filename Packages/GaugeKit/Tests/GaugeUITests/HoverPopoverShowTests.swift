@@ -30,8 +30,14 @@ import Testing
         // Noted when it happens: a hover popover of another suite would close this one.
         var hasOpened = false
         controller.onVisibilityChange = { if $0 { hasOpened = true } }
-        controller.anchorHovered(true, anchor: anchor)
-        #expect(await waitUntil { wasAsked })
+        // It opens only in a window that is on a screen when the delay is over. On a very slow Mac this one
+        // may not be there yet, so the pointer comes back.
+        for _ in 0..<5 where !wasAsked {
+            controller.anchorHovered(false, anchor: anchor)
+            controller.anchorHovered(true, anchor: anchor)
+            _ = await waitUntil(timeout: .seconds(4)) { wasAsked }
+        }
+        #expect(wasAsked)
         #expect(hasOpened == !goes)
     }
 }

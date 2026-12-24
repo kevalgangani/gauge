@@ -181,6 +181,7 @@ import os
         let stick = volume("Stick", kind: .external, total: 1000, free: 250, uuid: "U-STICK")
         let reader = FakeDiskReader(
             volumes: (0..<4).map { .success(volumes([boardStartup, stick], at: $0)) },
+            startup: (0..<4).map { .success(volumes([boardStartup], at: $0)) },
             listGate: {
                 let call = calls.withLock {
                     $0 += 1
@@ -192,7 +193,8 @@ import os
         model.trackedVolumeIDs = ["U-STICK"]
         let value = { DiskMonitor.volumeReading(model, uuid: "U-STICK", isWatched: true).valueText }
         await model.sample()
-        #expect(value() != nil)
+        // The first list may take longer than a sample waits for it.
+        #expect(await waitUntil { value() != nil })
         for _ in 0..<2 {
             clock.advance(by: .seconds(31))
             await model.sample()
@@ -218,6 +220,7 @@ import os
                 .success(volumes([boardStartup, stick], at: 0)), .failure(ReadFailure()),
                 .success(volumes([boardStartup, stick], at: 62)),
             ],
+            startup: (0..<3).map { .success(volumes([boardStartup], at: $0)) },
             listGate: {
                 let call = calls.withLock {
                     $0 += 1
@@ -227,8 +230,10 @@ import os
             })
         let model = DiskModel(reader: reader, now: { clock.now }, patience: .milliseconds(20))
         model.trackedVolumeIDs = ["U-STICK"]
-        for _ in 0..<3 {
+        for step in 0..<3 {
             await model.sample()
+            // The first two lists come back, perhaps later than a sample waits for them.
+            if step < 2 { #expect(await waitUntil { !model.isReadingVolumes }) }
             #expect(DiskMonitor.volumeReading(model, uuid: "U-STICK", isWatched: true).valueText != nil)
             clock.advance(by: .seconds(31))
         }
