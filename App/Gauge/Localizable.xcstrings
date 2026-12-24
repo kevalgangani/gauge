@@ -313,7 +313,7 @@
       "comment" : "About page. When updates were last checked for. %@ is a time, e.g. 18:40."
     },
     "Launch at login" : {
-      "comment" : "Settings, General, and Welcome window: title of a switch: Gauge starts when the user logs in."
+      "comment" : "Settings, General, and Welcome window: title of a switch: Gauge starts when the user logs in. macOS's own setting is 'Open at Login'; use the words your macOS uses for it."
     },
     "Licence" : {
       "comment" : "About page. The licence Gauge is under; its value is MIT."
