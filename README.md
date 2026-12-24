@@ -131,8 +131,8 @@ open App/Gauge.xcodeproj
 Choose the **Gauge** scheme and press **Run** (⌘R). Xcode is the only tool you need to build and run.
 
 ```bash
-scripts/test-package.sh                       # unit tests
-scripts/lint.sh                               # swift-format, SwiftLint, texts and translations
+scripts/test-package.sh   # unit tests
+scripts/lint.sh           # style, texts and translations
 ```
 
 Every pull request runs the tests, an app build and lint on GitHub Actions. CodeQL scans the code too.
@@ -168,7 +168,7 @@ macOS asks you for each of these when you first use what needs it. Gauge works w
 | Permission | For |
 |---|---|
 | Notifications | "Notify Me" for an item. Gauge creates the notifications on your Mac. |
-| Location | The name of your Wi-Fi network, which macOS gives only to apps with this permission. Gauge never asks for your location. |
+| Location | The name of your Wi-Fi network, which macOS gives only to apps with this permission. Gauge never asks your Mac for your location. |
 | System audio recording | Changing the volume or output of a single app. The sound passes through Gauge to the output and isn't saved. |
 | Accessibility | The App Switcher, and finer volume key steps. |
 | Screen recording | Window previews in the App Switcher. |

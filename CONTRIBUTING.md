@@ -31,6 +31,8 @@ xcodebuild -project App/Gauge.xcodeproj -scheme Gauge CODE_SIGNING_ALLOWED=NO te
 
 Tests never save settings through macOS: use `TestDefaults`, not `UserDefaults(suiteName:)`. `HostedView` shows a view in a window that never appears, to read and press it, and `ViewRenderer` writes pictures to the folder `GAUGE_RENDER_DIR` names.
 
+If you change how a dropdown or a Settings page looks, draw the pictures of the README and the website again with `python3 scripts/draw-docs-pictures.py --scratch ~/gauge-pictures`, and look at each.
+
 Tests use Swift Testing (`import Testing`). Tests that need real hardware (SMC, HID sensors) are tagged `.hardware`; set `GAUGE_SKIP_HARDWARE=1` to skip them, as CI does on virtual machines. Mach and libproc calls work on VMs and are not tagged. Pure logic and models driven by fake readers must be unit-tested. New code needs tests (aim for 80% coverage of readers, models and core logic; views are excluded).
 
 ## Manual QA
@@ -85,7 +87,7 @@ The same text can be in several catalogs. If you don't work with code, [report t
 
 ```sh
 python3 scripts/translations.py export --work ~/gauge-texts
-# In ~/gauge-texts/de.jsonl, fill in "translation" where "status" is "todo" or "changed".
+# In de.jsonl, fill in "translation" where "status" is "todo" or "changed".
 python3 scripts/check-translations.py --work ~/gauge-texts --language de
 python3 scripts/translations.py import --work ~/gauge-texts
 ```
