@@ -92,9 +92,6 @@ public final class ClockMonitor: Feature {
         return AnyView(ClockOptionsView(model: model, preferences: preferences, place: place))
     }
 
-    /// None: every option has its place above.
-    public var settingsView: AnyView? { nil }
-
     /// Ticks until stopped; the shared timer isn't used.
     public func start(sampler: Sampler) {
         isStarted = true

@@ -270,7 +270,6 @@ private final class HotkeyFeatureA: Feature {
 
     var menuBarItems: [MenuBarItem] { ["a1", "a2"].map(makeItem) }
     var detailView: AnyView { AnyView(Color.clear.frame(width: 100, height: 40)) }
-    var settingsView: AnyView? { nil }
     func start(sampler: Sampler) {}
     func stop() {}
     func detailDidOpen() {}
@@ -288,7 +287,6 @@ private final class HotkeyFeatureB: Feature {
 
     var menuBarItems: [MenuBarItem] { [makeItem("b1")] }
     var detailView: AnyView { AnyView(Color.clear.frame(width: 100, height: 40)) }
-    var settingsView: AnyView? { nil }
     func start(sampler: Sampler) {}
     func stop() {}
     func detailDidOpen() {}

@@ -275,7 +275,6 @@ private final class EditedFeature: Feature {
         ]
     }
     var detailView: AnyView { AnyView(EmptyView()) }
-    var settingsView: AnyView? { nil }
     func start(sampler: Sampler) {}
     func stop() {}
     func detailDidOpen() {}
@@ -291,7 +290,6 @@ private final class EditedNetwork: Feature {
     let isAvailable = true
     var menuBarItems: [MenuBarItem] { [sampleItem("network", "Network")] }
     var detailView: AnyView { AnyView(EmptyView()) }
-    var settingsView: AnyView? { nil }
     func start(sampler: Sampler) {}
     func stop() {}
     func detailDidOpen() {}

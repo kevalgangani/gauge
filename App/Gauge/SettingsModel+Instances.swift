@@ -13,7 +13,7 @@ extension SettingsModel {
     /// The module's instances its page lists, in menu bar order: those of its items with a page.
     /// Spacers belong to no module; they are arranged in General.
     func items(of module: Module) -> [MenuBarInstance] {
-        let templateIDs = Set(module.templates.map(\.id))
+        let templateIDs = Set(module.entries.map(\.id))
         return instances.filter { templateIDs.contains($0.templateID) }
     }
 
@@ -43,7 +43,7 @@ extension SettingsModel {
 
     /// The first style of `item`'s grid that no instance is drawn in; nil when all are used.
     func nextChoice(for item: MenuBarItem, in module: Module) -> StyleChoice? {
-        guard let choices = ItemChoices(itemID: item.id, among: module.templates.map(\.item)) else { return nil }
+        guard let choices = ItemChoices(itemID: item.id, among: module.entries.map(\.item)) else { return nil }
         let used = instances.compactMap { instance in
             options(instanceID: instance.id).flatMap {
                 choices.selected(itemID: instance.templateID, style: $0.style)?.id

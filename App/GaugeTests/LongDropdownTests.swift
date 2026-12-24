@@ -106,7 +106,6 @@ private final class SwitchesFeature: Feature {
     let isAvailable = true
     let menuBarItems: [MenuBarItem] = []
     var detailView: AnyView { AnyView(Color.clear.frame(width: 320, height: 40)) }
-    var settingsView: AnyView? { nil }
     func settingsSections(in tab: SettingsTab) -> AnyView? {
         guard tab == .dropdown else { return nil }
         return AnyView(

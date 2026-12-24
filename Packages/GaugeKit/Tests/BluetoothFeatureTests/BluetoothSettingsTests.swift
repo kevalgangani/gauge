@@ -39,15 +39,11 @@ private typealias Fixture = BluetoothReportFixture
 
     private static let hint = "Connected Bluetooth devices that report a battery appear here."
 
-    /// Everything has its place on Menu Bar and Alerts, so there is no Options tab, and nothing is
-    /// given a second time under an item.
+    /// Everything has its place on Menu Bar and Alerts, so there is no Options tab.
     @Test func thePageHasNoOptionsTab() {
         defer { store.cleanUp() }
         settings.knownDevices = [Fixture.budsAddress: KnownDevice(name: Fixture.budsName, kind: "headphones")]
-        #expect(monitor.settingsView == nil)
         #expect(monitor.settingsSections(in: .options) == nil)
-        #expect(monitor.menuBarItems.count == 1)
-        #expect(monitor.menuBarItems.allSatisfy { monitor.settingsSections(for: $0.id) == nil })
     }
 
     @Test func withNothingKnownItSaysWhatAppearsThere() async throws {

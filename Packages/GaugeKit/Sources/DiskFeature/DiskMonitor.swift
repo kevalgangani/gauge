@@ -126,9 +126,6 @@ public final class DiskMonitor: Feature {
         AnyView(DiskDetailView(model: model, actions: actions, preferences: preferences, customization: dropdown))
     }
 
-    /// Every option has its place in ``settingsRows(in:)``.
-    public var settingsView: AnyView? { nil }
-
     /// What disks show and purgeable space in the options of the Disk item and of each volume in
     /// the menu bar, since they hold for every disk, and how activity is shown among the
     /// dropdown's contents.

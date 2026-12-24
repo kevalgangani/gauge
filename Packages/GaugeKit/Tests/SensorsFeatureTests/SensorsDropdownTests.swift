@@ -79,8 +79,7 @@ let boardFans = [fan(0, rpm: 1_860), fan(1, rpm: 1_994)]
         for part in ["Temperature history", "Fan history", "Fans", "Temperatures"] {
             #expect(temperature.contains(part), "\(part): \(temperature)")
         }
-        #expect(monitor.historyCharts(for: "fans").map(\.id) == ["temperature", "fans"])
-        #expect(monitor.historyCharts(for: "temperature").map(\.id) == ["temperature", "fans"])
+        #expect(monitor.historyCharts.map(\.id) == ["temperature", "fans"])
     }
 
     @Test func itShowsWhatTheBoardShows() async throws {

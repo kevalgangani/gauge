@@ -31,12 +31,8 @@ import Testing
         try await view.elements().filter { $0.role == role.rawValue }.count
     }
 
-    /// Everything is sorted into the tabs, so nothing shows twice.
-    @Test func nothingIsLeftInTheOldPlaces() {
+    @Test func everythingIsOnOptions() {
         defer { store.cleanUp() }
-        #expect(monitor.settingsView == nil)
-        #expect(monitor.settingsView(for: "battery") == nil)
-        #expect(monitor.settingsSections(for: "battery") == nil)
         for tab in SettingsTab.allCases where tab != .options {
             #expect(monitor.settingsSections(in: tab) == nil)
         }

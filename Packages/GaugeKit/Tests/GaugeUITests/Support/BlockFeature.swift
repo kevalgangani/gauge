@@ -31,7 +31,6 @@ import SystemKit
     var dropdownCustomization: DropdownCustomization? { customization }
     let isAvailable = true
     var menuBarItems: [MenuBarItem] { [] }
-    var settingsView: AnyView? { nil }
     func start(sampler: Sampler) {}
     func stop() {}
     func detailDidOpen() {}

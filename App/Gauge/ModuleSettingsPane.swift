@@ -32,9 +32,6 @@ struct OptionsTab: View {
     var body: some View {
         Form {
             module.feature.settingsSections(in: .options)
-            if let rows = model.optionRows(of: module) {
-                Section { rows }
-            }
             shortcuts
         }
         .formStyle(.grouped)

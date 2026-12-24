@@ -70,7 +70,7 @@ private let mouseItemID = "battery.device.\(Fixture.mouseAddress)"
         let items = harness.monitor().menuBarItems
         #expect(items.map(\.id) == [budsItemID, mouseItemID])
         let item = try #require(items.first)
-        #expect(!item.defaultEnabled && item.hasSettingsPage && !item.isPresent && !item.isWatched)
+        #expect(!item.defaultEnabled && !item.isPresent && !item.isWatched)
         #expect(item.supportedStyles == [.value])
         // The device's own name, never looked up in a string catalog.
         #expect(item.title.table == LocalizedStringResource.verbatimTable)

@@ -93,7 +93,6 @@ private final class ShownOnlyFeature: Feature {
         return [item]
     }
     var detailView: AnyView { AnyView(EmptyView()) }
-    var settingsView: AnyView? { nil }
     func start(sampler: Sampler) {}
     func stop() {}
     func detailDidOpen() {}

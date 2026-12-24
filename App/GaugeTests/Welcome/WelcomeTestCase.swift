@@ -108,7 +108,6 @@ final class WelcomeFeature<ID: CombinedTestID>: Feature {
     func reportItems() { onItemsChange?() }
 
     var detailView: AnyView { AnyView(EmptyView()) }
-    var settingsView: AnyView? { nil }
     func start(sampler: Sampler) { isRunning = true }
     func stop() { isRunning = false }
     func detailDidOpen() { openDetails += 1 }

@@ -77,7 +77,6 @@ final class CombinedTestFeature<ID: CombinedTestID>: Feature {
     var relatedModules: [RelatedModule] = []
     func summaryDidOpen() { summaryOpenCount += 1 }
     func summaryDidClose() { summaryCloseCount += 1 }
-    var settingsView: AnyView? { nil }
     func start(sampler: Sampler) { startCount += 1 }
     func stop() { stopCount += 1 }
     func detailDidOpen() { openCount += 1 }

@@ -34,8 +34,6 @@ import os
         #expect(monitor.settingsRows(in: .dropdownContents) == nil)
         #expect(monitor.settingsSections(in: .dropdown) != nil)
         #expect(monitor.settingsSections(in: .options) != nil)
-        // Or the rows would show twice.
-        #expect(monitor.settingsView == nil)
     }
 
     @Test func theWorldClocksSectionLinksToTheOptionsTab() throws {

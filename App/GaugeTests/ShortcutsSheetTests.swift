@@ -90,7 +90,6 @@ private final class AbsentPageFeature: Feature {
     let isAvailable = false
     let menuBarItems: [MenuBarItem] = []
     var detailView: AnyView { AnyView(EmptyView()) }
-    var settingsView: AnyView? { nil }
     func start(sampler: Sampler) {}
     func stop() {}
     func detailDidOpen() {}

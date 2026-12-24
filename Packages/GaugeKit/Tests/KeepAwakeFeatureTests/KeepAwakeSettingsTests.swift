@@ -25,8 +25,6 @@ import Testing
     /// Both shortcuts are the app's to draw, from ``Feature/shortcuts`` and for the dropdown.
     @Test func everythingIsOnOptions() throws {
         let test = try Harness()
-        #expect(test.monitor.settingsView == nil)
-        #expect(test.monitor.settingsSections(for: "keepAwake") == nil)
         #expect(test.monitor.settingsSections(in: .options) != nil)
         for tab in [SettingsTab.menuBar, .dropdown, .alerts] {
             #expect(test.monitor.settingsSections(in: tab) == nil)

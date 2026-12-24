@@ -32,10 +32,8 @@ import Testing
         elements.map(\.spoken).joined(separator: "\n")
     }
 
-    @Test func nothingStaysInTheOldPlaces() {
+    @Test func everythingIsOnOptions() {
         defer { network.store.cleanUp() }
-        #expect(network.monitor.settingsView == nil)
-        #expect(network.monitor.settingsView(for: "network") == nil)
         #expect(network.monitor.settingsSections(in: .menuBar) == nil)
         #expect(network.monitor.settingsSections(in: .dropdown) == nil)
         #expect(network.monitor.settingsRows(in: .itemOptions(itemID: "network")) == nil)

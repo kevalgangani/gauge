@@ -83,9 +83,6 @@ public final class BluetoothMonitor: Feature {
         return AnyView(DeviceDetailView(devices: devices, id: id, name: name))
     }
 
-    /// Every option has its place in ``settingsSections(in:)``.
-    public var settingsView: AnyView? { nil }
-
     /// How AirPods look on the Menu Bar tab, and every device's one limit on the Alerts tab.
     public func settingsSections(in tab: SettingsTab) -> AnyView? {
         switch tab {

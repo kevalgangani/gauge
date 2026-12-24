@@ -182,9 +182,6 @@ public final class BatteryMonitor: Feature {
         return ([HistoryValue("battery.charge", snapshot.charge)] + power).filter { $0.value.isFinite }
     }
 
-    /// Nil: the options are in ``settingsSections(in:)`` and ``settingsRows(in:)``.
-    public var settingsView: AnyView? { nil }
-
     /// On Options, a style for each power state.
     public func settingsSections(in tab: SettingsTab) -> AnyView? {
         guard tab == .options else { return nil }

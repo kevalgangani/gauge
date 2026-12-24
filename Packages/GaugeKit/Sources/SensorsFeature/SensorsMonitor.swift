@@ -185,9 +185,6 @@ public final class SensorsMonitor: Feature {
         return AnyView(SensorsSettingsRows(preferences: preferences))
     }
 
-    /// No view of its own.
-    public var settingsView: AnyView? { nil }
-
     /// Samples on every tick of `sampler`, starting right away. Calling it again replaces
     /// the previous subscription.
     public func start(sampler: Sampler) {

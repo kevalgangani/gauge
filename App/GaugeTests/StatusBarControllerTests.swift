@@ -282,7 +282,6 @@ private final class ItemsFeature: Feature {
     }
 
     var detailView: AnyView { AnyView(EmptyView()) }
-    var settingsView: AnyView? { nil }
     func start(sampler: Sampler) {}
     func stop() {}
     func detailDidOpen() {}
@@ -319,7 +318,6 @@ private final class RecordingFeature: Feature {
     }
 
     var detailView: AnyView { AnyView(EmptyView()) }
-    var settingsView: AnyView? { nil }
     func start(sampler: Sampler) { startCount += 1 }
     func stop() { stopCount += 1 }
     func detailDidOpen() {}

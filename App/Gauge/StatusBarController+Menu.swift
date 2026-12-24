@@ -81,7 +81,7 @@ extension StatusBarController {
                 itemID: item.id, style: item.options(in: settings, instanceID: id).style, in: choices, items: items)
         }
         return StatusItemMenu.entries(
-            command: feature.menuItems(for: entry.itemID).first, choices: choices, selected: selected,
+            command: feature.menuItems.first, choices: choices, selected: selected,
             isPaused: pause.isPaused, itemTitle: String(localized: listed?.title ?? type(of: feature).displayName),
             canEditDropdown: feature.dropdownCustomization != nil)
     }

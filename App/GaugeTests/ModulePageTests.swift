@@ -89,6 +89,8 @@ final class PageFeature<ID: CombinedTestID>: Feature {
     var sharedLimits: [String: String] = [:]
     /// The text of the one row the module adds to a tab.
     var rows: [SettingsTab: String] = [:]
+    /// Its Options tab, for one that depends on something that changes.
+    var makeOptions: () -> AnyView? = { nil }
     /// The text of the one row the module adds to one of the app's groups.
     var groupRows: [SettingsRowGroup: String] = [:]
     /// The text of the row it has, by mistake, below any shortcut.
@@ -97,11 +99,6 @@ final class PageFeature<ID: CombinedTestID>: Feature {
     var presentedUnder: [String: String] = [:]
     /// The items that are off at first.
     var hiddenItemIDs: Set<String> = []
-    var makeSettingsView: () -> AnyView? = { nil }
-    var settingsView: AnyView? {
-        get { makeSettingsView() }
-        set { makeSettingsView = { newValue } }
-    }
     var dropdownCustomization: DropdownCustomization?
     var shortcuts: [FeatureShortcut] = []
 
@@ -116,7 +113,8 @@ final class PageFeature<ID: CombinedTestID>: Feature {
     }
 
     func settingsSections(in tab: SettingsTab) -> AnyView? {
-        rows[tab].map { text in AnyView(Section { Text(verbatim: text) }) }
+        if tab == .options, let options = makeOptions() { return options }
+        return rows[tab].map { text in AnyView(Section { Text(verbatim: text) }) }
     }
 
     func settingsRows(in group: SettingsRowGroup) -> AnyView? {

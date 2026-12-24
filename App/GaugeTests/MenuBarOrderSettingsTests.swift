@@ -88,12 +88,12 @@ final class MenuBarOrderSettingsTests {
         #expect(model.instances.map(\.id) == ["network", "cpu", "memory", "headset"])
     }
 
-    /// Every available feature is a module, in feature order; a device-only one too.
+    /// Every available feature is a module, in feature order; one without an item too, such as Bluetooth
+    /// before any device was seen.
     @Test func everyAvailableFeatureIsAModule() {
-        let pageless = OrderItemsFeature(itemIDs: ["device"], hasSettingsPage: false)
-        let model = makeModel([OtherOrderFeature(), pageless])
+        let model = makeModel([OtherOrderFeature(), OrderItemsFeature(itemIDs: [])])
         #expect(model.modules.map(\.id) == [OtherOrderFeature.id, OrderItemsFeature.id])
-        #expect(model.modules[1].templates.isEmpty)
+        #expect(model.modules[1].entries.isEmpty)
     }
 
     // MARK: - Instances
@@ -250,7 +250,6 @@ private final class OtherOrderFeature: Feature {
     }
 
     var detailView: AnyView { AnyView(EmptyView()) }
-    var settingsView: AnyView? { nil }
     func start(sampler: Sampler) {}
     func stop() {}
     func detailDidOpen() {}
@@ -274,7 +273,6 @@ private final class CountingFeature: Feature {
     }
 
     var detailView: AnyView { AnyView(EmptyView()) }
-    var settingsView: AnyView? { nil }
     func start(sampler: Sampler) { isRunning = true }
     func stop() { isRunning = false }
     func detailDidOpen() {}
@@ -290,32 +288,19 @@ private final class OrderItemsFeature: Feature {
 
     let isAvailable = true
     var itemIDs: [String]
-    private let hasSettingsPage: Bool
 
-    init(itemIDs: [String], hasSettingsPage: Bool = true) {
-        self.itemIDs = itemIDs
-        self.hasSettingsPage = hasSettingsPage
-    }
+    init(itemIDs: [String]) { self.itemIDs = itemIDs }
 
     var menuBarItems: [MenuBarItem] {
         itemIDs.map { id in
             MenuBarItem(
                 id: id, title: "Item", caption: "Item", symbolName: "circle", tint: .gray,
-                defaultEnabled: true, hasSettingsPage: hasSettingsPage,
+                defaultEnabled: true,
                 reading: { MenuBarReading(valueText: nil, fraction: nil, warningValue: nil) })
         }
     }
 
-    var settingsPage: FeatureSettingsPage? {
-        hasSettingsPage
-            ? nil
-            : FeatureSettingsPage(
-                title: "Devices", symbolName: "headphones", tint: .blue, summary: "",
-                content: AnyView(EmptyView()))
-    }
-
     var detailView: AnyView { AnyView(EmptyView()) }
-    var settingsView: AnyView? { nil }
     func start(sampler: Sampler) {}
     func stop() {}
     func detailDidOpen() {}

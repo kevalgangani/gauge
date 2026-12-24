@@ -303,7 +303,6 @@ private final class PreviewedFeature: Feature {
             }
             .frame(width: 320, height: 200))
     }
-    var settingsView: AnyView? { nil }
     func start(sampler: Sampler) {
         startCount += 1
         isRunning = true
