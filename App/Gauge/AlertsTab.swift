@@ -69,13 +69,13 @@ private struct AlertPreview: View {
                 .frame(width: 34, height: 34)
             VStack(alignment: .leading, spacing: 1) {
                 HStack(alignment: .firstTextBaseline) {
-                    Text(verbatim: alert.title).fontWeight(.semibold)
+                    Text(verbatim: alert.title).fontWeight(.semibold).lineLimit(1)
                     Spacer(minLength: 8)
                     Text("now").font(.caption).foregroundStyle(.secondary)
                 }
-                Text(verbatim: alert.body)
+                // As a banner of macOS does, which some languages need.
+                Text(verbatim: alert.body).lineLimit(2)
             }
-            .lineLimit(1)
         }
         .padding(10)
         .frame(width: 330)

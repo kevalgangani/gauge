@@ -72,6 +72,8 @@ struct DropdownTab: View {
                 Text("Drag to reorder. The preview follows.").foregroundStyle(.secondary)
                 Spacer()
                 Button("Reset to Standard") { asksToReset = true }
+                    // Never cut: in some languages the line beside it takes a third line instead.
+                    .fixedSize()
                     .disabled(customization.isStandard)
                     .confirmationDialog(
                         Text("Reset the \(Text(name)) dropdown?"), isPresented: $asksToReset

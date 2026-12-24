@@ -87,7 +87,7 @@ final class AppPagePicturesTests {
             window.setFrameOrigin(CGPoint(x: -6000, y: 200))
             window.alphaValue = 1
             // The app's own scene takes it from the page.
-            window.title = page == .about ? "About" : "General"
+            window.title = page == .about ? String(localized: "About") : String(localized: "General")
             window.toolbarStyle = .unified
             window.isReleasedWhenClosed = false
             window.setContentSize(NSSize(width: 900, height: height))
@@ -155,10 +155,12 @@ final class AppPagePicturesTests {
         for name in ["packages", "packages-licence"] {
             for isDark in [false, true] {
                 let page = HostedView(environment(AboutPane()), width: 686, isDark: isDark)
-                let sheet = try await page.sheet(openedWith: "Show Open-Source Packages")
+                // The labels as the app writes them in the language these pictures are drawn in.
+                let sheet = try await page.sheet(openedWith: String(localized: "Show Open-Source Packages"))
                 if name == "packages-licence" {
                     let controls = AccessibilityElement(of: sheet).all
-                    try #require(controls.first { $0.label == "Show the licence of KeyboardShortcuts" }).press()
+                    let licence = String(localized: "Show the licence of \("KeyboardShortcuts")")
+                    try #require(controls.first { $0.label == licence }).press()
                 }
                 // The window server has no picture of a transparent window, so the sheet draws itself, with the
                 // frame that the bar with Done has its background from.

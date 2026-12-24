@@ -127,6 +127,8 @@
 {"catalog": "App/Gauge/Localizable.xcstrings", "key": "Recorded so far", "english": "Recorded so far", "languages": ["hi", "es", "de", "fr", "pt-BR", "ja", "zh-Hans"]}
 {"catalog": "App/Gauge/Localizable.xcstrings", "key": "Remove", "english": "Remove", "languages": ["hi", "es", "de", "fr", "pt-BR", "ja", "zh-Hans"]}
 {"catalog": "App/Gauge/Localizable.xcstrings", "key": "Remove %@", "english": "Remove %@", "languages": ["hi", "es", "de", "fr", "pt-BR", "ja", "zh-Hans"]}
+{"catalog": "App/Gauge/Localizable.xcstrings", "key": "Report", "english": "Report", "languages": ["hi", "es", "de", "fr", "pt-BR", "ja", "zh-Hans"]}
+{"catalog": "App/Gauge/Localizable.xcstrings", "key": "Report a wrong word or translation", "english": "Report a wrong word or translation", "languages": ["hi", "es", "de", "fr", "pt-BR", "ja", "zh-Hans"]}
 {"catalog": "App/Gauge/Localizable.xcstrings", "key": "Reset", "english": "Reset", "languages": ["hi", "es", "de", "fr", "pt-BR", "ja", "zh-Hans"]}
 {"catalog": "App/Gauge/Localizable.xcstrings", "key": "Reset the %@ dropdown?", "english": "Reset the %@ dropdown?", "languages": ["hi", "es", "de", "fr", "pt-BR", "ja", "zh-Hans"]}
 {"catalog": "App/Gauge/Localizable.xcstrings", "key": "Reset to Standard", "english": "Reset to Standard", "languages": ["hi", "es", "de", "fr", "pt-BR", "ja", "zh-Hans"]}
@@ -179,6 +181,7 @@
 {"catalog": "App/Gauge/Localizable.xcstrings", "key": "Welcome window", "english": "Welcome window", "languages": ["hi", "es", "de", "fr", "pt-BR", "ja", "zh-Hans"]}
 {"catalog": "App/Gauge/Localizable.xcstrings", "key": "What's new", "english": "What's new", "languages": ["hi", "es", "de", "fr", "pt-BR", "ja", "zh-Hans"]}
 {"catalog": "App/Gauge/Localizable.xcstrings", "key": "Width", "english": "Width", "languages": ["hi", "es", "de", "fr", "pt-BR", "ja", "zh-Hans"]}
+{"catalog": "App/Gauge/Localizable.xcstrings", "key": "Wrong word or translation", "english": "Wrong word or translation", "languages": ["hi", "es", "de", "fr", "pt-BR", "ja", "zh-Hans"]}
 {"catalog": "App/Gauge/Localizable.xcstrings", "key": "frequency.medium", "english": "Medium", "languages": ["hi", "es", "de", "fr", "pt-BR", "ja", "zh-Hans"]}
 {"catalog": "App/Gauge/Localizable.xcstrings", "key": "gap.width.narrow", "english": "Narrow", "languages": ["hi", "es", "de", "fr", "pt-BR", "ja", "zh-Hans"]}
 {"catalog": "App/Gauge/Localizable.xcstrings", "key": "gap.width.regular", "english": "Regular", "languages": ["hi", "es", "de", "fr", "pt-BR", "ja", "zh-Hans"]}
