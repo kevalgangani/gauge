@@ -20,7 +20,10 @@
 
     },
     "%@, %@" : {
-
+      "comment" : "VoiceOver's name of a menu bar item in a list: its name and its style, e.g. “CPU, Graph”, or why it isn't in the menu bar now, e.g. “Combined, Off”."
+    },
+    "%@, %@, %@" : {
+      "comment" : "VoiceOver's name of a row of the menu bar order: the item, its style, and why it isn't in the menu bar now, e.g. “Memory, Graph, Off”."
     },
     "About" : {
 
@@ -57,6 +60,9 @@
     },
     "App shortcuts" : {
 
+    },
+    "App Switcher" : {
+      "comment" : "Settings. Name of the page about switching between apps and windows, in the sidebar and as the title."
     },
     "Approve Gauge in System Settings → General → Login Items." : {
 
@@ -190,8 +196,52 @@
     "For every dropdown, Next Sound Output, Mic Mute and Keep Awake." : {
       "comment" : "General page. Under “Keyboard shortcuts”. The last three are names of things that have a shortcut of their own."
     },
+    "frequency.medium" : {
+      "comment" : "General page. Segment of “Update frequency”, between Slow and Fast.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Medium"
+          }
+        }
+      }
+    },
     "Gap" : {
-      "comment" : "General page, menu bar order. A blank gap in the menu bar, listed like an item."
+      "comment" : "A blank gap in the menu bar: its name in the menu bar order, and what VoiceOver calls it in the menu bar."
+    },
+    "gap.width.narrow" : {
+      "comment" : "Width of a blank gap between two menu bar items.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Narrow"
+          }
+        }
+      }
+    },
+    "gap.width.regular" : {
+      "comment" : "Width of a blank gap between two menu bar items.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Regular"
+          }
+        }
+      }
+    },
+    "gap.width.wide" : {
+      "comment" : "Width of a blank gap between two menu bar items.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wide"
+          }
+        }
+      }
     },
     "Gauge" : {
 
@@ -216,6 +266,39 @@
     },
     "General" : {
 
+    },
+    "graph.width.narrow" : {
+      "comment" : "Width of an item's graph in the menu bar.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Narrow"
+          }
+        }
+      }
+    },
+    "graph.width.regular" : {
+      "comment" : "Width of an item's graph in the menu bar.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Regular"
+          }
+        }
+      }
+    },
+    "graph.width.wide" : {
+      "comment" : "Width of an item's graph in the menu bar.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wide"
+          }
+        }
+      }
     },
     "Graphics load" : {
       "comment" : "Welcome window. What the GPU card shows: how busy the graphics processor is."
@@ -256,8 +339,8 @@
     "Keyboard shortcuts" : {
       "comment" : "General page, and the heading of the sheet its button opens."
     },
-    "Last checked on %@ at %@" : {
-      "comment" : "About page. When updates were last checked for: a date, e.g. 1 Dec 2026, and a time, e.g. 09:12."
+    "Last checked %@" : {
+      "comment" : "About page. When updates were last checked for. %@ is a date and a time in the language's own form, e.g. “1 Dec 2026 at 9:12”."
     },
     "Last checked today at %@" : {
       "comment" : "About page. When updates were last checked for. %@ is a time, e.g. 09:12."
@@ -277,9 +360,6 @@
     "Menu Bar" : {
 
     },
-    "Medium" : {
-      "comment" : "General page. Segment of “Update frequency”."
-    },
     "Menu bar order" : {
       "comment" : "General page. Heading of the list of menu bar items."
     },
@@ -292,14 +372,14 @@
     "Move Up" : {
 
     },
-    "Narrow" : {
-      "comment" : "Width of a gap between menu bar items."
-    },
     "Never checked for updates" : {
       "comment" : "About page. In place of when updates were last checked for."
     },
     "No device connected yet" : {
       "comment" : "Welcome window. On the greyed-out Bluetooth card."
+    },
+    "No update found" : {
+      "comment" : "About page. State of updates after a check that found nothing, without knowing why."
     },
     "None" : {
 
@@ -388,9 +468,6 @@
     "Recorded so far" : {
       "comment" : "General page. The readings recorded for history; beside the button Clear History."
     },
-    "Regular" : {
-      "comment" : "Width of a gap between menu bar items."
-    },
     "Remove" : {
 
     },
@@ -463,14 +540,11 @@
     "Space and activity" : {
       "comment" : "Welcome window. What the Disk card shows."
     },
-    "Spacer" : {
-
-    },
     "Start Gauge when you log in" : {
       "comment" : "Welcome window. Help tag of the switch “Launch at login”."
     },
-    "Startup, menu bar order, refresh rate, units and updates." : {
-
+    "Startup, refresh rate, units, menu bar order, history and shortcuts." : {
+      "comment" : "Settings sidebar. Help tag of General: what is on that page."
     },
     "Stop your Mac sleeping" : {
       "comment" : "Welcome window. What the Keep Awake card does."
@@ -484,6 +558,9 @@
     "Style" : {
 
     },
+    "Switch between apps and windows with ⌘Tab, with previews." : {
+      "comment" : "Settings sidebar. Help tag of App Switcher: what it does."
+    },
     "Tab" : {
 
     },
@@ -493,6 +570,42 @@
     "Text size" : {
 
     },
+    "text.size.regular" : {
+      "comment" : "Size of an item's text in the menu bar; the other is Small.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Regular"
+          }
+        }
+      }
+    },
+    "text.weight.medium" : {
+      "comment" : "Thickness of an item's text in the menu bar. Between Regular and Semibold.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Medium"
+          }
+        }
+      }
+    },
+    "text.weight.regular" : {
+      "comment" : "Thickness of an item's text in the menu bar. The thinnest.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Regular"
+          }
+        }
+      }
+    },
+    "The new version isn't for this Mac" : {
+      "comment" : "About page. State of updates: there is a newer version that this Mac or its macOS can't run. The reason follows on a second line."
+    },
     "These work in any app too." : {
       "comment" : "Keyboard shortcuts sheet. Above the shortcuts that don't open a dropdown."
     },
@@ -501,6 +614,9 @@
     },
     "This module is off. Turn it on in the sidebar to show its items." : {
 
+    },
+    "Tools" : {
+      "comment" : "Settings sidebar. Heading above App Switcher."
     },
     "Update frequency" : {
 
@@ -544,11 +660,8 @@
     "What's new" : {
       "comment" : "About page. Label of the button Open, which shows what each version brought."
     },
-    "Wide" : {
-      "comment" : "Width of a gap between menu bar items."
-    },
     "Width" : {
-      "comment" : "General page, menu bar order. VoiceOver's name of the choice Narrow, Regular, Wide for a gap."
+      "comment" : "General page: VoiceOver's name of the choice of a gap's width. Also the label of a graph's width in an item's options."
     }
   },
   "version" : "1.0"

@@ -66,24 +66,3 @@ enum MemoryPageID: CombinedTestID {
 enum SoundPageID: CombinedTestID {
     static let id: FeatureID = "sound"
 }
-
-extension HostedView {
-    /// Every element of a page with segmented controls. ``elements()`` waits ten seconds on one: a
-    /// control's value is an object that is a new one at each look, so it never finds the same twice.
-    func pageElements() async throws -> [AccessibilityElement] {
-        var last: [String] = []
-        return try await elements { found in
-            let now = found.map { element in
-                let isControl = element.role == NSAccessibility.Role.radioGroup.rawValue
-                return "\(element.role) \(isControl ? element.label : element.spoken) \(element.frame)"
-            }
-            defer { last = now }
-            return !now.isEmpty && now == last
-        }
-    }
-
-    /// The first of them whose label starts with `label`.
-    func pageElement(_ label: String) async throws -> AccessibilityElement? {
-        try await pageElements().first { $0.label.hasPrefix(label) }
-    }
-}

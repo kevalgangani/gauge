@@ -8,6 +8,8 @@ struct SettingsWindowHeight {
     struct Page {
         let id: FeatureID
         var height: CGFloat
+        /// Whether it has just come and may still find that it needs less than it said.
+        var isSettling = false
     }
 
     /// The height without such a page: the one the window opened with, or the user gave it.
@@ -53,9 +55,10 @@ struct SettingsWindowHeight {
         if let open, open.id == page.id {
             // It only grows while the page is open: it would jump with every section and process.
             let needsMore = page.height > open.height
-            page.height = max(page.height, open.height)
+            let isCorrected = page.isSettling && isFitted && page.height < open.height
+            if !isCorrected { page.height = max(page.height, open.height) }
             self.page = page
-            if !needsMore && (isSameScreen || !isFitted) {
+            if !needsMore && !isCorrected && (isSameScreen || !isFitted) {
                 given = now
                 return now
             }

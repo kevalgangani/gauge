@@ -25,7 +25,7 @@ import Testing
     }
 
     @Test func everythingIsThere() async throws {
-        let elements = try await bench.general.pageElements()
+        let elements = try await bench.general.elements()
         let spoken = elements.map(\.spoken)
         for text in [
             "Launch at login", "Update frequency", "Every 5, 3, 2 or 1 seconds.", "Temperature unit",
@@ -53,16 +53,16 @@ import Testing
             ("Fahrenheit", "display.temperatureUnit", "fahrenheit"), ("Celsius", "display.temperatureUnit", "celsius"),
         ] {
             let saved = { bench.saved(key).map { "\($0)" } }
-            try #require(try await page.pageElement(segment)).press { saved() == value }
+            try #require(try await page.element(segment)).press { saved() == value }
             #expect(saved() == value, "\(segment)")
         }
     }
 
     @Test func pausingIsShownAndNotSaved() async throws {
         let page = bench.general
-        try #require(try await page.pageElement("Pause Monitoring")).press { bench.model.isPaused }
+        try #require(try await page.element("Pause Monitoring")).press { bench.model.isPaused }
         #expect(bench.model.isPaused)
-        let elements = try await page.pageElements()
+        let elements = try await page.elements()
         #expect(
             elements.contains {
                 $0.spoken == "Paused. Menu bar items show their last values, dimmed, and history isn't recorded."
@@ -73,11 +73,11 @@ import Testing
 
     @Test func historyIsTurnedOffWithItsSwitch() async throws {
         let page = bench.general
-        let switches = try await page.pageElements().filter(isSwitch)
+        let switches = try await page.elements().filter(isSwitch)
         try #require(switches.count == 2)
         switches[1].press { !bench.model.keepsHistory }
         #expect(bench.saved("history.enabled") as? Bool == false)
-        let elements = try await page.pageElements()
+        let elements = try await page.elements()
         #expect(elements.contains { $0.spoken == "History is off. Recorded history was deleted." })
         #expect(elements.first { $0.label == "Clear History" }?.isEnabled == false)
     }
@@ -94,7 +94,7 @@ import Testing
         let page = bench.general
         page.window.setFrameOrigin(CGPoint(x: -6000, y: 200))
         page.window.orderFrontRegardless()
-        try #require(try await page.pageElement("Clear History")).press { page.window.attachedSheet != nil }
+        try #require(try await page.element("Clear History")).press { page.window.attachedSheet != nil }
         let question = try #require(page.window.attachedSheet)
         let elements = { AccessibilityElement(of: question).all }
         #expect(elements().contains { $0.spoken.contains("Clear all recorded history?") })
@@ -107,7 +107,7 @@ import Testing
 
     @Test func theWelcomeWindowIsShownAgain() async throws {
         #expect(!bench.welcome.isShowing)
-        try #require(try await bench.general.pageElement("Show Welcome Window")).press { bench.welcome.isShowing }
+        try #require(try await bench.general.element("Show Welcome Window")).press { bench.welcome.isShowing }
         #expect(bench.welcome.isShowing)
         bench.welcomeWindow?.close()
     }
@@ -117,18 +117,18 @@ import Testing
     @Test func launchAtLoginRegistersAndUnregisters() async throws {
         let page = bench.general
         for isOn in [true, false] {
-            let toggle = try #require(try await page.pageElements().first(where: isSwitch))
+            let toggle = try #require(try await page.elements().first(where: isSwitch))
             toggle.press { bench.loginItem.isEnabled == isOn }
             #expect(bench.loginItem.changes.last == isOn)
-            #expect(try await page.pageElements().first(where: isSwitch)?.text == (isOn ? "1" : "0"))
+            #expect(try await page.elements().first(where: isSwitch)?.text == (isOn ? "1" : "0"))
         }
     }
 
     @Test func aRefusalIsShownAndTheSwitchStaysOff() async throws {
         bench.loginItem.error = FakeLoginItem.Failure()
         let page = bench.general
-        try #require(try await page.pageElements().first(where: isSwitch)).press { !bench.loginItem.changes.isEmpty }
-        let elements = try await page.pageElements()
+        try #require(try await page.elements().first(where: isSwitch)).press { !bench.loginItem.changes.isEmpty }
+        let elements = try await page.elements()
         #expect(elements.contains { $0.spoken.contains("Registration failed.") })
         #expect(elements.first(where: isSwitch)?.text == "0")
     }
@@ -136,7 +136,7 @@ import Testing
     @Test func anApprovalThatIsMissingIsAskedFor() async throws {
         bench.loginItem.isEnabled = true
         bench.loginItem.needsApproval = true
-        let elements = try await bench.general.pageElements()
+        let elements = try await bench.general.elements()
         #expect(elements.first(where: isSwitch)?.text == "1")
         #expect(elements.contains { $0.spoken == "Approve Gauge in System Settings → General → Login Items." })
         try #require(elements.first { $0.label == "Open Login Items" }).press { bench.loginItem.settingsOpened == 1 }
@@ -147,11 +147,11 @@ import Testing
     @Test func theLoginItemIsReadAgainWhenTheWindowIsUsedAgain() async throws {
         bench.loginItem.error = FakeLoginItem.Failure()
         let page = bench.general
-        try #require(try await page.pageElements().first(where: isSwitch)).press { !bench.loginItem.changes.isEmpty }
-        #expect(try await page.pageElements().contains { $0.spoken.contains("Registration failed.") })
+        try #require(try await page.elements().first(where: isSwitch)).press { !bench.loginItem.changes.isEmpty }
+        #expect(try await page.elements().contains { $0.spoken.contains("Registration failed.") })
         bench.loginItem.isEnabled = true
         NotificationCenter.default.post(name: NSWindow.didBecomeKeyNotification, object: page.window)
-        let elements = try await page.pageElements()
+        let elements = try await page.elements()
         #expect(elements.first(where: isSwitch)?.text == "1")
         // What failed before is over.
         #expect(!elements.contains { $0.spoken.contains("Registration failed.") })
@@ -163,7 +163,7 @@ import Testing
         bench.model.addSpacer()
         bench.model.combined.setEnabled(true)
         bench.model.setModuleEnabled(false, "memory")
-        let elements = try await bench.general.pageElements()
+        let elements = try await bench.general.elements()
         let rows = elements.filter { !$0.actionNames.isDisjoint(with: ["Move Up", "Move Down"]) }
         // With why an item isn't in the menu bar, as the row says it.
         #expect(rows.map(\.label) == ["cpu, Symbol & Value", "memory, Symbol & Value, Off", "Gap", "Combined"])
@@ -172,10 +172,10 @@ import Testing
 
     @Test func movingAndRemovingIsSaved() async throws {
         let page = bench.general
-        let memory = try #require(try await page.pageElement("memory"))
+        let memory = try #require(try await page.element("memory"))
         #expect(memory.perform("Move Up"))
         #expect(bench.saved("menuBar.order") as? [String] == ["memory", "cpu"])
-        #expect(try #require(try await page.pageElement("cpu")).perform("Remove"))
+        #expect(try #require(try await page.element("cpu")).perform("Remove"))
         #expect(bench.model.instances.map(\.id) == ["memory"])
         #expect(bench.saved("item.cpu.enabled") as? Bool == false)
     }
@@ -183,13 +183,13 @@ import Testing
     /// Its id and keys are those of 1.7.0's "Spacer".
     @Test func aGapIsAddedAndGetsItsWidth() async throws {
         let page = bench.general
-        try #require(try await page.pageElement("Add Gap")).press { bench.model.instances.count == 3 }
+        try #require(try await page.element("Add Gap")).press { bench.model.instances.count == 3 }
         #expect(bench.saved("menuBar.spacers") as? [String] == ["spacer"])
         #expect(bench.saved("menuBar.order") as? [String] == ["cpu", "memory", "spacer"])
         let wide = { bench.saved("item.spacer.spacerWidth") as? String == "wide" }
-        try #require(try await page.pageElement("Wide")).press(until: wide)
+        try #require(try await page.element("Wide")).press(until: wide)
         #expect(wide())
-        #expect(try #require(try await page.pageElement("Gap")).perform("Remove"))
+        #expect(try #require(try await page.element("Gap")).perform("Remove"))
         #expect(bench.saved("menuBar.spacers") as? [String] == [])
     }
 }

@@ -18,6 +18,8 @@ final class SettingsWindowSizer {
         var reducesMotion: @MainActor () -> Bool = { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
         /// Whether the user may be dragging the window.
         var isMouseDown: @MainActor () -> Bool = { NSEvent.pressedMouseButtons != 0 }
+        /// How long a page's height has to stay the same before the window takes it, in seconds.
+        var restTime: TimeInterval = 0.1
         /// The part of the window's screen that is free for windows.
         var room: @MainActor (NSWindow) -> CGRect = { ($0.screen ?? NSScreen.main)?.visibleFrame ?? .infinite }
     }
@@ -28,6 +30,10 @@ final class SettingsWindowSizer {
     private var page: SettingsWindowHeight.Page?
     /// The name macOS saved the window's frame under, once this does it instead.
     private var savedName: NSWindow.FrameAutosaveName?
+    /// Until when a page that has just come may need less than it said.
+    private var settledAt = ContinuousClock.now
+    /// Runs while the page's height hasn't been at rest long enough.
+    private var rest: Timer?
     private var isScheduled = false
     private var isResizing = false
     private var visibility: NSKeyValueObservation?
@@ -68,8 +74,9 @@ final class SettingsWindowSizer {
 
     /// The page of `id` is open and needs `height` points below the toolbar.
     func open(_ id: FeatureID, needing height: CGFloat) {
+        if page?.id != id { settledAt = .now + .seconds(1) }
         page = SettingsWindowHeight.Page(id: id, height: height)
-        schedule()
+        scheduleAtRest()
     }
 
     /// The page of `id` is gone.
@@ -77,13 +84,29 @@ final class SettingsWindowSizer {
         // The next page may have come first.
         guard page?.id == id else { return }
         page = nil
-        schedule()
+        scheduleAtRest()
     }
 
-    /// Waits until the page has settled: one comes and another goes in the same moment, and a
-    /// window can't be resized while its views are being laid out.
+    /// A page doesn't find its height at once: macOS first makes a form's switches a few points too
+    /// high, for up to 60 ms. The window would grow for that and, as it never gets lower while the page
+    /// is open, keep the room below it. So it waits until nothing has changed for a moment, too short to
+    /// be seen as a pause. Going from one page to another is one movement this way too.
+    private func scheduleAtRest() {
+        rest?.invalidate()
+        let timer = Timer(timeInterval: mac.restTime, repeats: false) { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.rest = nil
+                self?.schedule()
+            }
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        rest = timer
+    }
+
+    /// Not at once, because a window can't be resized while its views are being laid out.
     @objc private func schedule() {
-        guard !isScheduled else { return }
+        // The page comes with its own.
+        guard !isScheduled, rest == nil else { return }
         isScheduled = true
         MainRunLoop.perform { [weak self] in self?.settle() }
     }
@@ -116,6 +139,7 @@ final class SettingsWindowSizer {
         let room = mac.room(window)
         var page = page
         page?.height += window.frame.height - window.contentLayoutRect.height
+        page?.isSettling = ContinuousClock.now < settledAt
         let height = rule.height(for: page, now: window.frame.height, limit: room.height)
         if !rule.isUsersOwn { stopSaving(window) }
         if height != window.frame.height {

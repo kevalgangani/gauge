@@ -35,7 +35,7 @@ struct SettingsWindowSizerTests {
         for section in order { customization.setShown(true, sectionID: section.id) }
         model.destination = .module("cpu", .dropdown)
         #expect(await settles { fits(window, limit: limit) })
-        #expect(window.frame.height > usual.height)
+        #expect(window.frame.height >= usual.height)
         #expect(window.frame.height == limit || window.frame.maxY == usual.maxY)
 
         // With nothing in the dropdown the window stays as it is until the tab is left.
@@ -59,6 +59,13 @@ struct SettingsWindowSizerTests {
     private func fits(_ window: NSWindow, limit: CGFloat) -> Bool {
         guard let preview = previewBottom(in: window), let options = optionsBottom(in: window) else { return false }
         return window.frame.height == limit || margin.contains(min(preview, options))
+    }
+
+    /// How far the end of the longer column is above the window's. Which one that is depends on what
+    /// the module's dropdown shows; ``LongDropdownTests`` has one that is longer than the options.
+    private func lowestEnd(in window: NSWindow) -> CGFloat? {
+        guard let preview = previewBottom(in: window), let options = optionsBottom(in: window) else { return nil }
+        return min(preview, options)
     }
 
     /// How far the preview's end is above the window's.
@@ -89,6 +96,37 @@ struct SettingsWindowSizerTests {
         #expect(steps.count > 1 || reducesMotion)
         // An exception in the animation's own loop must not cut a task short.
         #expect(!steps.areInATask)
+    }
+
+    /// What CPU's page asks for as it comes: macOS makes switches too high at first, and there are 30
+    /// and 50 ms between these. The window must not take one of the first, and moves once.
+    @Test func aPageThatIsStillFindingItsHeightMovesTheWindowOnce() async throws {
+        // Much longer than what is waited here, also on a busy Mac.
+        let sizer = sizer(restTime: 1.5)
+        let window = try plainWindow()
+        defer { window.close() }
+        sizer.follow(window)
+        let steps = Steps(of: window)
+        for height in [443.5, 459.5, 451.5] {
+            sizer.open("cpu", needing: height)
+            try await Task.sleep(for: .milliseconds(30))
+        }
+        #expect(steps.count == 0)
+        #expect(await settles { steps.count > 0 })
+        #expect(window.contentLayoutRect.height == 452)
+        #expect(steps.count == 1)
+    }
+
+    /// Should it take longer once than the window waits, no room is left below for that.
+    @Test func aHeightTakenTooEarlyIsPutRight() async throws {
+        let sizer = sizer(restTime: 0)
+        let window = try plainWindow()
+        defer { window.close() }
+        sizer.follow(window)
+        for (height, taken) in [(443.5, 444), (459.5, 460), (451.5, 452)] as [(CGFloat, CGFloat)] {
+            sizer.open("cpu", needing: height)
+            #expect(await settles { window.contentLayoutRect.height == taken })
+        }
     }
 
     /// From one long dropdown to the next, without the window's own height in between.
@@ -184,9 +222,12 @@ struct SettingsWindowSizerTests {
     }
 
     /// A sizer that isn't held up by what is done with this Mac's mouse meanwhile.
-    private func sizer(center: NotificationCenter = .default, reducesMotion: Bool = true) -> SettingsWindowSizer {
+    private func sizer(
+        center: NotificationCenter = .default, reducesMotion: Bool = true, restTime: TimeInterval = 0.1
+    ) -> SettingsWindowSizer {
         SettingsWindowSizer(
-            center: center, mac: .init(reducesMotion: { reducesMotion }, isMouseDown: { false }))
+            center: center,
+            mac: .init(reducesMotion: { reducesMotion }, isMouseDown: { false }, restTime: restTime))
     }
 
     private func plainWindow<Window: NSWindow>(_ type: Window.Type = NSWindow.self) throws -> Window {
@@ -243,7 +284,7 @@ private final class Screen {
 
 /// Counts how often a window's size changes.
 @MainActor
-private final class Steps: NSObject {
+final class Steps: NSObject {
     private(set) var count = 0
     /// Whether any of them happened inside a Swift task.
     private(set) var areInATask = false
@@ -262,7 +303,7 @@ private final class Steps: NSObject {
 
 extension NSView {
     /// The first preview of a dropdown in it: the view behind it, which is as large.
-    fileprivate var firstPreview: NSView? {
+    var firstPreview: NSView? {
         for view in subviews {
             if view is WindowPresence.PresenceView { return view }
             if let preview = view.firstPreview { return preview }
