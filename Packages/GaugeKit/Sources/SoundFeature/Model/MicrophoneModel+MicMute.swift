@@ -100,11 +100,13 @@ extension MicrophoneModel {
             checkedInputs = nil
             return
         }
+        noteSilence()
         let uncontrolled = devices.filter { !hasControls(controls($0)) }
         let inUse = uncontrolled.isEmpty ? [] : inputsInUse()
         let inputs = CheckedInputs(
             uids: Set(devices.map(\.uid)),
             uncontrolledInUse: Set(uncontrolled.filter { inUse.contains($0.id) }.map(\.uid)),
+            open: Set(devices.filter { hasControls(controls($0)) && !readsAsSilent($0) }.map(\.uid)),
             isUnreadable: hardware.lastListFailed)
         guard inputs != checkedInputs else { return }
         checkedInputs = inputs
@@ -119,6 +121,7 @@ extension MicrophoneModel {
 
     /// Reads every owned input back, and warns about those not silent while it tries them again.
     func verifyMute(attempt: Int) {
+        noteSilence()
         let all = hardware.devices(.input)
         // An unreadable list proves nothing: it is retried, and warned about, like a loud input.
         let unreadable = hardware.lastListFailed
@@ -235,6 +238,12 @@ extension MicrophoneModel {
     /// Whether `device` reads as silent at this moment.
     func readsAsSilent(_ device: AudioDevice) -> Bool { isSilent(controls(device)) }
 
+    /// Keeps ``isEverythingSilent`` true to the inputs, for what follows it, such as the menu bar.
+    func noteSilence() {
+        let isSilent = areAllSilent
+        if isEverythingSilent != isSilent { isEverythingSilent = isSilent }
+    }
+
     /// Whether every input reads as silent at this moment. One with no controls never does.
     var areAllSilent: Bool {
         let devices = hardware.devices(.input)
@@ -311,5 +320,7 @@ struct CheckedInputs: Equatable {
     let uids: Set<String>
     /// The inputs with no controls that were in use.
     let uncontrolledInUse: Set<String>
+    /// The inputs that were asked to be silent and weren't.
+    let open: Set<String>
     let isUnreadable: Bool
 }

@@ -110,7 +110,7 @@
       "comment" : "Notice on the screen for a moment after Mic Mute was turned off."
     },
     "Mic Mute On" : {
-      "comment" : "Beside the title \"Microphone\" while Mic Mute is on. Also the notice on the screen after it was turned on, when not every microphone is known to be silent."
+      "comment" : "Beside the title \"Microphone\" while Mic Mute is on. Also the notice on the screen after it was turned on, and for VoiceOver the Microphone item in the menu bar, when not every microphone is known to be silent."
     },
     "Microphone" : {
       "comment" : "Sound dropdown: title of the section with the microphones, also in the list of sections in Settings. Name of the menu bar item that shows Mic Mute."
@@ -285,6 +285,9 @@
     },
     "With none ticked, it moves between every output." : {
       "comment" : "Settings, Sound, Options, Shortcuts: under \"It moves between\"."
+    },
+    "a microphone may still be open" : {
+      "comment" : "VoiceOver: said after \"Mic Mute On\", for the Microphone item in the menu bar, when not every microphone could be muted."
     },
     "muted" : {
       "comment" : "VoiceOver: said after the volume in the menu bar, for example \"45%, muted\"."

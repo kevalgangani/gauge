@@ -122,12 +122,24 @@ public final class SoundMonitor: Feature {
     /// The Microphone item's id.
     static let micItemID = "sound.mic"
 
-    /// A microphone, crossed out while Mic Mute is on; the symbol alone, read as on or muted.
+    /// A microphone, crossed out while Mic Mute is on; the symbol alone. It is read as "Muted" only while
+    /// every microphone is silent. With one that may be open it has a small triangle.
     static func micReading(_ microphone: MicrophoneModel) -> MenuBarReading {
-        let muted = microphone.isMicMuted
+        guard microphone.isMicMuted else {
+            return MenuBarReading(
+                valueText: String(localized: "On", bundle: .module), fraction: nil, warningValue: nil,
+                symbolName: "mic.fill", valueLayout: .symbolOnly)
+        }
+        let isWarned = microphone.warning != nil
+        let warning = MenuBarSymbolOverlay(
+            symbolName: "exclamationmark.triangle.fill", region: CGRect(x: 0.5, y: 0.5, width: 0.5, height: 0.5),
+            heightFraction: 1)
         return MenuBarReading(
-            valueText: String(localized: muted ? "Muted" : "On", bundle: .module), fraction: nil, warningValue: nil,
-            symbolName: muted ? "mic.slash.fill" : "mic.fill", valueLayout: .symbolOnly)
+            valueText: microphone.isEverythingSilent
+                ? String(localized: "Muted", bundle: .module) : String(localized: "Mic Mute On", bundle: .module),
+            fraction: nil, warningValue: nil, symbolName: "mic.slash.fill", symbolOverlay: isWarned ? warning : nil,
+            spokenStatus: isWarned ? String(localized: "a microphone may still be open", bundle: .module) : nil,
+            valueLayout: .symbolOnly)
     }
 
     /// The volume as a percent, with a speaker that shows it and mute.
@@ -230,10 +242,12 @@ public final class SoundMonitor: Feature {
     /// doesn't run, and nothing has read them yet.
     private func readForSettings() {
         guard !isRunning else { return }
+        // It may already be told to, and wait for its start while monitoring is paused.
+        let wasReadOnly = model.isReadOnly
         setReadOnly(true)
         model.refresh()
         microphone.refresh()
-        setReadOnly(false)
+        setReadOnly(wasReadOnly)
     }
 
     public func stop() {

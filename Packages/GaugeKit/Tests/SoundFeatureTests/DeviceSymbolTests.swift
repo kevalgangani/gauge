@@ -43,7 +43,8 @@ import Testing
     /// The jack is a built-in output too, and so are the speakers of older Macs with headphones in it.
     @Test func theHeadphoneJackIsNoComputer() {
         let jack = AudioDevice(
-            id: 7, uid: "BuiltInHeadphoneOutputDevice", name: "Externe Kopfhörer", transport: .builtIn,
+            // Its uid alone says so.
+            id: 7, uid: "BuiltInHeadphoneOutputDevice", name: "Klinke", transport: .builtIn,
             hasOutput: true, hasInput: false)
         let named = SampleSound.output(8, "External Headphones", .builtIn)
         for device in [jack, named] {

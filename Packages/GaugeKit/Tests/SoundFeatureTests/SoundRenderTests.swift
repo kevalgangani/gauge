@@ -112,6 +112,21 @@ import Testing
         }
     }
 
+    /// The Microphone item: on, muted, and with Mic Mute on while one stays open.
+    @Test func microphoneItem() throws {
+        let sounds = [SampleSound(), SampleSound(), SampleSound { hardware, _ in hardware.refusingInputs = [13] }]
+        for sound in sounds.dropFirst() { sound.monitor.toggleMicMute() }
+        let options = MenuBarOptions(style: .value, showValue: true, warningEnabled: false, warningThreshold: 0)
+        let items = try sounds.map { try #require($0.monitor.menuBarItems.last) }
+        let view = HStack(spacing: 14) {
+            ForEach(items.indices, id: \.self) { index in
+                MenuBarLabel(item: items[index], reading: items[index].reading(), options: options)
+            }
+        }
+        .padding(8).background(Color(nsColor: .windowBackgroundColor))
+        try ViewRenderer.write(view, named: "sound-microphone-item", width: 140)
+    }
+
     @Test func combined() throws {
         let summary = SampleSound().monitor.combinedSummary.padding(14)
             .background(Color(nsColor: .windowBackgroundColor))

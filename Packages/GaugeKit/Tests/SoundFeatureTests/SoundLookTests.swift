@@ -94,6 +94,18 @@ import Testing
         #expect(!sound.apps.isListening)
     }
 
+    /// While monitoring is paused the preview's module waits to be started. Its page is opened meanwhile, and
+    /// must leave it as it was told to be: only looking.
+    @Test func openingThePageLeavesALookALook() async throws {
+        let before = saved
+        sound.monitor.setReadOnly(true)
+        _ = try await HostedView(form: sound.monitor.settingsSections(in: .options)).elements()
+        sound.monitor.start(sampler: Sampler(interval: .seconds(60)))
+        sound.monitor.detailDidOpen()
+        #expect(isUntouched(before))
+        close()
+    }
+
     /// What is saved applies as soon as the module is needed.
     private func expectItActs() async {
         #expect(sound.hardware.defaultInputID == 13)

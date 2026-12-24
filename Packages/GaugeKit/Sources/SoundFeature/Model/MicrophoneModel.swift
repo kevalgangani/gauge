@@ -47,6 +47,8 @@ final class MicrophoneModel {
     private(set) var preferredUID: String?
     /// Whether the input in use reads as silent: its level is 0, or it has none and says it is muted.
     private(set) var isCurrentSilent = false
+    /// Whether every input read as silent when they were last looked at.
+    var isEverythingSilent = false
     /// Whether the model has read the system at least once.
     private(set) var hasRead = false
     /// Whether Mic Mute is on.
@@ -134,6 +136,7 @@ final class MicrophoneModel {
         volume = current.flatMap { hardware.volume($0.id, scope: .input) }
         canSetVolume = current.map { hardware.canSetVolume($0.id, scope: .input) } ?? false
         isCurrentSilent = current.map(readsAsSilent) ?? false
+        noteSilence()
         hasRead = true
         onDevicesRead?(inputs, current?.uid)
         if isObserving, defaultID != observedInput {
