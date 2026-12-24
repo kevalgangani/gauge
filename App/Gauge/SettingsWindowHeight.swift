@@ -31,6 +31,14 @@ struct SettingsWindowHeight {
     /// Whether the window is as high as the user has it.
     var isUsersOwn: Bool { given == usual }
 
+    /// The frame to keep for the next launch, of a window that is at `frame`: none while a page has made it
+    /// higher. One that is lower only because its screen has no more room keeps the user's height.
+    func frameToKeep(of frame: CGRect) -> CGRect? {
+        if isUsersOwn { return frame }
+        guard page == nil else { return nil }
+        return CGRect(x: frame.minX, y: frame.maxY - lift - usual, width: frame.width, height: usual)
+    }
+
     /// The height for `page`, nil for one that takes what it gets. The window is `now` high, and
     /// `limit` is what its screen has room for.
     mutating func height(for page: Page?, now: CGFloat, limit: CGFloat) -> CGFloat {

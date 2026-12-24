@@ -30,6 +30,12 @@ final class SettingsWindowSizer {
             RunLoop.main.add(timer, forMode: .common)
             return timer
         }
+        /// Keeps a frame for the next launch as macOS does for a window with a name. macOS takes it from a
+        /// window only, so one that never shows has it.
+        var save: @MainActor (CGRect, NSWindow.FrameAutosaveName) -> Void = { frame, name in
+            NSWindow(contentRect: frame, styleMask: .borderless, backing: .buffered, defer: true)
+                .saveFrame(usingName: name)
+        }
         /// The part of the window's screen that is free for windows.
         var room: @MainActor (NSWindow) -> CGRect = { ($0.screen ?? NSScreen.main)?.visibleFrame ?? .infinite }
     }
@@ -164,7 +170,7 @@ final class SettingsWindowSizer {
                 animate: isAnimated)
             isResizing = false
         }
-        if let savedName, rule.isUsersOwn { window.saveFrame(usingName: savedName) }
+        if let savedName, let frame = rule.frameToKeep(of: window.frame) { mac.save(frame, savedName) }
     }
 
     /// macOS saves the window's frame at every change, and a height given for a page would be there

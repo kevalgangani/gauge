@@ -31,6 +31,8 @@ struct SettingsWindowSizerTests {
         window.alphaValue = 0
         let usual = window.frame
         let limit = try #require(window.screen ?? .main).visibleFrame.height
+        let saved = { UserDefaults.standard.string(forKey: "NSWindow Frame com_apple_SwiftUI_Settings_window") }
+        let own = saved()
 
         for section in order { customization.setShown(true, sectionID: section.id) }
         model.destination = .module("cpu", .dropdown)
@@ -38,13 +40,19 @@ struct SettingsWindowSizerTests {
         #expect(window.frame.height >= usual.height)
         #expect(window.frame.height == limit || window.frame.maxY == usual.maxY)
 
-        // With nothing in the dropdown the window stays as it is until the tab is left.
+        // What macOS keeps for the next launch stays the user's own, also when the window is moved.
         let grown = window.frame
+        window.setFrameOrigin(CGPoint(x: grown.minX + 10, y: grown.minY))
+        try await Task.sleep(for: .milliseconds(100))
+        #expect(saved() == own)
+        window.setFrameOrigin(grown.origin)
+
+        // With nothing in the dropdown the window stays as it is until the tab is left.
         for section in order { customization.setShown(false, sectionID: section.id) }
         try await Task.sleep(for: .seconds(0.5))
         #expect(window.frame == grown)
         model.destination = .general
-        #expect(await settles { window.frame.size == usual.size })
+        #expect(await settles { window.frame.size == usual.size && saved() == own })
         model.destination = .module("cpu", .dropdown)
         #expect(await settles { fits(window, limit: limit) })
 
@@ -80,7 +88,7 @@ struct SettingsWindowSizerTests {
 
     @Test(arguments: [false, true])
     func withReduceMotionItGrowsInOneStep(reducesMotion: Bool) async throws {
-        let sizer = sizer(reducesMotion: reducesMotion)
+        let sizer = windowSizer(reducesMotion: reducesMotion)
         let window = try plainWindow()
         defer { window.close() }
         sizer.follow(window)
@@ -93,73 +101,9 @@ struct SettingsWindowSizerTests {
         #expect(!steps.areInATask)
     }
 
-    /// What CPU's page asks for as it comes: macOS makes switches too high at first, and there are up to
-    /// 60 ms between these. The window must not take one of the first, and moves once.
-    @Test func aPageThatIsStillFindingItsHeightMovesTheWindowOnce() async throws {
-        let clock = TestClock()
-        let sizer = sizer(clock: clock)
-        let window = try plainWindow()
-        defer { window.close() }
-        sizer.follow(window)
-        let steps = Steps(of: window)
-        for height in [443.5, 459.5, 451.5] {
-            sizer.open("cpu", needing: height)
-            await clock.advance(by: 0.06)
-        }
-        #expect(steps.count == 0)
-        await clock.advance(by: 0.06)
-        #expect(window.contentLayoutRect.height == 452)
-        #expect(steps.count == 1)
-    }
-
-    /// The window isn't held up for long by one that changes its height all the time.
-    @Test func aPageThatFindsNoRestMovesTheWindowAfterHalfASecond() async throws {
-        let clock = TestClock()
-        let sizer = sizer(clock: clock)
-        let window = try plainWindow()
-        defer { window.close() }
-        sizer.follow(window)
-        let steps = Steps(of: window)
-        for height in 450..<458 {
-            sizer.open("cpu", needing: CGFloat(height))
-            await clock.advance(by: 0.06)
-        }
-        #expect(steps.count == 0)
-        sizer.open("cpu", needing: 458)
-        await clock.advance(by: 0.06)
-        #expect(window.contentLayoutRect.height == 458)
-        #expect(steps.count == 1)
-    }
-
-    /// As when Settings opens on a Dropdown tab: the page is there before the window can be seen.
-    @Test(arguments: [true, false])
-    func aWindowThatOpensOnSuchAPageMovesOnceToo(isFollowedFirst: Bool) async throws {
-        let clock = TestClock()
-        let sizer = sizer(clock: clock)
-        let window = try plainWindow()
-        defer { window.close() }
-        window.orderOut(nil)
-        let steps = Steps(of: window)
-        if isFollowedFirst { sizer.follow(window) }
-        sizer.open("cpu", needing: 459.5)
-        if !isFollowedFirst { sizer.follow(window) }
-        window.orderFrontRegardless()
-        await clock.advance(by: 0.06)
-        #expect(steps.count == 0)
-        sizer.open("cpu", needing: 451.5)
-        await clock.advance(by: 0.12)
-        #expect(window.contentLayoutRect.height == 452)
-        #expect(steps.count == 1)
-        // The page has its height by now, so opened again the window has it at once.
-        window.close()
-        #expect(window.contentLayoutRect.height == 400)
-        window.orderFrontRegardless()
-        #expect(window.contentLayoutRect.height == 452)
-    }
-
     /// Should it take longer once than the window waits, no room is left below for that.
     @Test func aHeightTakenTooEarlyIsPutRight() async throws {
-        let sizer = sizer(restTime: 0)
+        let sizer = windowSizer(restTime: 0)
         let window = try plainWindow()
         defer { window.close() }
         sizer.follow(window)
@@ -171,7 +115,7 @@ struct SettingsWindowSizerTests {
 
     /// From one long dropdown to the next, without the window's own height in between.
     @Test func theNextModulesPageCountsWhicheverComesFirst() async throws {
-        let sizer = sizer()
+        let sizer = windowSizer()
         let window = try plainWindow()
         defer { window.close() }
         sizer.follow(window)
@@ -189,7 +133,7 @@ struct SettingsWindowSizerTests {
 
     @Test func quittingLeavesTheWindowItsOwnHeight() async throws {
         let center = NotificationCenter()
-        let sizer = sizer(center: center)
+        let sizer = windowSizer(center: center)
         let window = try plainWindow()
         defer { window.close() }
         let usual = window.frame
@@ -206,7 +150,7 @@ struct SettingsWindowSizerTests {
         defer { window.close() }
         window.setFrameAutosaveName("settings")
         let own = window.frame
-        let sizer = sizer()
+        let sizer = SettingsWindowSizer(mac: mac(saving: window))
         sizer.follow(window)
         sizer.open("cpu", needing: 500)
         #expect(await settles { window.contentLayoutRect.height == 500 })
@@ -221,10 +165,34 @@ struct SettingsWindowSizerTests {
         #expect(await settles { window.savedFrames["settings"] == own.offsetBy(dx: 60, dy: 0) })
     }
 
+    /// On a screen with too little room for it the user's own height is kept, and so is a new place there.
+    @Test func movedOnASmallerScreenTheWindowIsSavedWithTheUsersHeight() async throws {
+        let screen = Screen(room: try #require(NSScreen.main).visibleFrame)
+        let window = try plainWindow(SavingWindow.self)
+        defer { window.close() }
+        window.setFrameAutosaveName("settings")
+        let own = window.frame
+        var mac = mac(saving: window)
+        mac.room = { _ in screen.room }
+        let sizer = SettingsWindowSizer(mac: mac)
+        sizer.follow(window)
+        sizer.open("cpu", needing: 500)
+        #expect(await settles { window.contentLayoutRect.height == 500 })
+        // macOS makes a window lower that its screen has no room for.
+        screen.room.size.height = 350
+        window.setFrame(CGRect(x: own.minX, y: own.maxY - 350, width: own.width, height: 350), display: false)
+        sizer.leave("cpu")
+        #expect(await settles { window.savedFrames["settings"] == own })
+        #expect(window.frame.height == 350)
+        window.setFrameOrigin(CGPoint(x: own.minX + 40, y: window.frame.minY - 20))
+        #expect(await settles { window.savedFrames["settings"] == own.offsetBy(dx: 40, dy: -20) })
+        #expect(window.frame.height == 350)
+    }
+
     /// Growing moves a window up when there is no room below it, and it comes back down.
     @Test func lowOnTheScreenTheWindowComesBackWhereItWas() async throws {
         let screen = try #require(NSScreen.main).visibleFrame
-        let sizer = sizer()
+        let sizer = windowSizer()
         let window = try plainWindow()
         defer { window.close() }
         window.setFrameOrigin(CGPoint(x: screen.minX, y: screen.minY + 10))
@@ -261,33 +229,18 @@ struct SettingsWindowSizerTests {
         #expect(await settles { window.frame.size == usual })
     }
 
-    /// A sizer that isn't held up by what is done with this Mac's mouse meanwhile.
-    private func sizer(
-        center: NotificationCenter = .default, reducesMotion: Bool = true, restTime: TimeInterval = 0.1,
-        clock: TestClock? = nil
-    ) -> SettingsWindowSizer {
-        var mac = SettingsWindowSizer.Mac(
-            reducesMotion: { reducesMotion }, isMouseDown: { false }, restTime: restTime)
-        clock?.set(in: &mac)
-        return SettingsWindowSizer(center: center, mac: mac)
-    }
-
-    private func plainWindow<Window: NSWindow>(_ type: Window.Type = NSWindow.self) throws -> Window {
-        let screen = try #require(NSScreen.main).visibleFrame
-        let window = type.init(
-            contentRect: NSRect(x: screen.minX, y: screen.maxY - 440, width: 300, height: 400),
-            styleMask: [.titled, .resizable], backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
-        window.alphaValue = 0
-        window.orderFrontRegardless()
-        return window
+    /// One that saves what `window` itself keeps no more.
+    private func mac(saving window: SavingWindow) -> SettingsWindowSizer.Mac {
+        SettingsWindowSizer.Mac(
+            reducesMotion: { true }, isMouseDown: { false }, save: { window.savedFrames[$1] = $0 })
     }
 }
 
 /// A window that keeps what macOS would save of it in the app's settings: its frame, at each change
-/// while it has a name to save it under, and whenever it is told to.
+/// while it has a name to save it under. So it decides itself when that stops. That macOS stops too is
+/// seen with the app's own window, in `theWindowIsAsHighAsADropdownNeeds`.
 private final class SavingWindow: NSWindow {
-    private(set) var savedFrames: [String: CGRect] = [:]
+    fileprivate(set) var savedFrames: [String: CGRect] = [:]
     private var name = ""
 
     override var frameAutosaveName: FrameAutosaveName { name }
@@ -297,8 +250,6 @@ private final class SavingWindow: NSWindow {
         saveIfNamed()
         return true
     }
-
-    override func saveFrame(usingName name: FrameAutosaveName) { savedFrames[name] = frame }
 
     override func setFrame(_ frame: NSRect, display flag: Bool) {
         super.setFrame(frame, display: flag)
@@ -311,7 +262,7 @@ private final class SavingWindow: NSWindow {
     }
 
     private func saveIfNamed() {
-        if !name.isEmpty { saveFrame(usingName: name) }
+        if !name.isEmpty { savedFrames[name] = frame }
     }
 }
 

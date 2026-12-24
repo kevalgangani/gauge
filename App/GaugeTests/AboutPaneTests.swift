@@ -59,13 +59,13 @@ import Testing
         let page = page()
         updater.state = .checking
         updater.onStateChange?()
-        var elements = try await page.elements()
+        var elements = try await page.elements { $0.contains { $0.spoken == "Checking for updates" } }
         #expect(elements.contains { $0.spoken == "Checking for updates" })
         #expect(elements.first { $0.label == "Check Now" }?.isEnabled == false)
         updater.state = .available(version: "2.0.0")
         updater.canCheckForUpdates = true
         updater.onStateChange?()
-        elements = try await page.elements()
+        elements = try await page.elements { $0.contains { $0.spoken == "Gauge 2.0.0 is available" } }
         #expect(elements.contains { $0.spoken == "Gauge 2.0.0 is available" })
         #expect(elements.first { $0.label == "Show Update" }?.isEnabled == true)
         #expect(!elements.contains { $0.label == "Check Now" })

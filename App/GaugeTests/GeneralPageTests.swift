@@ -62,7 +62,7 @@ import Testing
         let page = bench.general
         try #require(try await page.element("Pause Monitoring")).press { bench.model.isPaused }
         #expect(bench.model.isPaused)
-        let elements = try await page.elements()
+        let elements = try await page.elements { $0.contains { $0.label == "Resume Monitoring" } }
         #expect(
             elements.contains {
                 $0.spoken == "Paused. Menu bar items show their last values, dimmed, and history isn't recorded."
@@ -77,8 +77,9 @@ import Testing
         try #require(switches.count == 2)
         switches[1].press { !bench.model.keepsHistory }
         #expect(bench.saved("history.enabled") as? Bool == false)
-        let elements = try await page.elements()
-        #expect(elements.contains { $0.spoken == "History is off. Recorded history was deleted." })
+        let said = "History is off. Recorded history was deleted."
+        let elements = try await page.elements { $0.contains { $0.spoken == said } }
+        #expect(elements.contains { $0.spoken == said })
         #expect(elements.first { $0.label == "Clear History" }?.isEnabled == false)
     }
 
@@ -114,13 +115,23 @@ import Testing
 
     // MARK: - Launch at login
 
+    private func isRefusal(_ element: AccessibilityElement) -> Bool { element.spoken.contains("Registration failed.") }
+    private func saysWhy(_ elements: [AccessibilityElement]) -> Bool { elements.contains(where: isRefusal) }
+
+    /// Whether the switch comes to stand as `isOn` says.
+    private func isSwitchShown(_ isOn: Bool, on page: HostedView) async throws -> Bool {
+        let value = isOn ? "1" : "0"
+        return try await page.elements { $0.first(where: isSwitch)?.text == value }.first(where: isSwitch)?.text
+            == value
+    }
+
     @Test func launchAtLoginRegistersAndUnregisters() async throws {
         let page = bench.general
         for isOn in [true, false] {
             let toggle = try #require(try await page.elements().first(where: isSwitch))
             toggle.press { bench.loginItem.isEnabled == isOn }
             #expect(bench.loginItem.changes.last == isOn)
-            #expect(try await page.elements().first(where: isSwitch)?.text == (isOn ? "1" : "0"))
+            #expect(try await isSwitchShown(isOn, on: page))
         }
     }
 
@@ -128,9 +139,8 @@ import Testing
         bench.loginItem.error = FakeLoginItem.Failure()
         let page = bench.general
         try #require(try await page.elements().first(where: isSwitch)).press { !bench.loginItem.changes.isEmpty }
-        let elements = try await page.elements()
-        #expect(elements.contains { $0.spoken.contains("Registration failed.") })
-        #expect(elements.first(where: isSwitch)?.text == "0")
+        #expect(try await page.elements(until: saysWhy).contains(where: isRefusal))
+        #expect(try await isSwitchShown(false, on: page))
     }
 
     @Test func anApprovalThatIsMissingIsAskedFor() async throws {
@@ -148,13 +158,12 @@ import Testing
         bench.loginItem.error = FakeLoginItem.Failure()
         let page = bench.general
         try #require(try await page.elements().first(where: isSwitch)).press { !bench.loginItem.changes.isEmpty }
-        #expect(try await page.elements().contains { $0.spoken.contains("Registration failed.") })
+        #expect(try await page.elements(until: saysWhy).contains(where: isRefusal))
         bench.loginItem.isEnabled = true
         NotificationCenter.default.post(name: NSWindow.didBecomeKeyNotification, object: page.window)
-        let elements = try await page.elements()
-        #expect(elements.first(where: isSwitch)?.text == "1")
+        #expect(try await isSwitchShown(true, on: page))
         // What failed before is over.
-        #expect(!elements.contains { $0.spoken.contains("Registration failed.") })
+        #expect(try await !page.elements { !saysWhy($0) }.contains(where: isRefusal))
     }
 
     // MARK: - Menu bar order
