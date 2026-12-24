@@ -231,7 +231,10 @@ public final class NetworkMonitor: SamplingFeature {
     }
 
     private func closedDetail() {
-        guard !isDetailOpen else { return processes.open() }
+        guard !isDetailOpen else {
+            if !isPaused { processes.open() }
+            return
+        }
         model.includeWiFi = false
         processes.close()
         publicAddresses.close()

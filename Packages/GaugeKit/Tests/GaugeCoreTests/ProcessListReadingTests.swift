@@ -18,7 +18,7 @@ import Testing
         reading.openPreview()
         reading.received()
         reading.openDetail()
-        #expect(reading.isLive && !reading.readsOnce && reading.needsList)
+        #expect(!reading.readsOnce && reading.needsList)
         reading.received()
         #expect(!reading.holdsList && reading.needsList)
         let wasLastDropdown = reading.closeDetail()

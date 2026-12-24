@@ -58,11 +58,14 @@ final class DropdownPreviewTests {
         // Another tab takes its place.
         window.contentView = NSHostingView(rootView: Text(verbatim: "Alerts"))
         #expect(await waitUntil(each: window.layOut) { self.feature.calls == ["open", "close"] })
+        // Heard as the picture, which reads once, and not as a dropdown, which stays live.
+        #expect(feature.previewCalls == ["open", "close"])
         // Closing the window says nothing more: the next call is for the preview shown again.
         window.close()
         showPreview()
         #expect(await waitUntil(each: window.layOut) { self.feature.calls.count > 2 })
         #expect(feature.calls == ["open", "close", "open"])
+        #expect(feature.previewCalls == ["open", "close", "open"])
     }
 
     /// Closing the Settings window keeps its views, for when it is opened again.

@@ -48,6 +48,27 @@ import Testing
         monitor.previewDidClose()
     }
 
+    /// Asleep, a dropdown that closes leaves the picture's list for when the Mac wakes.
+    @Test func aDropdownThatClosesWhilePausedReadsNothing() async {
+        let processes = FakeProcessReader([.success([ProcessTraffic(pid: 7, name: "busy", download: 10, upload: 5)])])
+        let store = TestDefaults()
+        defer { store.cleanUp() }
+        let monitor = NetworkMonitor(
+            reader: FakeNetworkReader(MadeUpNetwork.snapshots),
+            preferences: NetworkPreferences(defaults: store.defaults), locationAccess: FakeLocationAccess(),
+            publicAddress: FakePublicAddress.both(), changeWatcher: FakeNetworkChangeWatcher(),
+            configurationReader: FakeConfigurationReader(MadeUpNetwork.configuration),
+            processReader: processes, settings: SettingsStore(defaults: store.defaults))
+        monitor.previewDidOpen()
+        monitor.detailDidOpen()
+        monitor.setPaused(true)
+        monitor.detailDidClose()
+        #expect(!monitor.processes.isSampling)
+        monitor.setPaused(false)
+        #expect(monitor.processes.isSampling)
+        monitor.previewDidClose()
+    }
+
     @Test func anOptionOfTheListReadsThePictureItsListAgain() async throws {
         let processes = FakeProcessReader([.success([ProcessTraffic(pid: 7, name: "busy", download: 10, upload: 5)])])
         let store = TestDefaults()
