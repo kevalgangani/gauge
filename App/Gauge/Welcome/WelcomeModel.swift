@@ -229,8 +229,11 @@ final class WelcomeModel {
     }
 
     private func holdChosen() {
+        let chosen = rows.filter(isOn).map(\.id)
+        // Combined can show a module whose own card is off.
+        let shown = chosen.contains(WelcomeItem.combinedID) ? combinedEntries.map(\.feature.featureID) : []
         // The new hold comes before the old one goes, so nothing is stopped in between.
-        hold = settingsModel.controller.holdRunning(Set(rows.filter(isOn).map(\.id)), evenIfOff: true)
+        hold = settingsModel.controller.holdRunning(Set(chosen + shown), evenIfOff: true)
     }
 
     // MARK: - Continue
@@ -243,25 +246,32 @@ final class WelcomeModel {
     func finish() -> Bool {
         guard applyLaunchAtLogin() else { return false }
         let choices = choices
-        rememberHidden(choices)
+        let hidden = hiddenItems(with: choices)
         for (id, isOn) in choices.modules { settings.setModuleEnabled(isOn, id) }
         settingsModel.setEnabled(choices.items)
         if let isCombinedOn = choices.isCombinedOn { settingsModel.combined.setEnabled(isCombinedOn) }
+        // Afterwards: a change to a module's items ends what was remembered of them.
+        for (id, items) in hidden { settings.setItemsHiddenByWelcome(items, id) }
         settings.hasSeenWelcome = true
+        settingsModel.controller.stopWaitingForWelcome()
         return true
     }
 
-    /// Notes what is hidden with a whole card, to bring it back with the card.
-    private func rememberHidden(_ choices: MenuBarChoices) {
-        guard !isFirstShowing else { return }
+    /// The items to bring back with their card, of each module that `choices` hide or show: those hidden
+    /// with it, and those hidden before that weren't there when it was turned on, such as a device.
+    private func hiddenItems(with choices: MenuBarChoices) -> [FeatureID: [String]] {
+        guard !isFirstShowing else { return [:] }
+        var hidden: [FeatureID: [String]] = [:]
         for item in WelcomeItem.all {
-            let ids = shown(item).map(\.id)
-            if !ids.isEmpty, ids.allSatisfy({ choices.items[$0] == false }) {
-                settings.setItemsHiddenByWelcome(ids, item.id)
-            } else if choices.items.contains(where: { id, isOn in isOn && entries(item).contains { $0.id == id } }) {
-                settings.setItemsHiddenByWelcome([], item.id)
+            let before = settings.itemsHiddenByWelcome(item.id)
+            let shown = shown(item).map(\.id)
+            if !shown.isEmpty, shown.allSatisfy({ choices.items[$0] == false }) {
+                hidden[item.id] = shown + before.filter { !shown.contains($0) }
+            } else if entries(item).contains(where: { choices.items[$0.id] == true }) {
+                hidden[item.id] = before.filter { choices.items[$0] != true }
             }
         }
+        return hidden
     }
 
     private func applyLaunchAtLogin() -> Bool {

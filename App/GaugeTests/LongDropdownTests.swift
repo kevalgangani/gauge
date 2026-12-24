@@ -31,15 +31,15 @@ final class LongDropdownTests: ModulePageTests {
     /// macOS makes each of a form's switches a few points too high at first. The window must neither
     /// keep that room below the options nor move twice.
     @Test func theWindowGrowsOnceToTheEndOfOptionsWithSwitches() async throws {
-        let page = PageState()
-        let window = try await open(SwitchesFeature(), page)
+        let (page, clock) = (PageState(), TestClock())
+        let window = try await open(SwitchesFeature(), page, clock: clock)
         defer { window.close() }
         let steps = Steps(of: window)
         // As when a tab is clicked: the switches come into a window that is there already.
         page.isOpen = true
-        #expect(await settles { window.contentLayoutRect.height > 600 })
-        // Long enough for a second movement.
-        try await Task.sleep(for: .milliseconds(500))
+        try await clock.isLeftAlone()
+        #expect(steps.count == 0)
+        await clock.advance(by: 0.11)
         #expect(steps.count == 1)
         let groups = AccessibilityElement(of: window).all.filter { $0.role == NSAccessibility.Role.group.rawValue }
             .map { window.convertFromScreen($0.frame) }.filter { $0.width == 374 }
@@ -47,14 +47,17 @@ final class LongDropdownTests: ModulePageTests {
     }
 
     /// The Dropdown tab of `feature`, once `page` is open, in a window with a sizer of its own.
-    private func open(_ feature: any Feature, _ page: PageState = PageState(isOpen: true)) async throws -> NSWindow {
+    private func open(
+        _ feature: any Feature, _ page: PageState = PageState(isOpen: true), clock: TestClock? = nil
+    ) async throws -> NSWindow {
         let customization = customization()
         let model = makeModel([feature])
         // More room than any screen has, so nothing but the page decides.
-        let sizer = SettingsWindowSizer(
-            mac: .init(
-                reducesMotion: { true }, isMouseDown: { false },
-                room: { _ in CGRect(x: -3000, y: -3000, width: 6000, height: 6000) }))
+        var mac = SettingsWindowSizer.Mac(
+            reducesMotion: { true }, isMouseDown: { false },
+            room: { _ in CGRect(x: -3000, y: -3000, width: 6000, height: 6000) })
+        clock?.set(in: &mac)
+        let sizer = SettingsWindowSizer(mac: mac)
         let window = NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: 686, height: 588), styleMask: [.titled, .resizable],
             backing: .buffered, defer: false)

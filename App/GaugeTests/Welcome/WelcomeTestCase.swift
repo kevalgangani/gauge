@@ -40,7 +40,8 @@ class WelcomeTestCase {
         for feature in features where !type(of: feature).isOnByDefault {
             settings.registerModuleDefault(false, feature.featureID)
         }
-        let controller = StatusBarController(features: features, settings: settings, sampler: sampler)
+        let controller = StatusBarController(
+            features: features, settings: settings, sampler: sampler, isWaitingForWelcome: !settings.hasSeenWelcome)
         self.controller = controller
         let settingsModel = SettingsModel(
             features: features, settings: settings, sampler: sampler, controller: controller,

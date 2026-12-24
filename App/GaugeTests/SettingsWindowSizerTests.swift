@@ -56,16 +56,11 @@ struct SettingsWindowSizerTests {
         #expect(await settles { fits(window, limit: limit) })
     }
 
+    /// Whether the window ends below the longer of its columns. Which one that is depends on what the
+    /// module's dropdown shows; ``LongDropdownTests`` has one that is longer than the options.
     private func fits(_ window: NSWindow, limit: CGFloat) -> Bool {
         guard let preview = previewBottom(in: window), let options = optionsBottom(in: window) else { return false }
         return window.frame.height == limit || margin.contains(min(preview, options))
-    }
-
-    /// How far the end of the longer column is above the window's. Which one that is depends on what
-    /// the module's dropdown shows; ``LongDropdownTests`` has one that is longer than the options.
-    private func lowestEnd(in window: NSWindow) -> CGFloat? {
-        guard let preview = previewBottom(in: window), let options = optionsBottom(in: window) else { return nil }
-        return min(preview, options)
     }
 
     /// How far the preview's end is above the window's.
@@ -98,23 +93,68 @@ struct SettingsWindowSizerTests {
         #expect(!steps.areInATask)
     }
 
-    /// What CPU's page asks for as it comes: macOS makes switches too high at first, and there are 30
-    /// and 50 ms between these. The window must not take one of the first, and moves once.
+    /// What CPU's page asks for as it comes: macOS makes switches too high at first, and there are up to
+    /// 60 ms between these. The window must not take one of the first, and moves once.
     @Test func aPageThatIsStillFindingItsHeightMovesTheWindowOnce() async throws {
-        // Much longer than what is waited here, also on a busy Mac.
-        let sizer = sizer(restTime: 1.5)
+        let clock = TestClock()
+        let sizer = sizer(clock: clock)
         let window = try plainWindow()
         defer { window.close() }
         sizer.follow(window)
         let steps = Steps(of: window)
         for height in [443.5, 459.5, 451.5] {
             sizer.open("cpu", needing: height)
-            try await Task.sleep(for: .milliseconds(30))
+            await clock.advance(by: 0.06)
         }
         #expect(steps.count == 0)
-        #expect(await settles { steps.count > 0 })
+        await clock.advance(by: 0.06)
         #expect(window.contentLayoutRect.height == 452)
         #expect(steps.count == 1)
+    }
+
+    /// The window isn't held up for long by one that changes its height all the time.
+    @Test func aPageThatFindsNoRestMovesTheWindowAfterHalfASecond() async throws {
+        let clock = TestClock()
+        let sizer = sizer(clock: clock)
+        let window = try plainWindow()
+        defer { window.close() }
+        sizer.follow(window)
+        let steps = Steps(of: window)
+        for height in 450..<458 {
+            sizer.open("cpu", needing: CGFloat(height))
+            await clock.advance(by: 0.06)
+        }
+        #expect(steps.count == 0)
+        sizer.open("cpu", needing: 458)
+        await clock.advance(by: 0.06)
+        #expect(window.contentLayoutRect.height == 458)
+        #expect(steps.count == 1)
+    }
+
+    /// As when Settings opens on a Dropdown tab: the page is there before the window can be seen.
+    @Test(arguments: [true, false])
+    func aWindowThatOpensOnSuchAPageMovesOnceToo(isFollowedFirst: Bool) async throws {
+        let clock = TestClock()
+        let sizer = sizer(clock: clock)
+        let window = try plainWindow()
+        defer { window.close() }
+        window.orderOut(nil)
+        let steps = Steps(of: window)
+        if isFollowedFirst { sizer.follow(window) }
+        sizer.open("cpu", needing: 459.5)
+        if !isFollowedFirst { sizer.follow(window) }
+        window.orderFrontRegardless()
+        await clock.advance(by: 0.06)
+        #expect(steps.count == 0)
+        sizer.open("cpu", needing: 451.5)
+        await clock.advance(by: 0.12)
+        #expect(window.contentLayoutRect.height == 452)
+        #expect(steps.count == 1)
+        // The page has its height by now, so opened again the window has it at once.
+        window.close()
+        #expect(window.contentLayoutRect.height == 400)
+        window.orderFrontRegardless()
+        #expect(window.contentLayoutRect.height == 452)
     }
 
     /// Should it take longer once than the window waits, no room is left below for that.
@@ -223,11 +263,13 @@ struct SettingsWindowSizerTests {
 
     /// A sizer that isn't held up by what is done with this Mac's mouse meanwhile.
     private func sizer(
-        center: NotificationCenter = .default, reducesMotion: Bool = true, restTime: TimeInterval = 0.1
+        center: NotificationCenter = .default, reducesMotion: Bool = true, restTime: TimeInterval = 0.1,
+        clock: TestClock? = nil
     ) -> SettingsWindowSizer {
-        SettingsWindowSizer(
-            center: center,
-            mac: .init(reducesMotion: { reducesMotion }, isMouseDown: { false }, restTime: restTime))
+        var mac = SettingsWindowSizer.Mac(
+            reducesMotion: { reducesMotion }, isMouseDown: { false }, restTime: restTime)
+        clock?.set(in: &mac)
+        return SettingsWindowSizer(center: center, mac: mac)
     }
 
     private func plainWindow<Window: NSWindow>(_ type: Window.Type = NSWindow.self) throws -> Window {

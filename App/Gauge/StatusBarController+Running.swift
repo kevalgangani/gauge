@@ -27,9 +27,16 @@ extension StatusBarController {
         onResume?()
     }
 
+    /// Fills the menu bar once Welcome has finished for the first time.
+    func stopWaitingForWelcome() {
+        guard isWaitingForWelcome else { return }
+        isWaitingForWelcome = false
+        reload()
+    }
+
     /// Runs the modules that are needed now and stops the others, after a hold came or went.
     func updateRunningFeatures() {
-        runFeatures(for: hasFilledMenuBar ? MenuBarLayout.instances(features: features, settings: settings) : [])
+        runFeatures(for: isWaitingForWelcome ? [] : MenuBarLayout.instances(features: features, settings: settings))
     }
 
     /// Runs the modules that are on and have one of `instances`, a reading in the Combined item,

@@ -20,6 +20,16 @@ final class SettingsWindowSizer {
         var isMouseDown: @MainActor () -> Bool = { NSEvent.pressedMouseButtons != 0 }
         /// How long a page's height has to stay the same before the window takes it, in seconds.
         var restTime: TimeInterval = 0.1
+        /// How long the window waits for that at most, in seconds.
+        var longestWait: TimeInterval = 0.5
+        /// The time, in seconds from any moment on.
+        var now: @MainActor () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }
+        /// Does something once, so many seconds from now.
+        var timer: @MainActor (TimeInterval, @escaping @MainActor () -> Void) -> Timer = { delay, work in
+            let timer = Timer(timeInterval: delay, repeats: false) { _ in MainActor.assumeIsolated(work) }
+            RunLoop.main.add(timer, forMode: .common)
+            return timer
+        }
         /// The part of the window's screen that is free for windows.
         var room: @MainActor (NSWindow) -> CGRect = { ($0.screen ?? NSScreen.main)?.visibleFrame ?? .infinite }
     }
@@ -31,9 +41,9 @@ final class SettingsWindowSizer {
     /// The name macOS saved the window's frame under, once this does it instead.
     private var savedName: NSWindow.FrameAutosaveName?
     /// Until when a page that has just come may need less than it said.
-    private var settledAt = ContinuousClock.now
-    /// Runs while the page's height hasn't been at rest long enough.
-    private var rest: Timer?
+    private var settledAt: TimeInterval = 0
+    /// Runs while the page's height hasn't been at rest long enough, with when the wait began.
+    private var rest: (timer: Timer, start: TimeInterval)?
     private var isScheduled = false
     private var isResizing = false
     private var visibility: NSKeyValueObservation?
@@ -66,15 +76,15 @@ final class SettingsWindowSizer {
         // A closed window keeps its page, and opens with it again.
         visibility = window.observe(\.isVisible) { [weak self] window, _ in
             MainActor.assumeIsolated {
-                if window.isVisible { self?.fit(isAnimated: false) }
+                if window.isVisible { self?.fitUnlessWaiting() }
             }
         }
-        fit(isAnimated: false)
+        fitUnlessWaiting()
     }
 
     /// The page of `id` is open and needs `height` points below the toolbar.
     func open(_ id: FeatureID, needing height: CGFloat) {
-        if page?.id != id { settledAt = .now + .seconds(1) }
+        if page?.id != id { settledAt = mac.now() + 1 }
         page = SettingsWindowHeight.Page(id: id, height: height)
         scheduleAtRest()
     }
@@ -90,17 +100,22 @@ final class SettingsWindowSizer {
     /// A page doesn't find its height at once: macOS first makes a form's switches a few points too
     /// high, for up to 60 ms. The window would grow for that and, as it never gets lower while the page
     /// is open, keep the room below it. So it waits until nothing has changed for a moment, too short to
-    /// be seen as a pause. Going from one page to another is one movement this way too.
+    /// be seen as a pause. Going from one page to another is one movement this way too. A page that finds
+    /// no rest gets the height it has by then.
     private func scheduleAtRest() {
-        rest?.invalidate()
-        let timer = Timer(timeInterval: mac.restTime, repeats: false) { [weak self] _ in
-            MainActor.assumeIsolated {
-                self?.rest = nil
-                self?.schedule()
-            }
+        let now = mac.now()
+        let start = rest?.start ?? now
+        rest?.timer.invalidate()
+        let timer = mac.timer(min(mac.restTime, max(0, start + mac.longestWait - now))) { [weak self] in
+            self?.rest = nil
+            self?.schedule()
         }
-        RunLoop.main.add(timer, forMode: .common)
-        rest = timer
+        rest = (timer, start)
+    }
+
+    /// For a window that comes on screen: at once, if its page has its height already.
+    private func fitUnlessWaiting() {
+        if rest == nil { fit(isAnimated: false) }
     }
 
     /// Not at once, because a window can't be resized while its views are being laid out.
@@ -139,7 +154,7 @@ final class SettingsWindowSizer {
         let room = mac.room(window)
         var page = page
         page?.height += window.frame.height - window.contentLayoutRect.height
-        page?.isSettling = ContinuousClock.now < settledAt
+        page?.isSettling = mac.now() < settledAt
         let height = rule.height(for: page, now: window.frame.height, limit: room.height)
         if !rule.isUsersOwn { stopSaving(window) }
         if height != window.frame.height {

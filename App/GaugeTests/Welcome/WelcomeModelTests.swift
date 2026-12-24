@@ -148,12 +148,29 @@ final class WelcomeModelTests: WelcomeTestCase {
         // What isn't chosen doesn't run either.
         #expect(!network.isRunning)
 
+        // ⌘, opens Settings behind Welcome. What is changed there is saved, and shown with the rest.
+        settingsModel?.temperatureUnit = .fahrenheit
+        settingsModel?.addSpacer()
+        #expect(controller?.displayedItemIDs == [])
+        #expect(controller?.entries.isEmpty == true)
+        #expect(!network.isRunning)
+
         #expect(model.finish())
         model.stop()
-        #expect(controller?.displayedItemIDs == ["cpu", "memory", "temperature"])
+        #expect(controller?.displayedItemIDs == ["cpu", "memory", "temperature", "spacer"])
         // From now on a new item goes where it belongs at once.
         settings.setEnabled(true, itemID: "battery.device.a")
         bluetooth.reportItems()
-        #expect(controller?.displayedItemIDs == ["cpu", "memory", "temperature", "battery.device.a"])
+        #expect(controller?.displayedItemIDs == ["cpu", "memory", "temperature", "spacer", "battery.device.a"])
+    }
+
+    /// Settings can turn something on meanwhile that works without the menu bar, such as an alert.
+    @Test func whatSettingsTurnsOnBehindWelcomeRunsAtOnce() {
+        let memory = WelcomeFeature<MemoryPageID>(["memory": true])
+        _ = makeModel(modules(with: memory))
+        #expect(!memory.isRunning)
+        settingsModel?.combined.setEnabled(true)
+        #expect(memory.isRunning)
+        #expect(controller?.displayedItemIDs == [])
     }
 }

@@ -59,6 +59,21 @@ final class WelcomeChoicesTests: WelcomeTestCase {
         #expect(!disk.isRunning && !clock.isRunning)
     }
 
+    /// Combined can show a module whose own card is off. Without readings its place in the strip is empty.
+    @Test func whatCombinedShowsRunsToo() throws {
+        let memory = WelcomeFeature<MemoryPageID>(["memory": true])
+        let model = makeModel(modules(with: memory))
+        model.start()
+        model.setOn(false, try row(model, "memory"))
+        #expect(!memory.isRunning)
+        model.setOn(true, try row(model, "combined"))
+        #expect(model.combinedEntries.map(\.item.id).contains("memory"))
+        #expect(memory.isRunning)
+        model.setOn(false, try row(model, "combined"))
+        #expect(!memory.isRunning)
+        model.stop()
+    }
+
     // MARK: Nothing selected
 
     @Test func saysSoWhenEveryItemIsOff() {
@@ -210,6 +225,58 @@ final class WelcomeChoicesTests: WelcomeTestCase {
         #expect(controller?.displayedItemIDs.filter { $0.hasPrefix("fans") } == ["fans", "fans#2"])
         // Brought back, there is nothing to remember.
         #expect(settings.itemsHiddenByWelcome("sensors").isEmpty)
+    }
+
+    /// A device that is away can't come back with the others, but can the next time.
+    @Test func whatIsAwayWhenItsCardComesOnStaysRemembered() throws {
+        settings.hasSeenWelcome = true
+        let bluetooth = WelcomeFeature<BluetoothWelcomeID>(["battery.device.a": false, "battery.device.b": false])
+        for id in ["battery.device.a", "battery.device.b"] { settings.setEnabled(true, itemID: id) }
+        func turn(_ isOn: Bool) throws -> [String] {
+            let model = makeModel(modules(with: bluetooth))
+            model.setOn(isOn, try row(model, "bluetooth"))
+            #expect(model.finish())
+            return bluetooth.menuBarItems.map(\.id).filter { settings.isEnabled(itemID: $0, default: false) }
+        }
+        #expect(try turn(false) == [])
+        bluetooth.absent = ["battery.device.b"]
+        #expect(try turn(true) == ["battery.device.a"])
+        #expect(try turn(false) == [])
+        bluetooth.absent = []
+        #expect(try turn(true) == ["battery.device.a", "battery.device.b"])
+    }
+
+    /// Settings has the last word on a module's items: what Welcome hid before that is old.
+    @Test(arguments: [true, false]) func aChangeInSettingsEndsWhatWelcomeRemembers(isModulesOwn: Bool) throws {
+        settings.hasSeenWelcome = true
+        settings.setEnabled(false, itemID: "temperature")
+        settings.setEnabled(true, itemID: "fans")
+        let sensors = WelcomeFeature<SensorsWelcomeID>(["temperature": true, "fans": false])
+        let model = makeModel(modules(with: sensors))
+        model.setOn(false, try row(model, "sensors"))
+        #expect(model.finish())
+        #expect(settings.itemsHiddenByWelcome("sensors") == ["fans"])
+        // Another module's items don't matter.
+        let settingsModel = try #require(settingsModel)
+        settingsModel.setEnabled(true, try #require(settingsModel.entry(id: "disk")).item)
+        #expect(settings.itemsHiddenByWelcome("sensors") == ["fans"])
+
+        controller?.onItemsChange = { settingsModel.refreshEntries() }
+        for isOn in [true, false] {
+            if isModulesOwn {
+                // As a device's switch on Bluetooth's page does.
+                settings.setEnabled(isOn, itemID: "temperature")
+                sensors.reportItems()
+            } else {
+                settingsModel.setEnabled(isOn, try #require(settingsModel.entry(id: "temperature")).item)
+            }
+        }
+        #expect(settings.itemsHiddenByWelcome("sensors").isEmpty)
+        let again = makeModel(modules(with: sensors))
+        again.setOn(true, try row(again, "sensors"))
+        #expect(again.finish())
+        #expect(settings.isEnabled(itemID: "temperature", default: false))
+        #expect(!settings.isEnabled(itemID: "fans", default: false))
     }
 
     /// The module comes back with the items it had.
