@@ -275,15 +275,6 @@ final class AppAudioModel {
         refresh()
     }
 
-    /// Stops every route, for when Gauge quits; the apps play as before.
-    func stopAll() {
-        for record in routes.values { record.route.stop() }
-        routes = [:]
-        stopWatching()
-        system.stopListening()
-        isListening = false
-    }
-
     func setting(_ id: String) -> AppAudioSetting { settings[id] ?? .standard }
 
     private func change(_ id: String, _ update: (inout AppAudioSetting) -> Void) {
