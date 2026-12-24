@@ -101,7 +101,7 @@ Each module has a page with its menu bar items, its dropdown with a live preview
 
 Gauge speaks English, Deutsch, Español, Français, Português (Brasil), हिन्दी, 日本語 and 简体中文. It follows your Mac's language. To choose another one for Gauge alone, open System Settings → General → Language & Region → Applications.
 
-The translations were made with AI. Two AI readers have seen each text, but no native speaker yet. If a word is wrong or sounds odd, please [tell us](https://github.com/kevalgangani/gauge/issues/new?template=translation.yml): the language, what Gauge says, and what it should say. [CONTRIBUTING.md](CONTRIBUTING.md#texts-and-translations) says how to mend it yourself or add a language.
+The translations were made with AI. Two AI readers have seen each text, but no native speaker yet. If a word is wrong or sounds odd, please tell us: in Settings → About, click Report beside "Wrong word or translation", or open [the same form here](https://github.com/kevalgangani/gauge/issues/new?template=translation.yml). It needs a GitHub account. [CONTRIBUTING.md](CONTRIBUTING.md#texts-and-translations) says how to mend it yourself or add a language.
 
 In Hindi, the shortcut fields and the update window stay in English. They come from other projects, which have no Hindi yet.
 

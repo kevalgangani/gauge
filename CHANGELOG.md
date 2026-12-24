@@ -13,7 +13,7 @@ As before, the volumes and mutes you set for single apps hold only while Gauge r
 ### Added
 
 - Clock, a new module: the time in the menu bar, and a dropdown with a clock face or a day ring, a month calendar and the time in the cities you choose, each with its day and night. Find a city by its name, its country or its time zone, also without a connection. A city can have its own menu bar item. It reads no calendars and needs no permission. The module is off until you turn it on in Settings.
-- Gauge speaks German, Spanish, French, Brazilian Portuguese, Hindi, Japanese and Simplified Chinese besides English, and follows your Mac's language. The translations were made with AI, and no native speaker has read them yet. If a word is wrong, please [tell us](https://github.com/kevalgangani/gauge/issues/new?template=translation.yml). In Hindi, the shortcut fields and the update window stay in English.
+- Gauge speaks German, Spanish, French, Brazilian Portuguese, Hindi, Japanese and Simplified Chinese besides English, and follows your Mac's language. The translations were made with AI, and no native speaker has read them yet. If a word is wrong, please tell us: Settings → About has a Report button for it. In Hindi, the shortcut fields and the update window stay in English.
 - Right-click or Control-click a menu bar item for a menu: the module's command, such as Open Activity Monitor, edit its dropdown, change the style, pause monitoring, hide the item, open Settings or quit.
 - Click an app in CPU's, Memory's, Network's or Battery's list, and its row opens to the processes behind it, with buttons to show it, find it in Finder, quit it or force it to quit. The right-click menu is still there.
 - Settings shows a live preview of a module's dropdown beside its options. It follows each change at once, and the window grows for a long dropdown.
@@ -68,7 +68,10 @@ As before, the volumes and mutes you set for single apps hold only while Gauge r
 - Sound's options are listed once in Settings. They were there twice, once for each of its menu bar items.
 - CPU, Network and Disk's activity keep their last value when a single reading fails right after a pause, instead of showing "—".
 - On Macs with an Ultra chip, each core has the colour of its kind. Gauge took the slower cores to come first, but there they alternate.
-- The batteries of AirPods show in languages that write %61 for 61%, such as Turkish.
+- The batteries of AirPods keep being updated. macOS reports them through a command, and about once in 700 times Gauge missed that it had ended. From then on it never asked again, and they stood still until Gauge was restarted. AirPods also stay in the list when the command fails once.
+- The batteries of AirPods show in Turkish, where macOS writes %61 for 61%.
+- After your Mac slept, speeds and loads are measured anew. Before, the first reading was an average over the whole sleep, and Network's total of the session could grow by up to 4 GB that never went through.
+- A module that is off keeps its place in Combined's dropdown. Before, any change to the list took it out.
 - The App Switcher's lists of apps no longer say "Safari.app" when Finder shows all filename extensions.
 
 ## [1.7.0] - 2026-12-23

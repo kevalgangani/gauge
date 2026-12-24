@@ -72,7 +72,9 @@ Gauge's texts are written in English and translated into Hindi, Spanish, German,
 Two scripts watch over them, and `scripts/lint.sh` runs both:
 
 - `scripts/check-texts.py` compares the code with the catalogs: a text that is missing or unused, has no comment, or counts something without plural forms.
-- `scripts/check-translations.py` looks at the translations: one that is missing, was made from other English, lacks a placeholder or a plural form, or breaks a rule of its language, such as its quotation marks. Warnings are only for a person to look at.
+- `scripts/check-translations.py` looks at the translations. It fails on one that lacks a placeholder or a plural form, or breaks a rule of its language, such as its quotation marks. It only warns about one that is missing or was made from other English.
+
+**You don't have to translate what you write.** Add your text in English with its comment, and say in the pull request that it is new. The maintainers add the missing translations before a release, whose workflow fails without them (`scripts/check-translations.py --complete`).
 
 **Mend a word.** Find it, change it in the catalog under the language's code, and check that language:
 
@@ -81,7 +83,7 @@ grep -rl "The wrong text" App Packages/GaugeKit/Sources --include="*.xcstrings"
 python3 scripts/check-translations.py --language de
 ```
 
-The same text can be in several catalogs. If you don't work with code, [report the word](https://github.com/kevalgangani/gauge/issues/new?template=translation.yml) instead.
+The same text can be in several catalogs. If you don't work with code, report the word instead: Settings → About → Wrong word or translation, or [this form](https://github.com/kevalgangani/gauge/issues/new?template=translation.yml).
 
 **Translate new or changed texts.** The scripts write one file for each language, a text to a line, and take them back. Keep the folder outside the repository.
 
@@ -92,9 +94,9 @@ python3 scripts/check-translations.py --work ~/gauge-texts --language de
 python3 scripts/translations.py import --work ~/gauge-texts
 ```
 
-If you change an English text, its translations have to be made again: lint names them, and the exported files have the old ones under "previous". If you can't, leave that failure and say so in the pull request.
+If you change an English text, its translations have to be made again: the check names them, and the exported files have the old ones under "previous".
 
-**Add a language.** Open an issue first. It takes all of the roughly 900 texts at once, since lint fails on a missing one, and somebody who reads the language well.
+**Add a language.** Open an issue first. It takes all of the roughly 900 texts, since a release fails on a missing one, and somebody who reads the language well.
 
 1. Name it in `LANGUAGES` in `scripts/translations.py`, with its [plural categories](https://www.unicode.org/cldr/charts/latest/supplemental/language_plural_rules.html); in `WRONG_QUOTES` in `scripts/translation_rules.py`; in `REGIONS` in `scripts/draw-translations.py`; and in Xcode, in the project's Localizations and in `CFBundleLocalizations` in `App/Gauge/Info.plist`. `python3 scripts/test_check_translations.py` says what is missing; two of its tests count the languages.
 2. Export, translate, check and import, as above.

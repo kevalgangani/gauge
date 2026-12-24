@@ -77,6 +77,6 @@ You need the repository checked out and Xcode installed. The `sensor-probe` tool
    - **Storage:** copy a large file to and from the internal SSD (for example with `dd`). The HID `NAND CH` sensors should warm; look for SMC keys that move with them.
    - **Battery:** compare candidate keys with the HID `gas gauge battery` reading. They should agree within a degree or two and change together while charging.
 5. **Keep a key only if it tracks the load you applied**, and does so again when you repeat the test. Leave out keys you can't explain; Gauge hides them once your model has an entry.
-6. **Add the rules** under your model identifier in `SensorLabels.json`, and any new label text to the String Catalog, with a comment for translators. The checks also ask for its translations; leave them to us if you can't write them.
+6. **Add the rules** under your model identifier in `SensorLabels.json`, and any new label text to the String Catalog, with a comment for translators. You don't have to translate it.
 7. **Check the result.** Run `scripts/test-package.sh --filter SensorsFeatureTests`, then build Gauge and open the Sensors dropdown. The Temperatures section shows one average per group; in the group rows and the row of other sensors, every sensor should have a name and sit in the right group, and nothing you meant to hide should appear.
 8. **Open a pull request** that states the model identifier, the macOS version, and which load you used to verify each key.
