@@ -27,6 +27,8 @@ extension MicrophoneModel {
     static let muteRetries: [TimeInterval] = [0.25, 1, 3, 8]
     /// The waits before each retry of restoring.
     static let restoreRetries: [TimeInterval] = [0.25, 1]
+    /// How long after a write a driver may still get to it: a little longer than the last retry.
+    static let slowestDriver: TimeInterval = 2
     /// The input level above which a microphone counts as opened again. Levels are often kept in
     /// 255 steps (a MacBook's microphone read 192/255), so this lets a driver round 0 up by as
     /// many as five. On that microphone it is half a decibel above the bottom of the range, too
@@ -56,7 +58,8 @@ extension MicrophoneModel {
 
     private func unmute() {
         generation += 1
-        let present = Set(hardware.devices(.input).map(\.uid))
+        let devices = hardware.devices(.input)
+        let present = Set(devices.map(\.uid))
         let changed = saved.filter { !$0.value.isSilent }
         for (uid, state) in changed where !present.contains(uid) { owed[uid] = state }
         let restoring = changed.filter { present.contains($0.key) }
@@ -74,16 +77,18 @@ extension MicrophoneModel {
     /// An input that keeps refusing is skipped unless `retrying` (a timed retry, which is bounded).
     func enforceMute(_ devices: [AudioDevice], retrying: Bool = false) {
         let recording = allowsCallAppsToUnmute ? hardware.recordingDevices() : []
+        noteDone(devices)
         for device in devices {
             let controls = controls(device)
-            if saved[device.uid] == nil {
-                saved[device.uid] = SavedInputState(wasMuted: controls.muted, volume: controls.volume)
-            }
-            if confirmed.contains(device.uid), isReopened(controls), recording.contains(device.id) {
+            if saved[device.uid] == nil { saved[device.uid] = stateBefore(device, controls) }
+            if confirmed.contains(device.id), isReopened(controls), recording.contains(device.id),
+                !isLateArrival(device, controls)
+            {
                 // A call app's own unmute: hand the microphones back.
                 toggleMicMute()
                 return
             }
+            if isSilent(controls) { refusals[device.uid] = nil }
             if !retrying, refusals[device.uid, default: 0] >= Self.refusalLimit { continue }
             silence(device, controls)
         }
@@ -101,7 +106,7 @@ extension MicrophoneModel {
         let uncontrolled = devices.filter { !hasControls(controls($0)) }
         let inUse = uncontrolled.isEmpty ? [] : inputsInUse()
         let inputs = CheckedInputs(
-            uids: Set(devices.map(\.uid)),
+            ids: Set(devices.map(\.id)),
             uncontrolledInUse: Set(uncontrolled.filter { inUse.contains($0.id) }.map(\.uid)),
             open: Set(devices.filter { hasControls(controls($0)) && !readsAsSilent($0) }.map(\.uid)),
             isUnreadable: hardware.lastListFailed)
@@ -124,7 +129,7 @@ extension MicrophoneModel {
         let unreadable = hardware.lastListFailed
         let devices = all.filter { saved[$0.uid] != nil }
         let loud = loudInputs(devices)
-        confirmed.formUnion(devices.filter { isSilent(controls($0)) }.map(\.uid))
+        confirmed.formUnion(devices.filter { isSilent(controls($0)) }.map(\.id))
         guard !loud.isEmpty || unreadable else {
             warning = nil
             return
@@ -133,12 +138,10 @@ extension MicrophoneModel {
         warning = unreadable ? .unreadable : .notMuted(loud.map(\.name))
         guard attempt < retryWaits.count else { return }
         let generation = generation
-        DispatchQueue.main.asyncAfter(deadline: .now() + retryWaits[attempt]) { [weak self] in
-            MainActor.assumeIsolated {
-                guard let self, self.isMicMuted, self.generation == generation else { return }
-                self.enforceMute(self.hardware.devices(.input), retrying: true)
-                self.verifyMute(attempt: attempt + 1)
-            }
+        after(retryWaits[attempt]) { [weak self] in
+            guard let self, isMicMuted, self.generation == generation else { return }
+            enforceMute(hardware.devices(.input), retrying: true)
+            verifyMute(attempt: attempt + 1)
         }
     }
 
@@ -165,49 +168,82 @@ extension MicrophoneModel {
                 owed[uid] = state
                 continue
             }
+            let before = controls(device)
+            // Tried again only where it hasn't come back: somebody may have set another level since.
+            if attempt > 0, matches(state, before) { continue }
             write(state, to: device)
+            noteWrite(state, to: device, before: before)
             if !matches(state, controls(device)) { failed[uid] = state }
         }
+        noteDone(devices)
         save()
+        observeInputsWhileMuted(devices)
+        if attempt == 0, !writes.isEmpty {
+            // By then each is back or never will be, and nobody may say so.
+            after(Self.slowestDriver) { [weak self] in
+                guard let self, !isMicMuted else { return }
+                inputsChanged()
+            }
+        }
         guard !failed.isEmpty else { return }
         guard attempt < Self.restoreRetries.count else {
             warning = .notRestored(devices.filter { failed[$0.uid] != nil }.map(\.name))
+            for uid in failed.keys { writes[uid] = nil }
+            observeInputsWhileMuted(devices)
             return
         }
         let generation = generation
-        DispatchQueue.main.asyncAfter(deadline: .now() + Self.restoreRetries[attempt]) { [weak self] in
-            MainActor.assumeIsolated {
-                guard let self, !self.isMicMuted, self.generation == generation else { return }
-                self.restore(failed, attempt: attempt + 1)
-            }
+        after(Self.restoreRetries[attempt]) { [weak self] in
+            guard let self, !isMicMuted, self.generation == generation else { return }
+            // Not where somebody has set another level since.
+            restore(failed.filter { writes[$0.key] != nil }, attempt: attempt + 1)
         }
     }
 
-    /// Inputs unplugged while Mic Mute was on get their levels back when they return.
-    func restoreOwed(_ devices: [AudioDevice]) {
-        let returning = owed.filter { uid, _ in devices.contains { $0.uid == uid } }
-        guard !returning.isEmpty else { return }
-        for uid in returning.keys { owed[uid] = nil }
-        restore(returning, attempt: 0)
+    /// While Mic Mute is off: inputs unplugged while it was on get their levels back when they return.
+    func settleAfterMute(_ devices: [AudioDevice]) {
+        noteDone(devices)
+        let back = owed.filter { uid, _ in devices.contains { $0.uid == uid } }
+        guard !back.isEmpty else { return }
+        for uid in back.keys { owed[uid] = nil }
+        restore(back, attempt: 0)
     }
 
-    /// While Mic Mute is on, every input is watched, so a level raised elsewhere is caught.
+    // MARK: - Watching
+
+    /// While Mic Mute is on, every input is watched from when it connects until it leaves, so a level raised
+    /// elsewhere is caught. The list is watched too, or the first one would come unseen. After Mic Mute that
+    /// goes on for the inputs that aren't back yet.
     func observeInputsWhileMuted(_ devices: [AudioDevice]) {
-        guard isMicMuted else {
-            for key in mutedObservers { hardware.stopObserving(key: key) }
-            mutedObservers = []
-            return
+        var wanted: [String: AudioObjectID?] = [:]
+        if isMicMuted || !owed.isEmpty { wanted["micMute"] = .some(nil) }
+        // The id belongs to it: one that comes back has another.
+        for device in devices where isMicMuted || writes[device.uid] != nil {
+            wanted["micMute.\(device.uid).\(device.id)"] = device.id
         }
-        for device in devices {
-            let key = "micMute.\(device.uid)"
-            guard mutedObservers.insert(key).inserted else { continue }
-            hardware.observe(key: key, device: device.id, scope: .input) { [weak self] in
-                guard let self, self.isMicMuted else { return }
-                let devices = self.hardware.devices(.input)
-                self.enforceMute(devices)
-                self.verifyMuteIfInputsChanged(devices)
-            }
+        // A list that can't be read says nothing about who left.
+        if !isMicMuted || !hardware.lastListFailed {
+            for key in mutedObservers.subtracting(wanted.keys) { hardware.stopObserving(key: key) }
+            mutedObservers.formIntersection(wanted.keys)
         }
+        for (key, device) in wanted where mutedObservers.insert(key).inserted {
+            hardware.observe(key: key, device: device, scope: .input) { [weak self] in self?.inputsChanged() }
+        }
+    }
+
+    /// Keeps Mic Mute in force from launch, whether or not anything of Sound shows, and gives inputs that are
+    /// owed their levels those back. The chosen microphone waits until Sound is needed, as ever.
+    func holdFromLaunch() {
+        guard isMicMuted || !owed.isEmpty else { return }
+        inputsChanged()
+    }
+
+    /// Whether or not anything of Sound runs.
+    private func inputsChanged() {
+        let devices = hardware.devices(.input)
+        if isMicMuted { enforceMute(devices) } else { settleAfterMute(devices) }
+        observeInputsWhileMuted(devices)
+        verifyMuteIfInputsChanged(devices)
     }
 
     // MARK: - Controls
@@ -218,7 +254,7 @@ extension MicrophoneModel {
         let volume: Float?
     }
 
-    private func controls(_ device: AudioDevice) -> Controls {
+    func controls(_ device: AudioDevice) -> Controls {
         Controls(
             muted: hardware.canMute(device.id, scope: .input) ? hardware.isMuted(device.id, scope: .input) : nil,
             volume: hardware.canSetVolume(device.id, scope: .input) ? hardware.volume(device.id, scope: .input) : nil)
@@ -254,16 +290,16 @@ extension MicrophoneModel {
     private func silence(_ device: AudioDevice, _ controls: Controls) {
         let writesMute = controls.muted == false
         let writesVolume = controls.volume.map { $0 != 0 } ?? false
-        guard writesMute || writesVolume else {
-            if isSilent(controls) { refusals[device.uid] = nil }
-            return
-        }
+        guard writesMute || writesVolume else { return }
         do {
             if writesMute { try hardware.setMuted(true, device.id, scope: .input) }
             if writesVolume { try hardware.setVolume(0, device.id, scope: .input) }
         } catch {
             Self.logger.error("Couldn't mute an input: \(String(describing: error), privacy: .public)")
         }
+        let silence = SavedInputState(
+            wasMuted: controls.muted.map { _ in true }, volume: controls.volume.map { _ in 0 })
+        noteWrite(silence, to: device, before: controls)
         guard !isSilent(self.controls(device)) else {
             refusals[device.uid] = nil
             return
@@ -283,7 +319,7 @@ extension MicrophoneModel {
         }
     }
 
-    private func matches(_ state: SavedInputState, _ controls: Controls) -> Bool {
+    func matches(_ state: SavedInputState, _ controls: Controls) -> Bool {
         let volumeMatches = state.volume.map { abs(($0) - (controls.volume ?? -1)) < 0.005 } ?? true
         let muteMatches = state.wasMuted.map { $0 == controls.muted } ?? true
         return volumeMatches && muteMatches
@@ -309,7 +345,8 @@ extension MicrophoneModel {
 
 /// The inputs as Mic Mute last checked them.
 struct CheckedInputs: Equatable {
-    let uids: Set<String>
+    /// By id: one that comes back has another, and is checked anew.
+    let ids: Set<AudioObjectID>
     /// The inputs with no controls that were in use.
     let uncontrolledInUse: Set<String>
     /// The inputs that were asked to be silent and weren't.
