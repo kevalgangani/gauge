@@ -15,9 +15,12 @@ public enum ViewRenderer {
     private static let scale: CGFloat = 2
 
     /// Where the pictures go: the folder in GAUGE_RENDER_DIR; nil when it isn't set, for none.
-    static var folder: URL? {
+    nonisolated static var folder: URL? {
         ProcessInfo.processInfo.environment["GAUGE_RENDER_DIR"].map { URL(filePath: $0, directoryHint: .isDirectory) }
     }
+
+    /// Whether pictures are written, for a test that does nothing else.
+    public nonisolated static var writes: Bool { folder != nil }
 
     /// `view` at `width` points in the light or dark appearance, or nil if it can't be drawn.
     /// Without a `height`, the view takes its own.

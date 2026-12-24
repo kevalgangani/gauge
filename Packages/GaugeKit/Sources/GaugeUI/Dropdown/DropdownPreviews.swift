@@ -21,7 +21,7 @@ private struct SampleDropdown: View {
 
     var body: some View {
         DropdownContainer(maxHeight: maxHeight) {
-            DropdownHeader(title: "CPU", context: "Apple M4 Max · 14 cores", value: "38", unit: "%")
+            DropdownHeader(title: "CPU")
         } content: {
             Tile(title: nil) {
                 HistoryChart(

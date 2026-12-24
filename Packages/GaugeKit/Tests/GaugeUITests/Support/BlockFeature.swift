@@ -12,6 +12,8 @@ import SystemKit
     let customization: DropdownCustomization
     var columns = 1
     private let empty = EmptySections()
+    /// What the header gives Combined to show beside the name.
+    let headline = Headline()
     var loadState = LoadState.ready
     /// The sections that have nothing in them now.
     var emptySections: Set<String> {
@@ -40,7 +42,7 @@ import SystemKit
             SectionedDropdown(
                 customization: customization, sections: customization.sections
             ) {
-                DropdownHeader(title: "CPU", context: nil, value: "24", unit: "%")
+                DropdownHeader(title: "CPU", value: self.headline.value)
             } section: { id in
                 self.section(id)
             })
@@ -86,4 +88,8 @@ import SystemKit
 
 @MainActor @Observable private final class EmptySections {
     var ids: Set<String> = []
+}
+
+@MainActor @Observable final class Headline {
+    var value: String? = "24%"
 }

@@ -70,8 +70,29 @@ import Testing
     /// Keep Awake and Bluetooth, whose overview has no place for it.
     @Test func aModuleWithoutAnOverviewHasItsNameAbove() async throws {
         let spoken = try await lines(HostedView(block(feature(hasOverview: false))))
-        #expect(spoken.first == "CPU, Collapsed")
+        #expect(spoken.first == "CPU, 24%, Collapsed")
         #expect(spoken.filter { $0.hasPrefix("CPU, ") }.count == 1)
+    }
+
+    /// As in 1.7.0: the value of its header, whichever section comes first.
+    @Test func aModuleWithoutAnOverviewShowsItsValueBesideItsName() async throws {
+        let feature = feature(marks: false, hasOverview: false)
+        #expect(try await lines(HostedView(block(feature))).first == "CPU, 24%")
+        feature.customization.setShown(false, sectionID: "graph")
+        #expect(try await lines(HostedView(block(feature))).first == "CPU, 24%")
+        feature.headline.value = "Muted"
+        #expect(try await lines(HostedView(block(feature))).first == "CPU, Muted")
+        feature.headline.value = nil
+        #expect(try await lines(HostedView(block(feature))).first == "CPU")
+    }
+
+    /// It follows the reading while the dropdown is open.
+    @Test func theValueBesideTheNameChanges() async throws {
+        let feature = feature(marks: false, hasOverview: false)
+        let tree = HostedView(block(feature))
+        #expect(try await lines(tree).first == "CPU, 24%")
+        feature.headline.value = "31%"
+        #expect(try await tree.elements { $0.first?.spoken == "CPU, 31%" }.first?.spoken == "CPU, 31%")
     }
 
     /// Without the Combined dropdown around it nothing can open.
@@ -114,35 +135,5 @@ import Testing
         selection.toggle(CombinedBlock.id(of: "cpu"))
         let (left, right) = (try await brightness(x: 2), try await brightness(x: 318))
         #expect(left < 0.98 && left == right)
-    }
-
-    // MARK: Pictures
-
-    /// Past the height of the screen the blocks scroll under the title bar.
-    @Test func manyBlocksScroll() async throws {
-        let all = HostedView(CombinedPreviewData.dropdown(CombinedPreviewData.modules, maxHeight: 1_200))
-        _ = try await all.elements()
-        #expect(all.scrollView == nil)
-        let capped = HostedView(CombinedPreviewData.dropdown(CombinedPreviewData.modules, maxHeight: 400))
-        _ = try await capped.elements()
-        #expect(capped.scrollView != nil)
-        #expect(capped.window.frame.height == 400)
-    }
-
-    /// Set GAUGE_RENDER_DIR to write combined{,-open,-states,-paused,-scrolling}-{light,dark}.png.
-    @Test func rendersTheCombinedDropdown() throws {
-        typealias Data = CombinedPreviewData
-        let background = Color(nsColor: .windowBackgroundColor)
-        let pictures: [(String, AnyView)] = [
-            ("combined", AnyView(Data.dropdown(Data.modules))),
-            ("combined-open", AnyView(Data.dropdown(Data.modules, open: Data.cpu))),
-            ("combined-states", AnyView(Data.dropdown(Data.states))),
-            ("combined-paused", AnyView(Data.dropdown(Data.modules, isPaused: true))),
-            ("combined-scrolling", AnyView(Data.dropdown(Data.modules, maxHeight: 400))),
-        ]
-        for (name, view) in pictures {
-            try ViewRenderer.write(view.background(background), named: name, width: 320)
-        }
-        #expect(try #require(ViewRenderer.image(of: pictures[0].1, width: 320, isDark: false)).size.height > 500)
     }
 }

@@ -165,7 +165,7 @@ private let mouseItemID = "battery.device.\(Fixture.mouseAddress)"
         #expect(harness.reader.reportCount > 0)
     }
 
-    @Test func openingTheDropdownReadsTheDevicesAndGivesTheRelatedValue() async {
+    @Test func openingTheDropdownReadsTheDevicesAndSaysHowMany() async throws {
         let harness = Harness()
         defer { harness.store.cleanUp() }
         harness.reader.reportData = Fixture.report(connected: [Fixture.mouse, Fixture.buds()])
@@ -177,6 +177,9 @@ private let mouseItemID = "battery.device.\(Fixture.mouseAddress)"
             try? await Task.sleep(for: .milliseconds(5))
         }
         #expect(monitor.relatedValue == "2 devices")
+        // Without a ring to say something, Combined says it beside the name.
+        let block = HostedView(CombinedBlock(monitor) {})
+        #expect(try await block.elements().first?.spoken == "Bluetooth, 2 devices")
         monitor.detailDidClose()
     }
 

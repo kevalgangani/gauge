@@ -31,9 +31,10 @@ final class CombinedPageTests {
 
     private var combined: CombinedSettingsModel { model.combined }
 
+    private let hotkeys = DropdownHotkeys(featureIDs: [AlphaID.id], store: MemoryHotkeyStore(), setActions: { _ in })
+
     /// Runs `body` with what VoiceOver gets of `view`.
     private func read<Result>(_ view: some View, _ body: (AccessibilityElement) throws -> Result) rethrows -> Result {
-        let hotkeys = DropdownHotkeys(featureIDs: [AlphaID.id], store: MemoryHotkeyStore(), setActions: { _ in })
         let (window, root) = AccessibilityElement.host(view.environment(hotkeys))
         defer { window.close() }
         return try body(root)
@@ -96,6 +97,34 @@ final class CombinedPageTests {
             #expect(root.first(.radioButton, label: "Graph")?.text == "1")
             #expect(root.all.contains { $0.label == "Width" || $0.text == "Width" })
         }
+    }
+
+    /// Each row opens its own reading's popover, and what is changed there changes that one alone.
+    @Test func aRowsPopoverChangesItsOwnReading() async throws {
+        let (window, root) = AccessibilityElement.host(page.environment(hotkeys))
+        defer { window.close() }
+        window.alphaValue = 0
+        let opened = try await OpenedPopover.window(over: window) {
+            try #require(root.first(.button, label: "b1, Symbol & Value Options")).press()
+        }
+        defer { opened.close() }
+        let popover = try #require(opened.contentView)
+        let options = AccessibilityElement(of: popover)
+        #expect(await settles { options.first(.radioButton, label: "Small") != nil })
+        try #require(options.first(.radioButton, label: "Small")).press()
+        #expect(await settles { self.settings.combinedAppearance(entryID: "b1:value").textSize == .small })
+
+        combined.setAppearance(
+            MenuBarAppearance(color: RGBAColor(red: 1, green: 0, blue: 0), textSize: .small), entryID: "b1:value")
+        #expect(await settles { popover.firstColorWell != nil })
+        try #require(popover.firstColorWell).pick(NSColor(srgbRed: 0, green: 1, blue: 0, alpha: 1))
+        #expect(
+            await settles {
+                self.settings.combinedAppearance(entryID: "b1:value").color == RGBAColor(red: 0, green: 1, blue: 0)
+            })
+        #expect(settings.combinedAppearance(entryID: "a1:value") == .standard)
+        // The menu bar's label and the page's follow.
+        #expect(combined.readings.map(\.label.options.appearance.textSize) == [.regular, .small])
     }
 
     /// The same item can be there twice, but never twice in one style.

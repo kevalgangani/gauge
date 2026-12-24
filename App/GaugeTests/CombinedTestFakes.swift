@@ -33,6 +33,7 @@ final class CombinedTestFeature<ID: CombinedTestID>: Feature {
     var dropdownCustomization: DropdownCustomization?
     private(set) var startCount = 0
     private(set) var stopCount = 0
+    var isRunning: Bool { startCount > stopCount }
     private(set) var openCount = 0
     private(set) var closeCount = 0
     /// How often its summary was opened and closed, in the Combined dropdown.
@@ -60,15 +61,18 @@ final class CombinedTestFeature<ID: CombinedTestID>: Feature {
     var detailView: AnyView {
         AnyView(
             DropdownContainer {
-                DropdownHeader(title: Self.displayName, context: nil, value: nil, unit: nil)
+                DropdownHeader(title: Self.displayName)
             } content: {
                 Tile(title: nil) { Text(verbatim: "All of \(ID.id.rawValue)") }
+                ForEach(relatedModules, id: \.featureID.rawValue) { RelatedModuleRow($0.featureID) }
             })
     }
     var combinedSummary: AnyView { AnyView(Text(verbatim: "Summary of \(ID.id.rawValue)")) }
     /// What its open block shows; nil for a module that has nothing to add.
     var detail: String?
     var combinedDetail: AnyView? { detail.map { AnyView(Text(verbatim: $0)) } }
+    /// What other modules' lines about it say.
+    var relatedValue: String?
     /// The modules its dropdown has a line of.
     var relatedModules: [RelatedModule] = []
     func summaryDidOpen() { summaryOpenCount += 1 }

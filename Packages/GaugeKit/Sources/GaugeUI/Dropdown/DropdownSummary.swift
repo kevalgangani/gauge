@@ -20,48 +20,18 @@ extension EnvironmentValues {
     /// Whether a summary draws what it adds once its block is opened instead of the overview: the
     /// sections marked ``DropdownSection/isInCombined``. Set together with `isDropdownSummary`.
     @Entry var isSummaryDetail = false
+    /// Whether the header of a summary is kept, unseen, for its value (``DropdownHeadlineKey``).
+    @Entry var keepsHeaderInSummary = false
 }
 
-/// A dropdown's headline reading as the Combined dropdown shows it beside the module's name:
-/// the same value the dropdown's overview (and usually the menu bar item) shows, so the two never
-/// disagree. ``DropdownHeader`` publishes it through ``DropdownHeadlineKey``.
-public struct DropdownHeadline: Equatable, Sendable {
-    /// One value of the reading, such as "56%" or the network download rate.
-    public struct Part: Equatable, Sendable {
-        /// The SF Symbol drawn before the value, for example "arrow.down"; `nil` for none.
-        public let symbol: String?
-        /// The formatted value with its unit, for example "56%" or "1,350 rpm".
-        public let text: String
-    }
-
-    /// The values, left to right.
-    public let parts: [Part]
-
-    /// The reading of a header with one value: `value` followed by `unit`, with a space before a
-    /// unit that is a word ("1,350 rpm") and none before a sign ("56%", "49°C"). `nil` without a value.
-    static func single(value: String?, unit: String?) -> DropdownHeadline? {
-        guard let value else { return nil }
-        guard let unit, !unit.isEmpty else { return DropdownHeadline(parts: [Part(symbol: nil, text: value)]) }
-        let spaced = unit.first.map { $0.isLetter } ?? false
-        return DropdownHeadline(parts: [Part(symbol: nil, text: value + (spaced ? " " : "") + unit)])
-    }
-
-    /// The reading of a header with stacked values, such as network ↓ and ↑.
-    static func stacked(_ rows: [DropdownHeader.StackedValue]) -> DropdownHeadline? {
-        rows.isEmpty ? nil : DropdownHeadline(parts: rows.map { Part(symbol: $0.symbol, text: $0.value) })
-    }
-
-    /// The reading as one string, for VoiceOver.
-    public var spokenText: String { parts.map(\.text).joined(separator: ", ") }
-}
-
-/// Carries the ``DropdownHeadline`` of a dropdown drawn as a summary up to the Combined dropdown.
+/// Carries the value of a ``DropdownHeader`` to the Combined dropdown, which shows it beside the name of a
+/// module without an overview, such as "Off" for Keep Awake.
 public struct DropdownHeadlineKey: PreferenceKey {
-    /// No reading.
-    public static var defaultValue: DropdownHeadline? { nil }
+    /// No value.
+    public static var defaultValue: String? { nil }
 
-    /// The first reading published wins; a summary holds one header.
-    public static func reduce(value: inout DropdownHeadline?, nextValue: () -> DropdownHeadline?) {
+    /// The first value published wins; a summary holds one header.
+    public static func reduce(value: inout String?, nextValue: () -> String?) {
         if value == nil { value = nextValue() }
     }
 }

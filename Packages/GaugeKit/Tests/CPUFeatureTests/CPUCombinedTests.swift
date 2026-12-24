@@ -8,16 +8,12 @@ import Testing
 
 /// Pins CPU's block in the Combined dropdown, closed and opened.
 @Suite(.serialized) @MainActor struct CPUCombinedTests {
-    /// The Combined dropdown shows the first section and reads the headline.
     @Test func combinedShowsTheRingWithTwoReadings() async throws {
-        final class Box { var headline: DropdownHeadline? }
-        let box = Box()
         let cpu = await SampleCPU().sampled()
-        let summary = cpu.monitor.combinedSummary.onPreferenceChange(DropdownHeadlineKey.self) { headline in
-            MainActor.assumeIsolated { box.headline = headline }
-        }
-        #expect(try await spoken(summary) == ["CPU load, 24%", "1 min load, 2.07", "Uptime, 4 days, 18 hr"])
-        #expect(box.headline?.spokenText == "24%")
+        #expect(
+            try await spoken(cpu.monitor.combinedSummary) == [
+                "CPU load, 24%", "1 min load, 2.07", "Uptime, 4 days, 18 hr",
+            ])
     }
 
     /// Opened, its block has the main graph and the first processes. The graph keeps its legend, because

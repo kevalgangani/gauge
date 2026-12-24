@@ -58,17 +58,6 @@ import Testing
         #expect(!has(spoken, "Home Wi-Fi"), "\(spoken)")
     }
 
-    @Test func combinedShowsBothRatesAsItsHeadline() async throws {
-        defer { network.store.cleanUp() }
-        try await network.read()
-        var headline: DropdownHeadline?
-        let view = HostedView(
-            network.monitor.detailView.onPreferenceChange(DropdownHeadlineKey.self) { headline = $0 })
-        _ = try await view.elements()
-        #expect(headline?.parts.map(\.text) == [rate(8_400_000), rate(1_200_000)])
-        #expect(headline?.parts.map(\.symbol) == ["arrow.down", "arrow.up"])
-    }
-
     @Test(arguments: [TrafficGraphLayout.centred, .overlaid])
     func downAndUpKeepTheirSideColourAndNameInEveryRange(layout: TrafficGraphLayout) throws {
         defer { network.store.cleanUp() }

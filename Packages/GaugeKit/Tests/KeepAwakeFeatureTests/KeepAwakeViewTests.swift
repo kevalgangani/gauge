@@ -47,16 +47,14 @@ import Testing
     }
 
     /// One text, so a language can put its word for "left" before the time.
-    @Test func combinedShowsTheTimeLeftAsOneText() async throws {
+    @Test func combinedShowsTheTimeLeftBesideTheNameAsOneText() async throws {
         let harness = try Harness()
-        #expect(KeepAwakeText.header(harness.model) == "Off")
+        func name() async throws -> String? {
+            try await HostedView(CombinedBlock(harness.monitor) {}).elements().first?.spoken
+        }
+        #expect(try await name() == "Keep Awake, Off")
         harness.model.turnOn(.oneHour)
-        #expect(KeepAwakeText.header(harness.model) == "1:00 left")
-        var headline: DropdownHeadline?
-        let view = HostedView(
-            harness.monitor.detailView.onPreferenceChange(DropdownHeadlineKey.self) { headline = $0 })
-        _ = try await view.elements()
-        #expect(headline?.parts.map(\.text) == ["1:00 left"])
+        #expect(try await name() == "Keep Awake, 1:00 left")
     }
 
     @Test func theRingSaysTheTimeLeftInWords() async throws {

@@ -13,7 +13,7 @@ struct CombinedDropdownView: View {
 
     var body: some View {
         DropdownContainer {
-            DropdownHeader(title: "Combined", context: nil, value: nil, unit: nil)
+            DropdownHeader(title: "Combined")
         } content: {
             if features.isEmpty {
                 Tile(title: nil) {

@@ -125,10 +125,8 @@ struct SettingsPicturesTests {
         defer { desktop.close() }
         window.orderBack(nil)
         desktop.orderBack(nil)
-        let before = Set(NSApp.windows.filter(\.isVisible).map(\.windowNumber))
-        try open()
+        let popover = try await OpenedPopover.window(over: window, open)
         try await Task.sleep(for: .seconds(1.5))
-        let popover = try #require(NSApp.windows.first { $0.isVisible && !before.contains($0.windowNumber) })
         try ViewRenderer.save(WindowRenderer.image(of: [popover, window, desktop]), named: name, isDark: isDark)
         popover.close()
         try await Task.sleep(for: .seconds(0.5))

@@ -11,6 +11,8 @@ public struct CombinedBlock: View {
     private let openModule: @MainActor () -> Void
     @Environment(\.disclosureSelection) private var selection
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// The value beside the name of a module without an overview.
+    @State private var headline: String?
 
     /// Creates the block of `feature`.
     ///
@@ -31,8 +33,11 @@ public struct CombinedBlock: View {
         let isOpen = detail != nil && selection?.openID == id
         let press = detail == nil ? openModule : toggle
         VStack(spacing: 0) {
-            summary(CombinedBlockName(feature: feature, isOpen: detail == nil ? nil : isOpen, press: press))
-                .frame(maxWidth: .infinity, alignment: .leading)
+            summary(
+                CombinedBlockName(
+                    feature: feature, value: headline, isOpen: detail == nil ? nil : isOpen, press: press)
+            )
+            .frame(maxWidth: .infinity, alignment: .leading)
             // Always there and clipped, so the detail slides out from under the overview.
             VStack(spacing: 0) {
                 if isOpen, let detail {
@@ -62,7 +67,7 @@ public struct CombinedBlock: View {
         } else {
             VStack(alignment: .leading, spacing: 8) {
                 name
-                feature.combinedSummary
+                feature.combinedSummary.onPreferenceChange(DropdownHeadlineKey.self) { headline = $0 }
             }
         }
     }
@@ -85,23 +90,33 @@ public struct CombinedBlock: View {
 /// The name of a module in its block, with a chevron that says what a click does.
 private struct CombinedBlockName: View {
     let feature: any Feature
+    /// What stands at the other edge of its line, where no overview says it.
+    let value: String?
     /// Whether the block is open; nil for one that can't open, whose name leads to the module.
     let isOpen: Bool?
     let press: @MainActor () -> Void
 
     var body: some View {
-        let button = Button(action: press) {
+        Button(action: press) {
             HStack(alignment: .firstTextBaseline, spacing: 5) {
                 Text(type(of: feature).displayName).font(.body.weight(.semibold)).lineLimit(1)
                 RowChevron(direction: isOpen.map { $0 ? .up : .down } ?? .right)
+                if let value {
+                    Spacer(minLength: 8)
+                    Text(verbatim: value).monospacedDigit().lineLimit(1)
+                }
             }
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        if let isOpen {
-            button.accessibilityValue(isOpen ? Text("Expanded", bundle: .module) : Text("Collapsed", bundle: .module))
-        } else {
-            button.accessibilityHint(Text("Opens its dropdown.", bundle: .module))
+        .accessibilityLabel(Text(type(of: feature).displayName))
+        .accessibilityValue(Text(verbatim: [value, state].compactMap(\.self).joined(separator: ", ")))
+        .accessibilityHint(isOpen == nil ? Text("Opens its dropdown.", bundle: .module) : Text(verbatim: ""))
+    }
+
+    private var state: String? {
+        isOpen.map {
+            $0 ? String(localized: "Expanded", bundle: .module) : String(localized: "Collapsed", bundle: .module)
         }
     }
 }

@@ -25,31 +25,11 @@ private struct OpenModuleSettingsKey: EnvironmentKey {
 /// (`\.dropdownCommand`) on the left and a gear (`\.openModuleSettings`) on the right. A dropdown opened
 /// from another one starts with a way back (`\.dropdownBack`).
 ///
-/// The value isn't drawn here, because the dropdown's ``OverviewSection`` shows it. The header
-/// publishes it through ``DropdownHeadlineKey`` for the Combined dropdown.
 /// VoiceOver reads the name as a heading. While monitoring is paused (`\.isMonitoringPaused`)
 /// "Paused" stands under the name.
 public struct DropdownHeader: View {
-    /// One of several values of a header's reading, such as the network download rate.
-    public struct StackedValue: Sendable {
-        /// The SF Symbol drawn before the value, for example "arrow.down".
-        public let symbol: String
-        /// What VoiceOver calls the value, for example "Download".
-        public let label: LocalizedStringResource
-        /// The formatted value, for example "4.2 MB/s".
-        public let value: String
-
-        /// Creates a stacked value.
-        public init(symbol: String, label: LocalizedStringResource, value: String) {
-            self.symbol = symbol
-            self.label = label
-            self.value = value
-        }
-    }
-
     private let title: LocalizedStringResource
-    /// The reading the Combined dropdown shows beside the module's name.
-    let headline: DropdownHeadline?
+    private let value: String?
     @Environment(\.isMonitoringPaused) private var isPaused
     @Environment(\.dropdownCommand) private var command
     @Environment(\.dropdownBack) private var back
@@ -66,31 +46,16 @@ public struct DropdownHeader: View {
         isPaused ? String(localized: "Paused", bundle: .module) : nil
     }
 
-    /// Creates a header for a dropdown with one headline value.
+    /// Creates a header.
     ///
     /// - Parameters:
     ///   - title: The feature name, for example "CPU".
-    ///   - context: What the feature runs on, for example "Apple M4 Max · 14 cores". Not drawn:
-    ///     the overview has a row for it.
-    ///   - value: The formatted value without its unit, for example "38"; `nil` for none.
-    ///   - unit: The value's unit, for example "%".
-    ///   - isLoading: Whether no data has arrived yet. Not drawn: the overview shows it.
-    public init(
-        title: LocalizedStringResource, context: String?, value: String?, unit: String?, isLoading: Bool = false
-    ) {
+    ///   - value: What the Combined dropdown shows beside the name of a module without an overview, for
+    ///     example "Off"; see ``DropdownHeadlineKey``. Not drawn here. `nil` for a module with one, whose
+    ///     ring says it, and while there is nothing to say.
+    public init(title: LocalizedStringResource, value: String? = nil) {
         self.title = title
-        self.headline = .single(value: value, unit: unit)
-    }
-
-    /// Creates a header for a dropdown with several headline values, such as network ↓ and ↑.
-    ///
-    /// - Parameters:
-    ///   - title: The feature name.
-    ///   - context: What the feature runs on. Not drawn: the overview has a row for it.
-    ///   - values: The values, in order.
-    public init(title: LocalizedStringResource, context: String?, values: [StackedValue]) {
-        self.title = title
-        self.headline = .stacked(values)
+        self.value = value
     }
 
     /// The header.
@@ -116,7 +81,7 @@ public struct DropdownHeader: View {
         }
         .frame(minHeight: Self.buttonSide)
         .padding(.horizontal, -Self.buttonOutset)
-        .preference(key: DropdownHeadlineKey.self, value: headline)
+        .preference(key: DropdownHeadlineKey.self, value: value)
     }
 
     private func button(_ item: DropdownMenuItem) -> some View {

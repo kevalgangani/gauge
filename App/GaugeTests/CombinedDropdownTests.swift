@@ -145,18 +145,36 @@ final class CombinedDropdownTests {
         #expect(await settles { !self.alpha.isSummaryOpen })
     }
 
-    /// From CPU to the GPU: back to CPU first, then to Combined.
+    /// From CPU by its line about the GPU: back to CPU first, then to Combined. The GPU, which nothing else
+    /// shows, runs only while it is on screen.
     @Test func aRelatedModuleLeadsBackTheWayItWasReached() async throws {
-        let controller = await openDropdown()
-        controller.showModuleInCombined(alpha)
-        controller.showModuleInCombined(beta, backTo: alpha)
-        #expect(await settles { spoken(controller).contains("Back to alpha") })
-        #expect(beta.isDetailOpen && !alpha.isDetailOpen)
+        alpha.relatedModules = [RelatedModule(sectionID: "beta", featureID: BetaID.id)]
+        beta.relatedValue = "17%"
+        settings.setEnabled(false, itemID: "b1")
+        settings.combinedDropdownModules = [AlphaID.id]
+        let controller = StatusBarController(
+            features: [alpha, beta], settings: settings, sampler: Sampler(), activator: CombinedQuietActivator())
+        controller.reload()
+        await controller.waitForItems()
+        controller.toggleCombinedDropdown()
+        #expect(await settles { self.alpha.isSummaryOpen })
+        #expect(!beta.isRunning)
+        try press("alpha", in: controller)
+        #expect(await settles { spoken(controller).contains("Open alpha") })
+        try press("Open alpha", in: controller)
+        #expect(await settles { spoken(controller).contains("beta, 17%") })
+        try press("beta, 17%", in: controller)
+        #expect(await settles { spoken(controller).contains("All of beta") })
+        #expect(beta.isDetailOpen && beta.isRunning && !alpha.isDetailOpen)
+        #expect(!spoken(controller).contains("Back to Combined"))
         try press("Back to alpha", in: controller)
         #expect(await settles { spoken(controller).contains("Back to Combined") })
         #expect(alpha.isDetailOpen && !beta.isDetailOpen)
+        try press("Back to Combined", in: controller)
+        #expect(await settles { spoken(controller).contains("Summary of alpha") })
+        #expect(await settles { !self.beta.isRunning })
         controller.closeAllDropdowns(nil)
-        #expect(await settles { !self.alpha.isDetailOpen })
+        #expect(await settles { !self.alpha.isSummaryOpen })
     }
 
     /// 1.7.0's words for a list somebody emptied.

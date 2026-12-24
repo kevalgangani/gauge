@@ -15,9 +15,7 @@ struct DeviceDetailView: View {
     var body: some View {
         let device = devices.device(id)
         DropdownContainer {
-            DropdownHeader(
-                title: .verbatim(device?.name ?? name), context: nil,
-                value: device.map { Formatters.percent($0.level) }, unit: nil)
+            DropdownHeader(title: .verbatim(device?.name ?? name))
         } content: {
             if let device {
                 Tile(title: nil) {
