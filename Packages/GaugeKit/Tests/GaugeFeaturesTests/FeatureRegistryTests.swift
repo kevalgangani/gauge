@@ -7,6 +7,14 @@ import Testing
 @testable import GaugeFeatures
 
 @Suite @MainActor struct FeatureRegistryTests {
+    /// With a limit the switch says on which side of it the reading turns red; a title of the item's own
+    /// would never be read, and `LimitRow` asserts that there is none.
+    @Test func onlyAWarningWithoutALimitHasATitleOfItsOwn() {
+        let titled = FeatureRegistry.makeAll().flatMap(\.menuBarItems).filter { $0.warningSwitchTitle != nil }
+        #expect(!titled.isEmpty)
+        #expect(titled.allSatisfy { $0.warningRule?.hasAdjustableThreshold == false })
+    }
+
     /// Features read their settings as they are made, so 1.7.0's must be carried over by then.
     @Test func theSettingsAreMigratedBeforeTheFeaturesAreMade() {
         let store = TestDefaults()
