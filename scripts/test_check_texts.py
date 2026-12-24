@@ -76,6 +76,10 @@ class CheckTextsTests(unittest.TestCase):
         source = 'let kind = "Mouse"  // not a text: a key\nText("Gone missing")'
         self.assert_one(self.problems(source, {}), "Gone missing")
 
+    def test_an_entry_translators_skip_needs_no_use(self):
+        kept = entry(shouldTranslate=False)
+        self.assertEqual(self.problems("", {"%@": kept}), [])
+
     def test_a_multiline_text_is_read_as_the_compiler_reads_it(self):
         source = 'Text("""\n    One sentence \\\n    over two lines.\n    """, bundle: .module)'
         self.assertEqual(self.problems(source, {"One sentence over two lines.": entry()}), [])

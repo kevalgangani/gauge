@@ -212,7 +212,10 @@ def check_module(folder, later=()):
                 checked.add(label)
             else:
                 problems.append("%s: not in the catalog: %r" % (path.relative_to(folder.parent), label))
-    problems += ["%s: not used in the code: %r" % (name, key) for key in catalog if key not in used]
+    # An entry translators skip is the compiler's, not ours: the export needs it to leave it out.
+    problems += [
+        "%s: not used in the code: %r" % (name, key)
+        for key, entry in catalog.items() if key not in used and entry.get("shouldTranslate", True)]
     problems += ["%s: %s" % (name, problem) for key, entry in catalog.items() if key in checked
                  for problem in _entry_problems(name, key, entry)]
     return problems
