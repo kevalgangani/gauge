@@ -37,6 +37,10 @@ enum SystemCommand {
     private static func launch(
         _ process: Process, executable: String, output: Pipe, timeout: Duration, result: ResumeOnce
     ) {
+        // Not `waitUntilExit()`: about once in 700 commands it misses the end and never returns, though the
+        // process no longer counts as running.
+        let end = DispatchSemaphore(value: 0)
+        process.terminationHandler = { _ in end.signal() }
         do {
             try process.run()
         } catch {
@@ -46,7 +50,7 @@ enum SystemCommand {
         // Cancelled while it was being launched: the cancellation handler found nothing to stop.
         if result.isResumed { stop(process) }
         DispatchQueue.global().asyncAfter(deadline: .now() + timeout.timeInterval) {
-            guard process.isRunning else { return }
+            // Whatever became of the process. It changes nothing when the result is there.
             result.resume(throwing: SystemKitError.commandFailed(executable))
             stop(process)
         }
@@ -54,7 +58,7 @@ enum SystemCommand {
         // block the process before it exits. The read ends when the process does.
         DispatchQueue.global().async {
             let data = output.fileHandleForReading.readDataToEndOfFile()
-            process.waitUntilExit()
+            end.wait()
             guard process.terminationStatus == 0 else {
                 result.resume(throwing: SystemKitError.commandFailed(executable))
                 return

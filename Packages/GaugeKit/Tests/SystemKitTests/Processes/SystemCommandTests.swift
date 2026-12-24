@@ -17,6 +17,21 @@ import Testing
         #expect(data.count == 200 * 1024)
     }
 
+    /// Now and then the end of a command was missed, and whoever waited for it did so for good: AirPods kept
+    /// their level until Gauge was started again.
+    @Test func everyCommandComesBack() async throws {
+        for _ in 0..<750 {
+            try await withThrowingTaskGroup(of: Data.self) { group in
+                for _ in 0..<8 {
+                    group.addTask {
+                        try await SystemCommand.run(executable: "/bin/echo", arguments: ["x"], timeout: .seconds(60))
+                    }
+                }
+                for try await data in group { #expect(data.count == 2) }
+            }
+        }
+    }
+
     /// A hung report must not hold up the reader: it is stopped and reported as an error.
     @Test func stopsACommandThatRunsTooLong() async {
         let started = ContinuousClock.now
