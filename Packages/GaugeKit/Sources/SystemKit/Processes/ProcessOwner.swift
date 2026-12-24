@@ -1,8 +1,8 @@
+import AppKit
 import Darwin
-import Foundation
 
-/// Finds which app a process belongs to, for audio that plays from a helper: a browser's
-/// audio service, or a WebKit process working for Safari, Mail or an app's web view.
+/// Finds which app a process belongs to: what plays audio, keeps a disk busy or uses the processor is
+/// often a helper, such as a browser's audio service or a WebKit process working for Safari or Mail.
 public enum ProcessOwner {
     /// The process macOS holds responsible for `pid` (its app, for a helper or XPC service), or
     /// nil when it is `pid` itself or can't be told. Uses the private
@@ -30,6 +30,17 @@ public enum ProcessOwner {
         return NSString.path(withComponents: Array(components[...index]))
     }
 
+    /// The app with a Dock icon that `pid` works for, as
+    /// ``regularAppOwner(of:responsible:isRegularApp:parent:)`` finds it; nil for a daemon or a menu bar app.
+    public static func regularApp(of pid: pid_t) -> NSRunningApplication? {
+        regularAppOwner(
+            of: pid, responsible: responsiblePID(for: pid),
+            isRegularApp: { NSRunningApplication(processIdentifier: $0)?.activationPolicy == .regular },
+            parent: parentPID
+        )
+        .flatMap(NSRunningApplication.init(processIdentifier:))
+    }
+
     /// How many parents up a search goes: twice the longest way to `launchd` measured, 8 steps,
     /// among the 1,000 or so processes of a Mac in use. The longest way to a Dock app had 7.
     public static let parentSearchDepth = 16
@@ -47,7 +58,7 @@ public enum ProcessOwner {
     /// - Parameters:
     ///   - isRegularApp: Whether a process is an app with a Dock icon.
     ///   - parent: A process's parent; 0 or 1 (`launchd`) ends the way up.
-    public static func regularAppOwner(
+    static func regularAppOwner(
         of pid: pid_t, responsible: pid_t?, isRegularApp: (pid_t) -> Bool, parent: (pid_t) -> pid_t
     ) -> pid_t? {
         // Nothing is looked at twice, so parents that go round in a circle end the search too.

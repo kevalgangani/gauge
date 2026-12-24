@@ -19,13 +19,6 @@ final class BluetoothOutputKinds {
     private var output: String?
     private var foundNothing = false
 
-    /// One paired device in the report.
-    private struct Entry {
-        let name: String
-        let address: String
-        let minorType: String?
-    }
-
     /// Reads the device classes from `report` and calls `onFound` each time a lookup ends.
     init(
         report: @escaping @Sendable () async throws -> Data = { try await BluetoothReport.read() },
@@ -66,27 +59,11 @@ final class BluetoothOutputKinds {
     /// address, which macOS puts in the uid but doesn't document, else by its name, which both
     /// take from the device.
     static func kind(of device: AudioDevice, in report: Data) -> BluetoothAudioKind? {
-        let entries = entries(in: report)
+        // Those that aren't connected too: one that has just connected can still be among them.
+        let paired = BluetoothReport.devices(in: report)
         let uid = AccessoryBatteries.normalizedAddress(device.uid)
-        let byAddress = entries.first { !$0.address.isEmpty && uid.contains($0.address) }
-        let entry = byAddress ?? entries.first { $0.name == device.name }
-        return entry?.minorType.map(BluetoothAudioKind.init)
-    }
-
-    /// Every paired device in the report, connected or not: one that just connected may still be
-    /// listed as disconnected.
-    private static func entries(in report: Data) -> [Entry] {
-        guard let root = try? JSONSerialization.jsonObject(with: report) as? [String: Any],
-            let sections = root["SPBluetoothDataType"] as? [[String: Any]]
-        else { return [] }
-        let lists = sections.flatMap { section in
-            ["device_connected", "device_not_connected"].compactMap { section[$0] as? [[String: [String: Any]]] }
-        }
-        return lists.joined().flatMap { entry in
-            entry.map { name, fields in
-                let address = (fields["device_address"] as? String).map(AccessoryBatteries.normalizedAddress)
-                return Entry(name: name, address: address ?? "", minorType: fields["device_minorType"] as? String)
-            }
-        }
+        let byAddress = paired.first { $0.address.map { !$0.isEmpty && uid.contains($0) } ?? false }
+        let found = byAddress ?? paired.first { $0.name == device.name }
+        return found?.minorType.map(BluetoothAudioKind.init)
     }
 }
