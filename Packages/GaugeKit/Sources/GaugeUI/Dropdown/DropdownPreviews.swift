@@ -1,3 +1,4 @@
+import GaugeCore
 import SwiftUI
 
 /// A complete sample dropdown built only from the shared parts, for Xcode previews.
@@ -28,7 +29,7 @@ private struct SampleDropdown: View {
                 MirroredChart(
                     up: ChartSeries(id: "down", color: GaugeColor.download, label: .verbatim("Download"), values: user),
                     down: ChartSeries(id: "up", color: GaugeColor.upload, label: .verbatim("Upload"), values: system),
-                    peak: 1, label: .verbatim("Network history"), format: HistoryChart.percentText)
+                    peak: 1, label: .verbatim("Network history"), format: { Formatters.percent($0) })
             }
         }
     }

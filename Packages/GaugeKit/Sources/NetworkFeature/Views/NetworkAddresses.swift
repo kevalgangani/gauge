@@ -16,8 +16,7 @@ struct NetworkAddresses: View {
                     Text("Local IP", bundle: .module)
                 } trailing: {
                     // An IPv6 address may break after a colon; VoiceOver reads it whole.
-                    Text(verbatim: PublicAddressSection.wrappable(address ?? "—"))
-                        .accessibilityLabel(address.map { Text(verbatim: $0) } ?? Text("No data", bundle: .module))
+                    SpokenValue(address.map(PublicAddressSection.wrappable), spoken: address)
                 } detail: {
                     details(AddressesPresentation.entries(configuration: configuration, ports: ports))
                 }

@@ -9,8 +9,6 @@ import os
 /// The public address is looked up again only when this changes. The primary interface is
 /// read only while the dropdown is open, so an unknown one on either side isn't a change.
 struct NetworkIdentity: Equatable {
-    private static let linkLocalIPv6Prefix = "fe80:"
-
     /// The BSD name of the primary interface, when it was read.
     let primary: String?
     /// The addresses of every interface that isn't loopback, without IPv6 link-local ones.
@@ -26,7 +24,7 @@ struct NetworkIdentity: Equatable {
         let addresses = snapshot.interfaces.filter { !$0.isLoopback }.flatMap { $0.ipv4 + $0.ipv6 }
         self.init(
             primary: snapshot.primaryInterface,
-            addresses: Set(addresses.filter { !$0.lowercased().hasPrefix(Self.linkLocalIPv6Prefix) }))
+            addresses: Set(addresses.filter { !NetworkConfiguration.isLinkLocal($0) }))
     }
 
     /// Whether `other` is a different network.
