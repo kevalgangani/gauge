@@ -33,8 +33,9 @@ final class StandInModules {
     let controller: StatusBarController
     let model: SettingsModel
 
-    /// With what an earlier version `saved`, carried over as at launch.
-    init(saved: [String: Any] = [:]) {
+    /// With what an earlier version `saved`, carried over as at launch. The menu bar can wait for Welcome,
+    /// as on the first one.
+    init(saved: [String: Any] = [:], isWaitingForWelcome: Bool = false) {
         store = TestDefaults(saved)
         let defaults = store.defaults
         SettingsMigration.run(defaults)
@@ -50,7 +51,8 @@ final class StandInModules {
                 keeper: SystemShortcutKeeper(shortcuts: keys, defaults: defaults), keys: keys,
                 readConditions: { Conditions() }))
         controller = StatusBarController(
-            features: features, settings: settings, sampler: sampler, activator: CombinedQuietActivator())
+            features: features, settings: settings, sampler: sampler, activator: CombinedQuietActivator(),
+            isWaitingForWelcome: isWaitingForWelcome)
         model = SettingsModel(
             features: features, settings: settings, sampler: sampler, controller: controller,
             historyRecorder: HistoryRecorder(sources: [], isEnabled: false) { nil })

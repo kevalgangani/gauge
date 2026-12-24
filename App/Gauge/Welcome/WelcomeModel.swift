@@ -189,6 +189,8 @@ final class WelcomeModel {
             choices.modules[item.id] = false
             return
         }
+        // The items of a module that is off aren't in the menu bar, and come back with it.
+        guard settingsModel.isModuleEnabled(item.id) else { return }
         for entry in shown(item) { choices.items[entry.id] = false }
         if isFirstShowing, case .item(let id) = item.shows { choices.items[id] = false }
     }
