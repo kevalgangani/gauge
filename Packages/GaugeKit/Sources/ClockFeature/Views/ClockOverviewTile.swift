@@ -27,6 +27,8 @@ struct ClockOverviewTile: View {
                 }
             }
             .lineLimit(1)
+            // A date is longer in some languages than the room beside the face.
+            .minimumScaleFactor(0.75)
         }
     }
 
