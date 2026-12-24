@@ -31,6 +31,7 @@ public enum StoredJSON {
         }
         let values = lossy.compactMapValues(\.value)
         if values.count < lossy.count {
+            // not a text: written to the log.
             quarantine(data, key: key, defaults: defaults, reason: "\(lossy.count - values.count) entries unreadable")
         }
         return values
@@ -48,6 +49,7 @@ public enum StoredJSON {
         }
         let values = lossy.compactMap(\.value)
         if values.count < lossy.count {
+            // not a text: written to the log.
             quarantine(data, key: key, defaults: defaults, reason: "\(lossy.count - values.count) entries unreadable")
         }
         return values

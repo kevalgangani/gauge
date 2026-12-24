@@ -79,11 +79,13 @@ enum ApplicationOpener {
     ) -> Bool {
         let workspace = NSWorkspace.shared
         guard let url = workspace.urlForApplication(withBundleIdentifier: bundleIdentifier) else {
+            // not a text: written to the log.
             report("App not found: \(bundleIdentifier)")
             return false
         }
         workspace.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration()) { _, error in
             if let error {
+                // not a text: written to the log.
                 report("Couldn't open \(bundleIdentifier): \(String(describing: error))")
             }
         }
