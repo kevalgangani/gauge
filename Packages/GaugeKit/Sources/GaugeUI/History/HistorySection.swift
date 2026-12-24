@@ -24,7 +24,8 @@ public enum LiveGraph {
     ///
     /// The chart is the one description of its lines for every range: their order, side, name and
     /// colour, and the scale. The live side adds only samples and texts, so the two can't differ.
-    case recorded(HistoryChartSpec, [LiveLine])
+    /// `showsLegend: false` leaves out the live legend, where its one value stands beside the graph.
+    case recorded(HistoryChartSpec, [LiveLine], showsLegend: Bool = true)
     /// Lines that aren't recorded one by one, such as CPU's user and system load, with their legend.
     /// They lie on top of each other when `stacked`. `recordedAs` is the chart of what is recorded of
     /// them, such as the total, for the longer ranges; `nil` when nothing is. It also says whether the
@@ -37,7 +38,7 @@ public enum LiveGraph {
     /// The chart for the recorded ranges.
     var chart: HistoryChartSpec? {
         switch self {
-        case .recorded(let chart, _): chart
+        case .recorded(let chart, _, _): chart
         case .parts(_, _, _, _, _, let chart): chart
         }
     }
@@ -54,6 +55,7 @@ public struct HistorySection: View {
     private let graph: LiveGraph
     private let label: LocalizedStringResource
     private let isAvailable: Bool
+    private let keepsLegendInCombined: Bool
     @Environment(\.historySource) private var source
     @Environment(\.samplingInterval) private var samplingInterval
     @Environment(\.dropdownPalette) private var palette
@@ -67,11 +69,17 @@ public struct HistorySection: View {
     ///   - graph: The lines, live and recorded.
     ///   - label: What VoiceOver calls the live graph, for example "CPU history".
     ///   - isAvailable: `false` dims the live graph and reads "No data".
-    public init(title: LocalizedStringResource, graph: LiveGraph, label: LocalizedStringResource, isAvailable: Bool) {
+    ///   - keepsLegendInCombined: Whether the legend stays in an open block of the Combined dropdown. Only
+    ///     for a graph whose colours mean something else in the ring above it.
+    public init(
+        title: LocalizedStringResource, graph: LiveGraph, label: LocalizedStringResource, isAvailable: Bool,
+        keepsLegendInCombined: Bool = false
+    ) {
         self.title = title
         self.graph = graph
         self.label = label
         self.isAvailable = isAvailable
+        self.keepsLegendInCombined = keepsLegendInCombined
     }
 
     /// The graph's chart if `source` has its history.
@@ -182,7 +190,7 @@ public struct HistorySection: View {
     @ViewBuilder private var liveGraph: some View {
         let count = GraphRange.liveSampleCount(interval: samplingInterval)
         switch graph {
-        case .recorded(let chart, let live):
+        case .recorded(let chart, let live, let showsLegend):
             let series = Self.series(of: chart, with: live, palette: palette, count: count)
             let domain = HistoryChartMath.domain(
                 chart.scale, isMirrored: chart.isMirrored, values: series.flatMap(\.values))
@@ -197,12 +205,14 @@ public struct HistorySection: View {
                     format: chart.format,
                     isAvailable: isAvailable)
             }
-            legend(
-                zip(chart.lines, series).map { line, series in
-                    LegendItem(
-                        color: series.color, label: line.label,
-                        value: live.first { $0.seriesKey == line.seriesKey }?.text ?? "")
-                })
+            if showsLegend {
+                legend(
+                    zip(chart.lines, series).map { line, series in
+                        LegendItem(
+                            color: series.color, label: line.label,
+                            value: live.first { $0.seriesKey == line.seriesKey }?.text ?? "")
+                    })
+            }
         case .parts(let series, let legend, let range, let stacked, let format, let chart):
             HistoryChart(
                 series: series.map {
@@ -214,9 +224,9 @@ public struct HistorySection: View {
         }
     }
 
-    /// What the colours are. The ring above an open block's graph has the same ones.
+    /// What the colours are. The ring above an open block's graph mostly has the same ones.
     @ViewBuilder private func legend(_ items: [LegendItem]) -> some View {
-        if !isDetail { LegendRow(items: items) }
+        if !isDetail || keepsLegendInCombined { LegendRow(items: items) }
     }
 }
 

@@ -56,10 +56,17 @@ public final class CPUModel {
     @ObservationIgnored var processLimit = 5
     /// Whether `topProcesses` has one row per app, its helpers added in, or one per process.
     @ObservationIgnored var groupsProcesses = true
-    /// The load views should display: `nil` when data is unavailable, so they show "—".
     /// Loading until the first process sample after a baseline; unavailable only after a failed read.
     var processesLoadState: LoadState { LoadState(status: status, hasData: hasProcessSample) }
 
+    /// Loading until the first load arrives, as the first sample is only a baseline; unavailable
+    /// only after a failed read.
+    var loadState: LoadState { LoadState(status: status, hasData: load != nil) }
+
+    /// Loading until the first read, which brings the load averages and the boot time.
+    var loadAverageState: LoadState { LoadState(status: status, hasData: loadAverage != nil) }
+
+    /// The load views should display: `nil` when data is unavailable, so they show "—".
     var displayedLoad: CPULoad? { status == .unavailable ? nil : load }
 
     /// The load averages views should display: `nil` when data is unavailable, so they show "—".

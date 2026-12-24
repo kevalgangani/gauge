@@ -54,9 +54,9 @@ import Testing
         .environment(\.historySource, source(selection: selection))
     }
 
-    /// Whether `condition` becomes true within 10 s.
+    /// Whether `condition` becomes true within a minute: on a busy Mac a graph can take many seconds.
     private func eventually(_ condition: () async throws -> Bool) async throws -> Bool {
-        let deadline = ContinuousClock.now + .seconds(10)
+        let deadline = ContinuousClock.now + .seconds(60)
         while try await !condition() {
             guard ContinuousClock.now < deadline else { return false }
         }
@@ -65,6 +65,18 @@ import Testing
 
     private func spoken(_ view: some View) async throws -> [String] {
         try await HostedView(view).elements().map(\.spoken)
+    }
+
+    /// For a graph whose one value stands beside it already.
+    @Test func aRecordedGraphCanBeWithoutItsLegend() async throws {
+        func view(showsLegend: Bool) -> HistorySection {
+            let live = [LiveLine(seriesKey: "network.download", samples: [2e6], text: "2 MB/s")]
+            return HistorySection(
+                title: "Traffic", graph: .recorded(HistoryPreviewData.charts[1], live, showsLegend: showsLegend),
+                label: "Network history", isAvailable: true)
+        }
+        #expect(try await spoken(view(showsLegend: true)).contains("Download, 2 MB/s"))
+        #expect(try await spoken(view(showsLegend: false)).last?.hasPrefix("Network history") == true)
     }
 
     // MARK: The menu

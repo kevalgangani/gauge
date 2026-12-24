@@ -9,6 +9,9 @@ public final class GPUModel {
     /// The latest statistics; `nil` until one is read and after a failed read, so nothing
     /// old shows as current.
     public private(set) var statistics: GPUStatistics?
+    /// The last statistics read, also while nothing is current. What the chip is called and which
+    /// figures it reports don't change, so the dropdown has its rows before their values.
+    private(set) var known: GPUStatistics?
     /// Recent utilisation fractions, oldest first.
     public private(set) var history: RingBuffer<Double>
     /// `.stale` before the first read, `.unavailable` after a failed one.
@@ -23,13 +26,20 @@ public final class GPUModel {
     @ObservationIgnored private let reader: any GPUReading
 
     /// Creates a model reading from `reader`, keeping `historyCapacity` samples for the graph.
-    public init(reader: any GPUReading, historyCapacity: Int = 600) {
+    /// `known` is what the reader has answered before, if anything.
+    public init(reader: any GPUReading, known: GPUStatistics? = nil, historyCapacity: Int = 600) {
         self.reader = reader
+        self.known = known
         self.history = RingBuffer(capacity: historyCapacity)
     }
 
     /// Loading until the first reading arrives; unavailable after a failed one.
     var loadState: LoadState { LoadState(status: status, hasData: statistics != nil) }
+
+    /// Keeps what a GPU says of itself, asked before it is sampled. It isn't a reading.
+    func learn(_ answer: GPUStatistics) {
+        known = answer
+    }
 
     /// Forgets the last reading, so it isn't shown once reading has stopped. The history stays.
     func clear() {
@@ -51,6 +61,7 @@ public final class GPUModel {
         guard started == generation else { return }
         statistics = read
         if let statistics {
+            known = statistics
             history.append(statistics.deviceUtilization)
             sampleStamp += 1
         }

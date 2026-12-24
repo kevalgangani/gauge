@@ -83,6 +83,10 @@ public protocol Feature: AnyObject, HistorySource {
     /// What the feature's block in the Combined dropdown adds once it is opened, or nil for nothing.
     /// Defaults to the sections marked ``DropdownSection/isInCombined`` that the user hasn't hidden.
     var combinedDetail: AnyView? { get }
+    /// Whether the section `id` has anything in it now, for one that can be there without: a list of
+    /// processes set to None, or world clocks without a city. A block of the Combined dropdown that would
+    /// open to nothing doesn't open. Defaults to `true`.
+    func hasContent(inSection id: String) -> Bool
     /// Whether ``combinedSummary`` draws the feature's name (`\.overviewTitle`), as an
     /// ``OverviewSection`` does. Else the Combined dropdown puts it above. Defaults to whether the
     /// dropdown has an overview; a feature whose overview is no ``OverviewSection`` says `false`.
@@ -193,15 +197,16 @@ extension Feature {
         AnyView(detailView.environment(\.isDropdownSummary, true))
     }
 
-    /// The marked sections.
-    public var combinedDetail: AnyView? { markedSections }
+    /// Every section has something in it.
+    public func hasContent(inSection id: String) -> Bool { true }
 
     /// The sections marked ``DropdownSection/isInCombined`` that the user hasn't hidden, in short, or nil
-    /// for none. For a feature that answers ``combinedDetail`` itself, because a marked section can be
-    /// there without anything in it.
-    public var markedSections: AnyView? {
+    /// when there is nothing in any of them.
+    public var combinedDetail: AnyView? {
         guard let customization = dropdownCustomization,
-            customization.sections.contains(where: { $0.isInCombined && customization.isShown($0.id) })
+            customization.sections.contains(where: {
+                $0.isInCombined && customization.isShown($0.id) && hasContent(inSection: $0.id)
+            })
         else { return nil }
         return AnyView(detailView.environment(\.isDropdownSummary, true).environment(\.isSummaryDetail, true))
     }

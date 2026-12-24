@@ -119,6 +119,10 @@ public final class DropdownCustomization {
     /// The apps row's bundle identifiers, in order.
     public private(set) var apps: [String]
 
+    /// Called after the sections or their order changed, for a feature that reads something only while
+    /// its section shows. Views observe ``sectionStates`` instead.
+    @ObservationIgnored public var onSectionsChange: (@MainActor () -> Void)?
+
     @ObservationIgnored private let settings: SettingsStore
 
     /// Reads the feature's choices from `settings`.
@@ -146,9 +150,11 @@ public final class DropdownCustomization {
             result[well.id] = settings.dropdownColor(featureID: featureID, wellID: well.id)
         }
         let apps = settings.dropdownApps(featureID: featureID) ?? defaultApps
-        if sectionStates != sections { sectionStates = sections }
+        let sectionsChanged = sectionStates != sections
+        if sectionsChanged { sectionStates = sections }
         if palette.overrides != colors { palette = DropdownPalette(overrides: colors) }
         if self.apps != apps { self.apps = apps }
+        if sectionsChanged { onSectionsChange?() }
     }
 
     /// The ids of the shown sections, in order.
