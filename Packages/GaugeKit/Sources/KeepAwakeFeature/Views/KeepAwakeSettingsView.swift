@@ -33,7 +33,7 @@ struct KeepAwakeSettingsView: View {
                 Text(verbatim: KeepAwakeText.title(limit)).tag(limit)
             }
         } label: {
-            Text("Stop when the battery reaches", bundle: .module)
+            Text("Stop at battery level", bundle: .module)
             Text(verbatim: KeepAwakeText.batteryLimitChoices)
         }
     }
