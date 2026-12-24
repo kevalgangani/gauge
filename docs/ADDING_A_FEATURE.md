@@ -123,8 +123,7 @@ MenuBarItem(
     summary: LocalizedStringResource("Total processor load across all cores.", bundle: .cpuFeature),
     symbolName: Self.symbolName, tint: .blue, defaultEnabled: true,
     widestValueText: Formatters.percent(1),
-    warningRule: WarningRule(comparison: .above, range: 0.5...1, step: 0.05,
-                             defaultThreshold: 0.9, defaultEnabled: false, margin: 0.05),
+    warningRule: .fullness(margin: 0.05),
     formatThreshold: { Formatters.percent($0) }
 ) { [model] in
     MenuBarReading(valueText: ..., fraction: ..., history: ..., historyRange: 0...1, warningValue: ...)
@@ -144,7 +143,7 @@ Field meanings are in [ARCHITECTURE.md](ARCHITECTURE.md#gaugeui-parts). What to 
 
 ### Missing values
 
-There is one rule: text shows the em dash "—", and graphs and meters stay in place (so the menu bar does not jump) but dim. `MenuBarLabel` does this for you from `MenuBarReading.isAvailable`. In the dropdown, `HistoryChart(isAvailable:)` dims itself and tiles show "—" only when a read failed. While no data has arrived yet (for example the first CPU sample, which is only a baseline) tiles show `LoadingIndicator()` instead, `DropdownHeader(isLoading:)` shows a spinner in the value's place and legend values are empty; derive this with `LoadState(status:hasData:)`. Count data as present only once it is real: CPU's process list is ready only after a process sample has been compared with a baseline that also had processes (`CPUModel.hasProcessSample`), so opening the popover never flashes "No processes to show".
+There is one rule: text shows the em dash "—", and graphs and meters stay in place (so the menu bar does not jump) but dim. `MenuBarLabel` does this for you from `MenuBarReading.isAvailable`. In the dropdown, `HistorySection(loadState:)` dims its graph and tiles show "—" only when a read failed. While no data has arrived yet (for example the first CPU sample, which is only a baseline) tiles show a spinner instead (`LoadStateView`), `DropdownHeader(isLoading:)` shows a spinner in the value's place and legend values are empty; derive this with `LoadState(status:hasData:)`. Count data as present only once it is real: CPU's process list is ready only after a process sample has been compared with a baseline that also had processes (`CPUModel.hasProcessSample`), so opening the popover never flashes "No processes to show".
 
 The model exposes a property that is `nil` when `status == .unavailable` (`CPUModel.displayedLoad`), and views derive everything from it. `GaugeUI/UnavailableStyle.swift` holds the shared `dimmedWhenUnavailable(_:)` modifier.
 
@@ -229,12 +228,12 @@ Every item with a `warningRule` also gets "Notify Me" in Settings: a notificatio
 
   ```swift
   private nonisolated static func read(from reader: any CPUReading, ...) async -> Result<CPUSnapshot, any Error> {
-      await Task.detached(priority: .utility) { Result { try reader.read(...) } }.value
+      await readInBackground { [reader] in try reader.read(...) }
   }
   ```
 
   The snapshot is a `Sendable` value type; the model then updates its state on the main actor.
-- Ignore out-of-order results (compare timestamps) and keep the last good value when a read fails: `.stale` after a failure, `.unavailable` after repeated failures or if the first read fails.
+- Ignore out-of-order results (compare timestamps) and keep the last good value when a read fails: `FailureCounter` (`GaugeCore`) turns failures into `.stale`, and into `.unavailable` after three in a row or without a value to keep, and logs the change.
 
 ## Localization
 

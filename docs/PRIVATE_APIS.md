@@ -63,7 +63,7 @@ The public `IOHIDEventSystemClientCreateSimpleClient` was tried as a replacement
 
 **Why.** It is the Maximum Capacity System Settings shows, and no public API gives it. It can't be worked out from the battery's registry record: macOS smooths its figure, so this Mac showed 89% both at `NominalChargeCapacity` ÷ `DesignCapacity` = 88.9% and, 16 days later, at 90.0%.
 
-**Where.** `Packages/GaugeKit/Sources/SystemKit/Power/PowerReport.swift` runs it with `BluetoothReport`'s runner (5 s timeout) when Battery starts and when its dropdown opens, at most once an hour, never on the main actor or the sampler's tick. The report also holds the battery's serial number, which Gauge doesn't read or log.
+**Where.** `Packages/GaugeKit/Sources/SystemKit/Power/PowerReport.swift` runs it with `SystemCommand` (5 s timeout) when Battery starts and when its dropdown opens, at most once an hour, never on the main actor or the sampler's tick. The report also holds the battery's serial number, which Gauge doesn't read or log.
 
 **If it changes.** The Health tile shows the quotient above, rounded down, as before macOS's figure is first read. Nothing crashes.
 
@@ -123,7 +123,7 @@ The two are the same measurement: when the record changed, `SystemLoad` equalled
 
 **Why.** No public API reports network traffic per process; the kernel's socket statistics behind nettop are reached through a private framework, which Gauge doesn't use.
 
-**Where.** `Packages/GaugeKit/Sources/SystemKit/Network/NetworkProcessReport.swift` runs it with `BluetoothReport`'s runner (5 s timeout, then terminate and, a second later, SIGKILL), only while the Network dropdown is open, never on the main actor. `Packages/GaugeKit/Sources/NetworkFeature/Reader/NetworkProcessReading.swift` (`NettopParser`) reads the last sample, taking the two numbers from the right and the pid after the last dot, so names with commas or dots survive.
+**Where.** `Packages/GaugeKit/Sources/SystemKit/Network/NetworkProcessReport.swift` runs it with `SystemCommand` (5 s timeout, then terminate and, a second later, SIGKILL), only while the Network dropdown is open, never on the main actor. `Packages/GaugeKit/Sources/NetworkFeature/Reader/NetworkProcessReading.swift` (`NettopParser`) reads the last sample, taking the two numbers from the right and the pid after the last dot, so names with commas or dots survive.
 
 **If it changes.** Rows that don't parse are skipped; output that doesn't parse gives an empty list ("No network activity"). A run that fails or times out keeps the last list, dimmed, then shows "—". Nothing crashes.
 
