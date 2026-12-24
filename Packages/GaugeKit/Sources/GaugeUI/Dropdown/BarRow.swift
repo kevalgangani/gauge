@@ -3,7 +3,8 @@ import SwiftUI
 /// A name, its value and a bar showing how full it is, such as a disk, a device or a fan.
 ///
 /// The bar stands under the name, with room for a button after the name and two captions under the
-/// bar. ``init(inline:value:fraction:color:)`` puts name, bar and value on one line instead.
+/// bar. ``init(name:value:symbolName:button:)`` leaves the bar out. ``init(inline:value:fraction:color:)``
+/// puts name, bar and value on one line instead.
 /// VoiceOver reads the row as one element and reaches the button as one of its own.
 public struct BarRow<Accessory: View>: View {
     private let name: String
@@ -14,6 +15,7 @@ public struct BarRow<Accessory: View>: View {
     private let trailing: String?
     private let symbolName: String?
     private let isInline: Bool
+    private var hasBar = true
     private let accessory: Accessory
     @Environment(\.inlineNameWidth) private var inlineNameWidth
 
@@ -61,6 +63,15 @@ public struct BarRow<Accessory: View>: View {
                 valueText
             }
             .modifier(BarRowAccessibility(texts: spokenTexts))
+        } else if !hasBar {
+            HStack(spacing: 7) {
+                nameLine.modifier(BarRowAccessibility(texts: spokenTexts))
+                Spacer(minLength: 1)
+                Text(verbatim: value)
+                    .monospacedDigit().foregroundStyle(.secondary).lineLimit(1).layoutPriority(1)
+                    .accessibilityHidden(true)
+                accessory
+            }
         } else {
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 0) {
@@ -73,6 +84,18 @@ public struct BarRow<Accessory: View>: View {
                 if leading != nil || trailing != nil { captions }
             }
         }
+    }
+
+    /// Creates a row without a bar, for something that has no fullness to show, such as a disk that
+    /// isn't mounted. The value is quieter and `button` stands after it.
+    ///
+    /// The other parameters are those of
+    /// ``init(name:value:fraction:color:leading:trailing:symbolName:accessory:)``.
+    public init(name: String, value: String, symbolName: String? = nil, @ViewBuilder button: () -> Accessory) {
+        self.init(
+            name: name, value: value, fraction: nil, color: .clear, leading: nil, trailing: nil,
+            symbolName: symbolName, isInline: false, accessory: button())
+        hasBar = false
     }
 
     private var nameText: some View { Text(verbatim: name).lineLimit(1).truncationMode(.middle) }

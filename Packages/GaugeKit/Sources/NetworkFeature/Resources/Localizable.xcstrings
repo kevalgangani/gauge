@@ -183,6 +183,9 @@
     "Not connected" : {
       "comment" : "Network dropdown: state of the Wi-Fi link, of an adapter or of the VPN. Use a wording that fits all three."
     },
+    "Not known yet" : {
+      "comment" : "Settings, menu bar items: why the Country item shows nothing yet. The country of the public IP address has not been looked up."
+    },
     "Off" : {
       "comment" : "Network dropdown, Interfaces: state of the Wi-Fi radio, it is switched off."
     },
@@ -245,6 +248,9 @@
     },
     "Top processes" : {
       "comment" : "Network: title of a dropdown section and Settings row: the processes using the network most."
+    },
+    "Turn on Show public IP address" : {
+      "comment" : "Settings, menu bar items: why the Country item shows nothing. \"Show public IP address\" is the switch of that name in the Network options."
     },
     "unavailable" : {
       "comment" : "Read by VoiceOver only, in place of a public address that could not be found; follows 'Public IPv4 address, '."

@@ -36,8 +36,8 @@ public enum ViewRenderer {
         return image(of: host)
     }
 
-    /// `view` as it draws itself now.
-    static func image(of view: NSView) -> NSBitmapImageRep? {
+    /// `view` as it draws itself now, for one in the middle of something, such as a drag.
+    public static func image(of view: NSView) -> NSBitmapImageRep? {
         let size = view.bounds.size
         let image = NSBitmapImageRep(
             bitmapDataPlanes: nil, pixelsWide: Int((size.width * scale).rounded(.up)),

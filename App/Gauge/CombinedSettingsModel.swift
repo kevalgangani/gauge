@@ -65,7 +65,7 @@ final class CombinedSettingsModel {
     init(features: [any Feature], settings: SettingsStore) {
         self.features = features
         self.settings = settings
-        addStarterReadingsIfNone()
+        if !settings.keepsNoCombinedReadings { addStarterReadingsIfNone() }
         reload()
     }
 
@@ -121,6 +121,8 @@ final class CombinedSettingsModel {
     /// so it would be on but missing from the menu bar.
     func setEnabled(_ isOn: Bool) {
         settings.isCombinedEnabled = isOn
+        // Turned on by hand, it has something to draw.
+        if isOn { settings.keepsNoCombinedReadings = false }
         addStarterReadingsIfNone()
         apply()
     }
@@ -158,6 +160,7 @@ final class CombinedSettingsModel {
         let entry = CombinedEntry(templateID: choice.itemID, style: choice.style)
         settings.removeCombinedEntrySettings(entryID: entry.id)
         settings.combinedEntries.append(entry)
+        settings.keepsNoCombinedReadings = false
         apply()
         return rowID(entry.id)
     }

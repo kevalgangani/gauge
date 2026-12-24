@@ -47,6 +47,7 @@ import Testing
                 ]
             ),
             ("network", ["Network, Collapsed", "Download, 8.4 MB/s", "Upload, 1.2 MB/s"]),
+            ("disk", ["Disk used, 62%", "Disk, Collapsed", "Free, 382 GB", "Read / write, 1.8 MB/s / 344 kB/s"]),
             ("battery", ["Battery, 80%", "Battery, Collapsed", "Charging, Full in 38 min", "Maximum capacity, 91%"]),
         ]
         for (id, lines) in blocks {

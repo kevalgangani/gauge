@@ -6,6 +6,7 @@ import os
 @testable import BatteryFeature
 @testable import BluetoothFeature
 @testable import CPUFeature
+@testable import DiskFeature
 @testable import GPUFeature
 @testable import KeepAwakeFeature
 @testable import MemoryFeature
@@ -47,6 +48,20 @@ struct MadeUpSensors: SensorReading {
     let readings: Readings<SensorSnapshot>
     func inventory() -> SensorInventory { SensorInventory(hasTemperatures: true, fanCount: 2) }
     func read(includeAll: Bool) throws -> SensorSnapshot { try readings.next() }
+}
+
+struct MadeUpDisks: DiskReading {
+    let activity: Readings<DiskActivitySnapshot>
+    let volumes: Readings<VolumesSnapshot>
+    func readActivity() throws -> DiskActivitySnapshot { try activity.next() }
+    func readVolumes(measuring uuids: Set<String>?) throws -> VolumesSnapshot { try volumes.next() }
+    func readStartupVolume() throws -> VolumesSnapshot { try volumes.next() }
+}
+
+/// Disks that nothing ejects or mounts.
+struct UntouchedDisks: VolumeActing {
+    func unmount(mountPoint: String, ejectingDisk: Bool) async throws(VolumeActionError) {}
+    func mount(bsdName: String) async throws(VolumeActionError) {}
 }
 
 struct MadeUpBattery: BatteryReading {

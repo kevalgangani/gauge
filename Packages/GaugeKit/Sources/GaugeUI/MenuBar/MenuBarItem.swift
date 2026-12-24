@@ -54,9 +54,15 @@ public struct MenuBarItem: Identifiable {
     /// connected. An item that is not present stays off the menu bar but keeps its
     /// settings and its place in the order.
     public let isPresent: Bool
+    /// What is said of the item while it is not present, such as "Not connected".
+    public let absentText: LocalizedStringResource
+    /// ``absentText`` while the item is not present; nil while it is.
+    public var awayText: LocalizedStringResource? { isPresent ? nil : absentText }
     /// Whether the item's alert applies: false for an item listed only so it can be chosen,
     /// such as a Bluetooth device nothing shows.
     public let isWatched: Bool
+    /// Whether Add Item lists it: false for one only remembered, such as a disk image opened once.
+    public let isOfferedToAdd: Bool
     /// Whether the label is dimmed while monitoring is paused: false for one that shows
     /// nothing monitored, such as the time.
     public let dimsWhenPaused: Bool
@@ -92,8 +98,10 @@ public struct MenuBarItem: Identifiable {
         formatThreshold: @escaping @Sendable (Double) -> String = { $0.formatted() },
         warningSettingsID: String? = nil,
         isPresent: Bool = true,
+        absentText: LocalizedStringResource? = nil,
         hasSettingsPage: Bool = true,
         isWatched: Bool = true,
+        isOfferedToAdd: Bool = true,
         dimsWhenPaused: Bool = true,
         styleOverride: (@MainActor () -> MenuBarStyle?)? = nil,
         reading: @escaping @MainActor () -> MenuBarReading
@@ -115,8 +123,10 @@ public struct MenuBarItem: Identifiable {
         self.formatThreshold = formatThreshold
         self.warningSettingsID = warningSettingsID ?? id
         self.isPresent = isPresent
+        self.absentText = absentText ?? LocalizedStringResource("Not connected", bundle: .gaugeUI)
         self.hasSettingsPage = hasSettingsPage
         self.isWatched = isWatched
+        self.isOfferedToAdd = isOfferedToAdd
         self.dimsWhenPaused = dimsWhenPaused
         self.styleOverride = styleOverride
         self.reading = reading

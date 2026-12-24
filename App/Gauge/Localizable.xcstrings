@@ -342,14 +342,8 @@
     "No update found" : {
       "comment" : "About page. State of updates after a check that found nothing, without knowing why."
     },
-    "Not Available" : {
-      "comment" : "Settings: at the end of the row of a menu bar item or reading whose thing isn't there now, such as a disk that was ejected or headphones that aren't connected. It is dimmed and stays in the list. Little room: about 16 characters."
-    },
     "Not available on this Mac" : {
       "comment" : "Welcome window. On the greyed-out card of a module this Mac has no hardware for."
-    },
-    "Not Connected" : {
-      "comment" : "General page, menu bar order. The Bluetooth device of this item isn't connected."
     },
     "Nothing here is in the menu bar." : {
       "comment" : "Settings, Menu Bar tab of a module: in place of the list, while none of the module's items is shown in the menu bar."

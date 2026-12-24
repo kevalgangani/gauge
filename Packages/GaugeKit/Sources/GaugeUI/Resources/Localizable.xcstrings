@@ -159,6 +159,9 @@
     "None" : {
       "comment" : "Settings: choice of how many processes a dropdown lists: no processes at all."
     },
+    "Not connected" : {
+      "comment" : "State of a menu bar item whose disk or device is away: in the Add Item list and in the lists of items in Settings."
+    },
     "Notifications are turned off for Gauge." : {
       "comment" : "Settings, Alerts: note beside the button 'Open System Settings'."
     },
