@@ -10,7 +10,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
-- Gauge needs much less of your Mac. With a second display, the menu bar takes about a quarter of the processor time it did: an item is drawn again only when what it shows changes, and its invisible part no longer takes part when macOS draws it for the other display. Gauge uses about a third less memory, gives most of it back ten seconds after Settings is closed, and no longer takes hundreds of megabytes for a moment when a page with colours or a clock face opens.
+- Gauge needs much less of your Mac. With a second display, the menu bar takes about a third of the processor time it did: an item is drawn again only when what it shows changes, and its invisible part no longer takes part when macOS draws it for the other display. Gauge uses about a third less memory, gives most of it back ten seconds after Settings is closed, and no longer takes hundreds of megabytes for a moment when a page with colours or a clock face opens.
 
 ## [2.1.0] - 2026-12-25
 
