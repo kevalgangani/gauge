@@ -62,10 +62,7 @@ public final class BluetoothMonitor: Feature {
 
     /// How many devices are connected, for the modules that show a line about Bluetooth;
     /// `nil` with none.
-    public var relatedValue: String? {
-        let count = devices.connected.count
-        return count == 0 ? nil : String(localized: "\(count) devices", bundle: .module)
-    }
+    public var relatedValue: String? { devices.countText }
 
     /// Reports devices connecting, going away, or a setting of theirs changing.
     public func observeMenuBarItems(_ onChange: @escaping @MainActor () -> Void) {

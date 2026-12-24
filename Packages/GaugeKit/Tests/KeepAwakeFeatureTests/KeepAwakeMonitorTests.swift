@@ -118,7 +118,11 @@ import Testing
         test.model.turnOn(.oneHour)
         test.monitor.detailDidOpen()
         #expect(test.model.notice == .batteryTooLow(percent: 5))
+        // Its own dropdown closes while Combined still shows it.
+        test.monitor.summaryDidOpen()
         test.monitor.detailDidClose()
+        #expect(test.model.notice == .batteryTooLow(percent: 5))
+        test.monitor.summaryDidClose()
         #expect(test.model.notice == nil)
     }
 

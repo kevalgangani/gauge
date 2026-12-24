@@ -27,6 +27,7 @@ public struct DropdownContainer<Header: View, Content: View>: View {
     @Environment(\.dropdownVisibleHeight) private var visibleHeight
     @Environment(\.isDropdownSummary) private var isSummary
     @Environment(\.isSummaryDetail) private var isDetail
+    @Environment(\.keepsHeaderInSummary) private var keepsHeader
 
     /// Creates a dropdown.
     ///
@@ -58,11 +59,10 @@ public struct DropdownContainer<Header: View, Content: View>: View {
     /// The dropdown; in a summary (`\.isDropdownSummary`) only its sections, without the header.
     @ViewBuilder public var body: some View {
         if isSummary {
-            // Inside another dropdown, which insets it already. The header isn't drawn, but stays
-            // behind the sections so its ``DropdownHeadlineKey`` reading reaches the Combined dropdown.
+            // Inside another dropdown, which insets it already.
             VStack(spacing: isDetail ? 10 : 0) { content }
                 .font(Self.font)
-                .background { header.hidden().accessibilityHidden(true) }
+                .background { if keepsHeader { header.hidden().accessibilityHidden(true) } }
                 .modifier(InlineBarColumn())
         } else {
             dropdown.modifier(InlineBarColumn())

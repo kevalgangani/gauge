@@ -16,10 +16,7 @@ struct CPUDetailView: View {
 
     var body: some View {
         SectionedDropdown(customization: customization, sections: CPUDropdown.sections) {
-            // The value isn't drawn here: Combined shows it beside the module's name.
-            DropdownHeader(
-                title: CPUMonitor.displayName, context: nil,
-                value: model.displayedLoad.map { Formatters.percent($0.total) }, unit: nil)
+            DropdownHeader(title: CPUMonitor.displayName)
         } section: { id in
             switch id {
             case DropdownSection.overview.id:

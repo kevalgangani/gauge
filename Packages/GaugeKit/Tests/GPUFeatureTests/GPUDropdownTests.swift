@@ -168,14 +168,8 @@ import os
     // MARK: Combined and Settings
 
     @Test func combinedShowsTheRingWithTwoReadings() async throws {
-        final class Box { var headline: DropdownHeadline? }
-        let box = Box()
-        let summary = await SampleGPU().sampled().monitor.combinedSummary
-            .onPreferenceChange(DropdownHeadlineKey.self) { headline in
-                MainActor.assumeIsolated { box.headline = headline }
-            }
-        #expect(try await spoken(summary) == ["GPU load, 17%", "Renderer, 17%", "Tiler, 9%"])
-        #expect(box.headline?.spokenText == "17%")
+        let gpu = await SampleGPU().sampled()
+        #expect(try await spoken(gpu.monitor.combinedSummary) == ["GPU load, 17%", "Renderer, 17%", "Tiler, 9%"])
     }
 
     /// The ring has the value and the colour of its one line, so it needs no legend there.

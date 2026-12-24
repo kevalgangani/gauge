@@ -26,9 +26,7 @@ struct DiskDetailView: View {
         let loadState = model.volumesLoadState
         DropdownContainer {
             DropdownHeader(
-                title: DiskMonitor.displayName, context: Self.context(for: startup),
-                value: startup?.usedFraction.map { Formatters.percent($0) }, unit: nil,
-                isLoading: model.startupLoadState == .loading)
+                title: DiskMonitor.displayName, value: startup?.usedFraction.map { Formatters.percent($0) })
         } content: {
             ForEach(
                 DropdownSummary.tiles(

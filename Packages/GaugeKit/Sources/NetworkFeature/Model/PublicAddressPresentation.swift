@@ -82,6 +82,7 @@ struct PublicAddressSection: Equatable {
     /// The flag emoji for a two-letter country code, or `nil` for anything else.
     static func flag(_ countryCode: String) -> String? {
         let letters = countryCode.uppercased().unicodeScalars
+        // not a text: the letters a country code is made of.
         guard letters.count == 2, letters.allSatisfy({ ("A"..."Z").contains($0) }) else { return nil }
         let scalars = letters.compactMap { Unicode.Scalar(regionalIndicatorA + $0.value - 65) }
         return String(String.UnicodeScalarView(scalars))

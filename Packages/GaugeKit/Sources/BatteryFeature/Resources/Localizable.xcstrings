@@ -124,6 +124,9 @@
     "Source" : {
       "comment" : "Power section: label of where the power comes from."
     },
+    "Status" : {
+      "comment" : "Combined dropdown, Battery: label of what the battery is doing, while that is loading or unknown. Else the label is the state itself, such as Charging."
+    },
     "Style" : {
       "comment" : "Settings group heading: how the menu bar item looks."
     },
