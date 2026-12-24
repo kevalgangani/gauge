@@ -17,7 +17,8 @@ import Testing
         let boot = try SystemLoad.bootTime()
         let uptime = ProcessInfo.processInfo.systemUptime
         #expect(boot < .now)
-        // systemUptime excludes sleep, so the boot time is at least that long ago.
-        #expect(Date.now.timeIntervalSince(boot) >= uptime - 1)
+        // systemUptime excludes sleep, so the boot time is at least that long ago, but for what macOS has
+        // corrected its clock by since then: seconds, on a Mac that is up for days.
+        #expect(Date.now.timeIntervalSince(boot) >= uptime - 60)
     }
 }
