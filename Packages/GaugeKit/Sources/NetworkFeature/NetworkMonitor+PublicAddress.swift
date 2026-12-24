@@ -17,11 +17,14 @@ extension NetworkMonitor {
     func publicAddressOptionDidChange() {
         guard preferences.showPublicAddress != showedPublicAddress else { return }
         showedPublicAddress = preferences.showPublicAddress
+        let hadCountry = refresher.countryCode != nil
         updateRefresher()
         if !showedPublicAddress {
             refresher.forget()
         } else if isDetailOpen, !isPaused {
             publicAddresses.open(network: model.latest.map(NetworkIdentity.init))
         }
+        // The Country item's words follow the option. A country that was forgotten has told already.
+        if showedPublicAddress || !hadCountry { refresher.onCountryPresenceChange?() }
     }
 }

@@ -34,15 +34,17 @@ extension DiskMonitor {
             // As 1.7.0: not every disk ever seen.
             isOfferedToAdd: volume != nil || isWatched,
             reading: { [model, preferences] in
-                Self.volumeReading(model, uuid: uuid, shows: preferences.menuBarValue)
+                Self.volumeReading(model, uuid: uuid, shows: preferences.menuBarValue, isWatched: isWatched)
             })
     }
 
-    /// The reading of the volume with `uuid`, with its history.
+    /// The reading of the volume with `uuid`, with its history. One that isn't watched is read
+    /// only when somebody looks, so it has a value only while that is fresh.
     static func volumeReading(
-        _ model: DiskModel, uuid: String, shows value: DiskMenuBarValue = .used
+        _ model: DiskModel, uuid: String, shows value: DiskMenuBarValue = .used, isWatched: Bool = false
     ) -> MenuBarReading {
-        reading(of: model.volume(uuid: uuid), history: model.volumeHistory(uuid: uuid), shows: value)
+        let volume = isWatched ? model.volume(uuid: uuid) : model.freshVolume(uuid: uuid)
+        return reading(of: volume, history: model.volumeHistory(uuid: uuid), shows: value)
     }
 
     /// The reading of `volume`: its used percent or free space as text. The meter, `history`
