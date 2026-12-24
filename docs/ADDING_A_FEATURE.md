@@ -90,6 +90,8 @@ Some tests list every module, and fail until yours is in them. That is on purpos
 - `GaugeFeaturesTests/CombinedBlocksTests`: which sections an open block of Combined shows.
 - `App/GaugeTests/ModuleTabsTests`: the sidebar's order, and which modules are its last.
 - `App/GaugeTests/Welcome/WelcomeModelTests`: a card for every module.
+- `GaugeFeaturesTests/OtherLanguageTests`: every module with a catalog is looked up in another language.
+- `App/GaugeTests/NothingLost/StandInModules`: your module on a made-up reader, among those that check that looking at Settings changes nothing.
 
 A new module with an item that is on by default also changes what 1.7.0 users see after updating. `MenuBarOf170Tests` guards that, so keep new items off (`defaultEnabled: false`) unless that is the point.
 
@@ -120,11 +122,11 @@ public var menuBarItems: [MenuBarItem] {
 **A limit that turns the item red** is a `warningRule`, with `formatThreshold` to write it:
 
 ```swift
-warningRule: WarningRule(
-    comparison: .above, range: 0.5...1, step: 0.05, defaultThreshold: 0.9, defaultEnabled: false,
-    margin: 0.05),
+warningRule: .fullness(margin: 0.05),
 formatThreshold: { Formatters.percent($0) },
 ```
+
+`WarningRule.fullness` is the rule for a share of something: 50% to 100% in steps of 5%, 90% and off by default. Anything else is a `WarningRule(comparison:range:step:defaultThreshold:defaultEnabled:margin:)`.
 
 `margin` is how far back inside the limit the value must come before the red goes, a little more than the value moves from one reading to the next. Settings builds the switch, the slider and "Notify Me" by itself. A rule with no limit to move is `WarningRule.onOff`, and needs `alertReason`, the sentence the notification says.
 
@@ -137,14 +139,14 @@ let wasPast = warnings?.isPast(limit, itemID: "<id>") == true
 let isPast = rule.isTriggered(value: value, threshold: limit, enabled: true, wasTriggered: wasPast)
 ```
 
-Say it in words or with a symbol as well as in red: `WarningLabel` does both. `OverviewRow(warning:)` only colours the symbol, so the row's value or label must say it too.
+Say it in words or with a symbol as well as in red: `WarningLabel` does both. `OverviewRow(warning:)` only colours the symbol, and in Combined a triangle before the value, so the value itself must say what is wrong, as "High" does.
 
 ## 4. Reading the system
 
 Keep three things apart, as `CPUFeature` does:
 
 - **Reader**: a `Sendable` protocol with one blocking `read` that returns a value or throws, and the real one, which calls `SystemKit`. New system calls go into `SystemKit` (see [PRIVATE_APIS.md](PRIVATE_APIS.md) for private ones). Tests use a fake.
-- **Model**: `@MainActor @Observable`. It reads off the main actor, keeps the last value and a `RingBuffer` of history, and marks them `.stale` or `.unavailable` with `SampleStatus`. Arithmetic goes into pure functions.
+- **Model**: `@MainActor @Observable`. It reads off the main actor with `readInBackground`, keeps the last value and a `RingBuffer` of history, and says how good they are with `SampleStatus`. `FailureCounter` turns failed reads into that status by the one rule every module follows, and logs when it changes. Arithmetic goes into pure functions.
 - **Views**: draw the model. They never read the system.
 
 The reader, in `Reader/<Name>Reading.swift`:
@@ -182,6 +184,7 @@ final class <Name>Model {
     /// Whether to also read what only the open dropdown shows, such as processes.
     @ObservationIgnored var includesProcesses = false
     @ObservationIgnored private var gate = SampleGate()
+    @ObservationIgnored private var failures = FailureCounter(category: "<id>", subject: "<Name>")
     @ObservationIgnored private let reader: any <Name>Reading
 
     init(reader: any <Name>Reading) { self.reader = reader }
@@ -197,15 +200,13 @@ final class <Name>Model {
     }
 
     private func sampleOnce() async {
-        let reader = reader
-        let result = await Task.detached(priority: .utility) { Result { try reader.read() } }.value
-        switch result {
+        switch await readInBackground({ [reader] in try reader.read() }) {
         case .success(let new):
-            (value, status, sampleStamp) = (new, .ok, sampleStamp + 1)
+            (value, status, sampleStamp) = (new, failures.success(), sampleStamp + 1)
             history.append(new)
-        case .failure:
-            // Keep the last value: CPUModel goes to `.unavailable` after three in a row.
-            status = value == nil ? .unavailable : .stale
+        case .failure(let error):
+            // The last value stays for two failed reads in a row; the third makes it unavailable.
+            status = failures.failure(error, hasValue: value != nil)
         }
     }
 }
@@ -229,10 +230,10 @@ public func stop() {
     subscription = nil
 }
 
-private func sampleNow() { Task { [model] in await model.sample() } }
+public func sampleNow() { Task { [model] in await model.sample() } }
 ```
 
-A rate needs a previous reading: then also implement `resetBaseline()`, and call it from `start`.
+A rate needs a previous reading: then also implement `resetBaseline()`, and call it from `start`. A model that goes from `.unavailable` back to a first reading that is only a baseline forgets its old value, as `CPUModel` does, or that would stand there as new.
 
 **Read what is only looked at only while somebody looks.** Process lists, every sensor, anything expensive:
 
@@ -250,12 +251,12 @@ public func detailDidClose() {
 }
 ```
 
-Several views can show one dropdown at once (two items, the preview in Settings), hence the count. Combined calls `summaryDidOpen()` instead when only the overview is on screen. If your overview needs less than the whole dropdown, implement it and `summaryDidClose()`:
+Several views can show one dropdown at once (two items, the preview in Settings), hence the count.
 
-```swift
-public func summaryDidOpen() { sampleNow() }
-public func summaryDidClose() {}
-```
+Two more places show less than a whole dropdown. Both call the two above unless you say otherwise:
+
+- **Combined**, while only your overview is on screen, calls `summaryDidOpen()` and `summaryDidClose()`. If the overview needs only what the sampler reads, conform to `SamplingFeature` instead of `Feature`: it answers with one `sampleNow()`.
+- **The preview in Settings** calls `previewDidOpen()` and `previewDidClose()`. It may stay open for long, so a list of processes is read once for it. `ProcessListReading` keeps count of both kinds of view and says whether a list is needed; copy `CPUMonitor` and `CPUModel`.
 
 ## 5. The dropdown
 
@@ -413,7 +414,7 @@ struct <Name>History: View {
                 <Name>Charts.usage,
                 [LiveLine(seriesKey: "<id>.usage", samples: model.history.elements, text: text)]),
             label: LocalizedStringResource("<Name> history", bundle: .<name>Feature),
-            isAvailable: model.displayed != nil)
+            loadState: model.loadState)
     }
 }
 ```
@@ -436,6 +437,7 @@ Sections are `Tile(title:)`s, except the overview and history. Use the shared ro
 | `BarRow` | A name, a bar and a value. |
 | `DisclosureRow` | A row that opens to show more. Leave out `trailing` when it has no value. |
 | `SwitchRow` | A name and its switch. |
+| `DropdownNote` | A grey sentence, in place of something or about it. |
 | `ProcessSection` | The busiest apps or processes, with their actions (CPU, Memory). Rows come from `ProcessOwners.rows(...)`. |
 | `LegendRow`, `LoadStateView`, `WarningLabel`, `RelatedModuleRow`, `PairRow`, `CapacityBar` | What their names say. |
 
@@ -490,11 +492,13 @@ struct <Name>SettingsView: View {
 ```
 
 - Which tabs have something is asked when the modules are listed, not at each reading. Whether you return rows must not depend on a reading; what is in them may.
-- Use the system's controls: `Toggle`, `SettingsPicker` (not a bare `Picker`), `SliderRow`, `LabeledContent`. Shared parts are in `GaugeUI/Settings`; `ShortcutRow` is in `HotkeyKit`.
+- Use the system's controls: `Toggle`, `SettingsPicker` (not a bare pop-up `Picker`), `SliderRow`, `LabeledContent`. Shared parts are in `GaugeUI/Settings`, such as `AddButton`, `RemoveButton`, `PermissionRow` and `LimitRow`; `ShortcutRow` is in `HotkeyKit`. A group's footer is a `Text` in `.secondary` with no font of its own.
+- `SystemSettingsPage` opens a page of macOS's System Settings. Don't name the page in the text beside the button: its name changes from one macOS to the next.
 - A switch in a row that draws the name itself is a `BareSwitch`, not a `Toggle` with `labelsHidden()`, which VoiceOver can read but not press.
+- Put a saved order on what there is now with `ListOrder.arrange`, and things with names in order with `sortedByName`.
 - A list the user reorders is a `ReorderableList` in Settings, which can stand in columns, or `DraggableRows` elsewhere. Give a dragged list actions too, such as Move Up and Move Down; `ReorderableList` does.
 - A section's `note` is a line under its name on the Dropdown tab. It can link to another tab: `"Choose cities in [Options](tab:options)."`
-- The preview draws your real `detailView` as a picture (`\.isPicture`) and calls `detailDidOpen()` and `detailDidClose()`. It starts your module first if nothing else runs it, and Welcome runs modules too, to show their readings. A module that acts rather than reads must not change anything just by being looked at: the app then calls `setReadOnly(true)` before `start`, and `setReadOnly(false)` once it is needed for real. Sound applies no saved volume or device until then. A module that only reads ignores it.
+- The preview draws your real `detailView` as a picture (`\.isPicture`). It starts your module first if nothing else runs it, and Welcome runs modules too, to show their readings. A module that acts rather than reads must not change anything just by being looked at: the app then calls `setReadOnly(true)` before `start`, and `setReadOnly(false)` once it is needed for real. Sound applies no saved volume or device until then. A module that only reads ignores it.
 
 ### Saved options
 
@@ -542,13 +546,13 @@ Each value is recorded once, and nothing after a failed read. Record only what i
 
 ## 9. Texts
 
-Gauge is being made ready for translation, so:
+Gauge speaks eight languages: English in the code, and seven translations in the catalogs. So:
 
 - Every text a person sees or VoiceOver says is in your catalog, with a `comment` that tells a translator where it appears and what it means ("Off" of what?). SwiftPM doesn't collect them: add each key by hand.
 - In a view: `Text("Total", bundle: .module)`. Elsewhere: `LocalizedStringResource("Total", bundle: .<name>Feature)` or `String(localized: "Total", bundle: .module)`. `Text(verbatim:)` is for what is already formatted.
 - One text with placeholders, never pieces glued together. Numbers of things get plural variations in the catalog.
 - Numbers, dates and units come from the system's formats (`Formatters`, `FormatStyle`).
-- Leave room for texts 40% longer, and use leading and trailing, never left and right.
+- Leave room for texts 40% longer, and use leading and trailing, never left and right. Where a text has little room, its comment says for how much: "Room for about 14 characters." The checks read that.
 
 An entry in `Localizable.xcstrings`, under `"strings"`:
 
@@ -558,6 +562,8 @@ An entry in `Localizable.xcstrings`, under `"strings"`:
 
 `scripts/lint.sh` compares each module's code with its catalog (`scripts/check-texts.py`) and fails on a text that is missing or no longer used, an entry without a comment, a number without plural forms, and an English value that differs from the code's. A string that reads like words and is none, such as a key of another program's report, says so with a `// not a text: why` comment.
 
+Lint also fails while a text lacks one of the seven translations. If you can't write them, leave that failure and say so in your pull request. [CONTRIBUTING.md](../CONTRIBUTING.md#texts-and-translations) has the commands.
+
 Every label, row and graph needs to read well aloud: see [ACCESSIBILITY.md](../ACCESSIBILITY.md).
 
 ## 10. Tests
@@ -566,6 +572,8 @@ Use Swift Testing with a fake reader. `GaugeTestSupport` has:
 
 | Helper | For |
 |---|---|
+| `ReadScript` | What a fake reader returns: one answer after the other, values or failures. |
+| `waitUntil { }` | Waits for something to have happened, not for a time. |
 | `TestDefaults().defaults` | Settings in memory, for `<Name>Preferences` and `SettingsStore(defaults:)`. Never `UserDefaults(suiteName:)`, which writes to the Mac's preferences. |
 | `HostedView(view)`, `HostedView(form:)` | A view, or settings sections, in a window that never shows: what VoiceOver would say (`try await resizeToFit()`, then `try await elements()`), pressing (`press()`), a picture. |
 | `@Suite(.survivesRunLoopStops)`, `inOwnRunLoop` | Needed by any suite that presses an AppKit control; without them the run can end early and look green. |
@@ -574,7 +582,7 @@ Use Swift Testing with a fake reader. `GaugeTestSupport` has:
 
 These must exist:
 
-- [ ] **Arithmetic and model**: a normal reading, failures (stale, then unavailable), recovery, and after failures nothing old on screen.
+- [ ] **Arithmetic and model**: a normal reading, failures (stale twice, then unavailable), recovery, and after failures nothing old on screen.
 - [ ] **Monitor**: ids, items off or on by default; start, stop and opening read what they should, and closing ends it.
 - [ ] **Each option**: its default, that it is saved under its key, and that it acts at once.
 - [ ] **Each button and switch**: press it and check what changed.
