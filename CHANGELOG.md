@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-24
+
 The whole interface is new. Your menu bar, its styles, limits, shortcuts and history stay as they are. "Changed" says where to find what has moved.
 
 As before, the volumes and mutes you set for single apps hold only while Gauge runs. During the few seconds it takes to restart for this update, those apps play at their normal volume, also the muted ones.
@@ -431,7 +433,8 @@ The first stable release. It has everything in the 1.0.0 betas below.
 - Temperature unit (Celsius or Fahrenheit) in Settings → General.
 - Added: Sparkle 2.10.1 update checks with consent on second launch; Settings → General → Updates; release workflow producing an unsigned .dmg and an EdDSA-signed appcast.
 
-[Unreleased]: https://github.com/kevalgangani/gauge/compare/v1.7.0...HEAD
+[Unreleased]: https://github.com/kevalgangani/gauge/compare/v2.0.0...HEAD
+[2.0.0]: https://github.com/kevalgangani/gauge/compare/v1.7.0...v2.0.0
 [1.7.0]: https://github.com/kevalgangani/gauge/compare/v1.6.6...v1.7.0
 [1.6.6]: https://github.com/kevalgangani/gauge/compare/v1.6.5...v1.6.6
 [1.6.5]: https://github.com/kevalgangani/gauge/compare/v1.6.4...v1.6.5
