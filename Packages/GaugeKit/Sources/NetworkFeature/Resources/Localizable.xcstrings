@@ -16,9 +16,6 @@
     "%@ down, %@ up" : {
       "comment" : "Network dropdown, Interfaces: what one adapter receives and sends per second, such as '1.2 MB/s down, 80 kB/s up'. Room is tight: keep the words short."
     },
-    "%@ Mbps" : {
-      "comment" : "Network dropdown: speed of the Wi-Fi link, such as '866 Mbps'. Mbps is a unit and stays."
-    },
     "%@ · %@" : {
       "comment" : "Network dropdown: two facts on one line, such as country and region, or a service and how long ago it answered. Usually needs no translation."
     },
@@ -132,8 +129,8 @@
     "Graph" : {
       "comment" : "Settings, Network: label of a segmented choice (Centred, Overlaid): how the traffic graph is drawn."
     },
-    "In bytes or bits, such as Mbps." : {
-      "comment" : "Settings, Network: sentence under 'Units'."
+    "In bytes or bits, such as %@." : {
+      "comment" : "Settings, Network: sentence under 'Units'. %@ is the name of the unit megabits per second, such as Mbps."
     },
     "Interface" : {
       "comment" : "Network dropdown: label of the network adapter in use; its value is such as 'Wi-Fi (en0)'."

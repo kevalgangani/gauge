@@ -47,7 +47,7 @@
       "comment" : "Keep Awake dropdown: short form of minutes, the unit under the number inside the ring. Room for about 6 characters."
     },
     "Never" : {
-      "comment" : "Choice for \"Stop when the battery reaches\": don't stop for the battery."
+      "comment" : "Choice for \"Stop at battery level\": don't stop for the battery."
     },
     "Off" : {
       "comment" : "Menu bar item and dropdown of Keep Awake: state, it is off. Room for about 5 characters in the menu bar and inside the ring."

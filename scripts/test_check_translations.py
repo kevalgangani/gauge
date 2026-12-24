@@ -127,6 +127,8 @@ class RuleTests(unittest.TestCase):
             rules.typography, "ending",
             ("de", "Quit", "Beenden."), ("de", "It is on.", "Es ist an"), ("es", "Name:", "Nombre"),
             ("ja", "Loading…", "読み込み中"), ("zh-Hans", "Quit?", "退出。"))
+        self.right(("es", "Left", "Izq."), ("es", "Right", "Der."), ("es", "Pages", "Págs."),
+                   ("pt-BR", "Temperature", "Temp."), ("fr", "Down", "Récep."))
         self.right(("de", "Hours", "Std."), ("ja", "Name:", "名前:"), ("zh-Hans", "It is on (all).", "开启（全部）。"))
 
     def test_one_form_of_address(self):

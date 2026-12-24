@@ -45,7 +45,7 @@ struct HistoryAudioGraph: AXChartDescriptorRepresentable {
         }
         return AXChartDescriptor(
             title: Self.label(title: spec.subject, range: range),
-            summary: HistoryChartMath.summary(spec, points: points).joined(separator: " "),
+            summary: HistoryChartMath.text(of: HistoryChartMath.summary(spec, points: points)),
             xAxis: xAxis, yAxis: yAxis, additionalAxes: [], series: series)
     }
 

@@ -1,6 +1,9 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%@ %@" : {
+      "comment" : "Settings, a module's page, Menu Bar: a row of the list of items. The first is the item's name, such as 'CPU', the second its style, such as 'Graph', drawn dimmed. Japanese and Chinese may leave out the space."
+    },
     "%@ already opens the %@ dropdown." : {
       "comment" : "Shown under a shortcut that was refused. The first placeholder is the keys, such as '⌘⇧C', the second a module's name, such as CPU. Quotation marks around the name are fine."
     },

@@ -31,6 +31,8 @@ MENUS = [
         "GaugeUI", "Text", "Ring", "Bar", "Graph", "Histogram", "Stack", "Symbol & Value", "Label & Value")),
     ("Time range", _of("GaugeUI", "Last hour", "Last 24 hours", "Last 7 days", "Last 30 days")),
     ("a process's menu", _of("GaugeUI", "Quit…", "Force Quit…", "Open Activity Monitor", "Show in Finder")),
+    ("the groups of temperature sensors", _of(
+        "SensorsFeature", "CPU", "GPU", "SoC", "Memory", "Storage", "Battery", "Other")),
     ("Disks show", _of("DiskFeature", "Used", "Free Space")),
     ("Activity", _of("DiskFeature", "Total", "Per Disk")),
     ("Battery's Menu bar shows", _of("BatteryFeature", "Charge", "Time Remaining")),

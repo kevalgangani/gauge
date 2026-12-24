@@ -91,14 +91,14 @@ struct NetworkOptionsView: View {
         SettingsPicker(selection: $preferences.rateUnit) {
             Text(String(localized: "units.automatic", defaultValue: "Automatic", bundle: .module))
                 .tag(RateUnit.automatic)
-            Text(verbatim: "kB/s").tag(RateUnit.kilobytes)
-            Text(verbatim: "MB/s").tag(RateUnit.megabytes)
+            Text(verbatim: RateText.byteSymbol(.kilobytes)).tag(RateUnit.kilobytes)
+            Text(verbatim: RateText.byteSymbol(.megabytes)).tag(RateUnit.megabytes)
             Divider()
             Text("Automatic (bits)", bundle: .module).tag(RateUnit.bitsAutomatic)
-            Text(verbatim: "Mbps").tag(RateUnit.megabits)
+            Text(verbatim: BitRateUnit.megabits.symbol()).tag(RateUnit.megabits)
         } label: {
             Text("Units", bundle: .module)
-            Text("In bytes or bits, such as Mbps.", bundle: .module)
+            Text("In bytes or bits, such as \(BitRateUnit.megabits.symbol()).", bundle: .module)
         }
     }
 

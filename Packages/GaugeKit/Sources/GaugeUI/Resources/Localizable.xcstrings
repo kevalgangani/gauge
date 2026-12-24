@@ -124,6 +124,17 @@
     "History Isn't Available" : {
       "comment" : "History window and dropdown graphs: title shown when the recorded history can't be read."
     },
+    "history.sentences" : {
+      "comment" : "Read by VoiceOver only: two sentences about a history graph, one after the other. Japanese and Chinese join them without a space.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ %2$@"
+          }
+        }
+      }
+    },
     "Label & Value" : {
       "comment" : "Settings, Menu Bar: name of a style of a menu bar item: a short name over the value. Room for about 14 characters."
     },

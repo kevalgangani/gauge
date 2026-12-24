@@ -24,10 +24,11 @@ WRONG_QUOTES = {
 }
 # Short forms that end with a full stop where the English label has none.
 ABBREVIATIONS = {
-    "de": ("Std.", "Min.", "Sek.", "max.", "min."), "es": ("máx.", "mín.", "prom.", "aprox."),
-    "fr": ("max.", "min.", "env.", "moy."), "pt-BR": ("máx.", "mín.", "méd.", "aprox."),
+    "de": ("Std.", "Min.", "Sek.", "max.", "min.", "Temp."),
+    "es": ("máx.", "mín.", "prom.", "aprox.", "Izq.", "Der.", "Págs.", "Temp."),
+    "fr": ("max.", "min.", "env.", "moy.", "Récep."), "pt-BR": ("máx.", "mín.", "méd.", "aprox.", "Págs.", "Temp."),
 }
-UNITS = r"(?:GB|MB|KB|TB|kB|GHz|MHz|Go|Mo|ko|To|Gbit/s|Mbit/s|MBit/s|°C|°F|ms|min|h|s|W)(?![\w/])"
+UNITS = r"(?:GB|MB|KB|TB|kB|GHz|MHz|Go|Mo|ko|To|Gbit/s|Mbit/s|MBit/s|kbit/s|kBit/s|°C|°F|ms|min|h|s|W)(?![\w/])"
 KANA_HAN = r"[\u3040-\u30ff\u3400-\u9fff]"
 HAN = r"[\u3400-\u9fff]"
 NATIVE_LETTERS = {"hi": r"[\u0900-\u097f]", "ja": KANA_HAN, "zh-Hans": HAN}

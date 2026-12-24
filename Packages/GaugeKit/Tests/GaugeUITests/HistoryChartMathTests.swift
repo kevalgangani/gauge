@@ -74,4 +74,9 @@ private let down = HistoryLine(seriesKey: "down", label: "Download", color: .blu
         #expect(formatted(.week, "en_US").contains("Tue"))
         #expect(formatted(.month, "en_US").contains("Tue"))
     }
+
+    @Test func sentencesAreReadAsOneText() {
+        #expect(HistoryChartMath.text(of: []) == "")
+        #expect(HistoryChartMath.text(of: ["One.", "Two.", "Three."]) == "One. Two. Three.")
+    }
 }

@@ -1,6 +1,18 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%@ Gbps" : {
+      "comment" : "A rate in gigabits per second, such as '1.25 Gbps'; %@ is the number. Without the number it is the unit's name in a list."
+    },
+    "%@ kbps" : {
+      "comment" : "A rate in kilobits per second, such as '940 kbps'; %@ is the number. Without the number it is the unit's name in a list."
+    },
+    "%@ Mbps" : {
+      "comment" : "A rate in megabits per second, such as '866 Mbps'; %@ is the number. Also the speed of a Wi-Fi link, and without the number the unit's name in Settings, Network, 'Units'."
+    },
+    "%@/s" : {
+      "comment" : "A byte rate: %@ is an amount such as '12 kB', and s is second. Shown in the menu bar, so keep it as short as can be."
+    },
     "1 Hour" : {
       "comment" : "History window: one of four segments that choose how far back the graphs go. Room for about 10 characters."
     },

@@ -9,6 +9,8 @@ language,rule,english,reason
 *,same,5 GHz,A number and a unit's symbol
 *,same,6 GHz,A number and a unit's symbol
 *,same,%@ Mbps,A unit's symbol
+*,same,%@ kbps,A unit's symbol
+*,same,%@ Gbps,A unit's symbol
 *,same,%@ dBm,A unit's symbol
 hi,same,CPU,Written so in the glossary
 es,same,CPU,Written so in the glossary
@@ -16,3 +18,108 @@ de,same,CPU,Written so in the glossary
 pt-BR,same,CPU,Written so in the glossary
 ja,same,CPU,Written so in the glossary
 zh-Hans,same,CPU,Written so in the glossary
+de,ending,Temp,"A short form, written with a full stop"
+de,same,App,"The word in the glossary (Apple, near meaning)"
+de,same,Bluetooth,"The word in the glossary (Apple, same meaning)"
+de,same,Case,"The word in the glossary (Apple, near meaning)"
+de,same,Details,"The word in the glossary (Apple, same meaning)"
+de,same,Down,"The word in the glossary (Apple, near meaning)"
+de,same,Download,"The word in the glossary (Apple, same meaning)"
+de,same,Finder,"The word in the glossary (Apple, same meaning)"
+de,same,Format,"The word in the glossary (Apple, same meaning)"
+de,same,Graph,"The word in the glossary (Apple, near meaning)"
+de,same,Launchpad,"The word in the glossary (Apple, same meaning)"
+de,same,Layout,"The word in the glossary (Apple, same meaning)"
+de,same,Limit,"The word in the glossary (Apple, same meaning)"
+de,same,Medium,"The word in the glossary (Apple, same meaning)"
+de,same,Mission Control,"The word in the glossary (Apple, same meaning)"
+de,same,Normal,"The word in the glossary (Apple, same meaning)"
+de,same,Pause,"The word in the glossary (Apple, same meaning)"
+de,same,Renderer,"The word in the glossary (Apple, near meaning)"
+de,same,Ring,"The word in the glossary (Apple, near meaning)"
+de,same,Router,"The word in the glossary (Apple, same meaning)"
+de,same,SoC,The word in the glossary (own choice)
+de,same,Status,"The word in the glossary (Apple, same meaning)"
+de,same,Symbol,"The word in the glossary (Apple, near meaning)"
+de,same,System,"The word in the glossary (Apple, same meaning)"
+de,same,Tab,"The word in the glossary (Apple, same meaning)"
+de,same,Text,"The word in the glossary (Apple, same meaning)"
+de,same,Tiler,The word in the glossary (own choice)
+de,same,Trend,"The word in the glossary (Apple, same meaning)"
+de,same,Up,"The word in the glossary (Apple, near meaning)"
+de,same,Updates,"The word in the glossary (Apple, same meaning)"
+de,same,Upload,"The word in the glossary (Apple, same meaning)"
+es,ending,Temp,"A short form, written with a full stop"
+es,same,Bluetooth,"The word in the glossary (Apple, same meaning)"
+es,same,Finder,"The word in the glossary (Apple, same meaning)"
+es,same,General,"The word in the glossary (Apple, same meaning)"
+es,same,Interfaces,"The word in the glossary (Apple, same meaning)"
+es,same,Launchpad,"The word in the glossary (Apple, same meaning)"
+es,same,Mission Control,"The word in the glossary (Apple, same meaning)"
+es,same,Normal,"The word in the glossary (Apple, same meaning)"
+es,same,Router,"The word in the glossary (Apple, same meaning)"
+es,same,SoC,The word in the glossary (own choice)
+es,same,Tiler,The word in the glossary (own choice)
+es,same,Total,"The word in the glossary (Apple, same meaning)"
+es,same,Virtual,"The word in the glossary (Apple, same meaning)"
+es,same,min,"The word in the glossary (Apple, same meaning)"
+fr,ending,Down,"A short form, written with a full stop"
+fr,room,Menu Bar,"macOS's name for it, 15 characters"
+fr,same,App,"The word in the glossary (Apple, near meaning)"
+fr,same,Bluetooth,"The word in the glossary (Apple, same meaning)"
+fr,same,Charge,"The word in the glossary (Apple, near meaning)"
+fr,same,Finder,"The word in the glossary (Apple, same meaning)"
+fr,same,Format,"The word in the glossary (Apple, same meaning)"
+fr,same,Interface,"The word in the glossary (Apple, same meaning)"
+fr,same,Interfaces,"The word in the glossary (Apple, same meaning)"
+fr,same,Launchpad,"The word in the glossary (Apple, same meaning)"
+fr,same,Licence,"The word in the glossary (Apple, same meaning)"
+fr,same,Mission Control,"The word in the glossary (Apple, same meaning)"
+fr,same,Modules,"The word in the glossary (Apple, near meaning)"
+fr,same,Options,"The word in the glossary (Apple, same meaning)"
+fr,same,Pages,"The word in the glossary (Apple, near meaning)"
+fr,same,Pause,"The word in the glossary (Apple, same meaning)"
+fr,same,Sections,"The word in the glossary (Apple, same meaning)"
+fr,same,SoC,The word in the glossary (own choice)
+fr,same,Source,"The word in the glossary (Apple, near meaning)"
+fr,same,Style,"The word in the glossary (Apple, same meaning)"
+fr,same,Temp,"The word in the glossary (Apple, same meaning)"
+fr,same,Tiler,The word in the glossary (own choice)
+fr,same,Total,"The word in the glossary (Apple, same meaning)"
+fr,same,Volume,"The word in the glossary (Apple, same meaning)"
+fr,same,min,"The word in the glossary (Apple, same meaning)"
+hi,same,Bluetooth,"The word in the glossary (Apple, same meaning)"
+hi,same,Finder,"The word in the glossary (Apple, same meaning)"
+hi,same,Launchpad,"The word in the glossary (Apple, same meaning)"
+hi,same,Mission Control,"The word in the glossary (Apple, same meaning)"
+hi,same,SoC,The word in the glossary (own choice)
+hi,same,Tiler,The word in the glossary (own choice)
+ja,same,Bluetooth,"The word in the glossary (Apple, same meaning)"
+ja,same,Finder,"The word in the glossary (Apple, same meaning)"
+ja,same,Launchpad,"The word in the glossary (Apple, same meaning)"
+ja,same,Mission Control,"The word in the glossary (Apple, same meaning)"
+ja,same,SoC,The word in the glossary (own choice)
+ja,same,Tiler,The word in the glossary (own choice)
+pt-BR,ending,Temp,"A short form, written with a full stop"
+pt-BR,same,App,"The word in the glossary (Apple, near meaning)"
+pt-BR,same,Bluetooth,"The word in the glossary (Apple, same meaning)"
+pt-BR,same,Down,"The word in the glossary (Apple, near meaning)"
+pt-BR,same,Download,"The word in the glossary (Apple, same meaning)"
+pt-BR,same,Finder,"The word in the glossary (Apple, same meaning)"
+pt-BR,same,Interface,"The word in the glossary (Apple, same meaning)"
+pt-BR,same,Interfaces,"The word in the glossary (Apple, same meaning)"
+pt-BR,same,Launchpad,"The word in the glossary (Apple, same meaning)"
+pt-BR,same,Layout,"The word in the glossary (Apple, same meaning)"
+pt-BR,same,Mission Control,"The word in the glossary (Apple, same meaning)"
+pt-BR,same,Normal,"The word in the glossary (Apple, same meaning)"
+pt-BR,same,SoC,The word in the glossary (own choice)
+pt-BR,same,Tiler,The word in the glossary (own choice)
+pt-BR,same,Total,"The word in the glossary (Apple, same meaning)"
+pt-BR,same,Up,"The word in the glossary (Apple, near meaning)"
+pt-BR,same,Upload,"The word in the glossary (Apple, same meaning)"
+pt-BR,same,Virtual,"The word in the glossary (Apple, same meaning)"
+pt-BR,same,Volume,"The word in the glossary (Apple, same meaning)"
+pt-BR,same,min,"The word in the glossary (Apple, same meaning)"
+zh-Hans,same,App,"The word in the glossary (Apple, near meaning)"
+zh-Hans,same,SoC,The word in the glossary (own choice)
+zh-Hans,same,Tiler,The word in the glossary (own choice)

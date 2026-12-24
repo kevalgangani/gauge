@@ -61,7 +61,7 @@ public enum Formatters {
         let style = ByteCountFormatStyle(
             style: .decimal, allowedUnits: .all, spellsOutZero: false, includesActualByteCount: false,
             locale: locale)
-        return style.format(bytes) + "/s"
+        return RateText.perSecond(style.format(bytes), locale: locale)
     }
 
     /// Formats a byte count: `.file` (the default) uses Finder's decimal units, `.memory`
