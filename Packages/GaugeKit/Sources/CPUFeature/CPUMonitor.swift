@@ -151,11 +151,9 @@ public final class CPUMonitor: Feature {
         AnyView(CPUDetailView(model: model, preferences: preferences, customization: dropdownCustomization))
     }
 
-    /// The graph and the first processes, or nil without either: the processes' section can be shown and
-    /// yet list none.
-    public var combinedDetail: AnyView? {
-        let hasGraph = dropdownCustomization?.isShown(CPUDropdown.graph.id) != false
-        return hasGraph || listsProcesses ? markedSections : nil
+    /// The list of processes can be set to None.
+    public func hasContent(inSection id: String) -> Bool {
+        id != CPUDropdown.processes.id || preferences.processes.topProcessCount > 0
     }
 
     /// The options of the process list and the cores, among the dropdown's contents.

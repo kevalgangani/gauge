@@ -172,6 +172,11 @@ public final class MemoryMonitor: Feature {
         AnyView(MemoryDetailView(model: model, preferences: preferences, customization: dropdownCustomization))
     }
 
+    /// The list of processes can be set to None.
+    public func hasContent(inSection id: String) -> Bool {
+        id != MemoryDropdown.processesID || preferences.processes.topProcessCount > 0
+    }
+
     /// Nil: the options are in ``settingsRows(in:)``.
     public var settingsView: AnyView? { nil }
 
