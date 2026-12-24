@@ -9,6 +9,9 @@ struct AboutPane: View {
     @State private var isShowingPackages = false
     /// Where the source code lives. Placeholder until the repository is public.
     static let sourceURL = URL(string: "https://github.com/kevalgangani/gauge")
+    /// The form for a word or a translation that is wrong.
+    static let wordReportURL = URL(
+        string: "https://github.com/kevalgangani/gauge/issues/new?template=translation.yml")
     /// What every version brought, newest first.
     static let releasesURL = sourceURL?.appending(path: "releases")
     private static let iconSide: CGFloat = 98
@@ -48,6 +51,13 @@ struct AboutPane: View {
                 if let url = Self.sourceURL {
                     LabeledContent("Source code") {
                         Button("Open GitHub") { openURL(url) }
+                            .centeredInFormRow()
+                    }
+                }
+                if let url = Self.wordReportURL {
+                    LabeledContent("Wrong word or translation") {
+                        Button("Report") { openURL(url) }
+                            .accessibilityLabel("Report a wrong word or translation")
                             .centeredInFormRow()
                     }
                 }

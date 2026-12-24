@@ -83,8 +83,15 @@ Work through this list once, after the one-time setup above and before pushing t
 
 ## 2. Making a release
 
-1. Move the `[Unreleased]` entries in `CHANGELOG.md` under the new version and commit.
-2. Tag and push:
+1. Check that every text is translated, and translate what this prints as failed
+   ([CONTRIBUTING.md](../CONTRIBUTING.md)):
+
+   ```sh
+   python3 scripts/check-translations.py --complete
+   ```
+
+2. Move the `[Unreleased]` entries in `CHANGELOG.md` under the new version and commit.
+3. Tag and push:
 
    ```sh
    git tag vX.Y.Z && git push --tags

@@ -88,6 +88,8 @@ public final class DiskModel {
     /// The volumes the last list measured, and when it came.
     @ObservationIgnored private(set) var measuredIDs: Set<String> = []
     @ObservationIgnored private(set) var listRecordedAt: ContinuousClock.Instant?
+    /// When the last sample was taken.
+    @ObservationIgnored private(set) var sampledAt: ContinuousClock.Instant?
     /// How many samples each volume history keeps.
     @ObservationIgnored let historyCapacity: Int
     /// Whether the list in ``volumes`` may not be shown as it is: a mount, unmount or rename
@@ -185,6 +187,7 @@ public final class DiskModel {
 
     /// Keeps how full the volumes are now.
     func recordHistories() {
+        sampledAt = now()
         if let used = displayedStartupVolume?.usedFraction {
             usedHistory.append(used)
         }

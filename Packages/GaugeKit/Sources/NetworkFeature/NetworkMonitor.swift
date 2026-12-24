@@ -18,7 +18,7 @@ public final class NetworkMonitor: SamplingFeature {
     /// SF Symbol shown in Settings, `"network"`.
     public static let symbolName = "gauge.network"
     /// Colour of its tile in Settings.
-    public static let tint = Color.purple
+    public static let tint = Color.indigo
     /// The line under its name in Settings.
     public static let summary = LocalizedStringResource("Upload and download speeds.", bundle: .networkFeature)
 
@@ -116,7 +116,7 @@ public final class NetworkMonitor: SamplingFeature {
         guard tab == .options else { return nil }
         return AnyView(
             NetworkOptionsView(
-                preferences: preferences, locationAccess: locationAccess, ports: model.latest?.ports ?? []))
+                preferences: preferences, locationAccess: locationAccess, ports: model.ports))
     }
 
     /// The graph's look, the process list's grouping and the adapters listed, in the
@@ -168,10 +168,11 @@ public final class NetworkMonitor: SamplingFeature {
         sampleNow()
     }
 
-    /// Stops sampling and watching for network changes.
+    /// Stops sampling and watching for network changes, and forgets the last readings.
     public func stop() {
         subscription?.cancel()
         subscription = nil
+        model.clear()
         localNetwork.stop()
         refresher.setActive(false)
     }

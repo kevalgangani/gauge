@@ -199,7 +199,8 @@ public struct HistorySection: View {
         } label: {
             HStack(spacing: 4) {
                 Text(shown.title)
-                RowChevron()
+                // Ends where the values of the other sections do.
+                RowChevron().padding(.trailing, -RowChevron.margin)
             }
             .contentShape(.rect)
         }

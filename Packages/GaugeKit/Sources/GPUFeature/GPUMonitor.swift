@@ -156,6 +156,9 @@ public final class GPUMonitor: Feature {
         model.clear()
     }
 
+    /// Has nothing to compare with: only the count of failed reads starts anew.
+    public func resetBaseline() { model.resetFailures() }
+
     /// Fills the dropdown without waiting for the next tick.
     public func detailDidOpen() {
         sampleNow()

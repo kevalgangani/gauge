@@ -2,12 +2,15 @@
 """Checks the translations of the seven languages, as nobody here can read them.
 
     python3 scripts/check-translations.py                     what the catalogs have (lint runs this)
+    python3 scripts/check-translations.py --complete          before a release: nothing may be missing
     python3 scripts/check-translations.py --work DIR          the working files, before they are imported
     ... --language de                                         one language only
 
 Failures make it exit 1; warnings are for a person or a second translator to look at. A failure that is
 right as it is goes into scripts/translation-exceptions.csv: language ("*" for all), rule, English, reason.
-A translation in a catalog also fails when it isn't "translated" or was made from other English.
+A translation in a catalog also fails when it isn't "translated". A missing translation, and one whose English
+has changed since, are warnings, as somebody who adds a text can't write seven translations; with --complete
+they fail too.
 While no catalog has a translation, there is nothing to check.
 """
 import argparse
@@ -115,13 +118,33 @@ def same_name(lines, menus):
     return findings
 
 
+def untranslated(line):
+    """Whether nothing at all is filled in; some plural forms without the others are a mistake."""
+    said = [value for _, value in rules.pairs(line)]
+    return not any(value.strip() for value in said)
+
+
 def check_language(lines, language, terms, menus=None):
-    """Every finding of one language's lines, as (line, finding)."""
-    findings = [(line, finding) for line in lines
-                for finding in rules.check_line(line, language) + glossary(line, terms)]
-    findings += consistency(lines)
-    findings += same_name(lines, translation_menus.MENUS if menus is None else menus)
+    """Every finding of one language's lines, as (line, finding); a line without a translation has one."""
+    translated = [line for line in lines if not untranslated(line)]
+    findings = [(line, rules.fail("missing", "no translation")) for line in lines if untranslated(line)]
+    findings += [(line, finding) for line in translated
+                 for finding in rules.check_line(line, language) + glossary(line, terms)]
+    findings += consistency(translated)
+    findings += same_name(translated, translation_menus.MENUS if menus is None else menus)
     return findings
+
+
+def soften(findings, changed):
+    """What an addition or a change of the English leaves to whoever translates it, as warnings: a missing
+    translation, and how one of other English is worded. Its placeholders and plural forms still count."""
+    def left(line, severity, rule):
+        other_english = (line["catalog"], line["key"]) in changed
+        return severity == "fail" and (rule == "missing" and untranslated(line)
+                                       or other_english and rule not in ("placeholders", "plural", "missing"))
+
+    return [(line, ("warn" if left(line, severity, rule) else severity, rule, message))
+            for line, (severity, rule, message) in findings]
 
 
 def report(language, findings, exceptions):
@@ -165,6 +188,8 @@ def main(arguments, root=translations.ROOT):
                         help="check the working files of this folder; a second one's lines stand for the first's")
     parser.add_argument("--language", choices=list(translations.LANGUAGES))
     parser.add_argument("--glossary", type=pathlib.Path, default=root / GLOSSARY)
+    parser.add_argument("--complete", action="store_true",
+                        help="fail on a missing translation and on changed English too, as a release must")
     parsed = parser.parse_args(arguments)
     checked = lines_to_check(root, parsed.work, parsed.language)
     if not checked and not parsed.work and translations.read_sources(root):
@@ -177,16 +202,22 @@ def main(arguments, root=translations.ROOT):
         print("Translations: no glossary at %s, its words aren't checked." % parsed.glossary)
     exceptions = read_exceptions(root / EXCEPTIONS)
     failures = warnings = 0
+    outdated = [] if parsed.work else list(translations.outdated(root))
     for language, lines in checked.items():
         terms = read_glossary(parsed.glossary, language)
-        failed, warned = report(language, check_language(lines, language, terms), exceptions)
+        findings = check_language(lines, language, terms)
+        if not parsed.complete:
+            findings = soften(findings, {(catalog, key) for other, catalog, key, why in outdated
+                                         if other == language and why == translations.ENGLISH_CHANGED})
+        failed, warned = report(language, findings, exceptions)
         print_longest(lines, language)
         failures, warnings = failures + failed, warnings + warned
     # Exceptions don't reach these: a translation of other English is never right as it is.
-    for found in [] if parsed.work else translations.stale(root):
-        if not parsed.language or found.startswith(parsed.language + ":"):
-            print("FAIL " + found)
-            failures += 1
+    for language, catalog, key, why in outdated:
+        if parsed.language in (None, language):
+            fails = parsed.complete or why != translations.ENGLISH_CHANGED
+            print("%s %s: %s %r: %s" % ("FAIL" if fails else "WARN", language, translations.module(catalog), key, why))
+            failures, warnings = failures + fails, warnings + (not fails)
     print("Translations: %d failures and %d warnings in %d languages." % (failures, warnings, len(checked)))
     return 1 if failures else 0
 

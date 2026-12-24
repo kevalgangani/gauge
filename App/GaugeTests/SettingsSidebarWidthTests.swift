@@ -34,10 +34,28 @@ import Testing
         #expect(try await measured(.system(size: 15), weight: .bold) == large)
     }
 
+    /// The split view saves its width and restores it, also after the language has changed.
+    @Test func theSidebarTakesTheWidthOfItsNamesWhateverWasSaved() {
+        let split = NSSplitView(frame: NSRect(x: 0, y: 0, width: 900, height: 500))
+        split.isVertical = true
+        split.addArrangedSubview(NSView(frame: NSRect(x: 0, y: 0, width: 263, height: 500)))
+        split.addArrangedSubview(NSView(frame: NSRect(x: 264, y: 0, width: 636, height: 500)))
+        split.autosaveName = "gauge.test.sidebar"
+        let content = NSView(frame: split.frame)
+        content.addSubview(split)
+
+        SettingsSidebarWidth.hold(214, in: content)
+
+        #expect(split.arrangedSubviews[0].frame.width == 214)
+        #expect((split.autosaveName ?? "").isEmpty)
+    }
+
     @Test func aLongerNameWidensTheSidebarUpToALimit() {
         #expect(SettingsSidebarWidth.fitting(name: 148) == 263)
         #expect(!SettingsSidebarWidth.cuts(name: 148))
-        #expect(SettingsSidebarWidth.fitting(name: 200) == 270)
+        // German's longest at the large sidebar size still fits.
+        #expect(!SettingsSidebarWidth.cuts(name: 180))
+        #expect(SettingsSidebarWidth.fitting(name: 200) == 300)
         #expect(SettingsSidebarWidth.cuts(name: 200))
     }
 }

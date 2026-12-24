@@ -82,6 +82,34 @@ import Testing
         #expect((27...29).contains(distances[1] - distances[0]), "\(distances)")
     }
 
+    /// Some languages say "Muted" with a long word: the column grows, it doesn't draw over the slider.
+    @Test func aLongWordInPlaceOfThePercentTakesItsOwnRoom() async throws {
+        func width(_ text: String, inRow: Bool) async throws -> CGFloat {
+            var width: CGFloat = 0
+            let value = Text(verbatim: text).soundVolumeColumn()
+                .onGeometryChange(for: CGFloat.self, of: \.size.width) { width = $0 }
+            let view = NSHostingView(
+                // As in a row: the label takes what is left beside the slider and the value.
+                rootView: HStack(spacing: 8) {
+                    HStack(spacing: 0) {
+                        Text(verbatim: "Music")
+                        Spacer(minLength: 0)
+                    }
+                    HStack(spacing: 8) {
+                        Color.clear.frame(width: 104, height: 10)
+                        if inRow { value } else { value.fixedSize() }
+                    }
+                })
+            view.frame = NSRect(x: 0, y: 0, width: 292, height: 40)
+            view.layoutSubtreeIfNeeded()
+            for _ in 0..<200 where width == 0 { try await Task.sleep(for: .milliseconds(10)) }
+            return width
+        }
+        let alone = try await width("Silenciado", inRow: false)
+        #expect(alone > 44)
+        #expect(try await width("Silenciado", inRow: true) == alone)
+    }
+
     /// As on the board.
     @Test func thereAreNoLinesBetweenTheApps() throws {
         let section = SoundAppsSection(appAudio: sound.monitor.appAudio, sound: sound.monitor.model)

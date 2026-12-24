@@ -129,17 +129,39 @@ final class DeviceBatteryModelTests {
         #expect(model.connected.map(\.level) == [0.5])
     }
 
-    /// When the report can't be read, devices only it reports (AirPods) go away rather than
-    /// keep their last levels; accessories the driver reports stay.
-    @Test func aFailedReportDropsReportOnlyDevices() async {
+    /// One report that can't be read changes nothing. After two in a row the devices only it reports
+    /// (AirPods) go away rather than keep their last levels; accessories the driver reports stay.
+    @Test func twoFailedReportsDropReportOnlyDevices() async {
         reader.reportData = Fixture.report(connected: [Fixture.mouse, Fixture.buds()])
         reader.hid = [Fixture.mouseHID()]
         let model = makeModel()
         await model.refresh(forceReport: true)
-        #expect(model.connected.map(\.id).sorted() == [Fixture.mouseAddress, Fixture.budsAddress].sorted())
+        let both = [Fixture.mouseAddress, Fixture.budsAddress].sorted()
+        #expect(model.connected.map(\.id).sorted() == both)
         reader.reportData = nil
         await model.refresh(forceReport: true)
+        #expect(model.connected.map(\.id).sorted() == both)
+        reader.reportData = Fixture.report(connected: [Fixture.mouse, Fixture.buds()])
+        await model.refresh(forceReport: true)
+        reader.reportData = nil
+        await model.refresh(forceReport: true)
+        #expect(model.connected.map(\.id).sorted() == both)
+        await model.refresh(forceReport: true)
         #expect(model.connected.map(\.id) == [Fixture.mouseAddress])
+    }
+
+    /// A report still being read when they are forgotten doesn't bring them back.
+    @Test func whatIsForgottenStaysForgotten() async {
+        reader.reportData = Fixture.report(connected: [Fixture.buds()])
+        let model = makeModel()
+        await model.refresh(forceReport: true)
+        #expect(model.countText == "1 device")
+        await model.refresh(forceReport: true, waitForReport: false)
+        model.clear()
+        #expect(await waitUntil { reader.reportCount == 2 })
+        // Once whatever the report brought has had its turn.
+        for _ in 0..<20 { await Task.yield() }
+        #expect(model.connected.isEmpty)
     }
 
     /// An accessory that reconnects before the next report keeps the name and kind it was

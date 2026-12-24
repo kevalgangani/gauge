@@ -138,11 +138,48 @@ private let mouseItemID = "battery.device.\(Fixture.mouseAddress)"
         #expect(item.warningRule?.comparison == .below)
     }
 
-    @Test func nothingIsSampledInTheBackgroundWithNoDeviceChosen() async {
-        let harness = Harness(known: [Fixture.mouseAddress: mouse])
+    /// The app starts it only for somebody: an item, an alert or a Combined reading of a device, or a line
+    /// about Bluetooth in another module's dropdown. Then it reads, whether a device is chosen or not, and
+    /// says how many there are.
+    @Test func itReadsWhileItIsStartedAndForgetsWhenItStops() async {
+        let harness = Harness()
         defer { harness.store.cleanUp() }
-        await run(harness.monitor())
+        harness.reader.reportData = Fixture.report(connected: [Fixture.mouse, Fixture.buds()])
+        harness.reader.hid = [Fixture.mouseHID()]
+        let monitor = harness.monitor()
         #expect(harness.reader.reportCount == 0)
+        let sampler = Sampler(interval: .milliseconds(5))
+        monitor.start(sampler: sampler)
+        #expect(await waitUntil { monitor.relatedValue == "2 devices" })
+        harness.reader.hid = [Fixture.mouseHID(percent: 40)]
+        sampler.start()
+        #expect(await waitUntil { monitor.devices.device(Fixture.mouseAddress)?.level == 0.4 })
+        // One report when it starts, and then at most every 30 seconds.
+        #expect(harness.reader.reportCount == 1)
+        monitor.stop()
+        #expect(monitor.relatedValue == nil)
+        sampler.stop()
+        // Stopped before the first reading had its turn.
+        monitor.start(sampler: sampler)
+        monitor.stop()
+        for _ in 0..<20 { await Task.yield() }
+        #expect(harness.reader.reportCount == 1 && monitor.relatedValue == nil)
+    }
+
+    /// A line that opens again much later must not say how many there were.
+    @Test func startingAgainReadsAgain() async {
+        let harness = Harness()
+        defer { harness.store.cleanUp() }
+        harness.reader.reportData = Fixture.report(connected: [Fixture.buds()])
+        let monitor = harness.monitor()
+        monitor.start(sampler: Sampler())
+        #expect(await waitUntil { monitor.relatedValue == "1 device" })
+        monitor.stop()
+        harness.reader.reportData = Fixture.report(connected: [])
+        monitor.start(sampler: Sampler())
+        #expect(await waitUntil { harness.reader.reportCount == 2 })
+        #expect(monitor.relatedValue == nil)
+        monitor.stop()
     }
 
     @Test func aDeviceInTheMenuBarIsSampled() async {
@@ -170,8 +207,11 @@ private let mouseItemID = "battery.device.\(Fixture.mouseAddress)"
         harness.reader.reportData = Fixture.report(connected: [Fixture.mouse, Fixture.buds()])
         harness.reader.hid = [Fixture.mouseHID()]
         let monitor = harness.monitor()
-        monitor.detailDidOpen()
+        monitor.start(sampler: Sampler())
         #expect(await waitUntil { monitor.devices.connected.count >= 2 })
+        let reports = harness.reader.reportCount
+        monitor.detailDidOpen()
+        #expect(await waitUntil { harness.reader.reportCount > reports })
         #expect(monitor.relatedValue == "2 devices")
         // Without a ring to say something, Combined says it beside the name.
         let block = HostedView(CombinedBlock(monitor) {})
@@ -193,6 +233,7 @@ private let mouseItemID = "battery.device.\(Fixture.mouseAddress)"
         let monitor = harness.monitor()
         #expect(monitor.menuItems.map(\.id) == ["bluetoothSettings"])
         #expect(BluetoothDropdown.sections.map(\.id) == ["overview", "apps"])
+        #expect(BluetoothDropdown.sections.first.map { String(localized: $0.title) } == "Devices")
         #expect(monitor.historyCharts.isEmpty)
     }
 }

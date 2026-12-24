@@ -67,7 +67,7 @@ func cpuLoad(from: [CPUTicks], to later: [CPUTicks]) -> CPULoad {
 /// Each process's CPU use between two samples, as a share of one core: a process busy on two
 /// cores reads 2.0 (range 0...core count).
 ///
-/// A process is counted only if the same pid has the same name in both samples, which
+/// A process is counted only if it is in both samples, matched by pid and start time, which
 /// drops processes that started or exited in between and pids reused by a new process.
 /// A counter that went backwards is skipped. Returns `[]` when `elapsedNanos` is 0.
 func processUse(
@@ -76,7 +76,7 @@ func processUse(
     guard elapsedNanos > 0 else { return [] }
     let previous = Dictionary(from.map { ($0.pid, $0) }, uniquingKeysWith: { first, _ in first })
     return later.compactMap { current in
-        guard let old = previous[current.pid], old.name == current.name,
+        guard let old = previous[current.pid], old.startedAt == current.startedAt,
             current.cpuTimeNanos >= old.cpuTimeNanos
         else { return nil }
         let used = current.cpuTimeNanos - old.cpuTimeNanos

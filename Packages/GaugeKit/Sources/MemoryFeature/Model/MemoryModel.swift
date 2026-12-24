@@ -91,6 +91,18 @@ public final class MemoryModel {
         hasProcessSample = false
     }
 
+    /// Forgets the last readings, so they aren't shown once reading has stopped. The histories stay.
+    func clear() {
+        gate.drop()
+        reset()
+        usage = nil
+        swap = nil
+        pressure = nil
+        pageRates = nil
+        topProcesses = []
+        status = .stale
+    }
+
     /// Takes one sample and updates the published state.
     public func sample() async {
         guard gate.enter() else { return }
@@ -99,7 +111,10 @@ public final class MemoryModel {
 
     private func sampleOnce() async {
         let withProcesses = samplesProcesses
-        switch await readInBackground({ [reader] in try reader.read(includeProcesses: withProcesses) }) {
+        let drops = gate.drops
+        let read = await readInBackground { [reader] in try reader.read(includeProcesses: withProcesses) }
+        guard drops == gate.drops else { return }
+        switch read {
         case .success(let snapshot):
             record(snapshot, withProcesses: withProcesses)
         case .failure(let error):

@@ -5,14 +5,18 @@ import Darwin
 public struct ProcessCPUTime: Sendable, Equatable {
     /// Process identifier.
     public let pid: Int32
+    /// When this run started, in the kernel's clock ticks. With the pid it tells a process
+    /// from a later one given the same pid; it is no date.
+    public let startedAt: UInt64
     /// Process name, falling back to the executable file name or "pid <n>".
     public let name: String
     /// Cumulative user plus system CPU time, in nanoseconds.
     public let cpuTimeNanos: UInt64
 
     /// Creates a process CPU time record.
-    public init(pid: Int32, name: String, cpuTimeNanos: UInt64) {
+    public init(pid: Int32, startedAt: UInt64, name: String, cpuTimeNanos: UInt64) {
         self.pid = pid
+        self.startedAt = startedAt
         self.name = name
         self.cpuTimeNanos = cpuTimeNanos
     }
@@ -40,7 +44,8 @@ public enum Processes {
             let nanos =
                 ticks / timebase.denom * timebase.numer
                 + ticks % timebase.denom * timebase.numer / timebase.denom
-            return ProcessCPUTime(pid: pid, name: name(of: pid), cpuTimeNanos: nanos)
+            return ProcessCPUTime(
+                pid: pid, startedAt: usage.ri_proc_start_abstime, name: name(of: pid), cpuTimeNanos: nanos)
         }
     }
 

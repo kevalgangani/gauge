@@ -19,7 +19,7 @@ public enum BluetoothReport {
         public let address: String?
         /// Whether it is listed as connected. One that has just connected can still be listed as not.
         public let isConnected: Bool
-        /// Its kind in macOS's words, such as "Headphones".
+        /// Its kind in macOS's words, such as "Headphones". In English, whatever the Mac's language.
         public let minorType: String?
         /// Its charge, 0...1; nil when the report says nothing of it, as of a device in parts.
         public var main: Double?
@@ -33,32 +33,31 @@ public enum BluetoothReport {
 
     /// The devices in `report`, the connected ones first; none when it doesn't parse.
     public static func devices(in report: Data) -> [Device] {
+        devices(in: report, kindWords: .ofMacOS)
+    }
+
+    /// The devices in a report of a Mac that has `kindWords` for their kinds.
+    static func devices(in report: Data, kindWords: BluetoothKindWords) -> [Device] {
         guard let root = try? JSONSerialization.jsonObject(with: report) as? [String: Any],
             let sections = root["SPBluetoothDataType"] as? [[String: Any]]
         else { return [] }
         return [("device_connected", true), ("device_not_connected", false)].flatMap { list, isConnected in
             sections.flatMap { $0[list] as? [[String: Any]] ?? [] }.joined().compactMap { name, value in
-                (value as? [String: Any]).map { device(name: name, isConnected: isConnected, fields: $0) }
+                (value as? [String: Any]).map {
+                    device(name: name, isConnected: isConnected, fields: $0, kindWords: kindWords)
+                }
             }
         }
     }
 
-    private static func device(name: String, isConnected: Bool, fields: [String: Any]) -> Device {
-        Device(
+    private static func device(
+        name: String, isConnected: Bool, fields: [String: Any], kindWords: BluetoothKindWords
+    ) -> Device {
+        func level(_ key: String) -> Double? { (fields[key] as? String).flatMap(ReportedPercentage.fraction) }
+        return Device(
             name: name, address: (fields["device_address"] as? String).map(AccessoryBatteries.normalizedAddress),
-            isConnected: isConnected, minorType: fields["device_minorType"] as? String,
-            main: level(fields["device_batteryLevelMain"]), left: level(fields["device_batteryLevelLeft"]),
-            right: level(fields["device_batteryLevelRight"]), caseLevel: level(fields["device_batteryLevelCase"]))
-    }
-
-    /// `"61%"` as 0.61, and `"%61"`, as Turkish writes it; anything else, or a value outside 0…100 %,
-    /// as `nil`.
-    private static func level(_ value: Any?) -> Double? {
-        // not a text: what stands around a percentage's digits.
-        let sign = CharacterSet(charactersIn: "%").union(.whitespaces)
-        guard let text = value as? String, text.contains("%"),
-            let number = Int(text.trimmingCharacters(in: sign)), (0...100).contains(number)
-        else { return nil }
-        return Double(number) / 100
+            isConnected: isConnected, minorType: (fields["device_minorType"] as? String).map(kindWords.english),
+            main: level("device_batteryLevelMain"), left: level("device_batteryLevelLeft"),
+            right: level("device_batteryLevelRight"), caseLevel: level("device_batteryLevelCase"))
     }
 }

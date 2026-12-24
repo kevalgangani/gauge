@@ -34,7 +34,9 @@ struct DropdownPreview: View {
 
     var body: some View {
         module.feature.detailView
-            .modifier(DropdownEnvironment.picture(of: module.feature, in: model.controller))
+            .modifier(
+                DropdownEnvironment.picture(of: module.feature, in: model.controller, isLooking: detail.isInWindow)
+            )
             // As tall as it likes: the page scrolls.
             .environment(\.dropdownVisibleHeight, 10_000)
             .scaleEffect(Self.scale, anchor: .topLeading)
@@ -81,13 +83,14 @@ private struct ScaledLayout: Layout {
 /// The view can go in several ways: another tab or page takes its place, or the Settings window
 /// closes, which keeps its views, is covered by another or left behind on another Space.
 @MainActor
+@Observable
 final class PreviewedDetail {
-    private let feature: any Feature
-    private let controller: StatusBarController
+    @ObservationIgnored private let feature: any Feature
+    @ObservationIgnored private let controller: StatusBarController
     /// Keeps the feature running, and with it the modules its dropdown has a line of. Also while
     /// monitoring is paused: a feature that is stopped forgets the values the preview still shows.
-    private var hold: ModuleHold?
-    private var isOpen = false
+    @ObservationIgnored private var hold: ModuleHold?
+    @ObservationIgnored private var isOpen = false
 
     /// Whether the preview is in a window that can be seen.
     var isInWindow = false {

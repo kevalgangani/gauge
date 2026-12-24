@@ -38,8 +38,9 @@ public struct DropdownHeader: View {
     /// The side of a button's clickable square.
     private static let buttonSide: CGFloat = 26
     /// How far the buttons reach into the dropdown's inset, so their symbols, not their
-    /// squares, line up with the sections' edges.
-    private static let buttonOutset: CGFloat = 6
+    /// squares, line up with the sections' edges. The first one's square moves with the width of its
+    /// symbol (``SwiftUICore/HorizontalAlignment/symbolStart``).
+    fileprivate nonisolated static let buttonOutset: CGFloat = 6
 
     /// The line under the title: "Paused" while monitoring is paused, else none.
     static func statusText(isPaused: Bool) -> String? {
@@ -64,10 +65,10 @@ public struct DropdownHeader: View {
         let sideWidth = Self.buttonSide * (back == nil ? 1 : 2)
         HStack(spacing: 0) {
             HStack(spacing: 0) {
-                if let back { button(back) }
-                if let command { button(command) }
+                if let back { button(back, isFirst: true) }
+                if let command { button(command, isFirst: back == nil) }
             }
-            .frame(width: sideWidth, alignment: .leading)
+            .frame(width: sideWidth, alignment: Alignment(horizontal: .symbolStart, vertical: .center))
             VStack(spacing: 0) {
                 Text(title).font(.headline).accessibilityAddTraits(.isHeader)
                 if let status = Self.statusText(isPaused: isPaused) {
@@ -84,8 +85,9 @@ public struct DropdownHeader: View {
         .preference(key: DropdownHeadlineKey.self, value: value)
     }
 
-    private func button(_ item: DropdownMenuItem) -> some View {
-        button(item.title, symbolName: item.symbolName, action: item.action).keyboardShortcut(item.shortcut)
+    private func button(_ item: DropdownMenuItem, isFirst: Bool) -> some View {
+        button(item.title, symbolName: item.symbolName, isFirst: isFirst, action: item.action)
+            .keyboardShortcut(item.shortcut)
     }
 
     @ViewBuilder private var settingsButton: some View {
@@ -97,10 +99,12 @@ public struct DropdownHeader: View {
     }
 
     private func button(
-        _ title: LocalizedStringResource, symbolName: String, action: @escaping @MainActor () -> Void
+        _ title: LocalizedStringResource, symbolName: String, isFirst: Bool = false,
+        action: @escaping @MainActor () -> Void
     ) -> some View {
         Button(action: action) {
             DropdownSymbol(name: symbolName)
+                .startsTitleBar(isFirst, after: DropdownSymbol.margin(of: symbolName))
                 .frame(width: Self.buttonSide, height: Self.buttonSide)
                 .contentShape(.rect)
         }
@@ -109,5 +113,25 @@ public struct DropdownHeader: View {
         .highlightsOnHover()
         .help(Text(title))
         .accessibilityLabel(Text(title))
+    }
+}
+
+extension HorizontalAlignment {
+    private enum SymbolStart: AlignmentID {
+        /// Where the sections' contents start, seen from the buttons.
+        static func defaultValue(in context: ViewDimensions) -> CGFloat {
+            context[.leading] + DropdownHeader.buttonOutset
+        }
+    }
+
+    /// Where the title bar's first symbol starts.
+    fileprivate static let symbolStart = HorizontalAlignment(SymbolStart.self)
+}
+
+extension View {
+    /// Marks the start of the title bar's first symbol, `margin` into its frame. Symbols are 7 to 18 points
+    /// wide, so in the middle of equal squares they would start at different places.
+    @ViewBuilder fileprivate func startsTitleBar(_ isFirst: Bool, after margin: CGFloat) -> some View {
+        if isFirst { alignmentGuide(.symbolStart) { $0[.leading] + margin } } else { self }
     }
 }

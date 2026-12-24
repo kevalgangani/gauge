@@ -86,6 +86,35 @@ final class RelatedModuleTests {
         #expect(await waitUntil { controller.featuresRunningUnseen.isEmpty })
     }
 
+    // MARK: Switched off meanwhile
+
+    /// The module itself, or the one its dropdown has a line of.
+    @Test(arguments: ["main", "side"] as [FeatureID])
+    func aDropdownClosesWhenAModuleItShowsIsSwitchedOff(id: FeatureID) async {
+        let controller = await controller(SideFeature(itemIDs: ["side"], isShownByDefault: false))
+        controller.toggleDropdown(itemID: "main")
+        #expect(await waitUntil { main.isDetailOpen })
+        // Something else changing leaves it open.
+        controller.reload()
+        #expect(controller.shownDropdownIDs == ["main"])
+        settings.setModuleEnabled(false, id)
+        controller.reload()
+        #expect(await waitUntil { !controller.isAnyDropdownOpen })
+        #expect(await waitUntil { controller.entries["main"] == nil || id == SideFeature.id })
+    }
+
+    @Test func soDoesCombinedWithItsBlock() async {
+        settings.isCombinedEnabled = true
+        settings.combinedEntries = [CombinedEntry(templateID: "main", style: .value)]
+        settings.combinedDropdownModules = [MainFeature.id, SideFeature.id]
+        let controller = await controller(SideFeature(itemIDs: ["side"], isShownByDefault: false))
+        controller.toggleCombinedDropdown()
+        #expect(await waitUntil { controller.combined?.lifecycle.summarized.count == 2 })
+        settings.setModuleEnabled(false, SideFeature.id)
+        controller.reload()
+        #expect(await waitUntil { !controller.isCombinedDropdownShown })
+    }
+
     // MARK: Holding a module running
 
     /// As Settings does while it previews a dropdown.

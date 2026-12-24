@@ -82,12 +82,14 @@ Then:
 1. **`Sources/GaugeFeatures/FeatureRegistry.swift`**: import the module and add it to `makeAll()`. The order there is the menu bar's order for a new user.
 2. **`App/Gauge/SettingsDestination.swift`**: add the id to `sidebarOrder`. A module that isn't named there comes last.
 3. **`App/Gauge/Welcome/WelcomeItem.swift`**: a card in `WelcomeItem.all`, at the same place as in `sidebarOrder`, such as `WelcomeItem(id: "<id>", subtitle: "What it shows", shows: .item("<id>"))`. The subtitle goes in the app's `Localizable.xcstrings`.
-4. A module that should be **off until switched on** says `public static let isOnByDefault = false`, as Clock does.
+4. If the symbol is filled for the menu bar, name an outlined one for its tile in Settings with `pageSymbolName`, as Sound does.
+5. A module that should be **off until switched on** says `public static let isOnByDefault = false`, as Clock does.
 
 Some tests list every module, and fail until yours is in them. That is on purpose:
 
 - `GaugeFeaturesTests/FeatureRegistryTests`: the order, and each module's summary and colour.
 - `GaugeFeaturesTests/CombinedBlocksTests`: which sections an open block of Combined shows.
+- `GaugeFeaturesTests/OpenedDropdownsTests`: which sections its dropdown shows somebody who changed nothing.
 - `App/GaugeTests/ModuleTabsTests`: the sidebar's order, and which modules are its last.
 - `App/GaugeTests/Welcome/WelcomeModelTests`: a card for every module.
 - `GaugeFeaturesTests/OtherLanguageTests`: every module with a catalog is looked up in another language.
@@ -199,8 +201,18 @@ final class <Name>Model {
         repeat { await sampleOnce() } while gate.leave()
     }
 
+    /// Forgets the last reading when the feature stops: shown again much later it would look current.
+    func clear() {
+        gate.drop()
+        failures.reset()
+        (value, status) = (nil, .stale)
+    }
+
     private func sampleOnce() async {
-        switch await readInBackground({ [reader] in try reader.read() }) {
+        let drops = gate.drops
+        let read = await readInBackground { [reader] in try reader.read() }
+        guard drops == gate.drops else { return }  // It was stopped meanwhile.
+        switch read {
         case .success(let new):
             (value, status, sampleStamp) = (new, failures.success(), sampleStamp + 1)
             history.append(new)
@@ -214,7 +226,7 @@ final class <Name>Model {
 
 Everything on screen derives from `displayed`, so an old value never stands there as current.
 
-**When it reads.** The app calls these; don't start anything in `init`.
+**When it reads.** The app calls these; don't start anything in `init`. It starts a feature when somebody needs it: for an item in the menu bar, an alert, a reading in Combined, or a dropdown, or its picture in Settings, that shows the feature or a line about it. Whenever yours is started it has to read what its items and its `relatedValue` need.
 
 ```swift
 private var subscription: SamplerSubscription?
@@ -228,12 +240,13 @@ public func start(sampler: Sampler) {
 public func stop() {
     subscription?.cancel()
     subscription = nil
+    model.clear()
 }
 
 public func sampleNow() { Task { [model] in await model.sample() } }
 ```
 
-A rate needs a previous reading: then also implement `resetBaseline()`, and call it from `start`. A model that goes from `.unavailable` back to a first reading that is only a baseline forgets its old value, as `CPUModel` does, or that would stand there as new.
+A rate needs a previous reading: then also implement `resetBaseline()`, and call it from `start`. The app calls it after a pause and after the Mac slept. A model that goes from `.unavailable` back to a first reading that is only a baseline forgets its old value, as `CPUModel` does, or that would stand there as new.
 
 **Read what is only looked at only while somebody looks.** Process lists, every sensor, anything expensive:
 
@@ -562,7 +575,7 @@ An entry in `Localizable.xcstrings`, under `"strings"`:
 
 `scripts/lint.sh` compares each module's code with its catalog (`scripts/check-texts.py`) and fails on a text that is missing or no longer used, an entry without a comment, a number without plural forms, and an English value that differs from the code's. A string that reads like words and is none, such as a key of another program's report, says so with a `// not a text: why` comment.
 
-Lint also fails while a text lacks one of the seven translations. If you can't write them, leave that failure and say so in your pull request. [CONTRIBUTING.md](../CONTRIBUTING.md#texts-and-translations) has the commands.
+You don't have to translate them: lint only warns about a missing translation, and the maintainers add those before a release. [CONTRIBUTING.md](../CONTRIBUTING.md#texts-and-translations) says how it works.
 
 Every label, row and graph needs to read well aloud: see [ACCESSIBILITY.md](../ACCESSIBILITY.md).
 

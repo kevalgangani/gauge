@@ -1,5 +1,6 @@
 import AppKit
 import GaugeCore
+import GaugeTestSupport
 import SwiftUI
 import Testing
 
@@ -10,8 +11,8 @@ import Testing
     /// The room on the Dropdown tab in the narrowest window.
     private static let narrowest: CGFloat = 354
 
-    /// Where the wells are drawn, in the order of `names`.
-    private func places(_ names: [String], width: CGFloat = narrowest) -> [CGRect] {
+    /// The wells called `names`, laid out in `width`.
+    private func host(_ names: [String], width: CGFloat) -> NSView {
         let wells = names.map {
             DropdownColorWell(id: $0, title: LocalizedStringResource(stringLiteral: $0), defaultColor: .blue)
         }
@@ -19,6 +20,15 @@ import Testing
             rootView: ColorWells(wells) { _ in .constant(nil) }.frame(width: width, alignment: .leading))
         host.frame = CGRect(x: 0, y: 0, width: width, height: host.fittingSize.height)
         host.layoutSubtreeIfNeeded()
+        return host
+    }
+
+    /// Where the wells are drawn, in the order of `names`.
+    private func places(_ names: [String], width: CGFloat = narrowest) -> [CGRect] {
+        places(in: host(names, width: width))
+    }
+
+    private func places(in host: NSView) -> [CGRect] {
         func all(_ view: NSView) -> [NSView] { [view] + view.subviews.flatMap(all) }
         return all(host).filter { $0 is NSColorWell }.map { $0.convert($0.bounds, to: host) }
             .sorted { ($0.minY.rounded(), $0.minX) < ($1.minY.rounded(), $1.minX) }
@@ -31,6 +41,21 @@ import Testing
         let wells = places(Self.cpu)
         #expect(wells.count == 6 && Set(wells.map { $0.midY.rounded() }).count == 1, "\(wells)")
         #expect((wells.last?.maxX ?? .infinity) <= Self.narrowest)
+    }
+
+    /// Like every row of the page, however long the names below them are.
+    @Test(arguments: [
+        ["System", "User", "1 min", "5 min", "15 min", "Section titles"], ["Usage", "Section titles"],
+        ["Section titles"],
+    ])
+    func theyAndTheirNamesStartWhereTheirTitleDoes(names: [String]) throws {
+        let host = host(names, width: Self.narrowest)
+        let first = try #require(places(in: host).first)
+        #expect(abs(first.minX) <= 2, "\(first)")
+        let image = try #require(ViewRenderer.image(of: host))
+        let below = Int(first.maxY) + 2..<Int(image.size.height)
+        let name = try #require(image.drawnColumns(in: 0...60, rows: below))
+        #expect(name.lowerBound <= 1, "\(name)")
     }
 
     @Test func aSecondLineStandsUnderTheFirst() throws {
