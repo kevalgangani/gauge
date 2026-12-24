@@ -31,7 +31,7 @@ struct CombinedReadingsSection: View {
             Text("Readings in the menu bar item")
         } footer: {
             if combined.hasReadingsOfModulesThatAreOff {
-                Text("Readings of modules that are off are left out.").font(.callout).foregroundStyle(.secondary)
+                Text("Readings of modules that are off are left out.").foregroundStyle(.secondary)
             }
         }
     }
@@ -89,14 +89,9 @@ struct CombinedReadingsSection: View {
     }
 
     private var addButton: some View {
-        Button {
-            isAdding = true
-        } label: {
-            Label("Add Reading", systemImage: "plus")
-        }
-        .buttonStyle(.link)
-        .disabled(combined.addable.isEmpty)
-        .popover(isPresented: $isAdding, arrowEdge: .bottom) { CombinedAddReading(combined: combined) }
+        AddButton(Text("Add Reading")) { isAdding = true }
+            .disabled(combined.addable.isEmpty)
+            .popover(isPresented: $isAdding, arrowEdge: .bottom) { CombinedAddReading(combined: combined) }
     }
 
     private func remove(_ id: String) {

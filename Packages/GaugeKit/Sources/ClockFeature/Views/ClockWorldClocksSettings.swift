@@ -80,19 +80,8 @@ struct ClockWorldClocksSettings: View {
     }
 
     private var addButton: some View {
-        Button {
-            open(.end)
-        } label: {
-            Label {
-                Text("Add City", bundle: .module)
-            } icon: {
-                Image(systemName: "plus")
-            }
-        }
-        .buttonStyle(.plain)
-        .foregroundStyle(Color.accentColor)
-        .popover(isPresented: isOpen(.end), arrowEdge: .bottom) { search }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        AddButton(Text("Add City", bundle: .module)) { open(.end) }
+            .popover(isPresented: isOpen(.end), arrowEdge: .bottom) { search }
     }
 
     /// What both popovers show.

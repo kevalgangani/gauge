@@ -20,9 +20,7 @@ struct KeepAwakeSettingsView: View {
             Text("While it's on", bundle: .module)
         } footer: {
             if model.hasBattery {
-                KeepAwakeText.lidNote
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
+                KeepAwakeText.lidNote.foregroundStyle(.secondary)
             }
         }
     }

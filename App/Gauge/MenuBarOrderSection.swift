@@ -26,7 +26,6 @@ struct MenuBarOrderSection: View {
             Text("Menu bar order")
         } footer: {
             Text("Drag an item to move it. Items of a module that is off are dimmed and keep their place.")
-                .font(.callout)
                 .foregroundStyle(.secondary)
         }
     }

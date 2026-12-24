@@ -69,9 +69,7 @@ struct DropdownTab: View {
             Text("Sections")
         } footer: {
             HStack {
-                Text("Drag to reorder. The preview follows.")
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
+                Text("Drag to reorder. The preview follows.").foregroundStyle(.secondary)
                 Spacer()
                 Button("Reset to Standard") { asksToReset = true }
                     .disabled(customization.isStandard)

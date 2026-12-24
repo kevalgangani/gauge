@@ -83,10 +83,7 @@ struct SoundPrioritySection: View {
             isForOutputs
                 ? Text("Output priority", bundle: .module) : Text("Microphone priority", bundle: .module)
         } footer: {
-            rule
-                .font(.callout)
-                .foregroundStyle(.secondary)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            rule.foregroundStyle(.secondary)
         }
     }
 

@@ -203,7 +203,7 @@ Good to know:
 - Which tabs have something is asked when the app lists the modules, at launch and whenever your `menuBarItems` change, not at each reading. So whether you return rows must not depend on a reading. What is in them can.
 - The preview shows your real `detailView` as a picture (`\.isPicture`). It calls `detailDidOpen()` and `detailDidClose()` like a dropdown, also while your dropdown is open: count them with `DetailOpenCount`. Follow the pointer with `HoverTracker`, which keeps quiet in a picture, or read `\.isPicture` yourself; `allowsHitTesting(false)` doesn't stop AppKit.
 
-Shared parts in `GaugeUI/Settings`: `SettingsPicker`, `SliderRow`, `LimitRow` (a limit without a menu bar item), `ProcessOptionsRows` with `ProcessListPreferences`, `PermissionRow`, `ReorderableList`, `RemoveButton`, `ColorWell`, `AppPicker`, and `PicturePicker` for choosing a look from pictures of it. `ShortcutRow` is in `HotkeyKit`.
+Shared parts in `GaugeUI/Settings`: `SettingsPicker`, `SliderRow`, `LimitRow` (a limit without a menu bar item), `ProcessOptionsRows` with `ProcessListPreferences`, `PermissionRow`, `ReorderableList` with `AddButton` and `RemoveButton`, `BareSwitch` (a switch whose name the row shows itself), `ColorWell`, `AppPicker`, and `PicturePicker` for choosing a look from pictures of it. `ShortcutRow` is in `HotkeyKit`. `SystemSettingsPage` opens a page of System Settings. A group's footer is a `Text` with `.foregroundStyle(.secondary)` and no font: it has macOS's own size.
 
 ## History
 

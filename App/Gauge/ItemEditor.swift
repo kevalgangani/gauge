@@ -39,7 +39,6 @@ struct ItemEditor: View {
         } footer: {
             if !model.isModuleEnabled(module.id) {
                 Text("This module is off. Turn it on in the sidebar to show its items.")
-                    .font(.callout)
                     .foregroundStyle(.secondary)
             }
         }
@@ -117,17 +116,12 @@ struct ItemEditor: View {
     }
 
     private var addButton: some View {
-        Button {
-            isAdding = true
-        } label: {
-            Label("Add Item", systemImage: "plus")
-        }
-        .buttonStyle(.link)
-        .popover(isPresented: $isAdding, arrowEdge: .bottom) {
-            AddItemPopover(
-                items: editor.addable, isShown: editor.isShown, canAdd: editor.canAdd,
-                add: { item in withAnimation(.listChange(reduceMotion: reduceMotion)) { editor.add(item) } })
-        }
+        AddButton(Text("Add Item")) { isAdding = true }
+            .popover(isPresented: $isAdding, arrowEdge: .bottom) {
+                AddItemPopover(
+                    items: editor.addable, isShown: editor.isShown, canAdd: editor.canAdd,
+                    add: { item in withAnimation(.listChange(reduceMotion: reduceMotion)) { editor.add(item) } })
+            }
     }
 }
 
