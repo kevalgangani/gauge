@@ -1,4 +1,6 @@
+import Foundation
 import GaugeCore
+import GaugeTestSupport
 import GaugeUI
 import SwiftUI
 import Testing
@@ -56,6 +58,35 @@ import Testing
 }
 
 @Suite @MainActor struct MenuBarLayoutTests {
+    /// Choices that aren't saved yet show the menu bar they would make, and save nothing.
+    @Test func choicesShowTheMenuBarTheyWouldMake() throws {
+        let (d, name) = try testDefaults()
+        let settings = SettingsStore(defaults: d)
+        settings.setInstanceIDs(["b", "b#2"], templateID: "b")
+        settings.setEnabled(false, itemID: "b")
+        settings.setModuleEnabled(false, "other")
+        settings.menuBarOrder = ["net", "b#2", "a", "b"]
+        let features: [any Feature] = [LayoutFeature(["a", "b", "c"]), OtherFeature()]
+        let saved = NSDictionary(dictionary: d.persistentDomain(forName: name) ?? [:])
+        let shown = { (choices: MenuBarChoices) in
+            MenuBarLayout.instances(features: features, settings: settings, choosing: choices)
+                .filter(\.isShown).map(\.id)
+        }
+        #expect(shown(MenuBarChoices()) == ["a", "c"])
+        var choices = MenuBarChoices()
+        choices.items = ["b": true, "c": false]
+        choices.modules = ["other": true]
+        // With both of the instances it had, in their places.
+        #expect(shown(choices) == ["net", "b#2", "a", "b"])
+        choices.isCombinedOn = true
+        #expect(shown(choices).last == "combined")
+        let readings = CombinedLayout.labelEntries(features: features, settings: settings, choosing: choices)
+        #expect(readings.map(\.item.id) == ["a", "net"])
+        #expect(CombinedLayout.labelEntries(features: features, settings: settings).isEmpty)
+        #expect(!saved.allKeys.isEmpty)
+        #expect(saved.isEqual(to: d.persistentDomain(forName: name) ?? [:]))
+    }
+
     @Test func oneInstancePerItemInFeatureOrderUntilChanged() throws {
         let (d, _) = try testDefaults()
         let s = SettingsStore(defaults: d)

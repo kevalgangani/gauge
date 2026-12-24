@@ -84,6 +84,8 @@ final class SettingsModel {
     private(set) var spacerWidths: [String: MenuBarSpacerWidth] = [:]
     /// Each item's own options, for its shared warning.
     private(set) var itemOptions: [String: MenuBarOptions] = [:]
+    /// Each item's instances when the settings were last read, none for one that is hidden.
+    @ObservationIgnored var knownInstances: [String: Set<String>] = [:]
     /// The items whose alert is on.
     private(set) var alertItemIDs: Set<String> = []
     /// The redraw waiting for changes to stop coming; see ``updateMenuBarWhenSettled()``.
@@ -170,6 +172,7 @@ final class SettingsModel {
     /// Re-reads the instances and every option from the store.
     private func readSettings() {
         instances = MenuBarLayout.instances(features: features, settings: settings)
+        forgetWhatWelcomeHid()
         combined.reload()
         moduleEnabled = Dictionary(uniqueKeysWithValues: modules.map { ($0.id, settings.isModuleEnabled($0.id)) })
         var options: [String: MenuBarOptions] = [:]

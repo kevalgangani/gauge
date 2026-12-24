@@ -49,7 +49,10 @@ final class StatusBarController: NSObject {
     /// something holds them running.
     var featuresRunningUnseen: Set<FeatureID> = []
     /// The modules each ``ModuleHold`` keeps running.
-    var heldModules: [ObjectIdentifier: Set<FeatureID>] = [:]
+    var heldModules: [ObjectIdentifier: ModuleHold.Modules] = [:]
+    /// Whether the menu bar stays empty until Welcome has finished, as on first launch: the modules' own
+    /// defaults must not show, or run, what nobody chose.
+    var isWaitingForWelcome: Bool
     /// The holds of the open dropdowns, by popover.
     var dropdownHolds: [ObjectIdentifier: ModuleHold] = [:]
     /// The related module that an item's open dropdown shows instead of its own, by item.
@@ -98,12 +101,13 @@ final class StatusBarController: NSObject {
     init(
         features: [any Feature], settings: SettingsStore, sampler: Sampler,
         historyRecorder: HistoryRecorder? = nil, historyWindow: HistoryWindowController = HistoryWindowController(),
-        activator: any DropdownActivating = AppDropdownActivator()
+        activator: any DropdownActivating = AppDropdownActivator(), isWaitingForWelcome: Bool = false
     ) {
         self.features = features
         self.historyWindow = historyWindow
         self.historyRecorder = historyRecorder
         self.activator = activator
+        self.isWaitingForWelcome = isWaitingForWelcome
         self.settings = settings
         self.sampler = sampler
         self.pause = MonitoringPause(sampler: sampler)
@@ -115,9 +119,8 @@ final class StatusBarController: NSObject {
         historyRecorder?.isRecorded = { [weak self] in self?.keepsHistory(of: $0) ?? true }
         for feature in features {
             feature.observeMenuBarItems { [weak self] in
-                guard let self else { return }
-                self.reload()
-                self.onItemsChange?()
+                self?.reload()
+                self?.onItemsChange?()
             }
         }
     }
@@ -149,6 +152,8 @@ final class StatusBarController: NSObject {
     /// An item turned on later then lands in its place instead of at the far left.
     func reload() {
         guard !hasLeftMenuBar else { return }
+        // Settings can be open behind Welcome. What is changed there is saved, and shown with the rest.
+        guard !isWaitingForWelcome else { return updateRunningFeatures() }
         #if DEBUG
             defer { openDemoDropdownIfAsked() }
         #endif
@@ -306,22 +311,6 @@ final class StatusBarController: NSObject {
     /// Ids of the items whose dropdown is open; at most one.
     var shownDropdownIDs: [String] {
         displayedItemIDs.filter { entries[$0]?.popover.isShown == true }
-    }
-
-    /// Opens or closes the dropdown of the instance with `itemID`, as a click on it does.
-    func toggleDropdown(itemID: String) {
-        // AppKit raises an exception for a popover at a view without a window.
-        guard let button = entries[itemID]?.statusItem.button, button.window != nil else { return }
-        togglePopover(button)
-    }
-
-    func togglePopover(_ sender: NSStatusBarButton) {
-        guard let (id, entry) = entries.first(where: { $0.value.statusItem.button === sender }) else { return }
-        if entry.popover.isShown {
-            entry.popover.performClose(sender)
-        } else {
-            openDropdown(itemID: id)
-        }
     }
 
     /// Opens the dropdown of the instance `id`, closing any other: on its own module, or on the module

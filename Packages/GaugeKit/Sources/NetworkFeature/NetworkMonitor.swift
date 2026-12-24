@@ -66,13 +66,14 @@ public final class NetworkMonitor: Feature {
     ) {
         self.init(
             reader: reader, preferences: NetworkPreferences(), locationAccess: SystemLocationAccess(),
-            publicAddress: publicAddress)
+            publicAddress: publicAddress ?? SingleRequestPublicAddress(service: GeoJSClient()))
     }
 
-    /// Creates the feature with its options, Location access and public-address seam injected.
+    /// Creates the feature with its options, Location access and public-address seam injected. The service
+    /// has no default, so that no test asks the real one by leaving it out.
     init(
         reader: any NetworkReading, preferences: NetworkPreferences, locationAccess: any LocationAccess,
-        publicAddress: (any PublicAddressProviding)?,
+        publicAddress: any PublicAddressProviding,
         changeWatcher: any NetworkChangeWatching = NetworkChangeWatcher(),
         configurationReader: any NetworkConfigurationReading = SystemNetworkConfigurationReader(),
         scheduler: any RefreshScheduling = TaskRefreshScheduler(),
@@ -87,8 +88,7 @@ public final class NetworkMonitor: Feature {
         self.preferences = preferences
         self.locationAccess = locationAccess
         let publicAddresses = PublicAddressModel(
-            provider: publicAddress ?? SingleRequestPublicAddress(service: GeoJSClient()),
-            now: { [scheduler] in scheduler.now })
+            provider: publicAddress, now: { [scheduler] in scheduler.now })
         self.publicAddresses = publicAddresses
         self.refresher = PublicAddressRefresher(model: publicAddresses, scheduler: scheduler, events: events)
         self.showedWiFiName = preferences.showWiFiName

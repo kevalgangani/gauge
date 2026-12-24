@@ -145,8 +145,10 @@ final class KeepAwakeModel {
             return
         }
         let remaining = end - clock.now
-        // Read again each time: the wall clock may have been set.
-        endDate = clock.date + remaining / .seconds(1)
+        // Read again each time: the wall clock may have been set. The two clocks aren't read at one
+        // moment, so their sum can be a hair before the minute that it ends on.
+        let endTime = clock.date.timeIntervalSinceReferenceDate + remaining / .seconds(1)
+        endDate = Date(timeIntervalSinceReferenceDate: endTime.rounded())
         let minutes = Self.minutes(roundingUp: remaining)
         let left = Duration.seconds(minutes * 60)
         if left != timeLeft { timeLeft = left }
