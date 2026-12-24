@@ -1,4 +1,5 @@
 import AppKit
+import GaugeCore
 import GaugeUI
 import SwiftUI
 
@@ -79,7 +80,7 @@ struct ChosenApp: Identifiable {
             return ChosenApp(
                 id: id, name: app?.name ?? id, icon: app?.icon ?? NSWorkspace.shared.icon(for: .applicationBundle))
         }
-        .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        .sortedByName(\.name, id: \.id)
     }
 }
 

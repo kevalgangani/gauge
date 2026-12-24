@@ -1,4 +1,5 @@
 import Foundation
+import GaugeCore
 import SystemKit
 
 /// Turns the Bluetooth report and the accessory readings into device batteries.
@@ -32,7 +33,7 @@ enum DeviceBatteryParser {
                 name: remembered?.name ?? (accessory.product.isEmpty ? genericName : accessory.product),
                 kind: remembered?.kind ?? .other, main: fraction(accessory))
         }
-        return devices.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        return devices.sortedByName(\.name, id: \.id)
     }
 
     private static var genericName: String {
