@@ -4,6 +4,16 @@ extension EnvironmentValues {
     /// Whether rows are drawn quieter, with grey labels and regular values: under the line of an open
     /// ``DisclosureRow`` and in a Combined summary.
     @Entry var isQuietRow = false
+    /// Whether rows are drawn on a background in the accent colour: all in white, their quieter parts too.
+    @Entry var isOnAccent = false
+}
+
+extension View {
+    /// Draws a row in white while it is highlighted in the accent colour, as macOS's menus do.
+    public func whiteOnAccent(_ isHighlighted: Bool) -> some View {
+        foregroundStyle(isHighlighted ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
+            .environment(\.isOnAccent, isHighlighted)
+    }
 }
 
 /// The value at the right edge of a row, the same in every row that has one.

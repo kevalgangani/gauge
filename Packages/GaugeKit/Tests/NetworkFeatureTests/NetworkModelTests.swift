@@ -126,4 +126,17 @@ private func en0(in bytesIn: UInt32, out bytesOut: UInt32, at seconds: Int) -> R
         await model.sample()
         #expect(model.status == .unavailable && model.displayedUsage == nil)
     }
+
+    /// The first good read after a pause is only a baseline. Nothing from before the failure may show then.
+    @Test func noOldValueComesBackAfterADash() async {
+        let model = NetworkModel(
+            reader: FakeNetworkReader(
+                [en0(in: 0, out: 0, at: 0), en0(in: 2_000, out: 0, at: 1)]
+                    + Array(repeating: .failure(ReadFailure()), count: 3) + [en0(in: 9_000, out: 0, at: 20)]))
+        for _ in 0..<5 { await model.sample() }
+        #expect(model.status == .unavailable)
+        model.reset()
+        await model.sample()
+        #expect(model.status == .ok && model.displayedUsage == nil)
+    }
 }

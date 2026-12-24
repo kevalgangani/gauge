@@ -35,7 +35,7 @@ private let fourCores = CPUTopology(chipName: "Test", kinds: [(.efficiency, 2), 
         #expect(load.history == Array(repeating: 1, count: 300) && load.historyRange == 0...4)
     }
 
-    @Test func loadAverageIsShownFromTheFirstSampleAndRecordedWithEachLoad() async {
+    @Test func loadAverageIsShownAndDrawnFromTheFirstSample() async {
         let boot = Date(timeIntervalSince1970: 1_000_000)
         let model = CPUModel(
             reader: FakeCPUReader([
@@ -44,11 +44,11 @@ private let fourCores = CPUTopology(chipName: "Test", kinds: [(.efficiency, 2), 
         await model.sample()
         #expect(model.loadAverage?.oneMinute == 1.5)
         #expect(model.bootTime == boot)
-        #expect(model.loadAverageHistory.count == 0)
+        #expect(model.loadAverageHistory.elements.map(\.oneMinute) == [1.5])
 
         await model.sample()
         #expect(model.loadAverage?.fiveMinutes == 1.25)
-        #expect(model.loadAverageHistory.elements.map(\.oneMinute) == [2.5])
+        #expect(model.loadAverageHistory.elements.map(\.oneMinute) == [1.5, 2.5])
         // A snapshot without a boot time keeps the last one known.
         #expect(model.bootTime == boot)
     }
@@ -83,7 +83,7 @@ private let fourCores = CPUTopology(chipName: "Test", kinds: [(.efficiency, 2), 
         await model.sample()
         var reading = CPUMonitor.loadReading(model)
         #expect(reading.valueText == 2.413.formatted(.number.precision(.fractionLength(2))))
-        #expect(reading.history == [2.413])
+        #expect(reading.history == [1, 2.413])
         #expect(reading.historyRange == 0...4)
         #expect(reading.warningValue == 2.413)
 

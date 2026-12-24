@@ -14,6 +14,7 @@ public struct ValueRow: View {
     /// The colour of a triangle before the value, for one that is a warning.
     private let warning: Color?
     @Environment(\.isQuietRow) private var isQuiet
+    @Environment(\.isOnAccent) private var isOnAccent
 
     /// Creates a row whose label is looked up in a String Catalog.
     ///
@@ -74,7 +75,7 @@ public struct ValueRow: View {
             HStack(alignment: .firstTextBaseline, spacing: 7) {
                 if let dot { SeriesDot(color: dot) }
                 label
-                    .foregroundStyle(isQuiet ? AnyShapeStyle(.secondary) : AnyShapeStyle(.primary))
+                    .foregroundStyle(isQuiet && !isOnAccent ? AnyShapeStyle(.secondary) : AnyShapeStyle(.primary))
                     .lineLimit(1)
             }
             if isLoading {

@@ -50,20 +50,20 @@ public struct ColorWells: View {
 
 /// Cells in columns of one width, each at least `minimum` wide and centred in its column: `count` of them, or
 /// as many as fit.
-private struct EvenColumns: Layout {
+struct EvenColumns: Layout {
     let minimum: CGFloat
     var count: Int?
 
     private static let spacing: CGFloat = 8
     private static let lineSpacing: CGFloat = 10
 
-    private func columns(in width: CGFloat?, for cells: Int) -> (count: Int, width: CGFloat) {
-        let fitting = width.map { Int(($0 + Self.spacing) / (minimum + Self.spacing)) } ?? cells
-        // With a count of its own it keeps its width, so that ViewThatFits can turn it down.
+    func columns(in width: CGFloat?, for cells: Int) -> (count: Int, width: CGFloat) {
+        // With a count of its own it keeps its width, so that ViewThatFits can turn it down. Asked how wide it
+        // would like to be, or offered endless room, it is one line.
         if let count { return (max(count, 1), minimum) }
-        let columns = max(fitting, 1)
-        let room = width.map { ($0 + Self.spacing) / CGFloat(columns) - Self.spacing }
-        return (columns, room ?? minimum)
+        guard let width, width.isFinite else { return (max(cells, 1), minimum) }
+        let columns = max(Int(min((width + Self.spacing) / (minimum + Self.spacing), CGFloat(cells))), 1)
+        return (columns, (width + Self.spacing) / CGFloat(columns) - Self.spacing)
     }
 
     private func lineHeights(_ subviews: Subviews, _ columns: (count: Int, width: CGFloat)) -> [CGFloat] {

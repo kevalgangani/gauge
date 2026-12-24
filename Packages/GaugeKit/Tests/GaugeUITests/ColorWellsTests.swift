@@ -41,4 +41,34 @@ import Testing
         let steps = zip(lines[0].dropFirst(), lines[0]).map { $0.midX - $1.midX }
         #expect((steps.max() ?? 0) - (steps.min() ?? 0) <= 1, "\(steps)")
     }
+
+    /// The size `EvenColumns` takes when it is offered `width`.
+    private func size(of cells: Int, offered width: CGFloat) -> CGSize {
+        struct Offer: Layout {
+            let width: CGFloat
+            func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+                subviews[0].sizeThatFits(ProposedViewSize(width: width, height: nil))
+            }
+            func placeSubviews(
+                in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()
+            ) {}
+        }
+        let view = Offer(width: width) {
+            EvenColumns(minimum: 48) {
+                ForEach(0..<cells, id: \.self) { _ in Color.clear.frame(height: 10) }
+            }
+        }
+        return NSHostingView(rootView: view).fittingSize
+    }
+
+    @Test func endlessRoomIsOneLine() {
+        #expect(size(of: 6, offered: .infinity) == CGSize(width: 6 * 48 + 5 * 8, height: 10))
+    }
+
+    /// The columns share the room, and there are never more of them than colours.
+    @Test func thereAreNoEmptyColumns() {
+        #expect(EvenColumns(minimum: 48).columns(in: 354, for: 2) == (2, 173))
+        #expect(EvenColumns(minimum: 48).columns(in: 354, for: 8).count == 6)
+        #expect(size(of: 8, offered: 354) == CGSize(width: 354, height: 30))
+    }
 }

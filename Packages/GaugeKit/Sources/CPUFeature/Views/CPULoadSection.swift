@@ -50,7 +50,6 @@ struct CPULoadSection: View {
                 range: 0...top, stacked: false, format: { CPUMonitor.formatLoad($0) },
                 recordedAs: CPUHistoryCharts.loadAverage(coreCount: model.topology.coreCount)),
             label: LocalizedStringResource("Load average history", bundle: .cpuFeature),
-            // The first reading has a load, and the graph a line only from the second on.
-            loadState: LoadState(status: model.status, hasData: !loads.isEmpty))
+            loadState: model.loadAverageState)
     }
 }

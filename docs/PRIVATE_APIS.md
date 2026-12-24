@@ -125,7 +125,7 @@ The two are the same measurement: when the record changed, `SystemLoad` equalled
 
 **Where.** `Packages/GaugeKit/Sources/SystemKit/Network/NetworkProcessReport.swift` runs it with `SystemCommand` (5 s timeout, then terminate and, a second later, SIGKILL), only while the Network dropdown is open, never on the main actor. `Packages/GaugeKit/Sources/NetworkFeature/Reader/NetworkProcessReading.swift` (`NettopParser`) reads the last sample, taking the two numbers from the right and the pid after the last dot, so names with commas or dots survive.
 
-**If it changes.** Rows that don't parse are skipped; output that doesn't parse gives an empty list ("No network activity"). A run that fails or times out keeps the last list, dimmed, then shows "—". Nothing crashes.
+**If it changes.** Rows that don't parse are skipped; output that doesn't parse gives an empty list ("No network activity"). A run that fails or times out keeps the last list, and a second one in a row shows "—". Nothing crashes.
 
 ## APFS volume roles (undocumented registry key)
 

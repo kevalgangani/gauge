@@ -29,7 +29,7 @@ struct CopyableAddressRow: View {
 
     var body: some View {
         row
-            .foregroundStyle(isHighlighted ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
+            .whiteOnAccent(isHighlighted)
             .padding(.horizontal, RowOutset.insideOpenRow)
             .padding(.vertical, 2)
             .background {

@@ -262,4 +262,18 @@ import Testing
         await model.sample()
         #expect(model.status == .unavailable && model.displayedLoad == nil)
     }
+
+    /// The first good read after a pause is only a baseline. Nothing from before the failure may show then.
+    @Test func noOldValueComesBackAfterADash() async {
+        let model = CPUModel(
+            reader: FakeCPUReader(
+                [.success(snapshot(busy: 0, idle: 0, at: 0)), .success(snapshot(busy: 1, idle: 1, at: 2))]
+                    + Array(repeating: .failure(ReadFailure()), count: 3)
+                    + [.success(snapshot(busy: 2, idle: 2, at: 20))]))
+        for _ in 0..<5 { await model.sample() }
+        #expect(model.status == .unavailable)
+        model.reset()
+        await model.sample()
+        #expect(model.status == .ok && model.displayedLoad == nil && model.loadState == .loading)
+    }
 }

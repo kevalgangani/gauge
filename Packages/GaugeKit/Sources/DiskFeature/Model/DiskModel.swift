@@ -142,18 +142,22 @@ public final class DiskModel {
     /// Forgets the previous activity snapshot and rates, so the next sample is only a new
     /// baseline, and re-reads volumes on it. Call it when sampling resumes after a pause.
     public func reset() {
-        previousActivity = nil
-        rates = nil
-        driveRates = []
-        activityFailures.reset()
+        resetBaseline()
+        forgetRates()
         invalidateVolumes()
     }
 
+    private func forgetRates() {
+        rates = nil
+        driveRates = []
+    }
+
     /// Forgets the previous activity read, so the next one is only a new baseline. The
-    /// rates shown stay until the one after.
+    /// rates shown stay until the one after. Failed reads are counted anew, those of the volumes too.
     public func resetBaseline() {
         previousActivity = nil
         activityFailures.reset()
+        volumesFailures.reset()
     }
 
     /// Re-reads volumes on the next sample.
@@ -214,6 +218,8 @@ public final class DiskModel {
             previousActivity = snapshot
         case .failure(let error):
             activityStatus = activityFailures.failure(error, hasValue: previousActivity != nil || rates != nil)
+            // Or the rates from before would come back with the first good read, which is only a baseline.
+            if activityStatus == .unavailable { forgetRates() }
         }
     }
 

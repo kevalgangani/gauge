@@ -122,12 +122,11 @@ public final class CPUModel {
         case .failure(let error):
             // The last values stay for two failed reads, drawn as before.
             status = failures.failure(error, hasValue: previous != nil || load != nil)
+            if status == .unavailable { forgetValues() }
         }
     }
 
     private func record(_ snapshot: CPUSnapshot, withProcesses: Bool) {
-        // Load averages need no baseline: show them from the first read.
-        if let average = snapshot.loadAverage { loadAverage = average }
         if let boot = snapshot.bootTime { bootTime = boot }
         if let previous {
             // A read that finished out of order (or at the same instant) has no valid
@@ -147,7 +146,6 @@ public final class CPUModel {
             load = usage.load
             history.append(usage.load.total)
             loadHistory.append(usage.load)
-            if let average = snapshot.loadAverage { loadAverageHistory.append(average) }
             sampleStamp += 1
             let isComplete = withProcesses && previousIncludedProcesses
             // While the list is wanted only a complete one replaces it: a read without processes, or
@@ -158,8 +156,19 @@ public final class CPUModel {
                 processReading.received()
             }
         }
+        // Load averages need no baseline: they are shown and drawn from the first read.
+        if let average = snapshot.loadAverage {
+            loadAverage = average
+            loadAverageHistory.append(average)
+        }
         keepAsBaseline(snapshot, withProcesses: withProcesses)
         status = failures.success()
+    }
+
+    /// Or the numbers from before would come back with the first good read, which is only a baseline.
+    private func forgetValues() {
+        load = nil
+        loadAverage = nil
     }
 
     private func keepAsBaseline(_ snapshot: CPUSnapshot, withProcesses: Bool) {

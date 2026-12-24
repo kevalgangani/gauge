@@ -84,6 +84,8 @@ public final class NetworkModel {
         case .failure(let error):
             // The last values stay for two failed reads, drawn as before.
             status = failures.failure(error, hasValue: previous != nil || usage != nil)
+            // Or the rates from before would come back with the first good read, which is only a baseline.
+            if status == .unavailable { usage = nil }
         }
     }
 

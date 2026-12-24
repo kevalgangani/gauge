@@ -42,8 +42,7 @@ import Testing
         #expect(found.count == 9 && found.values.allSatisfy { $0 == words }, "\(found)")
     }
 
-    /// Four graphs draw what changed from one reading to the next, or, as the load average, start with
-    /// the second one.
+    /// Three graphs draw what changed from one reading to the next.
     @Test func afterOneReadingNoGraphSaysThereIsNoData() async throws {
         let modules = await MadeUpModules(.starting)
         await (modules["cpu"] as? CPUMonitor)?.model.sample()
@@ -55,7 +54,7 @@ import Testing
         await (modules["battery"] as? BatteryMonitor)?.model.sample()
         let found = try await words(of: modules)
         let loading = found.filter { $0.value == "Loading" }.keys.sorted()
-        #expect(loading == ["CPU history", "Disk Activity", "Load average history", "Network history"], "\(found)")
+        #expect(loading == ["CPU history", "Disk Activity", "Network history"], "\(found)")
         #expect(!found.values.contains("No data"), "\(found)")
     }
 
