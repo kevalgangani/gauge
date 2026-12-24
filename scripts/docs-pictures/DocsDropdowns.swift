@@ -37,7 +37,7 @@ import Testing
 
     @Test func dropdowns() async throws {
         let modules = await MadeUpModules(.fine, samples: 300)
-        for id in ["cpu", "memory", "sensors"] {
+        for id in ["cpu", "gpu", "memory", "disk", "sensors", "network", "battery", "bluetooth", "keepAwake"] {
             let feature = modules[FeatureID(rawValue: id)]
             try write(feature.detailView, "dropdown-\(id)", command: feature.menuItems.first, modules)
         }

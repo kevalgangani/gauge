@@ -1,70 +1,29 @@
 ---
-import { Image, getImage } from 'astro:assets';
 import Base from '../layouts/Base.astro';
-import GlassFaq from '../components/glass/GlassFaq.tsx';
-import GlassMenuBar from '../components/glass/GlassMenuBar.tsx';
-import GlassNew from '../components/glass/GlassNew.tsx';
+import Dock from '../components/Dock.tsx';
+import Styles from '../components/Styles.tsx';
 import FeatureTour from '../components/glass/FeatureTour.tsx';
+import GlassFaq from '../components/glass/GlassFaq.tsx';
 import { FAQ, REPO_URL, latestRelease } from '../lib/docs.mjs';
 import { formatDate } from '../lib/content.mjs';
-import cpuShot from '../assets/dropdown-cpu.png';
-import memoryShot from '../assets/dropdown-memory.png';
-import sensorsShot from '../assets/dropdown-sensors.png';
-import soundShot from '../assets/dropdown-sound.png';
-import clockShot from '../assets/dropdown-clock.png';
-import settingsShot from '../assets/settings-dropdown.png';
-import switcherShot from '../assets/settings-app-switcher.png';
+import { modules, picture } from '../lib/modules';
 
 const release = latestRelease();
-
-// The tour's screens, prepared at build time as WebP in two sizes for the React island.
-async function shot(src: ImageMetadata, alt: string, wide = false) {
-  const widths = wide ? [780, src.width] : [356, src.width];
-  const img = await getImage({ src, widths, format: 'webp' });
-  return { src: img.src, srcset: img.srcSet.attribute, width: src.width, height: src.height, alt };
-}
-const alt = {
-  cpu: 'The CPU dropdown: a ring for the two kinds of cores, usage history, the cores, load average and top processes',
-  memory: 'The Memory dropdown: a ring and a graph of app, wired and compressed memory, the breakdown, pages and top processes',
-  sensors: 'The Sensors dropdown: the hottest sensor, temperature and fan graphs, fans and temperatures by part',
-  sound: 'The Sound dropdown: volume and outputs, the volume of each app, the microphone and a switch that mutes every microphone',
-  clock: 'The Clock dropdown: a clock face, a month calendar and the time in New York, London and Tokyo',
-};
 const tour = [
-  { id: 'cpu', label: 'CPU', title: 'CPU', text: 'A ring for the kinds of cores, load split into user and system, load average, every core and the busiest apps.',
-    img: await shot(cpuShot, alt.cpu) },
-  { id: 'memory', label: 'Memory', title: 'Memory', text: 'What fills your memory over time, the size of each part, pressure, swap and what uses the most.',
-    img: await shot(memoryShot, alt.memory) },
-  { id: 'sensors', label: 'Sensors', title: 'Sensors', text: 'The hottest sensor and the fastest fan at a glance, then temperatures by part. Click a group for each of its sensors.',
-    img: await shot(sensorsShot, alt.sensors) },
-  { id: 'sound', label: 'Sound', title: 'Sound', text: 'Switch outputs, set the volume of each app and mute every microphone at once.',
-    img: await shot(soundShot, alt.sound) },
-  { id: 'clock', label: 'Clock', title: 'Clock', text: 'A month calendar, and the time in the cities you choose with their day and night.',
-    img: await shot(clockShot, alt.clock) },
-  { id: 'settings', label: 'Settings', title: 'Styled your way', text: 'Choose the sections of each dropdown, their order and their colours. The preview follows as you go.', wide: true,
-    img: await shot(settingsShot, 'Gauge Settings, the Dropdown tab of the CPU page: sections, contents and colours beside a live preview', true) },
-  { id: 'switcher', label: 'App Switcher', title: 'App Switcher', text: 'An optional ⌘Tab with window previews, large icons or a simple list.', wide: true,
-    img: await shot(switcherShot, 'Gauge Settings, the Appearance tab of the App Switcher page: three layouts, the size of the previews and when the panel opens', true) },
+  { id: 'menu-bar', label: 'Menu Bar', shot: await picture('settings-menu-bar', 936), text: 'Give a module several items, each with its own style, colour and size. The strip at the top shows your menu bar as you change it.',
+    alt: 'Gauge Settings, the Menu Bar tab of the CPU page: the menu bar as it looks, the items, their styles and options' },
+  { id: 'dropdown', label: 'Dropdown', shot: await picture('settings-dropdown', 936), text: 'Choose the sections, their order and their colours. The real dropdown stands beside them and follows every change.',
+    alt: 'Gauge Settings, the Dropdown tab of the CPU page: sections, contents and colours beside a live preview' },
+  { id: 'switcher', label: 'App Switcher', shot: await picture('settings-app-switcher', 936), text: 'An optional ⌘Tab with window previews, large icons or a simple list. Type to filter, W closes a window, Q quits its app.',
+    alt: 'Gauge Settings, the Appearance tab of the App Switcher page: three layouts, the size of the previews and when the panel opens' },
 ];
+const [sound, clock] = ['sound', 'clock'].map((id) => modules.find((m) => m.id === id)!);
+const cpu = modules[0];
+const languages = ['English', 'Deutsch', 'Español', 'Français', 'Português', 'हिन्दी', '日本語', '简体中文'];
 const version = release?.version ?? '';
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 const siteUrl = new URL(base, Astro.site).href;
 const href = (p: string) => `${base}${p}`;
-
-const modules = [
-  { name: 'CPU', color: 'var(--color-cpu)', text: 'Load, every core and the busiest apps.' },
-  { name: 'GPU', color: 'var(--color-gpu)', text: 'Graphics load and its history.' },
-  { name: 'Memory', color: 'var(--color-memory)', text: 'Memory used, its parts, pressure and swap.' },
-  { name: 'Disk', color: 'var(--color-disk)', text: 'Space and activity, and buttons to eject.' },
-  { name: 'Sensors', color: 'var(--color-sensors)', text: 'Temperatures and every fan.' },
-  { name: 'Network', color: 'var(--color-network)', text: 'Speeds, addresses and the busiest apps.' },
-  { name: 'Battery', color: 'var(--color-battery)', text: 'Charge, health and the apps that use the most.' },
-  { name: 'Bluetooth', color: 'var(--color-bluetooth)', text: 'Batteries of AirPods and Magic devices.' },
-  { name: 'Clock', color: 'var(--color-clock)', text: 'The time, a calendar and world clocks.' },
-  { name: 'Sound', color: 'var(--color-sound)', text: 'Outputs, app volume and Mic Mute.' },
-  { name: 'Keep Awake', color: 'var(--color-keep-awake)', text: 'Stops your Mac from sleeping for a while.' },
-  { name: 'Combined', color: 'var(--color-combined)', text: 'Several readings in one item.' },
-];
 
 const schema = [
   { '@type': 'WebSite', '@id': `${siteUrl}#website`, url: siteUrl, name: 'Gauge', description: 'Free, open-source menu bar system monitor for macOS.', inLanguage: 'en' },
@@ -113,87 +72,85 @@ const schema = [
   schema={schema}
 >
   <main id="main">
-    <section class="px-5 pt-20 pb-16 text-center sm:pt-24">
-      <p class="m-0 text-[21px] font-semibold text-ink">Gauge</p>
-      <h1 class="mx-auto mt-2 mb-0 max-w-[14em] text-[48px] leading-[1.05] font-semibold tracking-[-0.015em] sm:text-[80px]">Your Mac, at a glance.</h1>
-      <p class="mx-auto mt-5 mb-0 max-w-[30em] text-[21px] leading-[1.38] text-muted">A free menu bar system monitor for Apple Silicon Macs. CPU, memory, temperatures, network, disks, battery, sound and clocks, one click away.</p>
-      <div class="mt-8 flex flex-wrap items-center justify-center gap-x-7 gap-y-4">
-        <a href={href('download/')} class="pill">Download for Mac</a>
-        <a href={REPO_URL} class="more text-[17px]">View the source</a>
-      </div>
-      {release && (
-        <p class="mt-5 mb-0 flex flex-wrap items-center justify-center gap-2 text-[14px] text-faint">
-          <GlassNew client:visible />
-          <span>Version {version}{release.date && <>, released {formatDate(release.date)}</>}. Free for macOS 14 and later. <a href={href(`changelog/#${version}`)} class="more">What's new</a></span>
-        </p>
-      )}
-      <div class="pastel mx-auto mt-14 max-w-[1080px] overflow-hidden rounded-[28px] pb-6 text-left">
-        <GlassMenuBar client:visible />
-        <div class="flex items-start justify-center gap-2 px-4 pt-2 sm:gap-5">
-          <Image src={memoryShot} alt={alt.memory} widths={[356, memoryShot.width]} sizes="(min-width: 1080px) 340px, 30vw" class="hidden h-auto w-[30%] max-w-[340px] md:block" loading="eager" />
-          <Image src={cpuShot} alt={alt.cpu} widths={[356, cpuShot.width]} sizes="(min-width: 1080px) 340px, 90vw" class="h-auto w-[90%] max-w-[340px] md:w-[30%]" loading="eager" fetchpriority="high" />
-          <Image src={sensorsShot} alt={alt.sensors} widths={[356, sensorsShot.width]} sizes="(min-width: 1080px) 340px, 30vw" class="hidden h-auto w-[30%] max-w-[340px] md:block" loading="eager" />
+    <section class="relative mx-auto flex min-h-[max(100svh,760px)] max-w-[1320px] flex-col px-6 pt-[34px] pb-6">
+      <div class="flex grow flex-col justify-center py-14 max-lg:items-center max-lg:pt-20 max-lg:text-center lg:max-w-[52%]">
+        <h1 class="m-0 text-[clamp(52px,7.4vw,108px)] leading-[.95] font-bold tracking-[-0.045em]">Your Mac,<br>at a glance.</h1>
+        <p class="mt-7 mb-0 max-w-[27em] text-[20px] leading-[1.42] text-muted">Gauge puts your Mac's readings in the menu bar and the detail one click below. Try it: this page has one up there.</p>
+        <div class="mt-9 flex flex-wrap items-center gap-3 max-lg:justify-center">
+          <a href={href('download/')} class="pill">Download for Mac</a>
+          <a href={REPO_URL} class="pill-glass">View the source</a>
         </div>
+        {release && <p class="mt-6 mb-0 text-[14px] text-faint">Version {version}{release.date && <>, released {formatDate(release.date)}</>}. Free, for Apple Silicon and macOS 14 or later. <a href={href(`changelog/#${version}`)} class="more">What's new</a></p>}
       </div>
+      <div class="flex justify-center"><Dock client:load modules={modules} /></div>
     </section>
 
-    <section id="features" class="bg-raised px-5 py-24">
-      <div class="mx-auto max-w-[1024px]">
-        <h2 class="m-0 max-w-[16em] text-[40px] leading-[1.1] font-semibold tracking-[-0.015em] sm:text-[48px]">Twelve modules. Turn on the ones you want.</h2>
-        <ul class="mt-12 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {modules.map((m) => (
-            <li class="rounded-[18px] bg-white p-7">
-              <span class="block size-2.5 rounded-full" style={`background:${m.color}`}></span>
-              <h3 class="mt-5 mb-1.5 text-[21px] font-semibold tracking-[-0.01em]">{m.name}</h3>
-              <p class="m-0 text-[17px] leading-[1.4] text-muted">{m.text}</p>
-            </li>
-          ))}
-        </ul>
-        <p class="mt-10 mb-0"><a href={href('features/')} class="more">See every feature</a></p>
-      </div>
+    <section id="features" class="mx-auto max-w-[1168px] px-6 pt-36">
+      <h2 class="title">Show it your way.</h2>
+      <p class="lede">Twelve modules, and a style for every taste. An item can turn red at a limit you set, and tell you when it stays there.</p>
+      <div class="glass mt-12 px-4 pt-14 pb-10 sm:px-8"><Styles client:visible icon={cpu.icon} /></div>
+      <p class="mt-7 mb-0"><a href={href('features/')} class="more">See every feature</a></p>
     </section>
 
-    <section id="tour" class="px-5 py-24">
-      <div class="mx-auto max-w-[1024px]">
-        <h2 class="m-0 text-center text-[40px] leading-[1.1] font-semibold tracking-[-0.015em] sm:text-[48px]">Take a closer look.</h2>
-        <p class="mx-auto mt-4 mb-12 max-w-[30em] text-center text-[21px] leading-[1.38] text-muted">Every reading opens a dropdown with the detail behind it. These are Gauge's own screens.</p>
-        <FeatureTour client:visible stops={tour} />
-      </div>
+    <section id="tour" class="mx-auto max-w-[1168px] px-6 pt-36">
+      <h2 class="title text-center">Made like the rest of your Mac.</h2>
+      <p class="lede mx-auto text-center">Native controls, light and dark, your accent colour. If you know System Settings, you know Gauge's.</p>
+      <div class="mt-10"><FeatureTour client:visible stops={tour} /></div>
     </section>
 
-    <section class="bg-raised px-5 py-24">
-      <div class="mx-auto grid max-w-[1024px] grid-cols-1 gap-5 md:grid-cols-2">
-        <div class="rounded-[28px] bg-white p-10">
-          <h3 class="m-0 text-[28px] leading-[1.14] font-semibold tracking-[-0.01em]">Sound</h3>
-          <p class="mt-3 mb-0 text-[17px] text-muted">The volume of each app up to 200%, output switching, device priority and Mic Mute.</p>
-        </div>
-        <div class="rounded-[28px] bg-white p-10">
-          <h3 class="m-0 text-[28px] leading-[1.14] font-semibold tracking-[-0.01em]">App Switcher</h3>
-          <p class="mt-3 mb-0 text-[17px] text-muted">An optional ⌘Tab with window previews, type-to-filter and quick close.</p>
-        </div>
-      </div>
+    <section class="mx-auto grid max-w-[1168px] grid-cols-1 gap-5 px-6 pt-32 md:grid-cols-6">
+      <article class="glass relative h-[520px] overflow-hidden p-9 md:col-span-3">
+        <h3 class="card-title">Every app has its own volume.</h3>
+        <p class="card-text">From silent to 200%, on any output. And one shortcut mutes every microphone.</p>
+        <picture><source srcset={sound.shot.dark} media="(prefers-color-scheme: dark)"><img src={sound.shot.light} width="356" height={sound.shot.height} loading="lazy" alt="The Sound dropdown: outputs, a volume for each app, and the microphones" class="absolute top-[180px] left-1/2 w-[356px] max-w-none -translate-x-1/2"></picture>
+      </article>
+      <article class="glass relative h-[520px] overflow-hidden p-9 md:col-span-3">
+        <h3 class="card-title">The time, here and there.</h3>
+        <p class="card-text">A calendar and the cities you care about, with their day and night.</p>
+        <picture><source srcset={clock.shot.dark} media="(prefers-color-scheme: dark)"><img src={clock.shot.light} width="356" height={clock.shot.height} loading="lazy" alt="The Clock dropdown: a clock face, a calendar and three cities" class="absolute top-[180px] left-1/2 w-[356px] max-w-none -translate-x-1/2"></picture>
+      </article>
+      <article class="glass p-9 md:col-span-2">
+        <p class="figure">24 MB</p>
+        <p class="card-text">of memory while it runs in the menu bar. A monitor shouldn't be what slows your Mac down.<sup>1</sup></p>
+      </article>
+      <article class="glass p-9 md:col-span-2">
+        <p class="figure">30 days</p>
+        <p class="card-text">of history behind every graph, kept only on your Mac.</p>
+      </article>
+      <article class="glass p-9 md:col-span-2">
+        <p class="m-0 flex flex-wrap gap-x-4 gap-y-1 text-[21px] leading-[1.35] font-semibold">{languages.map((l) => <span>{l}</span>)}</p>
+        <p class="card-text">Gauge speaks your Mac's language.</p>
+      </article>
     </section>
 
-    <section id="privacy" class="px-5 py-28 text-center">
-      <h2 class="m-0 text-[40px] leading-[1.1] font-semibold tracking-[-0.015em] sm:text-[56px]">Your readings stay on your Mac.</h2>
-      <p class="mx-auto mt-5 mb-0 max-w-[30em] text-[21px] leading-[1.38] text-muted">No analytics, no crash reports, no account. Update checks and the optional IP lookup both ask first.</p>
+    <section id="privacy" class="mx-auto max-w-[1168px] px-6 py-40 text-center">
+      <h2 class="title">Your readings stay on your Mac.</h2>
+      <p class="lede mx-auto">No analytics, no crash reports, no account. Update checks and the optional IP lookup both ask first, and the source is open for anyone to check.</p>
       <p class="mt-6 mb-0"><a href={href('privacy/')} class="more">How Gauge handles your data</a></p>
     </section>
 
-    <section id="download" class="bg-raised px-5 py-28 text-center">
-      <img src={href('assets/gauge-icon-macos-256.png')} width="96" height="96" alt="" loading="lazy" class="mx-auto">
-      <h2 class="mt-5 mb-3 text-[40px] leading-[1.1] font-semibold tracking-[-0.015em] sm:text-[48px]">Get Gauge.</h2>
-      <p class="mt-0 mb-8 text-[21px] text-muted">Download, drag to Applications, open. Free for any Apple Silicon Mac with macOS 14 or later.</p>
-      <a href={`${REPO_URL}/releases/latest`} class="pill">Download Gauge {version}</a>
-      <p class="mt-6 mb-0"><a href={href('download/')} class="more">Requirements and install steps</a></p>
+    <section id="download" class="mx-auto max-w-[760px] px-6">
+      <div class="glass window">
+        <div class="titlebar" aria-hidden="true"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i><span>Gauge {version}</span></div>
+        <div class="px-8 pt-8 pb-12 text-center">
+          <div class="mx-auto flex max-w-[440px] items-center justify-between [--way:290px] max-sm:[--way:180px]" aria-hidden="true">
+            <img src={href('assets/gauge-icon-macos-256.png')} width="128" height="128" alt="" loading="lazy" class="drag relative z-10 max-sm:w-[96px]">
+            <svg width="54" height="22" viewBox="0 0 54 22" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" class="text-faint"><path d="M2 11h48M42 3l8 8-8 8" /></svg>
+            <svg width="128" height="112" viewBox="0 0 128 112" class="max-sm:w-[96px]"><defs><linearGradient id="f" x2="0" y2="1"><stop stop-color="#7cc8ff" /><stop offset="1" stop-color="#2f8df0" /></linearGradient></defs><path d="M10 22a10 10 0 0 1 10-10h26c4 0 6 2 9 5l3 3h50a10 10 0 0 1 10 10v62a10 10 0 0 1-10 10H20a10 10 0 0 1-10-10z" fill="#2f86e4" /><path d="M10 36a8 8 0 0 1 8-8h92a8 8 0 0 1 8 8v56a10 10 0 0 1-10 10H20a10 10 0 0 1-10-10z" fill="url(#f)" /><path d="M64 48 82 84M64 48 46 84M42 74h44" stroke="#fff" stroke-opacity=".85" stroke-width="6" stroke-linecap="round" /></svg>
+          </div>
+          <h2 class="mt-9 mb-2 text-[34px] leading-[1.1] font-bold tracking-[-0.03em]">Drag it in. Done.</h2>
+          <p class="mx-auto mt-0 mb-7 max-w-[28em] text-[17px] text-muted">Signed and notarized by Apple, free, with updates built in.</p>
+          <a href={`${REPO_URL}/releases/latest`} class="pill">Download Gauge {version}</a>
+          <p class="mt-5 mb-0 text-[15px]"><a href={href('download/')} class="more">Requirements and install steps</a></p>
+        </div>
+      </div>
     </section>
 
-    <section id="faq" class="px-5 py-24">
-      <div class="mx-auto max-w-[780px]">
-        <h2 class="m-0 mb-10 text-center text-[40px] leading-[1.1] font-semibold tracking-[-0.015em]">Questions</h2>
-        <div class="pastel rounded-[28px] p-5 sm:p-8"><GlassFaq client:visible items={FAQ.slice(0, 5)} /></div>
-        <p class="mt-8 mb-0 text-center"><a href={href('faq/')} class="more">All questions</a></p>
-      </div>
+    <section id="faq" class="mx-auto max-w-[820px] px-6 pt-36 pb-24">
+      <h2 class="title mb-10 text-center">Good to know.</h2>
+      <GlassFaq client:visible items={FAQ.slice(0, 5)} />
+      <p class="mt-8 mb-0 text-center"><a href={href('faq/')} class="more">All questions</a></p>
+      <p class="mx-auto mt-16 mb-0 max-w-[52em] text-center text-[13px] text-faint"><sup>1</sup> Measured with Gauge 2.1.1 on a MacBook Pro with M4 Max, five modules on and no window open. Yours will differ a little.</p>
     </section>
   </main>
 </Base>

@@ -1,6 +1,8 @@
 ---
 // Every page: the head with its SEO tags and structured data, the header and the footer.
 import '../styles/global.css';
+import MenuBar from '../components/MenuBar.tsx';
+import { modules, picture } from '../lib/modules';
 import { FOOTER_EXTRA, NAV, REPO_URL, SITE_NAME } from '../lib/docs.mjs';
 
 interface Props {
@@ -34,6 +36,8 @@ if (crumb) {
     ],
   });
 }
+const wallpaper = await picture('wallpaper', 1280, 90);
+const pages = [...NAV.map((item) => ({ label: item.label, href: href(item.path), current: item.path === path })), { label: 'GitHub', href: REPO_URL, current: false }];
 const jsonLd = graph.length ? JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replace(/</g, '\\u003c') : null;
 ---
 <!doctype html>
@@ -46,8 +50,9 @@ const jsonLd = graph.length ? JSON.stringify({ '@context': 'https://schema.org',
   {noindex ? <meta name="robots" content="noindex"> : <link rel="canonical" href={url}>}
   {!noindex && <meta name="robots" content="index, follow, max-image-preview:large">}
   <meta name="author" content="Keval G">
-  <meta name="theme-color" content="#ffffff">
-  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#cfe2fb" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#04070f" media="(prefers-color-scheme: dark)">
+  <meta name="color-scheme" content="light dark">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content={SITE_NAME}>
   <meta property="og:url" content={url}>
@@ -70,28 +75,18 @@ const jsonLd = graph.length ? JSON.stringify({ '@context': 'https://schema.org',
 </head>
 <body class="min-h-screen">
   <a class="skip" href="#main">Skip to content</a>
-  <header class="sticky top-0 z-40 border-b border-black/[.06] bg-white/80 backdrop-blur-xl backdrop-saturate-150">
-    <div class="mx-auto flex h-12 max-w-[1024px] items-center justify-between gap-6 px-5">
-      <a href={base} class="flex items-center gap-2 text-[15px] font-semibold text-ink no-underline">
-        <img src={href('assets/gauge-icon-macos-256.png')} width="22" height="22" alt="">{SITE_NAME}
-      </a>
-      <nav aria-label="Main">
-        <ul class="flex flex-wrap items-center justify-end gap-x-6 gap-y-1 text-[12px]">
-          {NAV.map((item) => (
-            <li class={item.path === 'changelog/' ? 'hidden sm:block' : ''}>
-              <a href={href(item.path)} aria-current={item.path === path ? 'page' : undefined} class="text-ink/80 no-underline hover:text-ink aria-[current=page]:text-ink">{item.label}</a>
-            </li>
-          ))}
-          <li class="hidden md:block"><a href={REPO_URL} class="text-ink/80 no-underline hover:text-ink">GitHub</a></li>
-        </ul>
-      </nav>
-    </div>
-  </header>
+  <div class="desk" aria-hidden="true">
+    <picture>
+      <source srcset={wallpaper.dark} media="(prefers-color-scheme: dark)">
+      <img src={wallpaper.light} width={wallpaper.width} height={wallpaper.height} alt="" fetchpriority="high">
+    </picture>
+  </div>
+  <MenuBar client:load modules={modules} pages={pages} home={base} logo={href('assets/gauge-icon-macos-256.png')} startOpen={path === ''} />
 
   <slot />
 
-  <footer class="bg-raised">
-    <div class="mx-auto flex max-w-[1024px] flex-col gap-4 px-5 py-8 text-[12px] text-muted">
+  <footer class="glass sheet mx-auto mb-5 w-[calc(100%-24px)] max-w-[1120px]">
+    <div class="mx-auto flex max-w-[1120px] flex-col gap-4 px-8 py-8 text-[12px] text-muted">
       <nav aria-label="Pages" class="flex flex-wrap gap-x-5 gap-y-2">
         <a href={base} class="text-muted no-underline hover:text-ink hover:underline">Home</a>
         {[...NAV, ...FOOTER_EXTRA].map((item) => <a href={href(item.path)} class="text-muted no-underline hover:text-ink hover:underline">{item.label}</a>)}
