@@ -203,8 +203,9 @@ class CommandTests(unittest.TestCase):
             for language, value in localizations.items()}}
         self.catalog.write_text(json.dumps({"strings": {"Quit Gauge": entry}}), encoding="utf-8")
         catalog = self.catalog.relative_to(self.root).as_posix()
-        translations.write_sources(
-            self.root, {(catalog, "Quit Gauge", language): recorded for language in localizations})
+        if localizations:
+            translations.write_sources(
+                self.root, {(catalog, "Quit Gauge", language): recorded for language in localizations})
         (self.root / check.EXCEPTIONS).write_text("language,rule,english,reason\n" + exceptions, encoding="utf-8")
         with contextlib.redirect_stdout(io.StringIO()) as printed:
             status = check.main([], self.root)
@@ -212,6 +213,13 @@ class CommandTests(unittest.TestCase):
 
     def test_nothing_to_check_while_nothing_is_translated(self):
         self.assertEqual(self.run_check({})[0], 0)
+
+    def test_translations_that_were_recorded_may_not_all_be_gone(self):
+        catalog = self.catalog.relative_to(self.root).as_posix()
+        translations.write_sources(self.root, {(catalog, "Quit Gauge", "de"): "Quit Gauge"})
+        status, printed = self.run_check({})
+        self.assertEqual(status, 1)
+        self.assertIn("no catalog has a translation", printed)
 
     def test_once_one_language_is_in_all_seven_must_be(self):
         status, printed = self.run_check({"de": "Gauge beenden"})

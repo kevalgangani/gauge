@@ -51,21 +51,54 @@ import Testing
         #expect(try await !isThere(sheet.elements { !isThere($0) }))
     }
 
-    @Test func aboutOpensItAndItCanBeMadeLarger() async throws {
+    /// SwiftUI's own sheets keep their size. Dragged far in, this one stops while Done is still in view.
+    @Test func aboutOpensItAndItsCornerCanBeDragged() async throws {
         let updates = UpdatesModel(updater: FakeUpdater(), isConfigured: true, appVersion: "1.7.0")
         let page = HostedView(AboutPane().environment(updates), width: 686)
-        // On no screen, and so the sheet neither.
-        page.window.setFrameOrigin(CGPoint(x: -6000, y: 200))
-        page.window.orderFrontRegardless()
-        try #require(try await page.element("Show Open-Source Packages")).press { page.window.attachedSheet != nil }
-        let sheet = try #require(page.window.attachedSheet)
-        #expect(sheet.styleMask.contains(.resizable))
-        sheet.setContentSize(CGSize(width: 800, height: 900))
-        // Its content, and the bar with Done below it.
-        #expect(await waitUntil { sheet.contentMinSize.width == 560 && sheet.contentMinSize.height > 360 })
-        #expect(sheet.frame.width == 800)
+        let sheet = try await page.sheet(openedWith: "Show Open-Source Packages")
+        let opened = sheet.frame.size
+        await dragCorner(of: sheet, by: CGSize(width: 150, height: -100))
+        #expect(sheet.frame.width > opened.width && sheet.frame.height > opened.height)
+        await dragCorner(of: sheet, by: CGSize(width: -700, height: 600))
+        #expect(sheet.frame.width == 560)
+        #expect((361..<opened.height).contains(sheet.frame.height))
         let done = try #require(AccessibilityElement(of: sheet).all.first { $0.isButton && $0.label == "Done" })
+        #expect(sheet.frame.contains(done.frame))
         done.press { page.window.attachedSheet == nil }
         #expect(page.window.attachedSheet == nil)
+    }
+    /// Drags the lower right corner of `window` as the user does.
+    ///
+    /// A sheet grows to both sides, so the mouse's place in it changes meanwhile. Each is worked out when its
+    /// turn comes, unlike in `Mouse.drag`, whose last one would undo the width.
+    private func dragCorner(of window: NSWindow, by delta: CGSize) async {
+        let start = CGPoint(x: window.frame.maxX - 2, y: window.frame.minY + 2)
+        func event(_ type: NSEvent.EventType, _ share: CGFloat) -> NSEvent? {
+            let mouse = CGPoint(x: start.x + delta.width * share, y: start.y + delta.height * share)
+            return NSEvent.mouseEvent(
+                with: type, location: window.convertPoint(fromScreen: mouse), modifierFlags: [],
+                timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil,
+                eventNumber: 0, clickCount: 1, pressure: 1)
+        }
+        let (steps, pressed) = (5, event(.leftMouseDown, 0))
+        var step = 0
+        let timer = Timer(timeInterval: 0.03, repeats: true) { timer in
+            let isOver = MainActor.assumeIsolated {
+                step += 1
+                let next =
+                    step > steps ? event(.leftMouseUp, 1) : event(.leftMouseDragged, CGFloat(step) / CGFloat(steps))
+                if let next { NSApp.postEvent(next, atStart: false) }
+                return step > steps
+            }
+            if isOver { timer.invalidate() }
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        var isLetGo = false
+        let observer = NotificationCenter.default.addObserver(
+            forName: NSWindow.didEndLiveResizeNotification, object: window, queue: nil
+        ) { _ in MainActor.assumeIsolated { isLetGo = true } }
+        defer { NotificationCenter.default.removeObserver(observer) }
+        inOwnRunLoop { if let pressed { window.sendEvent(pressed) } }
+        #expect(await waitUntil { isLetGo })
     }
 }

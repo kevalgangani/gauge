@@ -207,6 +207,29 @@ class TranslationsTests(unittest.TestCase):
         self.assertEqual(len(gone), 1)
         self.assertIn("'Gone'", gone[0])
 
+    def changed_english(self):
+        """German is in the catalog, and the English has changed since."""
+        self.import_german(Gone="Weg")
+        strings = json.loads(self.catalog.read_text(encoding="utf-8"))["strings"]
+        strings["Gone"]["localizations"]["en"] = unit("Left")
+        self.write(strings)
+
+    def assert_still_to_translate(self, work):
+        line = {found["key"]: found for found in translations.read_work(work / "de.jsonl")}["Gone"]
+        self.assertEqual((line["status"], line["translation"], line["previous"]), ("changed", "", "Weg"))
+        self.assertEqual(translations.import_work(work, self.root), [])
+        self.assertIn("English changed", self.stale()[0])
+
+    def test_an_export_to_a_new_folder_does_not_pass_an_old_translation_off_as_new(self):
+        self.changed_english()
+        translations.export(self.root / "fresh", self.root)
+        self.assert_still_to_translate(self.root / "fresh")
+
+    def test_an_export_of_what_is_new_does_not_either(self):
+        self.changed_english()
+        translations.export(self.root / "later", self.root, since=self.work)
+        self.assert_still_to_translate(self.root / "later")
+
 
 if __name__ == "__main__":
     unittest.main()

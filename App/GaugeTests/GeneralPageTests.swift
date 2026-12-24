@@ -93,10 +93,7 @@ import Testing
         await bench.model.historyWork?.value
         #expect(bench.model.isHistoryAvailable)
         let page = bench.general
-        page.window.setFrameOrigin(CGPoint(x: -6000, y: 200))
-        page.window.orderFrontRegardless()
-        try #require(try await page.element("Clear History")).press { page.window.attachedSheet != nil }
-        let question = try #require(page.window.attachedSheet)
+        let question = try await page.sheet(openedWith: "Clear History")
         let elements = { AccessibilityElement(of: question).all }
         #expect(elements().contains { $0.spoken.contains("Clear all recorded history?") })
         #expect(await store.clearCount == 0)

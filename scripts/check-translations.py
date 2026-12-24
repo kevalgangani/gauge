@@ -167,6 +167,9 @@ def main(arguments, root=translations.ROOT):
     parser.add_argument("--glossary", type=pathlib.Path, default=root / GLOSSARY)
     parsed = parser.parse_args(arguments)
     checked = lines_to_check(root, parsed.work, parsed.language)
+    if not checked and not parsed.work and translations.read_sources(root):
+        print("FAIL no catalog has a translation, though %s records some." % translations.SOURCES)
+        return 1
     if not checked:
         print("Translations: none yet.")
         return 0

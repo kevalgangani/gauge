@@ -163,6 +163,18 @@ import Testing
         #expect(pictures[0] != pictures[1])
     }
 
+    /// A name made smaller keeps its line's height, or its row would stand off from the others.
+    @Test func aNameMadeSmallerKeepsItsRowsHeight() throws {
+        let heights = ["Fan", "Ventilateur 2, le plus rapide"].map { name in
+            let row = OverviewRow(
+                id: "fan", symbolName: "fan", value: "2 000",
+                label: LocalizedStringResource(String.LocalizationValue(name)))
+            let view = OverviewSection(rows: [row, pressure(nil)]) { Color.clear.frame(width: 50, height: 50) }
+            return NSHostingView(rootView: view.frame(width: 292)).fittingSize.height
+        }
+        #expect(heights[0] == heights[1])
+    }
+
     /// Set GAUGE_RENDER_DIR to write overview-{light,dark}.png and overview-summary-{light,dark}.png.
     @Test func rendersTheOverview() throws {
         let width = DropdownContainer<EmptyView, EmptyView>.width
