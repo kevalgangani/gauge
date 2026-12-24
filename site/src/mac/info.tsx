@@ -10,25 +10,23 @@ const info = (name: string, tint: keyof typeof T, id: string, third: Info['third
 
 export const INFO: Record<Id, Info> = {
   cpu: info('CPU', 'blue', 'cpu', 'Alerts', ['Overview', 'Usage history', 'GPU', 'Cores', 'Load average', 'Top processes', 'App shortcuts'], 'Load, every core and the busiest apps.'),
-  gpu: info('GPU', 'purple', 'gpu', 'Alerts', ['Overview', 'Usage history', 'App shortcuts'], 'Graphics load and its history.'),
+  gpu: info('GPU', 'purple', 'gpu', 'Alerts', ['Overview', 'Usage history', 'Details', 'App shortcuts'], 'Graphics load and its history.'),
   memory: info('Memory', 'green', 'memory', 'Alerts', ['Overview', 'Usage history', 'Breakdown', 'Pages', 'Top processes', 'App shortcuts'], 'Memory used, its parts, pressure and swap.'),
-  disk: info('Disk', 'gray', 'disk', 'Alerts', ['Overview', 'Activity', 'Disks', 'App shortcuts'], 'Space and activity, and buttons to eject.'),
-  sensors: info('Sensors', 'orange', 'sensors', 'Alerts', ['Overview', 'Temperature history', 'Fan history', 'Fans', 'Temperatures'], 'Temperatures and every fan.'),
-  network: info('Network', 'indigo', 'network', 'Options', ['Overview', 'Usage history', 'Interfaces', 'Addresses', 'This session', 'Top processes'], 'Speeds, addresses and the busiest apps.'),
-  battery: info('Battery', 'green', 'battery', 'Alerts', ['Overview', 'Charge history', 'Health', 'Power', 'Energy use', 'Bluetooth'], 'Charge, health and what drains it.'),
-  bluetooth: info('Bluetooth', 'blue', 'bluetooth', 'Alerts', ['Devices'], 'Batteries of AirPods and Magic devices.'),
-  clock: info('Clock', 'red', 'clock', 'Options', ['Overview', 'Calendar', 'World clocks'], 'The time, a calendar and world clocks.'),
-  sound: info('Sound', 'pink', 'sound', 'Options', ['Outputs', 'App volume', 'Microphone'], 'Outputs, app volume and Mic Mute.'),
+  disk: info('Disk', 'gray', 'disk', 'Alerts', ['Overview', 'Activity', 'Disks', 'Network disks', 'Removable disks', 'Not mounted', 'App shortcuts'], 'Space and activity, and buttons to eject.'),
+  sensors: info('Sensors', 'orange', 'sensors', 'Alerts', ['Overview', 'Temperature history', 'Fan history', 'Fans', 'Temperatures', 'App shortcuts'], 'Temperatures and every fan.'),
+  network: info('Network', 'indigo', 'network', 'Options', ['Overview', 'Usage history', 'Interfaces', 'Addresses', 'Public address', 'This session', 'Top processes', 'App shortcuts'], 'Speeds, addresses and the busiest apps.'),
+  battery: info('Battery', 'green', 'battery', 'Alerts', ['Overview', 'Charge history', 'Health', 'Power', 'Energy use', 'Devices', 'App shortcuts'], 'Charge, health and what drains it.'),
+  bluetooth: info('Bluetooth', 'blue', 'bluetooth', 'Alerts', ['Devices', 'App shortcuts'], 'Batteries of AirPods and Magic devices.'),
+  clock: info('Clock', 'red', 'clock', 'Options', ['Overview', 'Calendar', 'World clocks', 'App shortcuts'], 'The time, a calendar and world clocks.'),
+  sound: info('Sound', 'pink', 'sound', 'Options', ['Output', 'App volume', 'Microphone', 'App shortcuts'], 'Outputs, app volume and Mic Mute.'),
   keepAwake: info('Keep Awake', 'brown', 'keepAwake', 'Options', ['Overview', 'Durations', 'Display'], 'Stops your Mac from sleeping for a while.'),
   combined: info('Combined', 'indigo', 'combined', 'Options', ['Readings'], 'Several readings in one item.'),
 };
-/** A module's second item, as "Add Item" offers it. */
-export const EXTRA: Partial<Record<Id, string>> = { cpu: 'Load Average', memory: 'Page Activity', sound: 'Microphone' };
 /** The colours a dropdown's charts can take: their names and what they are unless changed. */
-export const COLORS: Partial<Record<Id, [string, string][]>> = {
+export const CHARTS: Partial<Record<Id, [string, string][]>> = {
   cpu: [['System', '#ff383c'], ['User', '#0088ff'], ['1 min', '#0088ff'], ['5 min', '#cb30e0'], ['15 min', '#00c3d0']], gpu: [['Usage', '#cb30e0']],
-  memory: [['App', '#0088ff'], ['Wired', '#ff8d28'], ['Compressed', '#cb30e0']], disk: [['Read', '#34c759'], ['Write', '#ff8d28']],
-  sensors: [['Hottest', '#ff8d28'], ['CPU', '#0088ff'], ['GPU', '#cb30e0']], network: [['Down', '#0088ff'], ['Up', '#ff383c']], battery: [['Charge', '#34c759']],
+  memory: [['App', '#0088ff'], ['Wired', '#ff8d28'], ['Compressed', '#cb30e0']], disk: [['Read', '#34c759'], ['Write', '#ff8d28'], ['Used', '#0088ff']],
+  sensors: [['Temperature', '#ff8d28']], clock: [['Today', '#ff383c']], network: [['Download', '#0088ff'], ['Upload', '#ff383c']], battery: [['Charge', '#34c759']],
 };
 /** A dropdown's sections, in the order chosen in Settings. */
 export const parts = (id: Id, mac: Mac) => mac.parts[id] ?? INFO[id].parts.map(([p]) => p);
