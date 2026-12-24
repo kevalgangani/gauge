@@ -104,16 +104,20 @@
       "comment" : "Group of temperature sensors, and the sensor of the battery."
     },
     "Battery 1" : {
-      "comment" : "A temperature sensor's name."
+      "comment" : "A temperature sensor's name.",
+      "extractionState" : "manual"
     },
     "Battery 2" : {
-      "comment" : "A temperature sensor's name."
+      "comment" : "A temperature sensor's name.",
+      "extractionState" : "manual"
     },
     "Battery 3" : {
-      "comment" : "A temperature sensor's name."
+      "comment" : "A temperature sensor's name.",
+      "extractionState" : "manual"
     },
     "Battery {n}" : {
-      "comment" : "A temperature sensor's name; {n} is its number."
+      "comment" : "A temperature sensor's name; {n} is its number. Keep '{n}' exactly as it is: Gauge puts the number there, or leaves it and the space before it out.",
+      "extractionState" : "manual"
     },
     "CPU" : {
       "comment" : "Group of temperature sensors: the processor."
@@ -122,7 +126,8 @@
       "comment" : "Under the average temperature of the processor, beside the ring, on a Mac without sensors for its graphics processor."
     },
     "CPU Die {n}" : {
-      "comment" : "A temperature sensor's name; {n} is its number."
+      "comment" : "A temperature sensor's name; {n} is its number. Keep '{n}' exactly as it is: Gauge puts the number there, or leaves it and the space before it out.",
+      "extractionState" : "manual"
     },
     "Fan %lld" : {
       "comment" : "A fan's name, with its number."
@@ -164,10 +169,12 @@
       "comment" : "Group of temperature sensors: the rest of the chip (system on a chip)."
     },
     "SoC Sensor {n}" : {
-      "comment" : "A temperature sensor's name; {n} is its number."
+      "comment" : "A temperature sensor's name; {n} is its number. Keep '{n}' exactly as it is: Gauge puts the number there, or leaves it and the space before it out.",
+      "extractionState" : "manual"
     },
     "SSD {n}" : {
-      "comment" : "A temperature sensor's name; {n} is its number."
+      "comment" : "A temperature sensor's name; {n} is its number. Keep '{n}' exactly as it is: Gauge puts the number there, or leaves it and the space before it out.",
+      "extractionState" : "manual"
     },
     "Storage" : {
       "comment" : "Group of temperature sensors: the internal drive."
