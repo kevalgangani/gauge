@@ -130,14 +130,6 @@ final class ModuleTabsTests: ModulePageTests {
         #expect(!texts.contains("Turn red above a limit"))
     }
 
-    /// The menu bar has the filled symbols of these two.
-    @Test func everyTileIsOutlined() {
-        let model = makeModel(FeatureRegistry.makeAll(migrating: defaults))
-        let symbols = model.modules.map { SettingsPageAppearance.module($0.feature).symbolName }
-        #expect(symbols.contains("speaker.wave.2") && symbols.contains("cup.and.saucer"), "\(symbols)")
-        #expect(!symbols.contains { $0.hasSuffix(".fill") }, "\(symbols)")
-    }
-
     /// The modules the redesign adds, as the boards have them, whatever this Mac has connected.
     @Test func theNewModulesArePlacedAndSplitAsDrawn() throws {
         let model = makeModel(FeatureRegistry.makeAll(migrating: defaults))

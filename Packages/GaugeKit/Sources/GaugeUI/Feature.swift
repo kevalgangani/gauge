@@ -12,9 +12,6 @@ public protocol Feature: AnyObject, HistorySource {
     static var displayName: LocalizedStringResource { get }
     /// SF Symbol name representing the feature, shown beside its name in Settings.
     static var symbolName: String { get }
-    /// The symbol on the feature's tile in Settings, an outline. Defaults to ``symbolName``; override it when
-    /// that one is filled for the menu bar.
-    static var pageSymbolName: String { get }
     /// Colour of the feature's tile in Settings. Never used in the menu bar.
     static var tint: Color { get }
     /// One sentence saying what the feature is for: the help tag of its row in Settings, and what
@@ -131,9 +128,6 @@ public protocol Feature: AnyObject, HistorySource {
 extension Feature {
     /// The conforming type's `id`, reachable from an `any Feature` value.
     public var featureID: FeatureID { Self.id }
-
-    /// The same as in the menu bar.
-    public static var pageSymbolName: String { symbolName }
 
     /// Grey, like a page without a colour of its own.
     public static var tint: Color { .gray }
