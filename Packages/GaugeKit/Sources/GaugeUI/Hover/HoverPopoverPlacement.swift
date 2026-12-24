@@ -1,13 +1,7 @@
 import AppKit
 
-/// The side of the dropdown a hover popover opens on when it fits there.
-public enum HoverPopoverSide: Sendable {
-    case left
-    case right
-}
-
 /// Where a hover popover goes: beside the dropdown, its arrow on the dropdown's edge level
-/// with the anchor, on the preferred side when it fits.
+/// with the anchor, on the right when it fits, like a submenu.
 public enum HoverPopoverPlacement {
     /// Room a popover needs beyond its content: its arrow and margins.
     public static let popoverAllowance: CGFloat = 24
@@ -17,21 +11,15 @@ public enum HoverPopoverPlacement {
     /// The same on the right, in points.
     public static let rightArrowTipInset: CGFloat = 1
 
-    /// The dropdown edge to open on: the preferred side, unless a popover `width` wide
-    /// wouldn't fit there on `screen` (its visible frame); then the other side. When neither
+    /// The dropdown edge to open on: the right, unless a popover `width` wide wouldn't fit
+    /// there on `screen` (its visible frame); then the left. When neither
     /// fits, the side with more room, so the popover never covers the dropdown.
-    public static func edge(width: CGFloat, dropdown: CGRect, screen: CGRect, prefers side: HoverPopoverSide)
-        -> NSRectEdge
-    {
+    public static func edge(width: CGFloat, dropdown: CGRect, screen: CGRect) -> NSRectEdge {
         let needed = width + popoverAllowance
         let roomLeft = dropdown.minX - screen.minX
         let roomRight = screen.maxX - dropdown.maxX
-        switch (roomLeft >= needed, roomRight >= needed) {
-        case (true, true): return side == .left ? .minX : .maxX
-        case (true, false): return .minX
-        case (false, true): return .maxX
-        case (false, false): return roomLeft > roomRight ? .minX : .maxX
-        }
+        if roomRight >= needed { return .maxX }
+        return roomLeft >= needed || roomLeft > roomRight ? .minX : .maxX
     }
 
     /// What the popover points at, in the dropdown content's coordinates: the anchor's height

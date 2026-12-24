@@ -33,18 +33,16 @@ public final class HoverPopoverController<Content: View>: HoverPopoverDismissing
     private var keyMonitor: Any?
     private var clickMonitors: [Any] = []
     private var dropdownObserver: (any NSObjectProtocol)?
-    private let side: HoverPopoverSide
     private let makeContent: @MainActor (_ visibleFrame: CGRect) -> Content?
 
     /// Whether the popover is shown.
     public var isVisible: Bool { state.isVisible }
 
-    /// A controller whose popover opens on `side` of the dropdown when it fits there.
+    /// A controller whose popover opens on the right of the dropdown when it fits there.
     ///
     /// - Parameter content: The popover's content for a screen with `visibleFrame`, made each
     ///   time it opens and sized to fit; nil shows nothing.
-    public init(prefers side: HoverPopoverSide, content: @escaping @MainActor (_ visibleFrame: CGRect) -> Content?) {
-        self.side = side
+    public init(content: @escaping @MainActor (_ visibleFrame: CGRect) -> Content?) {
         self.makeContent = content
         // Only the shown popover's close counts: one closed earlier that finishes closing
         // later must not cancel a reopen already scheduled.
@@ -148,8 +146,7 @@ public final class HoverPopoverController<Content: View>: HoverPopoverDismissing
         popover.delegate = popoverDelegate
         let anchorRect = anchor.convert(anchor.bounds, to: content)
         let edge = HoverPopoverPlacement.edge(
-            width: size.width, dropdown: HoverPopoverPlacement.screenRect(of: content), screen: screen.visibleFrame,
-            prefers: side)
+            width: size.width, dropdown: HoverPopoverPlacement.screenRect(of: content), screen: screen.visibleFrame)
         self.popover = popover
         dropdownWindow = window
         popover.show(
