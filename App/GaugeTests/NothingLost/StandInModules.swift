@@ -33,8 +33,9 @@ final class StandInModules {
     let controller: StatusBarController
     let model: SettingsModel
 
-    /// With what an earlier version `saved`, carried over as at launch.
-    init(saved: [String: Any] = [:]) {
+    /// With what an earlier version `saved`, carried over as at launch. The menu bar can wait for Welcome,
+    /// as on the first one.
+    init(saved: [String: Any] = [:], isWaitingForWelcome: Bool = false) {
         store = TestDefaults(saved)
         let defaults = store.defaults
         SettingsMigration.run(defaults)
@@ -50,7 +51,8 @@ final class StandInModules {
                 keeper: SystemShortcutKeeper(shortcuts: keys, defaults: defaults), keys: keys,
                 readConditions: { Conditions() }))
         controller = StatusBarController(
-            features: features, settings: settings, sampler: sampler, activator: CombinedQuietActivator())
+            features: features, settings: settings, sampler: sampler, activator: CombinedQuietActivator(),
+            isWaitingForWelcome: isWaitingForWelcome)
         model = SettingsModel(
             features: features, settings: settings, sampler: sampler, controller: controller,
             historyRecorder: HistoryRecorder(sources: [], isEnabled: false) { nil })
@@ -60,6 +62,8 @@ final class StandInModules {
         _ defaults: UserDefaults, _ settings: SettingsStore, _ changes: MacChanges
     ) -> [any Feature] {
         let network = StandInNetwork()
+        let networkOptions = NetworkPreferences(defaults: defaults)
+        let publicAddress = StandInPublicAddress(changes: changes) { networkOptions.showPublicAddress }
         let audio = StandInAudio(changes)
         let wakefulness = StandInWakefulness(changes)
         return [
@@ -71,8 +75,8 @@ final class StandInModules {
                 reader: StandInSensors(), preferences: SensorsPreferences(defaults: defaults),
                 temperatureUnit: { .celsius }, settings: settings),
             NetworkMonitor(
-                reader: network, preferences: NetworkPreferences(defaults: defaults),
-                locationAccess: StandInLocation(changes), publicAddress: nil, changeWatcher: network,
+                reader: network, preferences: networkOptions,
+                locationAccess: StandInLocation(changes), publicAddress: publicAddress, changeWatcher: network,
                 configurationReader: network, processReader: network, settings: settings),
             DiskMonitor(
                 reader: StandInDisks(), volumeActions: StandInVolumes(changes: changes),

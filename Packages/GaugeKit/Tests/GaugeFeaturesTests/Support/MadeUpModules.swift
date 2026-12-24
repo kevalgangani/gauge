@@ -125,7 +125,8 @@ private struct Maker {
     var network: NetworkMonitor {
         NetworkMonitor(
             reader: MadeUpTraffic(readings: script(readings.network)),
-            preferences: NetworkPreferences(defaults: defaults), locationAccess: GivenLocation(), publicAddress: nil,
+            preferences: NetworkPreferences(defaults: defaults), locationAccess: GivenLocation(),
+            publicAddress: NoPublicAddress(),
             changeWatcher: QuietNetwork(),
             configurationReader: MadeUpConfiguration(value: MadeUpReadings.configuration),
             processReader: MadeUpNetworkProcesses(readings: script([MadeUpReadings.traffic])), settings: settings)

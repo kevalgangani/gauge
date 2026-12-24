@@ -84,6 +84,12 @@ struct QuietNetwork: NetworkChangeWatching {
     func stop() {}
 }
 
+/// In place of the service on the internet, which no test asks.
+struct NoPublicAddress: PublicAddressProviding {
+    struct NotAsked: Error {}
+    func lookUp(_ family: IPFamily) async throws -> PublicAddressInfo { throw NotAsked() }
+}
+
 /// Location allowed, without asking macOS.
 @MainActor final class GivenLocation: LocationAccess {
     let isAuthorized = true
