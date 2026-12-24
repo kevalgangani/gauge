@@ -72,6 +72,13 @@ final class SampleSound {
 
     isolated deinit { store.cleanUp() }
 
+    /// Mic Mute goes by `clock`, and tries again as often as it really does.
+    func goes(by clock: ManualClock) {
+        monitor.microphone.clock = { clock.now }
+        monitor.microphone.after = { clock.after($0, $1) }
+        monitor.microphone.retryWaits = MicrophoneModel.muteRetries
+    }
+
     /// The dropdown on a MacBook, whatever this Mac is.
     var dropdown: some View { monitor.detailView.environment(\.macKind, .laptop) }
 

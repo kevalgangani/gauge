@@ -85,8 +85,14 @@ final class MicrophoneModel {
     @ObservationIgnored var saved: [String: SavedInputState]
     /// What still has to be put back on inputs unplugged while Mic Mute was on.
     @ObservationIgnored var owed: [String: SavedInputState]
-    /// Inputs Mic Mute has confirmed silent, so a reopened one is a change, not a slow driver.
-    @ObservationIgnored var confirmed: Set<String> = []
+    /// What the inputs were told last and don't do yet, by uid.
+    @ObservationIgnored var writes: [String: InputWrite] = [:]
+    /// The time in seconds, and what waits for a while; tests bring their own.
+    @ObservationIgnored var clock: @MainActor () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }
+    @ObservationIgnored var after: DevicePriorityModel.Scheduler = DevicePriorityModel.afterInRealTime
+    /// Inputs Mic Mute has confirmed silent, so a reopened one is a change, not a slow driver. By id: one
+    /// that comes back has another, and hasn't been muted yet.
+    @ObservationIgnored var confirmed: Set<AudioObjectID> = []
     /// How many mutes in a row each input read live straight after, by uid.
     @ObservationIgnored var refusals: [String: Int] = [:]
     /// The inputs watched while Mic Mute is on, by observer key.
@@ -131,7 +137,7 @@ final class MicrophoneModel {
         isUnreadable = hardware.lastListFailed
         self.inputs = inputs
         if !isReadOnly {
-            if isMicMuted { enforceMute(inputs) } else { restoreOwed(inputs) }
+            if isMicMuted { enforceMute(inputs) } else { settleAfterMute(inputs) }
             applyPreferred(inputs)
         }
         let defaultID = hardware.defaultDevice(.input)
@@ -197,6 +203,8 @@ final class MicrophoneModel {
     /// Sets the current input's level; not while Mic Mute is on, which keeps it at 0.
     func setVolume(_ volume: Float) {
         guard let current, canSetVolume, !isMicMuted else { return }
+        // It counts instead of the level from before Mic Mute, should that still be on its way back.
+        writes[current.uid] = nil
         // not a text: for the log.
         perform("set input level") { try hardware.setVolume(volume, current.id, scope: .input) }
     }

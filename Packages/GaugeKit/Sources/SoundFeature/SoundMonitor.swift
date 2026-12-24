@@ -46,7 +46,24 @@ public final class SoundMonitor: Feature {
     public convenience init() {
         self.init(hardware: SystemSoundHardware(), appSystem: SystemAppAudio(), preferences: SoundPreferences())
         appAudio.startIfNeeded()
+        if Self.isGauge(Bundle.main.bundleURL, environment: ProcessInfo.processInfo.environment) {
+            holdMicMute(settings: SettingsStore(), defaults: .standard)
+        }
         updateVolumeKeys(prompting: false)
+    }
+
+    /// Whether this process is Gauge itself. The app's tests run in a copy of it, with the user's settings, and
+    /// the package's tests make the real modules too: neither may touch this Mac's microphones.
+    static func isGauge(_ bundle: URL, environment: [String: String]) -> Bool {
+        bundle.pathExtension == "app" && environment["XCTestConfigurationFilePath"] == nil
+    }
+
+    /// Mic Mute holds from launch, unless nobody could see or end it: with the module off and no shortcut.
+    func holdMicMute(settings: SettingsStore, defaults: UserDefaults) {
+        // KeyboardShortcuts saves a shortcut as text, and false for one that was taken away.
+        let shortcut = defaults.string(forKey: "KeyboardShortcuts_\(Self.micMuteShortcutID)")
+        guard settings.isModuleEnabled(featureID) || shortcut?.contains("{") == true else { return }
+        microphone.holdFromLaunch()
     }
 
     init(
