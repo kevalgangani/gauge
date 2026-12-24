@@ -34,7 +34,7 @@ import Testing
             graph: .parts(
                 [ChartSeries(id: "user", color: .blue, label: "User", values: values)],
                 legend: [LegendItem(color: .blue, label: "User", value: "24%")], range: 0...1, stacked: true,
-                format: HistoryChart.percentText, recordedAs: recorded),
+                format: { Formatters.percent($0) }, recordedAs: recorded),
             label: "CPU history", isAvailable: true, opensAt: opensAt)
     }
 

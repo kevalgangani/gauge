@@ -119,9 +119,6 @@ public final class NetworkMonitor: SamplingFeature {
                 processes: processes, customization: dropdownCustomization))
     }
 
-    /// Nil: the options are in ``settingsSections(in:)`` and ``settingsRows(in:)``.
-    public var settingsView: AnyView? { nil }
-
     /// Speeds and addresses, on the Options tab.
     public func settingsSections(in tab: SettingsTab) -> AnyView? {
         guard tab == .options else { return nil }

@@ -18,7 +18,7 @@ import Testing
 struct LookingChangesNothingTests {
     /// What may be saved by looking: the names of the disks and devices seen, so that Settings can still
     /// name one that is gone. As in 1.7.0.
-    private static let namesSeen: Set = ["disk.knownVolumes", "devices.known"]
+    private static let namesSeen: Set = ["disk.knownVolumes", "disk.knownImages", "devices.known"]
 
     /// What there is before and after.
     private struct Moment {
@@ -151,25 +151,25 @@ struct LookingChangesNothingTests {
         let controller = modules.controller
         let before = Moment(modules)
         controller.toggleCombinedDropdown()
-        #expect(await settles { controller.combined?.lifecycle.summarized.count == modules.features.count })
+        #expect(await waitUntil { controller.combined?.lifecycle.summarized.count == modules.features.count })
         let combined = try #require(controller.combined)
         for feature in modules.features {
             let block = CombinedBlock.id(of: feature.featureID)
             combined.openBlock.toggle(block)
-            #expect(await settles { combined.lifecycle.detailed === feature }, "\(feature.featureID.rawValue)")
+            #expect(await waitUntil { combined.lifecycle.detailed === feature }, "\(feature.featureID.rawValue)")
             controller.showModuleInCombined(feature)
             #expect(combined.lifecycle.focused === feature)
             let back = { AccessibilityElement(of: combined.popoverContent.content.view).all }
             let name = "Back to Combined"
-            #expect(await settles { back().contains { $0.label == name && $0.canBePressed } })
+            #expect(await waitUntil { back().contains { $0.label == name && $0.canBePressed } })
             try #require(back().first { $0.label == name && $0.canBePressed }).press()
-            #expect(await settles { combined.lifecycle.focused == nil && combined.lifecycle.detailed === feature })
+            #expect(await waitUntil { combined.lifecycle.focused == nil && combined.lifecycle.detailed === feature })
             combined.openBlock.toggle(block)
-            #expect(await settles { combined.lifecycle.detailed == nil })
+            #expect(await waitUntil { combined.lifecycle.detailed == nil })
         }
         controller.closeAllDropdowns(nil)
-        #expect(await settles { !controller.isCombinedDropdownShown && combined.lifecycle.summarized.isEmpty })
-        #expect(await settles { controller.startedFeatures == before.running })
+        #expect(await waitUntil { !controller.isCombinedDropdownShown && combined.lifecycle.summarized.isEmpty })
+        #expect(await waitUntil { controller.startedFeatures == before.running })
         #expect(Moment(modules).differences(since: before).isEmpty)
     }
 
@@ -236,7 +236,7 @@ struct LookingChangesNothingTests {
         try await Task.sleep(for: .milliseconds(200))
         window.contentView = nil
         window.close()
-        _ = await settles { modules.controller.startedFeatures == before.running }
+        _ = await waitUntil { modules.controller.startedFeatures == before.running }
         // What was still on its way.
         try await Task.sleep(for: .milliseconds(200))
         return Moment(modules).differences(since: before).map { "\(name): \($0)" }

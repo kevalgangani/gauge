@@ -98,10 +98,10 @@ final class ModuleTabsTests: ModulePageTests {
     @Test func theOptionsOfAModuleWithTwoItemsShowOnce() throws {
         let feature = PageFeature<AlphaID>()
         feature.itemIDs = ["volume", "mic"]
-        feature.settingsView = AnyView(Text(verbatim: "Old row"))
+        feature.rows[.options] = "Its options"
         let model = makeModel([feature])
-        #expect(try texts(on: .options, of: model).filter { $0 == "Old row" }.count == 1)
-        #expect(try !texts(on: .menuBar, of: model).contains("Old row"))
+        #expect(try texts(on: .options, of: model).filter { $0 == "Its options" }.count == 1)
+        #expect(try !texts(on: .menuBar, of: model).contains("Its options"))
     }
 
     /// Two items can share one limit, which is then listed once.
@@ -195,12 +195,4 @@ final class ModuleTabsTests: ModulePageTests {
         )
         #expect(model.shortcutIsTaken(keys, by: "mute") == "\(keys.displayText) is already the shortcut for Mic Mute.")
     }
-}
-
-private enum SoundID: CombinedTestID {
-    static let id: FeatureID = "sound"
-}
-
-private enum CPUID: CombinedTestID {
-    static let id: FeatureID = "cpu"
 }

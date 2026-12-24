@@ -90,8 +90,8 @@ public final class SensorsMonitor: SamplingFeature {
 
     private var temperatureItem: MenuBarItem {
         MenuBarItem(
-            id: Self.temperatureItemID, title: Self.resource("Temperature"), caption: Self.resource("Temp"),
-            summary: Self.resource("The hottest CPU, GPU or SoC sensor."), symbolName: "gauge.temperature",
+            id: Self.temperatureItemID, title: resource("Temperature"), caption: resource("Temp"),
+            summary: resource("The hottest CPU, GPU or SoC sensor."), symbolName: "gauge.temperature",
             tint: .orange, defaultEnabled: true,
             warningRule: Self.temperatureWarningRule,
             formatThreshold: { [temperatureUnit] in Formatters.temperature(celsius: $0, unit: temperatureUnit()) },
@@ -100,8 +100,8 @@ public final class SensorsMonitor: SamplingFeature {
 
     private var fansItem: MenuBarItem {
         MenuBarItem(
-            id: Self.fansItemID, title: Self.resource("Fans"), caption: Self.resource("Fans"),
-            summary: Self.resource("The speed of the fastest fan."), symbolName: "gauge.fans", tint: Self.tint,
+            id: Self.fansItemID, title: resource("Fans"), caption: resource("Fans"),
+            summary: resource("The speed of the fastest fan."), symbolName: "gauge.fans", tint: Self.tint,
             defaultEnabled: false,
             warningRule: Self.fansWarningRule, formatThreshold: { Formatters.percent($0) },
             reading: { [model] in Self.fansReading(model) })
@@ -185,9 +185,6 @@ public final class SensorsMonitor: SamplingFeature {
         return AnyView(SensorsSettingsRows(preferences: preferences))
     }
 
-    /// No view of its own.
-    public var settingsView: AnyView? { nil }
-
     /// Samples on every tick of `sampler`, starting right away. Calling it again replaces
     /// the previous subscription.
     public func start(sampler: Sampler) {
@@ -204,7 +201,7 @@ public final class SensorsMonitor: SamplingFeature {
     }
 
     /// Reads every sensor while a dropdown is open, starting with a sample right away.
-    /// Opens are counted, because the Temperature and Fans items each have one.
+    /// Opens are counted: the picture of it in Settings can be open as well.
     public func detailDidOpen() {
         openDetails.open()
         model.includeAll = true
@@ -220,10 +217,6 @@ public final class SensorsMonitor: SamplingFeature {
     /// Takes a sample now instead of waiting up to one interval for the next tick.
     public func sampleNow() {
         Task { [model] in await model.sample() }
-    }
-
-    private static func resource(_ key: String.LocalizationValue) -> LocalizedStringResource {
-        LocalizedStringResource(key, bundle: .sensorsFeature)
     }
 }
 

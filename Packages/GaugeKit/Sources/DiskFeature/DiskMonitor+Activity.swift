@@ -18,10 +18,10 @@ extension DiskMonitor {
     /// download over upload.
     var activityItem: MenuBarItem {
         MenuBarItem(
-            id: Self.activityItemID, title: Self.resource("Read and Write"), caption: Self.displayName,
-            summary: Self.resource("The read rate over the write rate, on two lines."),
+            id: Self.activityItemID, title: resource("Read and Write"), caption: Self.displayName,
+            summary: resource("The read rate over the write rate, on two lines."),
             symbolName: "gauge.disk.activity", tint: .gray, defaultEnabled: false,
-            supportedStyles: [.value, .labelValue], styleNames: [.value: Self.resource("Speed")],
+            supportedStyles: [.value, .labelValue], styleNames: [.value: resource("Speed")],
             sameDrawing: [.labelValue: .value],
             reading: { [model] in Self.activityReading(model) })
     }
@@ -30,10 +30,10 @@ extension DiskMonitor {
     /// bottom while it is written.
     var activityDotsItem: MenuBarItem {
         MenuBarItem(
-            id: Self.activityDotsItemID, title: Self.resource("Disk Activity"), caption: Self.displayName,
-            summary: Self.resource("Two dots: the top fills while the disk is read, the bottom while it is written."),
+            id: Self.activityDotsItemID, title: resource("Disk Activity"), caption: Self.displayName,
+            summary: resource("Two dots: the top fills while the disk is read, the bottom while it is written."),
             symbolName: "gauge.disk.activity", tint: .gray, defaultEnabled: false, supportedStyles: [.value],
-            presentedUnder: Self.activityItemID, styleNames: [.value: Self.resource("Activity Dots")],
+            presentedUnder: Self.activityItemID, styleNames: [.value: resource("Activity Dots")],
             reading: { [model] in Self.activityDotsReading(model) })
     }
 
@@ -78,9 +78,5 @@ extension DiskMonitor {
         case (false, true): String(localized: "Writing, not reading", bundle: .module)
         case (false, false): String(localized: "Not reading or writing", bundle: .module)
         }
-    }
-
-    private static func resource(_ key: String.LocalizationValue) -> LocalizedStringResource {
-        LocalizedStringResource(key, bundle: .diskFeature)
     }
 }

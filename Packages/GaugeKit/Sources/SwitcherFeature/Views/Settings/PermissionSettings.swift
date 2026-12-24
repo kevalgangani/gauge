@@ -1,3 +1,4 @@
+import GaugeUI
 import SwiftUI
 
 /// What the switcher may do, and why it isn't working if it isn't.
@@ -10,7 +11,7 @@ struct PermissionSettings: View {
 
     var body: some View {
         Section {
-            if let reason { StandingAsideWarning(reason: reason) }
+            if let reason { WarningLabel(Text(Self.explanation(of: reason))) }
             row(
                 Text("Accessibility", bundle: .module),
                 Text("Needed to see the shortcuts and to list and bring forward windows.", bundle: .module),
@@ -67,19 +68,6 @@ struct PermissionSettings: View {
             LocalizedStringResource(
                 "A game has taken over a display. Until you leave it, macOS's own switcher answers.",
                 bundle: .switcherFeature)
-        }
-    }
-}
-
-/// Why the switcher isn't working although it is on.
-struct StandingAsideWarning: View {
-    let reason: StandingAside
-
-    var body: some View {
-        Label {
-            Text(PermissionSettings.explanation(of: reason))
-        } icon: {
-            Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.yellow)
         }
     }
 }

@@ -171,9 +171,6 @@ public final class MemoryMonitor: SamplingFeature {
         AnyView(MemoryDetailView(model: model, preferences: preferences, customization: dropdownCustomization))
     }
 
-    /// Nil: the options are in ``settingsRows(in:)``.
-    public var settingsView: AnyView? { nil }
-
     /// Under the Memory item, whether inactive memory counts as free; in the dropdown's contents,
     /// the process list's options.
     public func settingsRows(in group: SettingsRowGroup) -> AnyView? {

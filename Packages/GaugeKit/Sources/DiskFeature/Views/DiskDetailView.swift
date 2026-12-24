@@ -11,6 +11,7 @@ struct DiskDetailView: View {
     let customization: DropdownCustomization
 
     @Environment(\.isDropdownSummary) private var isSummary
+    @Environment(\.isSummaryDetail) private var isOpenBlock
 
     var body: some View {
         let sections = DiskSections(volumes: model.volumes)
@@ -33,9 +34,9 @@ struct DiskDetailView: View {
     }
 
     /// Whether a list is asked for and none is here yet, or a volume in it was listed by name alone.
-    /// Combined's summary shows the startup volume alone, so it touches no other disk.
+    /// Combined's closed block shows the startup volume alone, so it touches no other disk.
     private var hasUnread: Bool {
-        !isSummary
+        (!isSummary || isOpenBlock)
             && ((model.volumes.isEmpty && model.wantsVolumeList) || !model.volumes.allSatisfy(\.isMeasured))
     }
 

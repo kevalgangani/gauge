@@ -55,16 +55,10 @@ struct HistoryChartView: View {
         HistoryPlot(model: model, now: now, showsValues: !isCompact, hover: hover)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text(verbatim: HistoryAudioGraph.label(title: model.spec.subject, range: model.range)))
-            .accessibilityValue(accessibilityValue)
+            .accessibilityValue(HistoryChart.spoken(model.summary))
             .accessibilityChartDescriptor(
                 HistoryAudioGraph(
                     title: model.spec.title, range: model.range, spec: model.spec, points: model.buckets))
-    }
-
-    private var accessibilityValue: Text {
-        model.summary.isEmpty
-            ? Text("No data", bundle: .module)
-            : Text(verbatim: model.summary.formatted(.list(type: .and, width: .narrow)))
     }
 }
 

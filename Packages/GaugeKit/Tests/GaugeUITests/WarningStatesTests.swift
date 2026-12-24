@@ -181,7 +181,6 @@ private final class StubFeature: Feature {
     let isAvailable = true
     let menuBarItems: [MenuBarItem] = []
     var detailView: AnyView { AnyView(EmptyView()) }
-    var settingsView: AnyView? { nil }
     func start(sampler: Sampler) {}
     func stop() {}
     func detailDidOpen() {}

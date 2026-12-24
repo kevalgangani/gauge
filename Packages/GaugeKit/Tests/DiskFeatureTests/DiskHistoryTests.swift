@@ -1,5 +1,6 @@
 import Foundation
 import GaugeCore
+import GaugeTestSupport
 import GaugeUI
 import SystemKit
 import Testing

@@ -1,19 +1,10 @@
 import Foundation
 import GaugeCore
+import GaugeTestSupport
 import Testing
 
 @testable import BatteryFeature
 @testable import SystemKit
-
-/// Polls `condition` on the main actor until it holds or ten seconds pass.
-@MainActor func eventually(_ condition: @MainActor () -> Bool) async -> Bool {
-    let deadline = ContinuousClock.now + .seconds(10)
-    while !condition() {
-        guard ContinuousClock.now < deadline else { return false }
-        try? await Task.sleep(for: .milliseconds(2))
-    }
-    return true
-}
 
 @Suite @MainActor struct EnergyModelTests {
     /// Long enough that only the test's own calls take readings after the first.
@@ -24,7 +15,7 @@ import Testing
         let reader = FakeEnergyReader(script)
         let model = EnergyModel(reader: reader, firstInterval: Self.never)
         model.open()
-        #expect(await eventually { reader.readCount == 1 && model.status != .stale })
+        #expect(await waitUntil { reader.readCount == 1 && model.status != .stale })
         return (model, reader)
     }
 
@@ -35,7 +26,7 @@ import Testing
         let model = EnergyModel(reader: reader, firstInterval: .milliseconds(1))
         model.open()
         #expect(model.loadState == .loading)
-        #expect(await eventually { model.loadState == .ready })
+        #expect(await waitUntil { model.loadState == .ready })
         #expect(model.rows.map(\.subject.name) == ["p2", "p1"])
         #expect(model.rows.map(\.value) == [5, 1])
         #expect(reader.readCount == 2)
@@ -85,7 +76,7 @@ import Testing
         #expect(model.rows.map(\.value) == [3])
         model.open()
         #expect(model.loadState == .loading)
-        #expect(await eventually { reader.readCount == 3 && model.status == .ok })
+        #expect(await waitUntil { reader.readCount == 3 && model.status == .ok })
         #expect(model.loadState == .loading)
         await model.sample()
         #expect(model.rows.map(\.value) == [1])
@@ -116,7 +107,7 @@ import Testing
         let (model, reader) = await opened([energySnapshot(at: 0, [1: 0]), energySnapshot(at: 1, [1: 5])])
         reader.isHeld = true
         let sample = Task { await model.sample() }
-        #expect(await eventually { reader.readCount == 2 })
+        #expect(await waitUntil { reader.readCount == 2 })
         model.close()
         reader.isHeld = false
         await sample.value

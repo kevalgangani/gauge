@@ -1,21 +1,10 @@
 import Foundation
 import GaugeCore
+import GaugeTestSupport
 import GaugeUI
 import Testing
 
 @testable import NetworkFeature
-
-/// Polls `condition` on the main actor until it holds or `timeout` passes.
-@MainActor private func waitUntil(
-    timeout: Duration = .seconds(10), _ condition: @MainActor () -> Bool
-) async -> Bool {
-    let deadline = ContinuousClock.now + timeout
-    while !condition() {
-        guard ContinuousClock.now < deadline else { return false }
-        try? await Task.sleep(for: .milliseconds(5))
-    }
-    return true
-}
 
 /// Two en0 snapshots one second apart.
 private func twoSamples() -> [Result<NetworkSnapshot, any Error>] {
@@ -89,6 +78,17 @@ private func twoSamples() -> [Result<NetworkSnapshot, any Error>] {
         #expect(help() == nil)
     }
 
+    /// Its words follow the option, with no lookup to wait for, as when offline.
+    @Test func theCountryItemTellsWhenItsOptionChanges() throws {
+        let (monitor, preferences) = try makeMonitor()
+        var changes = 0
+        monitor.observeMenuBarItems { changes += 1 }
+        preferences.showPublicAddress = true
+        #expect(changes == 1)
+        preferences.showPublicAddress = false
+        #expect(changes == 2)
+    }
+
     @Test func theCountryReadingIsTheFlagReadAsTheCountry() {
         let reading = NetworkMonitor.countryReading("NZ", locale: Locale(identifier: "en_US"))
         #expect(reading.valueText == "🇳🇿")
@@ -102,8 +102,8 @@ private func twoSamples() -> [Result<NetworkSnapshot, any Error>] {
         let (monitor, preferences) = try makeMonitor(
             reader: FakeNetworkReader(twoSamples()), publicAddress: FakePublicAddress.both())
         var changes = 0
-        monitor.observeMenuBarItems { changes += 1 }
         preferences.showPublicAddress = true
+        monitor.observeMenuBarItems { changes += 1 }
         monitor.start(sampler: Sampler(interval: .seconds(60)))
         #expect(await waitUntil { changes == 1 })
         // Stopping keeps the country; turning the option off forgets it.
@@ -119,8 +119,8 @@ private func twoSamples() -> [Result<NetworkSnapshot, any Error>] {
         let client = FakePublicAddress.both()
         let (monitor, preferences) = try makeMonitor(reader: FakeNetworkReader(twoSamples()), publicAddress: client)
         var changes = 0
-        monitor.observeMenuBarItems { changes += 1 }
         preferences.showPublicAddress = true
+        monitor.observeMenuBarItems { changes += 1 }
         monitor.start(sampler: Sampler(interval: .seconds(60)))
         #expect(await waitUntil { monitor.refresher.countryCode == "IN" && !monitor.publicAddresses.isLookingUp })
         monitor.detailDidOpen()

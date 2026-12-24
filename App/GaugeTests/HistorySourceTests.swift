@@ -193,7 +193,6 @@ private final class ChartFeature: Feature {
 
     var menuBarItems: [MenuBarItem] { [] }
     var detailView: AnyView { AnyView(EmptyView()) }
-    var settingsView: AnyView? { nil }
     func start(sampler: Sampler) {}
     func stop() {}
     func detailDidOpen() {}
@@ -220,7 +219,6 @@ private final class OtherChartFeature: Feature {
 
     var menuBarItems: [MenuBarItem] { [] }
     var detailView: AnyView { AnyView(EmptyView()) }
-    var settingsView: AnyView? { nil }
     func start(sampler: Sampler) {}
     func stop() {}
     func detailDidOpen() {}

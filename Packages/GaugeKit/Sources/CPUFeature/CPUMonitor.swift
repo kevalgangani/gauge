@@ -156,9 +156,6 @@ public final class CPUMonitor: SamplingFeature {
         return AnyView(CPUSettingsRows(preferences: preferences, customization: dropdownCustomization))
     }
 
-    /// Every option has its place in ``settingsRows(in:)``.
-    public var settingsView: AnyView? { nil }
-
     /// "Open Activity Monitor".
     public var menuItems: [DropdownMenuItem] { [.openActivityMonitor] }
 

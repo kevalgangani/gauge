@@ -67,9 +67,14 @@ import Testing
             RowsView(model: model) { section($0) }.environment(\.disclosureSelection, selection))
         try #require(try await tree.element("Mail")).press()
         model.rows = [row("Xcode", 1.4), row("Safari", 0.4)]
-        #expect(try await tree.elements().contains { $0.label.hasPrefix("Mail") && $0.text == "Expanded" })
-        try #require(try await tree.element("Mail")).press()
-        #expect(try await tree.element("Mail") == nil)
+        let isOpen = { (row: AccessibilityElement) in row.label.hasPrefix("Mail") && row.text == "Expanded" }
+        let shown = try await tree.elements {
+            $0.contains(where: isOpen) && $0.contains { $0.label.hasPrefix("Safari") }
+        }
+        #expect(shown.contains(where: isOpen))
+        try #require(shown.first(where: isOpen)).press()
+        let closed = try await tree.elements { !$0.contains { $0.label.hasPrefix("Mail") } }
+        #expect(!closed.contains { $0.label.hasPrefix("Mail") })
     }
 
     /// Only while it is open: any other row, of any section, takes its place away.

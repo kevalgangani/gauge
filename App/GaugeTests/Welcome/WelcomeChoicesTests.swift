@@ -48,8 +48,8 @@ final class WelcomeChoicesTests: WelcomeTestCase {
     /// The strip shows live values, so what is chosen runs while the window is open, and only then,
     /// also when its module is off.
     @Test func whatIsChosenRunsWhileTheWindowIsOpen() throws {
-        let disk = WelcomeFeature<DiskWelcomeID>(["disk": false])
-        let clock = WelcomeFeature<ClockWelcomeID>(["clock": true])
+        let disk = WelcomeFeature<DiskID>(["disk": false])
+        let clock = WelcomeFeature<ClockID>(["clock": true])
         let model = makeModel(modules(with: disk).map { $0.featureID == "clock" ? clock : $0 })
         model.start()
         #expect(!disk.isRunning && !clock.isRunning)
@@ -61,7 +61,7 @@ final class WelcomeChoicesTests: WelcomeTestCase {
 
     /// Combined can show a module whose own card is off. Without readings its place in the strip is empty.
     @Test func whatCombinedShowsRunsToo() throws {
-        let memory = WelcomeFeature<MemoryPageID>(["memory": true])
+        let memory = WelcomeFeature<MemoryID>(["memory": true])
         let model = makeModel(modules(with: memory))
         model.start()
         model.setOn(false, try row(model, "memory"))
@@ -136,7 +136,7 @@ final class WelcomeChoicesTests: WelcomeTestCase {
     }
 
     @Test func continueDoesNotSaveAnUnavailableModule() {
-        let model = makeModel(modules(with: WelcomeFeature<SensorsWelcomeID>([:], isAvailable: false)))
+        let model = makeModel(modules(with: WelcomeFeature<SensorsID>([:], isAvailable: false)))
         #expect(model.finish())
         #expect(defaults.object(forKey: "item.temperature.enabled") == nil)
     }
@@ -230,7 +230,7 @@ final class WelcomeChoicesTests: WelcomeTestCase {
     /// A device that is away can't come back with the others, but can the next time.
     @Test func whatIsAwayWhenItsCardComesOnStaysRemembered() throws {
         settings.hasSeenWelcome = true
-        let bluetooth = WelcomeFeature<BluetoothWelcomeID>(["battery.device.a": false, "battery.device.b": false])
+        let bluetooth = WelcomeFeature<BluetoothID>(["battery.device.a": false, "battery.device.b": false])
         for id in ["battery.device.a", "battery.device.b"] { settings.setEnabled(true, itemID: id) }
         func turn(_ isOn: Bool) throws -> [String] {
             let model = makeModel(modules(with: bluetooth))
@@ -251,7 +251,7 @@ final class WelcomeChoicesTests: WelcomeTestCase {
         settings.hasSeenWelcome = true
         settings.setEnabled(false, itemID: "temperature")
         settings.setEnabled(true, itemID: "fans")
-        let sensors = WelcomeFeature<SensorsWelcomeID>(["temperature": true, "fans": false])
+        let sensors = WelcomeFeature<SensorsID>(["temperature": true, "fans": false])
         let model = makeModel(modules(with: sensors))
         model.setOn(false, try row(model, "sensors"))
         #expect(model.finish())

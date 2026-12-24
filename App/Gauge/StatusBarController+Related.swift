@@ -15,7 +15,7 @@ extension StatusBarController {
         let featureID = feature.featureID
         return PopoverContent(
             detail: itemID.map(feature.detailView(for:)) ?? feature.detailView,
-            command: (itemID.map(feature.menuItems(for:)) ?? feature.menuItems).first,
+            command: feature.menuItems.first,
             history: historySource(for: feature), samplingInterval: samplingInterval, pause: pause,
             warnings: warnings,
             related: RelatedModulesAction(

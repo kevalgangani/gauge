@@ -56,14 +56,14 @@ struct BatteryDetailView: View {
                 // Temperature was in Power before Health got it: hiding Health must not take it away.
                 temperatureUnit: customization?.isShown(BatteryDropdown.healthID) == false ? temperatureUnit() : nil)
         case BatteryDropdown.energyID: energyUse
-        case BatteryDropdown.devicesID: RelatedModuleRow("bluetooth")
+        case BatteryDropdown.devicesID: RelatedModuleRow(BatteryDropdown.bluetoothID)
         default: EmptyView()
         }
     }
 
     private var history: some View {
         // Empty while loading, so the dot and the label stay.
-        let text = snapshot.map { Formatters.percent($0.charge) } ?? (loadState == .loading ? "" : "—")
+        let text = loadState.text(snapshot.map { Formatters.percent($0.charge) })
         return HistorySection(
             title: LocalizedStringResource("Charge history", bundle: .batteryFeature),
             graph: .recorded(

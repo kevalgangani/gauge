@@ -21,12 +21,6 @@ struct AreaLineChart: View {
     private static let lineWidth: CGFloat = 1.5
     private static let areaOpacity = 0.3
 
-    private var accessibilityValue: Text {
-        summary.isEmpty
-            ? Text("No data", bundle: .module)
-            : Text(verbatim: summary.formatted(.list(type: .and, width: .narrow)))
-    }
-
     /// `points` split by series, in the order each series first appears.
     nonisolated static func grouped(_ points: [StackedPoint]) -> [(series: String, points: [StackedPoint])] {
         var order: [String] = []
@@ -53,7 +47,7 @@ struct AreaLineChart: View {
         .dimmedWhenUnavailable(!isAvailable)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(label))
-        .accessibilityValue(accessibilityValue)
+        .accessibilityValue(HistoryChart.spoken(summary))
     }
 }
 

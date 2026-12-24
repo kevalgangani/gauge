@@ -68,9 +68,9 @@ public final class DiskMonitor: SamplingFeature {
     /// on `notificationCenter`, with its options in `preferences` and chosen volumes in `settings`.
     init(
         reader: any DiskReading, volumeActions: any VolumeActing, notificationCenter: NotificationCenter,
-        settings: SettingsStore, preferences: DiskPreferences
+        settings: SettingsStore, preferences: DiskPreferences, patience: Duration = .seconds(1)
     ) {
-        let model = DiskModel(reader: reader)
+        let model = DiskModel(reader: reader, patience: patience)
         self.model = model
         self.actions = DiskActions(model: model, system: volumeActions)
         self.notificationCenter = notificationCenter
@@ -125,9 +125,6 @@ public final class DiskMonitor: SamplingFeature {
     public var detailView: AnyView {
         AnyView(DiskDetailView(model: model, actions: actions, preferences: preferences, customization: dropdown))
     }
-
-    /// Every option has its place in ``settingsRows(in:)``.
-    public var settingsView: AnyView? { nil }
 
     /// What disks show and purgeable space in the options of the Disk item and of each volume in
     /// the menu bar, since they hold for every disk, and how activity is shown among the

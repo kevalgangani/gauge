@@ -31,13 +31,13 @@ public struct CombinedLabelEntry: Identifiable {
 /// module that is off takes no part in it.
 @MainActor
 public enum CombinedLayout {
-    /// The items the user can add, by module: those with a Settings page that are present, of the
-    /// available features whose module is on, in feature order. Modules with none are left out.
+    /// The items the user can add, by module: those that are present, of the available features whose
+    /// module is on, in feature order. Modules with none are left out.
     public static func addableItems(
         features: [any Feature], settings: SettingsStore
     ) -> [(feature: any Feature, items: [MenuBarItem])] {
         modulesOn(features, settings).compactMap { feature in
-            let items = feature.menuBarItems.filter { $0.hasSettingsPage && $0.isPresent }
+            let items = feature.menuBarItems.filter(\.isPresent)
             return items.isEmpty ? nil : (feature, items)
         }
     }
@@ -46,8 +46,8 @@ public enum CombinedLayout {
     public static let starterLimit = 3
 
     /// The readings Combined starts with when it is turned on with none chosen, so it has
-    /// something to draw: of each available module that is on, the first present item with a
-    /// Settings page that the menu bar shows by default, in its default style, in feature order,
+    /// something to draw: of each available module that is on, the first present item that
+    /// the menu bar shows by default, in its default style, in feature order,
     /// at most ``starterLimit``. When no module that is on has such an item, any first item
     /// does, as the Combined item would otherwise be on but absent from the menu bar.
     public static func starterEntries(
@@ -62,7 +62,7 @@ public enum CombinedLayout {
         _ modules: [any Feature], where isWanted: (MenuBarItem) -> Bool
     ) -> [CombinedEntry] {
         let entries = modules.compactMap { feature in
-            feature.menuBarItems.first { $0.hasSettingsPage && $0.isPresent && isWanted($0) }.map { item in
+            feature.menuBarItems.first { $0.isPresent && isWanted($0) }.map { item in
                 CombinedEntry(templateID: item.id, style: item.resolvedStyle(nil))
             }
         }

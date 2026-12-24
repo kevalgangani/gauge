@@ -63,7 +63,7 @@ public struct ValueRow: View {
 
     /// What VoiceOver reads for a value as shown: "—" would read "em dash", and nothing at all
     /// while it is still loading.
-    nonisolated static func spokenText(_ value: String?) -> String {
+    public nonisolated static func spokenText(_ value: String?) -> String {
         guard let value, value != placeholder else { return String(localized: "No data", bundle: .module) }
         return value.isEmpty ? String(localized: "Loading", bundle: .module) : value
     }

@@ -142,9 +142,6 @@
     "No apps are playing audio." : {
       "comment" : "Sound dropdown: in place of the list of apps."
     },
-    "No data" : {
-      "comment" : "VoiceOver: read for the dash in place of the outputs or microphones while they can't be read."
-    },
     "No input devices." : {
       "comment" : "Sound dropdown: in place of the list of microphones."
     },

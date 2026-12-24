@@ -2,7 +2,7 @@ import GaugeCore
 import GaugeUI
 import SwiftUI
 
-/// What Edit Dropdown can change in the Bluetooth dropdown.
+/// What Settings can change in the Bluetooth dropdown.
 enum BluetoothDropdown {
     /// The sections, top to bottom by default.
     static let sections = [

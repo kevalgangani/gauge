@@ -88,14 +88,7 @@ struct NetworkOverview: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(label))
-        .accessibilityValue(Text(verbatim: spoken(value)))
-    }
-
-    /// The speed as VoiceOver reads it, with words where none is drawn or only a dash.
-    private func spoken(_ value: Double?) -> String {
-        if let value { return RateFormat.rate(value, options: preferences.rateFormat) }
-        return loadState == .loading
-            ? String(localized: "Loading", bundle: .module) : String(localized: "No data", bundle: .module)
+        .accessibilityValue(Text(verbatim: ValueRow.spokenText(text(value))))
     }
 
     /// The adapter in use, named by its network when that is shown.

@@ -31,12 +31,8 @@ import Testing
         try await view.elements().filter { $0.role == role.rawValue }.count
     }
 
-    /// Everything is sorted into the tabs, so nothing shows twice.
-    @Test func nothingIsLeftInTheOldPlaces() {
+    @Test func everythingIsOnOptions() {
         defer { store.cleanUp() }
-        #expect(monitor.settingsView == nil)
-        #expect(monitor.settingsView(for: "battery") == nil)
-        #expect(monitor.settingsSections(for: "battery") == nil)
         for tab in SettingsTab.allCases where tab != .options {
             #expect(monitor.settingsSections(in: tab) == nil)
         }
@@ -68,30 +64,11 @@ import Testing
         // Each picker writes its own state's key.
         let pickers = shown.filter { $0.role == NSAccessibility.Role.popUpButton.rawValue }
         for (picker, key) in zip(pickers, ["charging", "onBattery", "charged"]) {
-            let observer = NotificationCenter.default.addObserver(
-                forName: NSMenu.didBeginTrackingNotification, object: nil, queue: nil
-            ) { note in
-                nonisolated(unsafe) let note = note
-                MainActor.assumeIsolated { Self.pick(MenuBarStyle.ring, in: note.object as? NSMenu) }
+            picker.choose(String(localized: MenuBarStyle.ring.displayName)) {
+                store.defaults.string(forKey: "battery.style.\(key)") != nil
             }
-            defer { NotificationCenter.default.removeObserver(observer) }
-            picker.press { store.defaults.string(forKey: "battery.style.\(key)") != nil }
             #expect(store.defaults.string(forKey: "battery.style.\(key)") == MenuBarStyle.ring.rawValue, "\(key)")
         }
-    }
-
-    /// Chooses `style` in the open menu; its tracking has its own run loop, hence the timer.
-    private static func pick(_ style: MenuBarStyle, in menu: NSMenu?) {
-        guard let found = menu else { return }
-        nonisolated(unsafe) let menu = found
-        let timer = Timer(timeInterval: 0.1, repeats: false) { _ in
-            MainActor.assumeIsolated {
-                menu.cancelTrackingWithoutAnimation()
-                let index = menu.indexOfItem(withTitle: String(localized: style.displayName))
-                if index >= 0 { menu.performActionForItem(at: index) }
-            }
-        }
-        RunLoop.main.add(timer, forMode: .common)
     }
 
     @Test func theDropdownsContentsHoldTheEnergyOptions() async throws {

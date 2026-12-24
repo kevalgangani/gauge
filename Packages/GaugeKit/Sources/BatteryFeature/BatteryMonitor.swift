@@ -34,7 +34,7 @@ public final class BatteryMonitor: Feature {
     let energy: EnergyModel
     /// The Battery options.
     let preferences: BatteryPreferences
-    /// The dropdown's sections, colours and apps row, edited in Edit Dropdown.
+    /// The dropdown's sections, colours and apps row, changed on the Dropdown tab.
     public let dropdownCustomization: DropdownCustomization?
     /// Whether this Mac has a battery, checked once: it is read on every render path.
     public let isAvailable: Bool
@@ -98,7 +98,9 @@ public final class BatteryMonitor: Feature {
     }
 
     /// Bluetooth devices, where Battery's dropdown used to list them.
-    public var relatedModules: [RelatedModule] { [RelatedModule(sectionID: "devices", featureID: "bluetooth")] }
+    public var relatedModules: [RelatedModule] {
+        [RelatedModule(sectionID: BatteryDropdown.devicesID, featureID: BatteryDropdown.bluetoothID)]
+    }
 
     /// The menu bar reading for `model`: the charge, its history and the battery glyph. The
     /// charge is the warning value only on battery power, so a low charge never turns red
@@ -161,11 +163,12 @@ public final class BatteryMonitor: Feature {
     /// The Charge chart, then the signed Power chart.
     public var historyCharts: [HistoryChartSpec] {
         let label = LocalizedStringResource("Power", bundle: .batteryFeature)
-        let power = HistoryLine(seriesKey: "battery.power", label: label, color: GaugeColor.batteryPower)
+        let power = HistoryLine(seriesKey: BatteryDropdown.powerSeriesKey, label: label, color: GaugeColor.batteryPower)
         return [
             BatteryDropdown.chargeChart,
             HistoryChartSpec(
-                id: "battery.power", title: label, layout: .lines([power]), scale: .signedPeak(floor: 10),
+                id: BatteryDropdown.powerSeriesKey, title: label, layout: .lines([power]),
+                scale: .signedPeak(floor: 10),
                 format: { BatteryText.signedPower($0) }),
         ]
     }
@@ -180,12 +183,9 @@ public final class BatteryMonitor: Feature {
 
     /// `battery.charge`, and `battery.power` (signed: + charging, − discharging) when known.
     static func historyValues(_ snapshot: BatterySnapshot) -> [HistoryValue] {
-        let power = snapshot.batteryWatts.map { [HistoryValue("battery.power", $0)] } ?? []
-        return ([HistoryValue("battery.charge", snapshot.charge)] + power).filter { $0.value.isFinite }
+        let power = snapshot.batteryWatts.map { [HistoryValue(BatteryDropdown.powerSeriesKey, $0)] } ?? []
+        return ([HistoryValue(BatteryDropdown.chargeSeriesKey, snapshot.charge)] + power).filter { $0.value.isFinite }
     }
-
-    /// Nil: the options are in ``settingsSections(in:)`` and ``settingsRows(in:)``.
-    public var settingsView: AnyView? { nil }
 
     /// On Options, a style for each power state.
     public func settingsSections(in tab: SettingsTab) -> AnyView? {

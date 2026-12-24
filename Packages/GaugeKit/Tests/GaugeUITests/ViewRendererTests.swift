@@ -58,6 +58,6 @@ import Testing
         let button = try #require(try await view.element("Add"))
         #expect(button.isButton && button.spoken == "Add, 0")
         button.press()
-        #expect(try await view.elements().map(\.spoken) == ["Add, 1"])
+        #expect(try await view.elements { $0.map(\.spoken) == ["Add, 1"] }.map(\.spoken) == ["Add, 1"])
     }
 }

@@ -153,7 +153,7 @@ public struct ProcessSection<Value: Sendable>: View {
 
     /// The room for a spinner: the headings and three rows, so the dropdown hardly jumps.
     private static var loadingHeight: CGFloat {
-        14 + 3 * (ProcessRow.rowHeight + ProcessSectionMetrics.rowSpacing)
+        14 + 3 * (ProcessLabel.rowHeight + ProcessSectionMetrics.rowSpacing)
     }
 }
 
@@ -163,7 +163,7 @@ private enum ProcessSectionMetrics {
     /// The width of a column when there are several, enough for "999.9 MB/s".
     static let columnWidth: CGFloat = 76
     /// Where a name starts, after the icon, so the processes of an app line up with its name.
-    static let nameInset = ProcessRow.rowHeight + 7
+    static let nameInset = ProcessLabel.rowHeight + 7
     /// How many rows an open block of the Combined dropdown has.
     static let briefCount = 3
     static let briefSpacing: CGFloat = 4

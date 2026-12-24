@@ -94,14 +94,6 @@ import Testing
         try await WindowRenderer.write(ShortcutRowSample(), named: "shortcut-rows", width: 648)
     }
 
-    private func waitUntil(_ condition: () -> Bool) async -> Bool {
-        let deadline = ContinuousClock.now + .seconds(5)
-        while !condition() {
-            guard ContinuousClock.now < deadline else { return false }
-            try? await Task.sleep(for: .milliseconds(10))
-        }
-        return true
-    }
 }
 
 /// Keeps hotkeys in memory and logs every write.

@@ -38,7 +38,6 @@ import Testing
     /// 1.7.0 showed them twice, once for each item.
     @Test func everyOptionHasOnePlace() {
         let monitor = SampleSound().monitor
-        #expect(monitor.settingsView == nil)
         #expect(monitor.settingsRows(in: .dropdownContents) != nil)
         #expect(monitor.settingsSections(in: .options) != nil)
         #expect([SettingsTab.menuBar, .dropdown, .alerts].allSatisfy { monitor.settingsSections(in: $0) == nil })

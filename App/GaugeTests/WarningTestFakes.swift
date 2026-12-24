@@ -64,7 +64,6 @@ final class LevelFeature: Feature {
     }
 
     var detailView: AnyView { AnyView(Color.clear.frame(width: 100, height: 40)) }
-    var settingsView: AnyView? { nil }
     func start(sampler: Sampler) { startCount += 1 }
     func stop() { stopCount += 1 }
     func detailDidOpen() {}

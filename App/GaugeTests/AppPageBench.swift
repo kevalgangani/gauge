@@ -33,7 +33,7 @@ final class AppPageBench {
         settings = SettingsStore(defaults: store.defaults)
         let sampler = Sampler()
         let controller = StatusBarController(
-            features: features, settings: settings, sampler: sampler, activator: CombinedQuietActivator())
+            features: features, settings: settings, sampler: sampler, activator: QuietActivator())
         model = SettingsModel(
             features: features, settings: settings, sampler: sampler, controller: controller,
             historyRecorder: HistoryRecorder(sources: [], isEnabled: history != nil) { history })
@@ -53,16 +53,4 @@ final class AppPageBench {
                 .environment(UpdatesModel(updater: updater, isConfigured: true, appVersion: "1.7.0")),
             width: width)
     }
-}
-
-enum CPUPageID: CombinedTestID {
-    static let id: FeatureID = "cpu"
-}
-
-enum MemoryPageID: CombinedTestID {
-    static let id: FeatureID = "memory"
-}
-
-enum SoundPageID: CombinedTestID {
-    static let id: FeatureID = "sound"
 }

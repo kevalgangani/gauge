@@ -32,6 +32,6 @@ import Testing
         #expect(store.updateFrequency == .medium)
         store.updateFrequency = .slow
         #expect(defaults.integer(forKey: "sampling.intervalSeconds") == 3)
-        #expect(store.interval == .seconds(3))
+        #expect(store.updateFrequency.interval == .seconds(3))
     }
 }

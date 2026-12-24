@@ -88,9 +88,6 @@ public final class KeepAwakeMonitor: Feature {
         AnyView(KeepAwakeDetailView(model: model, preferences: preferences))
     }
 
-    /// Nil: the options are in ``settingsSections(in:)``.
-    public var settingsView: AnyView? { nil }
-
     /// What happens while it's on, on the Options tab. The app adds both shortcuts below.
     public func settingsSections(in tab: SettingsTab) -> AnyView? {
         tab == .options ? AnyView(KeepAwakeSettingsView(preferences: preferences, model: model)) : nil

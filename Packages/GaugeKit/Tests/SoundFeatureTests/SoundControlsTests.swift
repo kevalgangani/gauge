@@ -196,30 +196,9 @@ import Testing
         let page = HostedView(form: sound.monitor.settingsSections(in: .options))
         let popUp = try #require(
             try await page.elements().first { $0.role == NSAccessibility.Role.popUpButton.rawValue })
-        let observer = NotificationCenter.default.addObserver(
-            forName: NSMenu.didBeginTrackingNotification, object: nil, queue: nil
-        ) { note in
-            nonisolated(unsafe) let note = note
-            MainActor.assumeIsolated { Self.pick("Studio Display", in: note.object as? NSMenu) }
-        }
-        defer { NotificationCenter.default.removeObserver(observer) }
-        popUp.press(until: { sound.hardware.effectsID == 5 })
+        popUp.choose("Studio Display") { sound.hardware.effectsID == 5 }
         #expect(sound.hardware.effectsID == 5)
         // The output in use stays.
         #expect(sound.hardware.defaultID == 3)
-    }
-
-    /// A menu that has just begun tracking takes a choice only once it is up.
-    private static func pick(_ title: String, in menu: NSMenu?) {
-        guard let found = menu else { return }
-        nonisolated(unsafe) let menu = found
-        let timer = Timer(timeInterval: 0.1, repeats: false) { _ in
-            MainActor.assumeIsolated {
-                menu.cancelTrackingWithoutAnimation()
-                let index = menu.indexOfItem(withTitle: title)
-                if index >= 0 { menu.performActionForItem(at: index) }
-            }
-        }
-        RunLoop.main.add(timer, forMode: .common)
     }
 }

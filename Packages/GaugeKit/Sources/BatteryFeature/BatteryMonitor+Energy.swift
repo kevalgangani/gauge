@@ -16,8 +16,8 @@ extension BatteryMonitor {
         }
     }
 
-    /// Takes a reading on the sampler's tick. Whether to is asked again each time, as Edit
-    /// Dropdown can show or hide the section while the dropdown is open.
+    /// Takes a reading on the sampler's tick. Whether to is asked again each time, as
+    /// Settings can show or hide the section while the dropdown is open.
     func sampleEnergy() async {
         updateEnergySampling()
         await energy.sample()

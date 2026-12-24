@@ -53,7 +53,6 @@ class RelatedTestFeature: Feature {
     }
     var historyCharts: [HistoryChartSpec] { [] }
     var detailView: AnyView { AnyView(Color.clear.frame(width: 100, height: 40)) }
-    var settingsView: AnyView? { nil }
     func start(sampler: Sampler) { startCount += 1 }
     func stop() { stopCount += 1 }
     func detailDidOpen() { openCount += 1 }
@@ -72,14 +71,6 @@ final class SideFeature: RelatedTestFeature {
     override static var id: FeatureID { "side" }
     override static var displayName: LocalizedStringResource { "Side" }
     override static var symbolName: String { "gauge.gpu" }
-}
-
-/// Opens dropdowns without activating the test host or moving focus.
-@MainActor
-final class QuietDropdownActivator: DropdownActivating {
-    func activateApp() {}
-    func makeKey(_ window: NSWindow?) {}
-    func returnFocus() {}
 }
 
 /// Notes when macOS reports that a popover is on screen, which it does only once its animation has

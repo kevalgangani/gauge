@@ -2,28 +2,30 @@ import GaugeCore
 import GaugeUI
 import SwiftUI
 
-/// What Edit Dropdown can change in the Clock dropdown.
+/// What Settings can change in the Clock dropdown.
 enum ClockDropdown {
+    static let calendarID = "calendar"
+    static let worldClocksID = "worldClocks"
+
     /// The sections, top to bottom by default.
     static let sections = [
         DropdownSection.overview,
-        DropdownSection(id: "calendar", title: resource("Calendar")),
+        DropdownSection(id: calendarID, title: resource("Calendar")),
         DropdownSection(
-            id: "worldClocks", title: resource("World clocks"),
+            id: worldClocksID, title: resource("World clocks"),
             note: resource("Choose cities and time zones in [Options](tab:options)."), isInCombined: true),
         DropdownSection.apps,
     ]
 
     /// The ids of the sections with something to show; the apps row needs none.
     static func present(hasCities: Bool) -> Set<String> {
-        hasCities
-            ? [DropdownSection.overview.id, "calendar", "worldClocks"] : [DropdownSection.overview.id, "calendar"]
+        Set([DropdownSection.overview.id, calendarID] + (hasCities ? [worldClocksID] : []))
     }
 
     /// The calendar's mark on today.
     static let today = DropdownColorWell(id: "today", title: resource("Today"), defaultColor: GaugeColor.today)
 
-    /// Every colour Edit Dropdown offers.
+    /// Every colour Settings offers.
     static let colorWells = [today, .sectionTitles]
 
     /// The Clock dropdown's customization, read from `settings`, with an empty apps row.

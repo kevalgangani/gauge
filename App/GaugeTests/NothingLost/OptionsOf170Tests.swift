@@ -20,7 +20,7 @@ struct OptionsOf170Tests {
         defer { window.close() }
         // SwiftUI builds the elements in the next turns of the run loop.
         let elements = { self.elements(of: option.page, in: window) }
-        #expect(await settles { control(of: option, in: elements()) != nil }, "It has no control: \(option.control)")
+        #expect(await waitUntil { control(of: option, in: elements()) != nil }, "It has no control: \(option.control)")
         let control = try #require(control(of: option, in: elements()))
         #expect(control.isEnabled)
         let before = modules.saved
@@ -33,7 +33,7 @@ struct OptionsOf170Tests {
             control.press(until: hasSaved)
         case .menu(_, let shows, let pick):
             #expect(control.text == shows)
-            Self.choose(pick, in: control, until: hasSaved)
+            control.choose(pick, until: hasSaved)
         case .segment(let shows, let pick):
             #expect(control.text == "1", "\(shows)")
             try #require(neighbour(pick, of: shows, in: elements())).press(until: hasSaved)
@@ -44,7 +44,7 @@ struct OptionsOf170Tests {
             let well = try #require(window.contentView?.colorWell(named: name))
             #expect(well.color.usingColorSpace(.sRGB).map { Color(nsColor: $0).rgbaColor?.hex } == shows)
             well.pick(.init(srgbRed: 1, green: 0, blue: 0, alpha: 1))
-            _ = await settles(hasSaved)
+            _ = await waitUntil { hasSaved() }
         }
         let after = modules.saved
         #expect(after[option.key].map(Self.plain) == option.saves)
@@ -78,7 +78,7 @@ struct OptionsOf170Tests {
             let title = try #require(modules.model.moduleName(forHotkey: name), "\(name)")
             let keys = store.hotkey(named: name)?.displayText
             #expect(
-                await settles {
+                await waitUntil {
                     window.contentView.map { AccessibilityElement(of: $0).all }?
                         .contains {
                             $0.role == NSAccessibility.Role.textField.rawValue && $0.label == title && $0.text == keys
@@ -230,25 +230,6 @@ struct OptionsOf170Tests {
             .map { $0.all.filter { $0.role == NSAccessibility.Role.radioButton.rawValue } }
             .first { group in group.contains { $0.label == shows && $0.text == "1" } }?
             .first { $0.label == name }
-    }
-
-    /// Opens a menu and picks from it, once it is up.
-    private static func choose(_ title: String, in popUp: AccessibilityElement, until hasSaved: () -> Bool) {
-        let observer = NotificationCenter.default.addObserver(
-            forName: NSMenu.didBeginTrackingNotification, object: nil, queue: nil
-        ) { note in
-            nonisolated(unsafe) let menu = note.object as? NSMenu
-            let timer = Timer(timeInterval: 0.1, repeats: false) { _ in
-                MainActor.assumeIsolated {
-                    menu?.cancelTrackingWithoutAnimation()
-                    guard let menu, menu.indexOfItem(withTitle: title) >= 0 else { return }
-                    menu.performActionForItem(at: menu.indexOfItem(withTitle: title))
-                }
-            }
-            RunLoop.main.add(timer, forMode: .common)
-        }
-        defer { NotificationCenter.default.removeObserver(observer) }
-        popUp.press(until: hasSaved)
     }
 }
 

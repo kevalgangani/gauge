@@ -207,10 +207,7 @@ import Testing
         let view = try await publicAddress(network) { _ in }
         let before = service.requests.count
         try await press("Refresh", in: view)
-        let deadline = ContinuousClock.now + .seconds(10)
-        while service.requests.count < before + 2, ContinuousClock.now < deadline {
-            try await Task.sleep(for: .milliseconds(5))
-        }
+        #expect(await waitUntil { service.requests.count >= before + 2 })
         #expect(service.requests.count == before + 2)
     }
 
@@ -267,10 +264,7 @@ import Testing
             configurationReader: FakeConfigurationReader(MadeUpNetwork.configuration),
             processReader: processes, settings: SettingsStore(defaults: store.defaults))
         monitor.summaryDidOpen()
-        let deadline = ContinuousClock.now + .seconds(10)
-        while reader.readCount == 0, ContinuousClock.now < deadline {
-            try await Task.sleep(for: .milliseconds(5))
-        }
+        #expect(await waitUntil { reader.readCount > 0 })
         // It shows nothing of the Wi-Fi network either.
         #expect(reader.includeWiFiRequests == [false])
         try await Task.sleep(for: .milliseconds(100))
@@ -282,12 +276,6 @@ import Testing
 
 /// The address is asked for no more often than the switch promises, whoever starts the module.
 @Suite @MainActor struct NetworkAddressKeptTests {
-    private func settle(_ condition: () -> Bool) async {
-        let deadline = ContinuousClock.now + .seconds(10)
-        while !condition(), ContinuousClock.now < deadline {
-            try? await Task.sleep(for: .milliseconds(5))
-        }
-    }
 
     @Test func stoppingAndStartingWithinTenMinutesAsksOnce() async throws {
         let service = FakePublicAddress.both()
@@ -304,7 +292,7 @@ import Testing
             processReader: FakeProcessReader(), settings: SettingsStore(defaults: store.defaults))
         let sampler = Sampler(interval: .seconds(60))
         monitor.start(sampler: sampler)
-        await settle { monitor.refresher.countryCode != nil }
+        #expect(await waitUntil { monitor.refresher.countryCode != nil })
         let answered = monitor.publicAddresses.updatedAt
         monitor.stop()
         scheduler.advance(by: .seconds(300))
@@ -315,7 +303,7 @@ import Testing
         #expect(monitor.refresher.countryCode == "IN")
         // The rest of the ten minutes later, it asks again.
         scheduler.advance(by: .seconds(301))
-        await settle { service.requests.count == 4 }
+        #expect(await waitUntil { service.requests.count == 4 })
         #expect(service.requests.count == 4)
         monitor.stop()
         preferences.showPublicAddress = false

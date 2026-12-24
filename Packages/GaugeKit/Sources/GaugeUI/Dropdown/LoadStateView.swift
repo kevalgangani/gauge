@@ -32,7 +32,7 @@ public struct LoadStateView<Content: View>: View {
         switch state {
         case .loading: LoadingIndicator().frame(maxWidth: .infinity, minHeight: minHeight)
         case .unavailable:
-            SpokenValue(text: nil).foregroundStyle(.secondary)
+            SpokenValue(nil).foregroundStyle(.secondary)
         case .ready: content
         }
     }
