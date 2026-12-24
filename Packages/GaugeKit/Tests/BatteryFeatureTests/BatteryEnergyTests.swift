@@ -59,12 +59,25 @@ import Testing
         ])
         let monitor = monitor(defaults, reader: reader)
         monitor.previewDidOpen()
-        #expect(await eventually { monitor.energy.hasSample && !monitor.energy.isOpen })
+        #expect(await waitUntil { monitor.energy.hasSample && !monitor.energy.isOpen })
         monitor.detailDidOpen()
         #expect(!monitor.energy.rows.isEmpty && monitor.energy.loadState != .unavailable)
-        #expect(await eventually { monitor.energy.hasSample })
+        #expect(await waitUntil { monitor.energy.hasSample })
         #expect(!monitor.energy.rows.isEmpty)
         monitor.detailDidClose()
+        monitor.previewDidClose()
+    }
+
+    @Test func anOptionOfTheListReadsThePictureItsListAgain() async throws {
+        let (defaults, _) = try testDefaults()
+        let reader = FakeEnergyReader((0...3).map { energySnapshot(at: Double($0), [1: Double($0) * 2]) })
+        let monitor = monitor(defaults, reader: reader)
+        monitor.previewDidOpen()
+        #expect(await waitUntil { monitor.energy.hasSample && !monitor.energy.isOpen })
+        monitor.preferences.processes.groupsProcesses.toggle()
+        #expect(monitor.energy.isOpen && !monitor.energy.rows.isEmpty)
+        #expect(await waitUntil { !monitor.energy.isOpen })
+        #expect(reader.readCount == 4)
         monitor.previewDidClose()
     }
 

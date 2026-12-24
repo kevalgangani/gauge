@@ -115,4 +115,15 @@ extension HistorySectionTests {
         #expect(try await drawsDay(tree))
         #expect(try #require(tree.window.contentView).fittingSize.height == height)
     }
+
+    /// The range the person picked is the one a dropdown built again shows.
+    @Test func aSectionBuiltAgainShowsThePickedRange() async throws {
+        let selection = HistoryRangeSelection()
+        section().pick(.week, in: source(selection: selection))
+        let again = HostedView(section().environment(\.historySource, source(selection: selection)))
+        #expect(
+            try await eventually {
+                try await again.elements().contains { $0.spoken == "Time range, Last 7 days" }
+            })
+    }
 }

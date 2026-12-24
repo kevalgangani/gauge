@@ -20,7 +20,7 @@ final class DropdownHoldTests {
 
     private func controller() async -> StatusBarController {
         let controller = StatusBarController(
-            features: [feature], settings: settings, sampler: Sampler(), activator: QuietDropdownActivator(),
+            features: [feature], settings: settings, sampler: Sampler(), activator: QuietActivator(),
             clock: clock)
         controller.reload()
         await controller.waitForItems()
@@ -29,18 +29,12 @@ final class DropdownHoldTests {
 
     private func open(_ controller: StatusBarController) async {
         controller.toggleDropdown(itemID: "main")
-        #expect(await settles { self.feature.isDetailOpen })
+        #expect(await waitUntil { self.feature.isDetailOpen })
     }
 
     private func close(_ controller: StatusBarController) async {
         controller.closeAllDropdowns(nil)
-        #expect(await settles { !controller.isAnyDropdownOpen && !self.feature.isDetailOpen })
-    }
-
-    /// Lets the time pass and the waiting task run.
-    private func pass(_ time: Duration) async throws {
-        clock.advance(by: time)
-        try await Task.sleep(for: .milliseconds(50))
+        #expect(await waitUntil { !controller.isAnyDropdownOpen && !self.feature.isDetailOpen })
     }
 
     @Test func aClosedDropdownLetsGoOnlyAfterAMinute() async throws {
@@ -48,15 +42,32 @@ final class DropdownHoldTests {
         let content = try #require(controller.entries["main"]?.popoverContent)
         await open(controller)
         await close(controller)
-        #expect(await settles { self.clock.sleepers == 1 })
-        try await pass(.seconds(59))
-        #expect(content.holdsDetail)
-        try await pass(.seconds(1))
-        #expect(await settles { !content.holdsDetail })
+        #expect(await waitUntil { self.clock.sleepers == 1 })
+        // Nothing woke, so nothing can have been let go of.
+        clock.advance(by: .seconds(59))
+        #expect(clock.sleepers == 1 && content.holdsDetail)
+        clock.advance(by: .seconds(1))
+        #expect(await waitUntil { !content.holdsDetail })
         // The next opening builds it again.
         await open(controller)
         #expect(content.holdsDetail)
         await close(controller)
+    }
+
+    /// Not only its flag says so: what its views held is freed.
+    @Test func whatTheViewsOfAClosedDropdownHeldIsFreed() async throws {
+        let feature = HoldingFeature(itemIDs: ["main"])
+        let controller = StatusBarController(
+            features: [feature], settings: settings, sampler: Sampler(), activator: QuietActivator(), clock: clock)
+        controller.reload()
+        await controller.waitForItems()
+        controller.toggleDropdown(itemID: "main")
+        #expect(await waitUntil { feature.held != nil })
+        controller.closeAllDropdowns(nil)
+        #expect(await waitUntil { self.clock.sleepers == 1 })
+        #expect(feature.held != nil)
+        clock.advance(by: .seconds(60))
+        #expect(await waitUntil { feature.held == nil })
     }
 
     @Test func openingAgainWithinTheMinuteStartsItAfresh() async throws {
@@ -64,18 +75,19 @@ final class DropdownHoldTests {
         let content = try #require(controller.entries["main"]?.popoverContent)
         await open(controller)
         await close(controller)
-        #expect(await settles { self.clock.sleepers == 1 })
-        try await pass(.seconds(40))
+        #expect(await waitUntil { self.clock.sleepers == 1 })
+        clock.advance(by: .seconds(40))
         await open(controller)
-        // Open for longer than the time: nothing is taken from under it.
-        try await pass(.seconds(120))
+        // Nothing waits any more: however long it stays open, nothing is taken from under it.
+        #expect(await waitUntil { self.clock.sleepers == 0 })
+        clock.advance(by: .seconds(120))
         #expect(content.holdsDetail)
         await close(controller)
-        #expect(await settles { self.clock.sleepers == 1 })
-        try await pass(.seconds(59))
-        #expect(content.holdsDetail)
-        try await pass(.seconds(1))
-        #expect(await settles { !content.holdsDetail })
+        #expect(await waitUntil { self.clock.sleepers == 1 })
+        clock.advance(by: .seconds(59))
+        #expect(clock.sleepers == 1 && content.holdsDetail)
+        clock.advance(by: .seconds(1))
+        #expect(await waitUntil { !content.holdsDetail })
     }
 
     /// An alert or a shortcut may open a dropdown at the very moment it lets go.
@@ -84,13 +96,14 @@ final class DropdownHoldTests {
         let content = try #require(controller.entries["main"]?.popoverContent)
         await open(controller)
         await close(controller)
-        #expect(await settles { self.clock.sleepers == 1 })
+        #expect(await waitUntil { self.clock.sleepers == 1 })
         // The time is up, but the task that waits for it has not had its turn.
+        let release = try #require(content.release)
         clock.advance(by: .seconds(60))
         #expect(controller.openDropdown(for: AlertTarget(featureID: MainFeature.id, itemID: "main")))
-        #expect(await settles { self.feature.isDetailOpen })
-        try await Task.sleep(for: .milliseconds(50))
+        await release.value
         #expect(content.holdsDetail)
+        #expect(await waitUntil { self.feature.isDetailOpen })
         await close(controller)
     }
 
@@ -99,14 +112,14 @@ final class DropdownHoldTests {
         let content = try #require(controller.entries["main"]?.popoverContent)
         controller.pause.setPaused(true)
         controller.toggleDropdown(itemID: "main")
-        #expect(await settles { controller.shownDropdownIDs == ["main"] })
+        #expect(await waitUntil { controller.shownDropdownIDs == ["main"] })
         controller.closeAllDropdowns(nil)
-        #expect(await settles { self.clock.sleepers == 1 })
-        try await pass(.seconds(60))
-        #expect(await settles { !content.holdsDetail })
+        #expect(await waitUntil { self.clock.sleepers == 1 })
+        clock.advance(by: .seconds(60))
+        #expect(await waitUntil { !content.holdsDetail })
         controller.toggleDropdown(itemID: "main")
         #expect(content.holdsDetail)
-        #expect(await settles { controller.shownDropdownIDs == ["main"] })
+        #expect(await waitUntil { controller.shownDropdownIDs == ["main"] })
         controller.closeAllDropdowns(nil)
     }
 
@@ -117,19 +130,39 @@ final class DropdownHoldTests {
         let controller = await controller()
         let content = try #require(controller.combined?.popoverContent)
         controller.toggleCombinedDropdown()
-        #expect(await settles { controller.isCombinedDropdownShown })
+        #expect(await waitUntil { controller.isCombinedDropdownShown })
         controller.closeAllDropdowns(nil)
-        #expect(await settles { self.clock.sleepers == 1 })
-        try await pass(.seconds(60))
-        #expect(await settles { !content.holdsDetail })
+        #expect(await waitUntil { self.clock.sleepers == 1 })
+        clock.advance(by: .seconds(60))
+        #expect(await waitUntil { !content.holdsDetail })
         controller.toggleCombinedDropdown()
         #expect(content.holdsDetail)
-        #expect(await settles { controller.isCombinedDropdownShown })
+        #expect(await waitUntil { controller.isCombinedDropdownShown })
         // And the way there and back, in the one built again.
         controller.showModuleInCombined(feature)
-        #expect(await settles { self.feature.isDetailOpen })
+        #expect(await waitUntil { self.feature.isDetailOpen })
         controller.closeAllDropdowns(nil)
     }
+}
+
+/// What a view of the dropdown holds for as long as it is there.
+private final class Held {}
+
+private struct HoldingView: View {
+    let report: @MainActor (Held) -> Void
+    @State private var held = Held()
+
+    var body: some View {
+        report(held)
+        return Color.clear.frame(width: 100, height: 40)
+    }
+}
+
+/// A module whose dropdown says what its view holds, without keeping it.
+private final class HoldingFeature: RelatedTestFeature {
+    private(set) weak var held: Held?
+
+    override var detailView: AnyView { AnyView(HoldingView { [weak self] in self?.held = $0 }) }
 }
 
 /// A clock a test moves by hand.
