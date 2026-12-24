@@ -45,7 +45,7 @@ final class SliderHand {
     /// How far the hand went from `start`.
     private var way = 0.0
     private var lastAsked: Double?
-    /// The loudest it asked for since `start` was new.
+    /// The loudest it asked for since it began. An answer up to there can be a late one.
     private var loudest = 0.0
     private var lastMove = -Double.infinity
 
@@ -92,20 +92,16 @@ final class SliderHand {
         defer { if isMove { lastMove = now } }
         if id != self.id || now - lastMove > Self.rest {
             self.id = id
-            begin(at: volume)
+            (start, way, loudest, lastAsked) = (volume, 0, volume, nil)
         } else if volume != start {
             let missing = start + way - volume
             let isLate = missing < 0 && volume <= loudest + Self.rounding
             if isLate || abs(missing) <= Self.rounding {
                 (start, way) = (volume, missing)
             } else {
-                begin(at: volume)
+                (start, way, loudest, lastAsked) = (volume, 0, max(loudest, volume), nil)
             }
         }
-    }
-
-    private func begin(at volume: Double) {
-        (start, way, loudest, lastAsked) = (volume, 0, volume, nil)
     }
 
     private func ask(_ level: SoundLevel, for wanted: Double, now volume: Double, upTo maximum: Double) -> Double {

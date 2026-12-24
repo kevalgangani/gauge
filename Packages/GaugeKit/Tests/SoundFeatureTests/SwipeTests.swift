@@ -30,8 +30,9 @@ extension WheelTests {
             #expect(isNear(volume, 0.55), "\(volume)")
         }
 
-        /// What the slider takes of a swipe, and what the page gets.
-        @Test func aSwipeIsTheSlidersFromItsFirstMoveToTheEndOfItsMomentum() throws {
+        /// What the slider takes of a swipe, with momentum and without, and that the page gets what follows.
+        @Test(arguments: [[], [30, 20]] as [[Int32]])
+        func aSwipeIsTheSlidersFromItsFirstMoveToItsEnd(momentum: [Int32]) throws {
             let scrolls = SliderScrolls()
             let target = SliderScrolls.Target()
             scrolls.pointerEntered(target, in: nil)
@@ -39,8 +40,8 @@ extension WheelTests {
                 scrolls.takes(SliderScrolls.Scroll(try #require(NSEvent(cgEvent: wheel))))
             }
             // The touch scrolls nothing, so it doesn't matter who hears it.
-            let swipe = try SliderPointer.swipe([4, 4], momentum: [30, 20]).dropFirst()
-            #expect(try swipe.map(isTaken) == [true, true, true, true, true, true])
+            let swipe = try SliderPointer.swipe([4, 4], momentum: momentum).dropFirst()
+            #expect(try swipe.map(isTaken).allSatisfy { $0 })
             #expect(try !isTaken(SliderPointer.wheel(5)))
             #expect(try !isTaken(SliderPointer.wheel(1, unit: .line)))
         }

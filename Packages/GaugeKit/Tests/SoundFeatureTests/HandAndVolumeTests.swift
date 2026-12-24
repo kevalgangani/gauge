@@ -13,6 +13,8 @@ enum HandGesture: CaseIterable {
 
 enum HandMeddling: CaseIterable {
     case nothing, turnedDown, turnedUp, otherOutput, otherOutputNotReportedYet
+    /// Another one that has the level the hand began at.
+    case otherOutputAsLoud
 }
 
 struct HandTrial: CustomTestStringConvertible, Sendable {
@@ -26,8 +28,9 @@ struct HandTrial: CustomTestStringConvertible, Sendable {
 private final class Hand {
     let sound: SampleSound
     private var low = 0.0
-    private var high = 0.0
+    /// Where it is now, and where it began.
     private var place = 0.0
+    let began: Float
     private var output: AudioObjectID = 0
     private var lastAsked = 0.0
     private var seen: Int
@@ -36,6 +39,7 @@ private final class Hand {
     init(_ sound: SampleSound) {
         self.sound = sound
         seen = sound.hardware.commands.count
+        began = sound.hardware.volumes[sound.hardware.defaultID ?? 0] ?? 0
         start()
     }
 
@@ -43,20 +47,20 @@ private final class Hand {
     func start() {
         output = sound.hardware.defaultID ?? 0
         place = Double(sound.hardware.volumes[output] ?? 0)
-        (low, high, lastAsked) = (place, place, place)
+        (low, lastAsked) = (place, place)
     }
 
     /// It moved by `way` of the slider, and the slider said what it wants of which output.
     func moved(by way: Double, step: String) {
         place = min(max(place + way, 0), 1)
-        (low, high) = (min(low, place), max(high, place))
+        low = min(low, place)
         for command in sound.hardware.commands[seen...] {
             let (volume, before) = (Double(command.volume), Double(command.before))
             if command.id != output { problems.append("\(step): told output \(command.id)") }
             let isTooLow = volume < low - 0.004 && min(lastAsked, before) - volume > abs(way) + 0.004
             lastAsked = volume
-            if volume > high + 0.004 || isTooLow {
-                problems.append("\(step): \(before) to \(volume), the hand was between \(low) and \(high)")
+            if volume > place + 0.004 || isTooLow {
+                problems.append("\(step): \(before) to \(volume), the hand was at \(place), and never below \(low)")
             }
         }
         seen = sound.hardware.commands.count
@@ -66,7 +70,7 @@ private final class Hand {
     func pressed() {
         if let last = sound.hardware.commands.last {
             place = Double(last.volume)
-            (low, high, lastAsked) = (place, place, place)
+            (low, lastAsked) = (place, place)
         }
         seen = sound.hardware.commands.count
     }
@@ -77,9 +81,9 @@ extension WheelTests {
     ///
     /// Pinned for every way to move one, over devices that answer at once, late, coarsely or never, and with
     /// something else changing halfway: the level, or the output itself. No level a slider asks for is louder
-    /// than the hand was since it began, or since that change. None is quieter either, or it is no more than
-    /// the hand's step below what was asked or answered last: a slow device that fell short on the way up
-    /// ends lower.
+    /// than where the hand is now, counted from where it began or from that change. None is quieter than it
+    /// ever was either, or it is no more than the hand's step below what was asked or answered last: a slow
+    /// device that fell short on the way up ends lower.
     /// Another output is only moved from its own level.
     @Suite(.serialized, .survivesRunLoopStops) @MainActor struct HandAndVolumeTests {
         nonisolated static let trials = HandGesture.allCases.flatMap { gesture in
@@ -105,6 +109,10 @@ extension WheelTests {
                 sound.hardware.defaultID = 1
                 sound.hardware.report()
             case .otherOutputNotReportedYet: sound.hardware.defaultID = 1
+            case .otherOutputAsLoud:
+                sound.hardware.volumes[1] = hand.began
+                sound.hardware.defaultID = 1
+                sound.hardware.report()
             }
             hand.start()
         }
@@ -231,7 +239,7 @@ extension WheelTests {
                 try await ActiveApp.bringToFront(pointer.window)
                 let frame = pointer.window.convertFromScreen(try pointer.slider("Output volume").frame)
                 let start = CGPoint(x: frame.minX + frame.width * 0.32, y: frame.midY)
-                var moves = 0
+                var (moves, commands) = (0, 0)
                 try await Mouse.drag(from: start, to: CGPoint(x: start.x + 60, y: start.y), in: pointer.window) {
                     moves += 1
                     // Five points at a time, on a track a little shorter than the frame.
@@ -241,7 +249,11 @@ extension WheelTests {
                         hand.moved(by: 5 / (frame.width - 24), step: "move \(moves)")
                     }
                     if moves == 6 { meddle(meddling, with: sound, hand) }
+                    if moves == 6 { commands = sound.hardware.commands.count }
                 }
+                // On another output the drag is over, not only slower.
+                let isOver = [.otherOutput, .otherOutputNotReportedYet, .otherOutputAsLoud].contains(meddling)
+                #expect((sound.hardware.commands.count == commands) == isOver)
             }
             check(hand, sound)
         }
