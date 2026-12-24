@@ -42,14 +42,19 @@ struct SoundAppRow: View {
         return Text("\(name), \(caption)", bundle: .module)
     }
 
+    /// The app's own volume; there is none once the app is off the list.
+    private var level: SoundLevel {
+        SoundLevel(
+            id: { [id = app.id] in appAudio.apps.contains { $0.id == id } ? id : nil },
+            volume: { appAudio.setting(app.id).volume }, set: { appAudio.setVolume($0, app: app.id) })
+    }
+
     private var volume: some View {
         let setting = app.setting
         let text = setting.isMuted ? SoundText.muted : AppAudioRules.percentText(setting.volume)
         return HStack(spacing: 8) {
             SoundSlider(
-                volume: Binding(
-                    get: { appAudio.setting(app.id).volume }, set: { appAudio.setVolume($0, app: app.id) }),
-                maximum: AppAudioRules.maximumVolume, isMuted: setting.isMuted,
+                level: level, maximum: AppAudioRules.maximumVolume, isMuted: setting.isMuted,
                 label: Text("\(app.name) volume", bundle: .module), spokenValue: text
             )
             .frame(width: Self.sliderWidth)

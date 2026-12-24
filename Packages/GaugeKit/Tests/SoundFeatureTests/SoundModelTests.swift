@@ -28,6 +28,47 @@ final class FakeSoundHardware: SoundHardware {
     private(set) var inputWrites = 0
     /// How many changes of any kind were asked for.
     private(set) var writes = 0
+
+    /// How a device does what it is told.
+    enum Answer: Hashable {
+        case atOnce
+        /// Each volume arrives only after this many more were set.
+        case late(Int)
+        /// It rounds to steps of this size.
+        case coarsely(Float)
+        case never
+    }
+
+    /// How each output answers; at once unless told.
+    var answers: [AudioObjectID: Answer] = [:]
+    /// What an output was told, and what it said its volume was then.
+    struct Command {
+        let id: AudioObjectID
+        let volume: Float
+        let before: Float
+    }
+
+    /// What the outputs were told, in order.
+    private(set) var commands: [Command] = []
+    private var waiting: [AudioObjectID: [Float]] = [:]
+
+    private func tell(_ id: AudioObjectID, _ volume: Float) {
+        commands.append(Command(id: id, volume: volume, before: volumes[id] ?? 0))
+        switch answers[id] ?? .atOnce {
+        case .atOnce: volumes[id] = volume
+        case .coarsely(let step): volumes[id] = (volume / step).rounded() * step
+        case .never: break
+        case .late(let count):
+            waiting[id, default: []].append(volume)
+            if waiting[id, default: []].count > count { volumes[id] = waiting[id]?.removeFirst() }
+        }
+    }
+
+    /// What was still on its way arrives.
+    func settle() {
+        for (id, late) in waiting { if let last = late.last { volumes[id] = last } }
+        waiting = [:]
+    }
     private(set) var observedOutputs: [AudioObjectID?] = []
     private var observers: [String: @MainActor () -> Void] = [:]
 
@@ -54,7 +95,7 @@ final class FakeSoundHardware: SoundHardware {
     func setVolume(_ volume: Float, _ id: AudioObjectID, scope: AudioScope) throws {
         writes += 1
         if scope == .output {
-            volumes[id] = volume
+            tell(id, volume)
         } else {
             inputWrites += 1
             if !refusingInputs.contains(id) { inputVolumes[id] = volume }

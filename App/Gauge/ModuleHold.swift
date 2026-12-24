@@ -20,6 +20,13 @@ final class ModuleHold {
     }
 }
 
+/// What a ``ModuleHold`` keeps running.
+struct HeldModules {
+    let featureIDs: Set<FeatureID>
+    /// Whether it is only for a look, as that of a preview in Settings.
+    let onlyToLook: Bool
+}
+
 extension StatusBarController {
     /// Runs the modules `featureIDs` until the returned hold is let go. Several can hold the same
     /// module. One that is off or not on this Mac isn't started, and while monitoring is paused one
@@ -29,15 +36,13 @@ extension StatusBarController {
     /// (``Feature/setReadOnly(_:)``).
     func holdRunning(_ featureIDs: Set<FeatureID>, onlyToLook: Bool = false) -> ModuleHold {
         let hold = ModuleHold(featureIDs, controller: self)
-        heldModules[ObjectIdentifier(hold)] = featureIDs
-        if onlyToLook { holdsToLook.insert(ObjectIdentifier(hold)) }
+        heldModules[ObjectIdentifier(hold)] = HeldModules(featureIDs: featureIDs, onlyToLook: onlyToLook)
         updateRunningFeatures()
         return hold
     }
 
     fileprivate func releaseHold(_ id: ObjectIdentifier) {
         heldModules[id] = nil
-        holdsToLook.remove(id)
         updateRunningFeatures()
     }
 }

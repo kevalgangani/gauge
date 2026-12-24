@@ -38,8 +38,8 @@ extension StatusBarController {
         let forCombined = CombinedLayout.featureIDsToRun(features: features, settings: settings)
         featuresWithAlerts = []
         featuresRunningUnseen = []
-        let held = heldModules.values.reduce(into: Set()) { $0.formUnion($1) }
-        let inUse = heldModules.filter { !holdsToLook.contains($0.key) }.values.reduce(into: Set()) { $0.formUnion($1) }
+        let held = heldModules.values.reduce(into: Set()) { $0.formUnion($1.featureIDs) }
+        let inUse = heldModules.values.filter { !$0.onlyToLook }.reduce(into: Set()) { $0.formUnion($1.featureIDs) }
         for feature in features where feature.isAvailable {
             let id = feature.featureID
             let isShown = instances.contains { $0.feature === feature } || forCombined.contains(id)

@@ -30,8 +30,7 @@ struct SoundOutputsSection: View {
         if model.canSetVolume {
             SoundVolumeRow(
                 label: Text("Output volume", bundle: .module),
-                volume: Binding(get: { Double(model.volume ?? 0) }, set: { model.setVolume(Float($0)) }),
-                isMuted: model.isMuted
+                level: model.level, isMuted: model.isMuted
             ) {
                 SoundMuteButton(
                     symbol: SoundRules.speakerSymbol(volume: model.volume, isMuted: model.isMuted),
@@ -52,6 +51,13 @@ struct SoundOutputsSection: View {
 }
 
 extension SoundModel {
+    /// The volume of the output in use.
+    var level: SoundLevel {
+        SoundLevel(
+            id: { self.current?.uid }, volume: { Double(self.volume ?? 0) }, refresh: { self.refresh() },
+            set: { self.setVolume(Float($0)) })
+    }
+
     /// The symbol of an output, the same wherever it is listed. Only of the one in use is it known
     /// whether it is headphones.
     func symbol(for device: AudioDevice, on mac: MacKind?) -> String {

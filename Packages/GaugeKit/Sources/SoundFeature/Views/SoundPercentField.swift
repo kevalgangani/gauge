@@ -22,6 +22,8 @@ struct SoundPercentField: View {
     static var signalsMistake: () -> Void = { NSSound.beep() }
 
     @State private var typed = ""
+    /// Whether anything was typed since the field opened. If not, closing it sets nothing.
+    @State private var hasTyped = false
     @State private var isEditing = false
     @FocusState private var isFocused: Bool
 
@@ -35,11 +37,15 @@ struct SoundPercentField: View {
                 .focused($isFocused)
                 .onSubmit(commit)
                 .onExitCommand { isEditing = false }
+                .onChange(of: typed) { hasTyped = true }
+                // The slider or something else changed it: the number here is old.
+                .onChange(of: value) { isEditing = false }
                 .onChange(of: isFocused) { _, focused in if !focused, isEditing { commit() } }
                 .onAppear { DispatchQueue.main.async { isFocused = true } }
         } else {
             Button {
                 typed = Self.number(value * 100)
+                hasTyped = false
                 isEditing = true
             } label: {
                 Text(verbatim: text).contentShape(.rect)
@@ -52,6 +58,10 @@ struct SoundPercentField: View {
     }
 
     private func commit() {
+        guard hasTyped else {
+            isEditing = false
+            return
+        }
         guard let percent = Self.percent(from: typed) else {
             Self.signalsMistake()
             return

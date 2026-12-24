@@ -29,7 +29,8 @@ import Testing
     /// The colour near the start of a slider to 200%.
     private func fill(_ volume: Double, isMuted: Bool = false) throws -> Hue {
         let slider = SoundSlider(
-            volume: .constant(volume), maximum: 2, isMuted: isMuted, label: Text(verbatim: "Volume"), spokenValue: "")
+            level: SoundLevel(.constant(volume)), maximum: 2, isMuted: isMuted, label: Text(verbatim: "Volume"),
+            spokenValue: "")
         let image = try image(of: slider, width: 200)
         let middle = Int(image.size.height / 2)
         return try #require((middle - 3...middle + 3).map { hue(image, 12, CGFloat($0)) }.first { $0 != .none })

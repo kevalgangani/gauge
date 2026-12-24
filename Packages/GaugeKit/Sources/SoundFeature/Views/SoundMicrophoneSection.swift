@@ -34,7 +34,7 @@ struct SoundMicrophoneSection: View {
         if microphone.canSetVolume {
             SoundVolumeRow(
                 label: Text("Input level", bundle: .module),
-                volume: Binding(get: { Double(microphone.volume ?? 0) }, set: { microphone.setVolume(Float($0)) }),
+                level: level(of: microphone),
                 // Not every driver does what Mic Mute asks.
                 isMuted: microphone.isMicMuted && microphone.isCurrentSilent,
                 // Mic Mute keeps every level at 0.
@@ -46,6 +46,12 @@ struct SoundMicrophoneSection: View {
                 SoundNote(Text("This input's level is set on the device itself.", bundle: .module))
             }
         }
+    }
+
+    private func level(of microphone: MicrophoneModel) -> SoundLevel {
+        SoundLevel(
+            id: { microphone.current?.uid }, volume: { Double(microphone.volume ?? 0) },
+            refresh: { microphone.refresh() }, set: { microphone.setVolume(Float($0)) })
     }
 
     /// Mutes them all as the switch does, which VoiceOver has instead.

@@ -5,8 +5,7 @@ import SwiftUI
 struct SoundVolumeRow<MuteButton: View>: View {
     /// What VoiceOver calls the slider.
     let label: Text
-    /// The volume, read from the model at every step (``SoundSlider/volume``).
-    @Binding var volume: Double
+    let level: SoundLevel
     /// Whether nothing is heard, so the text says "Muted".
     let isMuted: Bool
     /// Whether the slider can't be moved for now.
@@ -14,10 +13,10 @@ struct SoundVolumeRow<MuteButton: View>: View {
     @ViewBuilder let muteButton: MuteButton
 
     var body: some View {
-        let text = SoundText.volume(volume, isMuted: isMuted)
+        let text = SoundText.volume(level.volume(), isMuted: isMuted)
         HStack(spacing: 8) {
             muteButton
-            SoundSlider(volume: $volume, isMuted: isMuted, label: label, spokenValue: text).disabled(isLocked)
+            SoundSlider(level: level, isMuted: isMuted, label: label, spokenValue: text).disabled(isLocked)
             Text(verbatim: text).soundVolumeColumn().accessibilityHidden(true)
         }
     }

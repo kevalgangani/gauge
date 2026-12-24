@@ -5,14 +5,13 @@ import SwiftUI
 /// Lets the scroll wheel or a trackpad move a slider while the pointer is over it.
 ///
 /// - A mouse wheel notch moves it 5% of its range; on a trackpad, 200 points of finger travel
-///   cover the whole range. Each starts from where the volume is at that moment.
+///   cover the whole range.
 /// - Up raises it, whichever way the Mac scrolls content.
 /// - A scroll that began elsewhere never moves it (``SliderScrolls``).
 /// - Disabled, or in a picture of the dropdown (`\.isPicture`), it leaves the wheel alone.
 struct SliderScrolling: ViewModifier {
-    /// The value, read anew for every step.
-    @Binding var value: Double
-    let range: ClosedRange<Double>
+    /// Moves the slider by a fraction of its range.
+    let move: (Double) -> Void
 
     @State private var target = SliderScrolls.Target()
     @State private var own = SliderScrolls()
@@ -30,28 +29,17 @@ struct SliderScrolling: ViewModifier {
                 .background {
                     HoverTracker { isHovering, view in
                         target.move = move
-                        target.window = view.window
-                        if isHovering { scrolls.pointerEntered(target) } else { scrolls.pointerLeft(target) }
+                        if isHovering {
+                            scrolls.pointerEntered(target, in: view.window)
+                        } else {
+                            scrolls.pointerLeft(target)
+                        }
                     }
                 }
                 .onChange(of: isEnabled, initial: true) { target.isEnabled = isEnabled }
                 .onAppear { scrolls.add(target) }
                 .onDisappear { scrolls.remove(target) }
         }
-    }
-
-    /// Moves the value by `fraction` of the range. What the slider holds back of a slow swipe, such as
-    /// at 100%, counts for the next step.
-    private func move(_ fraction: Double) {
-        let now = value
-        let way = fraction * (range.upperBound - range.lowerBound) + target.heldBack
-        let next = min(max(now + way, range.lowerBound), range.upperBound)
-        target.heldBack = 0
-        guard next != now else { return }
-        value = next
-        let missing = next - value
-        // More than that is no holding back: somebody else changes the volume, or the device won't.
-        if abs(missing) < SoundSlider.hold { target.heldBack = missing }
     }
 }
 
@@ -75,9 +63,6 @@ final class SliderScrolls {
         /// Moves the slider by a fraction of its range.
         var move: (Double) -> Void = { _ in }
         var isEnabled = true
-        /// The part of the last step that the slider didn't take.
-        var heldBack = 0.0
-        weak var window: NSWindow?
     }
 
     private enum Owner {
@@ -97,7 +82,11 @@ final class SliderScrolls {
     private var monitor: Any?
     private var targets: [Target] = []
     private weak var hovered: Target?
+    /// The dropdown's window, known once the pointer was on a slider.
+    private weak var window: NSWindow?
     private var owner = Owner.page
+    /// Whether the fingers left the trackpad, so only the momentum still belongs to the swipe.
+    private var isSwipeOver = false
     private var lastTime = -Double.infinity
     /// Where the pointer was at the last scroll of the page.
     private var pagePlace: CGPoint?
@@ -124,7 +113,10 @@ final class SliderScrolls {
         self.monitor = nil
     }
 
-    func pointerEntered(_ target: Target) { hovered = target }
+    func pointerEntered(_ target: Target, in window: NSWindow?) {
+        hovered = target
+        self.window = window
+    }
 
     func pointerLeft(_ target: Target) { if hovered === target { hovered = nil } }
 
@@ -137,7 +129,7 @@ final class SliderScrolls {
         /// From a trackpad or a Magic Mouse, in points; else a notch of a wheel.
         let isPrecise: Bool
         let phase: NSEvent.Phase
-        let isMomentum: Bool
+        let momentumPhase: NSEvent.Phase
         let time: TimeInterval
         let place: CGPoint
         /// The window it goes to; 0 without one.
@@ -147,42 +139,52 @@ final class SliderScrolls {
             upward = event.scrollingDeltaY * (event.isDirectionInvertedFromDevice ? -1 : 1)
             isPrecise = event.hasPreciseScrollingDeltas
             phase = event.phase
-            isMomentum = !event.momentumPhase.isEmpty
+            momentumPhase = event.momentumPhase
             time = event.timestamp
             place = event.cgEvent?.location ?? NSEvent.mouseLocation
             windowNumber = event.windowNumber
         }
+
+        var isMomentum: Bool { !momentumPhase.isEmpty }
+        /// From fingers on a trackpad or a Magic Mouse, which say when they begin and end. The events of
+        /// other mice don't, even those that are precise.
+        var isSwipe: Bool { !phase.isEmpty || isMomentum }
     }
 
     /// Whether a slider takes `scroll`, moving it if so.
     func takes(_ scroll: Scroll) -> Bool {
-        let isNew = scroll.isPrecise ? scroll.phase == .began : scroll.time - lastTime > Self.rest
+        // A scroll in another window says nothing about this one. The pointer may have left with a dropdown
+        // that closed, without a word.
+        if scroll.windowNumber > 0, let window, scroll.windowNumber != window.windowNumber { return false }
+        let isNew = scroll.isSwipe ? scroll.phase == .began : scroll.time - lastTime > Self.rest
         lastTime = scroll.time
-        if isNew { owner = newOwner(of: scroll) }
-        guard case .slider(let target) = owner, scroll.isPrecise || hovered === target, target.isEnabled else {
+        if isNew {
+            owner = newOwner(of: scroll)
+            isSwipeOver = false
+        } else if isSwipeOver, !scroll.isMomentum {
             owner = .page
-            pagePlace = scroll.place
+        }
+        defer {
+            if [.ended, .cancelled].contains(scroll.phase) { isSwipeOver = true }
+            if [.ended, .cancelled].contains(scroll.momentumPhase) { owner = .page }
+        }
+        guard case .slider(let target) = owner, scroll.isSwipe || hovered === target, target.isEnabled else {
+            owner = .page
+            // Fingers that only touch the trackpad scroll nothing.
+            if scroll.upward != 0 { pagePlace = scroll.place }
             return false
         }
         // The momentum after a swipe is taken too, or it would fling the page.
         guard !scroll.isMomentum, scroll.upward != 0 else { return true }
-        if scroll.isPrecise {
-            target.move(scroll.upward / Self.fullSwipe)
-        } else {
-            target.heldBack = 0
-            target.move(scroll.upward > 0 ? Self.notch : -Self.notch)
-        }
+        target.move(scroll.isPrecise ? scroll.upward / Self.fullSwipe : scroll.upward > 0 ? Self.notch : -Self.notch)
         return true
     }
 
     private func newOwner(of scroll: Scroll) -> Owner {
         guard let hovered else { return .page }
-        // The pointer may have left with a dropdown that closed.
-        if scroll.windowNumber > 0, scroll.windowNumber != hovered.window?.windowNumber { return .page }
         if let pagePlace, hypot(scroll.place.x - pagePlace.x, scroll.place.y - pagePlace.y) < Self.moved {
             return .page
         }
-        hovered.heldBack = 0
         return .slider(hovered)
     }
 }

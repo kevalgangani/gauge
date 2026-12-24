@@ -11,29 +11,15 @@ import Testing
 @MainActor
 final class SliderPointer {
     let window: NSWindow
-    /// How many scrolls no slider took, so the page has them.
-    private(set) var passedOn = 0
-    private var listener: Any?
     /// Where the pointer is, which the wheel's events say too.
     private var place = CGPoint(x: 100, y: 100)
     private var now = ProcessInfo.processInfo.systemUptime
 
     init(_ view: some View) {
-        window = Mouse.window(for: ZStack {})
-        // AppKit asks the newest listener first, and the older ones only if that one passes the event on.
-        // So this one is there before the view's.
-        listener = NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { [weak self] event in
-            MainActor.assumeIsolated { self?.passedOn += 1 }
-            return event
-        }
-        window.contentView = Mouse.window(for: view).contentView
-        window.contentView?.layoutSubtreeIfNeeded()
+        window = Mouse.window(for: view)
     }
 
-    isolated deinit {
-        listener.map(NSEvent.removeMonitor)
-        window.close()
-    }
+    isolated deinit { window.close() }
 
     private func all(_ view: NSView) -> [NSView] { [view] + view.subviews.flatMap(all) }
 
@@ -84,23 +70,30 @@ final class SliderPointer {
     /// One step of a mouse wheel, `pause` seconds after the last event.
     func notch(up isUp: Bool = true, after pause: Double = 0.1) throws {
         now += pause
-        let wheel = try #require(
-            CGEvent(
-                scrollWheelEvent2Source: nil, units: .line, wheelCount: 1, wheel1: isUp ? 1 : -1, wheel2: 0, wheel3: 0))
-        try send(wheel)
+        try send(Self.wheel(isUp ? 1 : -1, unit: .line))
     }
 
-    /// Two fingers on a trackpad: `points` one after the other, up being positive.
-    func swipe(_ points: [Int32], after pause: Double = 0.1) throws {
+    /// Two fingers on a trackpad: they move by `points` one after the other, up being positive, and
+    /// `momentum` rolls on after that. `onEach` is called before each of the points with its place in the
+    /// row.
+    func swipe(
+        _ points: [Int32], momentum: [Int32] = [], after pause: Double = 0.1, onEach: (Int) -> Void = { _ in }
+    ) throws {
         now += pause
-        for (index, distance) in points.enumerated() {
+        for (index, wheel) in try Self.swipe(points, momentum: momentum).enumerated() {
+            // The first is the touch.
+            if points.indices.contains(index - 1) { onEach(index - 1) }
             now += 0.01
-            let wheel = try #require(
-                CGEvent(
-                    scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 1, wheel1: distance, wheel2: 0, wheel3: 0))
-            let phase: CGScrollPhase = index == 0 ? .began : index == points.count - 1 ? .ended : .changed
-            wheel.setIntegerValueField(.scrollWheelEventScrollPhase, value: Int64(phase.rawValue))
             try send(wheel)
+        }
+    }
+
+    /// A mouse that turns smoothly: exact distances, and no word about where it begins and ends.
+    func turnSmoothly(_ points: [Int32], after pause: Double = 0.1) throws {
+        now += pause
+        for distance in points {
+            now += 0.01
+            try send(Self.wheel(distance))
         }
     }
 
@@ -110,13 +103,41 @@ final class SliderPointer {
         NSApplication.shared.sendEvent(try #require(NSEvent(cgEvent: wheel)))
     }
 
-    /// Gives the slider the keyboard, as Tab does with Keyboard Navigation on.
+    /// The events of a swipe as macOS reports them: the fingers touch, move and leave, then the momentum.
+    static func swipe(_ points: [Int32], momentum: [Int32] = []) throws -> [CGEvent] {
+        let moves = try points.enumerated().map { try wheel($1, phase: $0 == 0 ? .began : .changed) }
+        let rolls = try momentum.enumerated().map { try wheel($1, momentum: $0 == 0 ? .begin : .continuous) }
+        let end = rolls.isEmpty ? [] : [try wheel(0, momentum: .end)]
+        return [try wheel(0, phase: .mayBegin)] + moves + [try wheel(0, phase: .ended)] + rolls + end
+    }
+
+    static func wheel(
+        _ distance: Int32, unit: CGScrollEventUnit = .pixel, phase: CGScrollPhase? = nil,
+        momentum: CGMomentumScrollPhase? = nil
+    ) throws -> CGEvent {
+        let wheel = try #require(
+            CGEvent(
+                scrollWheelEvent2Source: nil, units: unit, wheelCount: 1, wheel1: distance, wheel2: 0, wheel3: 0))
+        if let phase { wheel.setIntegerValueField(.scrollWheelEventScrollPhase, value: Int64(phase.rawValue)) }
+        if let momentum { wheel.setIntegerValueField(.scrollWheelEventMomentumPhase, value: Int64(momentum.rawValue)) }
+        return wheel
+    }
+
+    /// Gives the slider the keyboard, as Tab does with Keyboard Navigation on. The window has to be on
+    /// screen, invisible: SwiftUI has a place for the keyboard only then.
     func focus(_ label: String) async throws {
-        let frame = try slider(label).frame
-        let stop = try views().first { view in
-            guard "\(type(of: view))".contains("KeyViewProxy") else { return false }
-            let area = window.convertToScreen(view.convert(view.bounds, to: nil))
-            return area.width > 60 && abs(area.midX - frame.midX) < 8 && abs(area.midY - frame.midY) < 8
+        window.alphaValue = 0
+        window.orderFrontRegardless()
+        var stop: NSView?
+        await waitUntil {
+            stop = (try? self.slider(label).frame).flatMap { frame in
+                (try? self.views())?.first { view in
+                    guard "\(type(of: view))".contains("KeyViewProxy") else { return false }
+                    let area = self.window.convertToScreen(view.convert(view.bounds, to: nil))
+                    return area.width > 60 && abs(area.midX - frame.midX) < 8 && abs(area.midY - frame.midY) < 8
+                }
+            }
+            return stop != nil
         }
         window.makeFirstResponder(try #require(stop, "\(label)"))
         // SwiftUI moves its own focus there in the next update.
@@ -124,4 +145,14 @@ final class SliderPointer {
     }
 
     func pressRight() async throws { try await ActiveApp.press("\u{F703}", code: 124, in: window) }
+
+    /// Presses an arrow key at once, before anything is drawn anew.
+    func arrow(isRight: Bool) throws {
+        let characters = isRight ? "\u{F703}" : "\u{F702}"
+        let event = NSEvent.keyEvent(
+            with: .keyDown, location: .zero, modifierFlags: [], timestamp: now, windowNumber: window.windowNumber,
+            context: nil, characters: characters, charactersIgnoringModifiers: characters, isARepeat: false,
+            keyCode: isRight ? 124 : 123)
+        window.sendEvent(try #require(event))
+    }
 }

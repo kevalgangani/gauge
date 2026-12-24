@@ -130,3 +130,10 @@ extension HostedView {
         }.filter { !$0.isEmpty }
     }
 }
+
+extension SoundLevel {
+    /// The volume of something without devices.
+    init(_ volume: Binding<Double>) {
+        self.init(id: { "one" }, volume: { volume.wrappedValue }, set: { volume.wrappedValue = $0 })
+    }
+}

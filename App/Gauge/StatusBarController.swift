@@ -45,13 +45,10 @@ final class StatusBarController: NSObject {
     var featuresWaitingForResume: Set<FeatureID> = []
     /// The modules that are on and have an alert on.
     var featuresWithAlerts: Set<FeatureID> = []
-    /// The modules that run although nothing in the menu bar shows them: for an alert, or because
-    /// something holds them running.
+    /// The modules that run although nothing in the menu bar shows them: for an alert or a ``ModuleHold``.
     var featuresRunningUnseen: Set<FeatureID> = []
     /// The modules each ``ModuleHold`` keeps running.
-    var heldModules: [ObjectIdentifier: Set<FeatureID>] = [:]
-    /// The holds that are only for a look, those of the previews in Settings.
-    var holdsToLook: Set<ObjectIdentifier> = []
+    var heldModules: [ObjectIdentifier: HeldModules] = [:]
     /// The features told to read only, because nothing but a preview shows them.
     var readOnlyFeatures: Set<FeatureID> = []
     /// The holds of the open dropdowns, by popover.

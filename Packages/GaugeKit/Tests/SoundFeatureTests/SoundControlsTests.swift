@@ -134,6 +134,36 @@ import Testing
         #expect(!isRouted())
     }
 
+    /// Click "35%", and turn the app down with its slider: the old number must not come back.
+    @Test func aVolumeChangedElsewhereClosesTheField() async throws {
+        try await onScreen { window, frame in
+            let percent = try frame("Type a volume for Music")
+            try await ActiveApp.click(CGPoint(x: percent.midX, y: percent.midY), in: window) {
+                window.firstResponder is NSText
+            }
+            try await ActiveApp.press("9", code: 25, in: window)
+            sound.monitor.appAudio.setVolume(0.1, app: Self.music)
+            #expect(await waitUntil { !(window.firstResponder is NSText) })
+            try await ActiveApp.press("\r", code: 36, in: window)
+        }
+        #expect(sound.setting(Self.music).volume == 0.1)
+    }
+
+    /// Nothing typed, nothing set: not by Return and not by clicking away.
+    @Test func aFieldThatIsOnlyOpenedSetsNothing() async throws {
+        let before = sound.apps.attempts
+        try await type([], then: ("\r", 36))
+        #expect(sound.setting(Self.music).volume == 0.35 && sound.apps.attempts == before)
+        // As far as 100% by the slider, which keeps the sound with Gauge.
+        sound.monitor.appAudio.setVolume(1, app: Self.music)
+        let isRouted = { sound.apps.live.contains { $0.processObjectIDs == [21] } }
+        #expect(isRouted())
+        try await type([], then: ("\r", 36))
+        #expect(isRouted())
+        try await type([("1", 18), ("0", 29), ("0", 29)], then: ("\r", 36))
+        #expect(!isRouted())
+    }
+
     // MARK: Pages of System Settings
 
     @Test func theButtonsLeadToTheirPages() async throws {

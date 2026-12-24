@@ -2,11 +2,10 @@ import SwiftUI
 
 /// A volume slider of the dropdown: macOS's own, which the scroll wheel moves too. Grey while muted;
 /// one that goes past 100% has a mark there, holds on to it and turns orange beyond it.
+///
+/// Whatever moves it goes through its ``SliderHand``.
 struct SoundSlider: View {
-    /// The volume, 1 being 100%. Every step starts from what it says at that moment, so it has to read
-    /// the model and not a value from when the view was drawn: the volume keys, another app and another
-    /// output change it at any time, and a step from an old value is a jump.
-    @Binding var volume: Double
+    let level: SoundLevel
     /// The loudest it goes.
     var maximum = 1.0
     var isMuted = false
@@ -15,59 +14,78 @@ struct SoundSlider: View {
     /// The volume as VoiceOver reads it.
     let spokenValue: String
 
+    @State private var hand = SliderHand()
+    @Environment(\.layoutDirection) private var layoutDirection
     /// Where the knob is during a drag, so it doesn't jump back to what a driver rounds the volume to.
     /// Nil at any other time: a key or the wheel has no end that would clear it.
     @State private var dragged: Double?
-    @State private var isDragging = false
 
     var body: some View {
         Slider(value: knob, in: 0...maximum) {
             label
         } onEditingChanged: { isEditing in
-            isDragging = isEditing
-            if !isEditing { dragged = nil }
+            if isEditing { hand.beginDrag(level) } else { endDrag() }
         }
         .labelsHidden()
         .controlSize(.small)
         .tint(tint)
         .background { if maximum > 1 { mark } }
-        .modifier(SliderScrolling(value: holding, range: 0...maximum))
+        .onKeyPress(phases: [.down, .repeat], action: press)
+        .modifier(SliderScrolling { hand.move(level, by: $0 * maximum, upTo: maximum) })
         .accessibilityValue(Text(verbatim: spokenValue))
         .accessibilityAdjustableAction { direction in
             // macOS's own step is twice as long, 20% for an app.
             let step = maximum / 20
             switch direction {
-            case .increment: holding.wrappedValue = min(volume + step, maximum)
-            case .decrement: holding.wrappedValue = max(volume - step, 0)
+            case .increment: hand.move(level, by: step, upTo: maximum)
+            case .decrement: hand.move(level, by: -step, upTo: maximum)
             @unknown default: break
             }
         }
+        .onChange(of: level.volume()) { hand.notice(level) }
+        .onAppear(perform: endDrag)
+        .onDisappear {
+            // It may still hear of the drag that was on it.
+            hand.loseDrag()
+            dragged = nil
+        }
     }
 
-    /// How near 100% a slider that goes past it stays there.
-    static let hold = 0.04
+    /// The arrow keys, with macOS's own step. The slider itself would count from the volume it drew last.
+    private func press(_ key: KeyPress) -> KeyPress.Result {
+        let isForward: Bool
+        switch key.key {
+        case .upArrow: isForward = true
+        case .downArrow: isForward = false
+        case .rightArrow: isForward = layoutDirection == .leftToRight
+        case .leftArrow: isForward = layoutDirection == .rightToLeft
+        default: return .ignored
+        }
+        hand.move(level, by: (isForward ? 1 : -1) * maximum / 10, upTo: maximum)
+        return .handled
+    }
 
-    /// `volume`, or 100% when it is near, so it's easy to land exactly there.
-    static func held(_ volume: Double) -> Double { abs(volume - 1) < hold ? 1 : volume }
-
-    /// The volume, set so that it holds on to 100%.
-    private var holding: Binding<Double> {
-        Binding(get: { volume }, set: { volume = maximum > 1 ? Self.held($0) : $0 })
+    private func endDrag() {
+        hand.endDrag()
+        dragged = nil
     }
 
     private var knob: Binding<Double> {
         Binding(
-            get: { dragged ?? volume },
+            get: { dragged ?? level.volume() },
             set: { value in
-                holding.wrappedValue = value
-                if isDragging { dragged = maximum > 1 ? Self.held(value) : value }
+                if hand.isDragging {
+                    dragged = hand.dragged(level, to: value, upTo: maximum)
+                } else {
+                    hand.step(level, towards: value, upTo: maximum)
+                }
             })
     }
 
     /// The accent colour unless there is something to say about the volume as it is.
     private var tint: Color? {
         if isMuted { return .gray }
-        return AppAudioRules.isBoosted(volume) ? .orange : nil
+        return AppAudioRules.isBoosted(level.volume()) ? .orange : nil
     }
 
     /// Where 100% is, in the middle of a slider to 200%.
