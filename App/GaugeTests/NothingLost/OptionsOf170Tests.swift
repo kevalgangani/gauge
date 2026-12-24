@@ -106,7 +106,8 @@ struct OptionsOf170Tests {
         "module.": "the row of module.memory above, and MenuBarOf170Tests",
         "dropdown.": "the rows of dropdown.cpu above, and DropdownCustomizationTests",
         // Places and lists, changed by dragging and adding.
-        "menuBar.": "MenuBarOrderSettingsTests", "combined.": "CombinedSettingsTests",
+        "menuBar.": "MenuBarOrderSettingsTests",
+        "combined.entry.cpu:graph.text": "the rows of temperature:value above: a graph has no text",
         "switcher.previewPausedApps": "SettingsTabsTests", "switcher.shortcut.": "ShortcutRecorderTests",
         "KeyboardShortcuts_": "the sheet, above",
         // What Gauge remembers, without a control.
@@ -132,6 +133,7 @@ struct OptionsOf170Tests {
         if case .toggle(_, let hides?) = option.control {
             return !(value as? [String] ?? []).contains(hides)
         }
+        if case .combined = option.page { return modules.model.combined.dropdownIDs.contains("memory") }
         return value as? Bool ?? false
     }
 
@@ -153,6 +155,12 @@ struct OptionsOf170Tests {
         case .switcher(let id):
             let tab = try #require(modules.appSwitcher.tabs.first { $0.id == id })
             view = AnyView(Form { tab.content }.formStyle(.grouped))
+        case .combined:
+            modules.model.destination = .combined
+            view = AnyView(CombinedSettingsPane(model: modules.model))
+        case .reading(let id):
+            let reading = try #require(modules.model.combined.readings.first { $0.entryID == id })
+            view = AnyView(CombinedReadingPopover(model: modules.model, readingID: reading.id))
         case .general, .sidebar:
             let app = try #require(HostApp.delegate)
             modules.model.destination = .general

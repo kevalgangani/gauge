@@ -6,6 +6,7 @@ import SwiftUI
 import Testing
 
 @testable import Gauge
+@testable import SoundFeature
 
 /// Looking never changes anything: opening Settings, the preview of a dropdown or the dropdown itself
 /// saves no setting, changes nothing on the Mac and leaves nothing running that didn't before.
@@ -128,6 +129,68 @@ struct LookingChangesNothingTests {
         differences += try await looking(
             at: withEnvironment(ShortcutsSheet(model: modules.model)), "the shortcuts", modules)
         #expect(differences.isEmpty, "from 1.7.0: \(comesFrom170)")
+    }
+
+    /// Combined's page with Combined on, and all that opens from it.
+    @Test(arguments: [false, true])
+    func lookingAtCombinedsPage(comesFrom170: Bool) async throws {
+        let modules = try await combined(comesFrom170: comesFrom170)
+        let model = modules.model.combined
+        #expect(!model.readings.isEmpty)
+        modules.model.destination = .combined
+        var differences = try await looking(
+            at: withEnvironment(CombinedSettingsPane(model: modules.model)), "its page", modules)
+        for reading in model.readings {
+            differences += try await looking(
+                at: CombinedReadingPopover(model: modules.model, readingID: reading.id), reading.entryID, modules)
+        }
+        differences += try await looking(at: CombinedAddReading(combined: model), "Add Reading", modules)
+        #expect(differences.isEmpty)
+    }
+
+    /// Combined's real dropdown with every module: each block opened and closed, and from it into the
+    /// module's own dropdown and back.
+    @Test(arguments: [false, true])
+    func openingCombinedsDropdownAndEveryBlock(comesFrom170: Bool) async throws {
+        let modules = try await combined(comesFrom170: comesFrom170)
+        let controller = modules.controller
+        let before = Moment(modules)
+        controller.toggleCombinedDropdown()
+        #expect(await settles { controller.combined?.lifecycle.summarized.count == modules.features.count })
+        let combined = try #require(controller.combined)
+        for feature in modules.features {
+            let block = CombinedBlock.id(of: feature.featureID)
+            combined.openBlock.toggle(block)
+            #expect(await settles { combined.lifecycle.detailed === feature }, "\(feature.featureID.rawValue)")
+            controller.showModuleInCombined(feature)
+            #expect(combined.lifecycle.focused === feature)
+            let back = { AccessibilityElement(of: combined.popoverContent.content.view).all }
+            let name = "Back to Combined"
+            #expect(await settles { back().contains { $0.label == name && $0.canBePressed } })
+            try #require(back().first { $0.label == name && $0.canBePressed }).press()
+            #expect(await settles { combined.lifecycle.focused == nil && combined.lifecycle.detailed === feature })
+            combined.openBlock.toggle(block)
+            #expect(await settles { combined.lifecycle.detailed == nil })
+        }
+        controller.closeAllDropdowns(nil)
+        #expect(await settles { !controller.isCombinedDropdownShown && combined.lifecycle.summarized.isEmpty })
+        #expect(await settles { controller.startedFeatures == before.running })
+        #expect(Moment(modules).differences(since: before).isEmpty)
+    }
+
+    /// Combined alone in the menu bar, with every module on and in its dropdown.
+    private func combined(comesFrom170: Bool) async throws -> StandInModules {
+        let modules = StandInModules(saved: comesFrom170 ? try SavedSettings.from170() : [:])
+        hideEverything(in: modules, isOn: true)
+        modules.settings.combinedDropdownModules = modules.features.map(\.featureID)
+        modules.model.combined.setEnabled(true)
+        modules.controller.reload()
+        await modules.controller.waitForItems()
+        // As at launch: the volumes saved for apps hold from then on.
+        for case let sound as SoundMonitor in modules.features { sound.appAudio.startIfNeeded() }
+        // What a module does when it starts to run is no part of looking.
+        try await Task.sleep(for: .milliseconds(300))
+        return modules
     }
 
     // MARK: Steps
