@@ -28,8 +28,8 @@ struct SettingsView: View {
     @FocusState private var isSidebarFocused: Bool
     /// Whether the sidebar had keyboard focus when the app was last deactivated.
     @State private var sidebarHadFocus = true
-    /// The width of the longest name beside a switch.
-    @State private var longestName: CGFloat = 0
+    /// How wide each name that stands beside a switch is, in the font its row has.
+    @State private var nameWidths: [String: CGFloat] = [:]
     @Environment(\.appearsActive) private var appearsActive
 
     var body: some View {
@@ -39,7 +39,6 @@ struct SettingsView: View {
                 // clips the module switches; the frame holds it at the intended width.
                 .frame(minWidth: sidebarWidth)
                 .navigationSplitViewColumnWidth(min: sidebarWidth, ideal: sidebarWidth, max: sidebarWidth)
-                .background { nameRuler }
                 // System Settings has no sidebar toggle; neither does this window.
                 .toolbar(removing: .sidebarToggle)
         } detail: {
@@ -60,20 +59,9 @@ struct SettingsView: View {
         .environment(\.settingsWindowSizer, sizer)
     }
 
-    private var sidebarWidth: CGFloat { SettingsSidebarWidth.fitting(name: longestName) }
+    private var longestName: CGFloat { nameWidths.values.max() ?? 0 }
 
-    /// The names that stand beside a switch, unseen, to find how wide the longest is.
-    private var nameRuler: some View {
-        ZStack {
-            ForEach(model.sidebarModules) { SettingsPageAppearance.module($0.feature).title }
-            SettingsPageAppearance.combined.title
-            SettingsPageAppearance.appSwitcher.title
-        }
-        .fixedSize()
-        .onGeometryChange(for: CGFloat.self, of: \.size.width) { longestName = $0 }
-        .hidden()
-        .accessibilityHidden(true)
-    }
+    private var sidebarWidth: CGFloat { SettingsSidebarWidth.fitting(name: longestName) }
 
     private var sidebar: some View {
         List(selection: sidebarSelection) {
@@ -126,18 +114,23 @@ struct SettingsView: View {
         HStack(spacing: 4) {
             // Takes its full width: in a sidebar row next to a switch, the label is otherwise
             // offered too little room and truncates short names such as "Memory".
-            row(appearance)
-                .lineLimit(1)
-                .fixedSize(horizontal: !SettingsSidebarWidth.cuts(name: longestName), vertical: false)
-                .layoutPriority(1)
-                // A cut name is read in the help tag, which otherwise says what the page is for.
-                .help(SettingsSidebarWidth.cuts(name: longestName) ? appearance.title : appearance.description)
+            Label {
+                // Measured inside the row: macOS draws the sidebar larger or smaller as System
+                // Settings says, and only the row has that font.
+                appearance.title.measuringName(appearance.title) { nameWidths[appearance.symbolName] = $0 }
+            } icon: {
+                SidebarIcon(symbolName: appearance.symbolName, tint: appearance.tint)
+            }
+            .lineLimit(1)
+            .fixedSize(horizontal: !SettingsSidebarWidth.cuts(name: longestName), vertical: false)
+            .layoutPriority(1)
             Spacer(minLength: 0)
             BareSwitch(appearance.title, isOn: isOn)
                 .controlSize(.mini)
                 .fixedSize()
         }
-        .explained(by: appearance)
+        // A cut name is read in the help tag, which otherwise says what the page is for.
+        .explained(by: appearance, help: SettingsSidebarWidth.cuts(name: longestName) ? appearance.title : nil)
     }
 
     private var appSwitcherBinding: Binding<Bool> {
@@ -225,8 +218,8 @@ struct SettingsView: View {
 
 extension View {
     /// Says what `page` is for, when the pointer rests on its row and to VoiceOver: the pages
-    /// themselves have no room for it.
-    fileprivate func explained(by page: SettingsPageAppearance) -> some View {
-        help(page.description).accessibilityHint(page.description)
+    /// themselves have no room for it. `help` stands in the help tag instead, where a row needs that.
+    fileprivate func explained(by page: SettingsPageAppearance, help: Text? = nil) -> some View {
+        self.help(help ?? page.description).accessibilityHint(page.description)
     }
 }

@@ -1,4 +1,4 @@
-import Foundation
+import SwiftUI
 
 /// How wide the Settings window's sidebar is: as System Settings has it, and wider where a language needs
 /// that for a page's name beside its switch.
@@ -19,5 +19,18 @@ enum SettingsSidebarWidth {
     /// Whether a name that wide is cut even so.
     static func cuts(name: CGFloat) -> Bool {
         name * selected + besidesName > limit
+    }
+}
+
+extension View {
+    /// Tells `action` how wide `name` is in this view's font, all of it, also where the name shown is cut.
+    func measuringName(_ name: Text, _ action: @escaping (CGFloat) -> Void) -> some View {
+        background(alignment: .leading) {
+            name
+                .fixedSize()
+                .onGeometryChange(for: CGFloat.self, of: \.size.width, action: action)
+                .hidden()
+                .accessibilityHidden(true)
+        }
     }
 }

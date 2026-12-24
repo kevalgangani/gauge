@@ -76,9 +76,6 @@ public struct ValueRow: View {
                 label
                     .foregroundStyle(isQuiet ? AnyShapeStyle(.secondary) : AnyShapeStyle(.primary))
                     .lineLimit(1)
-                    // A name longer than its place in some languages, such as "Fan 2, fastest", gets a
-                    // little smaller before it is cut.
-                    .minimumScaleFactor(0.8)
             }
             if isLoading {
                 // Shorter than a line of text, so the row doesn't move when the value arrives.

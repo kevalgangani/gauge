@@ -102,7 +102,7 @@ struct NetworkOptionsView: View {
             Toggle(isOn: $preferences.showWiFiName) {
                 Text("Show Wi-Fi network name", bundle: .module)
                 Text(
-                    "Needs Location permission, only to show this name. Gauge never reads or stores where you are.",
+                    "Needs Location permission, only to show this name. Gauge never asks your Mac for your location.",
                     bundle: .module)
             }
             if showsLocationOffNote {

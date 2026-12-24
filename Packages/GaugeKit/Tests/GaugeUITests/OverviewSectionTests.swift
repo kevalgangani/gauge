@@ -149,6 +149,20 @@ import Testing
         #expect(NSHostingView(rootView: view).fittingSize.width == 320)
     }
 
+    /// The French for the fastest fan is longer than its 131 points beside the ring. It gets smaller to
+    /// fit: cut off, the two names here would look the same, as they differ only at the end.
+    @Test func aLongNameBesideTheRingGetsSmallerAndIsNotCut() throws {
+        let pictures = try ["Ventilateur 2, le plus rapide", "Ventilateur 2, le plus rapidO"].map { name in
+            let row = OverviewRow(
+                id: "fan", symbolName: "fan", value: "2 000",
+                label: LocalizedStringResource(String.LocalizationValue(name)))
+            let view = OverviewSection(rows: [row]) { Color.clear.frame(width: 50, height: 50) }
+            let image = try #require(ViewRenderer.image(of: view.background(.white), width: 292, isDark: false))
+            return try #require(image.tiffRepresentation)
+        }
+        #expect(pictures[0] != pictures[1])
+    }
+
     /// Set GAUGE_RENDER_DIR to write overview-{light,dark}.png and overview-summary-{light,dark}.png.
     @Test func rendersTheOverview() throws {
         let width = DropdownContainer<EmptyView, EmptyView>.width

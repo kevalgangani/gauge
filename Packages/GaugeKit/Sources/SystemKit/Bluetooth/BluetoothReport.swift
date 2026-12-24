@@ -51,10 +51,13 @@ public enum BluetoothReport {
             right: level(fields["device_batteryLevelRight"]), caseLevel: level(fields["device_batteryLevelCase"]))
     }
 
-    /// `"61%"` as 0.61; anything else, or a value outside 0…100 %, as `nil`.
+    /// `"61%"` as 0.61, and `"%61"`, as Turkish writes it; anything else, or a value outside 0…100 %,
+    /// as `nil`.
     private static func level(_ value: Any?) -> Double? {
-        guard let text = value as? String, text.hasSuffix("%"),
-            let number = Int(text.dropLast().trimmingCharacters(in: .whitespaces)), (0...100).contains(number)
+        // not a text: what stands around a percentage's digits.
+        let sign = CharacterSet(charactersIn: "%").union(.whitespaces)
+        guard let text = value as? String, text.contains("%"),
+            let number = Int(text.trimmingCharacters(in: sign)), (0...100).contains(number)
         else { return nil }
         return Double(number) / 100
     }

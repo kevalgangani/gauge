@@ -195,7 +195,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "↓ %1$@ ↑ %2$@"
+            "value" : "↓ %1$@ ↑ %2$@"
           }
         },
         "es" : {
@@ -4349,49 +4349,49 @@
         }
       }
     },
-    "Needs Location permission, only to show this name. Gauge never reads or stores where you are." : {
+    "Needs Location permission, only to show this name. Gauge never asks your Mac for your location." : {
       "comment" : "Settings, Network: sentence under the switch 'Show Wi-Fi network name'.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Benötigt den Standortzugriff nur, um diesen Namen anzuzeigen. Gauge fragt deinen Standort niemals ab und speichert ihn auch nicht."
+            "value" : "Benötigt den Standortzugriff nur, um diesen Namen anzuzeigen. Gauge fragt den Mac niemals nach deinem Standort."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Requiere el permiso de localización, solo para mostrar este nombre. Gauge nunca consulta ni guarda dónde estás."
+            "value" : "Requiere el permiso de localización, solo para mostrar este nombre. Gauge nunca solicita tu ubicación al Mac."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nécessite l’autorisation d’accès à la position, uniquement pour afficher ce nom. Gauge ne consulte et n’enregistre jamais votre position."
+            "value" : "Nécessite l’autorisation d’accès à la position, uniquement pour afficher ce nom. Gauge ne demande jamais votre position au Mac."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "केवल यह नाम दिखाने के लिए स्थान की अनुमति आवश्यक है। Gauge न तो कभी यह पता लगाता है कि आप कहाँ हैं और न ही इसे संग्रहित करता है।"
+            "value" : "केवल यह नाम दिखाने के लिए स्थान की अनुमति आवश्यक है। Gauge आपके Mac से कभी आपके स्थान की जानकारी नहीं माँगता।"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "この名前を表示するためにのみ、位置情報へのアクセス権が必要です。現在地が読み取られたり保存されたりすることはありません。"
+            "value" : "この名前を表示するためにのみ、位置情報へのアクセス権が必要です。GaugeがMacに現在地を問い合わせることはありません。"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O Gauge precisa da permissão de localização somente para mostrar o nome da rede Wi-Fi. Ele nunca lê nem armazena sua localização."
+            "value" : "O Gauge precisa da permissão de localização somente para mostrar o nome da rede Wi-Fi. Ele nunca solicita sua localização ao Mac."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "需要位置访问权限，仅用于显示此名称。Gauge绝不会读取或储存你的位置信息。"
+            "value" : "需要位置访问权限，仅用于显示此名称。Gauge绝不会向Mac请求你的位置信息。"
           }
         }
       }

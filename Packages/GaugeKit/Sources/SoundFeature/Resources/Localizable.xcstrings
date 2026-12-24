@@ -4184,49 +4184,49 @@
         }
       }
     },
-    "Couldn't change the volume of %@. Allow Gauge to record system audio." : {
+    "Couldn't adjust the sound of %@. Allow Gauge to record system audio." : {
       "comment" : "Sound dropdown: warning when macOS doesn't let Gauge change apps' volume. %@ is one or more apps' names, for example \"Music and Safari\". The button \"Open Privacy & Security\" stands below it.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Die Lautstärke von %@ konnte nicht geändert werden. Erlaube Gauge die Aufnahme von Systemaudio."
+            "value" : "Der Ton von %@ konnte nicht angepasst werden. Erlaube Gauge die Aufnahme von Systemaudio."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No se ha podido cambiar el volumen de %@. Permite que Gauge grabe el audio del sistema."
+            "value" : "No se ha podido ajustar el sonido de %@. Permite que Gauge grabe el audio del sistema."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Impossible de modifier le volume pour %@. Autorisez Gauge à enregistrer les sons du système."
+            "value" : "Impossible d’ajuster le son pour %@. Autorisez Gauge à enregistrer les sons du système."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ का वॉल्यूम नहीं बदला जा सका। Gauge को सिस्टम ऑडियो रिकॉर्ड करने की अनुमति दें।"
+            "value" : "%@ की ऑडियो सेटिंग नहीं बदली जा सकी। Gauge को सिस्टम ऑडियो रिकॉर्ड करने की अनुमति दें।"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@の音量を変更できませんでした。Gaugeにシステムオーディオの録音を許可してください。"
+            "value" : "%@のオーディオ設定を変更できませんでした。Gaugeにシステムオーディオの録音を許可してください。"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Não foi possível alterar o volume de %@. Permita que o Gauge grave o áudio do sistema."
+            "value" : "Não foi possível ajustar o som de %@. Permita que o Gauge grave o áudio do sistema."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "无法更改以下App的音量：%@。请允许Gauge录制系统音频。"
+            "value" : "无法更改以下App的音频设置：%@。请允许Gauge录制系统音频。"
           }
         }
       }

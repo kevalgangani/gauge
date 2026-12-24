@@ -42,9 +42,9 @@
 	<key>NSAudioCaptureUsageDescription</key>
 	<string>Gauge changes the volume of the apps you adjust in the Sound dropdown, and plays them through the output you choose.</string>
 	<key>NSLocationUsageDescription</key>
-	<string>Gauge needs this permission only to show the name of your Wi-Fi network. It never reads or stores where you are.</string>
+	<string>Gauge needs this permission only to show the name of your Wi-Fi network. It never asks your Mac for your location.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Gauge needs this permission only to show the name of your Wi-Fi network. It never reads or stores where you are.</string>
+	<string>Gauge needs this permission only to show the name of your Wi-Fi network. It never asks your Mac for your location.</string>
 	<key>SUPublicEDKey</key>
 	<string>TTmD69JUnd8mtlzRxzF52QnwVpXG7zKF/H1w95Rbngo=</string>
 	<key>SURequireSignedFeed</key>
