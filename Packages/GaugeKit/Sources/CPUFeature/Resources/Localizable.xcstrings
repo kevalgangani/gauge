@@ -31,7 +31,7 @@
       "comment" : "Legend under the bars of the cores or the ring, for a kind of core that is new to Gauge: how many there are and macOS's own English name for them, for example \"2 Turbo\". Their load follows."
     },
     "%lld Efficiency" : {
-      "comment" : "Legend under the bars of the cores or the ring: how many efficiency cores there are. Their load follows, for example \"42%\".",
+      "comment" : "Legend under the bars of the cores or the ring: how many efficiency cores there are. Their load follows, for example \"42%\". If your language can't use the word without its noun, add the word for cores. Room for about 20 characters.",
       "localizations" : {
         "en" : {
           "variations" : {
@@ -54,7 +54,7 @@
       }
     },
     "%lld Performance" : {
-      "comment" : "Legend under the bars of the cores or the ring: how many performance cores there are. Their load follows, for example \"17%\".",
+      "comment" : "Legend under the bars of the cores or the ring: how many performance cores there are. Their load follows, for example \"17%\". If your language can't use the word without its noun, add the word for cores. Room for about 20 characters.",
       "localizations" : {
         "en" : {
           "variations" : {
@@ -77,7 +77,7 @@
       }
     },
     "%lld Super" : {
-      "comment" : "Legend under the bars of the cores or the ring: how many super cores there are, the fastest kind of the M5 family. Their load follows, for example \"17%\".",
+      "comment" : "Legend under the bars of the cores or the ring: how many super cores there are, the fastest kind of the M5 family. Their load follows, for example \"17%\". If your language can't use the word without its noun, add the word for cores. Room for about 20 characters.",
       "localizations" : {
         "en" : {
           "variations" : {
@@ -185,7 +185,7 @@
       "comment" : "Legend: the share of the processor's time in which it did nothing. Activity Monitor uses the same word."
     },
     "Load" : {
-      "comment" : "Short label above the load average in the menu bar, so as short as can be."
+      "comment" : "Short label above the load average in the menu bar, so as short as can be. Room for about 5 characters."
     },
     "Load Average" : {
       "comment" : "Name of the menu bar item with the load average, in Settings, alerts and Combined."
