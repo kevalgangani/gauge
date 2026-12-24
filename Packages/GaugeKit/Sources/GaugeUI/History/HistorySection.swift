@@ -61,6 +61,7 @@ public struct HistorySection: View {
     private let isAvailable: Bool
     private let keepsLegendInCombined: Bool
     private let opensAt: GraphRange
+    private var footer: AnyView?
     /// Whether something is recorded to draw at ``opensAt``.
     @State private var hasRecorded = false
     @Environment(\.historySource) private var source
@@ -89,6 +90,14 @@ public struct HistorySection: View {
         self.isAvailable = isAvailable
         self.keepsLegendInCombined = keepsLegendInCombined
         self.opensAt = opensAt
+    }
+
+    /// This section with `footer` under its graph and legend, inside it. An open block of the
+    /// Combined dropdown leaves it out.
+    public func footer(@ViewBuilder _ footer: () -> some View) -> Self {
+        var section = self
+        section.footer = AnyView(footer())
+        return section
     }
 
     /// The graph's chart if `source` has its history.
@@ -152,6 +161,7 @@ public struct HistorySection: View {
                 } else {
                     liveGraph
                 }
+                footer
             }
             .task(id: chart(in: source)?.id) { await lookForRecorded() }
         }

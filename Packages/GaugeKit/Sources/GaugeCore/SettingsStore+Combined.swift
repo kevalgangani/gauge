@@ -23,6 +23,13 @@ extension SettingsStore {
         set { defaults.set(newValue.map(\.id), forKey: Self.combinedEntriesKey) }
     }
 
+    /// Whether Combined, with no reading saved, stays as it is instead of being given starter
+    /// readings: the migration found only readings 1.7.0 didn't show.
+    public var keepsNoCombinedReadings: Bool {
+        get { defaults.bool(forKey: Self.combinedKeepsNoReadingsKey) }
+        set { defaults.set(newValue, forKey: Self.combinedKeepsNoReadingsKey) }
+    }
+
     /// The modules the Combined dropdown stacks, top to bottom; nil until the user picks them.
     public var combinedDropdownModules: [FeatureID]? {
         get { defaults.stringArray(forKey: Self.combinedDropdownKey)?.map(FeatureID.init(rawValue:)) }
@@ -72,6 +79,7 @@ extension SettingsStore {
     private static let combinedEnabledKey = "combined.enabled"
     private static let combinedEntriesKey = "combined.entries"
     private static let combinedDropdownKey = "combined.dropdown"
+    private static let combinedKeepsNoReadingsKey = "combined.keepsNoReadings"
 
     private static func combinedEntryPrefix(_ entryID: String) -> String { "combined.entry.\(entryID)" }
 }

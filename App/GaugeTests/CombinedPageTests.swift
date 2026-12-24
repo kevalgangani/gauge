@@ -77,7 +77,7 @@ final class CombinedPageTests {
     @Test func aReadingThatIsAwaySaysSo() {
         beta.isPresent = false
         combined.reload()
-        #expect(texts(page).filter { $0 == "Not Available" }.count == 1)
+        #expect(texts(page).filter { $0 == "Not connected" }.count == 1)
     }
 
     // MARK: - The popover

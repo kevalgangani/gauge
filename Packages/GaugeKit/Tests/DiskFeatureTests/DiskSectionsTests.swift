@@ -8,20 +8,21 @@ import Testing
         startup(), volume("Backup", kind: .external), volume("Stick", kind: .external, removable: true),
         volume("Share", kind: .network),
     ]
-    private let spare = [UnmountedVolume(id: "disk6s1", name: "Spare", sizeBytes: 10, fileSystemKind: "exfat")]
 
     @Test func splitsVolumesIntoSections() {
-        let s = DiskSections(volumes: list, unmounted: spare, options: .standard)
+        let s = DiskSections(volumes: list)
         #expect(s.disks.map(\.name) == ["Macintosh HD", "Backup"])
         #expect(s.network.map(\.name) == ["Share"] && s.removable.map(\.name) == ["Stick"])
-        // Not Mounted is off by default.
-        #expect(s.notMounted.isEmpty)
     }
 
-    @Test func optionsHideSections() {
-        let options = DiskSections.Options(showsRemovable: false, showsNetwork: false, showsNotMounted: true)
-        let s = DiskSections(volumes: list, unmounted: spare, options: options)
-        #expect(s.network.isEmpty && s.removable.isEmpty && s.notMounted == spare)
+    /// Volume sections that follow each other make one group; anything between them splits it.
+    @Test func neighbouringVolumeSectionsMakeOneGroup() {
+        #expect(
+            DiskSections.groups(["overview", "volumes", "removable", "networkDisks", "notMounted"])
+                == ["volumes": ["volumes", "removable", "networkDisks"]])
+        #expect(
+            DiskSections.groups(["networkDisks", "activity", "volumes", "removable"])
+                == ["networkDisks": ["networkDisks"], "volumes": ["volumes", "removable"]])
     }
 
     @Test func driveLabelNamesItsVolumesOrFallsBackToTheBSDName() {
@@ -35,11 +36,5 @@ import Testing
                 == "Macintosh HD, Data")
         #expect(DiskSections.label(for: DriveRates(id: 9, bsdName: "disk4", rates: rates), volumes: volumes) == "disk4")
         #expect(DiskSections.label(for: DriveRates(id: 9, bsdName: nil, rates: rates), volumes: []) == "Disk")
-    }
-
-    @Test func unmountedSizeText() {
-        #expect(DiskUnmountedTile.sizeText(spare[0]) == Formatters.bytes(10))
-        let unknown = UnmountedVolume(id: "disk7s1", name: "X", sizeBytes: nil, fileSystemKind: "hfs")
-        #expect(DiskUnmountedTile.sizeText(unknown) == "—")
     }
 }

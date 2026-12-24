@@ -27,28 +27,12 @@ import Testing
         #expect(VolumeChoices.uuid(fromItemID: "disk") == nil)
     }
 
-    @Test func choosingSavesTheItemAndReports() throws {
+    @Test func knownVolumesAreListedByNameAndTheShownOnesWatched() throws {
         let f = try choices()
-        let (c, settings) = (f.choices, f.settings)
-        var changes = 0
-        c.onChange = { changes += 1 }
-        c.remember([volume("Backup", uuid: "U-1"), volume("Archive", uuid: "U-2")])
-        #expect(c.chosenIDs.isEmpty)
-        c.setChosen(true, "U-1")
-        c.setChosen(true, "U-2")
-        c.setChosen(true, "U-2")
-        #expect(changes == 2 && c.chosenIDs == ["U-2", "U-1"])
-        #expect(settings.isEnabled(itemID: "disk.volume.U-1", default: false))
-        c.setChosen(false, "U-1")
-        #expect(c.chosenIDs == ["U-2"] && changes == 3)
-    }
-
-    @Test func startupSwitchIsTheDiskItem() throws {
-        let f = try choices()
-        let (c, settings) = (f.choices, f.settings)
-        #expect(!c.showsStartup)
-        c.showsStartup = true
-        #expect(settings.isEnabled(itemID: "disk", default: false) && c.showsStartup)
+        f.choices.remember([volume("Backup", uuid: "U-1"), volume("Archive", uuid: "U-2")])
+        #expect(f.choices.knownIDs == ["U-2", "U-1"] && f.choices.watchedIDs.isEmpty)
+        f.settings.setEnabled(true, itemID: "disk.volume.U-1")
+        #expect(f.choices.watchedIDs == ["U-1"] && f.choices.isWatched("U-1") && !f.choices.isWatched("U-2"))
     }
 
     @Test func rememberKeepsNamesAndReportsRenames() throws {
@@ -61,27 +45,15 @@ import Testing
         #expect(c.name("U-1") == "Backup 2")
     }
 
-    @Test func rememberForgetsUnchosenAbsentVolumesPastTheCap() throws {
+    @Test func rememberForgetsUnshownAbsentVolumesPastTheCap() throws {
         let f = try choices()
         let (c, preferences) = (f.choices, f.preferences)
         let many = (0..<VolumeChoices.maxRemembered).map { volume("V\($0)", uuid: String(format: "U-%03d", $0)) }
         c.remember(many)
-        c.setChosen(true, "U-000")
+        f.settings.setEnabled(true, itemID: "disk.volume.U-000")
         c.remember([volume("New", uuid: "U-new")])
         #expect(preferences.knownVolumes.count == VolumeChoices.maxRemembered)
         #expect(preferences.knownVolumes["U-000"] != nil && preferences.knownVolumes["U-001"] == nil)
         #expect(preferences.knownVolumes["U-new"] == "New")
-    }
-
-    @Test func rowsPutStartupFirstThenMountedAndChosenVolumesByName() throws {
-        let c = try choices().choices
-        c.remember([volume("Zed", uuid: "U-Z"), volume("Away", uuid: "U-A")])
-        c.setChosen(true, "U-A")
-        let rows = VolumeChoiceRows.rows(
-            volumes: [startup(), volume("Zed", uuid: "U-Z"), volume("Beta", uuid: "U-B"), volume("No UUID")],
-            choices: c)
-        #expect(rows.map(\.name) == ["Macintosh HD", "Away", "Beta", "Zed"])
-        #expect(rows.map(\.isMounted) == [true, false, true, true])
-        #expect(rows.first?.id == VolumeChoiceRows.startupRowID)
     }
 }

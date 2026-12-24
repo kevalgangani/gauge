@@ -6,18 +6,6 @@ import Testing
 
 @testable import DiskFeature
 
-/// Polls `condition` on the main actor until it holds or `timeout` passes.
-@MainActor private func waitUntil(
-    timeout: Duration = .seconds(10), _ condition: @MainActor () -> Bool
-) async -> Bool {
-    let deadline = ContinuousClock.now + timeout
-    while !condition() {
-        guard ContinuousClock.now < deadline else { return false }
-        try? await Task.sleep(for: .milliseconds(5))
-    }
-    return true
-}
-
 private let idle = [drive(1, read: 0, written: 0)]
 private let busy = [drive(1, read: 6_000_000, written: 1_000_000)]
 private let busier = [drive(1, read: 12_000_000, written: 3_000_000)]
@@ -76,7 +64,7 @@ private let busier = [drive(1, read: 12_000_000, written: 3_000_000)]
         #expect(monitor.historyCharts.count == 1)
         #expect(spec.id == "disk")
         #expect(String(localized: spec.title) == "Disk")
-        #expect(spec.scale == .peak(floor: DiskActivityTile.peakFloor))
+        #expect(spec.scale == .peak(floor: DiskActivity.peakFloor))
         #expect(spec.seriesKeys == ["disk.read", "disk.write"])
         #expect(spec.lines.map { String(localized: $0.label) } == ["Read", "Write"])
         #expect(spec.lines.map(\.color) == [GaugeColor.diskRead, GaugeColor.diskWrite])
