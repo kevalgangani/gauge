@@ -50,12 +50,13 @@ The public `IOHIDEventSystemClientCreateSimpleClient` was tried as a replacement
 
 - The IORegistry properties `BatteryPercent`, `DeviceAddress` and `Product` of `AppleDeviceManagementHIDEventService` services, read with the public `IOServiceGetMatchingServices` and `IORegistryEntryCreateCFProperties`. Apple keyboards, mice and trackpads report their level there while connected.
 - The JSON printed by `/usr/sbin/system_profiler SPBluetoothDataType -json`: the `device_connected` list, each device's `device_address` and `device_minorType`, and for AirPods `device_batteryLevelLeft`, `…Right`, `…Case` and `…Main` as strings such as `"61%"`.
+- The table `Localizable.loctable` in the public `IOBluetoothUI.framework`, read as a property list: macOS's own translations of `device_minorType`'s words, in case the report has them in the Mac's language (not seen so far; the Macs it was tried on are in English). It is read once, and only when a word isn't one of the English ones.
 
 **Why.** No public API reports Bluetooth accessory batteries. `IOBluetooth` and Core Bluetooth would need Bluetooth permission, which Gauge doesn't ask for.
 
 **Where.** `Packages/GaugeKit/Sources/SystemKit/Bluetooth/AccessoryBatteries.swift` (IORegistry) and `BluetoothReport.swift` (runs `system_profiler` with a 5 s timeout, at most every 30 s, never on the main actor or the sampler's tick). `Packages/GaugeKit/Sources/BluetoothFeature/Reader/DeviceBatteryParser.swift` merges the two by address and ignores unknown keys. `Packages/GaugeKit/Sources/SoundFeature/Reader/BluetoothOutputKinds.swift` reads `device_minorType`, from `device_connected` and `device_not_connected`, once for each Bluetooth output that is played through, to tell headphones from speakers; without it, Sound goes by the device's name.
 
-**If it changes.** A missing property skips that accessory. A report that fails, times out or doesn't parse is dropped: accessories stay, with their remembered names, and AirPods disappear until a report works. Nothing crashes.
+**If it changes.** A missing property skips that accessory. After one report that fails or times out everything stays as it was. After the second in a row accessories stay, with their remembered names, and AirPods disappear until a report works. Without the table of words, a device whose kind isn't in English is one of no known kind: its symbol is a battery, and "AirPods as one item" does nothing for it. Nothing crashes.
 
 ## Battery maximum capacity (undocumented report key)
 

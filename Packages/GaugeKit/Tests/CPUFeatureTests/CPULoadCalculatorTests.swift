@@ -55,35 +55,55 @@ import Testing
 
     @Test func newAndExitedProcessesAreIgnored() {
         let a = [
-            ProcessCPUTime(pid: 1, name: "a", cpuTimeNanos: 0), ProcessCPUTime(pid: 2, name: "b", cpuTimeNanos: 0),
-            ProcessCPUTime(pid: 4, name: "old", cpuTimeNanos: 500),
+            ProcessCPUTime(pid: 1, startedAt: 1, name: "a", cpuTimeNanos: 0),
+            ProcessCPUTime(pid: 2, startedAt: 1, name: "b", cpuTimeNanos: 0),
+            ProcessCPUTime(pid: 4, startedAt: 1, name: "old", cpuTimeNanos: 500),
         ]
         let b = [
-            ProcessCPUTime(pid: 1, name: "a", cpuTimeNanos: 1_000),
-            ProcessCPUTime(pid: 3, name: "new", cpuTimeNanos: 9_000),
-            ProcessCPUTime(pid: 4, name: "reused", cpuTimeNanos: 9_000),
-            ProcessCPUTime(pid: 2, name: "b", cpuTimeNanos: 500),
+            ProcessCPUTime(pid: 1, startedAt: 1, name: "a", cpuTimeNanos: 1_000),
+            ProcessCPUTime(pid: 3, startedAt: 1, name: "new", cpuTimeNanos: 9_000),
+            ProcessCPUTime(pid: 4, startedAt: 2, name: "reused", cpuTimeNanos: 9_000),
+            ProcessCPUTime(pid: 2, startedAt: 1, name: "b", cpuTimeNanos: 500),
         ]
         let use = processUse(from: a, to: b, elapsedNanos: 1_000)
         #expect(
             use == [ProcessSample(pid: 1, name: "a", value: 1.0), ProcessSample(pid: 2, name: "b", value: 0.5)])
     }
 
+    /// A program that starts again right away can get the pid of the one before. One that takes another name
+    /// while it runs is still the same.
+    @Test func aRunIsToldByItsStartAndNotByItsName() {
+        let earlier = [
+            ProcessCPUTime(pid: 1, startedAt: 1, name: "helper", cpuTimeNanos: 0),
+            ProcessCPUTime(pid: 2, startedAt: 1, name: "zsh", cpuTimeNanos: 0),
+        ]
+        let later = [
+            ProcessCPUTime(pid: 1, startedAt: 5, name: "helper", cpuTimeNanos: 900),
+            ProcessCPUTime(pid: 2, startedAt: 1, name: "make", cpuTimeNanos: 500),
+        ]
+        #expect(
+            processUse(from: earlier, to: later, elapsedNanos: 1_000) == [
+                ProcessSample(pid: 2, name: "make", value: 0.5)
+            ])
+    }
+
     @Test func processCounterGoingBackwardsIsSkipped() {
-        let a = [ProcessCPUTime(pid: 1, name: "a", cpuTimeNanos: 500)]
-        let b = [ProcessCPUTime(pid: 1, name: "a", cpuTimeNanos: 100)]
+        let a = [ProcessCPUTime(pid: 1, startedAt: 1, name: "a", cpuTimeNanos: 500)]
+        let b = [ProcessCPUTime(pid: 1, startedAt: 1, name: "a", cpuTimeNanos: 100)]
         #expect(processUse(from: a, to: b, elapsedNanos: 1_000).isEmpty)
     }
 
     @Test func noElapsedTimeMeansNoProcessUse() {
-        let a = [ProcessCPUTime(pid: 1, name: "a", cpuTimeNanos: 0)]
+        let a = [ProcessCPUTime(pid: 1, startedAt: 1, name: "a", cpuTimeNanos: 0)]
         #expect(processUse(from: a, to: a, elapsedNanos: 0).isEmpty)
     }
 
     /// Three processes, the first two of one app that together outrank the third.
     @Test func cpuUsageRanksAndCutsAfterAddingUpEachApp() {
         func processes(_ times: [UInt64]) -> [ProcessCPUTime] {
-            times.enumerated().map { ProcessCPUTime(pid: Int32($0 + 1), name: "p\($0 + 1)", cpuTimeNanos: $1) }
+            times.enumerated().map {
+                ProcessCPUTime(pid: Int32($0 + 1), startedAt: 1, name: "p\($0 + 1)", cpuTimeNanos: $1)
+            }
         }
         let app = "/Applications/App.app"
         let owners = ProcessOwners(

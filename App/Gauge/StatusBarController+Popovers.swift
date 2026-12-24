@@ -68,6 +68,16 @@ extension StatusBarController: NSPopoverDelegate {
     }
 }
 
+extension StatusBarController {
+    /// Closes the open dropdown if it shows a module, a line of one or a block that is one of `stopped`: a
+    /// module that stops while it is on screen was switched off, and isn't to be there any more.
+    func closeDropdowns(showingAnyOf stopped: Set<FeatureID>) {
+        let held = dropdownHolds.values.flatMap(\.modules.ids)
+        let blocks = combined?.lifecycle.summarized.map(\.featureID) ?? []
+        if !stopped.isDisjoint(with: held + blocks) { closeAllDropdowns(nil) }
+    }
+}
+
 // MARK: - Making and opening a dropdown
 
 extension StatusBarController {

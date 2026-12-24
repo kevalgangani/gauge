@@ -228,6 +228,25 @@ final class CombinedSettingsTests {
         #expect(settings.combinedDropdownModules == [AlphaID.id, BetaID.id])
     }
 
+    /// As its readings do. What is changed while it is off is about the modules that have a row.
+    @Test func aModuleThatIsOffKeepsItsPlaceInTheDropdown() {
+        let features: [any Feature] = [
+            CombinedTestFeature<AlphaID>(itemIDs: ["a1"]), CombinedTestFeature<BetaID>(itemIDs: ["b1"]),
+            CombinedTestFeature<SoundID>(itemIDs: ["s1"]), CombinedTestFeature<DiskID>(itemIDs: ["d1"]),
+        ]
+        settings.combinedDropdownModules = [AlphaID.id, BetaID.id, SoundID.id]
+        settings.setModuleEnabled(false, BetaID.id)
+        let model = CombinedSettingsModel(features: features, settings: settings)
+        #expect(model.dropdownRows.map(\.featureID) == [AlphaID.id, SoundID.id, DiskID.id])
+        model.moveDropdownModule(SoundID.id, to: 0)
+        #expect(model.dropdownIDs == [SoundID.id, AlphaID.id])
+        model.setDropdownIncluded(true, featureID: DiskID.id)
+        model.setDropdownIncluded(false, featureID: AlphaID.id)
+        settings.setModuleEnabled(true, BetaID.id)
+        model.reload()
+        #expect(model.dropdownIDs == [SoundID.id, BetaID.id, DiskID.id])
+    }
+
     /// Regression: turning Combined on with no readings left it on but out of the menu bar.
     @Test func turningOnWithNoReadingsStartsWithOnePerModuleAndShowsTheItem() {
         let model = CombinedSettingsModel(features: features, settings: settings)

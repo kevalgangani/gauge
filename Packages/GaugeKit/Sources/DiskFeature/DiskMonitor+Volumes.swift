@@ -41,7 +41,7 @@ extension DiskMonitor {
     static func volumeReading(
         _ model: DiskModel, uuid: String, shows value: DiskMenuBarValue = .used, isWatched: Bool = false
     ) -> MenuBarReading {
-        let volume = isWatched ? model.volume(uuid: uuid) : model.freshVolume(uuid: uuid)
+        let volume = isWatched ? model.watchedVolume(uuid: uuid) : model.freshVolume(uuid: uuid)
         return reading(of: volume, history: model.volumeHistory(uuid: uuid), shows: value)
     }
 

@@ -148,7 +148,9 @@ final class StatusItemMenuTests {
         #expect(controller.pause.isPaused)
         controller.pause.toggle()
         try choose("Hide Item")
-        #expect(hidden == ["main"])
+        // Once the click is over, as it takes the item away.
+        #expect(hidden.isEmpty)
+        #expect(await waitUntil { hidden == ["main"] })
         // The menu is only there for that click: the next one opens the dropdown.
         #expect(opened.count == 1 && statusItem.menu == nil)
         try handle(.leftMouseUp)

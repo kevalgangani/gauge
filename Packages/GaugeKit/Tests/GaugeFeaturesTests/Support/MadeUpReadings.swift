@@ -54,7 +54,8 @@ struct MadeUpReadings {
                 cores: cores,
                 processes: shares.enumerated().map { pid, process in
                     ProcessCPUTime(
-                        pid: Int32(pid + 1), name: process.0, cpuTimeNanos: UInt64(process.1 * 2e9) * UInt64(index))
+                        pid: Int32(pid + 1), startedAt: 1, name: process.0,
+                        cpuTimeNanos: UInt64(process.1 * 2e9) * UInt64(index))
                 },
                 timestamp: time, loadAverage: LoadAverage(oneMinute: 2.07, fiveMinutes: 2.56, fifteenMinutes: 2.81),
                 bootTime: Date(timeIntervalSinceNow: -(4 * 86_400 + 18 * 3_600 + 12 * 60 + 30)))

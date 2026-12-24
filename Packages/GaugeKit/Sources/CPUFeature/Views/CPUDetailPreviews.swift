@@ -36,7 +36,7 @@ private final class PreviewCPUReader: CPUReading {
             includeProcesses
             ? Self.processNames.enumerated().map { index, name in
                 ProcessCPUTime(
-                    pid: Int32(index + 1), name: name,
+                    pid: Int32(index + 1), startedAt: 1, name: name,
                     cpuTimeNanos: UInt64(tick) * 1_400_000_000 / UInt64(index * index + 1))
             } : []
         return CPUSnapshot(cores: cores, processes: processes, timestamp: Self.origin + .seconds(tick))

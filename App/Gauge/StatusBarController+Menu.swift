@@ -86,7 +86,9 @@ extension StatusBarController {
             canEditDropdown: feature.dropdownCustomization != nil)
     }
 
-    /// What the lines of ``menuEntries(instanceID:)`` do.
+    /// What the lines of ``menuEntries(instanceID:)`` do. Hiding the item and changing its style make the
+    /// menu bar's items anew, and AppKit is still inside a click on one of them when the menu calls: they
+    /// wait until it is done.
     func menuActions(instanceID id: String) -> StatusItemMenuActions {
         let featureID = entries[id]?.feature.featureID
         let page: SettingsDestination.Page = featureID.map { .module($0) } ?? .combined
@@ -94,9 +96,9 @@ extension StatusBarController {
             editDropdown: { [weak self] in
                 if let featureID { self?.itemActions.editDropdown(featureID) }
             },
-            choose: { [weak self] in self?.itemActions.choose($0, id) },
+            choose: { [weak self] choice in MainRunLoop.perform { self?.itemActions.choose(choice, id) } },
             togglePause: { [weak self] in self?.pause.toggle() },
-            hide: { [weak self] in self?.hideItem(id) },
+            hide: { [weak self] in MainRunLoop.perform { self?.hideItem(id) } },
             openSettings: { [weak self] in self?.openSettings(at: page) })
     }
 

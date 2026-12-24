@@ -124,7 +124,8 @@ final class SampleCPU {
     private nonisolated static func processes(after samples: Int) -> [ProcessCPUTime] {
         running.enumerated().map { index, process in
             ProcessCPUTime(
-                pid: Int32(index + 1), name: process.name, cpuTimeNanos: UInt64(process.share * 2e9) * UInt64(samples))
+                pid: Int32(index + 1), startedAt: 1, name: process.name,
+                cpuTimeNanos: UInt64(process.share * 2e9) * UInt64(samples))
         }
     }
 

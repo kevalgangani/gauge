@@ -15,8 +15,8 @@ extension StatusBarController {
     /// isn't measured over the pause and nothing it knew (a public address, a country) is
     /// lost. Then starts the features turned on during the pause.
     func resumeRunningFeatures() {
+        resetBaselines()
         for feature in features where startedFeatures.contains(feature.featureID) {
-            feature.resetBaseline()
             feature.setPaused(false)
         }
         let waiting = featuresWaitingForResume
@@ -25,6 +25,12 @@ extension StatusBarController {
             setRunning(true, feature)
         }
         onResume?()
+    }
+
+    /// Has every running feature measure anew from its next sample. Also after the Mac slept: a rate over
+    /// the night is none, and a counter may have started over meanwhile, which would add 4 GB to a total.
+    func resetBaselines() {
+        for feature in features where startedFeatures.contains(feature.featureID) { feature.resetBaseline() }
     }
 
     /// Fills the menu bar once Welcome has finished for the first time.
