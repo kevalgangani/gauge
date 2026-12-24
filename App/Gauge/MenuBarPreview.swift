@@ -62,9 +62,8 @@ struct MenuBarStripFrame<Items: View>: View {
     @ViewBuilder let items: Items
 
     var body: some View {
-        MenuBarStripLayout(isCentred: isCentred) { items }
+        MenuBarStripRow(isCentred: isCentred) { items }
             .font(.system(size: MenuBarPreview.fontSize))
-            .clipped()
             .background { DesktopBackdrop() }
     }
 }
@@ -74,6 +73,7 @@ struct MenuBarStripItem: ViewModifier {
     /// Whether the page is about it, which makes it stand out from the others; nil where all are alike.
     var isHighlighted: Bool?
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorSchemeContrast) private var contrast
 
     nonisolated static let height: CGFloat = 24
 
@@ -87,7 +87,7 @@ struct MenuBarStripItem: ViewModifier {
                         .fill(Color.white.opacity(colorScheme == .dark ? 0.16 : 0.75))
                 }
             }
-            .opacity(isHighlighted == false ? 0.45 : 1)
+            .opacity(isHighlighted == false ? (contrast == .increased ? 0.7 : 0.45) : 1)
             .layoutValue(key: MenuBarStripLayout.IsPagesOwn.self, value: isHighlighted == true)
     }
 }

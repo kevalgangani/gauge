@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// A white SF Symbol on a rounded square filled with a system colour, like the icons in the System
-/// Settings sidebar.
+/// A white symbol on a rounded square filled with a system colour, like the icons in the System Settings
+/// sidebar. It is always an outline, so the tiles read as one set, whether they stand for a page or for a menu
+/// bar item.
 public struct SidebarIcon: View {
     private static let side: CGFloat = 20
     /// The square every symbol is fitted into, so wide symbols (a memory chip, a battery) and narrow ones
@@ -18,12 +19,19 @@ public struct SidebarIcon: View {
         self.tint = tint
     }
 
+    /// The outlined form of a symbol that the menu bar may have filled.
+    static func outline(of symbolName: String) -> String {
+        symbolName.hasSuffix(filled) ? String(symbolName.dropLast(filled.count)) : symbolName
+    }
+
+    private static let filled = ".fill"
+
     public var body: some View {
         RoundedRectangle(cornerRadius: 6, style: .continuous)
             .fill(tint.gradient)
             .frame(width: Self.side, height: Self.side)
             .overlay {
-                GaugeSymbol(symbolName, gridLineWidth: 2)
+                GaugeSymbol(Self.outline(of: symbolName), gridLineWidth: 2)
                     .fontWeight(.medium)
                     .frame(width: Self.symbolBox, height: Self.symbolBox)
                     .foregroundStyle(.white)

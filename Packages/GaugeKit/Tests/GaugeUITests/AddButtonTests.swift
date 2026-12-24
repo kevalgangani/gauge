@@ -16,6 +16,13 @@ import Testing
         #expect(presses == 1)
     }
 
+    /// The accent colour alone reaches 3.3 there: macOS darkens it for white text to stand on. On a light page
+    /// that makes it stronger, 7.0.
+    @Test func itCanBeReadOnADarkPageWithIncreaseContrast() throws {
+        let button = AddButton(Text(verbatim: "Add")) {}.environment(\._colorSchemeContrast, .increased)
+        #expect(SymbolContrast.ratio(in: try #require(SymbolContrast.image(of: button, isDark: true))) >= 4.5)
+    }
+
     /// A colour that is set stays as it is when a button can't be used.
     @Test func itIsPalerWhileThereIsNothingToAdd() throws {
         func strength(isDisabled: Bool) throws -> CGFloat {
