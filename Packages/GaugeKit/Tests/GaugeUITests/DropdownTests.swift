@@ -165,16 +165,15 @@ import Testing
     }
 
     @Test func theWayBackSaysWhereItLeads() async throws {
-        final class Box { var count = 0 }
-        let box = Box()
+        var count = 0
         let command = DropdownMenuItem(id: "monitor", title: "Open Activity Monitor") {}
         let tree = HostedView(
             header.environment(\.dropdownCommand, command)
-                .environment(\.dropdownBack, .back(to: "Combined") { box.count += 1 }))
+                .environment(\.dropdownBack, .back(to: "Combined") { count += 1 }))
         let elements = try await tree.elements()
         #expect(elements.map(\.label) == ["Back to Combined", "Open Activity Monitor", "CPU"])
         elements[0].press()
-        #expect(box.count == 1)
+        #expect(count == 1)
         #expect(DropdownMenuItem.back(to: "Combined") {}.shortcut == KeyboardShortcut("["))
     }
 

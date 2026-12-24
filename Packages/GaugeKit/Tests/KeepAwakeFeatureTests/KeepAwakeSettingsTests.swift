@@ -76,30 +76,8 @@ import Testing
         let view = page(test)
         let popUp = try #require(
             try await view.elements().first { $0.role == NSAccessibility.Role.popUpButton.rawValue })
-        let title = Formatters.percent(0.1)
-        let observer = NotificationCenter.default.addObserver(
-            forName: NSMenu.didBeginTrackingNotification, object: nil, queue: nil
-        ) { note in
-            nonisolated(unsafe) let note = note
-            MainActor.assumeIsolated { Self.pick(title, in: note.object as? NSMenu) }
-        }
-        defer { NotificationCenter.default.removeObserver(observer) }
-        popUp.press(until: { test.preferences.batteryLimit == .ten })
+        popUp.choose(Formatters.percent(0.1)) { test.preferences.batteryLimit == .ten }
         #expect(test.preferences.batteryLimit == .ten)
-    }
-
-    /// A menu that has just begun tracking takes a choice only once it is up.
-    private static func pick(_ title: String, in menu: NSMenu?) {
-        guard let found = menu else { return }
-        nonisolated(unsafe) let menu = found
-        let timer = Timer(timeInterval: 0.1, repeats: false) { _ in
-            MainActor.assumeIsolated {
-                menu.cancelTrackingWithoutAnimation()
-                let index = menu.indexOfItem(withTitle: title)
-                if index >= 0 { menu.performActionForItem(at: index) }
-            }
-        }
-        RunLoop.main.add(timer, forMode: .common)
     }
 
 }

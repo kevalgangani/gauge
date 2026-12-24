@@ -1,4 +1,5 @@
 import Foundation
+import GaugeTestSupport
 import Testing
 
 @testable import GaugeCore
@@ -8,7 +9,7 @@ import Testing
         var isInATask: Bool?
         MainRunLoop.perform { isInATask = withUnsafeCurrentTask { $0 != nil } }
         #expect(isInATask == nil)
-        for _ in 0..<100 where isInATask == nil { try await Task.sleep(for: .milliseconds(10)) }
+        _ = await waitUntil { isInATask != nil }
         #expect(isInATask == false)
     }
 }

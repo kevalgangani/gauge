@@ -6,11 +6,6 @@ import Testing
 
 @testable import NetworkFeature
 
-/// Counts sampler ticks so tests can wait for whole passes instead of fixed sleeps.
-@MainActor private final class TickCounter {
-    var ticks = 0
-}
-
 /// Two en0 snapshots one second apart: 1 MB/s down, 250 kB/s up.
 private func twoSamples() -> [Result<NetworkSnapshot, any Error>] {
     [
@@ -142,8 +137,8 @@ private func twoSamples() -> [Result<NetworkSnapshot, any Error>] {
         let reader = FakeNetworkReader([])
         let (monitor, _) = try makeMonitor(reader: reader)
         let sampler = Sampler(interval: .milliseconds(10))
-        let counter = TickCounter()
-        let probe = sampler.subscribe { counter.ticks += 1 }
+        var ticks = 0
+        let probe = sampler.subscribe { ticks += 1 }
 
         monitor.start(sampler: sampler)
         #expect(await waitUntil { reader.readCount >= 1 })
@@ -153,11 +148,11 @@ private func twoSamples() -> [Result<NetworkSnapshot, any Error>] {
 
         monitor.stop()
         // A read started before `stop()` may still land; let a few passes drain it.
-        var ticks = counter.ticks
-        #expect(await waitUntil { counter.ticks >= ticks + 3 })
+        var before = ticks
+        #expect(await waitUntil { ticks >= before + 3 })
         let reads = reader.readCount
-        ticks = counter.ticks
-        #expect(await waitUntil { counter.ticks >= ticks + 3 })
+        before = ticks
+        #expect(await waitUntil { ticks >= before + 3 })
         sampler.stop()
         #expect(reader.readCount == reads)
         probe.cancel()

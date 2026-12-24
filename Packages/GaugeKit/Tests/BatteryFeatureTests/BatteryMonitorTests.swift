@@ -6,11 +6,6 @@ import Testing
 
 @testable import BatteryFeature
 
-/// Counts sampler ticks so tests can wait for whole passes instead of fixed sleeps.
-@MainActor private final class TickCounter {
-    var ticks = 0
-}
-
 /// A reader that keeps returning `snapshot` for `count` reads.
 private func repeating(_ snapshot: BatterySnapshot, count: Int = 1_000, hasBattery: Bool = true)
     -> FakeBatteryReader
@@ -107,8 +102,8 @@ private func repeating(_ snapshot: BatterySnapshot, count: Int = 1_000, hasBatte
         let reader = repeating(batterySnapshot())
         let monitor = BatteryMonitor(reader: reader)
         let sampler = Sampler(interval: .milliseconds(10))
-        let counter = TickCounter()
-        let probe = sampler.subscribe { counter.ticks += 1 }
+        var ticks = 0
+        let probe = sampler.subscribe { ticks += 1 }
 
         monitor.start(sampler: sampler)
         #expect(await waitUntil { monitor.model.status == .ok })
@@ -117,11 +112,11 @@ private func repeating(_ snapshot: BatterySnapshot, count: Int = 1_000, hasBatte
 
         monitor.stop()
         // A read started before `stop()` may still land; let a few passes drain it.
-        var ticks = counter.ticks
-        #expect(await waitUntil { counter.ticks >= ticks + 2 })
+        var before = ticks
+        #expect(await waitUntil { ticks >= before + 2 })
         let reads = reader.readCount
-        ticks = counter.ticks
-        #expect(await waitUntil { counter.ticks >= ticks + 2 })
+        before = ticks
+        #expect(await waitUntil { ticks >= before + 2 })
         sampler.stop()
         #expect(reader.readCount == reads)
         probe.cancel()

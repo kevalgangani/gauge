@@ -1,4 +1,5 @@
 import AppKit
+import GaugeTestSupport
 import SwiftUI
 import Testing
 
@@ -30,8 +31,7 @@ import Testing
         var hasOpened = false
         controller.onVisibilityChange = { if $0 { hasOpened = true } }
         controller.anchorHovered(true, anchor: anchor)
-        for _ in 0..<100 where !wasAsked { try await Task.sleep(for: .milliseconds(10)) }
-        #expect(wasAsked)
+        #expect(await waitUntil { wasAsked })
         #expect(hasOpened == !goes)
     }
 }

@@ -1,5 +1,6 @@
 import ApplicationServices
 import CoreGraphics
+import GaugeTestSupport
 import Testing
 
 @testable import SwitcherFeature
@@ -75,8 +76,7 @@ struct EventWatcherTests {
             watcher.stop()
         }
         // macOS takes a moment to notice.
-        for _ in 0..<200 where !taps.isSubset(of: before) { try await Task.sleep(for: .milliseconds(10)) }
-        #expect(taps.isSubset(of: before))
+        #expect(await waitUntil { taps.isSubset(of: before) })
     }
 
     @Test(.enabled(if: AXIsProcessTrusted()))

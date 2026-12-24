@@ -161,35 +161,13 @@ import Testing
         #expect(texts(try await elements(AnyView(view))).contains("Open Privacy Settings"))
     }
 
-    /// Opens the pop-up button reading `current` and picks `title` from its menu, which is there
-    /// for a moment.
+    /// Opens the pop-up button reading `current` and picks `title` from its menu.
     private func choose(_ title: String, insteadOf current: String, until tookEffect: () -> Bool) async throws {
         let found = try await options()
         let button = try #require(
             found.first { $0.role == NSAccessibility.Role.popUpButton.rawValue && $0.text == current },
             "\(texts(found))")
-        let observer = NotificationCenter.default.addObserver(
-            forName: NSMenu.didBeginTrackingNotification, object: nil, queue: nil
-        ) { note in
-            nonisolated(unsafe) let note = note
-            MainActor.assumeIsolated { Self.pick(title, in: note.object as? NSMenu) }
-        }
-        defer { NotificationCenter.default.removeObserver(observer) }
-        button.press(until: tookEffect)
-    }
-
-    /// A menu that has just begun tracking takes a choice only once it is up.
-    private static func pick(_ title: String, in menu: NSMenu?) {
-        guard let found = menu else { return }
-        nonisolated(unsafe) let menu = found
-        let timer = Timer(timeInterval: 0.1, repeats: false) { _ in
-            MainActor.assumeIsolated {
-                menu.cancelTrackingWithoutAnimation()
-                let index = menu.indexOfItem(withTitle: title)
-                if index >= 0 { menu.performActionForItem(at: index) }
-            }
-        }
-        RunLoop.main.add(timer, forMode: .common)
+        button.choose(title, until: tookEffect)
     }
 
     @Test func countSpeedOnAndUnitsWriteWhatIsChosen() async throws {
