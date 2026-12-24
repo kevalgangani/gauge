@@ -77,9 +77,7 @@ struct BatteryOverview: View {
 
     private var overlay: BatteryGlyph.Overlay {
         guard let snapshot else { return .none }
-        return BatteryGlyph.for(
-            level: snapshot.charge, isOnACPower: snapshot.isOnACPower, isCharging: snapshot.state == .charging
-        ).overlay
+        return BatteryGlyph.for(isOnACPower: snapshot.isOnACPower, isCharging: snapshot.state == .charging).overlay
     }
 
     @ViewBuilder private var readings: some View {

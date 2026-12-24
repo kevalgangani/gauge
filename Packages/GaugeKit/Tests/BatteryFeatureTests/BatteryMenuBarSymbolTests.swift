@@ -1,25 +1,13 @@
 import AppKit
 import GaugeCore
-import GaugeUI
 import Testing
 
 @testable import BatteryFeature
+@testable import GaugeUI
 
-/// Pins the menu bar battery glyph: how full it looks, with a bolt while charging and a plug while
-/// plugged in but not charging.
+/// Pins the menu bar battery glyph: plain on battery power, with a bolt while charging and a plug
+/// while plugged in but not charging.
 @Suite @MainActor struct BatteryMenuBarSymbolTests {
-    nonisolated private static let levelCases: [(Double, BatteryGlyph.Level)] = [
-        (0, .low), (0.374, .low), (0.375, .half), (0.5, .half), (0.624, .half), (0.625, .full), (1, .full),
-        (-0.5, .low), (1.7, .full), (.nan, .low), (.infinity, .full),
-    ]
-
-    @Test(arguments: levelCases)
-    func theLevelIsOneOfThree(charge: Double, level: BatteryGlyph.Level) {
-        for (onAC, charging) in [(false, false), (true, true), (true, false)] {
-            #expect(BatteryGlyph.for(level: charge, isOnACPower: onAC, isCharging: charging).level == level)
-        }
-    }
-
     nonisolated private static let overlayCases: [(BatteryGlyph.Overlay, String?)] = [
         (.none, nil), (.bolt, "bolt.fill"), (.plug, "powerplug.fill"),
     ]
@@ -31,20 +19,22 @@ import Testing
     }
 
     @Test(arguments: [
-        (1.0, "gauge.battery.full"), (0.8, "gauge.battery.full"), (0.5, "gauge.battery.half"),
-        (0.3, "gauge.battery.low"), (0.0, "gauge.battery.low"),
+        (false, false, BatteryGlyph.Overlay.none, "gauge.battery.full"),
+        (true, true, .bolt, "gauge.battery.charging"), (true, false, .plug, "gauge.battery.plugged"),
     ])
-    func onBatteryTheGaugeIconFollowsTheLevel(charge: Double, symbol: String) {
-        let glyph = BatteryGlyph.for(level: charge, isOnACPower: false, isCharging: false)
-        #expect(glyph.overlay == .none && glyph.symbolName == symbol)
-        #expect(GaugeIcon.isGaugeIcon(symbol))
+    func theIconShowsThePowerState(
+        isOnACPower: Bool, isCharging: Bool, overlay: BatteryGlyph.Overlay, symbol: String
+    ) {
+        let glyph = BatteryGlyph.for(isOnACPower: isOnACPower, isCharging: isCharging)
+        #expect(glyph.overlay == overlay && glyph.symbolName == symbol)
+        #expect(MenuBarIcon.named(symbol, level: 0.5) != nil)
     }
 
-    @Test func onPowerTheGaugeIconShowsTheState() {
-        let charging = BatteryGlyph.for(level: 0.3, isOnACPower: true, isCharging: true)
-        #expect(charging.overlay == .bolt && charging.symbolName == "gauge.battery.charging")
-        let plugged = BatteryGlyph.for(level: 1.0, isOnACPower: true, isCharging: false)
-        #expect(plugged.overlay == .plug && plugged.symbolName == "gauge.battery.plugged")
+    /// The menu bar draws the battery as full as it is: the reading's level is the charge.
+    @Test func theReadingsLevelIsTheCharge() async {
+        for power in Self.powerCases {
+            #expect(await reading(for: power).fraction == 0.8)
+        }
     }
 
     /// A power state, the overlay it draws and what VoiceOver reads at 80%.

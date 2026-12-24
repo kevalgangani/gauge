@@ -120,7 +120,7 @@ public final class BatteryMonitor: Feature {
     /// The glyph for `snapshot`.
     private static func menuBarGlyph(_ snapshot: BatterySnapshot) -> BatteryGlyph {
         let power = power(snapshot)
-        return BatteryGlyph.for(level: snapshot.charge, isOnACPower: power.isOnACPower, isCharging: power.isCharging)
+        return BatteryGlyph.for(isOnACPower: power.isOnACPower, isCharging: power.isCharging)
     }
 
     /// Whether `snapshot` is on external power and charging, or what the `-battery.debugState`

@@ -2,8 +2,8 @@ import AppKit
 import SwiftUI
 
 /// Gauge's own line icons: Lucide outlines on a 24-unit grid, named `gauge.<what>`
-/// (``outlines``). They are drawn as strokes in the current foreground style, so like
-/// SF Symbols they follow the menu bar's light or dark text colour.
+/// (``outlines``), drawn as strokes in the current foreground style. Settings, the Welcome
+/// window and the dropdowns' rows have them; the menu bar has the solid ones of ``MenuBarIcon``.
 ///
 /// Any other symbol name is an SF Symbol and is drawn by the system: ``GaugeSymbol`` picks.
 public enum GaugeIcon {

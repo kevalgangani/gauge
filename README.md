@@ -190,5 +190,5 @@ Thanks to the people behind these open-source packages. Settings → About lists
 
 - [Sparkle](https://github.com/sparkle-project/Sparkle) for update checks ([MIT-style licence](https://github.com/sparkle-project/Sparkle/blob/2.x/LICENSE)).
 - [KeyboardShortcuts](https://github.com/sindresorhus/KeyboardShortcuts) by Sindre Sorhus for the dropdown hotkeys and their shortcut recorder ([MIT](https://github.com/sindresorhus/KeyboardShortcuts/blob/main/license)).
-- [Lucide](https://lucide.dev) for the line icons of the menu bar items, the Settings sidebar and the Welcome window ([ISC](https://github.com/lucide-icons/lucide/blob/main/LICENSE), and MIT for those from Feather). Their outlines are in `GaugeIcon+Outlines.swift`, with the licence notice.
+- [Lucide](https://lucide.dev) for the line icons of the dropdowns, the Settings sidebar and the Welcome window ([ISC](https://github.com/lucide-icons/lucide/blob/main/LICENSE), and MIT for those from Feather). Their outlines are in `GaugeIcon+Outlines.swift`, with the licence notice.
 - [swift-collections](https://github.com/apple/swift-collections) and, for the `sensor-probe` tool only, [swift-argument-parser](https://github.com/apple/swift-argument-parser) by Apple (Apache 2.0).

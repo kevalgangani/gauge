@@ -7,7 +7,8 @@ import SwiftUI
 ///
 /// Symbol and value are one line of type, like the system's own extras: both in the menu
 /// bar font (``fontSize``, 13 pt), the symbol at medium scale on the value's baseline, the
-/// value with monospaced digits. Meters are centred on the value's cap height.
+/// value with monospaced digits. Meters are centred on the value's cap height. Gauge's own
+/// icons are solid and fill up with the reading's `fraction` (``MenuBarIcon``).
 ///
 /// Everything draws in the menu bar's foreground colour; only the value and meters turn
 /// system red when the item's ``WarningRule`` triggers. A label remembers nothing: what the rule
@@ -136,11 +137,9 @@ public struct MenuBarLabel: View {
     @ViewBuilder private var singleContent: some View {
         switch style {
         case .value:
-            HStack(alignment: .firstTextBaseline, spacing: Self.symbolSpacing) {
+            HStack(alignment: .firstTextBaseline, spacing: Self.spacing(after: symbolName)) {
                 if reading.valueLayout != .textOnly {
-                    Self.symbol(
-                        reading.symbolName ?? item.symbolName, overlay: reading.symbolOverlay,
-                        size: appearance.textSize == .small ? Self.smallTextFontSize : 0)
+                    symbol(size: appearance.textSize == .small ? Self.smallTextFontSize : 0)
                 }
                 if reading.valueLayout != .symbolOnly {
                     lineOfValueText
@@ -166,8 +165,10 @@ public struct MenuBarLabel: View {
         let halfCapHeight = Self.capHeight / 2
         return HStack(alignment: .capCentre, spacing: Self.meterSpacing) {
             if leadingSymbol {
-                Self.symbol(reading.symbolName ?? item.symbolName, overlay: reading.symbolOverlay)
+                symbol()
                     .alignmentGuide(.capCentre) { $0[.firstTextBaseline] - halfCapHeight }
+                    .padding(
+                        .trailing, Self.spacing(after: symbolName, otherwise: Self.meterSpacing) - Self.meterSpacing)
             }
             meter()
                 .dimmedWhenUnavailable(!reading.isAvailable)
@@ -278,33 +279,47 @@ public struct MenuBarLabel: View {
         }
     }
 
+    /// The name of the symbol the label shows: the reading's, or else the item's.
+    private var symbolName: String { reading.symbolName ?? item.symbolName }
+
+    /// The label's symbol, at the reading's level. Two rates are two levels.
+    private func symbol(size: CGFloat = 0) -> some View {
+        let rates = reading.pair.flatMap { $0.hasSymbols ? $0 : nil }
+        return Self.symbol(
+            symbolName, overlay: reading.symbolOverlay, size: size,
+            level: rates.map(\.top.fraction) ?? reading.fraction, secondLevel: rates?.bottom.fraction)
+    }
+
     /// An item symbol set in the menu bar font at medium scale. Placed on the value's
     /// first-text baseline, SF Symbols centre on the cap height like text.
     /// An `overlay` is drawn on the symbol and knocked out of it (see ``MenuBarSymbolOverlay``);
     /// it changes neither the symbol's size nor its baseline.
+    ///
+    /// One of Gauge's own icons is solid and shows `level` (see ``MenuBarIcon``).
     @ViewBuilder
-    static func symbol(_ name: String, overlay: MenuBarSymbolOverlay? = nil, size: CGFloat = 0) -> some View {
-        if GaugeIcon.isGaugeIcon(name) {
-            gaugeSymbol(name, size: size)
+    static func symbol(
+        _ name: String, overlay: MenuBarSymbolOverlay? = nil, size: CGFloat = 0, level: Double? = nil,
+        secondLevel: Double? = nil
+    ) -> some View {
+        if let icon = MenuBarIcon.named(name, level: level, secondLevel: secondLevel) {
+            let scale = iconScale(fontSize: NSFont.menuBarFont(ofSize: size).pointSize)
+            MenuBarIconView(icon: icon, scale: scale)
+                .alignmentGuide(.firstTextBaseline) { _ in MenuBarIcon.baseline * scale }
         } else {
             systemSymbol(name, overlay: overlay, size: size)
         }
     }
 
-    /// A Gauge line icon about as large as an SF Symbol in the menu bar font, its centre on
-    /// the middle of the cap height as the symbols' is.
-    static func gaugeSymbol(_ name: String, size: CGFloat) -> some View {
-        let font = NSFont.menuBarFont(ofSize: size)
-        let side = gaugeSymbolSide(fontSize: font.pointSize)
-        let capHeight = font.capHeight
-        return GaugeSymbol(name)
-            .frame(width: side, height: side)
-            .alignmentGuide(.firstTextBaseline) { dimensions in dimensions.height / 2 + capHeight / 2 }
+    /// How large Gauge's icons are beside text of `fontSize` points: their bodies stay a whole
+    /// number of points high, 11 beside 13-point text and 9 beside 11-point text.
+    nonisolated static func iconScale(fontSize: CGFloat) -> CGFloat {
+        (fontSize * 11 / 13).rounded() / 11
     }
 
-    /// The side of a Gauge icon set beside text of `fontSize` points.
-    nonisolated static func gaugeSymbolSide(fontSize: CGFloat) -> CGFloat {
-        (fontSize * 1.25).rounded()
+    /// Layout space between the symbol `name` and what follows it. Gauge's own icons fill their
+    /// width, so theirs is all of the visible gap.
+    static func spacing(after name: String, otherwise: CGFloat = symbolSpacing) -> CGFloat {
+        MenuBarIcon.drawings[name] == nil ? otherwise : iconSpacing
     }
 
     @ViewBuilder
@@ -322,6 +337,9 @@ public struct MenuBarLabel: View {
     /// Layout space between a symbol and its value. The symbol's and the digit's own side
     /// bearings add about 2 pt, so the visible gap is about 4 pt.
     static let symbolSpacing: CGFloat = 2
+    /// Layout space between one of Gauge's own icons and its value: the digit's side bearing
+    /// makes it about 5 pt.
+    static let iconSpacing: CGFloat = 4
     /// Layout space between a meter and its value; meters have no side bearing.
     static let meterSpacing: CGFloat = 3
     /// How far below the cap height's centre a one-line label's vertical centre sits, so a

@@ -44,6 +44,20 @@ import Testing
         #expect(Set(ids).count == ids.count)
     }
 
+    /// A new module's icon must not be the only thin one in the menu bar.
+    @Test func everyIconInTheMenuBarIsSolid() {
+        for item in FeatureRegistry.makeAll().flatMap(\.menuBarItems) {
+            let reading = item.reading()
+            let isShown =
+                item.supportedStyles.contains(.histogram)
+                || item.supportedStyles.contains(.value) && reading.activity == nil && reading.valueLayout != .textOnly
+                    && reading.pair?.hasSymbols != true
+            let name = reading.symbolName ?? item.symbolName
+            guard isShown, name.hasPrefix("gauge.") else { continue }
+            #expect(MenuBarIcon.named(name, level: 0.5) != nil, "\(item.id): \(name)")
+        }
+    }
+
     /// Item ids become settings keys and autosave names, so they must be unique app-wide.
     @Test func menuBarItemIDsAreUniqueAcrossAllFeatures() {
         let ids = FeatureRegistry.makeAll().flatMap(\.menuBarItems).map(\.id)

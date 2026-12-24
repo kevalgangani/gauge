@@ -1,7 +1,6 @@
 import Foundation
 
-/// How the battery is drawn: how full it looks, and a bolt while charging or a plug while plugged in
-/// but not charging.
+/// What is drawn on the battery: a bolt while charging, or a plug while plugged in but not charging.
 struct BatteryGlyph: Equatable, Sendable {
     /// What is drawn over the battery.
     enum Overlay: Equatable, Sendable {
@@ -22,32 +21,20 @@ struct BatteryGlyph: Equatable, Sendable {
         }
     }
 
-    /// How full the battery looks.
-    enum Level: Equatable, Sendable { case low, half, full }
-
-    let level: Level
     let overlay: Overlay
 
-    /// The glyph for a battery at `level` (0...1). It looks full from 62.5% up, half from 37.5%, else
-    /// low. Charging wins over plugged in; off external power there is no overlay.
-    static func `for`(level: Double, isOnACPower: Bool, isCharging: Bool) -> BatteryGlyph {
-        BatteryGlyph(
-            level: level >= 0.625 ? .full : level >= 0.375 ? .half : .low,
-            overlay: isCharging ? .bolt : isOnACPower ? .plug : .none)
+    /// The glyph for a power state. Charging wins over plugged in; off external power there is no
+    /// overlay.
+    static func `for`(isOnACPower: Bool, isCharging: Bool) -> BatteryGlyph {
+        BatteryGlyph(overlay: isCharging ? .bolt : isOnACPower ? .plug : .none)
     }
 
-    /// The Gauge line icon the menu bar shows: the charging or plugged-in battery on external
-    /// power, else one as full as the battery.
+    /// The Gauge icon the menu bar shows, which is drawn as full as the battery.
     var symbolName: String {
         switch overlay {
         case .bolt: "gauge.battery.charging"
         case .plug: "gauge.battery.plugged"
-        case .none:
-            switch level {
-            case .full: "gauge.battery.full"
-            case .half: "gauge.battery.half"
-            case .low: "gauge.battery.low"
-            }
+        case .none: "gauge.battery.full"
         }
     }
 

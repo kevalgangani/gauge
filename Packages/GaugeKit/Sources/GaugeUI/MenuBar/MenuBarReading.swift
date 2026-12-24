@@ -4,7 +4,8 @@ import Foundation
 public struct MenuBarReading: Sendable, Equatable {
     /// The formatted value, for example "38%"; `nil` means no live value (renders "—").
     public var valueText: String?
-    /// The value as a 0...1 fraction for rings and bars; `nil` draws an empty meter.
+    /// The value as a 0...1 fraction for rings, bars and Gauge's own icons, which fill up with
+    /// it; `nil` draws an empty meter.
     public var fraction: Double?
     /// Recent values, oldest first, for the graph style: at most the ``historyLength`` newest.
     public var history: [Double]
@@ -19,8 +20,8 @@ public struct MenuBarReading: Sendable, Equatable {
     /// Two stacked values for two-way items (network ↓/↑, disk read/write); `nil` for
     /// single-value items. See ``MenuBarLabel`` for how each style draws a pair.
     public var pair: MenuBarPair?
-    /// An SF Symbol that replaces the item's own for this reading, for example the battery
-    /// level; `nil` shows ``MenuBarItem/symbolName``.
+    /// A symbol that replaces the item's own for this reading, for example the battery on its
+    /// charger; `nil` shows ``MenuBarItem/symbolName``.
     public var symbolName: String?
     /// A small symbol drawn over the item's symbol, for example the bolt on a charging
     /// battery; `nil` draws none.

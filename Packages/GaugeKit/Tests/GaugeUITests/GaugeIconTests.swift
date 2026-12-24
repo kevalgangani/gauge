@@ -8,10 +8,9 @@ import Testing
 struct GaugeIconTests {
     private static let names = [
         "gauge.cpu", "gauge.gpu", "gauge.load", "gauge.memory", "gauge.memory.pages", "gauge.temperature",
-        "gauge.fans", "gauge.network", "gauge.vpn", "gauge.vpn.off", "gauge.country", "gauge.disk",
-        "gauge.disk.volume", "gauge.disk.activity", "gauge.combined", "gauge.battery.full", "gauge.battery.half",
-        "gauge.battery.low", "gauge.battery.charging", "gauge.battery.plugged", "gauge.general", "gauge.about",
-        "gauge.clock", "gauge.bluetooth",
+        "gauge.fans", "gauge.network", "gauge.vpn", "gauge.country", "gauge.disk", "gauge.disk.volume",
+        "gauge.disk.activity", "gauge.combined", "gauge.battery.full", "gauge.general", "gauge.about", "gauge.clock",
+        "gauge.bluetooth",
     ]
 
     @Test("Every Gauge icon has an outline", arguments: names)
@@ -51,10 +50,10 @@ struct GaugeIconTests {
         #expect(GaugeIcon.lineWidth(forSide: 16) == 1)
     }
 
-    @Test("In the menu bar a Gauge icon is about 1.25 times the font size, like an SF Symbol")
-    func menuBarSide() {
-        #expect(MenuBarLabel.gaugeSymbolSide(fontSize: 13) == 16)
-        #expect(MenuBarLabel.gaugeSymbolSide(fontSize: 11) == 14)
+    @Test("In the menu bar an icon's body is 11 points high, or 9 beside small text")
+    func menuBarScale() {
+        #expect(MenuBarLabel.iconScale(fontSize: 13) == 1)
+        #expect(MenuBarLabel.iconScale(fontSize: 11) * 11 == 9)
     }
 
     @Test("A heavier line can be asked for, still scaled to the size")
