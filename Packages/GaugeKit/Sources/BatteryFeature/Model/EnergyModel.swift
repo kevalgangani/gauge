@@ -49,6 +49,10 @@ final class EnergyModel {
     @ObservationIgnored private var gate = SampleGate()
     @ObservationIgnored private let reader: any EnergyReading
     @ObservationIgnored private let firstInterval: Duration
+    /// Whether it stops after one list, which is kept.
+    @ObservationIgnored private var readsOnce = false
+    /// Whether that one list is here.
+    @ObservationIgnored private var holdsList = false
     /// Takes the first two readings; kept until ``close()``.
     @ObservationIgnored private var opening: Task<Void, Never>?
     /// The reading the next one is compared with.
@@ -66,11 +70,15 @@ final class EnergyModel {
         self.firstInterval = firstInterval
     }
 
-    /// The dropdown opened: takes the first two readings, then waits for ``sample()``.
-    func open() {
-        guard opening == nil else { return }
+    /// The dropdown opened: takes the first two readings, then waits for ``sample()``. With `once`,
+    /// nothing more is read once there is a list.
+    func open(once: Bool = false) {
+        readsOnce = once
+        if !once { holdsList = false }
+        guard opening == nil, !holdsList else { return }
         resetBaseline()
-        hasSample = false
+        // A list read again takes the place of the kept one, without a spinner between them.
+        if !once || latest == nil { hasSample = false }
         failures = 0
         status = .stale
         opening = Task { [weak self, firstInterval] in
@@ -87,6 +95,13 @@ final class EnergyModel {
         opening?.cancel()
         opening = nil
         resetBaseline()
+    }
+
+    /// Lets the next ``open(once:)`` read a new list; with `keepingList` false the kept one is
+    /// forgotten, so a spinner shows until the new one is here.
+    func readAgain(keepingList: Bool = true) {
+        holdsList = false
+        if !keepingList { latest = nil }
     }
 
     /// Forgets the reading to compare with, so the next one is only a new baseline.
@@ -133,6 +148,10 @@ final class EnergyModel {
         self.previous = snapshot
         list()
         hasSample = true
+        if readsOnce {
+            holdsList = true
+            close()
+        }
     }
 
     /// Keeps the last list, so a single failure doesn't blank it.

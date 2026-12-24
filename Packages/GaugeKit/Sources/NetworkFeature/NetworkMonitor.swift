@@ -45,8 +45,9 @@ public final class NetworkMonitor: Feature {
     /// The busiest processes, sampled only while the dropdown is open.
     let processes: NetworkProcessModel
     private var openDetails = DetailOpenCount()
+    private var openPreviews = DetailOpenCount()
     /// Whether the dropdown is open.
-    var isDetailOpen: Bool { openDetails.isOpen }
+    var isDetailOpen: Bool { openDetails.isOpen || openPreviews.isOpen }
     /// Whether monitoring is paused: nothing is looked up or watched until it resumes.
     var isPaused = false
     /// The public address option as last seen.
@@ -200,7 +201,7 @@ public final class NetworkMonitor: Feature {
         if paused {
             processes.close()
         } else if isDetailOpen {
-            processes.open()
+            readProcesses()
         }
     }
 
@@ -214,8 +215,19 @@ public final class NetworkMonitor: Feature {
     /// this network.
     public func detailDidOpen() {
         openDetails.open()
+        openedDetail()
+    }
+
+    /// Reads the processes once for the picture in Settings.
+    public func previewDidOpen() {
+        openPreviews.open()
+        processes.readAgain()
+        openedDetail()
+    }
+
+    private func openedDetail() {
         model.includeWiFi = true
-        processes.open()
+        readProcesses()
         sampleNow()
         if preferences.showPublicAddress {
             publicAddresses.open(network: model.latest.map(NetworkIdentity.init))
@@ -232,6 +244,21 @@ public final class NetworkMonitor: Feature {
     /// Stops reading processes and Wi-Fi state, which are only shown in the detail view.
     public func detailDidClose() {
         guard openDetails.close() else { return }
+        closedDetail()
+    }
+
+    public func previewDidClose() {
+        guard openPreviews.close() else { return }
+        closedDetail()
+    }
+
+    /// Keeps the processes live for an open dropdown, and reads them once for the picture alone.
+    private func readProcesses() {
+        processes.open(once: !openDetails.isOpen)
+    }
+
+    private func closedDetail() {
+        guard !isDetailOpen else { return readProcesses() }
         model.includeWiFi = false
         processes.close()
         publicAddresses.close()
@@ -240,7 +267,11 @@ public final class NetworkMonitor: Feature {
     /// Applies changed options. Asks for Location permission, the only path that does, when
     /// the user has just turned on the Wi-Fi name and the app isn't yet allowed to read it.
     private func preferencesDidChange() {
-        processes.groupsProcesses = preferences.processes.groupsProcesses
+        if processes.groupsProcesses != preferences.processes.groupsProcesses {
+            processes.groupsProcesses = preferences.processes.groupsProcesses
+            processes.readAgain()
+            if isDetailOpen && !isPaused { readProcesses() }
+        }
         publicAddressOptionDidChange()
         let turnedOn = preferences.showWiFiName && !showedWiFiName
         showedWiFiName = preferences.showWiFiName

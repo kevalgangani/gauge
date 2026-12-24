@@ -32,6 +32,7 @@ public final class CPUMonitor: Feature {
     public let dropdownCustomization: DropdownCustomization?
     private var subscription: SamplerSubscription?
     private var openDetails = DetailOpenCount()
+    private var openPreviews = DetailOpenCount()
     private var freshness = HistoryFreshness()
 
     /// Creates the feature, reading the CPU from the system.
@@ -205,6 +206,19 @@ public final class CPUMonitor: Feature {
         sampleNow()
     }
 
+    /// Reads the processes once for the picture in Settings.
+    public func previewDidOpen() {
+        openPreviews.open()
+        model.readProcessesAgain()
+        applyPreferences()
+        sampleNow()
+    }
+
+    public func previewDidClose() {
+        guard openPreviews.close() else { return }
+        applyPreferences()
+    }
+
     /// Samples at once, without processes: the summary has no list of them.
     public func summaryDidOpen() { sampleNow() }
 
@@ -222,7 +236,8 @@ public final class CPUMonitor: Feature {
     private func applyPreferences() {
         model.processLimit = preferences.processes.topProcessCount
         model.groupsProcesses = preferences.processes.groupsProcesses
-        model.includeProcesses = openDetails.isOpen && listsProcesses
+        model.readsProcessesOnce = openPreviews.isOpen && !openDetails.isOpen
+        model.includeProcesses = (openDetails.isOpen || openPreviews.isOpen) && listsProcesses
     }
 
     /// Whether the dropdown has a list of processes.
@@ -237,9 +252,10 @@ public final class CPUMonitor: Feature {
         let wasSampling = model.includeProcesses
         let oldLimit = model.processLimit
         let wasGrouping = model.groupsProcesses
+        model.readProcessesAgain()
         applyPreferences()
         let rowsChanged = model.processLimit > oldLimit || model.groupsProcesses != wasGrouping
-        if model.includeProcesses, !wasSampling || rowsChanged {
+        if model.includeProcesses, !wasSampling || rowsChanged || model.readsProcessesOnce {
             sampleNow()
         }
     }

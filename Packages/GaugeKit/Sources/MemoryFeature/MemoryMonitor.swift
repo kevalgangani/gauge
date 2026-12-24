@@ -27,6 +27,7 @@ public final class MemoryMonitor: Feature {
     public let dropdownCustomization: DropdownCustomization?
     private var subscription: SamplerSubscription?
     private var openDetails = DetailOpenCount()
+    private var openPreviews = DetailOpenCount()
     private var freshness = HistoryFreshness()
 
     /// Creates the feature. Pass a custom `reader` only in tests or previews.
@@ -232,6 +233,19 @@ public final class MemoryMonitor: Feature {
         sampleNow()
     }
 
+    /// Reads the processes once for the picture in Settings.
+    public func previewDidOpen() {
+        openPreviews.open()
+        model.readProcessesAgain()
+        applyPreferences()
+        sampleNow()
+    }
+
+    public func previewDidClose() {
+        guard openPreviews.close() else { return }
+        applyPreferences()
+    }
+
     /// Samples at once, without processes: the summary has no list of them.
     public func summaryDidOpen() { sampleNow() }
 
@@ -251,8 +265,9 @@ public final class MemoryMonitor: Feature {
         model.processLimit = processes.topProcessCount
         model.groupsProcesses = processes.groupsProcesses
         model.countsInactiveAsFree = preferences.countsInactiveAsFree
+        model.readsProcessesOnce = openPreviews.isOpen && !openDetails.isOpen
         model.includeProcesses =
-            openDetails.isOpen && processes.topProcessCount > 0
+            (openDetails.isOpen || openPreviews.isOpen) && processes.topProcessCount > 0
             && dropdownCustomization?.isShown(MemoryDropdown.processesID) != false
     }
 
@@ -264,10 +279,15 @@ public final class MemoryMonitor: Feature {
         let oldLimit = model.processLimit
         let wasGrouping = model.groupsProcesses
         let oldInactive = model.countsInactiveAsFree
+        let listChanged =
+            preferences.processes.topProcessCount != oldLimit
+            || preferences.processes.groupsProcesses != wasGrouping
+        if listChanged { model.readProcessesAgain() }
         applyPreferences()
         let processesChanged =
             model.includeProcesses
-            && (!wasSampling || model.processLimit > oldLimit || model.groupsProcesses != wasGrouping)
+            && (!wasSampling || model.processLimit > oldLimit || model.groupsProcesses != wasGrouping
+                || (listChanged && model.readsProcessesOnce))
         if processesChanged || model.countsInactiveAsFree != oldInactive {
             sampleNow()
         }

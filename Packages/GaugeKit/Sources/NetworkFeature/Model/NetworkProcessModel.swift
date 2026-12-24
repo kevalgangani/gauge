@@ -44,12 +44,19 @@ final class NetworkProcessModel {
         self.pause = pause
     }
 
+    /// Whether it stops after one list, which is kept.
+    @ObservationIgnored private var readsOnce = false
+    /// Whether that one list is here.
+    @ObservationIgnored private var holdsList = false
+
     /// Whether samples are being taken.
     var isSampling: Bool { loop != nil }
 
-    /// Starts sampling until ``close()``.
-    func open() {
-        guard loop == nil else { return }
+    /// Starts sampling until ``close()``; with `once`, until there is a list.
+    func open(once: Bool = false) {
+        readsOnce = once
+        if !once { holdsList = false }
+        guard loop == nil, !holdsList else { return }
         loop = Task { [weak self] in
             await self?.sampleUntilCancelled()
         }
@@ -78,6 +85,11 @@ final class NetworkProcessModel {
             if run == current { run = nil }
             guard !Task.isCancelled else { return }
             record(result)
+            if readsOnce, case .success = result {
+                holdsList = true
+                loop = nil
+                return
+            }
             try? await Task.sleep(for: pause)
         }
     }
@@ -86,6 +98,11 @@ final class NetworkProcessModel {
     func close() {
         loop?.cancel()
         loop = nil
+    }
+
+    /// Lets the next ``open(once:)`` read a new list; the kept one stays until it is here.
+    func readAgain() {
+        holdsList = false
     }
 
     private func listTop() {

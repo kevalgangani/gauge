@@ -10,7 +10,7 @@ extension BatteryMonitor {
         energy.groupsProcesses = preferences.processes.groupsProcesses
         let isShown = dropdownCustomization?.isShown(BatteryDropdown.energyID) ?? true
         if isAvailable, isDetailOpen, isShown, preferences.processes.topProcessCount > 0 {
-            energy.open()
+            energy.open(once: !isDropdownOpen)
         } else if energy.isOpen {
             energy.close()
         }

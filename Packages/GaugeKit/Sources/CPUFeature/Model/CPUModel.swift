@@ -44,9 +44,19 @@ public final class CPUModel {
     /// Whether to also sample per-process CPU time (more expensive; on while the detail view is open).
     public var includeProcesses = false {
         didSet {
-            if includeProcesses && !oldValue { hasProcessSample = false }
+            if includeProcesses && !oldValue {
+                hasProcessSample = false
+                holdsProcesses = false
+            }
         }
     }
+    /// Whether the processes are read until there is one list, which is then kept: for the picture
+    /// of the dropdown in Settings.
+    @ObservationIgnored var readsProcessesOnce = false
+    /// Whether that one list is here.
+    @ObservationIgnored private(set) var holdsProcesses = false
+    /// Whether the next sample reads the processes.
+    var samplesProcesses: Bool { includeProcesses && !(readsProcessesOnce && holdsProcesses) }
     /// `true` once a sample taken with `includeProcesses` on has been compared with a baseline
     /// that was also read with processes, so an empty `topProcesses` then means "nothing to
     /// show" rather than "not here yet".
@@ -105,6 +115,11 @@ public final class CPUModel {
         hasProcessSample = false
     }
 
+    /// Reads a new list in place of the kept one, which stays until it is here.
+    public func readProcessesAgain() {
+        holdsProcesses = false
+    }
+
     /// Takes one sample and updates the published state.
     public func sample() async {
         guard gate.enter() else { return }
@@ -112,7 +127,7 @@ public final class CPUModel {
     }
 
     private func sampleOnce() async {
-        let withProcesses = includeProcesses
+        let withProcesses = samplesProcesses
         switch await Self.read(from: reader, includeProcesses: withProcesses) {
         case .success(let snapshot):
             record(snapshot, withProcesses: withProcesses)
@@ -154,8 +169,12 @@ public final class CPUModel {
             loadHistory.append(usage.load)
             if let average = snapshot.loadAverage { loadAverageHistory.append(average) }
             sampleStamp += 1
-            topProcesses = usage.processes
-            if withProcesses && previousIncludedProcesses { hasProcessSample = true }
+            let isComplete = withProcesses && previousIncludedProcesses
+            if !readsProcessesOnce || (isComplete && !holdsProcesses) { topProcesses = usage.processes }
+            if isComplete {
+                hasProcessSample = true
+                holdsProcesses = readsProcessesOnce
+            }
         }
         keepAsBaseline(snapshot, withProcesses: withProcesses)
         consecutiveFailures = 0

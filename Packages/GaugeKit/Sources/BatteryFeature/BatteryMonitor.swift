@@ -41,8 +41,11 @@ public final class BatteryMonitor: Feature {
     private let settings: SettingsStore
     private var subscription: SamplerSubscription?
     private var openDetails = DetailOpenCount()
+    private var openPreviews = DetailOpenCount()
     /// Whether the dropdown is open, which lists the apps using the most energy.
-    var isDetailOpen: Bool { openDetails.isOpen }
+    var isDetailOpen: Bool { openDetails.isOpen || openPreviews.isOpen }
+    /// Whether the list of apps stays live: not for the picture in Settings alone.
+    var isDropdownOpen: Bool { openDetails.isOpen }
     /// Lets history take each sample once.
     private var historyFreshness = HistoryFreshness()
 
@@ -65,7 +68,10 @@ public final class BatteryMonitor: Feature {
         self.dropdownCustomization = BatteryDropdown.customization(settings: settings, preferences: preferences)
         self.isAvailable = reader.hasBattery()
         updateEnergySampling()
-        preferences.processes.onChange = { [weak self] in self?.updateEnergySampling() }
+        preferences.processes.onChange = { [weak self] in
+            self?.energy.readAgain()
+            self?.updateEnergySampling()
+        }
     }
 
     /// The "Battery" item showing the charge; none on a Mac without a battery.
@@ -253,6 +259,20 @@ public final class BatteryMonitor: Feature {
         updateEnergySampling()
         sampleNow()
         refreshMaximumCapacity()
+    }
+
+    /// Reads the apps using energy once for the picture in Settings.
+    public func previewDidOpen() {
+        openPreviews.open()
+        energy.readAgain(keepingList: false)
+        updateEnergySampling()
+        sampleNow()
+        refreshMaximumCapacity()
+    }
+
+    public func previewDidClose() {
+        guard openPreviews.close() else { return }
+        updateEnergySampling()
     }
 
     /// Samples at once and asks for the maximum capacity, which the summary shows, but not for the apps
