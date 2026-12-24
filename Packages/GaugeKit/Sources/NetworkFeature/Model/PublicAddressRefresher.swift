@@ -29,7 +29,8 @@ final class PublicAddressRefresher {
     /// while off or when the service doesn't say.
     private(set) var countryCode: String?
 
-    /// Called when ``countryCode`` appears or goes away, so the flag item is shown or hidden.
+    /// Called when ``countryCode`` appears or goes away, so the flag item is shown or hidden, and
+    /// when the option it waits for changes.
     @ObservationIgnored var onCountryPresenceChange: (@MainActor () -> Void)?
 
     @ObservationIgnored private let model: PublicAddressModel

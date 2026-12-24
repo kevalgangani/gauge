@@ -73,14 +73,17 @@ struct StandInDisks: DiskReading {
     func readActivity() throws -> DiskActivitySnapshot { throw NothingToRead() }
     func readStartupVolume() throws -> VolumesSnapshot { throw NothingToRead() }
     func readVolumes(measuring uuids: Set<String>?) throws -> VolumesSnapshot {
-        let volumes = [("/", "Macintosh HD", true, "MAIN"), ("/Volumes/Backup", "Backup", false, "1A2B3C4D")]
+        func volume(_ id: String, _ name: String, _ kind: VolumeKind, _ uuid: String) -> Volume {
+            Volume(
+                id: id, name: name, kind: kind, isStartup: id == "/", totalBytes: 1000, availableBytes: 250,
+                uuid: uuid, isRemovable: false, purgeableBytes: 0, driveID: nil)
+        }
         return VolumesSnapshot(
-            volumes: volumes.map { id, name, isStartup, uuid in
-                Volume(
-                    id: id, name: name, kind: isStartup ? .internal : .external, isStartup: isStartup,
-                    totalBytes: 1000, availableBytes: 250, uuid: uuid, isRemovable: false, purgeableBytes: 0,
-                    driveID: nil)
-            }, timestamp: .now)
+            volumes: [
+                volume("/", "Macintosh HD", .internal, "MAIN"),
+                volume("/Volumes/Backup", "Backup", .external, "1A2B3C4D"),
+                volume("/Volumes/Installer", "Installer", .diskImage, "5E6F7A8B"),
+            ], timestamp: .now)
     }
 }
 

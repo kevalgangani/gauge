@@ -85,9 +85,11 @@ extension DiskModel {
             listIsInvalidated = false
             lastListRead = now()
             let reader = reader
+            let gone = departed
             let result = await Task.detached(priority: .utility) {
                 Result { try reader.readVolumes(measuring: measured) }
             }.value
+            if case .success = result { confirm(departed: gone) }
             recordList(result)
             if case .failure = result {
                 // Still wanted, after the interval.
