@@ -43,6 +43,8 @@ struct SettingsPicturesTests {
             try await WindowRenderer.write(window, named: "settings-general", isDark: isDark)
             model.destination = .combined
             try await WindowRenderer.write(window, named: "settings-combined", isDark: isDark)
+            model.destination = .appSwitcher
+            try await WindowRenderer.write(window, named: "settings-appSwitcher", isDark: isDark)
         }
     }
 
