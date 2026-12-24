@@ -28,6 +28,8 @@ struct OptionsOf170Tests {
         case .toggle:
             #expect(control.text == (isOn(option, in: modules) ? "1" : "0"))
             control.press(until: hasSaved)
+        case .remove:
+            control.press(until: hasSaved)
         case .menu(_, let shows, let pick):
             #expect(control.text == shows)
             Self.choose(pick, in: control, until: hasSaved)
@@ -46,7 +48,7 @@ struct OptionsOf170Tests {
         let after = modules.saved
         #expect(after[option.key].map(Self.plain) == option.saves)
         let others = Set(before.keys).union(after.keys).filter {
-            ![option.key, option.alongWith].contains($0) && before[$0] != after[$0]
+            !([option.key] + option.alongWith).contains($0) && before[$0] != after[$0]
         }
         #expect(others.isEmpty)
     }
@@ -64,7 +66,7 @@ struct OptionsOf170Tests {
     private static let checkedElsewhere = [
         // Agreed merges: the section's switch, always the footprint, and macOS's own Reduce Motion.
         "cpu.showCores": "SettingsMigrationTests", "memory.processMemory": "merged",
-        "switcher.instantSelection": "merged",
+        "switcher.instantSelection": "merged", "network.showBSDNames": "merged: always shown",
         // The same option of another item, copy or module.
         "item.": "the rows of item.cpu above, and MenuBarOf170Tests",
         "module.": "the row of module.memory above, and MenuBarOf170Tests",
@@ -77,8 +79,7 @@ struct OptionsOf170Tests {
         "hasSeenWelcome": "WelcomeModelTests", "devices.known": "DeviceBatteryModelTests",
         "switcher.suppressedSystemShortcuts": "SystemShortcutKeeperTests", "SU": "Sparkle's own",
         // Modules whose redesign isn't merged yet.
-        "network.": "to come", "disk.": "to come", "battery.": "to come", "sensors.": "to come",
-        "sound.": "to come",
+        "disk.": "to come", "sound.": "to come",
     ]
 
     // MARK: - Settings
@@ -94,8 +95,9 @@ struct OptionsOf170Tests {
     /// Whether what a switch stands for is on.
     private func isOn(_ option: OptionOf170, in modules: StandInModules) -> Bool {
         let value = modules.store.defaults.object(forKey: option.key)
-        // The one list among the switches: what is hidden.
-        if let hidden = value as? [String] { return !hidden.contains("cores") }
+        if case .toggle(_, let hides?) = option.control {
+            return !(value as? [String] ?? []).contains(hides)
+        }
         return value as? Bool ?? false
     }
 
@@ -151,7 +153,8 @@ struct OptionsOf170Tests {
             all.first { $0.role == role.rawValue && $0.label.hasPrefix(name) }
         }
         switch option.control {
-        case .toggle(let name): return named(.checkBox, name) ?? toggle(after: name, in: all)
+        case .toggle(let name, _): return named(.checkBox, name) ?? toggle(after: name, in: all)
+        case .remove(let name): return named(.button, "Remove \(name)")
         case .menu(let name, _, _): return named(.popUpButton, name)
         case .segment(let shows, _):
             return all.first {

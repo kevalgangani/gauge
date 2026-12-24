@@ -16,8 +16,10 @@ struct OptionOf170: CustomTestStringConvertible, Sendable {
 
     /// How the option is changed. The first text is the control's name.
     enum Control: Sendable {
-        /// Turned the other way.
-        case toggle(String)
+        /// Turned the other way. `hides` is what it stands for in a list of hidden things.
+        case toggle(String, hides: String? = nil)
+        /// Taken off a list.
+        case remove(String)
         case menu(String, shows: String, pick: String)
         /// One of several segments or pictures.
         case segment(shows: String, pick: String)
@@ -35,14 +37,14 @@ struct OptionOf170: CustomTestStringConvertible, Sendable {
     let saves: String?
     /// Settings that differ from `settings-1.7.0.json`, for an option that would not show with those.
     var given: [String: any Sendable] = [:]
-    /// Another key that is always saved along.
-    var alongWith: String?
+    /// Other keys that are always saved along.
+    var alongWith: [String] = []
 
     var testDescription: String { key }
 
     init(
         _ key: String, _ page: Page, _ control: Control, saves: String?, given: [String: any Sendable] = [:],
-        alongWith: String? = nil
+        alongWith: [String] = []
     ) {
         self.key = key
         self.page = page
@@ -59,14 +61,14 @@ extension OptionOf170 {
     /// The switcher with pictures of windows.
     private static let pictures: [String: any Sendable] = ["switcher.layout": "previews"]
 
-    static let all = app + cpuAndGPU + memory + keepAwakeAndBluetooth + switcher
+    static let all = app + cpuAndGPU + memory + keepAwakeAndBluetooth + switcher + batteryAndSensors + network
 
     private static let app = [
         OptionOf170(
             "sampling.intervalSeconds", .general, .segment(shows: "Medium", pick: "Fast"), saves: "1"),
         OptionOf170(
             "display.temperatureUnit", .general,
-            .menu("Temperature unit", shows: "Fahrenheit (°F)", pick: "Celsius (°C)"), saves: "celsius"),
+            .segment(shows: "Fahrenheit", pick: "Celsius"), saves: "celsius"),
         OptionOf170("history.enabled", .general, .toggle("Keep history"), saves: "0"),
         OptionOf170("module.memory.enabled", .sidebar, .toggle("Memory"), saves: "0"),
         OptionOf170("combined.enabled", .sidebar, .toggle("Combined"), saves: "0"),
@@ -83,8 +85,9 @@ extension OptionOf170 {
             given: ["cpu.showCores": true]),
         // Off since "Show cores" was; hidden beside it was the load average.
         OptionOf170(
-            "dropdown.cpu.hidden", .module("cpu", .dropdown), .toggle("Cores"), saves: "( loadAverage )",
-            alongWith: "dropdown.cpu.sections"),
+            "dropdown.cpu.hidden", .module("cpu", .dropdown), .toggle("Cores", hides: "cores"),
+            saves: "( loadAverage )",
+            alongWith: ["dropdown.cpu.sections"]),
         OptionOf170(
             "dropdown.cpu.color.user", .module("cpu", .dropdown), .color("User", shows: "#112233FF"),
             saves: "#FF0000FF"),
@@ -129,12 +132,13 @@ extension OptionOf170 {
             saves: "0"),
         OptionOf170(
             "keepAwake.batteryLimit", .module("keepAwake", .options),
-            .menu("Stop when the battery reaches", shows: "30%", pick: "10%"), saves: "10"),
+            .menu("Stop at battery level", shows: "30%", pick: "10%"), saves: "10"),
         OptionOf170(
             "battery.airPodsAsOneItem", .module("bluetooth", .menuBar), .toggle("AirPods as one item"), saves: "0"),
         OptionOf170(
             "item.battery.device.aa-bb-cc-dd-ee-ff.enabled", .module("bluetooth", .menuBar),
-            .toggle("Magic Mouse"), saves: "0"),
+            .remove("Magic Mouse"), saves: "0",
+            alongWith: ["item.battery.device.aa-bb-cc-dd-ee-ff.instances", "menuBar.order"]),
         OptionOf170(
             "item.battery.devices.warning.enabled", .module("bluetooth", .alerts),
             .toggle("Turn red below a limit"), saves: "0"),
@@ -143,6 +147,56 @@ extension OptionOf170 {
             saves: "0.25"),
         OptionOf170(
             "item.battery.devices.alert.enabled", .module("bluetooth", .alerts), .toggle("Notify Me"), saves: "1"),
+    ]
+
+    private static let batteryAndSensors = [
+        OptionOf170(
+            "battery.menuBarValue", .module("battery", .menuBar),
+            .menu("Menu bar shows", shows: "Time Remaining", pick: "Charge"), saves: "charge"),
+        OptionOf170(
+            "battery.lookPerPowerState", .module("battery", .options),
+            .toggle("Different style for each power state"), saves: "0"),
+        OptionOf170(
+            "battery.style.charging", .module("battery", .options), .menu("Charging", shows: "Ring", pick: "Bar"),
+            saves: "bar"),
+        OptionOf170(
+            "battery.style.onBattery", .module("battery", .options),
+            .menu("On battery", shows: "Bar", pick: "Histogram"), saves: "histogram"),
+        OptionOf170(
+            "battery.style.charged", .module("battery", .options),
+            .menu("Charged", shows: "Symbol & Value", pick: "Label & Value"), saves: "labelValue"),
+        OptionOf170(
+            "battery.topProcessCount", .module("battery", .dropdown), .menu("Energy use", shows: "3", pick: "5"),
+            saves: "5"),
+        OptionOf170("battery.groupsProcesses", .module("battery", .dropdown), .toggle("Group by app"), saves: "1"),
+        OptionOf170(
+            "sensors.hiddenGroups", .module("sensors", .dropdown), .toggle("Battery", hides: "battery"), saves: "( )"),
+    ]
+
+    private static let network = [
+        OptionOf170(
+            "network.rateAllInterfaces", .module("network", .options),
+            .menu("Count speed on", shows: "en0", pick: "All adapters"), saves: "1"),
+        OptionOf170(
+            "network.rateInterface", .module("network", .options),
+            .menu("Count speed on", shows: "en0", pick: "Automatic"), saves: ""),
+        OptionOf170(
+            "network.rateUnit", .module("network", .options), .menu("Units", shows: "Mbps", pick: "kB/s"),
+            saves: "kilobytes"),
+        OptionOf170(
+            "network.rateDecimals", .module("network", .options), .segment(shows: "1", pick: "2"), saves: "2"),
+        OptionOf170(
+            "network.showPublicAddress", .module("network", .options), .toggle("Show public IP address"),
+            saves: "0"),
+        OptionOf170(
+            "network.showWiFiName", .module("network", .options), .toggle("Show Wi-Fi network name"), saves: "0"),
+        OptionOf170(
+            "network.graphLayout", .module("network", .dropdown), .segment(shows: "Overlaid", pick: "Centred"),
+            saves: "centred"),
+        OptionOf170("network.groupsProcesses", .module("network", .dropdown), .toggle("Group by app"), saves: "1"),
+        OptionOf170(
+            "network.showInactiveAdapters", .module("network", .dropdown),
+            .toggle("Show adapters that aren't connected"), saves: "1"),
     ]
 
     private static let switcher = [
