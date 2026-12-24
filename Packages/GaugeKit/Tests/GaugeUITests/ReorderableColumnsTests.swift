@@ -188,7 +188,7 @@ private struct ColumnsHost: View {
     var body: some View {
         ReorderableList(
             ids: model.ids, columns: 3, rowHeight: Self.rowHeight,
-            onMove: { model.ids = MenuBarOrder.moving($0, to: $1, in: model.ids) },
+            onMove: { model.ids = ListOrder.moving($0, to: $1, in: model.ids) },
             canMove: { !model.fixed.contains($0) }, name: { Text(verbatim: $0) },
             row: { id in
                 if model.marked == id {

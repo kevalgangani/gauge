@@ -159,7 +159,7 @@ final class SettingsModel {
             Module(feature: feature, entries: feature.menuBarItems.map { Entry(item: $0, feature: feature) })
         }
         moduleTabs = Dictionary(uniqueKeysWithValues: modules.map { ($0.id, tabsWithContent(of: $0)) })
-        entries = MenuBarOrder.arrange(modules.flatMap(\.entries), id: \.id, savedOrder: settings.menuBarOrder)
+        entries = ListOrder.arrange(modules.flatMap(\.entries), id: \.id, savedOrder: settings.menuBarOrder)
         readSettings()
         listedForItemIDs = shownItemIDs
     }
@@ -267,7 +267,7 @@ final class SettingsModel {
     func reorder(_ moved: [String]) {
         guard moved != instances.map(\.id) else { return }
         settings.menuBarOrder = moved
-        entries = MenuBarOrder.arrange(entries, id: \.id, savedOrder: moved)
+        entries = ListOrder.arrange(entries, id: \.id, savedOrder: moved)
         apply()
     }
 

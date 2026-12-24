@@ -270,7 +270,7 @@ final class AppAudioModel {
         let isPinned = pinned.contains(id)
         let group = apps.filter { $0.isPinned == isPinned }.map(\.id)
         guard group.contains(id) else { return }
-        arrangement = AppAudioRules.arrangement(arrangement, moving: id, to: index, among: group)
+        arrangement = ListOrder.moving(id, to: index, listed: group, in: arrangement)
         defaults.set(arrangement, forKey: Self.arrangementKey)
         refresh()
     }

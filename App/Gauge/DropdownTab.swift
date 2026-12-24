@@ -62,7 +62,7 @@ struct DropdownTab: View {
                 rowHeight: customization.sections.contains { $0.note != nil } ? 46 : 34,
                 onMove: { id, index in
                     customization.setOrder(
-                        MenuBarOrder.moving(id, to: index, in: customization.sectionStates.map(\.id)))
+                        ListOrder.moving(id, to: index, in: customization.sectionStates.map(\.id)))
                 },
                 name: title, row: sectionRow)
         } header: {

@@ -141,12 +141,8 @@ final class ClockPreferences {
     /// Puts the city of `zone` at `index` among the cities this macOS knows, which are the ones
     /// with a row. A saved zone it doesn't know keeps its place.
     func move(city zone: String, to index: Int) {
-        var shown = cities.filter { TimeZone(identifier: $0) != nil }
-        guard let from = shown.firstIndex(of: zone) else { return }
-        shown.remove(at: from)
-        shown.insert(zone, at: min(max(index, 0), shown.count))
-        var next = shown.makeIterator()
-        cities = cities.map { TimeZone(identifier: $0) == nil ? $0 : next.next() ?? $0 }
+        let shown = cities.filter { TimeZone(identifier: $0) != nil }
+        cities = ListOrder.moving(zone, to: index, listed: shown, in: cities)
     }
 
     /// Whether the city is in the list, under this name of its zone or another.
