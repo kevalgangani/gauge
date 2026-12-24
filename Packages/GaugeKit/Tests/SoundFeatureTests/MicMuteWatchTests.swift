@@ -240,6 +240,22 @@ import Testing
         #expect(microphone.writes.isEmpty)
     }
 
+    /// The driver is slower than the first retry, so it is told the same twice. Once it has done that, it is
+    /// back, and what somebody sets then counts.
+    @Test func oneThatWasToldTwiceIsBackAllTheSame() {
+        sound.monitor.stop()
+        sound.monitor.toggleMicMute()
+        hardware.isSlow = true
+        sound.monitor.toggleMicMute()
+        clock.advance(MicrophoneModel.restoreRetries[0])
+        hardware.settleInputs()
+        #expect(hardware.watched.isEmpty)
+        hardware.isSlow = false
+        (hardware.inputVolumes[10], hardware.inputMutes[10]) = (0, true)
+        for _ in 0..<2 { sound.monitor.toggleMicMute() }
+        #expect(hardware.inputVolumes == [10: 0, 13: 0.5])
+    }
+
     // MARK: Checked anew
 
     /// It comes back at once, under another number, and nobody saw it away. Mic Mute tries it as often as any
