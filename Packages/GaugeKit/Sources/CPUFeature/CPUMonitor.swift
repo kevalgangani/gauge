@@ -76,7 +76,8 @@ public final class CPUMonitor: SamplingFeature {
     /// The total-load item, shown by default.
     private var totalItem: MenuBarItem {
         MenuBarItem(
-            id: "cpu", title: Self.displayName, caption: Self.displayName,
+            id: "cpu", title: Self.displayName,
+            caption: LocalizedStringResource("cpu.menuBarLabel", defaultValue: "CPU", bundle: .cpuFeature),
             summary: LocalizedStringResource("Total processor load across all cores.", bundle: .cpuFeature),
             symbolName: Self.symbolName, tint: .blue, defaultEnabled: true,
             // A steady load still moves a few points between readings: off 5 points below.

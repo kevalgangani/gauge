@@ -72,7 +72,7 @@ final class ModuleTabsTests: ModulePageTests {
         }
         // The page's own parts.
         #expect(try texts(on: .dropdown, of: model).contains("Drag to reorder. The preview follows."))
-        #expect(try texts(on: .alerts, of: model).contains("Turn red past a limit"))
+        #expect(try texts(on: .alerts, of: model).contains("Turn red above a limit"))
     }
 
     @Test func aColourOfTheDropdownIsPickedAndPutBack() throws {
@@ -127,7 +127,7 @@ final class ModuleTabsTests: ModulePageTests {
         #expect(model.tabs(of: model.modules[0]) == [.menuBar, .dropdown, .alerts])
         let texts = try texts(on: .alerts, of: model)
         #expect(texts.contains("Every item"))
-        #expect(!texts.contains("Turn red past a limit"))
+        #expect(!texts.contains("Turn red above a limit"))
     }
 
     /// The modules the redesign adds, as the boards have them, whatever this Mac has connected.

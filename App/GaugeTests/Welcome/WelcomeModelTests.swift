@@ -77,7 +77,7 @@ final class WelcomeModelTests: WelcomeTestCase {
     @Test func withoutFansTheSensorsCardDoesNotPromiseThem() throws {
         let model = makeModel(modules(with: WelcomeFeature<SensorsID>(["temperature": true])))
         #expect(try String(localized: row(model, "sensors").subtitle) == "Hottest sensor")
-        #expect(try String(localized: row(makeModel(), "sensors").subtitle) == "Hottest sensor and fans")
+        #expect(try String(localized: row(makeModel(), "sensors").subtitle) == "Fans and hottest sensor")
     }
 
     // MARK: Bluetooth

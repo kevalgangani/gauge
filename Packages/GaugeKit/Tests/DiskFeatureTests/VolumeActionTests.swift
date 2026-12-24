@@ -57,10 +57,10 @@ import Testing
         let busy = VolumeActionError.inUse(pid: 5, mountPoint: nil)
         #expect(
             text(busy, user: .app("Preview"))
-                == "Preview is using “Backup”. Quit it or close its files, then try again.")
+                == "Preview is using “Backup”. Quit the app or close the files on that disk, then try again.")
         #expect(
             text(busy, busyName: "Photos", user: .app("Preview"))
-                == "Preview is using “Photos”. Quit it or close its files, then try again.")
+                == "Preview is using “Photos”. Quit the app or close the files on that disk, then try again.")
         #expect(text(busy) == "“Backup” is in use. Close its files, then try again.")
         #expect(
             text(busy, user: .diskImage)

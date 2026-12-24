@@ -60,11 +60,11 @@ extension WheelTests {
 
         @Test func theMicrophoneAndTheAppsGoOnFromWhereTheyAreToo() throws {
             let pointer = SliderPointer(sound.dropdown)
-            try pointer.enter("Input level")
+            try pointer.enter("Input volume")
             system { $0.inputVolumes[10] = 0.2 }
             try pointer.notch()
             #expect(isNear(sound.hardware.inputVolumes[10] ?? -1, 0.25))
-            try pointer.leave("Input level")
+            try pointer.leave("Input volume")
 
             try pointer.enter("Music volume")
             sound.monitor.appAudio.setVolume(0.1, app: "com.apple.Music")
@@ -84,7 +84,7 @@ extension WheelTests {
 
         /// The device can't say its volume for a moment, as while headphones connect again. That isn't 0: the
         /// next notch would set 5%, and one after a long way down something else.
-        @Test(arguments: ["Output volume", "Input level"]) func aVolumeThatIsMissingIsNotZero(slider: String) throws {
+        @Test(arguments: ["Output volume", "Input volume"]) func aVolumeThatIsMissingIsNotZero(slider: String) throws {
             let pointer = SliderPointer(sound.dropdown)
             try pointer.enter(slider)
             try pointer.notch()
@@ -100,7 +100,7 @@ extension WheelTests {
 
         @Test func oneNotchIsOneChange() throws {
             let pointer = SliderPointer(sound.dropdown)
-            try pointer.enter("Input level")
+            try pointer.enter("Input volume")
             let before = sound.hardware.inputWrites
             try pointer.notch()
             #expect(sound.hardware.inputWrites == before + 1)
@@ -175,12 +175,12 @@ extension WheelTests {
         @Test func duringMicMuteTheLevelIsDisabled() async throws {
             sound.monitor.toggleMicMute()
             let pointer = SliderPointer(sound.dropdown)
-            #expect(try !pointer.slider("Input level").isEnabled)
-            try pointer.enter("Input level")
+            #expect(try !pointer.slider("Input volume").isEnabled)
+            try pointer.enter("Input volume")
             try pointer.notch()
             sound.monitor.toggleMicMute()
             // That notch was the page's, so the scroll stays with the page now that the slider is enabled.
-            #expect(await waitUntil { pointer.found("Input level")?.isEnabled == true })
+            #expect(await waitUntil { pointer.found("Input volume")?.isEnabled == true })
             try await Task.sleep(for: .milliseconds(50))
             try pointer.notch()
             #expect(sound.hardware.inputVolumes[10] == 0.7)

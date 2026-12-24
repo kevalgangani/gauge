@@ -60,6 +60,20 @@ import Testing
         #expect(!PublicAddressSection(ipv4: .failed, ipv6: .failed).detailsLoading)
     }
 
+    /// The service answers in English; the country's name is the system's, the region stays.
+    @Test func theCountryIsNamedInTheGivenLanguage() {
+        let german = Locale(identifier: "de")
+        let section = PublicAddressSection(ipv4: .loaded(.fixtureV4), ipv6: .failed, locale: german)
+        #expect(section.location == "🇮🇳 Indien · Maharashtra")
+    }
+
+    @Test func theServicesNameStandsWhereThereIsNoCode() {
+        let info = PublicAddressInfo(
+            family: .ipv4, address: "203.0.113.7", countryCode: nil, countryName: "Somewhere", regionName: nil,
+            asn: nil, organization: nil)
+        #expect(PublicAddressSection(ipv4: .loaded(info), ipv6: .failed).location == "Somewhere")
+    }
+
     @Test func flagEmojiComesFromTheCountryCode() {
         #expect(PublicAddressSection.flag("IN") == "🇮🇳")
         #expect(PublicAddressSection.flag("us") == "🇺🇸")
@@ -79,7 +93,8 @@ import Testing
             family: .ipv4, address: "203.0.113.7", countryCode: "IN", countryName: nil, regionName: "Maharashtra",
             asn: nil, organization: "Jio")
         let other = PublicAddressSection(ipv4: .loaded(nothing), ipv6: .failed)
-        #expect(other.location == "🇮🇳 Maharashtra")
+        // The system names the country of a code the service sent without a name.
+        #expect(other.location == "🇮🇳 India · Maharashtra")
         #expect(other.provider == "Jio")
     }
 

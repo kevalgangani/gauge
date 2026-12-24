@@ -58,7 +58,7 @@ public enum Formatters {
         guard value.isFinite, let bytes = Int64(exactly: max(value, 0).rounded()) else {
             return placeholder
         }
-        return self.bytes(bytes, locale: locale) + "/s"
+        return RateText.perSecond(self.bytes(bytes, locale: locale), locale: locale)
     }
 
     /// Formats a byte count: `.file` (the default) uses Finder's decimal units, `.memory`

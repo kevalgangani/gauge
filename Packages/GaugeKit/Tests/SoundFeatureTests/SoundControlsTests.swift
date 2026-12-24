@@ -18,7 +18,7 @@ import Testing
     /// VoiceOver has the switch instead, so only a click reaches it.
     @Test func theRoundMicrophoneButtonTurnsMicMuteOnAndOff() async throws {
         try await sound.onScreen { window, frame in
-            let slider = try frame("Input level")
+            let slider = try frame("Input volume")
             let button = CGPoint(x: slider.minX - 8 - SoundDeviceRow.iconSize / 2, y: slider.midY)
             for isMuted in [true, false] {
                 ActiveApp.clickAtOnce(button, in: window)
@@ -30,7 +30,7 @@ import Testing
     /// Core Audio reports every write, and each of those reads everything again.
     @Test func oneStepIsOneWrite() async throws {
         let view = HostedView(sound.dropdown)
-        for label in ["Output volume", "Input level"] {
+        for label in ["Output volume", "Input volume"] {
             let before = sound.hardware.writes
             try #require(try await view.element(label)).increment()
             #expect(sound.hardware.writes == before + 1, "\(label)")
@@ -178,8 +178,8 @@ import Testing
         .formStyle(.grouped).frame(height: 1_000)
         let tags = Set(try await HostedView(options, width: 620).elements().map(\.help))
         for tag in [
-            "When an output connects or disconnects, the first connected one below is used.",
-            "When a microphone connects or disconnects, the first connected one below is used.",
+            "When an output connects or disconnects, the first one below that is connected is used.",
+            "When a microphone connects or disconnects, the first one below that is connected is used.",
             "The volume keys move in quarter steps, as with Option-Shift held.",
             "So the speakers don't play at the headphones' volume.", "Alert sounds and interface sounds.",
             "Unmuting in a call app's own controls turns Mic Mute off everywhere.",

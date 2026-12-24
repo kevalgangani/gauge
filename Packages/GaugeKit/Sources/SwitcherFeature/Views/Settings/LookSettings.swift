@@ -23,7 +23,7 @@ struct LookSettings: View {
         Section {
             SettingsPicker(selection: $settings.placement) {
                 Text("With the pointer", bundle: .module).tag(PanelPlacement.pointer)
-                Text("With the menu bar", bundle: .module).tag(PanelPlacement.menuBar)
+                Text("Main display", bundle: .module).tag(PanelPlacement.menuBar)
                 Text("With the window in use", bundle: .module).tag(PanelPlacement.activeWindow)
             } label: {
                 Text("Open on the display", bundle: .module)

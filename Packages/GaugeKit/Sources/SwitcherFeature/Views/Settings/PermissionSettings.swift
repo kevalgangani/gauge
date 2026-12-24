@@ -54,19 +54,22 @@ struct PermissionSettings: View {
         switch reason {
         case .needsAccessibility:
             LocalizedStringResource(
-                "The switcher can't work without Accessibility. Until it is allowed, macOS's own switcher answers.",
+                "The switcher can't work without Accessibility. Until it is allowed, macOS's own switcher takes over.",
                 bundle: .switcherFeature)
         case .keysRefused:
             LocalizedStringResource(
-                "macOS isn't passing keys on, so its own switcher answers. Try turning Accessibility off and on again.",
+                """
+                macOS isn't passing keys on, so its own switcher takes over. \
+                Try turning Accessibility off and on again.
+                """,
                 bundle: .switcherFeature)
         case .secureInput:
             LocalizedStringResource(
-                "A password field or an app keeps typing private. Until it stops, macOS's own switcher answers.",
+                "A password field or an app keeps typing private. Until it stops, macOS's own switcher takes over.",
                 bundle: .switcherFeature)
         case .game:
             LocalizedStringResource(
-                "A game has taken over a display. Until you leave it, macOS's own switcher answers.",
+                "A game has taken over a display. Until you leave it, macOS's own switcher takes over.",
                 bundle: .switcherFeature)
         }
     }

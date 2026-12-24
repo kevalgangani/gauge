@@ -1,4 +1,5 @@
 import Foundation
+import GaugeCore
 import SystemKit
 
 /// One hardware adapter as the Interfaces section lists it.
@@ -71,7 +72,7 @@ enum NetworkPresentation {
         if let rssi = wifi.rssi { parts.append(signalText(rssi, locale: locale)) }
         if let rate = wifi.transmitRateMbps {
             let number = rate.formatted(.number.precision(.fractionLength(0...1)).locale(locale))
-            parts.append(String(localized: "\(number) Mbps", bundle: .module, locale: locale))
+            parts.append(BitRateUnit.megabits.text(number, locale: locale))
         }
         if let channel = wifi.channel { parts.append(channelText(channel, band: wifi.band, locale: locale)) }
         return parts.joined(separator: separator)

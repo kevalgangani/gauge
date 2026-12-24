@@ -47,7 +47,7 @@ struct GeneralSettingsPane: View {
             }
         } label: {
             Text("Update frequency")
-            Text("Every 5, 3, 2 or 1 seconds.")
+            Text("Every 5, 3 or 2 seconds, or every second.")
         }
         .pickerStyle(.segmented)
     }
@@ -82,7 +82,7 @@ struct GeneralSettingsPane: View {
                 Text("Items keep their last values, dimmed.")
             }
         }
-        .help("Stops updates and history until you resume. Gauge always starts monitoring when it opens.")
+        .help("Stops new readings and history until you resume. Gauge always starts monitoring when it opens.")
     }
 
     // MARK: - History
@@ -121,7 +121,7 @@ struct GeneralSettingsPane: View {
                 .sheet(isPresented: $isEditingShortcuts) { ShortcutsSheet(model: model) }
         } label: {
             Text("Keyboard shortcuts")
-            Text("For every dropdown, Next Sound Output, Mic Mute and Keep Awake.")
+            Text("Set one for each dropdown, and for Next Sound Output, Mic Mute and Keep Awake.")
         }
     }
 }

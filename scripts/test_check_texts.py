@@ -32,6 +32,14 @@ class CheckTextsTests(unittest.TestCase):
         for part in parts:
             self.assertIn(part, problems[0])
 
+    def test_a_module_with_a_view_is_checked_though_it_has_no_catalog(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = pathlib.Path(folder) / "Row.swift"
+            path.write_text("import Foundation\n", encoding="utf-8")
+            self.assertFalse(check_texts.has_texts(path.parent))
+            path.write_text("import SwiftUI\n", encoding="utf-8")
+            self.assertTrue(check_texts.has_texts(path.parent))
+
     def test_a_text_in_a_view_that_is_not_in_the_catalog_fails(self):
         self.assert_one(self.problems('Text("now", bundle: .module)', {}), "View.swift:1", "not in the catalog", "now")
 

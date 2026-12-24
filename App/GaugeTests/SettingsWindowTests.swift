@@ -44,7 +44,7 @@ struct SettingsWindowTests {
         defer { window.close() }
         window.alphaValue = 0
         var expected = [
-            "General": "Startup, refresh rate, units, menu bar order, history and shortcuts.",
+            "General": "Startup, update frequency, units, menu bar order, history and shortcuts.",
             "Combined": "One menu bar item that shows several readings side by side. Saves room next to the notch.",
             "App Switcher": "Switch between apps and windows with ⌘Tab, with previews.",
             "About": "Version, licence, source code and updates.",

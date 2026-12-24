@@ -18,7 +18,7 @@ struct SoundAppListRows: View {
                 Text("None", bundle: .module)
             } label: {
                 Text("Hidden apps", bundle: .module)
-                Text("Open an app in the dropdown to hide it. It plays as usual.", bundle: .module)
+                Text("To hide an app, click it in the dropdown, then Hide. It plays as usual.", bundle: .module)
             }
         }
         ForEach(hidden, id: \.key) { id, name in

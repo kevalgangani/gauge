@@ -86,7 +86,7 @@ import Testing
         let view = HostedView(sound.dropdown)
         try #require(try await view.element("Output volume")).increment()
         #expect(abs((sound.hardware.volumes[3] ?? 0) - 0.5) < 0.001)
-        try #require(try await view.element("Input level")).increment()
+        try #require(try await view.element("Input volume")).increment()
         #expect(abs((sound.hardware.inputVolumes[10] ?? 0) - 0.75) < 0.001)
         // Of 200%.
         try #require(try await view.element("Music volume")).increment()

@@ -17,14 +17,14 @@ import Testing
     @Test func theLevelComesFirstThenTheMicrophonesAndTheSwitch() async throws {
         #expect(
             try await microphone(SampleSound()) == [
-                "Microphone", "Input level, 70%", "MacBook Pro Microphone, Built-in", "AirPods Pro, Bluetooth",
+                "Microphone", "Input volume, 70%", "MacBook Pro Microphone, Built-in", "AirPods Pro, Bluetooth",
                 "Mute every microphone, 0",
             ])
     }
 
     @Test func theSliderSetsTheLevel() async throws {
         let sound = SampleSound()
-        try #require(try await HostedView(sound.dropdown).element("Input level")).increment()
+        try #require(try await HostedView(sound.dropdown).element("Input volume")).increment()
         #expect((sound.hardware.inputVolumes[10] ?? 0) > 0.7)
     }
 
@@ -35,14 +35,14 @@ import Testing
         #expect(sound.hardware.inputMutes == [10: true, 13: true] && sound.hardware.inputVolumes == [10: 0, 13: 0])
         var all = try await view.elements()
         #expect(all.contains { $0.spoken == "Mic Mute On" })
-        #expect(all.contains { $0.label == "Input level" && $0.spokenValue == "Muted" && !$0.isEnabled })
+        #expect(all.contains { $0.label == "Input volume" && $0.spokenValue == "Muted" && !$0.isEnabled })
         #expect(all.contains { $0.spoken == "Mute every microphone, 1" })
 
         try #require(try await view.element("Mute every microphone")).press { !sound.monitor.microphone.isMicMuted }
         #expect(sound.hardware.inputMutes == [10: false, 13: false])
         #expect(sound.hardware.inputVolumes == [10: 0.7, 13: 0.5])
         all = try await view.elements()
-        #expect(all.contains { $0.label == "Input level" && $0.spokenValue == "70%" && $0.isEnabled })
+        #expect(all.contains { $0.label == "Input volume" && $0.spokenValue == "70%" && $0.isEnabled })
     }
 
     @Test func clickingAMicrophoneRecordsFromItAndKeepsToIt() async throws {
@@ -72,8 +72,8 @@ import Testing
     @Test func aMicrophoneWithoutALevelSaysWhereItIsSet() async throws {
         let sound = SampleSound { hardware, _ in hardware.inputVolumes[10] = nil }
         let all = try await microphone(sound)
-        #expect(all.contains("This input's level is set on the device itself."))
-        #expect(!all.contains { $0.hasPrefix("Input level") } && all.contains("Mute every microphone, 0"))
+        #expect(all.contains("This input's volume is set on the device itself."))
+        #expect(!all.contains { $0.hasPrefix("Input volume") } && all.contains("Mute every microphone, 0"))
     }
 
     @Test func withoutAMicrophoneItSaysSo() async throws {
@@ -96,7 +96,11 @@ import Testing
         sound.monitor.microphone.warning = .notRestored(["Webcam", "AirPods Pro"])
         #expect(
             try await microphone(sound).contains(
-                "Couldn't confirm that Webcam and AirPods Pro came back as before. Check the level here."))
+                """
+                Couldn't confirm that the input volume of Webcam and AirPods Pro is back to what it was. \
+                Check it here.
+                """
+            ))
         sound.monitor.microphone.warning = .unreadable
         #expect(
             try await microphone(sound).contains("Couldn't read the microphones to confirm they're muted."))

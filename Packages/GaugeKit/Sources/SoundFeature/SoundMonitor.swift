@@ -148,7 +148,7 @@ public final class SoundMonitor: Feature {
         let mic = MenuBarItem(
             id: Self.micItemID, title: LocalizedStringResource("Microphone", bundle: .soundFeature),
             caption: LocalizedStringResource("Mic", bundle: .soundFeature),
-            summary: LocalizedStringResource("Shows when Mic Mute is on.", bundle: .soundFeature),
+            summary: LocalizedStringResource("Shows whether Mic Mute is on.", bundle: .soundFeature),
             symbolName: "mic.fill", tint: .orange, defaultEnabled: false, supportedStyles: [.value],
             styleNames: [.value: LocalizedStringResource("Symbol", bundle: .soundFeature)],
             reading: { [microphone] in Self.micReading(microphone) })

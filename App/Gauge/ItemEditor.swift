@@ -137,7 +137,7 @@ struct ListedItemName: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            (Text(title) + Text(verbatim: " ") + Text(style).foregroundStyle(.secondary)).lineLimit(1)
+            Text("\(Text(title)) \(Text(style).foregroundStyle(.secondary))").lineLimit(1)
             if let absentText {
                 Spacer(minLength: 0)
                 Text(absentText).foregroundStyle(.secondary).lineLimit(1).layoutPriority(1)

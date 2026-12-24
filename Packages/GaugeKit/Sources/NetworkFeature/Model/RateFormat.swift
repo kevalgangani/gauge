@@ -32,7 +32,6 @@ struct RateFormatOptions: Equatable, Sendable {
 enum RateFormat {
     private static let placeholder = "—"
     private static let bytesPerKilobyte = 1_000.0
-    private static let perSecondSuffix = "/s"
 
     /// A byte rate with at most three significant digits below 1 MB/s, such as "1.2 kB/s",
     /// "12 kB/s" or "123 kB/s", then "1 MB/s", "12.3 MB/s" or "1.23 GB/s". Rates under
@@ -64,10 +63,9 @@ enum RateFormat {
         switch unit.name {
         case .storage(let storage):
             return measurement(value, unit: storage, fractionLength: decimals, locale: locale)
-        case .bits(let symbol):
-            // Foundation only has "Mb"; rates in bits are written "Mbps", as speeds are sold.
+        case .bits(let bitUnit):
             let number = value.formatted(.number.precision(.fractionLength(decimals)).locale(locale))
-            return "\(number) \(symbol)"
+            return bitUnit.text(number, locale: locale)
         }
     }
 
@@ -75,8 +73,8 @@ enum RateFormat {
     private enum UnitName {
         /// A byte unit Foundation names.
         case storage(UnitInformationStorage)
-        /// A bit rate's symbol, such as "Mbps".
-        case bits(String)
+        /// A rate in bits, which Foundation doesn't name.
+        case bits(BitRateUnit)
     }
 
     /// A rate unit with its size in bytes.
@@ -88,11 +86,9 @@ enum RateFormat {
     private static let kilobyte = Unit(name: .storage(.kilobytes), bytes: 1e3)
     private static let megabyte = Unit(name: .storage(.megabytes), bytes: 1e6)
     private static let gigabyte = Unit(name: .storage(.gigabytes), bytes: 1e9)
-    private static let kilobit = Unit(name: .bits("kbps"), bytes: 1e3 / 8)
-    // not a text: a unit's symbol.
-    private static let megabit = Unit(name: .bits("Mbps"), bytes: 1e6 / 8)
-    // not a text: a unit's symbol.
-    private static let gigabit = Unit(name: .bits("Gbps"), bytes: 1e9 / 8)
+    private static let kilobit = Unit(name: .bits(.kilobits), bytes: 1e3 / 8)
+    private static let megabit = Unit(name: .bits(.megabits), bytes: 1e6 / 8)
+    private static let gigabit = Unit(name: .bits(.gigabits), bytes: 1e9 / 8)
 
     private static func unit(for bytes: Double, options: RateFormatOptions) -> Unit {
         switch options.unit {
@@ -128,7 +124,7 @@ enum RateFormat {
         let style = Measurement<UnitInformationStorage>.FormatStyle(
             width: .abbreviated, usage: .asProvided,
             numberFormatStyle: .number.precision(.fractionLength(fractionLength)))
-        return Measurement(value: value, unit: unit).formatted(style.locale(locale)) + perSecondSuffix
+        return RateText.perSecond(Measurement(value: value, unit: unit).formatted(style.locale(locale)), locale: locale)
     }
 
     /// Today's format; see ``rate(_:options:locale:)``.
@@ -144,7 +140,7 @@ enum RateFormat {
             return kilobyteRate(kilobytes, fractionLength: 0, locale: locale)
         }
         guard let bytes = Int64(exactly: (kilobytes * bytesPerKilobyte).rounded()) else { return placeholder }
-        return Formatters.bytes(bytes, locale: locale) + perSecondSuffix
+        return RateText.perSecond(Formatters.bytes(bytes, locale: locale), locale: locale)
     }
 
     /// The widest rates the menu bar usually shows, "999 kB/s" and "99.9 MB/s", or

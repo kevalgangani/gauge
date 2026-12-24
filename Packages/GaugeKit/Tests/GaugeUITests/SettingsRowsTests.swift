@@ -34,7 +34,7 @@ import Testing
             defer { window.close() }
             return root.all.first { $0.text.hasPrefix("Turn red") || $0.text.hasPrefix("Red when") }?.text
         }
-        #expect(title(Self.rule) == "Turn red past a limit")
+        #expect(title(Self.rule) == "Turn red above a limit")
         let below = WarningRule(
             comparison: .below, range: 0.05...0.5, step: 0.05, defaultThreshold: 0.2, defaultEnabled: true)
         #expect(title(below) == "Turn red below a limit")

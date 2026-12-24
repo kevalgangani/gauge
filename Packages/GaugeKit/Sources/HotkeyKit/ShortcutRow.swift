@@ -38,7 +38,8 @@ public struct ShortcutRow: View {
     }
 }
 
-/// Shortcut rows for Xcode previews: one with a shortcut, one without and one that was refused.
+/// Shortcut rows for Xcode previews: one with a shortcut, one without and one that was refused. Their
+/// words are made at run time, as a literal would be handed to the translators.
 struct ShortcutRowSample: View {
     /// Keeps hotkeys in memory, so a preview never changes the app's.
     private final class Store: HotkeyStoring {
@@ -55,22 +56,32 @@ struct ShortcutRowSample: View {
 
     init() {
         let store = Store()
+        // not a text: a preview's.
         let titles = ["cpu": "CPU", "gpu": "GPU", "memory": "Memory"]
         let models = ["cpu", "gpu", "memory"].map { name in
             HotkeyEditModel(
                 name: name, otherNames: Array(titles.keys), store: store,
+                // not a text: a preview's.
                 refusalText: { "\($0.displayText) already opens the \(titles[$1] ?? $1) dropdown." })
         }
         models[2].recordAndSave(store.hotkey(named: "cpu"))
         _models = State(initialValue: models)
     }
 
+    private static func made(_ text: String) -> LocalizedStringResource {
+        LocalizedStringResource(String.LocalizationValue(text))
+    }
+
     var body: some View {
         Form {
             ShortcutRow(
-                title: "Shortcut", detail: "Opens this dropdown from any app.", model: models[0])
-            ShortcutRow(title: "GPU", model: models[1])
-            ShortcutRow(title: "Memory", model: models[2])
+                // not a text: a preview's.
+                title: Self.made("Shortcut"),
+                // not a text: a preview's.
+                detail: Self.made("Opens this dropdown from any app."), model: models[0])
+            ShortcutRow(title: Self.made("GPU"), model: models[1])
+            // not a text: a preview's.
+            ShortcutRow(title: Self.made("Memory"), model: models[2])
         }
         .formStyle(.grouped)
         .fixedSize(horizontal: false, vertical: true)

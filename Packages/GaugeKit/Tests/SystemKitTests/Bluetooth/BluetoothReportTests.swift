@@ -27,6 +27,19 @@ import Testing
             ])
     }
 
+    /// The percent sign stands where the Mac's language puts it: before the number in Turkish.
+    @Test func aLevelIsReadWhereverThePercentSignStands() {
+        let report = """
+            {"SPBluetoothDataType": [{"device_connected": [{"Buds": {
+              "device_batteryLevelLeft": "%61", "device_batteryLevelRight": "7\u{a0}%",
+              "device_batteryLevelCase": "%101"
+            }}]}]}
+            """
+        let buds = BluetoothReport.Device(
+            name: "Buds", address: nil, isConnected: true, minorType: nil, left: 0.61, right: 0.07)
+        #expect(devices(report) == [buds])
+    }
+
     /// One odd entry must not hide the others.
     @Test func whatIsNoDeviceIsLeftOut() {
         let report = """

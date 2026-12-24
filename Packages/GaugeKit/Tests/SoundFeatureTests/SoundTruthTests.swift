@@ -19,8 +19,8 @@ import Testing
         sound.monitor.toggleMicMute()
         let view = HostedView(sound.dropdown)
         var all = try await view.spoken()
-        #expect(all.contains("Mic Mute On") && all.contains("Input level, 70%"), "\(all)")
-        #expect(!all.contains("Input level, Muted"))
+        #expect(all.contains("Mic Mute On") && all.contains("Input volume, 70%"), "\(all)")
+        #expect(!all.contains("Input volume, Muted"))
         #expect(all.contains("Couldn't confirm that MacBook Pro Microphone went silent."))
 
         // It does what it was told at the next try.
@@ -28,7 +28,7 @@ import Testing
         #expect(await waitUntil { sound.hardware.inputVolumes[10] == 0 })
         sound.hardware.report()
         all = try await view.spoken()
-        #expect(all.contains("Input level, Muted"), "\(all)")
+        #expect(all.contains("Input volume, Muted"), "\(all)")
         #expect(!all.contains { $0.hasPrefix("Couldn't confirm") })
     }
 

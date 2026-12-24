@@ -51,13 +51,13 @@ public struct LimitRow: View {
             )
             .disabled(!isOn.wrappedValue && !notifies.wrappedValue)
         }
-        NotifyMeRow(isOn: notifies, hasLimit: rule.hasAdjustableThreshold)
+        NotifyMeRow(isOn: notifies, limit: rule.hasAdjustableThreshold ? rule.comparison : nil)
     }
 
     private var switchTitle: Text {
         guard rule.hasAdjustableThreshold else { return title ?? Text("Turn red", bundle: .module) }
         return switch rule.comparison {
-        case .above: Text("Turn red past a limit", bundle: .module)
+        case .above: Text("Turn red above a limit", bundle: .module)
         case .below: Text("Turn red below a limit", bundle: .module)
         }
     }

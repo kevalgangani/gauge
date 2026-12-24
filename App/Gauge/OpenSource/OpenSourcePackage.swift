@@ -20,7 +20,7 @@ struct OpenSourcePackage: Identifiable {
         OpenSourcePackage(
             id: "keyboardshortcuts",
             name: "KeyboardShortcuts",
-            purpose: "Records keyboard shortcuts.",
+            purpose: "Lets you set keyboard shortcuts.",
             licences: ["MIT"],
             page: URL(string: "https://github.com/sindresorhus/KeyboardShortcuts")),
         // No package: `GaugeIcon.outlines` has the drawings, a few of which come from Feather.

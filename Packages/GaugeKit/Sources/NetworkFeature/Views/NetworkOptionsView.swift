@@ -15,7 +15,7 @@ struct NetworkOptionsView: View {
     static let publicAddressFootnote = LocalizedStringResource(
         """
         Asks \(GeoJSClient.name) every 10 minutes and when your network changes. The IPv6 address is read \
-        from this Mac when possible. The Country item needs it.
+        from this Mac when possible. The menu bar item “Country” needs this.
         """,
         bundle: .networkFeature)
 
@@ -82,14 +82,14 @@ struct NetworkOptionsView: View {
         SettingsPicker(selection: $preferences.rateUnit) {
             Text(String(localized: "units.automatic", defaultValue: "Automatic", bundle: .module))
                 .tag(RateUnit.automatic)
-            Text(verbatim: "kB/s").tag(RateUnit.kilobytes)
-            Text(verbatim: "MB/s").tag(RateUnit.megabytes)
+            Text(verbatim: RateText.byteSymbol(.kilobytes)).tag(RateUnit.kilobytes)
+            Text(verbatim: RateText.byteSymbol(.megabytes)).tag(RateUnit.megabytes)
             Divider()
             Text("Automatic (bits)", bundle: .module).tag(RateUnit.bitsAutomatic)
-            Text(verbatim: "Mbps").tag(RateUnit.megabits)
+            Text(verbatim: BitRateUnit.megabits.symbol()).tag(RateUnit.megabits)
         } label: {
             Text("Units", bundle: .module)
-            Text("In bytes or bits, such as Mbps.", bundle: .module)
+            Text("In bytes, or in bits such as \(BitRateUnit.megabits.symbol()).", bundle: .module)
         }
     }
 
@@ -101,7 +101,9 @@ struct NetworkOptionsView: View {
             }
             Toggle(isOn: $preferences.showWiFiName) {
                 Text("Show Wi-Fi network name", bundle: .module)
-                Text("Needs Location permission. Gauge never uses or stores your location.", bundle: .module)
+                Text(
+                    "Needs Location permission, only to show this name. Gauge never asks your Mac for your location.",
+                    bundle: .module)
             }
             if showsLocationOffNote {
                 PermissionRow(
