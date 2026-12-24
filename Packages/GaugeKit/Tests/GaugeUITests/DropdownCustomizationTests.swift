@@ -149,6 +149,17 @@ import Testing
     }
 
     /// For a feature that reads something only while its section shows. A colour is no reason to.
+    @Test func aSectionHasContentWhileItIsShownAndHasSomethingInIt() throws {
+        let (d, _) = try testDefaults()
+        let customization = DropdownCustomization(
+            featureID: "cpu", sections: Self.sections, colorWells: [], settings: SettingsStore(defaults: d),
+            present: { ["graph"] })
+        #expect(customization.hasContent("graph"))
+        #expect(!customization.hasContent("cores"))
+        customization.setShown(false, sectionID: "graph")
+        #expect(!customization.hasContent("graph"))
+    }
+
     @Test func itSaysWhenTheSectionsChange() throws {
         let customization = make(try testDefaults().0)
         var shown: [[String]] = []

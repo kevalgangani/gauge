@@ -40,9 +40,8 @@ public final class BatteryMonitor: Feature {
     public let isAvailable: Bool
     private let settings: SettingsStore
     private var subscription: SamplerSubscription?
-    private var openDetails = DetailOpenCount()
-    /// Whether the dropdown is open, which lists the apps using the most energy.
-    var isDetailOpen: Bool { openDetails.isOpen }
+    /// Whether the dropdown, or its picture in Settings, is open, which lists the apps using the most energy.
+    var isDetailOpen: Bool { energy.reading.isShown }
     /// Lets history take each sample once.
     private var historyFreshness = HistoryFreshness()
 
@@ -65,7 +64,10 @@ public final class BatteryMonitor: Feature {
         self.dropdownCustomization = BatteryDropdown.customization(settings: settings, preferences: preferences)
         self.isAvailable = reader.hasBattery()
         updateEnergySampling()
-        preferences.processes.onChange = { [weak self] in self?.updateEnergySampling() }
+        preferences.processes.onChange = { [weak self] in
+            self?.energy.readAgain()
+            self?.updateEnergySampling()
+        }
     }
 
     /// The "Battery" item showing the charge; none on a Mac without a battery.
@@ -249,10 +251,25 @@ public final class BatteryMonitor: Feature {
 
     /// Samples right away so the dropdown opens with fresh values.
     public func detailDidOpen() {
-        openDetails.open()
+        energy.reading.openDetail()
         updateEnergySampling()
         sampleNow()
         refreshMaximumCapacity()
+    }
+
+    /// Reads the apps using energy once for the picture in Settings.
+    public func previewDidOpen() {
+        energy.reading.openPreview()
+        energy.readAgain(keepingList: false)
+        updateEnergySampling()
+        sampleNow()
+        refreshMaximumCapacity()
+    }
+
+    /// The picture in Settings is gone.
+    public func previewDidClose() {
+        guard energy.reading.closePreview() else { return }
+        updateEnergySampling()
     }
 
     /// Samples at once and asks for the maximum capacity, which the summary shows, but not for the apps
@@ -267,7 +284,7 @@ public final class BatteryMonitor: Feature {
 
     /// Stops refreshing the apps using the most energy, listed only while the dropdown is open.
     public func detailDidClose() {
-        guard openDetails.close() else { return }
+        guard energy.reading.closeDetail() else { return }
         updateEnergySampling()
     }
 

@@ -12,7 +12,7 @@ import os
 /// exception is opt-in: with "Show public IP address" on, geojs.io (``GeoJSClient``) is asked
 /// for the public address every 10 minutes and after a network change while the feature
 /// runs, and when the dropdown opens (see ``PublicAddressRefresher`` and ``PublicAddressModel``).
-public final class NetworkMonitor: Feature {
+public final class NetworkMonitor: SamplingFeature {
     /// Stable identifier, `"network"`.
     public static let id: FeatureID = "network"
     /// User-visible name.
@@ -44,9 +44,8 @@ public final class NetworkMonitor: Feature {
     let localNetwork: LocalNetworkModel
     /// The busiest processes, sampled only while the dropdown is open.
     let processes: NetworkProcessModel
-    private var openDetails = DetailOpenCount()
-    /// Whether the dropdown is open.
-    var isDetailOpen: Bool { openDetails.isOpen }
+    /// Whether the dropdown, or its picture in Settings, is open.
+    var isDetailOpen: Bool { processes.reading.isShown }
     /// Whether monitoring is paused: nothing is looked up or watched until it resumes.
     var isPaused = false
     /// The public address option as last seen.
@@ -210,7 +209,17 @@ public final class NetworkMonitor: Feature {
     /// at once and, with the option on, looks up the public addresses not yet cached for
     /// this network.
     public func detailDidOpen() {
-        openDetails.open()
+        processes.reading.openDetail()
+        openedDetail()
+    }
+
+    /// Reads the processes once for the picture in Settings.
+    public func previewDidOpen() {
+        processes.reading.openPreview()
+        openedDetail()
+    }
+
+    private func openedDetail() {
         model.includeWiFi = true
         processes.open()
         sampleNow()
@@ -219,16 +228,20 @@ public final class NetworkMonitor: Feature {
         }
     }
 
-    /// Samples at once. Combined's summary has the two rates and whether there is a connection, so no
-    /// Wi-Fi state and no processes are read for it, and nothing is asked of the internet.
-    public func summaryDidOpen() { sampleNow() }
-
-    /// Nothing went on for it.
-    public func summaryDidClose() {}
-
     /// Stops reading processes and Wi-Fi state, which are only shown in the detail view.
     public func detailDidClose() {
-        guard openDetails.close() else { return }
+        guard processes.reading.closeDetail() else { return }
+        closedDetail()
+    }
+
+    /// The picture in Settings is gone.
+    public func previewDidClose() {
+        guard processes.reading.closePreview() else { return }
+        closedDetail()
+    }
+
+    private func closedDetail() {
+        guard !isDetailOpen else { return processes.open() }
         model.includeWiFi = false
         processes.close()
         publicAddresses.close()
@@ -237,7 +250,11 @@ public final class NetworkMonitor: Feature {
     /// Applies changed options. Asks for Location permission, the only path that does, when
     /// the user has just turned on the Wi-Fi name and the app isn't yet allowed to read it.
     private func preferencesDidChange() {
-        processes.groupsProcesses = preferences.processes.groupsProcesses
+        if processes.groupsProcesses != preferences.processes.groupsProcesses {
+            processes.groupsProcesses = preferences.processes.groupsProcesses
+            processes.reading.readAgain()
+            if isDetailOpen && !isPaused { processes.open() }
+        }
         publicAddressOptionDidChange()
         let turnedOn = preferences.showWiFiName && !showedWiFiName
         showedWiFiName = preferences.showWiFiName
@@ -262,7 +279,7 @@ public final class NetworkMonitor: Feature {
     }
 
     /// Takes a sample now instead of waiting up to one interval for the next tick.
-    private func sampleNow() {
+    public func sampleNow() {
         Task { [model] in await model.sample() }
     }
 }

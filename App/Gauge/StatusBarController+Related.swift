@@ -74,7 +74,7 @@ extension StatusBarController {
                 self?.showModule($0, inDropdownOf: instanceID)
             }
         let visibleHeight = entry.popoverContent.content.rootView.visibleHeight
-        entry.popoverContent.setRootView(content.with { $0.visibleHeight = visibleHeight })
+        entry.popoverContent.setDropdown(content.with { $0.visibleHeight = visibleHeight })
         otherModulesShown[instanceID] = isOwn ? nil : feature
     }
 

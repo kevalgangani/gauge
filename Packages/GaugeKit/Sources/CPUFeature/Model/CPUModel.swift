@@ -44,9 +44,16 @@ public final class CPUModel {
     /// Whether to also sample per-process CPU time (more expensive; on while the detail view is open).
     public var includeProcesses = false {
         didSet {
-            if includeProcesses && !oldValue { hasProcessSample = false }
+            if includeProcesses && !oldValue {
+                hasProcessSample = false
+                processReading.readAgain()
+            }
         }
     }
+    /// Who the processes are read for, and whether the one list a picture needs is here.
+    @ObservationIgnored var processReading = ProcessListReading()
+    /// Whether the next sample reads the processes.
+    var samplesProcesses: Bool { includeProcesses && processReading.needsList }
     /// `true` once a sample taken with `includeProcesses` on has been compared with a baseline
     /// that was also read with processes, so an empty `topProcesses` then means "nothing to
     /// show" rather than "not here yet".
@@ -112,7 +119,7 @@ public final class CPUModel {
     }
 
     private func sampleOnce() async {
-        let withProcesses = includeProcesses
+        let withProcesses = samplesProcesses
         switch await Self.read(from: reader, includeProcesses: withProcesses) {
         case .success(let snapshot):
             record(snapshot, withProcesses: withProcesses)
@@ -154,8 +161,14 @@ public final class CPUModel {
             loadHistory.append(usage.load)
             if let average = snapshot.loadAverage { loadAverageHistory.append(average) }
             sampleStamp += 1
-            topProcesses = usage.processes
-            if withProcesses && previousIncludedProcesses { hasProcessSample = true }
+            let isComplete = withProcesses && previousIncludedProcesses
+            // While the list is wanted only a complete one replaces it: a read without processes, or
+            // without an earlier one to compare with, lists nothing.
+            if isComplete || !includeProcesses { topProcesses = usage.processes }
+            if isComplete {
+                hasProcessSample = true
+                processReading.received()
+            }
         }
         keepAsBaseline(snapshot, withProcesses: withProcesses)
         consecutiveFailures = 0

@@ -49,6 +49,8 @@ final class EnergyModel {
     @ObservationIgnored private var gate = SampleGate()
     @ObservationIgnored private let reader: any EnergyReading
     @ObservationIgnored private let firstInterval: Duration
+    /// Who the apps are read for: whether the readings go on, or stop once there is a list.
+    @ObservationIgnored var reading = ProcessListReading()
     /// Takes the first two readings; kept until ``close()``.
     @ObservationIgnored private var opening: Task<Void, Never>?
     /// The reading the next one is compared with.
@@ -66,11 +68,13 @@ final class EnergyModel {
         self.firstInterval = firstInterval
     }
 
-    /// The dropdown opened: takes the first two readings, then waits for ``sample()``.
+    /// Takes the first two readings, then waits for ``sample()``. Nothing is read once the one list
+    /// that is enough for ``reading`` is here.
     func open() {
-        guard opening == nil else { return }
+        guard opening == nil, reading.needsList else { return }
         resetBaseline()
-        hasSample = false
+        // A list read again takes the place of the kept one, without a spinner between them.
+        if !reading.readsOnce || latest == nil { hasSample = false }
         failures = 0
         status = .stale
         opening = Task { [weak self, firstInterval] in
@@ -87,6 +91,13 @@ final class EnergyModel {
         opening?.cancel()
         opening = nil
         resetBaseline()
+    }
+
+    /// Lets the next ``open()`` read a new list; with `keepingList` false the kept one is
+    /// forgotten, so a spinner shows until the new one is here.
+    func readAgain(keepingList: Bool = true) {
+        reading.readAgain()
+        if !keepingList { latest = nil }
     }
 
     /// Forgets the reading to compare with, so the next one is only a new baseline.
@@ -133,6 +144,8 @@ final class EnergyModel {
         self.previous = snapshot
         list()
         hasSample = true
+        reading.received()
+        if reading.readsOnce { close() }
     }
 
     /// Keeps the last list, so a single failure doesn't blank it.

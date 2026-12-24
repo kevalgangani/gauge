@@ -44,12 +44,15 @@ final class NetworkProcessModel {
         self.pause = pause
     }
 
+    /// Who the processes are read for: whether the samples go on, or stop once there is a list.
+    @ObservationIgnored var reading = ProcessListReading()
+
     /// Whether samples are being taken.
     var isSampling: Bool { loop != nil }
 
-    /// Starts sampling until ``close()``.
+    /// Starts sampling until ``close()``, or until the one list that is enough for ``reading`` is here.
     func open() {
-        guard loop == nil else { return }
+        guard loop == nil, reading.needsList else { return }
         loop = Task { [weak self] in
             await self?.sampleUntilCancelled()
         }
@@ -78,6 +81,13 @@ final class NetworkProcessModel {
             if run == current { run = nil }
             guard !Task.isCancelled else { return }
             record(result)
+            if case .success = result {
+                reading.received()
+                if reading.readsOnce {
+                    loop = nil
+                    return
+                }
+            }
             try? await Task.sleep(for: pause)
         }
     }

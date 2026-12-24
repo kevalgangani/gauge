@@ -41,12 +41,6 @@ extension StatusBarController {
             entry.popoverContent.content.rootView.with { $0.history = historySource(for: feature) })
     }
 
-    /// Takes the history out of a dropdown that closed. A popover keeps its views, so a graph left on
-    /// a recorded range would go on reading the store. Opening the dropdown puts it back.
-    func stopReadingHistory(in dropdown: DropdownPopoverController) {
-        dropdown.setRootView(dropdown.content.rootView.with { $0.history = nil })
-    }
-
     /// Seconds between two samples now.
     var samplingInterval: Double { sampler.interval / .seconds(1) }
 }

@@ -36,9 +36,16 @@ public final class MemoryModel {
     /// Whether to also sample per-process footprints (more expensive; on while the detail view is open).
     public var includeProcesses = false {
         didSet {
-            if includeProcesses && !oldValue { hasProcessSample = false }
+            if includeProcesses && !oldValue {
+                hasProcessSample = false
+                processReading.readAgain()
+            }
         }
     }
+    /// Who the processes are read for, and whether the one list a picture needs is here.
+    @ObservationIgnored var processReading = ProcessListReading()
+    /// Whether the next sample reads the processes.
+    var samplesProcesses: Bool { includeProcesses && processReading.needsList }
     /// `true` once a sample taken with `includeProcesses` on has arrived, so an empty
     /// `topProcesses` then means "nothing to show" rather than "not here yet".
     /// Cleared when process sampling is switched on and by `reset()`.
@@ -96,7 +103,7 @@ public final class MemoryModel {
     }
 
     private func sampleOnce() async {
-        let withProcesses = includeProcesses
+        let withProcesses = samplesProcesses
         switch await Self.read(from: reader, includeProcesses: withProcesses) {
         case .success(let snapshot):
             record(snapshot, withProcesses: withProcesses)
@@ -132,9 +139,16 @@ public final class MemoryModel {
         history.append(current.usedFraction)
         usageHistory.append(current)
         sampleStamp += 1
-        topProcesses = MemoryFeature.topProcesses(
-            snapshot.processes, owners: snapshot.owners, groupsByApp: groupsProcesses, limit: processLimit)
-        if withProcesses && includeProcesses { hasProcessSample = true }
+        // While the list is wanted, a read without processes, such as one under way as a dropdown
+        // opened beside the picture, leaves it as it is.
+        if withProcesses || !includeProcesses {
+            topProcesses = MemoryFeature.topProcesses(
+                snapshot.processes, owners: snapshot.owners, groupsByApp: groupsProcesses, limit: processLimit)
+        }
+        if withProcesses && includeProcesses {
+            hasProcessSample = true
+            processReading.received()
+        }
         consecutiveFailures = 0
         if status != .ok {
             logger.info("Memory readings available")

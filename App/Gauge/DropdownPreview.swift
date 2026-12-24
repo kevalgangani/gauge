@@ -114,7 +114,7 @@ final class PreviewedDetail {
         let shouldBeOpen = isShown && isRead
         if shouldBeOpen != isOpen {
             isOpen = shouldBeOpen
-            if shouldBeOpen { feature.detailDidOpen() } else { feature.detailDidClose() }
+            if shouldBeOpen { feature.previewDidOpen() } else { feature.previewDidClose() }
         }
         if !isShown { hold = nil }
     }

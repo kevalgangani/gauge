@@ -89,3 +89,41 @@ extension HistorySectionTests {
         #expect(section(opensAt: .day).range(in: source) == .week)
     }
 }
+
+extension HistorySectionTests {
+    /// A dropdown that has been closed for a while is built again. Its graph draws what was last
+    /// loaded in the first frame, at the same height: nothing blinks or moves.
+    @Test func aSectionBuiltAgainDrawsItsRangeAtOnce() async throws {
+        let selection = HistoryRangeSelection()
+        let first = HostedView(section(opensAt: .day).environment(\.historySource, source(selection: selection)))
+        func drawsDay(_ tree: HostedView) async throws -> Bool {
+            try await tree.elements().contains { $0.spoken.hasPrefix("CPU history, last 24 hours, Total") }
+        }
+        #expect(try await eventually { try await drawsDay(first) })
+        let height = try #require(first.window.contentView).fittingSize.height
+        // This one's loads never return: all it can draw is what is remembered.
+        let unanswered = DropdownHistorySource(
+            feature: "cpu", charts: HistoryPreviewData.charts, selection: selection,
+            load: { _, _ in
+                try? await Task.sleep(for: .seconds(600))
+                return .unavailable
+            },
+            openWindow: {}, openSettings: {})
+        let again = section(opensAt: .day).environment(\.historySource, unanswered)
+        #expect(NSHostingView(rootView: again.frame(width: 320)).fittingSize.height == height)
+        let tree = HostedView(again)
+        #expect(try await drawsDay(tree))
+        #expect(try #require(tree.window.contentView).fittingSize.height == height)
+    }
+
+    /// The range the person picked is the one a dropdown built again shows.
+    @Test func aSectionBuiltAgainShowsThePickedRange() async throws {
+        let selection = HistoryRangeSelection()
+        section().pick(.week, in: source(selection: selection))
+        let again = HostedView(section().environment(\.historySource, source(selection: selection)))
+        #expect(
+            try await eventually {
+                try await again.elements().contains { $0.spoken == "Time range, Last 7 days" }
+            })
+    }
+}
