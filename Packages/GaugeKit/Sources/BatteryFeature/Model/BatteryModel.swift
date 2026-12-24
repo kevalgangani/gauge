@@ -10,8 +10,6 @@ import os
 @MainActor
 @Observable
 public final class BatteryModel {
-    /// Consecutive failed reads after which data is reported as unavailable.
-    static let failuresUntilUnavailable = 3
     /// How long macOS's maximum capacity is kept before it is read again: it changes by a
     /// percent over weeks, and reading it costs a child process.
     static let maximumCapacityInterval: Duration = .seconds(3600)
@@ -56,8 +54,7 @@ public final class BatteryModel {
     @ObservationIgnored private let now: () -> ContinuousClock.Instant
     /// When macOS's maximum capacity was last asked for.
     @ObservationIgnored private var maximumCapacityTime: ContinuousClock.Instant?
-    @ObservationIgnored private var consecutiveFailures = 0
-    @ObservationIgnored private let logger = Log.logger(category: "battery")
+    @ObservationIgnored private var failures = FailureCounter(category: "battery", subject: "Battery")
 
     /// Creates a model reading from `reader`, keeping `historyCapacity` samples for the
     /// graph. Pass `now` only in tests.
@@ -89,7 +86,8 @@ public final class BatteryModel {
         case .success(let snapshot):
             record(snapshot)
         case .failure(let error):
-            recordFailure(error)
+            // The last values stay for a while, and are shown as stale.
+            status = failures.failure(error, hasValue: snapshot != nil)
         }
     }
 
@@ -105,28 +103,6 @@ public final class BatteryModel {
         recentSystemWatts.add(snapshot.systemWatts, at: now())
         history.append(snapshot.charge)
         sampleStamp += 1
-        consecutiveFailures = 0
-        if status != .ok {
-            logger.info("Battery readings available")
-        }
-        status = .ok
-    }
-
-    /// Keeps the last good values, so the UI shows them as stale rather than blanking.
-    /// Logs only when the status changes, not on every failing tick.
-    private func recordFailure(_ error: any Error) {
-        consecutiveFailures += 1
-        let neverSucceeded = snapshot == nil
-        let newStatus: SampleStatus =
-            neverSucceeded || consecutiveFailures >= Self.failuresUntilUnavailable ? .unavailable : .stale
-        if newStatus != status {
-            logger.error(
-                """
-                Battery read failed, now \(String(describing: newStatus), privacy: .public): \
-                \(String(describing: error), privacy: .public)
-                """
-            )
-        }
-        status = newStatus
+        status = failures.success()
     }
 }
