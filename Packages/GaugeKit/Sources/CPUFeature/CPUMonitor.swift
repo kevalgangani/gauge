@@ -151,6 +151,13 @@ public final class CPUMonitor: Feature {
         AnyView(CPUDetailView(model: model, preferences: preferences, customization: dropdownCustomization))
     }
 
+    /// The graph and the first processes, or nil without either: the processes' section can be shown and
+    /// yet list none.
+    public var combinedDetail: AnyView? {
+        let hasGraph = dropdownCustomization?.isShown(CPUDropdown.graph.id) != false
+        return hasGraph || listsProcesses ? markedSections : nil
+    }
+
     /// The options of the process list and the cores, among the dropdown's contents.
     public func settingsRows(in group: SettingsRowGroup) -> AnyView? {
         guard group == .dropdownContents else { return nil }
@@ -205,6 +212,12 @@ public final class CPUMonitor: Feature {
         sampleNow()
     }
 
+    /// Samples at once, without processes: the summary has no list of them.
+    public func summaryDidOpen() { sampleNow() }
+
+    /// Nothing went on for it.
+    public func summaryDidClose() {}
+
     /// Stops collecting per-process times, which are only shown in the detail view.
     public func detailDidClose() {
         guard openDetails.close() else { return }
@@ -216,8 +229,12 @@ public final class CPUMonitor: Feature {
     private func applyPreferences() {
         model.processLimit = preferences.processes.topProcessCount
         model.groupsProcesses = preferences.processes.groupsProcesses
-        model.includeProcesses =
-            openDetails.isOpen && preferences.processes.topProcessCount > 0
+        model.includeProcesses = openDetails.isOpen && listsProcesses
+    }
+
+    /// Whether the dropdown has a list of processes.
+    private var listsProcesses: Bool {
+        preferences.processes.topProcessCount > 0
             && dropdownCustomization?.isShown(CPUDropdown.processes.id) != false
     }
 

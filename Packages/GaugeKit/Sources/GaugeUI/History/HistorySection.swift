@@ -55,6 +55,7 @@ public struct HistorySection: View {
     private let graph: LiveGraph
     private let label: LocalizedStringResource
     private let isAvailable: Bool
+    private let keepsLegendInCombined: Bool
     @Environment(\.historySource) private var source
     @Environment(\.samplingInterval) private var samplingInterval
     @Environment(\.dropdownPalette) private var palette
@@ -68,11 +69,17 @@ public struct HistorySection: View {
     ///   - graph: The lines, live and recorded.
     ///   - label: What VoiceOver calls the live graph, for example "CPU history".
     ///   - isAvailable: `false` dims the live graph and reads "No data".
-    public init(title: LocalizedStringResource, graph: LiveGraph, label: LocalizedStringResource, isAvailable: Bool) {
+    ///   - keepsLegendInCombined: Whether the legend stays in an open block of the Combined dropdown. Only
+    ///     for a graph whose colours mean something else in the ring above it.
+    public init(
+        title: LocalizedStringResource, graph: LiveGraph, label: LocalizedStringResource, isAvailable: Bool,
+        keepsLegendInCombined: Bool = false
+    ) {
         self.title = title
         self.graph = graph
         self.label = label
         self.isAvailable = isAvailable
+        self.keepsLegendInCombined = keepsLegendInCombined
     }
 
     /// The graph's chart if `source` has its history.
@@ -217,9 +224,9 @@ public struct HistorySection: View {
         }
     }
 
-    /// What the colours are. The ring above an open block's graph has the same ones.
+    /// What the colours are. The ring above an open block's graph mostly has the same ones.
     @ViewBuilder private func legend(_ items: [LegendItem]) -> some View {
-        if !isDetail { LegendRow(items: items) }
+        if !isDetail || keepsLegendInCombined { LegendRow(items: items) }
     }
 }
 

@@ -199,6 +199,20 @@ import Testing
         monitor.detailDidClose()
     }
 
+    /// The Combined dropdown lists no processes until CPU's block is opened.
+    @Test func aSummaryReadsNoProcesses() async {
+        let reader = FakeCPUReader([])
+        let monitor = CPUMonitor(reader: reader, preferences: preferences(topProcessCount: 5))
+        monitor.summaryDidOpen()
+        #expect(await waitUntil { reader.readCount == 1 })
+        #expect(reader.includeProcessesRequests == [false])
+        monitor.detailDidOpen()
+        #expect(monitor.model.includeProcesses)
+        monitor.detailDidClose()
+        #expect(!monitor.model.includeProcesses)
+        monitor.summaryDidClose()
+    }
+
     @Test func processLimitFollowsTheTopProcessCount() async {
         let preferences = preferences(topProcessCount: 10)
         let monitor = CPUMonitor(reader: FakeCPUReader([]), preferences: preferences)

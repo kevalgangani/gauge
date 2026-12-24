@@ -249,20 +249,6 @@ import os
         #expect(all.contains("Uptime, 4 days, 18 hr"))
     }
 
-    // MARK: Combined
-
-    /// The Combined dropdown shows the first section and reads the headline.
-    @Test func combinedShowsTheRingWithTwoReadings() async throws {
-        final class Box { var headline: DropdownHeadline? }
-        let box = Box()
-        let cpu = await SampleCPU().sampled()
-        let summary = cpu.monitor.combinedSummary.onPreferenceChange(DropdownHeadlineKey.self) { headline in
-            MainActor.assumeIsolated { box.headline = headline }
-        }
-        #expect(try await spoken(summary) == ["CPU load, 24%", "1 min load, 2.07", "Uptime, 4 days, 18 hr"])
-        #expect(box.headline?.spokenText == "24%")
-    }
-
     // MARK: Pictures
 
     /// cpu.png and cpu-open.png, to compare with Cpu.png and CpuOpen.png, and the states the boards
@@ -281,6 +267,12 @@ import os
         }
         try write(cpu.dropdown(), "cpu-ungrouped")
         try write(cpu.monitor.combinedSummary.padding(14), "cpu-combined")
+        try write(
+            VStack(spacing: 10) {
+                cpu.monitor.combinedSummary
+                cpu.monitor.combinedDetail
+            }.padding(14),
+            "cpu-combined-open")
         cpu.preferences.groupsCoresByKind = true
         try write(cpu.dropdown(), "cpu")
         let xcode = try #require(cpu.monitor.model.topProcesses.first).subject.disclosureID

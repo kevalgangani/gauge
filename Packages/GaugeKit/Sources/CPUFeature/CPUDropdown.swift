@@ -9,7 +9,7 @@ import SwiftUI
 enum CPUDropdown {
     /// The system's and the user's share of the load over time.
     static let graph = DropdownSection(
-        id: "graph", title: LocalizedStringResource("Usage history", bundle: .cpuFeature))
+        id: "graph", title: LocalizedStringResource("Usage history", bundle: .cpuFeature), isInCombined: true)
     /// The line that leads to the GPU's dropdown. Until 1.7.0 the GPU itself was here.
     static let gpu = DropdownSection(id: "gpu", title: LocalizedStringResource("GPU", bundle: .cpuFeature))
     /// A bar for each core.
@@ -19,7 +19,7 @@ enum CPUDropdown {
         id: "loadAverage", title: LocalizedStringResource("Load average", bundle: .cpuFeature))
     /// The busiest apps or processes.
     static let processes = DropdownSection(
-        id: "processes", title: LocalizedStringResource("Top processes", bundle: .cpuFeature))
+        id: "processes", title: LocalizedStringResource("Top processes", bundle: .cpuFeature), isInCombined: true)
 
     /// The sections, top to bottom.
     static let sections = [DropdownSection.overview, graph, gpu, cores, loadAverage, processes, .apps]

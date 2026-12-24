@@ -178,6 +178,17 @@ import os
         #expect(box.headline?.spokenText == "17%")
     }
 
+    /// The ring has the value and the colour of its one line, so it needs no legend there.
+    @Test func anOpenBlockHasTheGraph() async throws {
+        let gpu = await SampleGPU().sampled()
+        #expect(try await spoken(#require(gpu.monitor.combinedDetail)) == ["GPU history, Usage: 17%"])
+        // The overview is always there in Combined, whatever is hidden in the GPU's own dropdown.
+        gpu.customization?.setShown(false, sectionID: "overview")
+        #expect(try await spoken(#require(gpu.monitor.combinedDetail)) == ["GPU history, Usage: 17%"])
+        gpu.customization?.setShown(false, sectionID: "graph")
+        #expect(gpu.monitor.combinedDetail == nil)
+    }
+
     /// Its colours and apps, which the app shows for every module, are all there is to set.
     @Test func itHasNoOptionsOfItsOwn() {
         let monitor = SampleGPU().monitor
@@ -204,6 +215,12 @@ import os
         try write(gpu.monitor.detailView, "gpu-details-without-overview")
         gpu.customization?.resetToStandard()
         try write(gpu.monitor.combinedSummary.padding(14), "gpu-combined")
+        try write(
+            VStack(spacing: 10) {
+                gpu.monitor.combinedSummary
+                gpu.monitor.combinedDetail
+            }.padding(14),
+            "gpu-combined-open")
         try write(SampleGPU().monitor.detailView, "gpu-loading")
         gpu.reader.statistics = nil
         await gpu.monitor.model.sample()
