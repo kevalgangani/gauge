@@ -1,9 +1,13 @@
 @import "tailwindcss";
 @plugin "@tailwindcss/typography";
 
+/* The page is light whatever the system's setting, so the glass library's dark: classes, which would follow
+   it and leave dark text on dark glass, never apply. */
+@custom-variant dark (&:where(.dark, .dark *));
+
 /* A light, quiet palette in the manner of Apple's own pages: white and light grey sections,
-   near-black type, grey secondary text, one blue for actions. The module colours are the ones
-   Gauge's charts use, kept for small accents. */
+   near-black type, grey secondary text, one blue for actions. The module colours are those
+   of their tiles in Gauge's Settings, kept for small accents. */
 @theme {
   --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Helvetica Neue", Helvetica, Arial, sans-serif;
   --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
@@ -16,14 +20,18 @@
   --color-faint: #86868b;
   --color-link: #0066cc;
   --color-accent: #0071e3;
-  --color-cpu: #ff3b30;
-  --color-memory: #f5b800;
+  --color-cpu: #007aff;
+  --color-gpu: #af52de;
+  --color-memory: #34c759;
+  --color-disk: #8e8e93;
   --color-sensors: #ff9500;
-  --color-network: #af52de;
-  --color-disk: #00b5a5;
+  --color-network: #5856d6;
   --color-battery: #34c759;
-  --color-sound: #0a84ff;
-  --color-combined: #8e8e93;
+  --color-bluetooth: #007aff;
+  --color-clock: #ff3b30;
+  --color-sound: #ff2d55;
+  --color-keep-awake: #a2845e;
+  --color-combined: #5856d6;
 }
 
 @layer base {

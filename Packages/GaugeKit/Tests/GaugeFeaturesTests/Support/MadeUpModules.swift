@@ -45,9 +45,10 @@ struct MadeUpModules {
         return feature
     }
 
-    /// The modules after `samples` readings; 300 fill their graphs.
-    init(_ mac: Mac, samples: Int = 2) async {
-        let maker = Maker(mac, samples: samples)
+    /// The modules after `samples` readings; 300 fill their graphs. The last one is repeated from then on,
+    /// or `spare` more follow, for modules that go on reading.
+    init(_ mac: Mac, samples: Int = 2, spare: Int = 0) async {
+        let maker = Maker(mac, samples: samples + spare)
         settings = maker.settings
         let cpu = maker.cpu
         let gpu = maker.gpu

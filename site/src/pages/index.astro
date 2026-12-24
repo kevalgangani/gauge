@@ -5,33 +5,46 @@ import GlassFaq from '../components/glass/GlassFaq.tsx';
 import GlassMenuBar from '../components/glass/GlassMenuBar.tsx';
 import GlassNew from '../components/glass/GlassNew.tsx';
 import FeatureTour from '../components/glass/FeatureTour.tsx';
-import switcherShot from '../assets/settings-app-switcher.png';
 import { FAQ, REPO_URL, latestRelease } from '../lib/docs.mjs';
 import { formatDate } from '../lib/content.mjs';
 import cpuShot from '../assets/dropdown-cpu.png';
 import memoryShot from '../assets/dropdown-memory.png';
-import temperatureShot from '../assets/dropdown-temperature.png';
-import settingsShot from '../assets/settings-cpu.png';
+import sensorsShot from '../assets/dropdown-sensors.png';
+import soundShot from '../assets/dropdown-sound.png';
+import clockShot from '../assets/dropdown-clock.png';
+import settingsShot from '../assets/settings-dropdown.png';
+import switcherShot from '../assets/settings-app-switcher.png';
 
 const release = latestRelease();
 
 // The tour's screens, prepared at build time as WebP in two sizes for the React island.
 async function shot(src: ImageMetadata, alt: string, wide = false) {
-  const widths = wide ? [780, 1560] : [394, 788];
+  const widths = wide ? [780, src.width] : [356, src.width];
   const img = await getImage({ src, widths, format: 'webp' });
   return { src: img.src, srcset: img.srcSet.attribute, width: src.width, height: src.height, alt };
 }
+const alt = {
+  cpu: 'The CPU dropdown: a ring for the two kinds of cores, usage history, the cores, load average and top processes',
+  memory: 'The Memory dropdown: a ring and a graph of app, wired and compressed memory, the breakdown, pages and top processes',
+  sensors: 'The Sensors dropdown: the hottest sensor, temperature and fan graphs, fans and temperatures by part',
+  sound: 'The Sound dropdown: volume and outputs, the volume of each app, the microphone and a switch that mutes every microphone',
+  clock: 'The Clock dropdown: a clock face, a month calendar and the time in New York, London and Tokyo',
+};
 const tour = [
-  { id: 'cpu', label: 'CPU', title: 'CPU', text: 'Load split into user and system, the GPU, load average, every core and the busiest processes.',
-    img: await shot(cpuShot, 'The CPU dropdown: load history, GPU, load average and per-core bars') },
-  { id: 'memory', label: 'Memory', title: 'Memory', text: 'What fills your memory over time, the size of each part, page activity and what uses the most.',
-    img: await shot(memoryShot, 'The Memory dropdown: a graph of App, Wired and Compressed memory, the breakdown, pages and the busiest processes') },
-  { id: 'temperature', label: 'Temperature', title: 'Temperature', text: 'The hottest sensor at a glance, then CPU, SoC, storage and battery, and every sensor if you want.',
-    img: await shot(temperatureShot, 'The Temperature dropdown: the hottest sensor and every sensor group') },
-  { id: 'settings', label: 'Settings', title: 'Styled your way', text: 'Six styles for every reading, warning colours, drag to reorder, and a hotkey for each dropdown.', wide: true,
-    img: await shot(settingsShot, 'Gauge Settings, CPU page: the menu bar items shown and every style available', true) },
+  { id: 'cpu', label: 'CPU', title: 'CPU', text: 'A ring for the kinds of cores, load split into user and system, load average, every core and the busiest apps.',
+    img: await shot(cpuShot, alt.cpu) },
+  { id: 'memory', label: 'Memory', title: 'Memory', text: 'What fills your memory over time, the size of each part, pressure, swap and what uses the most.',
+    img: await shot(memoryShot, alt.memory) },
+  { id: 'sensors', label: 'Sensors', title: 'Sensors', text: 'The hottest sensor and the fastest fan at a glance, then temperatures by part. Click a group for each of its sensors.',
+    img: await shot(sensorsShot, alt.sensors) },
+  { id: 'sound', label: 'Sound', title: 'Sound', text: 'Switch outputs, set the volume of each app and mute every microphone at once.',
+    img: await shot(soundShot, alt.sound) },
+  { id: 'clock', label: 'Clock', title: 'Clock', text: 'A month calendar, and the time in the cities you choose with their day and night.',
+    img: await shot(clockShot, alt.clock) },
+  { id: 'settings', label: 'Settings', title: 'Styled your way', text: 'Choose the sections of each dropdown, their order and their colours. The preview follows as you go.', wide: true,
+    img: await shot(settingsShot, 'Gauge Settings, the Dropdown tab of the CPU page: sections, contents and colours beside a live preview', true) },
   { id: 'switcher', label: 'App Switcher', title: 'App Switcher', text: 'An optional ⌘Tab with window previews, large icons or a simple list.', wide: true,
-    img: await shot(switcherShot, 'Gauge Settings, App Switcher page: the three layouts and their options', true) },
+    img: await shot(switcherShot, 'Gauge Settings, the Appearance tab of the App Switcher page: three layouts, the size of the previews and when the panel opens', true) },
 ];
 const version = release?.version ?? '';
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
@@ -39,13 +52,17 @@ const siteUrl = new URL(base, Astro.site).href;
 const href = (p: string) => `${base}${p}`;
 
 const modules = [
-  { name: 'CPU', color: 'var(--color-cpu)', text: 'Load, cores, GPU and the busiest processes.' },
-  { name: 'Memory', color: 'var(--color-memory)', text: 'Memory used, the breakdown and swap.' },
+  { name: 'CPU', color: 'var(--color-cpu)', text: 'Load, every core and the busiest apps.' },
+  { name: 'GPU', color: 'var(--color-gpu)', text: 'Graphics load and its history.' },
+  { name: 'Memory', color: 'var(--color-memory)', text: 'Memory used, its parts, pressure and swap.' },
+  { name: 'Disk', color: 'var(--color-disk)', text: 'Space and activity, and buttons to eject.' },
   { name: 'Sensors', color: 'var(--color-sensors)', text: 'Temperatures and every fan.' },
-  { name: 'Network', color: 'var(--color-network)', text: 'Rates, addresses and the busiest apps.' },
-  { name: 'Disk', color: 'var(--color-disk)', text: 'Space and activity for every volume.' },
-  { name: 'Battery', color: 'var(--color-battery)', text: 'Health, plus AirPods and Magic devices.' },
+  { name: 'Network', color: 'var(--color-network)', text: 'Speeds, addresses and the busiest apps.' },
+  { name: 'Battery', color: 'var(--color-battery)', text: 'Charge, health and the apps that use the most.' },
+  { name: 'Bluetooth', color: 'var(--color-bluetooth)', text: 'Batteries of AirPods and Magic devices.' },
+  { name: 'Clock', color: 'var(--color-clock)', text: 'The time, a calendar and world clocks.' },
   { name: 'Sound', color: 'var(--color-sound)', text: 'Outputs, app volume and Mic Mute.' },
+  { name: 'Keep Awake', color: 'var(--color-keep-awake)', text: 'Stops your Mac from sleeping for a while.' },
   { name: 'Combined', color: 'var(--color-combined)', text: 'Several readings in one item.' },
 ];
 
@@ -55,7 +72,7 @@ const schema = [
     '@type': 'SoftwareApplication',
     '@id': `${siteUrl}#app`,
     name: 'Gauge',
-    description: 'A free, open-source menu bar system monitor for Apple Silicon Macs. It shows CPU, memory, temperatures, fans, network, disks, battery and sound in the menu bar, with live graphs and up to 30 days of local history.',
+    description: 'A free, open-source menu bar system monitor for Apple Silicon Macs. It shows CPU, GPU, memory, temperatures, fans, network, disks, batteries, sound and clocks in the menu bar, with live graphs and up to 30 days of local history.',
     url: siteUrl,
     applicationCategory: 'UtilitiesApplication',
     operatingSystem: 'macOS 14 Sonoma or later (Apple Silicon)',
@@ -69,13 +86,16 @@ const schema = [
     image: `${siteUrl}assets/gauge-icon-macos-512.png`,
     screenshot: `${siteUrl}assets/og-image.jpg`,
     featureList: [
-      'CPU load with per-core usage, GPU and top processes',
+      'CPU load with per-core usage and top processes',
+      'GPU load',
       'Memory pressure, breakdown and swap',
       'CPU, GPU and SoC temperatures and fan speeds',
       'Network download and upload rates',
       'Disk space and activity',
       'Battery health and Bluetooth device batteries',
+      'A calendar and world clocks',
       'Per-app volume, output switching and Mic Mute',
+      'Keeping the Mac awake',
       'An optional App Switcher for ⌘Tab',
       'Up to 30 days of local history',
       'No telemetry',
@@ -88,7 +108,7 @@ const schema = [
 ---
 <Base
   title="Gauge: Free Menu Bar System Monitor for Mac (Apple Silicon)"
-  description="Free, open-source menu bar system monitor for Mac: CPU, memory, temperatures, fans, network, disk, battery and sound. Native Swift for Apple Silicon."
+  description="Free, open-source menu bar system monitor for Mac: CPU, memory, temperatures, fans, network, disk, battery, sound and clocks. Native Swift for Apple Silicon."
   path=""
   schema={schema}
 >
@@ -96,7 +116,7 @@ const schema = [
     <section class="px-5 pt-20 pb-16 text-center sm:pt-24">
       <p class="m-0 text-[21px] font-semibold text-ink">Gauge</p>
       <h1 class="mx-auto mt-2 mb-0 max-w-[14em] text-[48px] leading-[1.05] font-semibold tracking-[-0.015em] sm:text-[80px]">Your Mac, at a glance.</h1>
-      <p class="mx-auto mt-5 mb-0 max-w-[30em] text-[21px] leading-[1.38] text-muted">A free menu bar system monitor for Apple Silicon Macs. CPU, memory, temperatures, network, disks, battery and sound, one click away.</p>
+      <p class="mx-auto mt-5 mb-0 max-w-[30em] text-[21px] leading-[1.38] text-muted">A free menu bar system monitor for Apple Silicon Macs. CPU, memory, temperatures, network, disks, battery, sound and clocks, one click away.</p>
       <div class="mt-8 flex flex-wrap items-center justify-center gap-x-7 gap-y-4">
         <a href={href('download/')} class="pill">Download for Mac</a>
         <a href={REPO_URL} class="more text-[17px]">View the source</a>
@@ -110,16 +130,16 @@ const schema = [
       <div class="pastel mx-auto mt-14 max-w-[1080px] overflow-hidden rounded-[28px] pb-6 text-left">
         <GlassMenuBar client:visible />
         <div class="flex items-start justify-center gap-2 px-4 pt-2 sm:gap-5">
-          <Image src={memoryShot} alt="The Memory dropdown: a graph of App, Wired and Compressed memory, the breakdown, pages and the busiest processes" widths={[394, 788]} sizes="(min-width: 1080px) 340px, 30vw" class="hidden h-auto w-[30%] max-w-[340px] md:block" loading="eager" />
-          <Image src={cpuShot} alt="The CPU dropdown: load history, GPU, load average and per-core bars" widths={[394, 788]} sizes="(min-width: 1080px) 340px, 90vw" class="h-auto w-[90%] max-w-[340px] md:w-[30%]" loading="eager" fetchpriority="high" />
-          <Image src={temperatureShot} alt="The Temperature dropdown: the hottest sensor and every sensor group" widths={[394, 788]} sizes="(min-width: 1080px) 340px, 30vw" class="hidden h-auto w-[30%] max-w-[340px] md:block" loading="eager" />
+          <Image src={memoryShot} alt={alt.memory} widths={[356, memoryShot.width]} sizes="(min-width: 1080px) 340px, 30vw" class="hidden h-auto w-[30%] max-w-[340px] md:block" loading="eager" />
+          <Image src={cpuShot} alt={alt.cpu} widths={[356, cpuShot.width]} sizes="(min-width: 1080px) 340px, 90vw" class="h-auto w-[90%] max-w-[340px] md:w-[30%]" loading="eager" fetchpriority="high" />
+          <Image src={sensorsShot} alt={alt.sensors} widths={[356, sensorsShot.width]} sizes="(min-width: 1080px) 340px, 30vw" class="hidden h-auto w-[30%] max-w-[340px] md:block" loading="eager" />
         </div>
       </div>
     </section>
 
     <section id="features" class="bg-raised px-5 py-24">
       <div class="mx-auto max-w-[1024px]">
-        <h2 class="m-0 max-w-[16em] text-[40px] leading-[1.1] font-semibold tracking-[-0.015em] sm:text-[48px]">Eight modules. Turn on the ones you want.</h2>
+        <h2 class="m-0 max-w-[16em] text-[40px] leading-[1.1] font-semibold tracking-[-0.015em] sm:text-[48px]">Twelve modules. Turn on the ones you want.</h2>
         <ul class="mt-12 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {modules.map((m) => (
             <li class="rounded-[18px] bg-white p-7">
@@ -145,7 +165,7 @@ const schema = [
       <div class="mx-auto grid max-w-[1024px] grid-cols-1 gap-5 md:grid-cols-2">
         <div class="rounded-[28px] bg-white p-10">
           <h3 class="m-0 text-[28px] leading-[1.14] font-semibold tracking-[-0.01em]">Sound</h3>
-          <p class="mt-3 mb-0 text-[17px] text-muted">Per-app volume up to 200%, output switching, device priority and Mic Mute.</p>
+          <p class="mt-3 mb-0 text-[17px] text-muted">The volume of each app up to 200%, output switching, device priority and Mic Mute.</p>
         </div>
         <div class="rounded-[28px] bg-white p-10">
           <h3 class="m-0 text-[28px] leading-[1.14] font-semibold tracking-[-0.01em]">App Switcher</h3>
@@ -155,7 +175,7 @@ const schema = [
     </section>
 
     <section id="privacy" class="px-5 py-28 text-center">
-      <h2 class="m-0 text-[40px] leading-[1.1] font-semibold tracking-[-0.015em] sm:text-[56px]">Nothing leaves your Mac.</h2>
+      <h2 class="m-0 text-[40px] leading-[1.1] font-semibold tracking-[-0.015em] sm:text-[56px]">Your readings stay on your Mac.</h2>
       <p class="mx-auto mt-5 mb-0 max-w-[30em] text-[21px] leading-[1.38] text-muted">No analytics, no crash reports, no account. Update checks and the optional IP lookup both ask first.</p>
       <p class="mt-6 mb-0"><a href={href('privacy/')} class="more">How Gauge handles your data</a></p>
     </section>
@@ -163,7 +183,7 @@ const schema = [
     <section id="download" class="bg-raised px-5 py-28 text-center">
       <img src={href('assets/gauge-icon-macos-256.png')} width="96" height="96" alt="" loading="lazy" class="mx-auto">
       <h2 class="mt-5 mb-3 text-[40px] leading-[1.1] font-semibold tracking-[-0.015em] sm:text-[48px]">Get Gauge.</h2>
-      <p class="mt-0 mb-8 text-[21px] text-muted">Download, drag to Applications, open. Free for any Apple Silicon Mac.</p>
+      <p class="mt-0 mb-8 text-[21px] text-muted">Download, drag to Applications, open. Free for any Apple Silicon Mac with macOS 14 or later.</p>
       <a href={`${REPO_URL}/releases/latest`} class="pill">Download Gauge {version}</a>
       <p class="mt-6 mb-0"><a href={href('download/')} class="more">Requirements and install steps</a></p>
     </section>

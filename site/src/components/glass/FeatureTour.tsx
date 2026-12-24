@@ -19,8 +19,9 @@ export default function FeatureTour({ stops }: { stops: TourStop[] }) {
   const stop = stops.find((s) => s.id === current) ?? stops[0];
   return (
     <div className="pastel relative overflow-hidden rounded-[28px] px-5 pt-8 pb-10 sm:px-10">
-      <div className="flex justify-center">
-        <GlassTabs aria-label="Choose a screen" size="md" value={current} onValueChange={setCurrent}
+      {/* On a narrow screen the tabs scroll sideways. */}
+      <div className="-mx-5 -my-2 flex overflow-x-auto px-5 py-2 [scrollbar-width:none] sm:-mx-10 sm:px-10">
+        <GlassTabs className="mx-auto shrink-0" aria-label="Choose a screen" size="md" value={current} onValueChange={setCurrent}
           options={stops.map((s) => ({ value: s.id, label: s.label }))} />
       </div>
       <div className="relative mt-8 flex flex-col items-center sm:min-h-[560px] sm:flex-row sm:items-start sm:justify-center">

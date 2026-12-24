@@ -70,12 +70,12 @@ Work through this list once, after the one-time setup above and before pushing t
       style, and check the °C/°F switch. Hardware-only items (sensors, battery) will be
       unavailable in a VM; check that they stay hidden and nothing crashes.
 - [ ] **VoiceOver on screen.** With VoiceOver on, move through every menu bar item (title
-      and live value), every dropdown (header, tiles, charts, rows) and every Settings
+      and live value), every dropdown (title bar, sections, charts, rows that open) and every Settings
       page, and check that each control is announced with a sensible label.
 - [ ] **Disabled dimming.** Check that disabled controls look dimmed and can't be changed:
       the two Updates controls on the About page in an unconfigured build, an
-      item's warning threshold slider while its warning is off, and dropdown tiles while
-      their data is unavailable.
+      item's warning threshold slider while its warning is off, and graphs in a dropdown
+      while their data is unavailable.
 - [ ] **Location prompt.** On a Mac that has never granted Gauge Location access, turn on
       Network → "Show Wi-Fi network name". macOS must show the Location prompt with the
       `NSLocationUsageDescription` text, the network name must appear once allowed, and
@@ -83,15 +83,22 @@ Work through this list once, after the one-time setup above and before pushing t
 
 ## 2. Making a release
 
-1. Check that every text is translated, and translate what this prints as failed
-   ([CONTRIBUTING.md](../CONTRIBUTING.md)):
+1. **Translate what is missing.** Lint only warns about a text without a translation, or
+   one made from English that has changed since; the release workflow fails on both. This
+   lists them, and [CONTRIBUTING.md](../CONTRIBUTING.md#texts-and-translations) says how to
+   fill them in:
 
    ```sh
    python3 scripts/check-translations.py --complete
    ```
 
-2. Move the `[Unreleased]` entries in `CHANGELOG.md` under the new version and commit.
-3. Tag and push:
+2. **Look at the pictures** in the README and on the website. If the app looks different
+   now, draw them again: `python3 scripts/draw-docs-pictures.py --scratch DIR`.
+3. Move the `[Unreleased]` entries in `CHANGELOG.md` under the new version, with its date,
+   and commit. Have this commit in the same push to `main` as the changes themselves: every
+   push that touches the README, the changelog or `site/` publishes the website at once, and
+   the website offers the newest version the changelog names.
+4. Tag and push, right after it:
 
    ```sh
    git tag vX.Y.Z && git push --tags
