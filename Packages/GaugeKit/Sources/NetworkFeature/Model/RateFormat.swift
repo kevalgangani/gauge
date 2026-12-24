@@ -88,7 +88,9 @@ enum RateFormat {
     private static let megabyte = Unit(name: .storage(.megabytes), bytes: 1e6)
     private static let gigabyte = Unit(name: .storage(.gigabytes), bytes: 1e9)
     private static let kilobit = Unit(name: .bits("kbps"), bytes: 1e3 / 8)
+    // not a text: a unit's symbol.
     private static let megabit = Unit(name: .bits("Mbps"), bytes: 1e6 / 8)
+    // not a text: a unit's symbol.
     private static let gigabit = Unit(name: .bits("Gbps"), bytes: 1e9 / 8)
 
     private static func unit(for bytes: Double, options: RateFormatOptions) -> Unit {

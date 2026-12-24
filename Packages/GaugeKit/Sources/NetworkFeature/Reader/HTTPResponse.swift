@@ -22,6 +22,7 @@ struct HTTPResponse: Equatable {
     /// It carries nothing that identifies the Mac, the user or the app: no cookies, no
     /// User-Agent, no other headers beyond `Accept`.
     static func request(host: String, path: String) -> Data {
+        // not a text: the request's own words.
         let lines = ["GET \(path) HTTP/1.1", "Host: \(host)", "Connection: close", "Accept: application/json"]
         return Data((lines.joined(separator: "\r\n") + "\r\n\r\n").utf8)
     }

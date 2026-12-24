@@ -125,7 +125,7 @@ public enum CombinedLayout {
             let value = MenuBarLabel.accessibilityValueText(for: entry.item.reading())
             return String(localized: "\(title) \(value)", bundle: .module)
         }
-        .joined(separator: ", ")
+        .formatted(.list(type: .and, width: .narrow))
     }
 
     private static func modulesOn(

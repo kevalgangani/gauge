@@ -34,7 +34,9 @@ public struct ColorWell: View {
     }
 
     /// How far the middle of a form's text is above its baseline.
-    private static var textMiddle: CGFloat { NSFont.systemFont(ofSize: NSFont.systemFontSize).capHeight / 2 }
+    private nonisolated static var textMiddle: CGFloat {
+        NSFont.systemFont(ofSize: NSFont.systemFontSize).capHeight / 2
+    }
 }
 
 private struct MinimalColorWell: NSViewRepresentable {
