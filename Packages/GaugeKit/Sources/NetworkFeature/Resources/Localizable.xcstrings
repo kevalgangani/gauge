@@ -2,47 +2,55 @@
   "sourceLanguage" : "en",
   "strings" : {
     "%@ (%@)" : {
-      "comment" : "An adapter with its short system name, such as \"Wi-Fi (en0)\"."
+      "comment" : "A network adapter with its short system name, such as 'Wi-Fi (en0)'."
     },
     "%@ (AS%@)" : {
-      "comment" : "The internet provider and its network number."
+      "comment" : "Network dropdown, Public address: the internet provider and its network number, such as 'Example Telecom (AS64500)'. 'AS' stays as it is."
     },
     "%@ address, %@" : {
-      "comment" : "Said by VoiceOver: an adapter name, then its address."
+      "comment" : "Read by VoiceOver only, for a row of an adapter: the adapter's name, then its address, such as 'Wi-Fi address, 192.168.1.4'."
     },
     "%@ dBm" : {
-      "comment" : "Wi-Fi signal strength."
+      "comment" : "Network dropdown: strength of the Wi-Fi signal. The placeholder is a negative number; dBm is a unit and stays."
     },
     "%@ down, %@ up" : {
-      "comment" : "Network dropdown, Interfaces: what one adapter receives and sends per second."
+      "comment" : "Network dropdown, Interfaces: what one adapter receives and sends per second, such as '1.2 MB/s down, 80 kB/s up'. Room is tight: keep the words short."
     },
     "%@ Mbps" : {
-      "comment" : "Wi-Fi link speed."
+      "comment" : "Network dropdown: speed of the Wi-Fi link, such as '866 Mbps'. Mbps is a unit and stays."
     },
     "%@ · %@" : {
-      "comment" : "Two parts of a line, such as country and region, or a service and how long ago it answered."
+      "comment" : "Network dropdown: two facts on one line, such as country and region, or a service and how long ago it answered. Usually needs no translation."
     },
     "%@, %@" : {
-      "comment" : "An adapter name and its short system name, such as \"Wi-Fi, en0\", under the network name."
+      "comment" : "Network dropdown: an adapter's name and its short system name, such as 'Wi-Fi, en0', under the network's name. Use your language's comma."
     },
     "%@, peak %@" : {
-      "comment" : "Network graph legend: the speed now, then the highest of the last ten minutes."
+      "comment" : "Network dropdown, legend of the traffic graph: the speed now, then the highest of the last ten minutes, such as '1.2 MB/s, peak 24 MB/s'."
     },
     "(%@)" : {
-      "comment" : "The short system name of an adapter, such as \"en0\", in gray after its name."
+      "comment" : "Network dropdown: the short system name of an adapter, such as '(en0)', in gray after its name."
     },
-    "2.4 GHz" : {},
-    "5 GHz" : {},
-    "6 GHz" : {},
-    "A closed lock while a VPN is connected, an open one, dimmed, while not." : {},
+    "2.4 GHz" : {
+      "comment" : "Network dropdown: the band of the Wi-Fi channel. GHz is a unit and stays; write the number as your language does."
+    },
+    "5 GHz" : {
+      "comment" : "Network dropdown: the band of the Wi-Fi channel. GHz is a unit and stays."
+    },
+    "6 GHz" : {
+      "comment" : "Network dropdown: the band of the Wi-Fi channel. GHz is a unit and stays."
+    },
+    "A closed lock while a VPN is connected, an open one, dimmed, while not." : {
+      "comment" : "Settings, Network: sentence that says what the menu bar style 'Symbol' of the VPN item shows."
+    },
     "Address" : {
-      "comment" : "Label of an adapter's address, under its row."
+      "comment" : "Network dropdown, Interfaces: label of one adapter's network address, under its row."
     },
     "Addresses" : {
-      "comment" : "Network dropdown section, and the Settings group of the public address and Wi-Fi name."
+      "comment" : "Network: title of a dropdown section and heading of the Settings group about the public address and the Wi-Fi name."
     },
     "addressRow.spoken" : {
-      "comment" : "Said by VoiceOver for an address row: its label, such as \"Router\", then the address.",
+      "comment" : "Read by VoiceOver only, for an address row: its label, then the address, such as 'Router, 192.168.1.1'.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -53,168 +61,257 @@
       }
     },
     "All adapters" : {
-      "comment" : "Choice of \"Count speed on\": every Wi-Fi and Ethernet adapter added up."
+      "comment" : "Settings, Network: choice of 'Count speed on': every Wi-Fi and Ethernet adapter added up."
     },
     "Asks %@ every 10 minutes and when your network changes. The IPv6 address is read from this Mac when possible. The Country item needs it." : {
-      "comment" : "Under \"Show public IP address\"; the placeholder is the service's name."
-    },
-    "Automatic" : {
-      "comment" : "Choice of \"Count speed on\" (the adapter the Mac routes through), of Units and of Decimal places."
+      "comment" : "Settings, Network: sentence under the switch 'Show public IP address'. The placeholder is the name of the web service asked. 'The Country item' is the menu bar item named 'Country'."
     },
     "Automatic (bits)" : {
-      "comment" : "Choice of Units: kbps, Mbps or Gbps as fits."
+      "comment" : "Settings, Network: choice of the pop-up 'Units': kbps, Mbps or Gbps, whichever fits."
     },
     "Centred" : {
-      "comment" : "Choice of Graph: download above a middle line, upload below it."
+      "comment" : "Settings, Network: one of two segments of 'Graph': download is drawn above a middle line, upload below it. Room for about 12 characters."
     },
     "Channel %lld" : {
-      "comment" : "Wi-Fi channel number."
+      "comment" : "Network dropdown: the number of the Wi-Fi channel, such as 'Channel 36'. The number names the channel, it is not a count."
     },
     "Channel %lld (%@)" : {
-      "comment" : "Wi-Fi channel number and its band."
+      "comment" : "Network dropdown: the number of the Wi-Fi channel and its band, such as 'Channel 36 (5 GHz)'."
     },
     "Connected" : {
-      "comment" : "VPN status."
+      "comment" : "Network dropdown: state of the VPN, it is connected. Also used where no adapter name follows."
     },
-    "Connected (%@)" : {},
+    "Connected (%@)" : {
+      "comment" : "Network dropdown: state of the VPN with the short system name of its connection, such as 'Connected (utun3)'."
+    },
     "Connection" : {
-      "comment" : "Label under the adapter in use, in the Network overview and in Combined."
+      "comment" : "Network dropdown and Combined: label under the name of the adapter in use."
     },
-    "Copied" : {},
-    "Copies the address" : {},
-    "Copy Address" : {},
+    "Copied" : {
+      "comment" : "Network dropdown: text of a button for a moment after the address was copied."
+    },
+    "Copies the address" : {
+      "comment" : "Read by VoiceOver only: what pressing an address row does."
+    },
+    "Copy Address" : {
+      "comment" : "Network dropdown: button and right-click menu item that copies an address."
+    },
     "Count speed on" : {
-      "comment" : "Settings pop-up: which adapters the speeds count."
+      "comment" : "Settings, Network: label of a pop-up menu: which adapters the speeds are counted on."
     },
-    "Country" : {},
-    "Decimal places" : {},
-    "DNS" : {},
+    "Country" : {
+      "comment" : "Network: name of the menu bar item that shows the flag of the country the public IP address is in."
+    },
+    "Decimal places" : {
+      "comment" : "Settings, Network: label of a pop-up menu: how many digits after the decimal point the speeds have."
+    },
+    "DNS" : {
+      "comment" : "Network dropdown: label of the DNS server's address. A technical abbreviation, usually unchanged."
+    },
     "Down" : {
-      "comment" : "Download, in the graph legend, the history window and the process list column."
+      "comment" : "Network: download, as a short word in the graph's legend, the history window and a column of the process list. Room for about 6 characters."
     },
     "Download" : {
-      "comment" : "Label under the download speed, and the name of its colour."
+      "comment" : "Network dropdown: label under the download speed, and name of its colour in Settings."
     },
-    "Download and upload rates across Wi-Fi and Ethernet." : {},
+    "Download and upload rates across Wi-Fi and Ethernet." : {
+      "comment" : "Settings, Network: sentence that says what the menu bar item 'Speed' shows."
+    },
     "Downloaded" : {
-      "comment" : "Network dropdown, This session: bytes received."
+      "comment" : "Network dropdown, This session: label of the number of bytes received."
     },
     "Every Wi-Fi and Ethernet adapter, the main one, or one you choose." : {
-      "comment" : "Under \"Count speed on\"."
+      "comment" : "Settings, Network: sentence under 'Count speed on'."
     },
     "Flag" : {
-      "comment" : "Name of the Country menu bar style: the flag of a country."
+      "comment" : "Settings, Network: name of the menu bar style of the Country item: a country's flag. Not the verb."
     },
     "From %@" : {
-      "comment" : "Network dropdown, under the public address: the service that answered; the placeholder is its domain name."
+      "comment" : "Network dropdown, under the public address: the web service that answered. The placeholder is its domain name, such as 'geojs.io'."
     },
     "Graph" : {
-      "comment" : "Settings: how the traffic graph is drawn."
+      "comment" : "Settings, Network: label of a segmented choice (Centred, Overlaid): how the traffic graph is drawn."
     },
     "In bytes or bits, such as Mbps." : {
-      "comment" : "Under \"Units\"."
+      "comment" : "Settings, Network: sentence under 'Units'."
     },
     "Interface" : {
-      "comment" : "Address row: the network adapter in use, such as \"Wi-Fi (en0)\"."
+      "comment" : "Network dropdown: label of the network adapter in use; its value is such as 'Wi-Fi (en0)'."
     },
     "Interfaces" : {
-      "comment" : "Network dropdown section: one row for each adapter."
+      "comment" : "Network: title of a dropdown section with one row for each network adapter."
     },
-    "IPv4" : {},
-    "IPv6" : {},
-    "IPv6 Router" : {},
+    "IPv4" : {
+      "comment" : "Network dropdown: label of an IPv4 address. A technical term, unchanged."
+    },
+    "IPv6" : {
+      "comment" : "Network dropdown: label of an IPv6 address. A technical term, unchanged."
+    },
+    "IPv6 Router" : {
+      "comment" : "Network dropdown: label of the router's IPv6 address."
+    },
     "Loading" : {
-      "comment" : "Said by VoiceOver for a value that has not arrived yet."
+      "comment" : "Read by VoiceOver only, for a value that has not arrived yet."
     },
     "Local IP" : {
-      "comment" : "Label of this Mac's address on the local network."
+      "comment" : "Network dropdown and Combined: label of this Mac's address on the local network."
     },
     "Location" : {
-      "comment" : "Public address row: the country and region where the address is. Not a permission or a file location."
+      "comment" : "Network dropdown, Public address: label of the country and region where the address is. Not a permission."
     },
-    "Location access is off for Gauge. Turn it on in System Settings › Privacy & Security › Location Services." : {},
-    "Looks up the public addresses again" : {},
+    "Looks up the public addresses again" : {
+      "comment" : "Read by VoiceOver only: what the button 'Refresh' does."
+    },
     "Needs Location permission. Gauge never uses or stores your location." : {
-      "comment" : "Under \"Show Wi-Fi network name\"."
+      "comment" : "Settings, Network: sentence under the switch 'Show Wi-Fi network name'."
     },
-    "Network" : {},
-    "Network history" : {},
+    "Network" : {
+      "comment" : "Name of the Network module."
+    },
+    "Network history" : {
+      "comment" : "Read by VoiceOver only: name of the traffic graph."
+    },
     "No data" : {
-      "comment" : "Said by VoiceOver for a value that could not be read."
+      "comment" : "Read by VoiceOver only, for a value that could not be read."
     },
-    "No network activity" : {},
-    "No network adapters" : {},
-    "Not Connected" : {
-      "comment" : "The Wi-Fi link line while the Mac has not joined a network."
+    "No network activity" : {
+      "comment" : "Network dropdown: in place of an empty list of processes."
+    },
+    "No network adapters" : {
+      "comment" : "Network dropdown, Interfaces: in place of an empty list."
     },
     "Not connected" : {
-      "comment" : "An adapter or the VPN without a connection."
+      "comment" : "Network dropdown: state of the Wi-Fi link, of an adapter or of the VPN. Use a wording that fits all three."
     },
     "Off" : {
-      "comment" : "The Wi-Fi radio is switched off."
+      "comment" : "Network dropdown, Interfaces: state of the Wi-Fi radio, it is switched off."
     },
-    "Open Network Settings" : {},
-    "Open Privacy Settings" : {},
+    "Open Network Settings" : {
+      "comment" : "Network dropdown: button that opens the Network page of System Settings."
+    },
+    "Open Privacy Settings" : {
+      "comment" : "Settings, Network: button that opens the Location Services page of System Settings."
+    },
     "Overlaid" : {
-      "comment" : "Choice of Graph: upload drawn over download."
+      "comment" : "Settings, Network: one of two segments of 'Graph': upload is drawn over download. Room for about 12 characters."
     },
     "peak %@" : {
-      "comment" : "Network graph legend: the highest speed of the last ten minutes."
+      "comment" : "Network dropdown, legend of the traffic graph: the highest speed of the last ten minutes, such as 'peak 24 MB/s'."
     },
     "Provider" : {
-      "comment" : "Public address row: the company providing the internet connection."
+      "comment" : "Network dropdown, Public address: label of the company that provides the internet connection."
     },
     "Public address" : {
-      "comment" : "Network dropdown section."
+      "comment" : "Network: title of a dropdown section about the address the internet sees."
     },
     "Public IP" : {
-      "comment" : "Row with the address the internet sees."
+      "comment" : "Network dropdown: label of the row with the address the internet sees."
     },
-    "Public IPv4 address, %@" : {},
-    "Public IPv6 address, %@" : {},
-    "Refresh" : {},
-    "Router" : {},
-    "Show adapters that aren't connected" : {},
-    "Show public IP address" : {},
-    "Show Wi-Fi network name" : {},
+    "Public IPv4 address, %@" : {
+      "comment" : "Read by VoiceOver only. The placeholder is the address, or the word 'unavailable'."
+    },
+    "Public IPv6 address, %@" : {
+      "comment" : "Read by VoiceOver only. The placeholder is the address, or the word 'unavailable'."
+    },
+    "Refresh" : {
+      "comment" : "Network dropdown: button and right-click menu item that looks the public address up again. A verb."
+    },
+    "Router" : {
+      "comment" : "Network dropdown: label of the router's address."
+    },
+    "Show adapters that aren't connected" : {
+      "comment" : "Settings, Network: title of a switch about the Interfaces section of the dropdown."
+    },
+    "Show public IP address" : {
+      "comment" : "Settings, Network: title of a switch."
+    },
+    "Show Wi-Fi network name" : {
+      "comment" : "Settings, Network: title of a switch."
+    },
     "Speed" : {
-      "comment" : "Name of the Network menu bar style: the download and upload rates."
+      "comment" : "Settings, Network: name of a menu bar item and style: download and upload speeds."
     },
     "Speeds" : {
-      "comment" : "Settings group: what the speeds count and how they are written."
+      "comment" : "Settings, Network: heading of the group about which speeds are counted and how they are written."
     },
     "Symbol" : {
-      "comment" : "Name of the VPN menu bar style: a lock symbol alone."
+      "comment" : "Settings, Network: name of the menu bar style of the VPN item: a lock symbol alone."
     },
-    "The flag of the country your public IP address is in. Needs \"Show public IP address\"." : {},
+    "The flag of the country your public IP address is in. Needs \"Show public IP address\"." : {
+      "comment" : "Settings, Network: sentence that says what the menu bar item 'Country' shows. The text in quotation marks is the title of a switch; translate it the same way."
+    },
     "This session" : {
-      "comment" : "Network dropdown section: bytes moved since Gauge started."
+      "comment" : "Network: title of a dropdown section: bytes moved since Gauge started."
     },
     "Top processes" : {
-      "comment" : "Network dropdown section and Settings."
+      "comment" : "Network: title of a dropdown section and Settings row: the processes using the network most."
     },
     "unavailable" : {
-      "comment" : "Said by VoiceOver in place of a public address that could not be found."
+      "comment" : "Read by VoiceOver only, in place of a public address that could not be found; follows 'Public IPv4 address, '."
     },
-    "Units" : {},
+    "Units" : {
+      "comment" : "Settings, Network: label of a pop-up menu: the units speeds are written in."
+    },
     "Up" : {
-      "comment" : "Upload, in the graph legend, the history window and the process list column."
+      "comment" : "Network: upload, as a short word in the graph's legend, the history window and a column of the process list. Room for about 6 characters."
     },
     "Upload" : {
-      "comment" : "Label under the upload speed, and the name of its colour."
+      "comment" : "Network dropdown: label under the upload speed, and name of its colour in Settings."
     },
-    "Upload and download speeds." : {},
+    "Upload and download speeds." : {
+      "comment" : "Settings: sentence under the Network module's name that says what the module shows."
+    },
     "Uploaded" : {
-      "comment" : "Network dropdown, This session: bytes sent."
+      "comment" : "Network dropdown, This session: label of the number of bytes sent."
     },
     "Usage history" : {
-      "comment" : "Network dropdown section: the traffic graph."
+      "comment" : "Network: title of the dropdown section with the traffic graph."
     },
     "VPN" : {
-      "comment" : "Virtual private network."
+      "comment" : "Network: a virtual private network; label of its state and name of its menu bar item. Usually unchanged."
     },
-    "VPN connected" : {},
-    "VPN not connected" : {}
+    "VPN connected" : {
+      "comment" : "Read by VoiceOver only, for the VPN menu bar item."
+    },
+    "VPN not connected" : {
+      "comment" : "Read by VoiceOver only, for the VPN menu bar item."
+    },
+    "Location access is off for Gauge. Turn it on in System Settings." : {
+      "comment" : "Settings, Network: note under the switch 'Show Wi-Fi network name', beside the button 'Open Privacy Settings'. 'Location access' is macOS's permission for Location Services; 'System Settings' is Apple's app, use its name."
+    },
+    "speedScope.automatic" : {
+      "comment" : "Settings, Network: choice of the pop-up 'Count speed on': the adapter the Mac sends its traffic through.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatic"
+          }
+        }
+      }
+    },
+    "units.automatic" : {
+      "comment" : "Settings, Network: choice of the pop-up 'Units': kB/s, MB/s or GB/s, whichever fits.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatic"
+          }
+        }
+      }
+    },
+    "decimals.automatic" : {
+      "comment" : "Settings, Network: choice of the pop-up 'Decimal places': Gauge decides how many.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatic"
+          }
+        }
+      }
+    }
   },
   "version" : "1.0"
 }

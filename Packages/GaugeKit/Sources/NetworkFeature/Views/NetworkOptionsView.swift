@@ -29,8 +29,7 @@ struct NetworkOptionsView: View {
     /// Said while the Wi-Fi name is wanted and Location access is off.
     static let locationOffNote = LocalizedStringResource(
         """
-        Location access is off for Gauge. Turn it on in System Settings › Privacy & Security › \
-        Location Services.
+        Location access is off for Gauge. Turn it on in System Settings.
         """,
         bundle: .networkFeature)
 
@@ -57,7 +56,8 @@ struct NetworkOptionsView: View {
             speedScope
             units
             Picker(selection: $preferences.rateDecimals) {
-                Text("Automatic", bundle: .module).tag(Int?.none)
+                Text(String(localized: "decimals.automatic", defaultValue: "Automatic", bundle: .module))
+                    .tag(Int?.none)
                 ForEach(NetworkPreferences.decimalChoices, id: \.self) { count in
                     Text(count, format: .number).tag(Int?.some(count))
                 }
@@ -74,7 +74,8 @@ struct NetworkOptionsView: View {
     private var speedScope: some View {
         SettingsPicker(selection: $preferences.speedScope) {
             Text("All adapters", bundle: .module).tag(SpeedScope.all)
-            Text("Automatic", bundle: .module).tag(SpeedScope.automatic)
+            Text(String(localized: "speedScope.automatic", defaultValue: "Automatic", bundle: .module))
+                .tag(SpeedScope.automatic)
             Divider()
             ForEach(Self.interfaceChoices(ports: ports, saved: preferences.rateInterface), id: \.bsdName) { port in
                 Text(verbatim: AddressesPresentation.interfaceName(port.bsdName, ports: ports))
@@ -88,7 +89,8 @@ struct NetworkOptionsView: View {
 
     private var units: some View {
         SettingsPicker(selection: $preferences.rateUnit) {
-            Text("Automatic", bundle: .module).tag(RateUnit.automatic)
+            Text(String(localized: "units.automatic", defaultValue: "Automatic", bundle: .module))
+                .tag(RateUnit.automatic)
             Text(verbatim: "kB/s").tag(RateUnit.kilobytes)
             Text(verbatim: "MB/s").tag(RateUnit.megabytes)
             Divider()
