@@ -35,8 +35,9 @@ struct SoundLevel {
 ///   it heard in the last ``rest``.
 /// - **Louder,** and it can't: somebody else's, and the hand goes on from there.
 /// - **Quieter:** the hand goes on from there. It is somebody else's, or a late answer on the way up. So a
-///   device that is late by more than about 60 ms may fall short on a fast swipe up. Accepted until somebody
-///   has tried it with real headphones.
+///   device that is late by more than about 60 ms may fall short on a fast swipe up, and on a slow one too if
+///   it is 200 ms late or repeats after 300 ms. A drag gets there on all of them. Accepted until somebody has
+///   tried it with real headphones.
 ///
 /// While the device says nothing new, the way of the hand adds up. After a ``rest`` a way up that was
 /// ignored is forgotten, or it would come all at once when the device listens again. A way down is kept,

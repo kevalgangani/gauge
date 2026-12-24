@@ -8,11 +8,14 @@ public struct TestDefaults {
     /// The name of their domain.
     public let name: String
 
-    /// Creates settings with `values` saved in them.
-    public init(_ values: [String: Any] = [:], name: String = "gauge-test") {
+    /// Creates settings with `values` saved in them. With `announcesChanges` each later change is announced to
+    /// `NotificationCenter.default`, inside `set`, as macOS does it.
+    public init(_ values: [String: Any] = [:], name: String = "gauge-test", announcesChanges: Bool = false) {
         self.name = name
-        defaults = MemoryDefaults(name: name)
+        let memory = MemoryDefaults(name: name)
+        defaults = memory
         for (key, value) in values { defaults.set(value, forKey: key) }
+        memory.announcesChanges = announcesChanges
     }
 
     /// What is saved under `key`, not what is only registered as its default.

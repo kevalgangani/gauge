@@ -36,6 +36,10 @@ public final class SoundMonitor: Feature {
     var showNotice: @MainActor (MicMuteNotice) -> Void
     /// The keys of a shortcut as text, from the app.
     private var shortcutText: @MainActor (String) -> String? = { _ in nil }
+    /// Whether somebody could see or end Mic Mute when that was last asked.
+    private var canEndMicMute = false
+    /// Hears of settings that change while Gauge runs.
+    private var settingsObservation: NotificationObservation?
     private let volumeKeys = VolumeKeySteps()
     private var openDetails = DetailOpenCount()
     private var isRunning = false
@@ -47,7 +51,7 @@ public final class SoundMonitor: Feature {
         self.init(hardware: SystemSoundHardware(), appSystem: SystemAppAudio(), preferences: SoundPreferences())
         appAudio.startIfNeeded()
         if Self.isGauge(Bundle.main.bundleURL, environment: ProcessInfo.processInfo.environment) {
-            holdMicMute(settings: SettingsStore(), defaults: .standard)
+            keepHoldingMicMute(settings: SettingsStore(), defaults: .standard)
         }
         updateVolumeKeys(prompting: false)
     }
@@ -59,11 +63,29 @@ public final class SoundMonitor: Feature {
     }
 
     /// Mic Mute holds from launch, unless nobody could see or end it: with the module off and no shortcut.
+    /// Called again it acts only when that has changed. macOS says that a setting changed while it is being
+    /// saved, so this also runs in the middle of Mic Mute's own work.
     func holdMicMute(settings: SettingsStore, defaults: UserDefaults) {
         // KeyboardShortcuts saves a shortcut as text, and false for one that was taken away.
         let shortcut = defaults.string(forKey: "KeyboardShortcuts_\(Self.micMuteShortcutID)")
-        guard settings.isModuleEnabled(featureID) || shortcut?.contains("{") == true else { return }
-        microphone.holdFromLaunch()
+        let couldEndMicMute = canEndMicMute
+        canEndMicMute = settings.isModuleEnabled(featureID) || shortcut?.contains("{") == true
+        guard canEndMicMute, !couldEndMicMute else { return }
+        guard microphone.holdFromLaunch() else { return }
+        // Who forgot it must learn why nobody hears them. By then Gauge is up and knows its shortcuts.
+        microphone.after(1) { [weak self] in
+            guard let self, microphone.isMicMuted else { return }
+            microphone.onMicMuteChanged?(true)
+        }
+    }
+
+    /// The same whenever the module is turned on or the shortcut is set while Gauge runs.
+    func keepHoldingMicMute(settings: SettingsStore, defaults: UserDefaults) {
+        holdMicMute(settings: settings, defaults: defaults)
+        let name = UserDefaults.didChangeNotification
+        settingsObservation = NotificationObservation(name, center: .default) { [weak self] in
+            self?.holdMicMute(settings: settings, defaults: defaults)
+        }
     }
 
     init(

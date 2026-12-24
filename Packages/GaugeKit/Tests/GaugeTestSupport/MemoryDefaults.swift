@@ -8,8 +8,8 @@ import Foundation
 ///
 /// It answers as a real store does in all that Gauge uses: values keep their types, the typed getters
 /// convert the same way (`MemoryDefaultsTests` compares them), and only what fits a property list can be
-/// saved. It knows nothing of launch arguments or the system's global settings, and posts no change
-/// notifications.
+/// saved. It knows nothing of launch arguments or the system's global settings, and says nothing of
+/// changes unless ``announcesChanges`` is set.
 final class MemoryDefaults: UserDefaults, @unchecked Sendable {
     /// The name of its only domain.
     let name: String
@@ -17,6 +17,9 @@ final class MemoryDefaults: UserDefaults, @unchecked Sendable {
     private let lock = NSLock()
     private var saved: [String: Any] = [:]
     private var registered: [String: Any] = [:]
+    /// Whether it posts `didChangeNotification` to the default center as the real one does: inside `set`,
+    /// before that returns.
+    var announcesChanges = false
 
     init(name: String) {
         self.name = name
@@ -37,10 +40,17 @@ final class MemoryDefaults: UserDefaults, @unchecked Sendable {
             PropertyListSerialization.propertyList(value, isValidFor: .binary),
             "UserDefaults can't save \(value) for \(key)")
         lock.withLock { saved[key] = value }
+        announce()
     }
 
     override func removeObject(forKey key: String) {
         lock.withLock { saved[key] = nil }
+        announce()
+    }
+
+    private func announce() {
+        guard announcesChanges else { return }
+        NotificationCenter.default.post(name: UserDefaults.didChangeNotification, object: self)
     }
 
     // The other typed getters come through `object(forKey:)`. These two read text in ways of their own.
