@@ -1,3 +1,4 @@
+import GaugeCore
 import SwiftUI
 
 /// One line in a dropdown graph: its identity, colour, VoiceOver name and samples, oldest first.
@@ -54,7 +55,7 @@ public struct HistoryChart: View {
     private let isFilled: Bool
     private let label: LocalizedStringResource
     private let format: @Sendable (Double) -> String
-    private let isAvailable: Bool
+    private let loadState: LoadState
 
     /// Creates a history chart.
     ///
@@ -66,11 +67,12 @@ public struct HistoryChart: View {
     ///     their areas nobody could tell that they add up.
     ///   - label: What VoiceOver calls the chart, for example "CPU history".
     ///   - format: Formats a raw sample for VoiceOver; defaults to a whole percentage of 1.
-    ///   - isAvailable: `false` dims the chart and reads "No data" (spec §5.1 "Unavailable").
+    ///   - loadState: Without samples VoiceOver reads "Loading", or "No data" once a read failed, which also
+    ///     dims the chart.
     public init(
         series: [ChartSeries], range: ClosedRange<Double>, stacked: Bool, isFilled: Bool = true,
         label: LocalizedStringResource,
-        format: @escaping @Sendable (Double) -> String = HistoryChart.percentText, isAvailable: Bool = true
+        format: @escaping @Sendable (Double) -> String = { Formatters.percent($0) }, loadState: LoadState = .ready
     ) {
         self.series = series
         self.range = range
@@ -78,12 +80,7 @@ public struct HistoryChart: View {
         self.isFilled = isFilled || stacked
         self.label = label
         self.format = format
-        self.isAvailable = isAvailable
-    }
-
-    /// `value` as a whole percentage of 1, for example 0.27 → "27%".
-    public nonisolated static func percentText(_ value: Double) -> String {
-        value.formatted(.percent.precision(.fractionLength(0)))
+        self.loadState = loadState
     }
 
     /// One VoiceOver phrase per series with a finite sample: its label and latest raw value.
@@ -96,6 +93,14 @@ public struct HistoryChart: View {
             guard let label = line.label else { return value }
             return String(localized: "\(String(localized: label)): \(value)", bundle: .module)
         }
+    }
+
+    /// What VoiceOver reads as a chart's value: the phrases of its series, or why there are none. Samples
+    /// from before a module was stopped are drawn while it loads, but aren't read out as if they were now's.
+    static func spoken(_ summary: [String], _ loadState: LoadState = .ready) -> Text {
+        let value =
+            loadState == .ready && !summary.isEmpty ? summary.formatted(.list(type: .and, width: .narrow)) : nil
+        return Text(verbatim: ValueRow.spokenText(loadState.text(value)))
     }
 
     /// Cumulative bands per sample index, series in order, aligned on the newest sample.
@@ -144,7 +149,7 @@ public struct HistoryChart: View {
             showsCentreLine: false,
             isFilled: isFilled,
             label: label,
-            summary: isAvailable ? Self.accessibilitySummary(series, format: format) : [],
-            isAvailable: isAvailable)
+            summary: Self.accessibilitySummary(series, format: format),
+            loadState: loadState)
     }
 }

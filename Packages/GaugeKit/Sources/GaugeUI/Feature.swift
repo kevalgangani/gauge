@@ -25,17 +25,13 @@ public protocol Feature: AnyObject, HistorySource {
     var menuBarItems: [MenuBarItem] { get }
     /// The popover detail view.
     var detailView: AnyView { get }
-    /// All the feature's settings as bare rows, shown once on the Options tab. Only for a feature
-    /// that doesn't sort them into tabs yet: return nil once they are in ``settingsSections(in:)``
-    /// and ``settingsRows(in:)``, or they show twice.
-    var settingsView: AnyView? { get }
     /// The module's own command, such as "Open Activity Monitor": the button at the left of the
     /// dropdown's title bar, and a line of the items' right-click menu. Only the first is shown.
     ///
     /// The app adds "Gauge Settings" to both itself, so don't include one.
     var menuItems: [DropdownMenuItem] { get }
     /// Keyboard shortcuts for the feature's own actions, listed under Shortcuts on the Options tab
-    /// and under Hotkeys in General.
+    /// and among all shortcuts, which General opens.
     var shortcuts: [FeatureShortcut] { get }
     /// Gives the feature a way to ask for the keys of one of its ``shortcuts`` as text, such as "⌃⌥M", for
     /// saying which to press. It answers with what is recorded at that moment, nil without keys. The app
@@ -46,19 +42,9 @@ public protocol Feature: AnyObject, HistorySource {
     /// The dropdown the menu bar item `itemID` opens. Defaults to ``detailView``; override it
     /// when the feature's items open different dropdowns.
     func detailView(for itemID: String) -> AnyView
-    /// The command of `itemID`'s dropdown and menu. Defaults to ``menuItems``.
-    func menuItems(for itemID: String) -> [DropdownMenuItem]
-    /// The history charts shown on hover over the graph of `itemID`'s dropdown. Defaults to
-    /// ``historyCharts``.
-    func historyCharts(for itemID: String) -> [HistoryChartSpec]
-    /// Not used by the app any more.
-    func settingsView(for itemID: String) -> AnyView?
     /// Asks the feature to call `onChange` whenever ``menuBarItems`` changes on its own,
     /// such as when a device connects. The app reloads the menu bar and Settings then.
     func observeMenuBarItems(_ onChange: @escaping @MainActor () -> Void)
-    /// Sections shown on the Menu Bar tab. Only for a feature that doesn't use
-    /// ``settingsSections(in:)`` yet.
-    func settingsSections(for itemID: String) -> AnyView?
     /// The feature's own groups in `tab` of its Settings page, or nil for none. Return whole
     /// `Section`s, without a `Form`.
     ///
@@ -73,10 +59,6 @@ public protocol Feature: AnyObject, HistorySource {
     /// view, including each view a `ForEach` expands into, becomes one row, so don't wrap them in a
     /// `Section` or stack.
     func settingsRows(in group: SettingsRowGroup) -> AnyView?
-    /// What the Menu Bar tab shows when none of the feature's items is set up there
-    /// (``MenuBarItem/hasSettingsPage``). Only for a feature that doesn't use
-    /// ``settingsSections(in:)`` yet.
-    var settingsPage: FeatureSettingsPage? { get }
     /// The feature's dropdown layout, colours and apps row, shared by its dropdowns and the
     /// Dropdown tab of its Settings page; nil when the dropdown can't be changed.
     var dropdownCustomization: DropdownCustomization? { get }
@@ -125,6 +107,13 @@ public protocol Feature: AnyObject, HistorySource {
     func detailDidOpen()
     /// Called when the detail view is dismissed.
     func detailDidClose()
+    /// Called instead of ``detailDidOpen()`` for the picture of the dropdown in Settings, which is
+    /// looked at for as long as the window stays open. A feature with a list of processes, which costs
+    /// much to read, reads it once for it, and again when an option of the list changes; everything
+    /// else stays live. Defaults to ``detailDidOpen()``.
+    func previewDidOpen()
+    /// Called when the picture is gone. Defaults to ``detailDidClose()``.
+    func previewDidClose()
     /// Called instead of ``detailDidOpen()`` when only ``combinedSummary`` becomes visible, in the
     /// Combined dropdown. ``detailDidOpen()`` follows once the feature's block is opened there, and
     /// ``detailDidClose()`` when it is closed again, while the summary stays.
@@ -155,6 +144,12 @@ extension Feature {
     /// No shortcuts of its own.
     public var shortcuts: [FeatureShortcut] { [] }
 
+    /// Reads as for the dropdown.
+    public func previewDidOpen() { detailDidOpen() }
+
+    /// Ends what ``previewDidOpen()`` began.
+    public func previewDidClose() { detailDidClose() }
+
     /// Reads for the whole dropdown.
     public func summaryDidOpen() { detailDidOpen() }
 
@@ -166,15 +161,6 @@ extension Feature {
 
     /// Every item opens the feature's one dropdown.
     public func detailView(for itemID: String) -> AnyView { detailView }
-
-    /// Every item's dropdown has the feature's command.
-    public func menuItems(for itemID: String) -> [DropdownMenuItem] { menuItems }
-
-    /// Every item's dropdown shows all of the feature's history charts.
-    public func historyCharts(for itemID: String) -> [HistoryChartSpec] { historyCharts }
-
-    /// The feature's rows.
-    public func settingsView(for itemID: String) -> AnyView? { settingsView }
 
     /// Nothing runs in the background beyond the shared sampler.
     public func setPaused(_ paused: Bool) {}
@@ -194,19 +180,13 @@ extension Feature {
     /// The items never change on their own.
     public func observeMenuBarItems(_ onChange: @escaping @MainActor () -> Void) {}
 
-    /// No sections.
-    public func settingsSections(for itemID: String) -> AnyView? { nil }
-
     /// No groups of the feature's own in any tab.
     public func settingsSections(in tab: SettingsTab) -> AnyView? { nil }
 
     /// No rows of the feature's own in the app's groups.
     public func settingsRows(in group: SettingsRowGroup) -> AnyView? { nil }
 
-    /// No page of the feature's own.
-    public var settingsPage: FeatureSettingsPage? { nil }
-
-    /// The detail view's overview or first shown section; see ``DropdownSummary``.
+    /// The detail view's overview or first shown section; see `\.isDropdownSummary`.
     public var combinedSummary: AnyView {
         AnyView(
             detailView.environment(\.isDropdownSummary, true).environment(\.keepsHeaderInSummary, !hasNameInSummary))
@@ -238,12 +218,6 @@ extension Feature {
 
     /// The dropdown can't be changed.
     public var dropdownCustomization: DropdownCustomization? { nil }
-
-    /// The sections of the dropdown the user can arrange, in their default order.
-    public var dropdownSections: [DropdownSection] { dropdownCustomization?.sections ?? [] }
-
-    /// The colours of the dropdown the user can change.
-    public var dropdownColors: [DropdownColorWell] { dropdownCustomization?.colorWells ?? [] }
 
     /// History is keyed by the feature's own id.
     public var historySourceID: FeatureID { Self.id }

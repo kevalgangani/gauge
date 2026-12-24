@@ -38,12 +38,9 @@ final class ItemDropdownTests {
 
 /// A feature with a "left" and a "right" item, recording which item each dropdown is built for.
 @MainActor
-private final class TwoItemFeature: Feature {
+private final class TwoItemFeature: PlainFeature {
     static let id: FeatureID = "twoItems"
     static let displayName: LocalizedStringResource = "Two Items"
-    static let symbolName = "circle"
-
-    let isAvailable = true
 
     /// The item ids `detailView(for:)` was asked for, in order.
     private(set) var detailRequests: [String] = []
@@ -61,11 +58,4 @@ private final class TwoItemFeature: Feature {
                 reading: { MenuBarReading(valueText: nil, fraction: nil, warningValue: nil) })
         }
     }
-
-    var detailView: AnyView { AnyView(EmptyView()) }
-    var settingsView: AnyView? { nil }
-    func start(sampler: Sampler) {}
-    func stop() {}
-    func detailDidOpen() {}
-    func detailDidClose() {}
 }

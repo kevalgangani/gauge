@@ -16,10 +16,7 @@ import Testing
         network.monitor.summaryDidOpen()
         let detail = try #require(network.monitor.combinedDetail)
         network.monitor.detailDidOpen()
-        let deadline = ContinuousClock.now + .seconds(10)
-        while network.monitor.processes.processes == nil, ContinuousClock.now < deadline {
-            try await Task.sleep(for: .milliseconds(5))
-        }
+        #expect(await waitUntil { network.monitor.processes.processes != nil })
         #expect(network.processReader.readCount > 0 && network.monitor.processes.isSampling)
         // The block shows the graph and the list, and nothing of the other sections.
         let spoken = try await network.spoken(detail)

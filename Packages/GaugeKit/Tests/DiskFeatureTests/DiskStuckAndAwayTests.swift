@@ -91,16 +91,108 @@ import os
         let reader = FakeDiskReader(
             volumes: [.success(volumes([boardStartup], at: 0))], listGate: { release.wait() })
         let store = TestDefaults()
+        // Longer than any test: a tick that waited for the list would not come back.
+        let monitor = DiskMonitor(
+            reader: reader, volumeActions: FakeVolumeActions(), notificationCenter: NotificationCenter(),
+            settings: SettingsStore(defaults: store.defaults),
+            preferences: DiskPreferences(defaults: store.defaults), patience: .seconds(600))
+        monitor.model.isDetailOpen = true
+        let isDone = OSAllocatedUnfairLock(initialState: false)
+        Task {
+            await monitor.tick()
+            isDone.withLock { $0 = true }
+        }
+        #expect(await waitUntil { isDone.withLock { $0 } })
+        #expect(monitor.model.volumes.isEmpty)
+        release.signal()
+        #expect(await waitUntil { !monitor.model.volumes.isEmpty })
+    }
+
+    /// Paused, the block opened in Combined is told to nobody, like the dropdown.
+    @Test func combinedsOpenBlockReadsWhatWasNeverRead() async throws {
+        let named = volume("Stick", kind: .external, total: 0, free: 0, uuid: "U-STICK", measured: false)
+        let stick = volume("Stick", kind: .external, total: 1000, free: 250, uuid: "U-STICK")
+        let reader = FakeDiskReader(
+            volumes: [
+                .success(volumes([boardStartup, named], at: 0)), .success(volumes([boardStartup, stick], at: 1)),
+            ])
+        let store = TestDefaults()
         let monitor = DiskMonitor(
             reader: reader, volumeActions: FakeVolumeActions(), notificationCenter: NotificationCenter(),
             settings: SettingsStore(defaults: store.defaults),
             preferences: DiskPreferences(defaults: store.defaults))
-        monitor.model.isDetailOpen = true
-        let clock = ContinuousClock()
-        // The model waits a second for a list before it goes on without it.
-        let taken = await clock.measure { await monitor.tick() }
-        #expect(taken < .milliseconds(900), "\(taken)")
-        release.signal()
-        #expect(await waitUntil { !monitor.model.volumes.isEmpty })
+        await monitor.model.listVolumes(measuringAll: false)
+        let view = HostedView(try #require(monitor.combinedDetail))
+        #expect(await waitUntil { reader.volumesReadCount == 2 })
+        _ = try await view.elements()
+    }
+
+    /// The list that was being read when the disk went still has it.
+    @Test func anEjectedVolumeDoesNotComeBackFromAnOlderList() async throws {
+        let first = DispatchSemaphore(value: 0)
+        let later = DispatchSemaphore(value: 0)
+        let calls = OSAllocatedUnfairLock(initialState: 0)
+        let reader = FakeDiskReader(
+            volumes: (0..<4).map { .success(volumes([boardStartup, boardBackup, boardNAS], at: $0)) },
+            listGate: {
+                let call = calls.withLock {
+                    $0 += 1
+                    return $0
+                }
+                if call == 2 { first.wait() }
+                if call > 2 { later.wait() }
+            })
+        let model = DiskModel(reader: reader, patience: .milliseconds(20))
+        model.isDetailOpen = true
+        await model.sample()
+        let older = Task { await model.refreshVolumeList() }
+        #expect(await waitUntil { reader.volumesReadCount == 2 })
+        let actions = DiskActions(model: model, system: FakeVolumeActions(), settleDelay: .zero)
+        await actions.eject(boardBackup.id)?.value
+        #expect(model.volumes.map(\.name) == ["Macintosh HD", "Studio NAS"])
+        first.signal()
+        // The next list is under way, so the older one has been taken in.
+        #expect(await waitUntil { reader.volumesReadCount == 3 })
+        #expect(model.volumes.map(\.name) == ["Macintosh HD", "Studio NAS"])
+        // A list read since shows what is there, such as the disk plugged in again.
+        for _ in 0..<4 { later.signal() }
+        await older.value
+        #expect(model.volumes.map(\.name) == ["Macintosh HD", "Backup", "Studio NAS"])
+    }
+
+    /// Nothing reads a volume nobody looks at, so its figures age.
+    @Test func aVolumeNotReadForAWhileShowsNoValueUnlessItIsShown() async {
+        let clock = TestClock()
+        let stick = volume("Stick", kind: .external, total: 1000, free: 250, uuid: "U-STICK")
+        let reader = FakeDiskReader(volumes: [.success(volumes([boardStartup, stick], at: 0))])
+        let model = DiskModel(reader: reader, now: { clock.now })
+        await model.refreshVolumeList()
+        #expect(DiskMonitor.volumeReading(model, uuid: "U-STICK").valueText != nil)
+        clock.advance(by: .seconds(61))
+        #expect(DiskMonitor.volumeReading(model, uuid: "U-STICK").valueText == nil)
+        #expect(DiskMonitor.volumeReading(model, uuid: "U-STICK", isWatched: true).valueText != nil)
+    }
+
+    @Test func aVolumeJustChosenGetsNoOldSample() async {
+        let clock = TestClock()
+        let stick = volume("Stick", kind: .external, total: 1000, free: 250, uuid: "U-STICK")
+        let named = volume("Stick", kind: .external, total: 0, free: 0, uuid: "U-STICK", measured: false)
+        let reader = FakeDiskReader(
+            volumes: [
+                .success(volumes([boardStartup, stick], at: 0)), .success(volumes([boardStartup, named], at: 31)),
+                .success(volumes([boardStartup, stick], at: 62)),
+            ])
+        let model = DiskModel(reader: reader, now: { clock.now })
+        model.isDetailOpen = true
+        await model.sample()
+        model.isDetailOpen = false
+        clock.advance(by: .seconds(31))
+        await model.listVolumes(measuringAll: false)
+        model.trackedVolumeIDs = ["U-STICK"]
+        model.recordHistories()
+        #expect(model.volumeHistory(uuid: "U-STICK").isEmpty)
+        await model.listVolumes(measuringAll: false)
+        model.recordHistories()
+        #expect(model.volumeHistory(uuid: "U-STICK").count == 1)
     }
 }

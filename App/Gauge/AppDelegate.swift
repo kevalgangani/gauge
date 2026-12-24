@@ -38,14 +38,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     override init() {
         let settings = SettingsStore()
         let features = FeatureRegistry.makeAll(migrating: .standard)
-        let sampler = Sampler(interval: settings.interval)
+        let sampler = Sampler(interval: settings.updateFrequency.interval)
         let historyRecorder = HistoryRecorder(
             sources: features, isEnabled: settings.keepsHistory,
             openStore: { await Self.openHistoryStore() },
             deleteFiles: { try await Self.deleteHistoryFiles() })
         let controller = StatusBarController(
             features: features, settings: settings, sampler: sampler, historyRecorder: historyRecorder,
-            isWaitingForWelcome: !settings.hasSeenWelcome && !Self.isRunningTests)
+            isWaitingForWelcome: !settings.hasSeenWelcome && !TestHost.isRunning)
         self.sampler = sampler
         self.statusBarController = controller
         let hotkeys = DropdownHotkeys(
@@ -88,7 +88,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         alerts.start(sampler: sampler) { [weak settingsModel] in settingsModel?.open($0) }
         sampler.start()
-        if !Self.isRunningTests { appSwitcher.apply() }
+        if !TestHost.isRunning { appSwitcher.apply() }
         dropdownHotkeys.register { [weak statusBarController] featureID in
             statusBarController?.toggleDropdown(featureID: featureID)
         } toggleCombined: { [weak statusBarController] in
@@ -103,13 +103,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         historyRecorder.start(sampler: sampler)
         updater.start()
         observeSleepAndWake()
-        if Self.isRunningTests { TestHostExit.leavesMenuBar(of: statusBarController) }
+        if TestHost.isRunning { TestHost.leavesMenuBar(of: statusBarController) }
     }
 
     /// Notifications through macOS, or none at all under unit tests, which must neither show one
     /// nor ask for the permission.
     static func makeAlertNotifier() -> any AlertNotifying {
-        isRunningTests ? SilentAlertNotifier() : SystemAlertNotifier()
+        TestHost.isRunning ? SilentAlertNotifier() : SystemAlertNotifier()
     }
 
     /// `-welcome.unavailableItems fans,battery` (DEBUG builds only) makes the Welcome window
@@ -135,16 +135,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     #endif
 
-    /// True when Gauge runs as the host of its unit tests, which must not touch the user's
-    /// Application Support.
-    private nonisolated static var isRunningTests: Bool {
-        ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
-    }
-
     /// Opens the store in Application Support off the main actor, or returns nil (logged) if it
     /// can't be opened. Nil under unit tests, so they never create or change the user's history.
     private nonisolated static func openHistoryStore() async -> (any HistoryStoring)? {
-        guard !isRunningTests else { return nil }
+        guard !TestHost.isRunning else { return nil }
         return await Task.detached(priority: .utility) { () -> HistoryStore? in
             do {
                 return try HistoryStore(directory: historyDirectory())
@@ -158,7 +152,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Deletes history files left on disk when no store is open (history was off at launch, or
     /// the store couldn't be opened), off the main actor. Does nothing under unit tests.
     private nonisolated static func deleteHistoryFiles() async throws {
-        guard !isRunningTests else { return }
+        guard !TestHost.isRunning else { return }
         try await Task.detached(priority: .utility) {
             try HistoryStore.deleteFiles(in: historyDirectory())
         }.value

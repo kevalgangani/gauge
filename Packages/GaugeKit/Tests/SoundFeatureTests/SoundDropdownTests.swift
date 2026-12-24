@@ -86,7 +86,7 @@ import Testing
         let view = HostedView(sound.dropdown)
         try #require(try await view.element("Output volume")).increment()
         #expect(abs((sound.hardware.volumes[3] ?? 0) - 0.5) < 0.001)
-        try #require(try await view.element("Input level")).increment()
+        try #require(try await view.element("Input volume")).increment()
         #expect(abs((sound.hardware.inputVolumes[10] ?? 0) - 0.75) < 0.001)
         // Of 200%.
         try #require(try await view.element("Music volume")).increment()
@@ -163,21 +163,51 @@ import Testing
             ])
     }
 
-    /// Combined shows the first section, and the headline beside the module's name.
-    @Test func combinedShowsTheOutputs() async throws {
-        final class Box { var headline: String? }
+    // MARK: Combined
+
+    /// What Combined shows of Sound, and the value beside its name.
+    private func combined(_ sound: SampleSound) async throws -> (value: String?, block: [String]) {
+        final class Box { var value: String? }
         let box = Box()
-        let sound = SampleSound()
         let summary = HostedView(
-            sound.monitor.combinedSummary.onPreferenceChange(DropdownHeadlineKey.self) { headline in
-                MainActor.assumeIsolated { box.headline = headline }
+            sound.monitor.combinedSummary.onPreferenceChange(DropdownHeadlineKey.self) { value in
+                MainActor.assumeIsolated { box.value = value }
             })
-        let all = try await summary.spoken()
-        #expect(all.contains("Output volume, 45%") && all.contains("AirPods Pro, Bluetooth"))
-        #expect(!all.contains("App volume") && !all.contains("Sound"))
-        #expect(box.headline == "45%")
+        let block = try await summary.spoken()
+        return (box.value, block)
+    }
+
+    /// The first section, whose slider says the volume. Beside the name it would stand there twice.
+    @Test func combinedShowsTheVolumeOnce() async throws {
+        let sound = SampleSound()
+        var shown = try await combined(sound)
+        #expect(shown.block.contains("Output volume, 45%") && shown.block.contains("AirPods Pro, Bluetooth"))
+        #expect(!shown.block.contains("App volume") && !shown.block.contains("Sound"))
+        #expect(shown.value == nil)
         sound.monitor.model.toggleMute()
-        _ = try await summary.elements()
-        #expect(box.headline == "Muted")
+        shown = try await combined(sound)
+        #expect(shown.value == nil && shown.block.contains("Output volume, Muted"))
+    }
+
+    /// Without the Output section nothing else says it, as in 1.7.0.
+    @Test func withoutTheOutputSectionTheVolumeStandsBesideTheName() async throws {
+        let sound = SampleSound(saved: [
+            "dropdown.sound.sections": ["outputs", "mixer", "input", "apps"], "dropdown.sound.hidden": ["outputs"],
+        ])
+        var shown = try await combined(sound)
+        #expect(shown.value == "45%" && shown.block.first == "App volume", "\(shown)")
+        sound.monitor.model.toggleMute()
+        shown = try await combined(sound)
+        #expect(shown.value == "Muted")
+    }
+
+    /// Combined takes the first section only. With another one moved to the top the volume isn't in it.
+    @Test func withAnotherSectionFirstTheVolumeStandsBesideTheNameToo() async throws {
+        let sound = SampleSound(saved: ["dropdown.sound.sections": ["input", "outputs", "mixer", "apps"]])
+        let shown = try await combined(sound)
+        #expect(shown.value == "45%" && shown.block.first == "Microphone", "\(shown)")
+        #expect(!shown.block.contains { $0.hasPrefix("Output volume") })
+        // Its own dropdown has the section, and no extra row.
+        #expect(try await !sound.spoken().contains("AirPods Pro, 45%"))
     }
 }

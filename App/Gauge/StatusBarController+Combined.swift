@@ -37,8 +37,7 @@ extension StatusBarController {
             guard let self, let item else { return }
             item.lifecycle.close()
             item.openBlock.close()
-            item.popoverContent.content.rootView.openRow.close()
-            self.stopReadingHistory(in: item.popoverContent)
+            item.popoverContent.dropdownDidClose(releasingOn: self.clock)
             self.dropdownDidClose(in: item.popover)
             self.dropdownDidClose()
         }
@@ -88,7 +87,10 @@ extension StatusBarController {
         }
         closeAllDropdowns(sender)
         combined.visibleHeight = sender.window?.screen?.visibleFrame.height
-        combined.popoverContent.setRootView(combinedContent(features: combinedDropdownFeatures))
+        // Always built again: the modules in it, and what each shows, may have changed.
+        combined.popoverContent.reopen(rebuilding: true) {
+            combined.popoverContent.setDropdown(combinedContent(features: combinedDropdownFeatures))
+        }
         DropdownActivation.open(with: activator) {
             combined.popover.show(relativeTo: sender.bounds, of: sender, preferredEdge: .minY)
         } window: {

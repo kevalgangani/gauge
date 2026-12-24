@@ -1,4 +1,3 @@
-import AppKit
 import GaugeCore
 import GaugeUI
 import SwiftUI
@@ -11,18 +10,12 @@ struct NetworkOptionsView: View {
     let locationAccess: any LocationAccess
     /// The adapters known now, for "Count speed on".
     let ports: [HardwarePort]
-    /// Opens a System Settings pane; tests replace it.
-    var openPane: @MainActor (URL) -> Bool = { NSWorkspace.shared.open($0) }
-
-    /// System Settings › Privacy & Security › Location Services.
-    static let locationPrivacyURL = URL(
-        string: "x-apple.systempreferences:com.apple.preference.security?Privacy_LocationServices")!
 
     /// The note under the public address switch, naming the service Gauge asks and when.
     static let publicAddressFootnote = LocalizedStringResource(
         """
         Asks \(GeoJSClient.name) every 10 minutes and when your network changes. The IPv6 address is read \
-        from this Mac when possible. The Country item needs it.
+        from this Mac when possible. The menu bar item “Country” needs this.
         """,
         bundle: .networkFeature)
 
@@ -32,8 +25,6 @@ struct NetworkOptionsView: View {
         Location access is off for Gauge. Turn it on in System Settings.
         """,
         bundle: .networkFeature)
-
-    private static let logger = Log.logger(category: "network")
 
     /// Whether to show the "Location access is off" note. Location is asked about only
     /// while the Wi-Fi name is on, so turning it off never touches Core Location.
@@ -91,14 +82,14 @@ struct NetworkOptionsView: View {
         SettingsPicker(selection: $preferences.rateUnit) {
             Text(String(localized: "units.automatic", defaultValue: "Automatic", bundle: .module))
                 .tag(RateUnit.automatic)
-            Text(verbatim: "kB/s").tag(RateUnit.kilobytes)
-            Text(verbatim: "MB/s").tag(RateUnit.megabytes)
+            Text(verbatim: RateText.byteSymbol(.kilobytes)).tag(RateUnit.kilobytes)
+            Text(verbatim: RateText.byteSymbol(.megabytes)).tag(RateUnit.megabytes)
             Divider()
             Text("Automatic (bits)", bundle: .module).tag(RateUnit.bitsAutomatic)
-            Text(verbatim: "Mbps").tag(RateUnit.megabits)
+            Text(verbatim: BitRateUnit.megabits.symbol()).tag(RateUnit.megabits)
         } label: {
             Text("Units", bundle: .module)
-            Text("In bytes or bits, such as Mbps.", bundle: .module)
+            Text("In bytes, or in bits such as \(BitRateUnit.megabits.symbol()).", bundle: .module)
         }
     }
 
@@ -110,21 +101,18 @@ struct NetworkOptionsView: View {
             }
             Toggle(isOn: $preferences.showWiFiName) {
                 Text("Show Wi-Fi network name", bundle: .module)
-                Text("Needs Location permission. Gauge never uses or stores your location.", bundle: .module)
+                Text(
+                    "Needs Location permission, only to show this name. Gauge never asks your Mac for your location.",
+                    bundle: .module)
             }
             if showsLocationOffNote {
                 PermissionRow(
                     Text(Self.locationOffNote), button: Text("Open Privacy Settings", bundle: .module)
-                ) { openLocationPrivacySettings() }
+                ) { SystemSettingsPage.location.open() }
             }
         } header: {
             Text("Addresses", bundle: .module)
         }
-    }
-
-    private func openLocationPrivacySettings() {
-        guard !openPane(Self.locationPrivacyURL) else { return }
-        Self.logger.error("Couldn't open the Location Services privacy pane")
     }
 }
 

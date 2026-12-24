@@ -14,9 +14,7 @@ struct BatteryPower: View {
 
     var body: some View {
         Tile(title: LocalizedStringResource("Power", bundle: .batteryFeature)) {
-            if loadState == .loading {
-                LoadingIndicator().frame(maxWidth: .infinity)
-            } else {
+            LoadStateView(loading: loadState) {
                 ValueRow(
                     label: LocalizedStringResource("Source", bundle: .batteryFeature),
                     value: snapshot.map { BatteryText.source(isOnACPower: $0.isOnACPower, adapter: $0.adapter) },

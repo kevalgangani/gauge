@@ -23,7 +23,7 @@ final class MenuBarExitTests {
 
     /// The app these tests run in, which XCTest ends without asking it.
     @Test func theTestHostTakesItsItemsAlong() {
-        #expect(TestHostExit.controller?.isInMenuBar == true)
+        #expect(TestHost.controller?.isInMenuBar == true)
     }
 
     /// Every way to quit asks the delegate: the menus, ⌘Q, logging out, an update.
@@ -87,7 +87,7 @@ final class MenuBarExitTests {
         // One that was taken out keeps its window, but not on the screen.
         #expect(items.allSatisfy { $0.button?.window?.isVisible == true })
         await Task.detached { holder.controllers = [] }.value
-        #expect(await settles { items.allSatisfy { $0.button?.window?.isVisible == false } })
+        #expect(await waitUntil { items.allSatisfy { $0.button?.window?.isVisible == false } })
     }
 
     @Test func quittingRemovesTheFallbackItemToo() {

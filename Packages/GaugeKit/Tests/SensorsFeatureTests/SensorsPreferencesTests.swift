@@ -20,14 +20,4 @@ import Testing
         let reloaded = SensorsPreferences(defaults: defaults)
         #expect(reloaded.hiddenGroups == [.battery, .gpu])
     }
-
-    @Test func changesCallOnChange() throws {
-        let (defaults, _) = try testDefaults()
-        let preferences = SensorsPreferences(defaults: defaults)
-        var calls = 0
-        preferences.onChange = { calls += 1 }
-        preferences.hiddenGroups = [.soc]
-        preferences.hiddenGroups = [.soc, .gpu]
-        #expect(calls == 2)
-    }
 }

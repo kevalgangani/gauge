@@ -1,21 +1,10 @@
 import Foundation
 import GaugeCore
+import GaugeTestSupport
 import GaugeUI
 import Testing
 
 @testable import MemoryFeature
-
-/// Polls `condition` on the main actor until it holds or `timeout` passes.
-@MainActor private func waitUntil(
-    timeout: Duration = .seconds(10), _ condition: @MainActor () -> Bool
-) async -> Bool {
-    let deadline = ContinuousClock.now + timeout
-    while !condition() {
-        guard ContinuousClock.now < deadline else { return false }
-        try? await Task.sleep(for: .milliseconds(5))
-    }
-    return true
-}
 
 @Suite @MainActor final class MemoryMonitorTests {
 
@@ -86,7 +75,7 @@ import Testing
 
     @Test func warningValueIsNilWhenUnavailable() async throws {
         let monitor = MemoryMonitor(reader: FakeMemoryReader([.success(memorySnapshot(pressure: .critical, at: 0))]))
-        for _ in 0...MemoryModel.failuresUntilUnavailable {
+        for _ in 0...FailureCounter.usualLimit {
             await monitor.model.sample()
         }
         #expect(monitor.model.status == .unavailable)

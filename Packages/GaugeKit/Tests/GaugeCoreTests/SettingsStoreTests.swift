@@ -11,12 +11,10 @@ import Testing
         #expect(s.isEnabled(itemID: "cpu", default: true))
         s.setEnabled(false, itemID: "cpu")
         #expect(!s.isEnabled(itemID: "cpu", default: true))
-        #expect(s.interval == .seconds(2))
+        #expect(s.updateFrequency.interval == .seconds(2))
         // Anything stored that isn't a speed reads as the nearest one.
         d.set(7, forKey: "sampling.intervalSeconds")
-        #expect(s.interval == .seconds(5))
-        s.interval = .seconds(5)
-        #expect(s.interval == .seconds(5))
+        #expect(s.updateFrequency.interval == .seconds(5))
         #expect(s.temperatureUnit == .celsius)
     }
 
@@ -76,15 +74,6 @@ import Testing
         #expect(SettingsStore(defaults: d).knownDevices.isEmpty)
         d.set(Data("not json".utf8), forKey: "devices.known")
         #expect(SettingsStore(defaults: d).knownDevices.isEmpty)
-    }
-
-    @Test func invalidIntervalIsIgnored() throws {
-        let (d, _) = try testDefaults()
-        let s = SettingsStore(defaults: d)
-        s.interval = .seconds(5)
-        s.interval = .seconds(4)
-        #expect(s.interval == .seconds(5))
-        #expect(d.integer(forKey: "sampling.intervalSeconds") == 5)
     }
 
     @Test func temperatureUnitPersistsAndFallsBack() throws {

@@ -1,7 +1,6 @@
 import AppKit
 import GaugeCore
 import SwiftUI
-import os
 
 /// An app in a dropdown's apps row, found from its bundle identifier.
 public struct ResolvedApplication: Identifiable {
@@ -44,8 +43,6 @@ extension ApplicationResolving {
 
 /// Finds apps with `NSWorkspace`.
 public struct WorkspaceApplications: ApplicationResolving {
-    private nonisolated static let logger = Log.logger(category: "ui")
-
     /// Creates the resolver.
     public init() {}
 
@@ -67,18 +64,12 @@ public struct WorkspaceApplications: ApplicationResolving {
 
     /// Opens the app, logging a failure.
     public func open(_ app: ResolvedApplication) {
-        let id = app.id
-        NSWorkspace.shared.openApplication(at: app.url, configuration: NSWorkspace.OpenConfiguration()) { _, error in
-            if let error {
-                Self.logger.error(
-                    "Couldn't open \(id, privacy: .public): \(String(describing: error), privacy: .public)")
-            }
-        }
+        ApplicationOpener.open(at: app.url)
     }
 }
 
-/// The apps row at the bottom of a dropdown: the icons of the apps the user chose in Edit
-/// Dropdown; clicking one opens it. Shows nothing when none of them is installed.
+/// The apps row at the bottom of a dropdown: the icons of the apps the user chose on the
+/// Dropdown tab; clicking one opens it. Shows nothing when none of them is installed.
 public struct DropdownAppsTile: View {
     /// The side of one icon.
     static let iconSize: CGFloat = 28

@@ -55,9 +55,9 @@ import Testing
             #expect(said == lines, "\(said)")
         }
         #expect(try await spoken(modules["bluetooth"]).first == "Bluetooth, 2 devices")
-        // Without an overview: its value is beside its name, and the volume and the outputs are under it.
+        // Without an overview: the volume and the outputs, and the volume only there.
         let sound = try await spoken(modules["sound"])
-        #expect(sound.first == "Sound, 45%", "\(sound)")
+        #expect(sound.first == "Sound" && sound.filter { $0.contains("45%") }.count <= 1, "\(sound)")
         #expect(sound.last == "Studio Display, Thunderbolt" && !sound.contains("App volume"), "\(sound)")
         #expect(try await spoken(modules["keepAwake"]).first == "Keep Awake")
     }

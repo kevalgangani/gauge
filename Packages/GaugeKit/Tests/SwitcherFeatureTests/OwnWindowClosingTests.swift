@@ -1,6 +1,7 @@
 import AppKit
 import Testing
 
+@testable import GaugeTestSupport
 @testable import SwitcherFeature
 
 /// Pins how the switcher closes Gauge's own windows: AppKit animates both, in a loop of its own that
@@ -12,7 +13,7 @@ import Testing
         let window = RecordingWindow.shown()
         defer { window.close() }
         #expect(await desk.pressClose(window.number, of: OwnWindows.pid))
-        #expect(await window.settles { $0 == ["close"] })
+        #expect(await waitUntil { window.calls == ["close"] })
         #expect(!window.wasInATask)
     }
 
@@ -24,7 +25,7 @@ import Testing
         window.isFullscreen = isFullscreen
         await desk.leaveFullscreen(window.number, of: OwnWindows.pid)
         if isFullscreen {
-            #expect(await window.settles { $0 == ["fullscreen"] })
+            #expect(await waitUntil { window.calls == ["fullscreen"] })
         } else {
             try await Task.sleep(for: .milliseconds(200))
             #expect(window.calls.isEmpty)
@@ -39,6 +40,8 @@ private final class RecordingWindow: NSWindow {
     private(set) var calls: [String] = []
     private(set) var wasInATask = false
     var isFullscreen = false
+    /// How deep the main run loop is while a test's own code runs.
+    private let loops = MainLoopKeeper.innerLoops
 
     var number: CGWindowID { CGWindowID(windowNumber) }
 
@@ -62,14 +65,8 @@ private final class RecordingWindow: NSWindow {
 
     private func note(_ call: String) {
         calls.append(call)
+        // In a loop that another test runs to press something, the task is that test's.
+        guard MainLoopKeeper.innerLoops == loops else { return }
         if withUnsafeCurrentTask(body: { $0 != nil }) { wasInATask = true }
-    }
-
-    func settles(_ condition: ([String]) -> Bool) async -> Bool {
-        for _ in 0..<100 {
-            if condition(calls) { return true }
-            try? await Task.sleep(for: .milliseconds(10))
-        }
-        return condition(calls)
     }
 }

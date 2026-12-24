@@ -13,10 +13,9 @@ import SwiftUI
 struct SettingsView: View {
     private typealias Page = SettingsDestination.Page
 
-    /// The sidebar's fixed width, as in System Settings.
-    private static let sidebarWidth: CGFloat = 214
     /// The content's size, below the toolbar, when the window opens: with the 52 pt unified
-    /// toolbar the window is 900 × 640. The width is fixed, as in System Settings; the
+    /// toolbar the window is 900 × 640. The width is fixed, as in System Settings, but for
+    /// a language whose page names need a wider sidebar, by which the window is wider then; the
     /// height is the smallest the window gets. It can be dragged taller, and grows by itself for a
     /// long dropdown (`SettingsWindowSizer`).
     private static let windowSize = CGSize(width: 900, height: 588)
@@ -29,6 +28,8 @@ struct SettingsView: View {
     @FocusState private var isSidebarFocused: Bool
     /// Whether the sidebar had keyboard focus when the app was last deactivated.
     @State private var sidebarHadFocus = true
+    /// How wide each name that stands beside a switch is, in the font its row has.
+    @State private var nameWidths: [String: CGFloat] = [:]
     @Environment(\.appearsActive) private var appearsActive
 
     var body: some View {
@@ -36,10 +37,8 @@ struct SettingsView: View {
             sidebar
                 // The column width alone leaves the sidebar narrower on recent macOS, which
                 // clips the module switches; the frame holds it at the intended width.
-                .frame(minWidth: Self.sidebarWidth)
-                .navigationSplitViewColumnWidth(
-                    min: Self.sidebarWidth, ideal: Self.sidebarWidth, max: Self.sidebarWidth
-                )
+                .frame(minWidth: sidebarWidth)
+                .navigationSplitViewColumnWidth(min: sidebarWidth, ideal: sidebarWidth, max: sidebarWidth)
                 // System Settings has no sidebar toggle; neither does this window.
                 .toolbar(removing: .sidebarToggle)
         } detail: {
@@ -55,10 +54,14 @@ struct SettingsView: View {
             SettingsWindowTracker(sizer: sizer)
                 .frame(width: 0, height: 0)
         }
-        .frame(width: Self.windowSize.width)
+        .frame(width: Self.windowSize.width + sidebarWidth - SettingsSidebarWidth.standard)
         .frame(minHeight: Self.windowSize.height, idealHeight: Self.windowSize.height, maxHeight: .infinity)
         .environment(\.settingsWindowSizer, sizer)
     }
+
+    private var longestName: CGFloat { nameWidths.values.max() ?? 0 }
+
+    private var sidebarWidth: CGFloat { SettingsSidebarWidth.fitting(name: longestName) }
 
     private var sidebar: some View {
         List(selection: sidebarSelection) {
@@ -111,15 +114,23 @@ struct SettingsView: View {
         HStack(spacing: 4) {
             // Takes its full width: in a sidebar row next to a switch, the label is otherwise
             // offered too little room and truncates short names such as "Memory".
-            row(appearance)
-                .fixedSize(horizontal: true, vertical: false)
-                .layoutPriority(1)
+            Label {
+                // Measured inside the row: macOS draws the sidebar larger or smaller as System
+                // Settings says, and only the row has that font.
+                appearance.title.measuringName(appearance.title) { nameWidths[appearance.symbolName] = $0 }
+            } icon: {
+                SidebarIcon(symbolName: appearance.symbolName, tint: appearance.tint)
+            }
+            .lineLimit(1)
+            .fixedSize(horizontal: !SettingsSidebarWidth.cuts(name: longestName), vertical: false)
+            .layoutPriority(1)
             Spacer(minLength: 0)
             BareSwitch(appearance.title, isOn: isOn)
                 .controlSize(.mini)
                 .fixedSize()
         }
-        .explained(by: appearance)
+        // A cut name is read in the help tag, which otherwise says what the page is for.
+        .explained(by: appearance, help: SettingsSidebarWidth.cuts(name: longestName) ? appearance.title : nil)
     }
 
     private var appSwitcherBinding: Binding<Bool> {
@@ -207,8 +218,8 @@ struct SettingsView: View {
 
 extension View {
     /// Says what `page` is for, when the pointer rests on its row and to VoiceOver: the pages
-    /// themselves have no room for it.
-    fileprivate func explained(by page: SettingsPageAppearance) -> some View {
-        help(page.description).accessibilityHint(page.description)
+    /// themselves have no room for it. `help` stands in the help tag instead, where a row needs that.
+    fileprivate func explained(by page: SettingsPageAppearance, help: Text? = nil) -> some View {
+        self.help(help ?? page.description).accessibilityHint(page.description)
     }
 }

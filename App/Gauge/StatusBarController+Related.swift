@@ -15,7 +15,7 @@ extension StatusBarController {
         let featureID = feature.featureID
         return PopoverContent(
             detail: itemID.map(feature.detailView(for:)) ?? feature.detailView,
-            command: (itemID.map(feature.menuItems(for:)) ?? feature.menuItems).first,
+            command: feature.menuItems.first,
             history: historySource(for: feature), samplingInterval: samplingInterval, pause: pause,
             warnings: warnings,
             related: RelatedModulesAction(
@@ -74,7 +74,7 @@ extension StatusBarController {
                 self?.showModule($0, inDropdownOf: instanceID)
             }
         let visibleHeight = entry.popoverContent.content.rootView.visibleHeight
-        entry.popoverContent.setRootView(content.with { $0.visibleHeight = visibleHeight })
+        entry.popoverContent.setDropdown(content.with { $0.visibleHeight = visibleHeight })
         otherModulesShown[instanceID] = isOwn ? nil : feature
     }
 

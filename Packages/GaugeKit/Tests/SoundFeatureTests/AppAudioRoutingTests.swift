@@ -33,9 +33,7 @@ extension AppAudioModelTests {
 
     @Test func aSavedVolumeAppliesToAnAppThatStartsLater() async throws {
         let defaults = try defaults()
-        let earlier = model(system(), defaults)
-        earlier.setVolume(0.5, app: "com.spotify.client")
-        earlier.stopAll()
+        model(system(), defaults).setVolume(0.5, app: "com.spotify.client")
 
         let system = FakeAppAudio()
         let model = model(system, defaults)

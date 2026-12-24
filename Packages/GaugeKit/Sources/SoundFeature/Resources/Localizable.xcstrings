@@ -2,295 +2,4563 @@
   "sourceLanguage" : "en",
   "strings" : {
     "%@ is hidden" : {
-      "comment" : "Settings, Sound, Dropdown: a row for an app the list in the dropdown leaves out. %@ is the app's name. A button \"Show\" follows."
+      "comment" : "Settings, Sound, Dropdown: a row for an app the list in the dropdown leaves out. %@ is the app's name. A button \"Show\" follows.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ ist ausgeblendet"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ está oculta"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App masquée : %@"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” छिपाया गया है"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@”は非表示です"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O app %@ está oculto"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@”已隐藏"
+          }
+        }
+      }
     },
     "%@ to %@" : {
-      "comment" : "Beside the title \"App volume\": what the sliders reach, for example \"0 to 200%\"."
+      "comment" : "Beside the title \"App volume\": what the sliders reach, for example \"0 to 200%\".",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ bis %2$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Del %1$@ al %2$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ à %2$@"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ से %2$@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@〜%2$@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ a %2$@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@至%2$@"
+          }
+        }
+      }
     },
     "%@ to unmute" : {
-      "comment" : "Second line of the notice on the screen after Mic Mute was turned on. %@ is the shortcut that turns it off again, for example \"⌃⌥M\"."
+      "comment" : "Second line of the notice on the screen after Mic Mute was turned on. %@ is the shortcut that turns it off again, for example \"⌃⌥M\".",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stummschaltung aufheben: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ para dejar de silenciar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ pour réactiver les micros"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अनम्यूट करने के लिए %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@で消音解除"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ para reativar os microfones"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按%@取消静音"
+          }
+        }
+      }
     },
     "%@ volume" : {
-      "comment" : "VoiceOver: name of an app's volume slider. %@ is the app's name."
+      "comment" : "VoiceOver: name of an app's volume slider. %@ is the app's name.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lautstärke von %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Volumen de %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Volume de l’app %@"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ का वॉल्यूम"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@”の音量"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Volume do app %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@”音量"
+          }
+        }
+      }
     },
     "%@, %@" : {
-      "comment" : "VoiceOver: a device and how it connects, for example \"AirPods Pro, Bluetooth\", or an app and the line under its name."
+      "comment" : "VoiceOver: a device and how it connects, for example \"AirPods Pro, Bluetooth\", or an app and the line under its name.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$@"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@、%2$@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@，%2$@"
+          }
+        }
+      }
     },
     "%@, playing" : {
-      "comment" : "VoiceOver: an app that is playing sound now. %@ is its name."
+      "comment" : "VoiceOver: an app that is playing sound now. %@ is its name.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, Wiedergabe läuft"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, reproduciendo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, lecture en cours"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, ऑडियो चल रहा है"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@、再生中"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, reproduzindo"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@，播放中"
+          }
+        }
+      }
     },
     "Aggregate" : {
-      "comment" : "How a sound device connects: several devices joined into one in Audio MIDI Setup. Tooltip and VoiceOver."
+      "comment" : "How a sound device connects: several devices joined into one in Audio MIDI Setup. Tooltip and VoiceOver.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hauptgerät"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agregado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agrégé"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ऐग्रीगेट"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "機器セット"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agregado"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "聚合设备"
+          }
+        }
+      }
     },
     "Alert sounds and interface sounds." : {
-      "comment" : "Settings, Sound, Options: tooltip of \"Play sound effects through\"."
+      "comment" : "Settings, Sound, Options: tooltip of \"Play sound effects through\".",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hinweistöne und Toneffekte der Benutzeroberfläche."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sonidos de aviso y sonidos de la interfaz."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sons d’alerte et sons de l’interface."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अलर्ट ध्वनियाँ और इंटरफ़ेस की ध्वनियाँ।"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通知音とインターフェイスの音を再生する装置です。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sons de alerta e sons da interface."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "提醒声音和用户界面声音。"
+          }
+        }
+      }
     },
     "Allow Gauge under Accessibility, then turn this off and on again." : {
-      "comment" : "Settings, Sound, Options: shown under \"Finer volume key steps\" while macOS doesn't allow it. Accessibility is the list in System Settings, Privacy & Security."
+      "comment" : "Settings, Sound, Options: shown under \"Finer volume key steps\" while macOS doesn't allow it. Accessibility is the list in System Settings, Privacy & Security.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erlaube Gauge unter „Bedienungshilfen“. Deaktiviere dann diese Option und aktiviere sie erneut."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permite el acceso de Gauge en Accesibilidad; luego desactiva y vuelve a activar esta opción."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autorisez Gauge dans Accessibilité, puis désactivez et réactivez cette option."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“ऐक्सेसिबिलिटी” में Gauge को अनुमति दें, फिर इस विकल्प को बंद करके दोबारा चालू करें।"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“アクセシビリティ”でGaugeを許可してから、この設定をオフにして、もう一度オンにしてください。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permita o Gauge em “Acessibilidade” e depois desative e ative esta opção novamente."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请在“无障碍”（旧版macOS中为“辅助功能”）中允许Gauge，然后关闭此选项再重新打开。"
+          }
+        }
+      }
     },
     "Allow volume control" : {
-      "comment" : "Sound dropdown, in the open row of a call app: switch."
+      "comment" : "Sound dropdown, in the open row of a call app: switch.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lautstärkeregelung erlauben"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permitir el control del volumen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autoriser le réglage du volume"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "वॉल्यूम कंट्रोल की अनुमति दें"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音量の調整を許可"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permitir controle de volume"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "允许音量控制"
+          }
+        }
+      }
     },
     "App volume" : {
-      "comment" : "Sound dropdown: title of the section with the volume of each app, also in the list of sections in Settings."
+      "comment" : "Sound dropdown: title of the section with the volume of each app, also in the list of sections in Settings.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App-Lautstärke"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Volumen de las apps"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Volume des apps"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ऐप वॉल्यूम"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アプリの音量"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Volume dos Apps"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App音量"
+          }
+        }
+      }
     },
     "Built-in" : {
-      "comment" : "How a sound device connects: part of the Mac. Tooltip and VoiceOver."
+      "comment" : "How a sound device connects: part of the Mac. Tooltip and VoiceOver.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Integriert"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Integrado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Intégré"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "बिल्टइन"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "内蔵"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Integrado"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "内建"
+          }
+        }
+      }
     },
     "Choose by priority" : {
-      "comment" : "Settings, Sound, Options: switch above a list of outputs, and above one of microphones."
+      "comment" : "Settings, Sound, Options: switch above a list of outputs, and above one of microphones.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nach Priorität auswählen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elegir por prioridad"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisir par priorité"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "प्राथमिकता के अनुसार चुनें"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "優先順位で選択"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escolher por prioridade"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按优先级选取"
+          }
+        }
+      }
     },
     "Click to type a volume" : {
-      "comment" : "Sound dropdown: tooltip of the percentage of an app."
-    },
-    "Couldn't change %@. Allow Gauge under System Audio Recording." : {
-      "comment" : "Sound dropdown: warning when macOS doesn't let Gauge change apps' volume. %@ is one or more apps' names, for example \"Music and Safari\". System Audio Recording is the list in System Settings, Privacy & Security."
-    },
-    "Couldn't confirm that %@ came back as before. Check the level here." : {
-      "comment" : "Sound dropdown: warning after Mic Mute was turned off. %@ is one or more microphones' names, for example \"Webcam and AirPods\"."
+      "comment" : "Sound dropdown: tooltip of the percentage of an app.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klicken, um eine Lautstärke einzugeben"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haz clic para escribir un volumen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cliquer pour saisir un volume"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "वॉल्यूम टाइप करने के लिए क्लिक करें"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "クリックして音量を入力"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clique para digitar um volume"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "点按以键入音量"
+          }
+        }
+      }
     },
     "Couldn't confirm that %@ went silent." : {
-      "comment" : "Sound dropdown: warning after Mic Mute was turned on. %@ is one or more microphones' names, for example \"Webcam and AirPods\"."
+      "comment" : "Sound dropdown: warning after Mic Mute was turned on. %@ is one or more microphones' names, for example \"Webcam and AirPods\".",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Stummschaltung von %@ konnte nicht bestätigt werden."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se ha podido confirmar el silenciamiento de %@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de confirmer la coupure du son pour %@."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ के म्यूट होने की पुष्टि नहीं की जा सकी।"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@が消音されたことを確認できませんでした。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível confirmar o silenciamento de %@."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法确认%@已静音。"
+          }
+        }
+      }
     },
     "Couldn't read the microphones to confirm they're muted." : {
-      "comment" : "Sound dropdown: warning after Mic Mute was turned on."
+      "comment" : "Sound dropdown: warning after Mic Mute was turned on.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Mikrofone konnten nicht ausgelesen werden, um ihre Stummschaltung zu bestätigen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se ha podido leer el estado de los micrófonos para confirmar que están silenciados."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de lire l’état des micros pour confirmer qu’ils sont coupés."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "माइक्रोफ़ोन की स्थिति नहीं पढ़ी जा सकी, इसलिए उनके म्यूट होने की पुष्टि नहीं हुई।"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "マイクの状態を読み取れなかったため、消音されたことを確認できませんでした。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível ler o estado dos microfones para confirmar que estão silenciados."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法读取麦克风，因此无法确认其是否已静音。"
+          }
+        }
+      }
     },
     "Default Output" : {
-      "comment" : "Sound dropdown, in an app's open row: the app plays through whatever output macOS uses."
+      "comment" : "Sound dropdown, in an app's open row: the app plays through whatever output macOS uses.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Standardausgabe"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salida por omisión"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sortie par défaut"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "डिफ़ॉल्ट आउटपुट"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "デフォルトの出力"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saída Padrão"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "默认输出"
+          }
+        }
+      }
     },
     "Finer volume key steps" : {
-      "comment" : "Settings, Sound, Options: switch. The volume keys then move in quarter steps."
+      "comment" : "Settings, Sound, Options: switch. The volume keys then move in quarter steps.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Feinere Schritte für Lautstärketasten"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajuste más preciso con las teclas de volumen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réglage plus fin avec les touches de volume"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "वॉल्यूम कीज़ के लिए छोटे स्टेप"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音量キーでより細かく調整"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajuste fino com as teclas de volume"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音量键微调"
+          }
+        }
+      }
     },
     "Follow macOS" : {
-      "comment" : "Sound dropdown: button after a note about the chosen microphone. Gauge then no longer keeps to one."
+      "comment" : "Sound dropdown: button after a note about the chosen microphone. Gauge then no longer keeps to one.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS-Auswahl verwenden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usar el de macOS"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suivre macOS"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS को फ़ॉलो करें"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOSに合わせる"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seguir o macOS"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "跟随macOS"
+          }
+        }
+      }
     },
     "Gauge switches back to %@ whenever macOS changes the microphone." : {
-      "comment" : "Sound dropdown: note under the microphones. %@ is the name of the chosen one."
+      "comment" : "Sound dropdown: note under the microphones. %@ is the name of the chosen one.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gauge wechselt immer zurück zu „%@“, wenn macOS das Mikrofon ändert."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gauge vuelve a %@ cada vez que macOS cambia de micrófono."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gauge revient à « %@ » chaque fois que macOS change de micro."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS जब भी माइक्रोफ़ोन बदलता है, Gauge वापस “%@” पर स्विच कर देता है।"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOSによってマイクが変更されるたびに、“%@”に戻します。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Gauge volta a usar %@ sempre que o macOS troca o microfone."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每当macOS更改麦克风时，Gauge都会切换回“%@”。"
+          }
+        }
+      }
     },
     "Hidden apps" : {
-      "comment" : "Settings, Sound, Dropdown: row that says \"None\" while no app is hidden."
+      "comment" : "Settings, Sound, Dropdown: row that says \"None\" while no app is hidden.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ausgeblendete Apps"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apps ocultas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apps masquées"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "छिपाए गए ऐप्स"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "非表示のアプリ"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apps ocultos"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隐藏的App"
+          }
+        }
+      }
     },
     "Hidden apps play as usual." : {
-      "comment" : "Settings, Sound, Dropdown: under an app that is hidden from the list."
+      "comment" : "Settings, Sound, Dropdown: under an app that is hidden from the list.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ausgeblendete Apps geben Audio wie gewohnt wieder."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las apps ocultas siguen sonando con normalidad."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les apps masquées restent audibles."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "छिपाए गए ऐप्स का ऑडियो हमेशा की तरह चलता है।"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "非表示のアプリの音声は通常どおり再生されます。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os apps ocultos continuam reproduzindo áudio normalmente."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隐藏的App会照常播放。"
+          }
+        }
+      }
     },
     "Hide" : {
-      "comment" : "Sound dropdown, in an app's open row: button that takes the app off the list. The app goes on playing."
+      "comment" : "Sound dropdown, in an app's open row: button that takes the app off the list. The app goes on playing.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ausblenden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ocultar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Masquer"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "छिपाएँ"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "非表示"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ocultar"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隐藏"
+          }
+        }
+      }
     },
     "Hide apps that aren't playing" : {
-      "comment" : "Settings, Sound, Dropdown: switch."
+      "comment" : "Settings, Sound, Dropdown: switch.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apps ohne Wiedergabe ausblenden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ocultar las apps que no están reproduciendo audio"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Masquer les apps qui ne diffusent aucun son"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "वे ऐप्स छिपाएँ जिनमें ऑडियो नहीं चल रहा है"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再生中でないアプリを非表示"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ocultar apps que não estão reproduzindo áudio"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隐藏未在播放的App"
+          }
+        }
+      }
     },
     "Hide from List" : {
-      "comment" : "Sound dropdown: right-click menu of an app, and VoiceOver action. The app goes on playing."
+      "comment" : "Sound dropdown: right-click menu of an app, and VoiceOver action. The app goes on playing.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus der Liste ausblenden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ocultar de la lista"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Masquer de la liste"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सूची से छिपाएँ"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "リストに表示しない"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ocultar da Lista"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从列表中隐藏"
+          }
+        }
+      }
     },
     "In use" : {
-      "comment" : "Settings, Sound, Options: after the output or microphone the Mac uses now."
-    },
-    "Input level" : {
-      "comment" : "VoiceOver: name of the slider for the microphone's level."
+      "comment" : "Settings, Sound, Options: after the output or microphone the Mac uses now.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In Verwendung"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En uso"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En cours d’utilisation"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "उपयोग में"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用中"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Em uso"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用中"
+          }
+        }
+      }
     },
     "It moves between" : {
-      "comment" : "Settings, Sound, Options, Shortcuts: below the shortcut \"Next Sound Output\". The outputs follow, each with a box to tick."
+      "comment" : "Settings, Sound, Options, Shortcuts: below the shortcut \"Next Sound Output\". The outputs follow, each with a box to tick.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wechselt zwischen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambia entre estas salidas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alterner entre"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इनके बीच स्विच करें"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "切り替える出力"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alterna entre"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在以下输出间切换"
+          }
+        }
+      }
     },
     "Let call apps turn off Mic Mute" : {
-      "comment" : "Settings, Sound, Options, Shortcuts: switch below the shortcut \"Mic Mute\"."
+      "comment" : "Settings, Sound, Options, Shortcuts: switch below the shortcut \"Mic Mute\".",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anruf-Apps erlauben, die Mikrofon-Stummschaltung zu deaktivieren"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permitir que las apps de llamadas desactiven el silenciamiento del micrófono"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autoriser les apps d’appel à désactiver la coupure du micro"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कॉलिंग ऐप्स को माइक म्यूट बंद करने दें"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通話アプリが“マイクの消音”をオフにすることを許可"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permitir que apps de chamadas desativem o silenciamento do microfone"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "允许通话App关闭麦克风静音"
+          }
+        }
+      }
     },
     "Lower to" : {
-      "comment" : "Settings, Sound, Options: slider for the volume after headphones disconnect."
+      "comment" : "Settings, Sound, Options: slider for the volume after headphones disconnect.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verringern auf"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bajar hasta"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Baisser à"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इस स्तर तक घटाएँ"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下げたあとの音量"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diminuir para"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "降低至"
+          }
+        }
+      }
     },
     "Lower volume when headphones disconnect" : {
-      "comment" : "Settings, Sound, Options: switch."
+      "comment" : "Settings, Sound, Options: switch.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lautstärke verringern, wenn Kopfhörer getrennt werden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bajar el volumen al desconectar los auriculares"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Baisser le volume à la déconnexion des écouteurs"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "हेडफ़ोन डिस्कनेक्ट होने पर वॉल्यूम घटाएँ"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ヘッドフォンの接続が解除されたら音量を下げる"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diminuir o volume ao desconectar fones de ouvido"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "耳机断开连接时降低音量"
+          }
+        }
+      }
     },
     "Mic" : {
-      "comment" : "Short label above the microphone's state in the menu bar, so as short as can be."
+      "comment" : "Short label above the microphone's state in the menu bar, so as short as can be.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mikro"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Micro"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Micro"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "माइक"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "マイク"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mic."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "麦克风"
+          }
+        }
+      }
     },
     "Mic Mute" : {
-      "comment" : "Name of the feature that mutes every microphone at once: its shortcut in Settings, and the tooltip of its button."
+      "comment" : "Name of the feature that mutes every microphone at once: its shortcut in Settings, and the tooltip of its button.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mikrofon-Stummschaltung"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Silenciamiento del micrófono"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Coupure du micro"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "माइक म्यूट"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "マイクの消音"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Silenciamento do Microfone"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "麦克风静音"
+          }
+        }
+      }
     },
     "Mic Mute Off" : {
-      "comment" : "Notice on the screen for a moment after Mic Mute was turned off."
+      "comment" : "Notice on the screen for a moment after Mic Mute was turned off.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mikrofon-Stummschaltung aus"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Silenciamiento del micrófono desactivado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Coupure du micro désactivée"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "माइक म्यूट बंद"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "マイクの消音: オフ"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Silenciamento do Microfone Desativado"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "麦克风静音已关闭"
+          }
+        }
+      }
     },
     "Mic Mute On" : {
-      "comment" : "Beside the title \"Microphone\" while Mic Mute is on. Also the notice on the screen after it was turned on, and for VoiceOver the Microphone item in the menu bar, when not every microphone is known to be silent."
+      "comment" : "Beside the title \"Microphone\" while Mic Mute is on. Also the notice on the screen after it was turned on, and for VoiceOver the Microphone item in the menu bar, when not every microphone is known to be silent.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mikrofon-Stummschaltung ein"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Silenciamiento del micrófono activado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Coupure du micro activée"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "माइक म्यूट चालू"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "マイクの消音: オン"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Silenciamento do Microfone Ativado"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "麦克风静音已打开"
+          }
+        }
+      }
     },
     "Microphone" : {
-      "comment" : "Sound dropdown: title of the section with the microphones, also in the list of sections in Settings. Name of the menu bar item that shows Mic Mute."
+      "comment" : "Sound dropdown: title of the section with the microphones, also in the list of sections in Settings. Name of the menu bar item that shows Mic Mute.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mikrofon"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Micrófono"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Micro"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "माइक्रोफ़ोन"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "マイク"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Microfone"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "麦克风"
+          }
+        }
+      }
     },
     "Microphone priority" : {
-      "comment" : "Settings, Sound, Options: heading of the list of microphones in the order they are used."
+      "comment" : "Settings, Sound, Options: heading of the list of microphones in the order they are used.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Priorität der Mikrofone"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prioridad de los micrófonos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Priorité des micros"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "माइक्रोफ़ोन की प्राथमिकता"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "マイクの優先順位"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prioridade dos Microfones"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "麦克风优先级"
+          }
+        }
+      }
     },
     "Microphones muted" : {
-      "comment" : "Notice on the screen for a moment after Mic Mute was turned on, once every microphone is known to be silent."
+      "comment" : "Notice on the screen for a moment after Mic Mute was turned on, once every microphone is known to be silent.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mikrofone stummgeschaltet"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Micrófonos silenciados"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Micros coupés"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "माइक्रोफ़ोन म्यूट किए गए"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "マイクは消音されています"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Microfones Silenciados"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "麦克风已静音"
+          }
+        }
+      }
     },
     "Move Down" : {
-      "comment" : "VoiceOver action of an app in the dropdown's list, as dragging it down does."
+      "comment" : "VoiceOver action of an app in the dropdown's list, as dragging it down does.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nach unten bewegen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bajar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Déplacer vers le bas"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "नीचे मूव करें"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下に移動"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mover para Baixo"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下移"
+          }
+        }
+      }
     },
     "Move Up" : {
-      "comment" : "VoiceOver action of an app in the dropdown's list, as dragging it up does."
+      "comment" : "VoiceOver action of an app in the dropdown's list, as dragging it up does.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nach oben bewegen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subir"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Déplacer vers le haut"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ऊपर मूव करें"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上に移動"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mover para Cima"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上移"
+          }
+        }
+      }
     },
     "Mute" : {
-      "comment" : "Sound dropdown: button that mutes the output in use, and one in an app's open row that mutes the app."
+      "comment" : "Sound dropdown: button that mutes the output in use, and one in an app's open row that mutes the app.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stummschalten"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Silenciar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couper le son"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "म्यूट करें"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "消音"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Silenciar"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "静音"
+          }
+        }
+      }
     },
     "Mute every microphone" : {
-      "comment" : "Sound dropdown: switch of Mic Mute."
+      "comment" : "Sound dropdown: switch of Mic Mute.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle Mikrofone stummschalten"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Silenciar todos los micrófonos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couper tous les micros"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सभी माइक्रोफ़ोन म्यूट करें"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "すべてのマイクを消音"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Silenciar todos os microfones"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将所有麦克风静音"
+          }
+        }
+      }
     },
     "Muted" : {
-      "comment" : "In place of the percentage while an output, an app or the microphones are muted. Also the state of the microphone in the menu bar, for VoiceOver."
+      "comment" : "In place of the percentage while an output, an app or the microphones are muted. Also the state of the microphone in the menu bar, for VoiceOver.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stumm"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Silenciado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Coupé"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "म्यूट किया गया"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "消音中"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Silenciado"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "静音"
+          }
+        }
+      }
     },
     "Next Sound Output" : {
-      "comment" : "Name of a shortcut in Settings: it switches to the next output."
+      "comment" : "Name of a shortcut in Settings: it switches to the next output.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nächste Tonausgabe"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Siguiente salida de sonido"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sortie audio suivante"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अगला ध्वनि आउटपुट"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "次のサウンド出力"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Próxima Saída de Som"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下一个声音输出"
+          }
+        }
+      }
     },
     "No apps are playing audio." : {
-      "comment" : "Sound dropdown: in place of the list of apps."
+      "comment" : "Sound dropdown: in place of the list of apps.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine App gibt gerade Audio wieder."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ninguna app está reproduciendo audio."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucune app ne diffuse de son."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कोई ऐप ऑडियो नहीं चला रहा है।"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オーディオを再生中のアプリはありません。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nenhum app está reproduzindo áudio."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有App正在播放音频。"
+          }
+        }
+      }
     },
     "No input devices." : {
-      "comment" : "Sound dropdown: in place of the list of microphones."
+      "comment" : "Sound dropdown: in place of the list of microphones.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Eingabegeräte."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No hay dispositivos de entrada."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun périphérique d’entrée."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कोई इनपुट डिवाइस नहीं है।"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "入力装置はありません。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nenhum dispositivo de entrada."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有输入设备。"
+          }
+        }
+      }
     },
     "No output devices." : {
-      "comment" : "Sound dropdown: in place of the list of outputs."
+      "comment" : "Sound dropdown: in place of the list of outputs.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Ausgabegeräte."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No hay dispositivos de salida."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun périphérique de sortie."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कोई आउटपुट डिवाइस नहीं है।"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "出力装置はありません。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nenhum dispositivo de saída."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有输出设备。"
+          }
+        }
+      }
     },
     "None" : {
-      "comment" : "Settings, Sound, Dropdown: no app is hidden from the list."
+      "comment" : "Settings, Sound, Dropdown: no app is hidden from the list.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ninguna"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucune"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कोई नहीं"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "なし"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nenhum"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无"
+          }
+        }
+      }
     },
     "Not connected" : {
-      "comment" : "Settings, Sound, Options: after an output or a microphone in a priority list that is unplugged."
+      "comment" : "Settings, Sound, Options: after an output or a microphone in a priority list that is unplugged.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht verbunden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin conexión"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non connecté"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कनेक्टेड नहीं है"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未接続"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não conectado"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未连接"
+          }
+        }
+      }
     },
     "On" : {
-      "comment" : "State of the microphone in the menu bar while it isn't muted, for VoiceOver."
+      "comment" : "State of the microphone in the menu bar while it isn't muted, for VoiceOver.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activé"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "चालू"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オン"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ativado"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已打开"
+          }
+        }
+      }
     },
     "Open Accessibility Settings" : {
-      "comment" : "Settings, Sound, Options: button that opens that page of System Settings."
+      "comment" : "Settings, Sound, Options: button that opens that page of System Settings.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einstellungen für Bedienungshilfen öffnen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir los ajustes de accesibilidad"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir les réglages Accessibilité"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ऐक्सेसिबिलिटी सेटिंग खोलें"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アクセシビリティ設定を開く"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir Ajustes de Acessibilidade"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开无障碍（辅助功能）设置"
+          }
+        }
+      }
     },
     "Open Privacy & Security" : {
-      "comment" : "Sound dropdown: button after a warning. Opens that page of System Settings."
+      "comment" : "Sound dropdown: button after a warning. Opens that page of System Settings.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„Datenschutz & Sicherheit“ öffnen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir “Privacidad y seguridad”"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir « Confidentialité et sécurité »"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "गोपनीयता और सुरक्षा खोलें"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“プライバシーとセキュリティ”を開く"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir Privacidade e Segurança"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开隐私与安全"
+          }
+        }
+      }
     },
     "Open Sound Settings" : {
-      "comment" : "Sound dropdown: button in the title bar, and in the right-click menu of the menu bar item. Opens the Sound page of System Settings."
-    },
-    "Open an app in the dropdown to hide it. It plays as usual." : {
-      "comment" : "Settings, Sound, Dropdown: under \"Hidden apps\" while none is hidden. To open means to click the app's row there."
+      "comment" : "Sound dropdown: button in the title bar, and in the right-click menu of the menu bar item. Opens the Sound page of System Settings.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toneinstellungen öffnen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir los ajustes de sonido"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir les réglages Son"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ध्वनि सेटिंग खोलें"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サウンド設定を開く"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir Ajustes de Som"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开声音设置"
+          }
+        }
+      }
     },
     "Other Audio" : {
-      "comment" : "In the list of apps: sound that belongs to no app."
+      "comment" : "In the list of apps: sound that belongs to no app.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anderes Audio"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otro audio"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autres sons"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अन्य ऑडियो"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "その他のオーディオ"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Outro Áudio"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "其他音频"
+          }
+        }
+      }
     },
     "Output" : {
-      "comment" : "Name of the dropdown's first section in Settings: the volume and the devices to play through."
+      "comment" : "Name of the dropdown's first section in Settings: the volume and the devices to play through.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ausgabe"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salida"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sortie"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आउटपुट"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "出力"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saída"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "输出"
+          }
+        }
+      }
     },
     "Output devices, microphones and the volume of each app." : {
-      "comment" : "What the Sound module shows, in Settings."
+      "comment" : "What the Sound module shows, in Settings.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ausgabegeräte, Mikrofone und die Lautstärke jeder App."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dispositivos de salida, micrófonos y volumen de cada app."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Périphériques de sortie, micros et volume de chaque app."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आउटपुट डिवाइस, माइक्रोफ़ोन और हर ऐप का वॉल्यूम।"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "出力装置、マイク、各アプリの音量を表示します。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dispositivos de saída, microfones e o volume de cada app."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "输出设备、麦克风和各App的音量。"
+          }
+        }
+      }
     },
     "Output priority" : {
-      "comment" : "Settings, Sound, Options: heading of the list of outputs in the order they are used."
+      "comment" : "Settings, Sound, Options: heading of the list of outputs in the order they are used.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Priorität der Ausgabegeräte"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prioridad de las salidas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Priorité des sorties"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आउटपुट की प्राथमिकता"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "出力の優先順位"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prioridade das Saídas"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "输出优先级"
+          }
+        }
+      }
     },
     "Output volume" : {
-      "comment" : "VoiceOver: name of the slider for the Mac's volume."
+      "comment" : "VoiceOver: name of the slider for the Mac's volume.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ausgabelautstärke"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Volumen de salida"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Volume de sortie"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आउटपुट वॉल्यूम"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "出力音量"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Volume de saída"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "输出音量"
+          }
+        }
+      }
     },
     "Per-app volume needs macOS 14.2 or later." : {
-      "comment" : "Sound dropdown: in place of the list of apps on an older macOS."
+      "comment" : "Sound dropdown: in place of the list of apps on an older macOS.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Für die Lautstärke einzelner Apps ist macOS 14.2 oder neuer erforderlich."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El volumen por app requiere macOS 14.2 o posterior."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le réglage du volume par app nécessite macOS 14.2 ou une version ultérieure."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "हर ऐप का वॉल्यूम अलग से सेट करने के लिए macOS 14.2 या बाद का संस्करण आवश्यक है।"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アプリごとの音量調整にはmacOS 14.2以降が必要です。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O volume por app requer o macOS 14.2 ou posterior."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按App调节音量需要macOS 14.2或更高版本。"
+          }
+        }
+      }
     },
     "Pin to Top" : {
-      "comment" : "Sound dropdown: button and right-click menu of an app. The app then stays at the top of the list."
+      "comment" : "Sound dropdown: button and right-click menu of an app. The app then stays at the top of the list.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anpinnen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fijar arriba"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Épingler en haut"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "शीर्ष पर पिन करें"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一番上にピン留め"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fixar no Topo"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "置顶"
+          }
+        }
+      }
     },
     "Pinned apps and apps you changed stay listed." : {
-      "comment" : "Settings, Sound, Dropdown: under the switch \"Hide apps that aren't playing\"."
+      "comment" : "Settings, Sound, Dropdown: under the switch \"Hide apps that aren't playing\".",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Angepinnte und von dir geänderte Apps bleiben in der Liste."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las apps fijadas y las que hayas modificado siguen en la lista."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les apps épinglées et celles que vous avez réglées restent affichées."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "पिन किए गए ऐप्स और वे ऐप्स जिनकी सेटिंग आपने बदली है, सूची में बने रहते हैं।"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ピン留めしたアプリと設定を変更したアプリは、リストに表示されたままになります。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os apps fixados e os que você alterou continuam na lista."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已置顶的App和你更改过的App会保留在列表中。"
+          }
+        }
+      }
     },
     "Play sound effects through" : {
-      "comment" : "Settings, Sound, Options: pop-up menu with the outputs."
+      "comment" : "Settings, Sound, Options: pop-up menu with the outputs.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toneffekte abspielen über"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reproducir efectos mediante"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Émettre les effets sonores via"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इसके माध्यम से ध्वनि प्रभाव चलाएँ"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サウンドエフェクトの再生装置"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reproduzir efeitos de som via"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "播放声音效果的设备"
+          }
+        }
+      }
     },
     "Play through" : {
-      "comment" : "Sound dropdown, in an app's open row: above the outputs the app can use."
+      "comment" : "Sound dropdown, in an app's open row: above the outputs the app can use.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abspielen über"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reproducir mediante"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Émettre le son via"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इसके माध्यम से चलाएँ"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再生装置"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reproduzir via"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "播放设备"
+          }
+        }
+      }
     },
     "Reset to 100% and Default Output" : {
-      "comment" : "Sound dropdown, in an app's open row: button that undoes every change to the app."
+      "comment" : "Sound dropdown, in an app's open row: button that undoes every change to the app.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auf 100 % und Standardausgabe zurücksetzen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Volver al 100 % y a la salida por omisión"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rétablir 100 % et la sortie par défaut"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "100% और डिफ़ॉल्ट आउटपुट पर रीसेट करें"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "100%とデフォルトの出力にリセット"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Redefinir para 100% e Saída Padrão"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "还原为100%和默认输出"
+          }
+        }
+      }
     },
     "Show" : {
-      "comment" : "Settings, Sound, Dropdown: button that puts a hidden app back on the list."
+      "comment" : "Settings, Sound, Dropdown: button that puts a hidden app back on the list.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einblenden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "दिखाएँ"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "表示"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示"
+          }
+        }
+      }
     },
     "Show %@" : {
-      "comment" : "VoiceOver: the button \"Show\" after a hidden app. %@ is the app's name."
-    },
-    "Shows when Mic Mute is on." : {
-      "comment" : "What the menu bar item \"Microphone\" shows, in Settings."
+      "comment" : "VoiceOver: the button \"Show\" after a hidden app. %@ is the app's name.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ einblenden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher %@"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” दिखाएँ"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@”を表示"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示“%@”"
+          }
+        }
+      }
     },
     "So the speakers don't play at the headphones' volume." : {
-      "comment" : "Settings, Sound, Options: tooltip of \"Lower volume when headphones disconnect\"."
+      "comment" : "Settings, Sound, Options: tooltip of \"Lower volume when headphones disconnect\".",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Damit die Lautsprecher nicht die Lautstärke der Kopfhörer übernehmen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Así los altavoces no suenan al volumen de los auriculares."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour éviter que les haut-parleurs n’émettent le son au volume des écouteurs."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ताकि स्पीकर पर ध्वनि हेडफ़ोन वाले वॉल्यूम पर न चले।"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ヘッドフォンの音量のままスピーカーから再生されるのを防ぎます。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Evita que o som saia pelos alto-falantes no volume dos fones de ouvido."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "避免扬声器以耳机的音量播放。"
+          }
+        }
+      }
     },
     "Sound" : {
-      "comment" : "Name of the module, and in the menu bar the short label above the volume."
+      "comment" : "Name of the module, and in the menu bar the short label above the volume.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ton"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sonido"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Son"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ध्वनि"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サウンド"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Som"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "声音"
+          }
+        }
+      }
     },
     "Symbol" : {
-      "comment" : "Name of the only style of the menu bar item \"Microphone\": a symbol without a text."
-    },
-    "The first connected microphone is used." : {
-      "comment" : "Settings, Sound, Options: under the list of microphones."
-    },
-    "The first connected output is used." : {
-      "comment" : "Settings, Sound, Options: under the list of outputs."
+      "comment" : "Name of the only style of the menu bar item \"Microphone\": a symbol without a text.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Symbol"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Icono"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Icône"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आइकॉन"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アイコン"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ícone"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "图标"
+          }
+        }
+      }
     },
     "The output chosen for this app isn't connected. It plays through the default output until it's back." : {
-      "comment" : "Sound dropdown, in an app's open row, under the outputs."
+      "comment" : "Sound dropdown, in an app's open row, under the outputs.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das für diese App ausgewählte Ausgabegerät ist nicht verbunden. Bis es wieder verfügbar ist, wird die Standardausgabe verwendet."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La salida elegida para esta app no está conectada. La app usará la salida por omisión hasta que vuelva a estar disponible."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La sortie choisie pour cette app n’est pas connectée. En attendant sa reconnexion, l’app utilise la sortie par défaut."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इस ऐप के लिए चुना गया आउटपुट कनेक्टेड नहीं है। उसके फिर से कनेक्ट होने तक ऐप का ऑडियो डिफ़ॉल्ट आउटपुट से चलता है।"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このアプリ用に選択した出力は接続されていません。再び接続されるまで、デフォルトの出力で再生されます。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A saída escolhida para este app não está conectada. O app usa a saída padrão até que ela volte."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "为此App选取的输出未连接。在其重新连接前，此App会通过默认输出播放。"
+          }
+        }
+      }
     },
     "The volume keys move in quarter steps, as with Option-Shift held." : {
-      "comment" : "Settings, Sound, Options: tooltip of \"Finer volume key steps\"."
+      "comment" : "Settings, Sound, Options: tooltip of \"Finer volume key steps\".",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Lautstärketasten arbeiten in Viertelschritten, wie bei gedrückter Option- und Umschalttaste."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las teclas de volumen avanzan en cuartos de paso, como al mantener pulsadas Opción + Mayúsculas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les touches de volume agissent par quarts de cran, comme lorsque les touches Option et Maj sont maintenues enfoncées."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "वॉल्यूम कीज़ से वॉल्यूम एक-चौथाई स्टेप में बदलता है, जैसे ऑप्शन-शिफ़्ट दबाए रखने पर होता है।"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OptionキーとShiftキーを押しているときと同じように、音量キーで1/4段階ずつ調整できます。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As teclas alteram o volume em incrementos de um quarto, como ao manter Option + Shift pressionadas."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音量键每次调节四分之一格，与按住Option-Shift时相同。"
+          }
+        }
+      }
     },
     "The volume of the output in use." : {
-      "comment" : "What the menu bar item \"Volume\" shows, in Settings."
+      "comment" : "What the menu bar item \"Volume\" shows, in Settings.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Lautstärke des verwendeten Ausgabegeräts."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El volumen de la salida en uso."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Volume de la sortie en cours d’utilisation."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इस समय उपयोग में आ रहे आउटपुट का वॉल्यूम।"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用中の出力の音量を表示します。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O volume da saída em uso."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当前所用输出的音量。"
+          }
+        }
+      }
     },
     "This app manages its own audio." : {
-      "comment" : "Sound dropdown: under the name of an app whose volume Gauge doesn't change, such as Logic Pro."
+      "comment" : "Sound dropdown: under the name of an app whose volume Gauge doesn't change, such as Logic Pro.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese App verwaltet ihr Audio selbst."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta app gestiona su propio audio."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette app gère elle-même son audio."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "यह ऐप अपना ऑडियो ख़ुद प्रबंधित करता है।"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このアプリは独自にオーディオを管理しています。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este app gerencia o próprio áudio."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此App自行管理其音频。"
+          }
+        }
+      }
     },
     "This device's volume is set on the device itself." : {
-      "comment" : "Sound dropdown: in place of the slider, for an output without a volume control."
-    },
-    "This input's level is set on the device itself." : {
-      "comment" : "Sound dropdown: in place of the slider, for a microphone without a level control."
+      "comment" : "Sound dropdown: in place of the slider, for an output without a volume control.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Lautstärke wird direkt am Gerät eingestellt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El volumen de este dispositivo se ajusta en el propio dispositivo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le volume de cet appareil se règle directement sur l’appareil."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इस डिवाइस का वॉल्यूम डिवाइस पर ही सेट किया जाता है।"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この装置の音量は、装置本体で設定します。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O volume deste dispositivo é ajustado no próprio dispositivo."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此设备的音量需在设备本身上设置。"
+          }
+        }
+      }
     },
     "Turn Off Mic Mute" : {
-      "comment" : "Sound dropdown: tooltip of the microphone button while Mic Mute is on."
+      "comment" : "Sound dropdown: tooltip of the microphone button while Mic Mute is on.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mikrofon-Stummschaltung deaktivieren"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desactivar silenciamiento del micrófono"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Désactiver la coupure du micro"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "माइक म्यूट बंद करें"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "マイクの消音をオフにする"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desativar Silenciamento do Microfone"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关闭麦克风静音"
+          }
+        }
+      }
     },
     "Turn this off before sharing audio in a call, or others may hear an echo." : {
-      "comment" : "Sound dropdown, in the open row of a call app: above the switch \"Allow volume control\" while it is on."
+      "comment" : "Sound dropdown, in the open row of a call app: above the switch \"Allow volume control\" while it is on.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deaktiviere diese Option, bevor du in einem Anruf Audio teilst. Andernfalls hören andere möglicherweise ein Echo."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desactiva esta opción antes de compartir audio en una llamada; si no, otras personas podrían oír eco."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Désactivez cette option avant de partager de l’audio lors d’un appel, sinon les autres participants pourraient entendre un écho."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कॉल में ऑडियो शेयर करने से पहले इसे बंद करें, नहीं तो दूसरों को गूँज सुनाई दे सकती है।"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通話中にオーディオを共有する前に、この設定をオフにしてください。オンのままだと、相手にエコーが聞こえることがあります。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desative esta opção antes de compartilhar áudio em uma chamada; caso contrário, as outras pessoas poderão ouvir eco."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在通话中共享音频前，请关闭此选项，否则其他人可能会听到回声。"
+          }
+        }
+      }
     },
     "Type a volume for %@" : {
-      "comment" : "VoiceOver: name of the percentage of an app, which can be clicked. %@ is the app's name."
+      "comment" : "VoiceOver: name of the percentage of an app, which can be clicked. %@ is the app's name.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lautstärke für %@ eingeben"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escribir un volumen para %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saisir un volume pour %@"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ के लिए वॉल्यूम टाइप करें"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@”の音量を入力"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Digite um volume para o app %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "键入“%@”的音量"
+          }
+        }
+      }
     },
     "Unmute" : {
-      "comment" : "Sound dropdown: button that ends the mute of the output in use, and one in an app's open row for the app."
+      "comment" : "Sound dropdown: button that ends the mute of the output in use, and one in an app's open row for the app.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ton an"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activar sonido"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réactiver le son"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अनम्यूट करें"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "消音解除"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reativar Som"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取消静音"
+          }
+        }
+      }
     },
     "Unmuting in a call app's own controls turns Mic Mute off everywhere." : {
-      "comment" : "Settings, Sound, Options, Shortcuts: tooltip of \"Let call apps turn off Mic Mute\"."
+      "comment" : "Settings, Sound, Options, Shortcuts: tooltip of \"Let call apps turn off Mic Mute\".",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wenn du die Stummschaltung in einer Anruf-App aufhebst, wird die Mikrofon-Stummschaltung überall deaktiviert."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si activas el micrófono en los controles de una app de llamadas, el silenciamiento del micrófono se desactiva en todas partes."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La réactivation du micro dans une app d’appel désactive la coupure du micro partout."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कॉलिंग ऐप के अपने कंट्रोल से अनम्यूट करने पर माइक म्यूट हर जगह बंद हो जाता है।"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通話アプリ側で消音を解除すると、“マイクの消音”がシステム全体でオフになります。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reativar o microfone nos controles de um app de chamadas desativa o silenciamento do microfone em todo o Mac."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在通话App自带的控制中取消静音，会为所有麦克风关闭“麦克风静音”。"
+          }
+        }
+      }
     },
     "Unpin" : {
-      "comment" : "Sound dropdown: button and right-click menu of an app that is pinned to the top of the list."
+      "comment" : "Sound dropdown: button and right-click menu of an app that is pinned to the top of the list.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Loslösen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desfijar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Détacher"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अनपिन करें"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ピン留めを解除"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desafixar"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取消置顶"
+          }
+        }
+      }
     },
     "Using the default until your chosen microphone is back." : {
-      "comment" : "Sound dropdown: note under the microphones."
+      "comment" : "Sound dropdown: note under the microphones.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bis das ausgewählte Mikrofon wieder verfügbar ist, wird das Standardmikrofon verwendet."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se usa el micrófono por omisión hasta que vuelva el que has elegido."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le micro par défaut est utilisé jusqu’au retour de celui que vous avez choisi."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आपके चुने हुए माइक्रोफ़ोन के फिर से कनेक्ट होने तक डिफ़ॉल्ट माइक्रोफ़ोन का उपयोग किया जा रहा है।"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選択したマイクが再び接続されるまで、デフォルトのマイクを使用します。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O microfone padrão será usado até que o escolhido volte."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在你选取的麦克风重新连接前，将使用默认麦克风。"
+          }
+        }
+      }
     },
     "Virtual" : {
-      "comment" : "How a sound device connects: it is made by an app. Tooltip and VoiceOver."
+      "comment" : "How a sound device connects: it is made by an app. Tooltip and VoiceOver.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Virtuell"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Virtual"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Virtuel"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "वर्चुअल"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仮想"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Virtual"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "虚拟"
+          }
+        }
+      }
     },
     "Volume" : {
-      "comment" : "Name of the menu bar item with the Mac's volume, and a heading in Settings, Sound, Options."
+      "comment" : "Name of the menu bar item with the Mac's volume, and a heading in Settings, Sound, Options.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lautstärke"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Volumen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Volume"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "वॉल्यूम"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音量"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Volume"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音量"
+          }
+        }
+      }
     },
     "Volume control is off so that people on a call don't hear an echo when you share audio." : {
-      "comment" : "Sound dropdown, in the open row of a call app: above the switch \"Allow volume control\" while it is off."
+      "comment" : "Sound dropdown, in the open row of a call app: above the switch \"Allow volume control\" while it is off.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Lautstärkeregelung ist deaktiviert, damit andere im Anruf kein Echo hören, wenn du Audio teilst."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El control del volumen está desactivado para que nadie oiga eco en una llamada cuando compartas audio."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le réglage du volume est désactivé pour éviter que les participants à un appel n’entendent un écho lorsque vous partagez de l’audio."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "वॉल्यूम कंट्रोल बंद है, ताकि आपके ऑडियो शेयर करने पर कॉल में मौजूद लोगों को गूँज सुनाई न दे।"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オーディオを共有したときに通話相手にエコーが聞こえないように、音量の調整はオフになっています。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O controle de volume está desativado para que as pessoas em uma chamada não ouçam eco quando você compartilha áudio."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音量控制已关闭，这样当你共享音频时，通话中的其他人不会听到回声。"
+          }
+        }
+      }
     },
     "Volume control is off to prevent echo." : {
-      "comment" : "Sound dropdown: under the name of a call app."
-    },
-    "When a microphone connects or disconnects, the first connected one below is used." : {
-      "comment" : "Settings, Sound, Options: tooltip of \"Choose by priority\" for microphones."
-    },
-    "When an output connects or disconnects, the first connected one below is used." : {
-      "comment" : "Settings, Sound, Options: tooltip of \"Choose by priority\" for outputs."
+      "comment" : "Sound dropdown: under the name of a call app.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lautstärkeregelung aus, um Echos zu vermeiden."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El control del volumen está desactivado para evitar el eco."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réglage du volume désactivé pour éviter l’écho."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "गूँज रोकने के लिए वॉल्यूम कंट्रोल बंद है।"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "エコーを防ぐため、音量の調整はオフになっています。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Controle de volume desativado para evitar eco."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音量控制已关闭，以防止回声。"
+          }
+        }
+      }
     },
     "With none ticked, it moves between every output." : {
-      "comment" : "Settings, Sound, Options, Shortcuts: under \"It moves between\"."
+      "comment" : "Settings, Sound, Options, Shortcuts: under \"It moves between\".",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ist kein Ausgabegerät ausgewählt, wird zwischen allen gewechselt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si no marcas ninguna, cambia entre todas las salidas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si aucune sortie n’est cochée, le raccourci alterne entre toutes."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कोई भी न चुनने पर यह सभी आउटपुट के बीच स्विच करता है।"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "どれも選択していない場合は、すべての出力の間で切り替わります。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se nenhuma estiver marcada, alterna entre todas as saídas."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如果一个都未勾选，则在所有输出间切换。"
+          }
+        }
+      }
     },
     "a microphone may still be open" : {
-      "comment" : "VoiceOver: said after \"Mic Mute On\", for the Microphone item in the menu bar, when not every microphone could be muted."
+      "comment" : "VoiceOver: said after \"Mic Mute On\", for the Microphone item in the menu bar, when not every microphone could be muted.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ein Mikrofon ist möglicherweise noch aktiv"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "puede que algún micrófono siga abierto"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "un micro est peut-être encore actif"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "हो सकता है कि कोई माइक्रोफ़ोन अब भी चालू हो"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "消音されていないマイクがある可能性があります"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "um microfone ainda pode estar aberto"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可能仍有麦克风处于打开状态"
+          }
+        }
+      }
     },
     "muted" : {
-      "comment" : "VoiceOver: said after the volume in the menu bar, for example \"45%, muted\"."
+      "comment" : "VoiceOver: said after the volume in the menu bar, for example \"45%, muted\".",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "stumm"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "silenciado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "son coupé"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "म्यूट किया गया"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "消音中"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "silenciado"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已静音"
+          }
+        }
+      }
+    },
+    "Shows whether Mic Mute is on." : {
+      "comment" : "What the menu bar item \"Microphone\" shows, in Settings.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeigt an, ob die Mikrofon-Stummschaltung aktiviert ist."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indica si el silenciamiento del micrófono está activado."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indique si la coupure du micro est activée."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "दिखाता है कि माइक म्यूट चालू है या नहीं।"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“マイクの消音”がオンかどうかを表示します。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indica se o silenciamento do microfone está ativado."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示麦克风静音是否已打开。"
+          }
+        }
+      }
+    },
+    "To hide an app, click it in the dropdown, then Hide. It plays as usual." : {
+      "comment" : "Settings, Sound, Dropdown: under \"Hidden apps\" while none is hidden. Clicking the app's row opens it; \"Hide\" is the button there, so translate it as that button.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Um eine App auszublenden, klicke im Einblendmenü auf die App und dann auf „Ausblenden“. Die Wiedergabe läuft wie gewohnt weiter."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para ocultar una app, haz clic en ella en el desplegable y luego en Ocultar. Seguirá sonando con normalidad."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour masquer une app, cliquez dessus dans le menu déroulant, puis sur « Masquer ». Elle restera audible."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "किसी ऐप को छिपाने के लिए ड्रॉप डाउन में उस पर क्लिक करें, फिर “छिपाएँ” पर क्लिक करें। उसका ऑडियो हमेशा की तरह चलता है।"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アプリを非表示にするには、ドロップダウンでそのアプリをクリックしてから、“非表示”をクリックします。非表示にしても、音声は通常どおり再生されます。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para ocultar um app, clique nele no menu suspenso e depois em “Ocultar”. Ele continua reproduzindo áudio normalmente."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "若要隐藏某个App，请在下拉菜单中点按该App，然后点按“隐藏”。该App会照常播放。"
+          }
+        }
+      }
+    },
+    "Couldn't adjust the sound of %@. Allow Gauge to record system audio." : {
+      "comment" : "Sound dropdown: warning when macOS doesn't let Gauge change apps' volume. %@ is one or more apps' names, for example \"Music and Safari\". The button \"Open Privacy & Security\" stands below it.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Ton von %@ konnte nicht angepasst werden. Erlaube Gauge die Aufnahme von Systemaudio."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se ha podido ajustar el sonido de %@. Permite que Gauge grabe el audio del sistema."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible d’ajuster le son pour %@. Autorisez Gauge à enregistrer les sons du système."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ की ऑडियो सेटिंग नहीं बदली जा सकी। Gauge को सिस्टम ऑडियो रिकॉर्ड करने की अनुमति दें।"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@のオーディオ設定を変更できませんでした。Gaugeにシステムオーディオの録音を許可してください。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível ajustar o som de %@. Permita que o Gauge grave o áudio do sistema."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法更改以下App的音频设置：%@。请允许Gauge录制系统音频。"
+          }
+        }
+      }
+    },
+    "The first microphone in the list that is connected is used." : {
+      "comment" : "Settings, Sound, Options: under the list of microphones.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das erste verbundene Mikrofon in der Liste wird verwendet."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se usa el primer micrófono de la lista que esté conectado."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le premier micro connecté de la liste est utilisé."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सूची में सबसे ऊपर वाले कनेक्टेड माइक्रोफ़ोन का उपयोग किया जाता है।"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "接続されているマイクのうち、一番上のマイクが使用されます。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Mac usa o primeiro microfone da lista que estiver conectado."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将使用列表中第一个已连接的麦克风。"
+          }
+        }
+      }
+    },
+    "The first output in the list that is connected is used." : {
+      "comment" : "Settings, Sound, Options: under the list of outputs.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das erste verbundene Ausgabegerät in der Liste wird verwendet."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se usa la primera salida de la lista que esté conectada."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La première sortie connectée de la liste est utilisée."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सूची में सबसे ऊपर वाले कनेक्टेड आउटपुट का उपयोग किया जाता है।"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "接続されている出力のうち、一番上の出力が使用されます。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Mac usa a primeira saída da lista que estiver conectada."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将使用列表中第一个已连接的输出。"
+          }
+        }
+      }
+    },
+    "When a microphone connects or disconnects, the first one below that is connected is used." : {
+      "comment" : "Settings, Sound, Options: tooltip of \"Choose by priority\" for microphones.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wenn ein Mikrofon verbunden oder getrennt wird, wird das erste verbundene Mikrofon aus der Liste unten verwendet."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuando se conecta o desconecta un micrófono, se usa el primero de la lista que esté conectado."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lorsqu’un micro est connecté ou déconnecté, le premier micro connecté de la liste ci-dessous est utilisé."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कोई माइक्रोफ़ोन कनेक्ट या डिस्कनेक्ट होने पर नीचे की सूची में सबसे ऊपर वाले कनेक्टेड माइक्रोफ़ोन का उपयोग किया जाता है।"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "マイクが接続または接続解除されると、下のリストで接続されているマイクのうち、一番上のマイクが使用されます。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quando um microfone é conectado ou desconectado, o Mac passa a usar o primeiro da lista abaixo que estiver conectado."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有麦克风连接或断开连接时，将使用下方第一个已连接的麦克风。"
+          }
+        }
+      }
+    },
+    "When an output connects or disconnects, the first one below that is connected is used." : {
+      "comment" : "Settings, Sound, Options: tooltip of \"Choose by priority\" for outputs.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wenn ein Ausgabegerät verbunden oder getrennt wird, wird das erste verbundene Gerät aus der Liste unten verwendet."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuando se conecta o desconecta una salida, se usa la primera de la lista que esté conectada."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lorsqu’une sortie est connectée ou déconnectée, la première sortie connectée de la liste ci-dessous est utilisée."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कोई आउटपुट कनेक्ट या डिस्कनेक्ट होने पर नीचे की सूची में सबसे ऊपर वाले कनेक्टेड आउटपुट का उपयोग किया जाता है।"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "出力が接続または接続解除されると、下のリストで接続されている出力のうち、一番上の出力が使用されます。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quando uma saída é conectada ou desconectada, o Mac passa a usar a primeira da lista abaixo que estiver conectada."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有输出连接或断开连接时，将使用下方第一个已连接的输出。"
+          }
+        }
+      }
+    },
+    "Input volume" : {
+      "comment" : "VoiceOver: name of the slider for the microphone's input volume, as macOS calls it.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eingangslautstärke"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Volumen de entrada"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Volume d’entrée"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इनपुट वॉल्यूम"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "入力音量"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Volume de entrada"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "输入音量"
+          }
+        }
+      }
+    },
+    "This input's volume is set on the device itself." : {
+      "comment" : "Sound dropdown: in place of the slider, for a microphone without a volume control.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Eingangslautstärke wird direkt am Gerät eingestellt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El volumen de esta entrada se ajusta en el propio dispositivo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le volume de cette entrée se règle directement sur l’appareil."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इस इनपुट का वॉल्यूम डिवाइस पर ही सेट किया जाता है।"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この入力の音量は、装置本体で設定します。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O volume desta entrada é ajustado no próprio dispositivo."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此输入的音量需在设备本身上设置。"
+          }
+        }
+      }
+    },
+    "Couldn't confirm that the input volume of %@ is back to what it was. Check it here." : {
+      "comment" : "Sound dropdown: warning after Mic Mute was turned off, when a microphone may still be muted or at another level than before. %@ is one or more microphones' names, for example \"Webcam and AirPods\".",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es konnte nicht bestätigt werden, dass die vorherige Eingangslautstärke von %@ wiederhergestellt wurde. Überprüfe sie hier."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se ha podido confirmar que el volumen de entrada de %@ vuelva a ser el de antes. Compruébalo aquí."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de confirmer que le volume d’entrée précédent a été rétabli pour %@. Vérifiez-le ici."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इसकी पुष्टि नहीं की जा सकी कि %@ का इनपुट वॉल्यूम फिर से पहले जैसा हो गया है। इसे यहाँ जाँचें।"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@の入力音量が元に戻ったことを確認できませんでした。ここで確認してください。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível confirmar que o volume de entrada de %@ voltou ao que era. Verifique-o aqui."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法确认%@的输入音量已恢复到之前的水平。请在此处检查。"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

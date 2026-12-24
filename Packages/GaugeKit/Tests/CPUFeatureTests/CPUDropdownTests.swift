@@ -80,13 +80,12 @@ import os
     }
 
     @Test func theGPULineOpensTheGPU() async throws {
-        final class Box { var opened: [FeatureID] = [] }
-        let box = Box()
+        var opened: [FeatureID] = []
         let cpu = await SampleCPU().sampled()
         #expect(cpu.monitor.relatedModules == [RelatedModule(sectionID: "gpu", featureID: "gpu")])
-        let view = HostedView(cpu.dropdown { box.opened.append($0) })
+        let view = HostedView(cpu.dropdown { opened.append($0) })
         try #require(try await view.element("GPU")).press()
-        #expect(box.opened == ["gpu"])
+        #expect(opened == ["gpu"])
     }
 
     // MARK: Usage history
@@ -210,8 +209,7 @@ import os
     @Test func beforeTheFirstReadingEverythingIsLoading() async throws {
         let all = try await spoken(SampleCPU().dropdown())
         #expect(all.contains("CPU load, Loading") && all.contains("1 min load, Loading"))
-        // An empty graph has no data, but no value is missing.
-        #expect(!all.contains { $0.contains("No data") && !$0.contains("history") }, "\(all)")
+        #expect(!all.contains { $0.contains("No data") }, "\(all)")
     }
 
     @Test func afterAFailedReadTheValuesAreMissing() async throws {
@@ -233,7 +231,7 @@ import os
         }
         let before = try strength()
         #expect(try await spoken(cpu.dropdown()).contains("CPU history, User: 16%, System: 8%"))
-        _ = await cpu.sampled(CPUModel.failuresUntilUnavailable)
+        _ = await cpu.sampled(FailureCounter.usualLimit)
         #expect(try strength() < before * 0.6)
         let all = try await spoken(cpu.dropdown())
         #expect(

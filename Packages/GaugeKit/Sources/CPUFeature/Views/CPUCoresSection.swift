@@ -11,7 +11,7 @@ struct CPUCoresSection: View {
     var body: some View {
         Tile(title: CPUDropdown.cores.title) {
             // After a failed read the bars stay, dimmed, as a graph does.
-            LoadStateView(model.loadState == .loading ? .loading : .ready, minHeight: CPUCoreBars.height) {
+            LoadStateView(loading: model.loadState, minHeight: CPUCoreBars.height) {
                 let groups = CPUCoreGroup.groups(of: model)
                 CPUCoreBars(groups: groups, isAvailable: model.displayedLoad != nil)
                 // One kind needs no name: the ring says how busy it is.

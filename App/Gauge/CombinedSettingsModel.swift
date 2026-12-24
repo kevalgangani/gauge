@@ -190,12 +190,11 @@ final class CombinedSettingsModel {
     /// Moves the reading in the row `id` to `index`. Readings of modules that are off, which the
     /// page doesn't list, keep their places among the saved ones.
     func moveReading(_ id: String, to index: Int) {
-        let order = MenuBarOrder.moving(id, to: index, in: readings.map(\.id))
-        var moved = order.compactMap { id in readings.first { $0.id == id }?.label.entry }[...]
-        let listed = Set(readings.map(\.entryID))
-        settings.combinedEntries = settings.combinedEntries.map { entry in
-            listed.contains(entry.id) ? moved.popFirst() ?? entry : entry
-        }
+        guard let moved = readings.first(where: { $0.id == id }) else { return }
+        let saved = settings.combinedEntries
+        let order = ListOrder.moving(
+            moved.entryID, to: index, listed: readings.map(\.entryID), in: saved.map(\.id))
+        settings.combinedEntries = ListOrder.arrange(saved, id: \.id, savedOrder: order)
         apply()
     }
 
@@ -210,7 +209,7 @@ final class CombinedSettingsModel {
     /// Moves the module `id` to `index` of ``dropdownRows``. Only the order of the chosen ones is saved,
     /// and only when it changes: until then the list follows the readings.
     func moveDropdownModule(_ id: FeatureID, to index: Int) {
-        let rows = MenuBarOrder.moving(id.rawValue, to: index, in: dropdownRows.map(\.featureID.rawValue))
+        let rows = ListOrder.moving(id.rawValue, to: index, in: dropdownRows.map(\.featureID.rawValue))
         let moved = rows.map(FeatureID.init(rawValue:)).filter(dropdownIDs.contains)
         if moved != dropdownIDs { saveDropdown(moved) }
     }

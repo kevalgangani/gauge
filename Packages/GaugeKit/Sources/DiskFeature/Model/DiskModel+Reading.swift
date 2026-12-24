@@ -13,7 +13,7 @@ extension DiskModel {
 
     /// Reads the I/O counters alone and records the rates.
     func sampleActivity() async {
-        recordActivity(await Self.readActivity(from: reader))
+        recordActivity(await readInBackground { [reader] in try reader.readActivity() })
     }
 
     /// Reads and measures every volume now, for the Settings page (the feature may not be
@@ -55,8 +55,7 @@ extension DiskModel {
         isReadingStartup = true
         lastStartupRead = now()
         startupIsInvalidated = false
-        let reader = reader
-        let result = await Task.detached(priority: .utility) { Result { try reader.readStartupVolume() } }.value
+        let result = await readInBackground { [reader] in try reader.readStartupVolume() }
         isReadingStartup = false
         recordStartup(result)
     }
@@ -84,10 +83,9 @@ extension DiskModel {
             wantsEveryCapacity = false
             listIsInvalidated = false
             lastListRead = now()
-            let reader = reader
-            let result = await Task.detached(priority: .utility) {
-                Result { try reader.readVolumes(measuring: measured) }
-            }.value
+            let gone = departed
+            let result = await readInBackground { [reader] in try reader.readVolumes(measuring: measured) }
+            if case .success = result { confirm(departed: gone) }
             recordList(result)
             if case .failure = result {
                 // Still wanted, after the interval.

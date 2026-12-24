@@ -44,6 +44,14 @@ public struct WarningRule: Sendable, Equatable {
         self.margin = margin
     }
 
+    /// A rule for how full or busy something is, 0...1: a limit from 50% to 100% in steps of 5, at 90% and
+    /// off until the user changes it. See ``margin``.
+    public static func fullness(margin: Double) -> WarningRule {
+        WarningRule(
+            comparison: .above, range: 0.5...1, step: 0.05, defaultThreshold: 0.9, defaultEnabled: false,
+            margin: margin)
+    }
+
     /// A switch-only rule: the warning is on or off, with no threshold to adjust. It
     /// triggers when the reported warning value is 1 (for example, "pressure is critical").
     public static func onOff(defaultEnabled: Bool) -> WarningRule {

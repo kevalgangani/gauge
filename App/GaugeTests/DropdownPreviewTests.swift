@@ -27,7 +27,7 @@ final class DropdownPreviewTests {
         let sampler = Sampler()
         let features: [any Feature] = [feature, related]
         let controller = StatusBarController(
-            features: features, settings: settings, sampler: sampler, activator: CombinedQuietActivator())
+            features: features, settings: settings, sampler: sampler, activator: QuietActivator())
         model = SettingsModel(
             features: features, settings: settings, sampler: sampler, controller: controller,
             historyRecorder: HistoryRecorder(sources: [], isEnabled: false) { nil })
@@ -54,31 +54,31 @@ final class DropdownPreviewTests {
 
     @Test func thePreviewOpensTheDetailOnceAndClosesItWithItsTab() async {
         showPreview()
-        #expect(await settles { self.feature.calls == ["open"] })
+        #expect(await waitUntil(each: window.layOut) { self.feature.calls == ["open"] })
         // Another tab takes its place.
         window.contentView = NSHostingView(rootView: Text(verbatim: "Alerts"))
-        #expect(await settles { self.feature.calls == ["open", "close"] })
+        #expect(await waitUntil(each: window.layOut) { self.feature.calls == ["open", "close"] })
         // Closing the window says nothing more: the next call is for the preview shown again.
         window.close()
         showPreview()
-        #expect(await settles { self.feature.calls.count > 2 })
+        #expect(await waitUntil(each: window.layOut) { self.feature.calls.count > 2 })
         #expect(feature.calls == ["open", "close", "open"])
     }
 
     /// Closing the Settings window keeps its views, for when it is opened again.
     @Test func closingTheWindowClosesTheDetail() async {
         showPreview()
-        #expect(await settles { self.feature.calls == ["open"] })
+        #expect(await waitUntil(each: window.layOut) { self.feature.calls == ["open"] })
         window.close()
-        #expect(await settles { self.feature.calls == ["open", "close"] })
+        #expect(await waitUntil(each: window.layOut) { self.feature.calls == ["open", "close"] })
         window.orderFrontRegardless()
-        #expect(await settles { self.feature.calls == ["open", "close", "open"] })
+        #expect(await waitUntil(each: window.layOut) { self.feature.calls == ["open", "close", "open"] })
     }
 
     /// Covered by another window, or on another Space, nobody sees what is read for it.
     @Test func whileTheWindowIsCoveredNothingIsRead() async {
         showPreview()
-        #expect(await settles { self.feature.calls == ["open"] })
+        #expect(await waitUntil(each: window.layOut) { self.feature.calls == ["open"] })
         for isCovered in [true, false] {
             self.isCovered = isCovered
             NotificationCenter.default.post(name: NSWindow.didChangeOcclusionStateNotification, object: window)
@@ -113,9 +113,9 @@ final class DropdownPreviewTests {
     @Test func aDropdownThatIsOpenKeepsItsDetail() async {
         feature.detailDidOpen()
         showPreview()
-        #expect(await settles { self.feature.calls == ["open", "open"] })
+        #expect(await waitUntil(each: window.layOut) { self.feature.calls == ["open", "open"] })
         window.close()
-        #expect(await settles { self.feature.calls == ["open", "open", "close"] })
+        #expect(await waitUntil(each: window.layOut) { self.feature.calls == ["open", "open", "close"] })
         #expect(feature.isDetailOpen)
         feature.detailDidClose()
         #expect(!feature.isDetailOpen)
@@ -126,12 +126,12 @@ final class DropdownPreviewTests {
         model.togglePause()
         showPreview()
         // Shown and held, so what is missing isn't on its way.
-        #expect(await settles { !self.model.controller.heldModules.isEmpty })
+        #expect(await waitUntil(each: window.layOut) { !self.model.controller.heldModules.isEmpty })
         #expect(feature.calls.isEmpty && !feature.isRunning)
         model.togglePause()
-        #expect(await settles { self.feature.calls == ["open"] })
+        #expect(await waitUntil(each: window.layOut) { self.feature.calls == ["open"] })
         model.setModuleEnabled(false, PreviewedFeature.id)
-        #expect(await settles { self.feature.calls == ["open", "close"] })
+        #expect(await waitUntil(each: window.layOut) { self.feature.calls == ["open", "close"] })
     }
 
     /// The Clock goes on while monitoring is paused, so its preview does too.
@@ -139,24 +139,24 @@ final class DropdownPreviewTests {
         feature.startsWhilePaused = true
         model.togglePause()
         showPreview()
-        #expect(await settles { self.feature.calls == ["open"] })
+        #expect(await waitUntil(each: window.layOut) { self.feature.calls == ["open"] })
         #expect(feature.isRunning)
         model.togglePause()
         // Had resuming told it again, this close would come after a second open.
         window.close()
-        #expect(await settles { self.feature.calls.last == "close" })
+        #expect(await waitUntil(each: window.layOut) { self.feature.calls.last == "close" })
         #expect(feature.calls == ["open", "close"])
     }
 
     /// A module that is stopped forgets its readings, and the preview would be empty while paused.
     @Test func pausingKeepsTheModuleAndItsLastReadings() async {
         showPreview()
-        #expect(await settles { self.feature.calls == ["open"] })
+        #expect(await waitUntil(each: window.layOut) { self.feature.calls == ["open"] })
         model.togglePause()
-        #expect(await settles { self.feature.calls == ["open", "close"] })
+        #expect(await waitUntil(each: window.layOut) { self.feature.calls == ["open", "close"] })
         #expect(feature.isRunning)
         model.togglePause()
-        #expect(await settles { self.feature.calls == ["open", "close", "open"] })
+        #expect(await waitUntil(each: window.layOut) { self.feature.calls == ["open", "close", "open"] })
         #expect(feature.startCount == 1)
     }
 
@@ -166,7 +166,7 @@ final class DropdownPreviewTests {
         model.updateMenuBar()
         #expect(!feature.isRunning && !related.isRunning)
         showPreview()
-        #expect(await settles { self.feature.calls == ["open"] })
+        #expect(await waitUntil(each: window.layOut) { self.feature.calls == ["open"] })
         #expect(feature.wasRunningWhenOpened)
         // Its dropdown has a line of the other module.
         #expect(related.isRunning)
@@ -174,7 +174,7 @@ final class DropdownPreviewTests {
         model.updateMenuBar()
         #expect(feature.isRunning)
         window.close()
-        #expect(await settles { !self.feature.isRunning && !self.related.isRunning })
+        #expect(await waitUntil(each: window.layOut) { !self.feature.isRunning && !self.related.isRunning })
         #expect(feature.startCount == 1)
     }
 
@@ -182,19 +182,19 @@ final class DropdownPreviewTests {
     /// and that it is over only after it has stopped.
     @Test func aModuleThatRunsOnlyForItsPreviewIsToldToReadOnly() async {
         showPreview()
-        #expect(await settles { self.feature.calls == ["open"] })
+        #expect(await waitUntil(each: window.layOut) { self.feature.calls == ["open"] })
         #expect(feature.runs == ["read only", "start"])
         // The module it has a line of is only looked at too.
         #expect(related.isRunning)
         window.close()
-        #expect(await settles { !self.feature.isRunning })
+        #expect(await waitUntil(each: window.layOut) { !self.feature.isRunning })
         #expect(feature.runs == ["read only", "start", "stop", "for real"])
     }
 
     /// It is needed for something else while its preview is open, such as an item just added.
     @Test func aModuleNeededForRealIsToldAtOnce() async {
         showPreview()
-        #expect(await settles { self.feature.calls == ["open"] })
+        #expect(await waitUntil(each: window.layOut) { self.feature.calls == ["open"] })
         var other: ModuleHold? = model.controller.holdRunning([PreviewedFeature.id])
         #expect(feature.runs == ["read only", "start", "for real"])
         withExtendedLifetime(other) {}
@@ -223,9 +223,9 @@ final class DropdownPreviewTests {
     @Test func thePreviewOfAModuleThatRunsAnywayChangesNothing() async {
         let other = model.controller.holdRunning([PreviewedFeature.id])
         showPreview()
-        #expect(await settles { self.feature.calls == ["open"] })
+        #expect(await waitUntil(each: window.layOut) { self.feature.calls == ["open"] })
         window.close()
-        #expect(await settles { self.feature.calls == ["open", "close"] })
+        #expect(await waitUntil(each: window.layOut) { self.feature.calls == ["open", "close"] })
         #expect(feature.runs == ["start"])
         withExtendedLifetime(other) {}
     }
@@ -234,9 +234,9 @@ final class DropdownPreviewTests {
     @Test func resumedAModuleStillReadsOnly() async {
         model.togglePause()
         showPreview()
-        #expect(await settles { !self.model.controller.heldModules.isEmpty })
+        #expect(await waitUntil(each: window.layOut) { !self.model.controller.heldModules.isEmpty })
         model.togglePause()
-        #expect(await settles { self.feature.calls == ["open"] })
+        #expect(await waitUntil(each: window.layOut) { self.feature.calls == ["open"] })
         #expect(feature.runs == ["read only", "start"])
     }
 
@@ -262,27 +262,18 @@ final class DropdownPreviewTests {
         #expect(abs(size.height - 200 * 246 / 320) < 1)
     }
 
-    private func settles(_ condition: () -> Bool) async -> Bool {
-        let deadline = ContinuousClock.now + .seconds(2)
-        while !condition() {
-            guard ContinuousClock.now < deadline else { return false }
-            window.contentView?.layoutSubtreeIfNeeded()
-            try? await Task.sleep(for: .milliseconds(20))
-        }
-        return true
-    }
 }
 
 /// Counts its open details as the real modules do, and logs what it is told.
 @MainActor
-private final class PreviewedFeature: Feature {
+private final class PreviewedFeature: PlainFeature {
     static let id: FeatureID = "previewed"
     static let displayName: LocalizedStringResource = "Previewed"
-    static let symbolName = "circle"
-    let isAvailable = true
     let menuBarItems: [MenuBarItem] = []
     var startsWhilePaused = false
     private(set) var calls: [String] = []
+    /// What it was told as a picture in Settings.
+    private(set) var previewCalls: [String] = []
     private(set) var startCount = 0
     private(set) var isRunning = false
     /// Its starts and stops, and whether they were only for a look.
@@ -312,7 +303,6 @@ private final class PreviewedFeature: Feature {
             }
             .frame(width: 320, height: 200))
     }
-    var settingsView: AnyView? { nil }
     func start(sampler: Sampler) {
         startCount += 1
         isRunning = true
@@ -323,6 +313,14 @@ private final class PreviewedFeature: Feature {
         runs.append("stop")
     }
     func setReadOnly(_ isReadOnly: Bool) { runs.append(isReadOnly ? "read only" : "for real") }
+    func previewDidOpen() {
+        previewCalls.append("open")
+        detailDidOpen()
+    }
+    func previewDidClose() {
+        previewCalls.append("close")
+        detailDidClose()
+    }
     func detailDidOpen() {
         calls.append("open")
         wasRunningWhenOpened = isRunning

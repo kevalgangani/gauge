@@ -1,21 +1,10 @@
 import Foundation
+import GaugeTestSupport
 import SystemKit
 import Testing
 import os
 
 @testable import NetworkFeature
-
-/// Polls `condition` on the main actor until it holds or `timeout` passes.
-@MainActor private func waitUntil(
-    timeout: Duration = .seconds(10), _ condition: @MainActor () -> Bool
-) async -> Bool {
-    let deadline = ContinuousClock.now + timeout
-    while !condition() {
-        guard ContinuousClock.now < deadline else { return false }
-        try? await Task.sleep(for: .milliseconds(5))
-    }
-    return true
-}
 
 /// A network with en0 as the primary interface at `address`.
 private func network(_ address: String, primary: String? = "en0") -> NetworkIdentity {

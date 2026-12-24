@@ -48,6 +48,7 @@ import Testing
             let row = try #require(root.all.first { $0.label.hasPrefix(id) }, "\(id)")
             let frame = window.convertFromScreen(row.frame)
             let start = CGPoint(x: frame.midX, y: frame.midY)
+            ActiveApp.keepInFront(window)
             try await Mouse.drag(from: start, to: CGPoint(x: start.x, y: start.y - distance), in: window)
         }
     }
@@ -126,7 +127,7 @@ private struct OrderHost: View {
         DraggableRows(ids: model.ids, rowHeight: rowHeight, hasLines: hasLines, isPaused: model.isPaused) { id in
             OrderRow(id: id, isLabelled: isLabelled)
         }
-        .onMoveRow { model.ids = MenuBarOrder.moving($0, to: $1, in: model.ids) }
+        .onMoveRow { model.ids = ListOrder.moving($0, to: $1, in: model.ids) }
     }
 }
 

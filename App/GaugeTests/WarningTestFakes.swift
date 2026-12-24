@@ -22,15 +22,13 @@ final class Level {
 /// "level", warning above 90% with a 5 point margin. It counts how often it was started and
 /// stopped, and has a value for history on every call.
 @MainActor
-final class LevelFeature: Feature {
+final class LevelFeature: PlainFeature {
     static let id: FeatureID = "level"
     static let displayName: LocalizedStringResource = "Level"
-    static let symbolName = "circle"
     static let itemID = "level"
     static let percentRule = WarningRule(
         comparison: .above, range: 0.5...1, step: 0.05, defaultThreshold: 0.9, defaultEnabled: true, margin: 0.05)
 
-    let isAvailable = true
     let level: Level
     /// The items' ids; one that is taken out is gone, like a disk no longer chosen.
     var itemIDs = [itemID]
@@ -64,11 +62,8 @@ final class LevelFeature: Feature {
     }
 
     var detailView: AnyView { AnyView(Color.clear.frame(width: 100, height: 40)) }
-    var settingsView: AnyView? { nil }
     func start(sampler: Sampler) { startCount += 1 }
     func stop() { stopCount += 1 }
-    func detailDidOpen() {}
-    func detailDidClose() {}
     func historyValues() -> [HistoryValue] { [HistoryValue("level", level.value ?? 0)] }
 }
 

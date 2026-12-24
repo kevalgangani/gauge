@@ -37,6 +37,9 @@ extension WheelTests {
     /// Settings shows the dropdown as a picture beside its options. Nothing done to that picture may
     /// change a volume, a device or a mute; the same done to the dropdown itself does.
     @Suite(.serialized, .survivesRunLoopStops) @MainActor struct SoundPictureTests {
+        /// Where the dropdown is tried: every row of it, from top to bottom.
+        private static let heights = Array(stride(from: 790.0, to: 40, by: -24))
+
         /// Does `attempt` everywhere on the dropdown, drawn as a picture or not, and says whether
         /// anything changed.
         private func changes(_ attempt: PictureAttempt, isPicture: Bool) async throws -> Bool {
@@ -48,19 +51,23 @@ extension WheelTests {
                 let window = Mouse.window(for: Group { if isPicture { content.asPicture() } else { content } })
                 defer { window.close() }
                 let host = try #require(window.contentView)
-                try await ActiveApp.bringToFront(window)
+                ActiveApp.show(window)
+                let isUnchanged = { SoundState(sound) == before }
                 switch attempt {
                 case .scrolling: try scroll(over: host)
                 case .dragging:
-                    for y in stride(from: 790.0, to: 40, by: -24) where SoundState(sound) == before {
-                        try await Mouse.drag(from: CGPoint(x: 200, y: y), to: CGPoint(x: 240, y: y), in: window)
+                    for y in Self.heights where isUnchanged() {
+                        Mouse.dragAtOnce(from: CGPoint(x: 200, y: y), to: CGPoint(x: 240, y: y), in: window)
                     }
                 case .clicking:
-                    for y in stride(from: 790.0, to: 40, by: -24) where SoundState(sound) == before {
-                        try await ActiveApp.click(CGPoint(x: 60, y: y), in: window)
+                    for y in Self.heights where isUnchanged() {
+                        ActiveApp.clickAtOnce(CGPoint(x: 60, y: y), in: window)
                     }
-                case .keys: try await pressKeys(in: window) { SoundState(sound) == before }
+                case .keys: try await pressKeys(in: window, while: isUnchanged)
                 }
+                // What anything of it set off is there once SwiftUI has nothing more to draw.
+                host.layoutSubtreeIfNeeded()
+                try await Task.sleep(for: .milliseconds(100))
             }
             return SoundState(sound) != before
         }
@@ -110,18 +117,21 @@ extension WheelTests {
         /// SwiftUI has for the keyboard get it directly. In a picture there are none.
         private func pressKeys(in window: NSWindow, while isUnchanged: () -> Bool) async throws {
             func all(_ view: NSView) -> [NSView] { [view] + view.subviews.flatMap(all) }
-            let stops = all(try #require(window.contentView)).filter { "\(type(of: $0))".contains("KeyViewProxy") }
+            let host = try #require(window.contentView)
+            let stops = all(host).filter { "\(type(of: $0))".contains("KeyViewProxy") }
             for stop in stops where isUnchanged() {
                 window.makeFirstResponder(stop)
-                // SwiftUI moves its own focus there in the next update.
-                try await Task.sleep(for: .milliseconds(150))
-                try await ActiveApp.press("\u{F703}", code: 124, in: window)
-                try await ActiveApp.press(" ", code: 49, in: window)
+                // SwiftUI moves its own focus there in the next update. Not everything says that it has it.
+                _ = await waitUntil(timeout: .milliseconds(200)) {
+                    AccessibilityElement(of: host).all.contains(where: \.isFocused)
+                }
+                ActiveApp.pressAtOnce("\u{F703}", code: 124, in: window)
+                ActiveApp.pressAtOnce(" ", code: 49, in: window)
             }
             for _ in 0..<4 {
                 try await ActiveApp.press("\t", code: 48, in: window)
-                try await ActiveApp.press("\u{F703}", code: 124, in: window)
-                try await ActiveApp.press(" ", code: 49, in: window)
+                ActiveApp.pressAtOnce("\u{F703}", code: 124, in: window)
+                ActiveApp.pressAtOnce(" ", code: 49, in: window)
             }
         }
     }

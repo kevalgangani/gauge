@@ -6,7 +6,7 @@ import SwiftUI
 ///
 /// Copies `CPUMonitor`'s layout: `Reader/` (snapshots and pure calculations), `Model/`
 /// (observable state) and `Views/`.
-public final class MemoryMonitor: Feature {
+public final class MemoryMonitor: SamplingFeature {
     /// Stable identifier, `"memory"`.
     public static let id: FeatureID = "memory"
     /// User-visible name.
@@ -26,7 +26,6 @@ public final class MemoryMonitor: Feature {
     /// The dropdown's sections, colours and apps row, edited on the Dropdown tab.
     public let dropdownCustomization: DropdownCustomization?
     private var subscription: SamplerSubscription?
-    private var openDetails = DetailOpenCount()
     private var freshness = HistoryFreshness()
 
     /// Creates the feature. Pass a custom `reader` only in tests or previews.
@@ -82,7 +81,8 @@ public final class MemoryMonitor: Feature {
     private var pagesItem: MenuBarItem {
         MenuBarItem(
             id: Self.pagesItemID, title: LocalizedStringResource("Page Activity", bundle: .memoryFeature),
-            caption: LocalizedStringResource("Pages", bundle: .memoryFeature),
+            caption: LocalizedStringResource(
+                "memory.pages.menuBarLabel", defaultValue: "Pages", bundle: .memoryFeature),
             summary: LocalizedStringResource(
                 "Two dots: the top fills while memory is read in from disk, the bottom while it is written out.",
                 bundle: .memoryFeature),
@@ -172,9 +172,6 @@ public final class MemoryMonitor: Feature {
         AnyView(MemoryDetailView(model: model, preferences: preferences, customization: dropdownCustomization))
     }
 
-    /// Nil: the options are in ``settingsRows(in:)``.
-    public var settingsView: AnyView? { nil }
-
     /// Under the Memory item, whether inactive memory counts as free; in the dropdown's contents,
     /// the process list's options.
     public func settingsRows(in group: SettingsRowGroup) -> AnyView? {
@@ -227,20 +224,27 @@ public final class MemoryMonitor: Feature {
     /// Starts collecting per-process footprints while the detail view is visible, unless the
     /// process list is turned off or its section hidden.
     public func detailDidOpen() {
-        openDetails.open()
+        model.processReading.openDetail()
         applyPreferences()
         sampleNow()
     }
 
-    /// Samples at once, without processes: the summary has no list of them.
-    public func summaryDidOpen() { sampleNow() }
+    /// Reads the processes once for the picture in Settings.
+    public func previewDidOpen() {
+        model.processReading.openPreview()
+        applyPreferences()
+        sampleNow()
+    }
 
-    /// Nothing went on for it.
-    public func summaryDidClose() {}
+    /// The picture in Settings is gone.
+    public func previewDidClose() {
+        guard model.processReading.closePreview() else { return }
+        applyPreferences()
+    }
 
     /// Stops collecting per-process footprints, which are only shown in the detail view.
     public func detailDidClose() {
-        guard openDetails.close() else { return }
+        guard model.processReading.closeDetail() else { return }
         applyPreferences()
     }
 
@@ -252,8 +256,7 @@ public final class MemoryMonitor: Feature {
         model.groupsProcesses = processes.groupsProcesses
         model.countsInactiveAsFree = preferences.countsInactiveAsFree
         model.includeProcesses =
-            openDetails.isOpen && processes.topProcessCount > 0
-            && dropdownCustomization?.isShown(MemoryDropdown.processesID) != false
+            model.processReading.isShown && dropdownCustomization?.hasContent(MemoryDropdown.processesID) != false
     }
 
     /// Applies changed options; samples right away when used memory is now counted
@@ -264,17 +267,22 @@ public final class MemoryMonitor: Feature {
         let oldLimit = model.processLimit
         let wasGrouping = model.groupsProcesses
         let oldInactive = model.countsInactiveAsFree
+        let listChanged =
+            preferences.processes.topProcessCount != oldLimit
+            || preferences.processes.groupsProcesses != wasGrouping
+        if listChanged { model.processReading.readAgain() }
         applyPreferences()
         let processesChanged =
             model.includeProcesses
-            && (!wasSampling || model.processLimit > oldLimit || model.groupsProcesses != wasGrouping)
+            && (!wasSampling || model.processLimit > oldLimit || model.groupsProcesses != wasGrouping
+                || (listChanged && model.processReading.readsOnce))
         if processesChanged || model.countsInactiveAsFree != oldInactive {
             sampleNow()
         }
     }
 
     /// Takes a sample now instead of waiting up to one interval for the next tick.
-    private func sampleNow() {
+    public func sampleNow() {
         Task { [model] in await model.sample() }
     }
 }

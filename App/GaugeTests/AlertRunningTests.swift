@@ -28,7 +28,7 @@ final class AlertRunningTests {
     {
         StatusBarController(
             features: features ?? [feature], settings: settings, sampler: Sampler(interval: .seconds(60)),
-            historyRecorder: recorder, activator: CombinedQuietActivator())
+            historyRecorder: recorder, activator: QuietActivator())
     }
 
     private func makeModel(_ controller: StatusBarController) -> SettingsModel {
@@ -119,13 +119,13 @@ final class AlertRunningTests {
         controller.reload()
         await controller.waitForItems()
         model.open(target)
-        #expect(await settles { controller.shownDropdownIDs == [LevelFeature.itemID] })
+        #expect(await waitUntil { controller.shownDropdownIDs == [LevelFeature.itemID] })
         // Clicking another alert about it leaves it open.
         model.open(target)
         #expect(controller.shownDropdownIDs == [LevelFeature.itemID])
         #expect(model.destination == .general)
         controller.closeAllDropdowns(nil)
-        #expect(await settles { controller.shownDropdownIDs.isEmpty })
+        #expect(await waitUntil { controller.shownDropdownIDs.isEmpty })
     }
 
     @Test func opensTheModulesDropdownWhenTheItemIsNotShown() async {
@@ -135,9 +135,9 @@ final class AlertRunningTests {
         controller.reload()
         await controller.waitForItems()
         #expect(controller.openDropdown(for: target))
-        #expect(await settles { controller.shownDropdownIDs == ["first"] })
+        #expect(await waitUntil { controller.shownDropdownIDs == ["first"] })
         controller.closeAllDropdowns(nil)
-        #expect(await settles { controller.shownDropdownIDs.isEmpty })
+        #expect(await waitUntil { controller.shownDropdownIDs.isEmpty })
     }
 
     @Test func opensTheCombinedDropdownWhenOnlyThatShowsTheModule() async {
@@ -148,11 +148,11 @@ final class AlertRunningTests {
         controller.reload()
         await controller.waitForItems()
         #expect(controller.openDropdown(for: target))
-        #expect(await settles { controller.isCombinedDropdownShown })
+        #expect(await waitUntil { controller.isCombinedDropdownShown })
         #expect(controller.openDropdown(for: target))
         #expect(controller.isCombinedDropdownShown)
         controller.closeAllDropdowns(nil)
-        #expect(await settles { !controller.isCombinedDropdownShown })
+        #expect(await waitUntil { !controller.isCombinedDropdownShown })
         #expect(!controller.openDropdown(for: AlertTarget(featureID: "gone", itemID: "gone")))
     }
 
@@ -163,10 +163,10 @@ final class AlertRunningTests {
         controller.reload()
         #expect(!controller.areItemsPlaced)
         #expect(controller.openDropdown(for: target))
-        #expect(await settles { controller.shownDropdownIDs == [LevelFeature.itemID] })
+        #expect(await waitUntil { controller.shownDropdownIDs == [LevelFeature.itemID] })
         #expect(controller.waitingDropdown == nil)
         controller.closeAllDropdowns(nil)
-        #expect(await settles { controller.shownDropdownIDs.isEmpty })
+        #expect(await waitUntil { controller.shownDropdownIDs.isEmpty })
     }
 
     /// AppKit raises an exception for a popover at a view without a window, so nothing is opened there,
@@ -222,13 +222,13 @@ final class AlertRunningTests {
         view.layoutSubtreeIfNeeded()
         let showsAlerts = {
             view.layoutSubtreeIfNeeded()
-            return AccessibilityElement(of: view).all.contains { $0.text == "Turn red past a limit" }
+            return AccessibilityElement(of: view).all.contains { $0.text == "Turn red above a limit" }
         }
         if wasOpen {
             #expect(!showsAlerts())
             model.destination = alerts
         }
-        #expect(await settles(showsAlerts))
+        #expect(await waitUntil { showsAlerts() })
         #expect(model.openTab(of: model.modules[0]) == .alerts)
     }
 }

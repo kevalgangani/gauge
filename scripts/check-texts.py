@@ -242,12 +242,17 @@ def check_info_plist(folder):
     return problems
 
 
+def has_texts(folder):
+    """Whether `folder` can show a text: it is a module of the app's, has a view or has a catalog."""
+    if folder.name.endswith("Feature") or _catalog(folder, "Localizable.xcstrings") is not None:
+        return True
+    return any("import SwiftUI" in path.read_text(encoding="utf-8") for path in folder.rglob("*.swift"))
+
+
 def main(names):
     names = names or sorted(path.name for path in SOURCES.iterdir() if path.is_dir() and path.name not in NOT_READY)
     folders = [APP if name == APP.name else SOURCES / name for name in [*names, APP.name]]
-    # Only modules with a view or a catalog have texts.
-    checked = [folder for folder in dict.fromkeys(folders)
-               if folder.name.endswith("Feature") or _catalog(folder, "Localizable.xcstrings") is not None]
+    checked = [folder for folder in dict.fromkeys(folders) if has_texts(folder)]
     problems = [problem for folder in checked for problem in check_module(folder, LATER.get(folder.name, ()))]
     problems += check_info_plist(APP)
     for problem in problems:

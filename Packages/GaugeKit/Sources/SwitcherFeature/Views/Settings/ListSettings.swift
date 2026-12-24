@@ -63,7 +63,10 @@ struct ListSettings: View {
             Text("Apps without a window", bundle: .module)
             if isOverridden {
                 Text(
-                    "All are listed while ⌘⇥ is Gauge's, so none is out of reach. Your own choice is kept.",
+                    """
+                    While ⌘⇥ opens Gauge's switcher, apps without a window are always listed. \
+                    Your own choice is kept.
+                    """,
                     bundle: .module)
             }
         }

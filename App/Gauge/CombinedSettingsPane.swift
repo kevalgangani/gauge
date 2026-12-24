@@ -15,7 +15,7 @@ struct CombinedSettingsPane: View {
                 strip
             } footer: {
                 if let note {
-                    Text(note).font(.callout).foregroundStyle(.secondary)
+                    Text(note).foregroundStyle(.secondary)
                 }
             }
             CombinedReadingsSection(model: model)
@@ -71,7 +71,7 @@ struct CombinedSettingsPane: View {
         } header: {
             Text("Modules in the dropdown")
         } footer: {
-            Text("Drag to change their order.").font(.callout).foregroundStyle(.secondary)
+            Text("Drag to change their order.").foregroundStyle(.secondary)
         }
     }
 

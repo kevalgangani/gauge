@@ -33,7 +33,7 @@ struct SettingsRowsSample: View {
             Section {
                 ReorderableList(
                     ids: devices,
-                    onMove: { devices = MenuBarOrder.moving($0, to: $1, in: devices) },
+                    onMove: { devices = ListOrder.moving($0, to: $1, in: devices) },
                     onRemove: { id in devices.removeAll { $0 == id } },
                     canRemove: { $0 != "Studio Display" },
                     name: { Text(verbatim: $0) },

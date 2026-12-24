@@ -34,8 +34,6 @@ import os
         #expect(monitor.settingsRows(in: .dropdownContents) == nil)
         #expect(monitor.settingsSections(in: .dropdown) != nil)
         #expect(monitor.settingsSections(in: .options) != nil)
-        // Or the rows would show twice.
-        #expect(monitor.settingsView == nil)
     }
 
     @Test func theWorldClocksSectionLinksToTheOptionsTab() throws {
@@ -115,15 +113,7 @@ import os
         defer { harness.store.cleanUp() }
         let button = try #require(
             try await options(harness).elements().first { $0.role == NSAccessibility.Role.popUpButton.rawValue })
-        // Its menu is there only while it is open.
-        let observer = NotificationCenter.default.addObserver(
-            forName: NSMenu.didBeginTrackingNotification, object: nil, queue: nil
-        ) { note in
-            nonisolated(unsafe) let note = note
-            MainActor.assumeIsolated { Self.pick("Saturday", in: note.object as? NSMenu) }
-        }
-        defer { NotificationCenter.default.removeObserver(observer) }
-        button.press { harness.preferences.firstWeekday == 7 }
+        button.choose("Saturday") { harness.preferences.firstWeekday == 7 }
         #expect(harness.preferences.firstWeekday == 7)
     }
 
@@ -167,23 +157,7 @@ import os
         _ = try await view.elements()
         #expect(readers.withLock { $0 } == (1, 0))
         view.window.contentView = NSView()
-        for _ in 0..<200 where readers.withLock({ $0.stopped }) == 0 {
-            try await Task.sleep(for: .milliseconds(10))
-        }
+        #expect(await waitUntil { readers.withLock { $0.stopped } > 0 })
         #expect(readers.withLock { $0 } == (1, 1))
-    }
-
-    /// A menu that has just begun tracking takes a choice only once it is up.
-    private static func pick(_ title: String, in menu: NSMenu?) {
-        guard let found = menu else { return }
-        nonisolated(unsafe) let menu = found
-        let timer = Timer(timeInterval: 0.1, repeats: false) { _ in
-            MainActor.assumeIsolated {
-                menu.cancelTrackingWithoutAnimation()
-                let index = menu.indexOfItem(withTitle: title)
-                if index >= 0 { menu.performActionForItem(at: index) }
-            }
-        }
-        RunLoop.main.add(timer, forMode: .common)
     }
 }

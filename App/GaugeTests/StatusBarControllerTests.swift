@@ -121,9 +121,9 @@ final class StatusBarControllerTests {
         controller.reload()
         await controller.waitForItems()
         controller.toggleDropdown(itemID: "a1")
-        #expect(await settles { controller.shownDropdownIDs == ["a1"] })
+        #expect(await waitUntil { controller.shownDropdownIDs == ["a1"] })
         controller.toggleDropdown(itemID: "a2")
-        #expect(await settles { controller.shownDropdownIDs == ["a2"] })
+        #expect(await waitUntil { controller.shownDropdownIDs == ["a2"] })
         controller.toggleDropdown(itemID: "a2")
     }
 
@@ -136,13 +136,13 @@ final class StatusBarControllerTests {
         controller.reload()
         await controller.waitForItems()
         controller.toggleDropdown(itemID: "a1")
-        #expect(await settles { controller.shownDropdownIDs == ["a1"] })
+        #expect(await waitUntil { controller.shownDropdownIDs == ["a1"] })
         feature.present = ["a1", "a2"]
         feature.itemsChanged()
         #expect(controller.shownDropdownIDs == ["a1"])
         #expect(controller.displayedItemIDs == ["a1"])
         controller.toggleDropdown(itemID: "a1")
-        #expect(await settles { controller.displayedItemIDs == ["a1", "a2"] })
+        #expect(await waitUntil { controller.displayedItemIDs == ["a1", "a2"] })
     }
 
     @Test func itemsThatAreNotPresentAreNotShown() {
@@ -196,7 +196,7 @@ final class StatusBarControllerTests {
         #expect(controller.displayedItemIDs == ["a1#2", "a2", "a1"])
         await controller.waitForItems()
         controller.toggleDropdown(itemID: "a1#2")
-        #expect(await settles { controller.shownDropdownIDs == ["a1#2"] })
+        #expect(await waitUntil { controller.shownDropdownIDs == ["a1#2"] })
         controller.toggleDropdown(itemID: "a1#2")
     }
 
@@ -247,12 +247,10 @@ final class StatusBarControllerTests {
 
 /// An available feature showing the given items, all on by default.
 @MainActor
-private final class ItemsFeature: Feature {
+private final class ItemsFeature: PlainFeature {
     static let id: FeatureID = "items"
     static let displayName: LocalizedStringResource = "Items"
-    static let symbolName = "circle"
 
-    let isAvailable = true
     private let itemIDs: [String]
     /// Ids of the items that are present; nil means all of them.
     var present: Set<String>?
@@ -280,21 +278,13 @@ private final class ItemsFeature: Feature {
     func itemsChanged() {
         onItemsChange?()
     }
-
-    var detailView: AnyView { AnyView(EmptyView()) }
-    var settingsView: AnyView? { nil }
-    func start(sampler: Sampler) {}
-    func stop() {}
-    func detailDidOpen() {}
-    func detailDidClose() {}
 }
 
 /// A feature that counts `start` and `stop` calls.
 @MainActor
-private final class RecordingFeature: Feature {
+private final class RecordingFeature: PlainFeature {
     static let id: FeatureID = "recording"
     static let displayName: LocalizedStringResource = "Recording"
-    static let symbolName = "circle"
     static let itemID = "recording.item"
 
     let isAvailable: Bool
@@ -318,18 +308,6 @@ private final class RecordingFeature: Feature {
         return [item]
     }
 
-    var detailView: AnyView { AnyView(EmptyView()) }
-    var settingsView: AnyView? { nil }
     func start(sampler: Sampler) { startCount += 1 }
     func stop() { stopCount += 1 }
-    func detailDidOpen() {}
-    func detailDidClose() {}
-}
-
-/// Opens dropdowns without activating the test host or moving focus.
-@MainActor
-private final class QuietActivator: DropdownActivating {
-    func activateApp() {}
-    func makeKey(_ window: NSWindow?) {}
-    func returnFocus() {}
 }

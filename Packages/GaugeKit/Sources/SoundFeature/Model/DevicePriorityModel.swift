@@ -67,27 +67,30 @@ final class DevicePriorityModel {
     @ObservationIgnored private var isPickedByHand = false
 
     /// Runs an action once a number of seconds has passed.
-    typealias Scheduler = (TimeInterval, @escaping @MainActor () -> Void) -> Void
+    typealias Scheduler = @MainActor (TimeInterval, @escaping @MainActor () -> Void) -> Void
+
+    /// The one that really waits.
+    static func afterInRealTime(_ delay: TimeInterval, _ action: @escaping @MainActor () -> Void) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay) { MainActor.assumeIsolated(action) }
+    }
 
     /// A list for `scope`; `select` makes the device with a uid the one in use, and `after` waits
     /// (tests bring their own clock).
     init(
         scope: AudioScope, defaults: UserDefaults = .standard,
-        after: @escaping Scheduler = { delay, action in
-            DispatchQueue.main.asyncAfter(deadline: .now() + delay) { MainActor.assumeIsolated(action) }
-        },
+        after: @escaping Scheduler = DevicePriorityModel.afterInRealTime,
         select: @escaping @MainActor (String) throws -> Void
     ) {
         self.scope = scope
         self.defaults = defaults
         self.after = after
         self.select = select
-        let prefix = "sound.priority.\(scope == .output ? "output" : "input")"
+        func key(_ name: String) -> String { Self.key(name, of: scope) }
         // Saved only when the switch is used.
-        let wasEverUsed = defaults.object(forKey: "\(prefix).enabled") != nil
+        let wasEverUsed = defaults.object(forKey: key("enabled")) != nil
         list = PriorityList(
-            wasEverUsed ? StoredJSON.array(PriorityEntry.self, forKey: "\(prefix).list", in: defaults) : [])
-        isEnabled = defaults.flag(forKey: "\(prefix).enabled", default: false)
+            wasEverUsed ? StoredJSON.array(PriorityEntry.self, forKey: key("list"), in: defaults) : [])
+        isEnabled = defaults.flag(forKey: key("enabled"), default: false)
     }
 
     /// The devices were read: notes what is connected and in use, makes room for new devices,
@@ -181,7 +184,9 @@ final class DevicePriorityModel {
         if let data = try? JSONEncoder().encode(list.entries) { defaults.set(data, forKey: key("list")) }
     }
 
-    private func key(_ name: String) -> String {
+    private func key(_ name: String) -> String { Self.key(name, of: scope) }
+
+    private static func key(_ name: String, of scope: AudioScope) -> String {
         "sound.priority.\(scope == .output ? "output" : "input").\(name)"
     }
 }

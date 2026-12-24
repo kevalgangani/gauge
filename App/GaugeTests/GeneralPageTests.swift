@@ -13,9 +13,9 @@ import Testing
     private let bench: AppPageBench
 
     init() {
-        let cpu = PageFeature<CPUPageID>()
+        let cpu = PageFeature<CPUID>()
         cpu.itemIDs = ["cpu"]
-        let memory = PageFeature<MemoryPageID>()
+        let memory = PageFeature<MemoryID>()
         memory.itemIDs = ["memory"]
         bench = AppPageBench([cpu, memory])
     }
@@ -28,12 +28,12 @@ import Testing
         let elements = try await bench.general.elements()
         let spoken = elements.map(\.spoken)
         for text in [
-            "Launch at login", "Update frequency", "Every 5, 3, 2 or 1 seconds.", "Temperature unit",
+            "Launch at login", "Update frequency", "Every 5, 3 or 2 seconds, or every second.", "Temperature unit",
             "Pause monitoring",
             "Items keep their last values, dimmed.", "Menu bar order", "Blank gap between items", "History",
             "Keep history", "Stored only on this Mac, for up to 30 days.", "Recorded so far",
             "Asks first. This can't be undone.", "Keyboard shortcuts",
-            "For every dropdown, Next Sound Output, Mic Mute and Keep Awake.", "Welcome window",
+            "Set one for each dropdown, and for Next Sound Output, Mic Mute and Keep Awake.", "Welcome window",
         ] {
             #expect(spoken.contains(text), "\(text)")
         }

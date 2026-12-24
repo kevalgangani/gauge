@@ -1,27 +1,11 @@
 import Foundation
 import GaugeCore
+import GaugeTestSupport
 import GaugeUI
 import Testing
 import os
 
 @testable import SensorsFeature
-
-/// Counts sampler ticks so tests can wait for whole passes instead of fixed sleeps.
-@MainActor private final class TickCounter {
-    var ticks = 0
-}
-
-/// Polls `condition` on the main actor until it holds or `timeout` passes.
-@MainActor private func waitUntil(
-    timeout: Duration = .seconds(10), _ condition: @MainActor () -> Bool
-) async -> Bool {
-    let deadline = ContinuousClock.now + timeout
-    while !condition() {
-        guard ContinuousClock.now < deadline else { return false }
-        try? await Task.sleep(for: .milliseconds(5))
-    }
-    return true
-}
 
 @Suite @MainActor final class SensorsMonitorTests {
 
@@ -71,6 +55,26 @@ import os
     @Test func fanlessMacHasNoFansItem() throws {
         let monitor = try makeMonitor(FakeSensorReader(inventory: SensorInventory(hasTemperatures: true, fanCount: 0)))
         #expect(monitor.menuBarItems.map(\.id) == ["temperature"])
+    }
+
+    /// As in every module: two failed reads before a pause and two after it aren't four in a row.
+    @Test func aPauseStartsTheCountOfFailedReadsAgain() async {
+        let store = TestDefaults()
+        defer { store.cleanUp() }
+        let monitor = SensorsMonitor(
+            reader: FakeSensorReader([.success(snapshot(sensors: [cpuSensor(52)], at: 0))]),
+            preferences: SensorsPreferences(defaults: store.defaults), temperatureUnit: { .celsius },
+            settings: SettingsStore(defaults: store.defaults))
+        await monitor.model.sample()
+        for _ in 0..<2 {
+            for _ in 0..<2 {
+                await monitor.model.sample()
+                #expect(monitor.model.status == .stale)
+            }
+            monitor.resetBaseline()
+        }
+        for _ in 0..<3 { await monitor.model.sample() }
+        #expect(monitor.model.status == .unavailable)
     }
 
     @Test func unavailableWithoutAnySensors() throws {
@@ -189,8 +193,8 @@ import os
         let reader = FakeSensorReader()
         let monitor = try makeMonitor(reader)
         let sampler = Sampler(interval: .milliseconds(10))
-        let counter = TickCounter()
-        let probe = sampler.subscribe { counter.ticks += 1 }
+        var ticks = 0
+        let probe = sampler.subscribe { ticks += 1 }
 
         monitor.start(sampler: sampler)
         sampler.start()
@@ -198,11 +202,11 @@ import os
 
         monitor.stop()
         // A read started before `stop()` may still land; let a few passes drain it.
-        var ticks = counter.ticks
-        #expect(await waitUntil { counter.ticks >= ticks + 3 })
+        var before = ticks
+        #expect(await waitUntil { ticks >= before + 3 })
         let reads = reader.readCount
-        ticks = counter.ticks
-        #expect(await waitUntil { counter.ticks >= ticks + 3 })
+        before = ticks
+        #expect(await waitUntil { ticks >= before + 3 })
         sampler.stop()
         #expect(reader.readCount == reads)
         probe.cancel()

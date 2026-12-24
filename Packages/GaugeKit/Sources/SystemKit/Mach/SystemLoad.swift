@@ -36,11 +36,7 @@ public enum SystemLoad {
 
     /// Returns when the Mac last started, via `sysctl kern.boottime`.
     public static func bootTime() throws -> Date {
-        var time = timeval()
-        var size = MemoryLayout<timeval>.size
-        guard sysctlbyname("kern.boottime", &time, &size, nil, 0) == 0 else {
-            throw SystemKitError.kernel(operation: "sysctl kern.boottime", code: errno)
-        }
+        let time = try Sysctl.value("kern.boottime", initial: timeval())
         let seconds = Double(time.tv_sec) + Double(time.tv_usec) / 1_000_000
         return Date(timeIntervalSince1970: seconds)
     }

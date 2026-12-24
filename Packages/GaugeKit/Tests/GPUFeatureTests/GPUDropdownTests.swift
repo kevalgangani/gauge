@@ -150,7 +150,7 @@ import os
         #expect(
             try await spoken(gpu) == [
                 "GPU", "GPU load, Loading", "Renderer, Loading", "Tiler, Loading", "Apple M4 Max, 32 cores",
-                "Usage history", "Time range, Last 10 min", "GPU history, No data",
+                "Usage history", "Time range, Last 10 min", "GPU history, Loading",
                 "Details", "Renderer, Loading", "Tiler, Loading",
             ])
     }
@@ -186,7 +186,7 @@ import os
     /// Its colours and apps, which the app shows for every module, are all there is to set.
     @Test func itHasNoOptionsOfItsOwn() {
         let monitor = SampleGPU().monitor
-        #expect(monitor.settingsView == nil && monitor.settingsRows(in: .dropdownContents) == nil)
+        #expect(monitor.settingsRows(in: .dropdownContents) == nil)
         #expect(SettingsTab.allCases.allSatisfy { monitor.settingsSections(in: $0) == nil })
         #expect(GPUDropdown.colorWells.map(\.id) == ["gpu", DropdownColorWell.sectionTitles.id])
         #expect(monitor.menuItems.map(\.id) == ["activityMonitor"])

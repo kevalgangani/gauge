@@ -12,9 +12,7 @@ struct SensorFans: View {
     var body: some View {
         let shared = SensorFormat.sharedRange(model.displayedFans)
         Tile(title: LocalizedStringResource("Fans", bundle: .sensorsFeature), qualifier: shared) {
-            if model.loadState == .loading {
-                LoadingIndicator().frame(maxWidth: .infinity)
-            } else {
+            LoadStateView(loading: model.loadState) {
                 ForEach(0..<fanCount, id: \.self) { index in
                     row(index, saysRange: shared == nil)
                 }

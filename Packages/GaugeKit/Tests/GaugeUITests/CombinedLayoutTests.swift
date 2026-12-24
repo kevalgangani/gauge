@@ -4,10 +4,9 @@ import SwiftUI
 import Testing
 
 /// A module with the given items, each reading `value`.
-@MainActor private final class CombinedFeature: Feature {
+@MainActor private final class CombinedFeature: PlainFeature {
     static let id: FeatureID = "first"
     static let displayName: LocalizedStringResource = "First"
-    static let symbolName = "circle"
     let itemIDs: [String]
     let absent: Set<String>
     var value = "5%"
@@ -20,7 +19,6 @@ import Testing
         self.off = off
     }
 
-    var isAvailable: Bool { true }
     var menuBarItems: [MenuBarItem] {
         itemIDs.map { id in
             MenuBarItem(
@@ -29,31 +27,18 @@ import Testing
                 reading: { [value] in MenuBarReading(valueText: value, fraction: 0.05, warningValue: nil) })
         }
     }
-    var detailView: AnyView { AnyView(EmptyView()) }
-    var settingsView: AnyView? { nil }
-    func start(sampler: Sampler) {}
-    func stop() {}
-    func detailDidOpen() {}
-    func detailDidClose() {}
 }
 
-@MainActor private final class SecondFeature: Feature {
+@MainActor private final class SecondFeature: PlainFeature {
     static let id: FeatureID = "second"
     static let displayName: LocalizedStringResource = "Second"
     static let symbolName = "square"
-    var isAvailable: Bool { true }
     var menuBarItems: [MenuBarItem] {
         let item = MenuBarItem(
             id: "net", title: "NET", caption: "N", symbolName: "square", tint: .gray, defaultEnabled: true,
             reading: { MenuBarReading(valueText: "1 KB/s", fraction: nil, warningValue: nil) })
         return [item]
     }
-    var detailView: AnyView { AnyView(EmptyView()) }
-    var settingsView: AnyView? { nil }
-    func start(sampler: Sampler) {}
-    func stop() {}
-    func detailDidOpen() {}
-    func detailDidClose() {}
 }
 
 @Suite @MainActor struct CombinedLayoutTests {
@@ -199,11 +184,5 @@ import Testing
         let s = SettingsStore(defaults: d)
         let many: [any Feature] = Array(repeating: SecondFeature(), count: CombinedLayout.starterLimit + 2)
         #expect(CombinedLayout.starterEntries(features: many, settings: s).count == CombinedLayout.starterLimit)
-    }
-
-    @Test func theSummaryIsTheFirstShownSection() {
-        #expect(DropdownSummary.tiles(["graph", "cores"], isSummary: true) == ["graph"])
-        #expect(DropdownSummary.tiles(["graph", "cores"], isSummary: false) == ["graph", "cores"])
-        #expect(DropdownSummary.tiles([String](), isSummary: true).isEmpty)
     }
 }

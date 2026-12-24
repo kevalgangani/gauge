@@ -12,6 +12,17 @@
 	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>en</string>
+		<string>hi</string>
+		<string>es</string>
+		<string>de</string>
+		<string>fr</string>
+		<string>pt-BR</string>
+		<string>ja</string>
+		<string>zh-Hans</string>
+	</array>
 	<key>CFBundleName</key>
 	<string>$(PRODUCT_NAME)</string>
 	<key>CFBundlePackageType</key>
@@ -31,9 +42,9 @@
 	<key>NSAudioCaptureUsageDescription</key>
 	<string>Gauge changes the volume of the apps you adjust in the Sound dropdown, and plays them through the output you choose.</string>
 	<key>NSLocationUsageDescription</key>
-	<string>Gauge uses Location permission only to show the name of your Wi-Fi network. Your location is never used or stored.</string>
+	<string>Gauge needs this permission only to show the name of your Wi-Fi network. It never asks your Mac for your location.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Gauge uses Location permission only to show the name of your Wi-Fi network. Your location is never used or stored.</string>
+	<string>Gauge needs this permission only to show the name of your Wi-Fi network. It never asks your Mac for your location.</string>
 	<key>SUPublicEDKey</key>
 	<string>TTmD69JUnd8mtlzRxzF52QnwVpXG7zKF/H1w95Rbngo=</string>
 	<key>SURequireSignedFeed</key>

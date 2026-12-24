@@ -170,12 +170,10 @@ final class HistorySourceTests {
 
 /// A feature with `chartCount` history charts.
 @MainActor
-private final class ChartFeature: Feature {
+private final class ChartFeature: PlainFeature {
     static let id: FeatureID = "charts"
     static let displayName: LocalizedStringResource = "Charts"
-    static let symbolName = "circle"
 
-    let isAvailable = true
     private let chartCount: Int
 
     init(chartCount: Int) {
@@ -190,24 +188,13 @@ private final class ChartFeature: Feature {
                 scale: .peak(floor: 1), format: { "\($0)" })
         }
     }
-
-    var menuBarItems: [MenuBarItem] { [] }
-    var detailView: AnyView { AnyView(EmptyView()) }
-    var settingsView: AnyView? { nil }
-    func start(sampler: Sampler) {}
-    func stop() {}
-    func detailDidOpen() {}
-    func detailDidClose() {}
 }
 
 /// Another feature with two history charts.
 @MainActor
-private final class OtherChartFeature: Feature {
+private final class OtherChartFeature: PlainFeature {
     static let id: FeatureID = "others"
     static let displayName: LocalizedStringResource = "Others"
-    static let symbolName = "circle"
-
-    let isAvailable = true
 
     var historyCharts: [HistoryChartSpec] {
         ["a", "b"].map { key in
@@ -217,12 +204,4 @@ private final class OtherChartFeature: Feature {
                 scale: .peak(floor: 1), format: { "\($0)" })
         }
     }
-
-    var menuBarItems: [MenuBarItem] { [] }
-    var detailView: AnyView { AnyView(EmptyView()) }
-    var settingsView: AnyView? { nil }
-    func start(sampler: Sampler) {}
-    func stop() {}
-    func detailDidOpen() {}
-    func detailDidClose() {}
 }

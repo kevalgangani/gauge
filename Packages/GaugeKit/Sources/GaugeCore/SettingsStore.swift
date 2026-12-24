@@ -4,7 +4,7 @@ import Foundation
 public struct KnownDevice: Codable, Sendable, Equatable {
     /// The device's name, as macOS showed it when last seen.
     public let name: String
-    /// Its kind, as the Battery feature names it (`mouse`, `headphones`…).
+    /// Its kind, as the Bluetooth feature names it (`mouse`, `headphones`…).
     public let kind: String
 
     /// Creates a remembered device.
@@ -45,9 +45,7 @@ public final class SettingsStore {
 
     /// Whether the item with `itemID` is enabled, or `default` if never set.
     public func isEnabled(itemID: String, default fallback: Bool) -> Bool {
-        let key = Self.enabledKey(itemID)
-        guard defaults.object(forKey: key) != nil else { return fallback }
-        return defaults.bool(forKey: key)
+        defaults.flag(forKey: Self.enabledKey(itemID), default: fallback)
     }
 
     /// Persists whether the item with `itemID` is enabled.
@@ -78,9 +76,7 @@ public final class SettingsStore {
 
     /// Whether the warning is enabled for `itemID`, or `default` if never set.
     public func warningEnabled(itemID: String, default fallback: Bool) -> Bool {
-        let key = Self.warningEnabledKey(itemID)
-        guard defaults.object(forKey: key) != nil else { return fallback }
-        return defaults.bool(forKey: key)
+        defaults.flag(forKey: Self.warningEnabledKey(itemID), default: fallback)
     }
 
     /// Persists whether the warning is enabled for `itemID`.
@@ -116,36 +112,18 @@ public final class SettingsStore {
         set { defaults.set(newValue.seconds, forKey: Self.intervalKey) }
     }
 
-    /// Sampling interval: ``updateFrequency``'s. Assigning an interval that is not one of
-    /// the speeds is ignored: nothing is stored and the current value is kept.
-    public var interval: Duration {
-        get { updateFrequency.interval }
-        set {
-            let seconds = Int(newValue.components.seconds)
-            guard newValue == .seconds(seconds), let frequency = UpdateFrequency(rawValue: seconds) else { return }
-            updateFrequency = frequency
-        }
-    }
-
     /// The menu bar items' ids, left to right, as arranged in Settings. Empty until the
     /// user moves an item, or when the stored value isn't a list of strings; see
-    /// ``MenuBarOrder`` for how it applies.
+    /// ``ListOrder`` for how it applies.
     public var menuBarOrder: [String] {
         get { defaults.stringArray(forKey: Self.menuBarOrderKey) ?? [] }
         set { defaults.set(newValue, forKey: Self.menuBarOrderKey) }
     }
 
-    /// The instances of the menu bar item `templateID` (see ``MenuBarInstanceID``), in the
-    /// order they were added: none while the item is off (``isEnabled(itemID:default:)``),
-    /// otherwise the saved list, or just the template's own id when none is saved, as for
-    /// settings saved before instances existed. Saved ids of other templates and repeats
-    /// are ignored.
-    public func instanceIDs(templateID: String, default fallback: Bool) -> [String] {
-        isEnabled(itemID: templateID, default: fallback) ? savedInstanceIDs(templateID: templateID) : []
-    }
-
-    /// The instances the item has while it is shown, also when it is hidden now: those saved, or its
-    /// own.
+    /// The instances of the menu bar item `templateID` (see ``MenuBarInstanceID``) while it is shown, also
+    /// when it is off now, in the order they were added: the saved list, or just the template's own id
+    /// when none is saved, as for settings saved before instances existed. Saved ids of other templates
+    /// and repeats are ignored.
     public func savedInstanceIDs(templateID: String) -> [String] {
         var seen: Set<String> = []
         let stored = (defaults.stringArray(forKey: Self.instancesKey(templateID)) ?? []).filter {
@@ -235,12 +213,10 @@ public final class SettingsStore {
     /// spacer width), after it was removed from the menu bar. Warning settings are the
     /// template's and stay.
     public func removeInstanceSettings(itemID: String) {
-        for key in [
-            Self.styleKey(itemID), Self.showValueKey(itemID), Self.colorKey(itemID), Self.graphWidthKey(itemID),
-            Self.textSizeKey(itemID), Self.textWeightKey(itemID), Self.spacerWidthKey(itemID),
-        ] {
+        for key in [Self.styleKey(itemID), Self.showValueKey(itemID), Self.spacerWidthKey(itemID)] {
             defaults.removeObject(forKey: key)
         }
+        setAppearance(.standard, keyPrefix: "item.\(itemID)")
     }
 
     private func store(_ value: String?, forKey key: String) {
@@ -271,10 +247,7 @@ public final class SettingsStore {
 
     /// Whether long-term history is recorded. Defaults to true.
     public var keepsHistory: Bool {
-        get {
-            guard defaults.object(forKey: Self.keepsHistoryKey) != nil else { return true }
-            return defaults.bool(forKey: Self.keepsHistoryKey)
-        }
+        get { defaults.flag(forKey: Self.keepsHistoryKey, default: true) }
         set { defaults.set(newValue, forKey: Self.keepsHistoryKey) }
     }
 
@@ -306,14 +279,6 @@ public final class SettingsStore {
     private static func moduleEnabledKey(_ id: FeatureID) -> String { "module.\(id.rawValue).enabled" }
 
     private static func spacerWidthKey(_ id: String) -> String { "item.\(id).spacerWidth" }
-
-    private static func colorKey(_ itemID: String) -> String { "item.\(itemID).color" }
-
-    private static func graphWidthKey(_ itemID: String) -> String { "item.\(itemID).graphWidth" }
-
-    private static func textSizeKey(_ itemID: String) -> String { "item.\(itemID).textSize" }
-
-    private static func textWeightKey(_ itemID: String) -> String { "item.\(itemID).textWeight" }
 
     private static func enabledKey(_ itemID: String) -> String { "item.\(itemID).enabled" }
 

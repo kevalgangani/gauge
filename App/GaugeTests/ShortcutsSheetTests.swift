@@ -14,13 +14,13 @@ import Testing
     private let bench: AppPageBench
 
     init() {
-        let sound = PageFeature<SoundPageID>()
+        let sound = PageFeature<SoundID>()
         sound.shortcuts = [
             FeatureShortcut(id: "sound.nextOutput", title: "Next Sound Output") {},
             FeatureShortcut(id: "sound.micMute", title: "Mic Mute") {},
         ]
         bench = AppPageBench([
-            PageFeature<CPUPageID>(), sound, PageFeature<MemoryPageID>(), AbsentPageFeature(),
+            PageFeature<CPUID>(), sound, PageFeature<MemoryID>(), AbsentPageFeature(),
         ])
     }
 
@@ -82,17 +82,10 @@ import Testing
 
 /// The Battery module on a Mac without a battery.
 @MainActor
-private final class AbsentPageFeature: Feature {
+private final class AbsentPageFeature: PlainFeature {
     static let id: FeatureID = "battery"
     static let displayName: LocalizedStringResource = "Battery"
-    static let symbolName = "circle"
 
     let isAvailable = false
     let menuBarItems: [MenuBarItem] = []
-    var detailView: AnyView { AnyView(EmptyView()) }
-    var settingsView: AnyView? { nil }
-    func start(sampler: Sampler) {}
-    func stop() {}
-    func detailDidOpen() {}
-    func detailDidClose() {}
 }

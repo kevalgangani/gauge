@@ -22,6 +22,26 @@ final class FakeSoundHardware: SoundHardware {
     var inputVolumes: [AudioObjectID: Float] = [:]
     var inputMutes: [AudioObjectID: Bool] = [:]
     var headphones: Set<AudioObjectID> = []
+    /// Whether the inputs' drivers take their time: what they are told waits for ``settleInputs()``.
+    var isSlow = false
+    private var inputsWaiting: [() -> Void] = []
+    /// Whether they still have something to do.
+    var isBusy: Bool { !inputsWaiting.isEmpty }
+
+    /// The inputs do the next `count` things they were told, and say so unless told otherwise.
+    func settleInputs(_ count: Int = .max, saying: Bool = true) {
+        for _ in 0..<min(count, inputsWaiting.count) {
+            inputsWaiting.removeFirst()()
+            if saying { report() }
+        }
+    }
+
+    private func tellInput(_ change: @escaping () -> Void) {
+        inputWrites += 1
+        // In order, also once it is quick again.
+        if isSlow || !inputsWaiting.isEmpty { inputsWaiting.append(change) } else { change() }
+    }
+
     /// Inputs whose driver takes writes and ignores them, reading back as before.
     var refusingInputs: Set<AudioObjectID> = []
     /// How many input mute and level writes were made.
@@ -36,6 +56,8 @@ final class FakeSoundHardware: SoundHardware {
         case late(Int)
         /// It rounds to steps of this size.
         case coarsely(Float)
+        /// At once, and once more after this many others; see ``repeatOne()``.
+        case twice(Int)
         case never
     }
 
@@ -57,10 +79,32 @@ final class FakeSoundHardware: SoundHardware {
         switch answers[id] ?? .atOnce {
         case .atOnce: volumes[id] = volume
         case .coarsely(let step): volumes[id] = (volume / step).rounded() * step
+        case .twice:
+            volumes[id] = volume
+            waiting[id, default: []].append(volume)
         case .never: break
         case .late(let count):
             waiting[id, default: []].append(volume)
             if waiting[id, default: []].count > count { volumes[id] = waiting[id]?.removeFirst() }
+        }
+    }
+
+    /// Devices that can't say their volume for a moment, though they have one.
+    var speechless: Set<AudioObjectID> = []
+
+    /// Outputs that say everything twice say the next one once more, whatever they have done since.
+    func repeatOne() {
+        for (id, late) in waiting {
+            guard case .twice(let count) = answers[id], late.count > count else { continue }
+            volumes[id] = waiting[id]?.removeFirst()
+        }
+    }
+
+    /// What they were told last is also what they say last.
+    func repeatAll() {
+        for (id, late) in waiting {
+            guard case .twice = answers[id] else { continue }
+            (volumes[id], waiting[id]) = (late.last ?? volumes[id], [])
         }
     }
 
@@ -70,14 +114,20 @@ final class FakeSoundHardware: SoundHardware {
         waiting = [:]
     }
     private(set) var observedOutputs: [AudioObjectID?] = []
-    private var observers: [String: @MainActor () -> Void] = [:]
+    private var observers: [String: (device: AudioObjectID?, onChange: @MainActor () -> Void)] = [:]
+    /// The devices somebody watches, one for each who does.
+    var watched: [AudioObjectID] { observers.values.compactMap(\.device).sorted() }
 
     init(outputs: [AudioDevice], defaultID: AudioObjectID?) {
         self.outputs = outputs
         self.defaultID = defaultID
     }
 
+    /// How often the devices were read.
+    private(set) var reads = 0
+
     func devices(_ scope: AudioScope) -> [AudioDevice] {
+        reads += 1
         guard !listFails else { return [] }
         return scope == .output ? outputs : inputs
     }
@@ -89,7 +139,7 @@ final class FakeSoundHardware: SoundHardware {
     }
 
     func volume(_ id: AudioObjectID, scope: AudioScope) -> Float? {
-        scope == .output ? volumes[id] : inputVolumes[id]
+        speechless.contains(id) ? nil : scope == .output ? volumes[id] : inputVolumes[id]
     }
 
     func setVolume(_ volume: Float, _ id: AudioObjectID, scope: AudioScope) throws {
@@ -97,8 +147,7 @@ final class FakeSoundHardware: SoundHardware {
         if scope == .output {
             tell(id, volume)
         } else {
-            inputWrites += 1
-            if !refusingInputs.contains(id) { inputVolumes[id] = volume }
+            tellInput { if !self.refusingInputs.contains(id) { self.inputVolumes[id] = volume } }
         }
     }
 
@@ -111,12 +160,13 @@ final class FakeSoundHardware: SoundHardware {
         if scope == .output {
             mutes[id] = muted
         } else {
-            inputWrites += 1
-            if !refusingInputs.contains(id) { inputMutes[id] = muted }
+            tellInput { if !self.refusingInputs.contains(id) { self.inputMutes[id] = muted } }
         }
     }
 
-    func canSetVolume(_ id: AudioObjectID, scope: AudioScope) -> Bool { volume(id, scope: scope) != nil }
+    func canSetVolume(_ id: AudioObjectID, scope: AudioScope) -> Bool {
+        (scope == .output ? volumes[id] : inputVolumes[id]) != nil
+    }
     func canMute(_ id: AudioObjectID, scope: AudioScope) -> Bool { isMuted(id, scope: scope) != nil }
     func isHeadphones(_ device: AudioDevice) -> Bool { headphones.contains(device.id) }
     var effectsID: AudioObjectID?
@@ -138,14 +188,19 @@ final class FakeSoundHardware: SoundHardware {
 
     func observe(key: String, device: AudioObjectID?, scope: AudioScope, onChange: @escaping @MainActor () -> Void) {
         if scope == .output { observedOutputs.append(device) }
-        observers[key] = onChange
+        observers[key] = (device, onChange)
     }
 
     func stopObserving(key: String) { observers[key] = nil }
 
     /// What Core Audio does when something changes outside Gauge.
     func report() {
-        for observer in observers.values { observer() }
+        for observer in observers.values { observer.onChange() }
+    }
+
+    /// The same for a change of one device: only who watches it hears of that.
+    func report(_ device: AudioObjectID) {
+        for observer in observers.values where observer.device == device { observer.onChange() }
     }
 }
 

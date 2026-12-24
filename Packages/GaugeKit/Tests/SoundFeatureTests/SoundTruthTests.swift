@@ -19,8 +19,8 @@ import Testing
         sound.monitor.toggleMicMute()
         let view = HostedView(sound.dropdown)
         var all = try await view.spoken()
-        #expect(all.contains("Mic Mute On") && all.contains("Input level, 70%"), "\(all)")
-        #expect(!all.contains("Input level, Muted"))
+        #expect(all.contains("Mic Mute On") && all.contains("Input volume, 70%"), "\(all)")
+        #expect(!all.contains("Input volume, Muted"))
         #expect(all.contains("Couldn't confirm that MacBook Pro Microphone went silent."))
 
         // It does what it was told at the next try.
@@ -28,7 +28,7 @@ import Testing
         #expect(await waitUntil { sound.hardware.inputVolumes[10] == 0 })
         sound.hardware.report()
         all = try await view.spoken()
-        #expect(all.contains("Input level, Muted"), "\(all)")
+        #expect(all.contains("Input volume, Muted"), "\(all)")
         #expect(!all.contains { $0.hasPrefix("Couldn't confirm") })
     }
 
@@ -48,6 +48,50 @@ import Testing
         let all = try await sound.spoken()
         #expect(all.contains("Microphone"))
         #expect(!all.contains("No input devices.") && !all.contains("No output devices."), "\(all)")
+    }
+
+    // MARK: Not readable
+
+    /// The list of devices can't be read. So nobody knows that there are none, or which one is away.
+    @Test func withoutAListOfDevicesNoneIsMissing() async throws {
+        let sound = SampleSound(saved: [
+            "sound.mic.preferred": "in-99",
+            "sound.apps.settings": try JSONEncoder().encode(["com.apple.Music": AppAudioSetting(outputUID: "out-99")]),
+        ])
+        let isAway = { (all: [String]) in
+            all.filter { $0.hasPrefix("Using the default until") || $0.contains("isn't connected") }.count
+        }
+        var all = try await sound.spoken(open: "com.apple.Music")
+        #expect(isAway(all) == 2 && !all.contains("No data"), "\(all)")
+
+        sound.hardware.listFails = true
+        sound.hardware.report()
+        all = try await sound.spoken(open: "com.apple.Music")
+        #expect(all.filter { $0 == "No data" }.count == 2 && isAway(all) == 0, "\(all)")
+        #expect(!all.contains("No output devices.") && !all.contains("No input devices."), "\(all)")
+
+        // They are read again, and there are none.
+        sound.hardware.listFails = false
+        sound.hardware.outputs = []
+        sound.hardware.inputs = []
+        sound.hardware.report()
+        all = try await sound.spoken()
+        #expect(all.contains("No output devices.") && all.contains("No input devices."), "\(all)")
+        #expect(!all.contains("No data"))
+    }
+
+    /// Nothing was plugged in or out by it either: the lists by priority keep what they know, and switch
+    /// nothing when the devices can be read again.
+    @Test func aListThatCannotBeReadDisconnectsNothing() async throws {
+        let sound = SampleSound()
+        for (list, picked) in [(sound.monitor.outputPriority, "out-1"), (sound.monitor.inputPriority, "in-10")] {
+            list.isEnabled = true
+            #expect(list.connected.contains(picked) && list.connected.count > 1)
+        }
+        let connected = [sound.monitor.outputPriority.connected, sound.monitor.inputPriority.connected]
+        sound.hardware.listFails = true
+        sound.hardware.report()
+        #expect([sound.monitor.outputPriority.connected, sound.monitor.inputPriority.connected] == connected)
     }
 
     // MARK: The output when its section is hidden

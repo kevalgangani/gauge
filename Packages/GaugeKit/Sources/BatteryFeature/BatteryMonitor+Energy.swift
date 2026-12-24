@@ -8,16 +8,16 @@ extension BatteryMonitor {
     func updateEnergySampling() {
         energy.limit = preferences.processes.topProcessCount
         energy.groupsProcesses = preferences.processes.groupsProcesses
-        let isShown = dropdownCustomization?.isShown(BatteryDropdown.energyID) ?? true
-        if isAvailable, isDetailOpen, isShown, preferences.processes.topProcessCount > 0 {
+        let hasContent = dropdownCustomization?.hasContent(BatteryDropdown.energyID) != false
+        if isAvailable, energy.reading.isShown, hasContent {
             energy.open()
         } else if energy.isOpen {
             energy.close()
         }
     }
 
-    /// Takes a reading on the sampler's tick. Whether to is asked again each time, as Edit
-    /// Dropdown can show or hide the section while the dropdown is open.
+    /// Takes a reading on the sampler's tick. Whether to is asked again each time, as
+    /// Settings can show or hide the section while the dropdown is open.
     func sampleEnergy() async {
         updateEnergySampling()
         await energy.sample()
@@ -26,5 +26,6 @@ extension BatteryMonitor {
     /// Measures the next readings from the next one, not from the one before a pause.
     public func resetBaseline() {
         energy.resetBaseline()
+        model.resetFailures()
     }
 }

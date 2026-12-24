@@ -55,7 +55,7 @@ struct SensorsDetailView: View {
             title: LocalizedStringResource("Temperature history", bundle: .sensorsFeature),
             graph: .recorded(chart, SensorsDropdown.temperatureLines(chart, model: model, unit: unit)),
             label: LocalizedStringResource("Temperature history", bundle: .sensorsFeature),
-            isAvailable: model.loadState != .unavailable)
+            loadState: model.loadState)
     }
 
     private var fanHistory: some View {
@@ -64,6 +64,6 @@ struct SensorsDetailView: View {
             title: LocalizedStringResource("Fan history", bundle: .sensorsFeature),
             graph: .recorded(chart, SensorsDropdown.fanLines(chart, model: model)),
             label: LocalizedStringResource("Fan history", bundle: .sensorsFeature),
-            isAvailable: model.loadState != .unavailable)
+            loadState: model.loadState)
     }
 }

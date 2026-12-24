@@ -1,5 +1,6 @@
 import Foundation
 import GaugeCore
+import GaugeTestSupport
 import SystemKit
 import os
 
@@ -13,46 +14,31 @@ import os
 @testable import NetworkFeature
 @testable import SensorsFeature
 
-/// Answers every read with the next of its values, and once they are used up with the last. Without any
-/// it fails.
-struct Readings<Value: Sendable>: Sendable {
-    struct Failure: Error {}
-    private let values: OSAllocatedUnfairLock<[Value]>
-
-    init(_ values: [Value]) { self.values = OSAllocatedUnfairLock(initialState: values) }
-
-    func next() throws -> Value {
-        let next = values.withLock { $0.count > 1 ? $0.removeFirst() : $0.first }
-        guard let next else { throw Failure() }
-        return next
-    }
-}
-
 struct MadeUpCPU: CPUReading {
-    let readings: Readings<CPUSnapshot>
+    let readings: ReadScript<CPUSnapshot>
     func read(includeProcesses: Bool) throws -> CPUSnapshot { try readings.next() }
 }
 
 /// The module asks once at the start whether there is a GPU, so it has a reading for that too.
 struct MadeUpGPU: GPUReading {
-    let readings: Readings<GPUStatistics?>
+    let readings: ReadScript<GPUStatistics?>
     func read() -> GPUStatistics? { (try? readings.next()) ?? nil }
 }
 
 struct MadeUpMemory: MemoryReading {
-    let readings: Readings<MemorySnapshot>
+    let readings: ReadScript<MemorySnapshot>
     func read(includeProcesses: Bool) throws -> MemorySnapshot { try readings.next() }
 }
 
 struct MadeUpSensors: SensorReading {
-    let readings: Readings<SensorSnapshot>
+    let readings: ReadScript<SensorSnapshot>
     func inventory() -> SensorInventory { SensorInventory(hasTemperatures: true, fanCount: 2) }
     func read(includeAll: Bool) throws -> SensorSnapshot { try readings.next() }
 }
 
 struct MadeUpDisks: DiskReading {
-    let activity: Readings<DiskActivitySnapshot>
-    let volumes: Readings<VolumesSnapshot>
+    let activity: ReadScript<DiskActivitySnapshot>
+    let volumes: ReadScript<VolumesSnapshot>
     func readActivity() throws -> DiskActivitySnapshot { try activity.next() }
     func readVolumes(measuring uuids: Set<String>?) throws -> VolumesSnapshot { try volumes.next() }
     func readStartupVolume() throws -> VolumesSnapshot { try volumes.next() }
@@ -65,23 +51,23 @@ struct UntouchedDisks: VolumeActing {
 }
 
 struct MadeUpBattery: BatteryReading {
-    let readings: Readings<BatterySnapshot>
+    let readings: ReadScript<BatterySnapshot>
     func hasBattery() -> Bool { true }
     func read() throws -> BatterySnapshot { try readings.next() }
 }
 
 struct MadeUpEnergy: EnergyReading {
-    let readings: Readings<EnergySnapshot>
+    let readings: ReadScript<EnergySnapshot>
     func read() throws -> EnergySnapshot { try readings.next() }
 }
 
 struct MadeUpTraffic: NetworkReading {
-    let readings: Readings<NetworkSnapshot>
+    let readings: ReadScript<NetworkSnapshot>
     func read(includeWiFi: Bool) throws -> NetworkSnapshot { try readings.next() }
 }
 
 struct MadeUpNetworkProcesses: NetworkProcessReading {
-    let readings: Readings<[ProcessTraffic]>
+    let readings: ReadScript<[ProcessTraffic]>
     func read() async throws -> [ProcessTraffic] { try readings.next() }
 }
 

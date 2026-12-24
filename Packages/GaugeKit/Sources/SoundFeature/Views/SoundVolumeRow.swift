@@ -13,24 +13,11 @@ struct SoundVolumeRow<MuteButton: View>: View {
     @ViewBuilder let muteButton: MuteButton
 
     var body: some View {
-        let text = SoundText.volume(level.volume(), isMuted: isMuted)
+        let text = SoundText.volume(level.volume() ?? 0, isMuted: isMuted)
         HStack(spacing: 8) {
             muteButton
             SoundSlider(level: level, isMuted: isMuted, label: label, spokenValue: text).disabled(isLocked)
             Text(verbatim: text).soundVolumeColumn().accessibilityHidden(true)
         }
-    }
-}
-
-/// A sentence in place of something, or about it: grey, on as many lines as it needs.
-struct SoundNote: View {
-    let text: Text
-
-    init(_ text: Text) {
-        self.text = text
-    }
-
-    var body: some View {
-        text.foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
     }
 }

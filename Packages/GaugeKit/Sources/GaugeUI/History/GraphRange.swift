@@ -51,6 +51,26 @@ public final class HistoryRangeSelection {
     /// The history window's range; 24 hours until the user picks another.
     public var windowRange: HistoryRange = .day
     private var ranges: [String: GraphRange] = [:]
+    /// The graphs that have found something recorded to open at, and what each graph last loaded: a
+    /// dropdown that is built again draws them in its first frame.
+    var recordedCharts: Set<String> = []
+    @ObservationIgnored var lastLoads: [String: HistoryFeed.Loaded] = [:]
+    /// How often what was recorded has been deleted. A graph starts over when it changes, so it never
+    /// draws what it had loaded before.
+    public private(set) var deletions = 0
+
+    /// The recorded history is gone, as the person cleared it or turned it off: nothing of it is
+    /// drawn again.
+    public func forgetRecorded() {
+        recordedCharts = []
+        lastLoads = [:]
+        deletions += 1
+    }
+
+    /// Keeps `loaded` for a graph built later, if it has points to draw.
+    func remember(_ loaded: HistoryFeed.Loaded?, of chartID: String) {
+        lastLoads[chartID] = loaded?.hasPoints == true ? loaded : nil
+    }
 
     /// A selection with every graph live.
     public init() {}

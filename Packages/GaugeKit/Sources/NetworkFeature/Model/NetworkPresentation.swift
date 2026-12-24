@@ -1,4 +1,5 @@
 import Foundation
+import GaugeCore
 import SystemKit
 
 /// One hardware adapter as the Interfaces section lists it.
@@ -34,7 +35,6 @@ struct InterfaceRow: Equatable, Identifiable {
 enum NetworkPresentation {
     private static let separator = " · "
     private static let minusSign = "\u{2212}"
-    private static let linkLocalIPv6Prefix = "fe80:"
 
     /// One row per hardware Wi-Fi or Ethernet port: the primary interface first, then the
     /// other connected ones, then those that aren't connected (only with `showInactive`).
@@ -59,7 +59,7 @@ enum NetworkPresentation {
 
     /// The address worth showing: the first IPv4, else the first IPv6 that isn't link-local.
     static func preferredAddress(ipv4: [String], ipv6: [String]) -> String? {
-        ipv4.first ?? ipv6.first { !$0.lowercased().hasPrefix(linkLocalIPv6Prefix) }
+        ipv4.first ?? ipv6.first { !NetworkConfiguration.isLinkLocal($0) }
     }
 
     /// The Wi-Fi link line: network name (only with `showName`), signal, rate and channel,
@@ -72,7 +72,7 @@ enum NetworkPresentation {
         if let rssi = wifi.rssi { parts.append(signalText(rssi, locale: locale)) }
         if let rate = wifi.transmitRateMbps {
             let number = rate.formatted(.number.precision(.fractionLength(0...1)).locale(locale))
-            parts.append(String(localized: "\(number) Mbps", bundle: .module, locale: locale))
+            parts.append(BitRateUnit.megabits.text(number, locale: locale))
         }
         if let channel = wifi.channel { parts.append(channelText(channel, band: wifi.band, locale: locale)) }
         return parts.joined(separator: separator)

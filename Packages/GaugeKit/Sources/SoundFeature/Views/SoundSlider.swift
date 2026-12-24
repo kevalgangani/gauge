@@ -72,7 +72,7 @@ struct SoundSlider: View {
 
     private var knob: Binding<Double> {
         Binding(
-            get: { dragged ?? level.volume() },
+            get: { dragged ?? level.volume() ?? 0 },
             set: { value in
                 if hand.isDragging {
                     dragged = hand.dragged(level, to: value, upTo: maximum)
@@ -85,7 +85,7 @@ struct SoundSlider: View {
     /// The accent colour unless there is something to say about the volume as it is.
     private var tint: Color? {
         if isMuted { return .gray }
-        return AppAudioRules.isBoosted(level.volume()) ? .orange : nil
+        return AppAudioRules.isBoosted(level.volume() ?? 0) ? .orange : nil
     }
 
     /// Where 100% is, in the middle of a slider to 200%.

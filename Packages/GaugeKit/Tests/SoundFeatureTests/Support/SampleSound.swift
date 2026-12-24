@@ -6,6 +6,7 @@ import GaugeTestSupport
 import GaugeUI
 import SwiftUI
 import SystemKit
+import Testing
 
 @testable import SoundFeature
 
@@ -28,14 +29,16 @@ final class SampleSound {
     private(set) var notices: [MicMuteNotice] = []
     /// How often the switch for finer volume keys was used. The real one asks for a permission.
     private(set) var volumeKeyChanges = 0
-    private let store = TestDefaults()
+    private let store: TestDefaults
 
     /// `saved` is what 1.7.0 left in the settings. The app volumes of the boards are set unless
-    /// something else was saved. The module runs with its dropdown open unless `isRunning` is false.
+    /// something else was saved. The module runs with its dropdown open unless `isRunning` is false. With
+    /// `announcesChanges` the settings say when they change, as the real ones do.
     init(
-        saved: [String: Any] = [:], isRunning: Bool = true,
+        saved: [String: Any] = [:], isRunning: Bool = true, announcesChanges: Bool = false,
         change: (FakeSoundHardware, FakeAppAudio) -> Void = { _, _ in }
     ) {
+        store = TestDefaults(announcesChanges: announcesChanges)
         defaults = store.defaults
         hardware = FakeSoundHardware(outputs: [Self.airPods, Self.speakers, Self.display], defaultID: 3)
         hardware.volumes = [3: 0.45, 1: 0.6, 5: 0.5]
@@ -71,6 +74,13 @@ final class SampleSound {
 
     isolated deinit { store.cleanUp() }
 
+    /// Mic Mute goes by `clock`, and tries again as often as it really does.
+    func goes(by clock: ManualClock) {
+        monitor.microphone.clock = { clock.now }
+        monitor.microphone.after = { clock.after($0, $1) }
+        monitor.microphone.retryWaits = MicrophoneModel.muteRetries
+    }
+
     /// The dropdown on a MacBook, whatever this Mac is.
     var dropdown: some View { monitor.detailView.environment(\.macKind, .laptop) }
 
@@ -79,6 +89,25 @@ final class SampleSound {
         let view = HostedView(
             dropdown.environment(\.disclosureSelection, DisclosureSelection(openID: open.map(SoundAppRow.rowID))))
         return try await view.spoken()
+    }
+
+    /// The dropdown in a window that takes the mouse and the keyboard, with the row of the app `open` open.
+    /// `body` gets it and a way to ask where the element called something is in it.
+    func onScreen(
+        open: String? = nil,
+        _ body: @MainActor (NSWindow, _ frame: @MainActor (String) throws -> CGRect) async throws -> Void
+    ) async throws {
+        try await ActiveApp.pretending {
+            let selection = DisclosureSelection(openID: open.map(SoundAppRow.rowID))
+            let window = Mouse.window(for: dropdown.environment(\.disclosureSelection, selection))
+            defer { window.close() }
+            ActiveApp.show(window)
+            let host = try #require(window.contentView)
+            try await body(window) { label in
+                let element = AccessibilityElement(of: host).all.first { $0.label.hasPrefix(label) }
+                return window.convertFromScreen(try #require(element, "\(label)").frame)
+            }
+        }
     }
 
     func setting(_ app: String) -> AppAudioSetting { monitor.appAudio.setting(app) }
@@ -111,6 +140,13 @@ extension AccessibilityElement {
         let action = NSSelectorFromString("accessibilityPerformDecrement")
         guard let object, object.responds(to: action) else { return }
         object.perform(action)
+    }
+
+    /// Whether it has the keyboard.
+    @MainActor var isFocused: Bool {
+        let question = NSSelectorFromString("isAccessibilityFocused")
+        guard let object, object.responds(to: question) else { return false }
+        return object.value(forKey: "accessibilityFocused") as? Bool ?? false
     }
 
     /// Its value as VoiceOver says it. A slider also has a bare number, which `text` gives.

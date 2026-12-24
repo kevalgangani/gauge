@@ -6,10 +6,9 @@ import SwiftUI
 import Testing
 
 /// A feature showing the given items; `present` lists the ones that are here now.
-@MainActor private final class LayoutFeature: Feature {
+@MainActor private final class LayoutFeature: PlainFeature {
     static let id: FeatureID = "layout"
     static let displayName: LocalizedStringResource = "Layout"
-    static let symbolName = "circle"
     let itemIDs: [String]
     let absent: Set<String>
     let isAvailable: Bool
@@ -28,33 +27,19 @@ import Testing
                 reading: { MenuBarReading(valueText: nil, fraction: nil, warningValue: nil) })
         }
     }
-
-    var detailView: AnyView { AnyView(EmptyView()) }
-    var settingsView: AnyView? { nil }
-    func start(sampler: Sampler) {}
-    func stop() {}
-    func detailDidOpen() {}
-    func detailDidClose() {}
 }
 
 /// A second feature type, so modules can be told apart by id.
-@MainActor private final class OtherFeature: Feature {
+@MainActor private final class OtherFeature: PlainFeature {
     static let id: FeatureID = "other"
     static let displayName: LocalizedStringResource = "Other"
     static let symbolName = "square"
-    var isAvailable: Bool { true }
     var menuBarItems: [MenuBarItem] {
         let item = MenuBarItem(
             id: "net", title: "Net", caption: "Net", symbolName: "square", tint: .gray, defaultEnabled: true,
             reading: { MenuBarReading(valueText: nil, fraction: nil, warningValue: nil) })
         return [item]
     }
-    var detailView: AnyView { AnyView(EmptyView()) }
-    var settingsView: AnyView? { nil }
-    func start(sampler: Sampler) {}
-    func stop() {}
-    func detailDidOpen() {}
-    func detailDidClose() {}
 }
 
 @Suite @MainActor struct MenuBarLayoutTests {

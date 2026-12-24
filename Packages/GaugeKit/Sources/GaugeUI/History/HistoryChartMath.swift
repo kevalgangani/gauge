@@ -59,6 +59,14 @@ enum HistoryChartMath {
         }
     }
 
+    /// `sentences` read as one text, joined as the language joins its sentences.
+    static func text(of sentences: [String]) -> String {
+        guard let first = sentences.first else { return "" }
+        return sentences.dropFirst().reduce(first) { before, next in
+            String(localized: "history.sentences", defaultValue: "\(before) \(next)", bundle: .module)
+        }
+    }
+
     /// The average, highest and lowest reading in `buckets`; nil without any.
     static func figures(_ buckets: [HistoryPoint]) -> HistoryFigures? {
         guard let highest = buckets.map(\.max).max(), let lowest = buckets.map(\.min).min() else { return nil }

@@ -31,17 +31,17 @@ final class WelcomeModelTests: WelcomeTestCase {
     }
 
     @Test func batteryIsLeftOutOnAMacWithoutABattery() {
-        let model = makeModel(modules(with: WelcomeFeature<BatteryWelcomeID>(["battery": true], isAvailable: false)))
+        let model = makeModel(modules(with: WelcomeFeature<BatteryID>(["battery": true], isAvailable: false)))
         #expect(!model.rows.map(\.id).contains("battery"))
     }
 
     /// Its name and colour come from the module, even where that can't run.
     @Test func aModuleThatCannotBeReadIsListedAndStaysOff() throws {
-        let model = makeModel(modules(with: WelcomeFeature<SensorsWelcomeID>([:], isAvailable: false)))
+        let model = makeModel(modules(with: WelcomeFeature<SensorsID>([:], isAvailable: false)))
         let sensors = try row(model, "sensors")
         #expect(!sensors.isAvailable)
         #expect(String(localized: sensors.subtitle) == "Not available on this Mac")
-        #expect(sensors.appearance.tint == WelcomeFeature<SensorsWelcomeID>.tint)
+        #expect(sensors.appearance.tint == WelcomeFeature<SensorsID>.tint)
         // Temperature is on by default, but not where it can't be read.
         #expect(!model.isOn(sensors))
         model.setOn(true, sensors)
@@ -75,9 +75,9 @@ final class WelcomeModelTests: WelcomeTestCase {
 
     /// Not every Mac has fans.
     @Test func withoutFansTheSensorsCardDoesNotPromiseThem() throws {
-        let model = makeModel(modules(with: WelcomeFeature<SensorsWelcomeID>(["temperature": true])))
+        let model = makeModel(modules(with: WelcomeFeature<SensorsID>(["temperature": true])))
         #expect(try String(localized: row(model, "sensors").subtitle) == "Hottest sensor")
-        #expect(try String(localized: row(makeModel(), "sensors").subtitle) == "Hottest sensor and fans")
+        #expect(try String(localized: row(makeModel(), "sensors").subtitle) == "Fans and hottest sensor")
     }
 
     // MARK: Bluetooth
@@ -85,7 +85,7 @@ final class WelcomeModelTests: WelcomeTestCase {
     /// Without a device there is nothing to turn on. One that is found while the window is open can be.
     @Test(arguments: [true, false]) func bluetoothWaitsForADevice(isModuleOn: Bool) throws {
         settings.setModuleEnabled(isModuleOn, "bluetooth")
-        let bluetooth = WelcomeFeature<BluetoothWelcomeID>([:])
+        let bluetooth = WelcomeFeature<BluetoothID>([:])
         let model = makeModel(modules(with: bluetooth))
         #expect(try !row(model, "bluetooth").isAvailable)
         #expect(try String(localized: row(model, "bluetooth").subtitle) == "No device connected yet")
@@ -109,7 +109,7 @@ final class WelcomeModelTests: WelcomeTestCase {
 
     /// Bluetooth remembers up to 32 devices that were connected once.
     @Test func devicesThatAreNotConnectedAreNeverChosen() throws {
-        let bluetooth = WelcomeFeature<BluetoothWelcomeID>(["battery.device.a": false, "battery.device.b": false])
+        let bluetooth = WelcomeFeature<BluetoothID>(["battery.device.a": false, "battery.device.b": false])
         bluetooth.absent = ["battery.device.a", "battery.device.b"]
         let model = makeModel(modules(with: bluetooth))
         #expect(try !row(model, "bluetooth").isAvailable)
@@ -129,8 +129,8 @@ final class WelcomeModelTests: WelcomeTestCase {
     /// A mouse or AirPods that Welcome's own look for devices finds must not fill the menu bar with the
     /// modules' defaults: Network and Battery, which Welcome shows as off, would be among them.
     @Test func nothingIsInTheMenuBarBeforeContinue() throws {
-        let bluetooth = WelcomeFeature<BluetoothWelcomeID>([:])
-        let network = WelcomeFeature<NetworkWelcomeID>(["network": true])
+        let bluetooth = WelcomeFeature<BluetoothID>([:])
+        let network = WelcomeFeature<NetworkID>(["network": true])
         let model = makeModel(modules(with: bluetooth).map { $0.featureID == "network" ? network : $0 })
         var heard = 0
         controller?.onItemsChange = { [weak self] in
@@ -166,7 +166,7 @@ final class WelcomeModelTests: WelcomeTestCase {
 
     /// Settings can turn something on meanwhile that works without the menu bar, such as an alert.
     @Test func whatSettingsTurnsOnBehindWelcomeRunsAtOnce() {
-        let memory = WelcomeFeature<MemoryPageID>(["memory": true])
+        let memory = WelcomeFeature<MemoryID>(["memory": true])
         _ = makeModel(modules(with: memory))
         #expect(!memory.isRunning)
         settingsModel?.combined.setEnabled(true)

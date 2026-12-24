@@ -6,9 +6,7 @@ extension DiskMonitor {
     /// The warning rule of the startup item and of every volume item. Fullness changes slowly,
     /// so one point is enough to outlast temporary files, and freeing a few gigabytes on
     /// purpose still clears the warning.
-    static let usedWarningRule = WarningRule(
-        comparison: .above, range: 0.5...1, step: 0.05, defaultThreshold: 0.9, defaultEnabled: false,
-        margin: 0.01)
+    static let usedWarningRule = WarningRule.fullness(margin: 0.01)
 
     /// One item per known volume, in name order, present while the volume is mounted.
     var volumeItems: [MenuBarItem] {
@@ -34,15 +32,17 @@ extension DiskMonitor {
             // As 1.7.0: not every disk ever seen.
             isOfferedToAdd: volume != nil || isWatched,
             reading: { [model, preferences] in
-                Self.volumeReading(model, uuid: uuid, shows: preferences.menuBarValue)
+                Self.volumeReading(model, uuid: uuid, shows: preferences.menuBarValue, isWatched: isWatched)
             })
     }
 
-    /// The reading of the volume with `uuid`, with its history.
+    /// The reading of the volume with `uuid`, with its history. One that isn't watched is read
+    /// only when somebody looks, so it has a value only while that is fresh.
     static func volumeReading(
-        _ model: DiskModel, uuid: String, shows value: DiskMenuBarValue = .used
+        _ model: DiskModel, uuid: String, shows value: DiskMenuBarValue = .used, isWatched: Bool = false
     ) -> MenuBarReading {
-        reading(of: model.volume(uuid: uuid), history: model.volumeHistory(uuid: uuid), shows: value)
+        let volume = isWatched ? model.volume(uuid: uuid) : model.freshVolume(uuid: uuid)
+        return reading(of: volume, history: model.volumeHistory(uuid: uuid), shows: value)
     }
 
     /// The reading of `volume`: its used percent or free space as text. The meter, `history`

@@ -80,12 +80,7 @@ public struct ProcessSection<Value: Sendable>: View {
         } else {
             Tile(title: title) {
                 LoadStateView(loadState, minHeight: Self.loadingHeight) { list }
-                if let note {
-                    Text(note)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
+                if let note { DropdownNote(Text(note)).font(.caption) }
             }
         }
     }
@@ -153,7 +148,7 @@ public struct ProcessSection<Value: Sendable>: View {
 
     /// The room for a spinner: the headings and three rows, so the dropdown hardly jumps.
     private static var loadingHeight: CGFloat {
-        14 + 3 * (ProcessRow.rowHeight + ProcessSectionMetrics.rowSpacing)
+        14 + 3 * (ProcessLabel.rowHeight + ProcessSectionMetrics.rowSpacing)
     }
 }
 
@@ -163,7 +158,7 @@ private enum ProcessSectionMetrics {
     /// The width of a column when there are several, enough for "999.9 MB/s".
     static let columnWidth: CGFloat = 76
     /// Where a name starts, after the icon, so the processes of an app line up with its name.
-    static let nameInset = ProcessRow.rowHeight + 7
+    static let nameInset = ProcessLabel.rowHeight + 7
     /// How many rows an open block of the Combined dropdown has.
     static let briefCount = 3
     static let briefSpacing: CGFloat = 4
@@ -259,7 +254,7 @@ private struct ProcessSectionRow<Value: Sendable>: View {
     }
 
     private var buttons: some View {
-        SpreadLayout(spacing: 6) {
+        ButtonRowsLayout(spacing: 6) {
             ForEach(offered, id: \.self) { action in
                 Button {
                     guard actions.perform(action, on: row.subject) else { return }
@@ -270,32 +265,5 @@ private struct ProcessSectionRow<Value: Sendable>: View {
             }
         }
         .controlSize(.small)
-    }
-}
-
-/// Places views on one line over the whole width, each as wide as it asks plus an equal share of
-/// what is left.
-private struct SpreadLayout: Layout {
-    let spacing: CGFloat
-
-    private func widths(_ subviews: Subviews, in width: CGFloat) -> [CGFloat] {
-        let asked = subviews.map { $0.sizeThatFits(.unspecified).width }
-        let left = width - asked.reduce(0, +) - spacing * CGFloat(subviews.count - 1)
-        return asked.map { $0 + left / CGFloat(subviews.count) }
-    }
-
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let sizes = subviews.map { $0.sizeThatFits(.unspecified) }
-        let asked = sizes.map(\.width).reduce(0, +) + spacing * CGFloat(max(subviews.count - 1, 0))
-        return CGSize(width: proposal.width ?? asked, height: sizes.map(\.height).max() ?? 0)
-    }
-
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        var start = bounds.minX
-        for (subview, width) in zip(subviews, widths(subviews, in: bounds.width)) {
-            subview.place(
-                at: CGPoint(x: start, y: bounds.minY), proposal: ProposedViewSize(width: width, height: bounds.height))
-            start += width + spacing
-        }
     }
 }

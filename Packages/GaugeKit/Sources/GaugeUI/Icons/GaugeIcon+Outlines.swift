@@ -16,7 +16,8 @@
 // CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR
 // PERFORMANCE OF THIS SOFTWARE.
 //
-// Lucide's "info" icon is derived from the Feather project, under the MIT License:
+// Some of Lucide's icons, among them "clock", "headphones" and "info", are derived from the Feather
+// project, under the MIT License:
 // Copyright (c) 2013-present Cole Bemis. Permission is hereby granted, free of charge, to any
 // person obtaining a copy of this software and associated documentation files (the "Software"),
 // to deal in the Software without restriction, including without limitation the rights to use,
@@ -236,11 +237,6 @@ extension GaugeIcon {
             .move(2, 12), .curve(2, 17.523, 6.477, 22, 12, 22), .curve(17.523, 22, 22, 17.523, 22, 12),
             .curve(22, 6.477, 17.523, 2, 12, 2), .curve(6.477, 2, 2, 6.477, 2, 12), .close, .move(12, 16),
             .line(12, 12), .move(12, 8), .line(12.01, 8),
-        ],
-        // gauge
-        "gauge.app": [
-            .move(12, 14), .line(16, 10), .move(3.34, 19), .curve(0.913, 14.797, 1.854, 9.459, 5.572, 6.339),
-            .curve(9.29, 3.22, 14.71, 3.22, 18.428, 6.339), .curve(22.146, 9.459, 23.087, 14.797, 20.66, 19),
         ],
     ]
 }

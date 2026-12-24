@@ -7,7 +7,8 @@ import Foundation
 /// It taps the app's processes with `mutedWhenTapped`, so macOS stops playing them directly,
 /// creates a private aggregate device holding that tap and the chosen output, and renders the
 /// tapped audio to the output in an IOProc with ``AudioTapRenderer``. Stopping it (or releasing
-/// it) hands the app's audio straight back to macOS. The first tap makes macOS ask for System
+/// it) hands the app's audio straight back to macOS, and so does the end of Gauge itself: an app is silent
+/// only while its tap is read, and a private device goes with its process. The first tap makes macOS ask for System
 /// Audio Recording permission; until it's granted the audio is silent, so callers should only
 /// route apps the user changed.
 ///

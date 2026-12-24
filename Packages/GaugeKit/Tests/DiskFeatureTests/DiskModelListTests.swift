@@ -1,4 +1,5 @@
 import Dispatch
+import GaugeTestSupport
 import SystemKit
 import Testing
 import os

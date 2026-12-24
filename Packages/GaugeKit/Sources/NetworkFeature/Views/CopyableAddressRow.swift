@@ -23,23 +23,21 @@ struct CopyableAddressRow: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private static let fadeDuration = 0.1
-    /// How far the highlight reaches into the tile's padding.
-    private static let highlightOutset: CGFloat = 6
 
     private var canCopy: Bool { PublicAddressSection.canCopy(address) }
     private var isHighlighted: Bool { isHovering || isMenuVisible }
 
     var body: some View {
         row
-            .foregroundStyle(isHighlighted ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
-            .padding(.horizontal, Self.highlightOutset)
+            .whiteOnAccent(isHighlighted)
+            .padding(.horizontal, RowOutset.insideOpenRow)
             .padding(.vertical, 2)
             .background {
                 if isHighlighted {
                     RoundedRectangle(cornerRadius: 5, style: .continuous).fill(Color.accentColor)
                 }
             }
-            .padding(.horizontal, -Self.highlightOutset)
+            .padding(.horizontal, -RowOutset.insideOpenRow)
             .padding(.vertical, -2)
             .background {
                 HoverTracker { hovering, view in

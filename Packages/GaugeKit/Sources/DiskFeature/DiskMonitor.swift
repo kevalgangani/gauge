@@ -9,7 +9,7 @@ import SystemKit
 ///
 /// Off by default. Laid out like ``CPUMonitor``'s module: `Reader/` turns `SystemKit`
 /// readings into snapshots, `Model/` keeps observable state, `Views/` render it.
-public final class DiskMonitor: Feature {
+public final class DiskMonitor: SamplingFeature {
     /// Stable identifier, `"disk"`.
     public static let id: FeatureID = "disk"
     /// User-visible name.
@@ -68,9 +68,9 @@ public final class DiskMonitor: Feature {
     /// on `notificationCenter`, with its options in `preferences` and chosen volumes in `settings`.
     init(
         reader: any DiskReading, volumeActions: any VolumeActing, notificationCenter: NotificationCenter,
-        settings: SettingsStore, preferences: DiskPreferences
+        settings: SettingsStore, preferences: DiskPreferences, patience: Duration = .seconds(1)
     ) {
-        let model = DiskModel(reader: reader)
+        let model = DiskModel(reader: reader, patience: patience)
         self.model = model
         self.actions = DiskActions(model: model, system: volumeActions)
         self.notificationCenter = notificationCenter
@@ -125,9 +125,6 @@ public final class DiskMonitor: Feature {
     public var detailView: AnyView {
         AnyView(DiskDetailView(model: model, actions: actions, preferences: preferences, customization: dropdown))
     }
-
-    /// Every option has its place in ``settingsRows(in:)``.
-    public var settingsView: AnyView? { nil }
 
     /// What disks show and purgeable space in the options of the Disk item and of each volume in
     /// the menu bar, since they hold for every disk, and how activity is shown among the
@@ -263,17 +260,8 @@ public final class DiskMonitor: Feature {
         actions.detailDidClose()
     }
 
-    /// Combined's summary is the overview, which the startup volume and the rates fill: the
-    /// other volumes aren't listed for it.
-    public func summaryDidOpen() {
-        sampleNow()
-    }
-
-    /// Nothing went on for it.
-    public func summaryDidClose() {}
-
     /// Takes a sample now instead of waiting up to one interval for the next tick.
-    private func sampleNow() {
+    public func sampleNow() {
         Task { [weak self] in await self?.sample() }
     }
 }

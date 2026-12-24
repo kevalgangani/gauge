@@ -1,26 +1,10 @@
 import Foundation
 import GaugeCore
+import GaugeTestSupport
 import GaugeUI
 import Testing
 
 @testable import BatteryFeature
-
-/// Counts sampler ticks so tests can wait for whole passes instead of fixed sleeps.
-@MainActor private final class TickCounter {
-    var ticks = 0
-}
-
-/// Polls `condition` on the main actor until it holds or `timeout` passes.
-@MainActor private func waitUntil(
-    timeout: Duration = .seconds(10), _ condition: @MainActor () -> Bool
-) async -> Bool {
-    let deadline = ContinuousClock.now + timeout
-    while !condition() {
-        guard ContinuousClock.now < deadline else { return false }
-        try? await Task.sleep(for: .milliseconds(5))
-    }
-    return true
-}
 
 /// A reader that keeps returning `snapshot` for `count` reads.
 private func repeating(_ snapshot: BatterySnapshot, count: Int = 1_000, hasBattery: Bool = true)
@@ -105,11 +89,23 @@ private func repeating(_ snapshot: BatterySnapshot, count: Int = 1_000, hasBatte
                     reservedValueTexts: [Formatters.percent(1)]))
     }
 
+    /// As in every module: two failed reads before a pause and two after it aren't four in a row.
+    @Test func aPauseStartsTheCountOfFailedReadsAgain() async {
+        let monitor = BatteryMonitor(reader: repeating(batterySnapshot(), count: 1))
+        await monitor.model.sample()
+        for _ in 0..<2 {
+            for _ in 0..<2 {
+                await monitor.model.sample()
+                #expect(monitor.model.status == .stale)
+            }
+            monitor.resetBaseline()
+        }
+        for _ in 0..<3 { await monitor.model.sample() }
+        #expect(monitor.model.status == .unavailable)
+    }
+
     @Test func openBatterySettingsItem() {
         let monitor = BatteryMonitor(reader: FakeBatteryReader([]))
-        #expect(
-            BatteryMonitor.batterySettingsURL.absoluteString
-                == "x-apple.systempreferences:com.apple.Battery-Settings.extension")
         #expect(monitor.menuItems.map(\.id) == ["batterySettings"])
         #expect(String(localized: monitor.menuItems[0].title) == "Open Battery Settings")
     }
@@ -118,8 +114,8 @@ private func repeating(_ snapshot: BatterySnapshot, count: Int = 1_000, hasBatte
         let reader = repeating(batterySnapshot())
         let monitor = BatteryMonitor(reader: reader)
         let sampler = Sampler(interval: .milliseconds(10))
-        let counter = TickCounter()
-        let probe = sampler.subscribe { counter.ticks += 1 }
+        var ticks = 0
+        let probe = sampler.subscribe { ticks += 1 }
 
         monitor.start(sampler: sampler)
         #expect(await waitUntil { monitor.model.status == .ok })
@@ -128,11 +124,11 @@ private func repeating(_ snapshot: BatterySnapshot, count: Int = 1_000, hasBatte
 
         monitor.stop()
         // A read started before `stop()` may still land; let a few passes drain it.
-        var ticks = counter.ticks
-        #expect(await waitUntil { counter.ticks >= ticks + 2 })
+        var before = ticks
+        #expect(await waitUntil { ticks >= before + 2 })
         let reads = reader.readCount
-        ticks = counter.ticks
-        #expect(await waitUntil { counter.ticks >= ticks + 2 })
+        before = ticks
+        #expect(await waitUntil { ticks >= before + 2 })
         sampler.stop()
         #expect(reader.readCount == reads)
         probe.cancel()

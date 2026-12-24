@@ -34,7 +34,7 @@ import Testing
             defer { window.close() }
             return root.all.first { $0.text.hasPrefix("Turn red") || $0.text.hasPrefix("Red when") }?.text
         }
-        #expect(title(Self.rule) == "Turn red past a limit")
+        #expect(title(Self.rule) == "Turn red above a limit")
         let below = WarningRule(
             comparison: .below, range: 0.05...0.5, step: 0.05, defaultThreshold: 0.2, defaultEnabled: true)
         #expect(title(below) == "Turn red below a limit")
@@ -260,7 +260,7 @@ private struct ListHost: View {
     var body: some View {
         ReorderableList(
             ids: model.ids,
-            onMove: { model.ids = MenuBarOrder.moving($0, to: $1, in: model.ids) },
+            onMove: { model.ids = ListOrder.moving($0, to: $1, in: model.ids) },
             onRemove: { id in model.ids.removeAll { $0 == id } },
             canRemove: { $0 != "two" },
             name: { Text(verbatim: $0.capitalized) },

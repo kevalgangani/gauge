@@ -14,8 +14,8 @@ public enum PowerReport {
     /// - Throws: ``SystemKitError/commandFailed(_:)`` if it fails or runs past `timeout`.
     public static func maximumCapacity(timeout: Duration = .seconds(5)) async throws -> Double? {
         maximumCapacity(
-            in: try await BluetoothReport.run(
-                executable: BluetoothReport.executable, arguments: arguments, timeout: timeout))
+            in: try await SystemCommand.run(
+                executable: SystemCommand.systemProfiler, arguments: arguments, timeout: timeout))
     }
 
     /// The maximum capacity in a report, such as 0.89 for `"89%"`. Only the digits are read,

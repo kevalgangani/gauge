@@ -1,7 +1,6 @@
 import GaugeCore
 import Observation
 import SystemKit
-import os
 
 /// Observable disk state shared by the menu bar label and the detail view.
 ///
@@ -84,6 +83,11 @@ public final class DiskModel {
     @ObservationIgnored var startupIsInvalidated = false
     /// How long a sample waits for the list before it reads the startup volume by itself.
     @ObservationIgnored let patience: Duration
+    /// The volumes ejected or mounted since the list being read started.
+    @ObservationIgnored private(set) var departed: Set<String> = []
+    /// The volumes the last list measured, and when it came.
+    @ObservationIgnored private(set) var measuredIDs: Set<String> = []
+    @ObservationIgnored private(set) var listRecordedAt: ContinuousClock.Instant?
     /// How many samples each volume history keeps.
     @ObservationIgnored let historyCapacity: Int
     /// Whether the list in ``volumes`` may not be shown as it is: a mount, unmount or rename
@@ -108,9 +112,8 @@ public final class DiskModel {
     @ObservationIgnored private var previousActivity: DiskActivitySnapshot?
     @ObservationIgnored private var listTimestamp: ContinuousClock.Instant?
     @ObservationIgnored private var startupTimestamp: ContinuousClock.Instant?
-    @ObservationIgnored private var activityFailures = FailureCounter()
-    @ObservationIgnored private var volumesFailures = FailureCounter()
-    @ObservationIgnored private let logger = Log.logger(category: "disk")
+    @ObservationIgnored private var activityFailures = FailureCounter(category: "disk", subject: "Disk activity")
+    @ObservationIgnored private var volumesFailures = FailureCounter(category: "disk", subject: "Volumes")
 
     /// Creates a model reading from `reader`, keeping `historyCapacity` samples for the
     /// graphs. `now` decides when volumes are due and `patience` how long a sample waits for
@@ -139,17 +142,22 @@ public final class DiskModel {
     /// Forgets the previous activity snapshot and rates, so the next sample is only a new
     /// baseline, and re-reads volumes on it. Call it when sampling resumes after a pause.
     public func reset() {
-        previousActivity = nil
-        rates = nil
-        driveRates = []
-        activityFailures = FailureCounter()
+        resetBaseline()
+        forgetRates()
         invalidateVolumes()
     }
 
+    private func forgetRates() {
+        rates = nil
+        driveRates = []
+    }
+
     /// Forgets the previous activity read, so the next one is only a new baseline. The
-    /// rates shown stay until the one after.
+    /// rates shown stay until the one after. Failed reads are counted anew, those of the volumes too.
     public func resetBaseline() {
         previousActivity = nil
+        activityFailures.reset()
+        volumesFailures.reset()
     }
 
     /// Re-reads volumes on the next sample.
@@ -188,22 +196,15 @@ public final class DiskModel {
     private func recordTrackedHistory() {
         volumeHistories = volumeHistories.filter { trackedVolumeIDs.contains($0.key) }
         for id in trackedVolumeIDs {
-            guard let used = volume(uuid: id)?.usedFraction else { continue }
+            guard let used = freshVolume(uuid: id)?.usedFraction else { continue }
             volumeHistories[id, default: RingBuffer(capacity: historyCapacity)].append(used)
         }
-    }
-
-    /// Runs the (blocking) counter read on a background thread.
-    nonisolated static func readActivity(from reader: any DiskReading) async
-        -> Result<DiskActivitySnapshot, any Error>
-    {
-        await Task.detached(priority: .utility) { Result { try reader.readActivity() } }.value
     }
 
     func recordActivity(_ result: Result<DiskActivitySnapshot, any Error>) {
         switch result {
         case .success(let snapshot):
-            setActivityStatus(activityFailures.success(), error: nil)
+            activityStatus = activityFailures.success()
             if let previousActivity {
                 // Out of order, or too soon after the previous read to measure: keep the old baseline.
                 guard snapshot.timestamp - previousActivity.timestamp >= Self.minimumInterval else { return }
@@ -216,21 +217,30 @@ public final class DiskModel {
             }
             previousActivity = snapshot
         case .failure(let error):
-            setActivityStatus(activityFailures.failure(hasValue: previousActivity != nil), error: error)
+            activityStatus = activityFailures.failure(error, hasValue: previousActivity != nil || rates != nil)
+            // Or the rates from before would come back with the first good read, which is only a baseline.
+            if activityStatus == .unavailable { forgetRates() }
         }
+    }
+
+    /// The volumes `departed` before a list started are in it as they are now.
+    func confirm(departed ids: Set<String>) {
+        departed.subtract(ids)
     }
 
     /// Records a list, or says why there is none.
     func recordList(_ result: Result<VolumesSnapshot, any Error>) {
         switch result {
         case .success(let snapshot):
-            setVolumesStatus(volumesFailures.success(), error: nil)
+            volumesStatus = volumesFailures.success()
             // A read that finished after a newer one must not overwrite it.
             if let listTimestamp, snapshot.timestamp < listTimestamp { return }
             listTimestamp = snapshot.timestamp
             record(startup: snapshot)
-            readVolumes = snapshot.volumes.map(keepingFigures)
-            unmountedVolumes = snapshot.unmounted
+            readVolumes = snapshot.volumes.map(keepingFigures).filter { !departed.contains($0.id) }
+            unmountedVolumes = snapshot.unmounted.filter { !departed.contains($0.id) }
+            measuredIDs = Set(snapshot.volumes.filter(\.isMeasured).map(\.id))
+            listRecordedAt = now()
             volumeListIsStale = false
             onVolumeList?(readVolumes)
         case .failure(let error):
@@ -250,9 +260,10 @@ public final class DiskModel {
             driveID: volume.driveID ?? known.driveID)
     }
 
-    /// Takes the volumes `ids` out of the lists, when one was ejected or mounted and no new
-    /// list can be read.
+    /// Takes the volumes `ids` out of the lists, when one was ejected or mounted. A list that
+    /// was already being read doesn't bring them back.
     func unlist(_ ids: Set<String>) {
+        departed.formUnion(ids)
         readVolumes.removeAll { ids.contains($0.id) }
         unmountedVolumes.removeAll { ids.contains($0.id) }
     }
@@ -261,7 +272,7 @@ public final class DiskModel {
     func recordStartup(_ result: Result<VolumesSnapshot, any Error>) {
         switch result {
         case .success(let snapshot):
-            setVolumesStatus(volumesFailures.success(), error: nil)
+            volumesStatus = volumesFailures.success()
             record(startup: snapshot)
         case .failure(let error):
             recordVolumesFailure(error)
@@ -276,33 +287,6 @@ public final class DiskModel {
 
     /// No retry until the next interval: the read already counts as this one's attempt.
     private func recordVolumesFailure(_ error: any Error) {
-        setVolumesStatus(volumesFailures.failure(hasValue: startupTimestamp != nil), error: error)
-    }
-
-    /// Updates the activity status, logging only when it changes.
-    private func setActivityStatus(_ status: SampleStatus, error: (any Error)?) {
-        guard status != activityStatus else { return }
-        activityStatus = status
-        log(subject: "Disk activity", status: status, error: error)
-    }
-
-    /// Updates the volumes status, logging only when it changes.
-    private func setVolumesStatus(_ status: SampleStatus, error: (any Error)?) {
-        guard status != volumesStatus else { return }
-        volumesStatus = status
-        log(subject: "Volumes", status: status, error: error)
-    }
-
-    private func log(subject: String, status: SampleStatus, error: (any Error)?) {
-        if let error {
-            logger.error(
-                """
-                \(subject, privacy: .public) read failed, now \(String(describing: status), privacy: .public): \
-                \(String(describing: error), privacy: .public)
-                """
-            )
-        } else {
-            logger.info("\(subject, privacy: .public) readings available")
-        }
+        volumesStatus = volumesFailures.failure(error, hasValue: startupTimestamp != nil)
     }
 }

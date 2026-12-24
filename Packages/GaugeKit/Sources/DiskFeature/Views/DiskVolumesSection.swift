@@ -122,7 +122,7 @@ struct DiskVolumeRow: View {
     @ViewBuilder private var message: some View {
         switch actions.states[volume.id] {
         case .confirming(let others):
-            VolumeMessage(text: VolumeActionText.question(others: others))
+            DropdownNote(Text(verbatim: VolumeActionText.question(others: others))).font(.caption)
             HStack(spacing: 8) {
                 Button {
                     actions.cancel(volume.id)
@@ -136,7 +136,7 @@ struct DiskVolumeRow: View {
                 }
             }
             .controlSize(.small)
-        case .failed(let reason): VolumeMessage(text: reason)
+        case .failed(let reason): DropdownNote(Text(verbatim: reason)).font(.caption)
         case .working, nil: EmptyView()
         }
     }
@@ -155,17 +155,5 @@ struct VolumeActionButton<Label: View>: View {
             .overlay {
                 if isWorking { LoadingIndicator().scaleEffect(0.8) }
             }
-    }
-}
-
-/// A sentence below a volume's row, wrapped over as many lines as it needs.
-struct VolumeMessage: View {
-    let text: String
-
-    var body: some View {
-        Text(verbatim: text)
-            .font(.caption)
-            .foregroundStyle(.secondary)
-            .fixedSize(horizontal: false, vertical: true)
     }
 }

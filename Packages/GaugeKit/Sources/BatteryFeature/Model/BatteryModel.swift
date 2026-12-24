@@ -1,7 +1,6 @@
 import GaugeCore
 import Observation
 import SystemKit
-import os
 
 /// Observable battery state shared by the menu bar label and the detail view.
 ///
@@ -10,8 +9,6 @@ import os
 @MainActor
 @Observable
 public final class BatteryModel {
-    /// Consecutive failed reads after which data is reported as unavailable.
-    static let failuresUntilUnavailable = 3
     /// How long macOS's maximum capacity is kept before it is read again: it changes by a
     /// percent over weeks, and reading it costs a child process.
     static let maximumCapacityInterval: Duration = .seconds(3600)
@@ -56,8 +53,7 @@ public final class BatteryModel {
     @ObservationIgnored private let now: () -> ContinuousClock.Instant
     /// When macOS's maximum capacity was last asked for.
     @ObservationIgnored private var maximumCapacityTime: ContinuousClock.Instant?
-    @ObservationIgnored private var consecutiveFailures = 0
-    @ObservationIgnored private let logger = Log.logger(category: "battery")
+    @ObservationIgnored private var failures = FailureCounter(category: "battery", subject: "Battery")
 
     /// Creates a model reading from `reader`, keeping `historyCapacity` samples for the
     /// graph. Pass `now` only in tests.
@@ -69,6 +65,9 @@ public final class BatteryModel {
         self.now = now
         self.history = RingBuffer(capacity: historyCapacity)
     }
+
+    /// Counts failed reads anew when sampling resumes after a pause. The last values stay.
+    func resetFailures() { failures.reset() }
 
     /// Takes one sample and updates the published state.
     public func sample() async {
@@ -85,19 +84,13 @@ public final class BatteryModel {
     }
 
     private func sampleOnce() async {
-        switch await Self.read(from: reader) {
+        switch await readInBackground({ [reader] in try reader.read() }) {
         case .success(let snapshot):
             record(snapshot)
         case .failure(let error):
-            recordFailure(error)
+            // The last values stay for two failed reads, drawn as before.
+            status = failures.failure(error, hasValue: snapshot != nil)
         }
-    }
-
-    /// Runs the (blocking) read on a background thread so the main actor stays responsive.
-    private nonisolated static func read(from reader: any BatteryReading) async -> Result<BatterySnapshot, any Error> {
-        await Task.detached(priority: .utility) {
-            Result { try reader.read() }
-        }.value
     }
 
     private func record(_ snapshot: BatterySnapshot) {
@@ -105,28 +98,6 @@ public final class BatteryModel {
         recentSystemWatts.add(snapshot.systemWatts, at: now())
         history.append(snapshot.charge)
         sampleStamp += 1
-        consecutiveFailures = 0
-        if status != .ok {
-            logger.info("Battery readings available")
-        }
-        status = .ok
-    }
-
-    /// Keeps the last good values, so the UI shows them as stale rather than blanking.
-    /// Logs only when the status changes, not on every failing tick.
-    private func recordFailure(_ error: any Error) {
-        consecutiveFailures += 1
-        let neverSucceeded = snapshot == nil
-        let newStatus: SampleStatus =
-            neverSucceeded || consecutiveFailures >= Self.failuresUntilUnavailable ? .unavailable : .stale
-        if newStatus != status {
-            logger.error(
-                """
-                Battery read failed, now \(String(describing: newStatus), privacy: .public): \
-                \(String(describing: error), privacy: .public)
-                """
-            )
-        }
-        status = newStatus
+        status = failures.success()
     }
 }

@@ -14,9 +14,7 @@ struct BatteryHealth: View {
 
     var body: some View {
         Tile(title: LocalizedStringResource("Health", bundle: .batteryFeature)) {
-            if loadState == .loading {
-                LoadingIndicator().frame(maxWidth: .infinity)
-            } else {
+            LoadStateView(loading: loadState) {
                 if let current = snapshot?.currentCapacity, let new = snapshot?.designCapacity, new > 0 {
                     capacities(current: current, new: new)
                 }

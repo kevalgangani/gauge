@@ -26,7 +26,7 @@ struct SoundAppDetail: View {
     // MARK: Buttons
 
     private var buttons: some View {
-        HStack(spacing: 6) {
+        ButtonRowsLayout(spacing: 6) {
             if app.isControllable {
                 button(Text(app.setting.isMuted ? "Unmute" : "Mute", bundle: .module)) {
                     appAudio.toggleMute(app: app.id)
@@ -71,7 +71,7 @@ struct SoundAppDetail: View {
     }
 
     private var missingOutput: some View {
-        SoundNote(
+        DropdownNote(
             Text(
                 "The output chosen for this app isn't connected. It plays through the default output until it's back.",
                 bundle: .module))
@@ -79,7 +79,7 @@ struct SoundAppDetail: View {
 
     /// Whether the app's chosen output is unplugged, so it plays through the default for now.
     private var isOutputMissing: Bool {
-        guard let chosen = app.setting.outputUID else { return false }
+        guard let chosen = app.setting.outputUID, !sound.isUnreadable else { return false }
         return !sound.outputs.contains { $0.uid == chosen }
     }
 
@@ -88,7 +88,7 @@ struct SoundAppDetail: View {
     /// Why the app's volume control is off, or a reminder while it is on, and the switch.
     private var callApp: some View {
         VStack(alignment: .leading, spacing: 6) {
-            SoundNote(
+            DropdownNote(
                 Text(
                     app.allowsControl
                         ? "Turn this off before sharing audio in a call, or others may hear an echo."

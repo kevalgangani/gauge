@@ -88,12 +88,19 @@ import Testing
             defer { window.close() }
             try await ActiveApp.bringToFront(window)
             let content = try #require(window.contentView)
-            let row = try #require(AccessibilityElement(of: content).all.first { $0.label == id && !$0.frame.isEmpty })
-            let frame = window.convertFromScreen(row.frame)
+            // On a busy Mac the rows may get their places late, and a drag begins where they are.
+            var place = CGRect.zero
+            let isPlaced = await waitUntil(each: window.layOut) {
+                place = AccessibilityElement(of: content).all.first { $0.label == id }?.frame ?? .zero
+                return !place.isEmpty
+            }
+            try #require(isPlaced)
+            let frame = window.convertFromScreen(place)
             let start = CGPoint(x: frame.midX, y: frame.midY)
             let whole = CGSize(width: columns * ColumnsHost.pitch, height: lines * ColumnsHost.rowHeight)
             let end = CGPoint(x: start.x + whole.width, y: start.y - whole.height)
             var moves: CGFloat = 0
+            ActiveApp.keepInFront(window)
             try await Mouse.drag(from: start, to: end, in: window) {
                 moves += 1
                 guard let watch else { return }
@@ -120,7 +127,7 @@ import Testing
     ])
     func aRowGoesToThePlaceItIsLetGoAt(id: String, columns: Double, lines: Double, expected: String) async throws {
         try await drag(id, columns: columns, lines: lines)
-        #expect(model.ids.joined() == expected)
+        #expect(await waitUntil { model.ids.joined() == expected }, "\(model.ids)")
     }
 
     /// The columns run the other way then: a drag to the left goes on in the order.
@@ -182,7 +189,7 @@ private struct ColumnsHost: View {
     var body: some View {
         ReorderableList(
             ids: model.ids, columns: 3, rowHeight: Self.rowHeight,
-            onMove: { model.ids = MenuBarOrder.moving($0, to: $1, in: model.ids) },
+            onMove: { model.ids = ListOrder.moving($0, to: $1, in: model.ids) },
             canMove: { !model.fixed.contains($0) }, name: { Text(verbatim: $0) },
             row: { id in
                 if model.marked == id {

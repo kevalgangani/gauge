@@ -111,7 +111,7 @@ struct SettingsTabsTests {
             for text in [
                 "All apps and windows", "Windows of the app in front", "All windows",
                 "Every app's windows, without apps that have none.",
-                "They work again as soon as the switcher is off or Gauge quits.",
+                "macOS's shortcuts work again as soon as the switcher is off or Gauge quits.",
                 "Hold the modifier keys to keep it open and let go to choose. Add Shift to go backwards.",
                 "Accessibility", "Needed to see the shortcuts and to list and bring forward windows.",
                 "Screen Recording", "Only for pictures of windows. Without it, app icons take their place.",
@@ -251,7 +251,8 @@ struct SettingsTabsTests {
             #expect(rows.segment("All")?.text == "1" && rows.segment("None")?.isEnabled == false)
             #expect(
                 rows.texts.contains(
-                    "All are listed while ⌘⇥ is Gauge's, so none is out of reach. Your own choice is kept."))
+                    "While ⌘⇥ opens Gauge's switcher, apps without a window are always listed. Your own choice is kept."
+                ))
         }
         #expect(store["switcher.windowlessApps"] as? String == "none")
     }
@@ -298,6 +299,19 @@ struct SettingsTabsTests {
             let controls = roles.flatMap { rows.elements($0) }.filter { !$0.label.isEmpty || !$0.text.isEmpty }
             #expect(!controls.isEmpty)
             #expect(controls.filter(\.isEnabled).map(\.label) == [])
+        }
+    }
+}
+
+// MARK: - Pressing
+
+extension SettingsTabsTests {
+    /// By VoiceOver too, though the row shows the name and not the switch.
+    @Test func theThirdShortcutsSwitchCanBePressed() throws {
+        try on(.shortcuts) { rows in
+            let toggle = try #require(rows.root.first(.checkBox, label: "All windows"))
+            toggle.press { settings.isAllWindowsEnabled }
+            #expect(settings.isAllWindowsEnabled)
         }
     }
 }

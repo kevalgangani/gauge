@@ -35,7 +35,7 @@ struct SoundOptions: View {
             PermissionRow(
                 Text("Allow Gauge under Accessibility, then turn this off and on again.", bundle: .module),
                 button: Text("Open Accessibility Settings", bundle: .module)
-            ) { SoundSystemSettings.accessibility.open() }
+            ) { SystemSettingsPage.accessibility.open() }
         }
     }
 
@@ -83,24 +83,24 @@ struct SoundPrioritySection: View {
             isForOutputs
                 ? Text("Output priority", bundle: .module) : Text("Microphone priority", bundle: .module)
         } footer: {
-            rule
-                .font(.callout)
-                .foregroundStyle(.secondary)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            rule.foregroundStyle(.secondary)
         }
     }
 
     private var rule: Text {
         isForOutputs
-            ? Text("The first connected output is used.", bundle: .module)
-            : Text("The first connected microphone is used.", bundle: .module)
+            ? Text("The first output in the list that is connected is used.", bundle: .module)
+            : Text("The first microphone in the list that is connected is used.", bundle: .module)
     }
 
     private var explanation: Text {
         isForOutputs
-            ? Text("When an output connects or disconnects, the first connected one below is used.", bundle: .module)
+            ? Text(
+                "When an output connects or disconnects, the first one below that is connected is used.",
+                bundle: .module)
             : Text(
-                "When a microphone connects or disconnects, the first connected one below is used.", bundle: .module)
+                "When a microphone connects or disconnects, the first one below that is connected is used.",
+                bundle: .module)
     }
 
     private var list: some View {

@@ -38,7 +38,6 @@ import Testing
     /// 1.7.0 showed them twice, once for each item.
     @Test func everyOptionHasOnePlace() {
         let monitor = SampleSound().monitor
-        #expect(monitor.settingsView == nil)
         #expect(monitor.settingsRows(in: .dropdownContents) != nil)
         #expect(monitor.settingsSections(in: .options) != nil)
         #expect([SettingsTab.menuBar, .dropdown, .alerts].allSatisfy { monitor.settingsSections(in: $0) == nil })
@@ -56,8 +55,8 @@ import Testing
                     "Lower volume when headphones disconnect", "Play sound effects through",
                 ], texts), "\(texts)")
         #expect(texts.filter { $0 == "Choose by priority" }.count >= 2)
-        #expect(texts.filter { $0 == "The first connected output is used." }.count == 1)
-        #expect(texts.filter { $0 == "The first connected microphone is used." }.count == 1)
+        #expect(texts.filter { $0 == "The first output in the list that is connected is used." }.count == 1)
+        #expect(texts.filter { $0 == "The first microphone in the list that is connected is used." }.count == 1)
     }
 
     /// Without an item in the menu bar nothing has read the devices when the page opens.

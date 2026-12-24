@@ -23,7 +23,7 @@ final class LongDropdownTests: ModulePageTests {
         let window = try await open(feature)
         defer { window.close() }
         let needed = 20 + dropdown * Self.scale + 20
-        #expect(await settles { abs(window.contentLayoutRect.height - needed) <= 1 })
+        #expect(await waitUntil { abs(window.contentLayoutRect.height - needed) <= 1 })
         let preview = try #require(window.contentView?.firstPreview)
         #expect((20...21).contains(preview.convert(preview.bounds, to: nil).minY))
     }
@@ -98,15 +98,12 @@ private struct PageView<Content: View>: View {
 
 /// A module with so many switches on its Dropdown tab that the options are longer than the window.
 @MainActor
-private final class SwitchesFeature: Feature {
+private final class SwitchesFeature: PlainFeature {
     static let id: FeatureID = "alpha"
     static let displayName: LocalizedStringResource = "Alpha"
-    static let symbolName = "circle"
 
-    let isAvailable = true
     let menuBarItems: [MenuBarItem] = []
     var detailView: AnyView { AnyView(Color.clear.frame(width: 320, height: 40)) }
-    var settingsView: AnyView? { nil }
     func settingsSections(in tab: SettingsTab) -> AnyView? {
         guard tab == .dropdown else { return nil }
         return AnyView(
@@ -116,8 +113,4 @@ private final class SwitchesFeature: Feature {
                 }
             })
     }
-    func start(sampler: Sampler) {}
-    func stop() {}
-    func detailDidOpen() {}
-    func detailDidClose() {}
 }

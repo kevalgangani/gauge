@@ -5,7 +5,7 @@ import SwiftUI
 import SystemKit
 
 /// A module with a ring, a graph, cores and five processes.
-@MainActor final class BlockFeature: Feature {
+@MainActor final class BlockFeature: PlainFeature {
     static let id: FeatureID = "cpu"
     static let displayName: LocalizedStringResource = "CPU"
     static let symbolName = "cpu"
@@ -29,13 +29,6 @@ import SystemKit
     }
 
     var dropdownCustomization: DropdownCustomization? { customization }
-    let isAvailable = true
-    var menuBarItems: [MenuBarItem] { [] }
-    var settingsView: AnyView? { nil }
-    func start(sampler: Sampler) {}
-    func stop() {}
-    func detailDidOpen() {}
-    func detailDidClose() {}
 
     var detailView: AnyView {
         AnyView(
@@ -60,8 +53,8 @@ import SystemKit
                 graph: .parts(
                     [ChartSeries(id: "user", color: .blue, label: "User", values: [0.1, 0.24])],
                     legend: [LegendItem(color: .blue, label: "User", value: "24%")], range: 0...1, stacked: true,
-                    format: HistoryChart.percentText, recordedAs: nil),
-                label: "CPU history", isAvailable: true, keepsLegendInCombined: keepsLegend)
+                    format: { Formatters.percent($0) }, recordedAs: nil),
+                label: "CPU history", loadState: .ready, keepsLegendInCombined: keepsLegend)
         case "cores": Tile(title: "Cores") { Text(verbatim: "14") }
         default: processes
         }

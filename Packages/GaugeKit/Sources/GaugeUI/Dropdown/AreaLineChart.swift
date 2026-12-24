@@ -1,3 +1,4 @@
+import GaugeCore
 import SwiftUI
 
 /// The shared body of ``HistoryChart`` and ``MirroredChart``: a filled band and a line per
@@ -15,17 +16,11 @@ struct AreaLineChart: View {
     var isFilled = true
     let label: LocalizedStringResource
     let summary: [String]
-    let isAvailable: Bool
+    let loadState: LoadState
 
     private static let height: CGFloat = 60
     private static let lineWidth: CGFloat = 1.5
     private static let areaOpacity = 0.3
-
-    private var accessibilityValue: Text {
-        summary.isEmpty
-            ? Text("No data", bundle: .module)
-            : Text(verbatim: summary.formatted(.list(type: .and, width: .narrow)))
-    }
 
     /// `points` split by series, in the order each series first appears.
     nonisolated static func grouped(_ points: [StackedPoint]) -> [(series: String, points: [StackedPoint])] {
@@ -50,10 +45,10 @@ struct AreaLineChart: View {
             }
         }
         .frame(height: Self.height)
-        .dimmedWhenUnavailable(!isAvailable)
+        .dimmedWhenUnavailable(loadState == .unavailable)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(label))
-        .accessibilityValue(accessibilityValue)
+        .accessibilityValue(HistoryChart.spoken(summary, loadState))
     }
 }
 

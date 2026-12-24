@@ -190,9 +190,9 @@ Contributions are welcome, from sensor labels for your Mac model to whole new fe
 
 ## License
 
-Gauge is released under the [MIT License](LICENSE). It uses these open-source packages:
+Gauge is released under the [MIT License](LICENSE). It uses these open-source packages; Settings → About lists those in the app with the full text of their licences:
 
 - [Sparkle](https://github.com/sparkle-project/Sparkle) for update checks ([MIT-style licence](https://github.com/sparkle-project/Sparkle/blob/2.x/LICENSE)).
 - [KeyboardShortcuts](https://github.com/sindresorhus/KeyboardShortcuts) by Sindre Sorhus for the dropdown hotkeys and their shortcut recorder ([MIT](https://github.com/sindresorhus/KeyboardShortcuts/blob/main/license)).
-- [Lucide](https://lucide.dev) for the line icons of the menu bar items, the Settings sidebar and the Welcome window ([ISC](https://github.com/lucide-icons/lucide/blob/main/LICENSE)). Their outlines are in `GaugeIcon+Outlines.swift`, with the licence notice.
+- [Lucide](https://lucide.dev) for the line icons of the menu bar items, the Settings sidebar and the Welcome window ([ISC](https://github.com/lucide-icons/lucide/blob/main/LICENSE), and MIT for those from Feather). Their outlines are in `GaugeIcon+Outlines.swift`, with the licence notice.
 - [swift-collections](https://github.com/apple/swift-collections) and, for the `sensor-probe` tool only, [swift-argument-parser](https://github.com/apple/swift-argument-parser) by Apple (Apache 2.0).

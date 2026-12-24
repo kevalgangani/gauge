@@ -1,5 +1,6 @@
 import Foundation
 import GaugeCore
+import GaugeTestSupport
 import SystemKit
 import Testing
 
@@ -96,8 +97,7 @@ import Testing
             ran.append("due")
         }
         clock.schedule(at: clock.now + .milliseconds(20)) { ran.append("cancelled") }.cancel()
-        let deadline = ContinuousClock.now + .seconds(5)
-        while ran.count < 2, ContinuousClock.now < deadline { try await Task.sleep(for: .milliseconds(10)) }
+        _ = await waitUntil { ran.count >= 2 }
         // A little longer, for the cancelled one to show if it was going to.
         try await Task.sleep(for: .milliseconds(50))
         #expect(ran.sorted() == ["due", "overdue"])

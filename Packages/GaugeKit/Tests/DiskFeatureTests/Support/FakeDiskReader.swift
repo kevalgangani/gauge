@@ -1,19 +1,16 @@
 import DiskFeature
+import GaugeTestSupport
 import SystemKit
 import os
 
-/// The error a `FakeDiskReader` throws for a scripted failure or once a script runs out.
-struct ReadFailure: Error {}
-
 /// A reader that returns scripted activity, volume-list and startup-volume results in
 /// order, each script failing once exhausted, and counts the reads.
-///
-/// Thread-safe without `@unchecked Sendable`: all mutable state sits behind locks.
 final class FakeDiskReader: DiskReading {
-    private let activityScript: OSAllocatedUnfairLock<[Result<DiskActivitySnapshot, any Error>]>
-    private let volumesScript: OSAllocatedUnfairLock<[Result<VolumesSnapshot, any Error>]>
-    private let startupScript: OSAllocatedUnfairLock<[Result<VolumesSnapshot, any Error>]>
-    private let counts = OSAllocatedUnfairLock(initialState: (activity: 0, volumes: 0, startup: 0))
+    private let activityScript: ReadScript<DiskActivitySnapshot>
+    private let volumesScript: ReadScript<VolumesSnapshot>
+    private let startupScript: ReadScript<VolumesSnapshot>
+    /// Counted as a read begins, before a gate holds it.
+    private let counts = OSAllocatedUnfairLock(initialState: (volumes: 0, startup: 0))
     private let volumeGate: (@Sendable () -> Void)?
     private let listGate: (@Sendable () -> Void)?
     private let asked = OSAllocatedUnfairLock<[Set<String>?]>(initialState: [])
@@ -26,24 +23,21 @@ final class FakeDiskReader: DiskReading {
         startup: [Result<VolumesSnapshot, any Error>] = [],
         volumeGate: (@Sendable () -> Void)? = nil, listGate: (@Sendable () -> Void)? = nil
     ) {
-        activityScript = OSAllocatedUnfairLock(initialState: activity)
-        volumesScript = OSAllocatedUnfairLock(initialState: volumes)
-        startupScript = OSAllocatedUnfairLock(initialState: startup)
+        activityScript = ReadScript(activity)
+        volumesScript = ReadScript(volumes)
+        startupScript = ReadScript(startup)
         self.volumeGate = volumeGate
         self.listGate = listGate
     }
 
     /// How many activity reads have been attempted.
-    var activityReadCount: Int { counts.withLock { $0.activity } }
+    var activityReadCount: Int { activityScript.readCount }
     /// How many full volume-list reads have been attempted.
     var volumesReadCount: Int { counts.withLock { $0.volumes } }
     /// How many startup-volume reads have been attempted.
     var startupReadCount: Int { counts.withLock { $0.startup } }
 
-    func readActivity() throws -> DiskActivitySnapshot {
-        counts.withLock { $0.activity += 1 }
-        return try Self.next(from: activityScript)
-    }
+    func readActivity() throws -> DiskActivitySnapshot { try activityScript.next() }
 
     /// The UUIDs each list was asked to measure.
     var measured: [Set<String>?] { asked.withLock { $0 } }
@@ -53,19 +47,13 @@ final class FakeDiskReader: DiskReading {
         counts.withLock { $0.volumes += 1 }
         volumeGate?()
         listGate?()
-        return try Self.next(from: volumesScript)
+        return try volumesScript.next()
     }
 
     func readStartupVolume() throws -> VolumesSnapshot {
         counts.withLock { $0.startup += 1 }
         volumeGate?()
-        return try Self.next(from: startupScript)
-    }
-
-    private static func next<T: Sendable>(from script: OSAllocatedUnfairLock<[Result<T, any Error>]>) throws -> T {
-        let next = script.withLock { $0.isEmpty ? nil : $0.removeFirst() }
-        guard let next else { throw ReadFailure() }
-        return try next.get()
+        return try startupScript.next()
     }
 }
 

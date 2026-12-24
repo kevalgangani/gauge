@@ -29,9 +29,9 @@ struct ClockDetailView: View {
             switch id {
             case DropdownSection.overview.id:
                 ClockOverviewTile(today: today, style: preferences.overviewStyle)
-            case "calendar":
+            case ClockDropdown.calendarID:
                 calendarTile.equatable()
-            case "worldClocks":
+            case ClockDropdown.worldClocksID:
                 WorldClocksTile(rows: rows, today: today, style: preferences.cityStyle)
             default: EmptyView()
             }

@@ -43,12 +43,9 @@ struct NetworkPublicAddress: View {
             } trailing: {
                 if isLoading {
                     LoadingIndicator().frame(height: 8)
-                } else if let address {
-                    Text(verbatim: PublicAddressSection.wrappable(address))
-                        .minimumScaleFactor(0.7)
-                        .accessibilityLabel(Text(verbatim: address))
                 } else {
-                    Text(verbatim: "—").accessibilityLabel(Text("No data", bundle: .module))
+                    SpokenValue(address.map(PublicAddressSection.wrappable), spoken: address)
+                        .minimumScaleFactor(0.7)
                 }
             } detail: {
                 details
@@ -67,10 +64,8 @@ struct NetworkPublicAddress: View {
                 label: LocalizedStringResource("Provider", bundle: .networkFeature), value: section.provider,
                 wraps: true, isLoading: section.detailsLoading)
             TimelineView(.periodic(from: .now, by: Self.footnoteRefresh)) { context in
-                Text(verbatim: Self.sourceLine(updatedAt: updatedAt, now: context.date))
+                DropdownNote(Text(verbatim: Self.sourceLine(updatedAt: updatedAt, now: context.date)))
                     .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
             }
             buttons
         }

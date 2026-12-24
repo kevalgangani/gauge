@@ -9,22 +9,12 @@ import Testing
 
     @Test func prefersTheRightWhenThereIsRoom() {
         let dropdown = CGRect(x: 400, y: 200, width: 320, height: 500)
-        #expect(HoverPopoverPlacement.edge(width: 120, dropdown: dropdown, screen: screen, prefers: .right) == .maxX)
+        #expect(HoverPopoverPlacement.edge(width: 120, dropdown: dropdown, screen: screen) == .maxX)
     }
 
     @Test func fallsBackToTheLeftWhenTheRightHasNoRoom() {
         let dropdown = CGRect(x: 600, y: 200, width: 320, height: 500)
-        #expect(HoverPopoverPlacement.edge(width: 120, dropdown: dropdown, screen: screen, prefers: .right) == .minX)
-    }
-
-    @Test func prefersTheLeftWhenThereIsRoom() {
-        let dropdown = CGRect(x: 600, y: 200, width: 320, height: 500)
-        #expect(HoverPopoverPlacement.edge(width: 460, dropdown: dropdown, screen: screen, prefers: .left) == .minX)
-    }
-
-    @Test func fallsBackToTheRightWhenTheLeftHasNoRoom() {
-        let dropdown = CGRect(x: 300, y: 200, width: 320, height: 500)
-        #expect(HoverPopoverPlacement.edge(width: 460, dropdown: dropdown, screen: screen, prefers: .left) == .maxX)
+        #expect(HoverPopoverPlacement.edge(width: 120, dropdown: dropdown, screen: screen) == .minX)
     }
 
     /// Neither side fits: the side with more room, so the popover never covers the dropdown.
@@ -32,10 +22,8 @@ import Testing
         let narrow = CGRect(x: 0, y: 0, width: 900, height: 800)
         let leftish = CGRect(x: 250, y: 200, width: 320, height: 500)
         let rightish = CGRect(x: 350, y: 200, width: 320, height: 500)
-        #expect(HoverPopoverPlacement.edge(width: 460, dropdown: leftish, screen: narrow, prefers: .left) == .maxX)
-        #expect(HoverPopoverPlacement.edge(width: 460, dropdown: rightish, screen: narrow, prefers: .left) == .minX)
-        #expect(HoverPopoverPlacement.edge(width: 460, dropdown: leftish, screen: narrow, prefers: .right) == .maxX)
-        #expect(HoverPopoverPlacement.edge(width: 460, dropdown: rightish, screen: narrow, prefers: .right) == .minX)
+        #expect(HoverPopoverPlacement.edge(width: 460, dropdown: leftish, screen: narrow) == .maxX)
+        #expect(HoverPopoverPlacement.edge(width: 460, dropdown: rightish, screen: narrow) == .minX)
     }
 
     /// NSPopover draws its arrow tip beyond the rect it points at, so the rect is inset on each

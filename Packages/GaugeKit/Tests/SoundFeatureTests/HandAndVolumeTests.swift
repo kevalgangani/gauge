@@ -9,6 +9,22 @@ import Testing
 
 enum HandGesture: CaseIterable {
     case wheel, wheelUpAndDown, swipe, longSwipe, swipeUpAndDown, voiceOver
+    /// A long swipe that holds still halfway, longer than ``SliderHand/rest``. Something else changes then.
+    case downRestDown, downRestUp, upRestUp, upRestDown
+
+    /// The points of its moves before and after the rest; nil for a gesture without one.
+    var pointsAroundARest: (before: Int32, after: Int32)? {
+        switch self {
+        case .downRestDown: (-6, -1)
+        case .downRestUp: (-6, 1)
+        case .upRestUp: (6, 1)
+        case .upRestDown: (6, -1)
+        default: nil
+        }
+    }
+
+    /// Where the volume is before.
+    var level: Float { (pointsAroundARest?.before ?? 1) < 0 ? 0.8 : 0.3 }
 }
 
 enum HandMeddling: CaseIterable {
@@ -35,12 +51,20 @@ private final class Hand {
     private var lastAsked = 0.0
     private var seen: Int
     private(set) var problems: [String] = []
+    /// What ``SliderHand`` takes for the time.
+    private(set) var time = 1_000.0
 
     init(_ sound: SampleSound) {
         self.sound = sound
         seen = sound.hardware.commands.count
         began = sound.hardware.volumes[sound.hardware.defaultID ?? 0] ?? 0
         start()
+    }
+
+    /// Nothing moves for a while. What a device ignored so far may be forgotten.
+    func rested() {
+        sound.hardware.repeatAll()
+        time += SliderHand.rest + 0.15
     }
 
     /// It goes on from the level the output in use has now.
@@ -64,22 +88,15 @@ private final class Hand {
             }
         }
         seen = sound.hardware.commands.count
+        sound.hardware.repeatOne()
     }
 
-    /// What the first press on a slider's track asks for is what the hand points at.
-    func pressed() {
-        if let last = sound.hardware.commands.last {
-            place = Double(last.volume)
-            (low, lastAsked) = (place, place)
-        }
-        seen = sound.hardware.commands.count
-    }
 }
 
 extension WheelTests {
     /// A volume never moves further than the hand does.
     ///
-    /// Pinned for every way to move one, over devices that answer at once, late, coarsely or never, and with
+    /// Pinned for every way to move one, over devices that answer at once, late, coarsely, twice or never, and with
     /// something else changing halfway: the level, or the output itself. No level a slider asks for is louder
     /// than where the hand is now, counted from where it began or from that change. None is quieter than it
     /// ever was either, or it is no more than the hand's step below what was asked or answered last: a slow
@@ -91,7 +108,7 @@ extension WheelTests {
         }
 
         nonisolated static let answers: [FakeSoundHardware.Answer] = [
-            .atOnce, .late(1), .late(3), .late(8), .late(40), .coarsely(0.1), .coarsely(0.0625), .never,
+            .atOnce, .late(1), .late(3), .late(8), .late(40), .coarsely(0.1), .coarsely(0.0625), .twice(2), .never,
         ]
 
         private func meddle(_ meddling: HandMeddling, with sound: SampleSound, _ hand: Hand) {
@@ -118,7 +135,11 @@ extension WheelTests {
         }
 
         private func sample(_ answer: FakeSoundHardware.Answer, level: Float = 0.3) -> SampleSound {
-            SampleSound { hardware, _ in
+            // Only the section the slider is in: laying out all of them took most of the time.
+            SampleSound(saved: [
+                "dropdown.sound.sections": ["outputs", "mixer", "input", "apps"],
+                "dropdown.sound.hidden": ["mixer", "input", "apps"],
+            ]) { hardware, _ in
                 hardware.volumes = [3: level, 1: 0.25, 5: 0.5]
                 hardware.answers = [3: answer, 1: answer, 5: answer]
             }
@@ -134,8 +155,11 @@ extension WheelTests {
         @Test(arguments: trials, answers) func aVolumeNeverMovesFurtherThanTheHand(
             trial: HandTrial, answer: FakeSoundHardware.Answer
         ) async throws {
-            let sound = sample(answer)
+            let sound = sample(answer, level: trial.gesture.level)
             let hand = Hand(sound)
+            let real = SliderHand.clock
+            SliderHand.clock = { hand.time }
+            defer { SliderHand.clock = real }
             let pointer = SliderPointer(sound.dropdown)
             let halfway = { self.meddle(trial.meddling, with: sound, hand) }
             switch trial.gesture {
@@ -146,6 +170,8 @@ extension WheelTests {
             case .swipeUpAndDown:
                 let (up, down) = (Array(repeating: Int32(6), count: 10), Array(repeating: Int32(-6), count: 10))
                 try swipe(up + down + up.prefix(6), pointer, hand, halfway)
+            case .downRestDown, .downRestUp, .upRestUp, .upRestDown:
+                try swipeWithRest(trial.gesture, pointer, hand, halfway)
             case .voiceOver:
                 for step in 0..<6 {
                     if step == 3 { halfway() }
@@ -164,6 +190,19 @@ extension WheelTests {
                 if index == notches.count / 2 { halfway() }
                 try pointer.notch(up: isUp)
                 hand.moved(by: isUp ? 0.05 : -0.05, step: "notch \(index)")
+            }
+        }
+
+        /// The fingers go half of the way, hold still, and go on slowly and then faster.
+        private func swipeWithRest(
+            _ gesture: HandGesture, _ pointer: SliderPointer, _ hand: Hand, _ halfway: () -> Void
+        ) throws {
+            let (points, others) = try #require(gesture.pointsAroundARest)
+            let way = Array(repeating: points, count: 14)
+            let rest = Array(repeating: others, count: 6) + Array(repeating: others * 6, count: way.count - 6)
+            try swipe(way + rest, pointer, hand) {
+                hand.rested()
+                halfway()
             }
         }
 
@@ -210,52 +249,76 @@ extension WheelTests {
                 sound.hardware.settle()
                 sound.hardware.volumes[3] = level
                 sound.hardware.report()
-                #expect(await waitUntil { abs(((try? pointer.knob("Output volume")) ?? 0) - Double(level)) < 0.001 })
-                try await Task.sleep(for: .milliseconds(50))
+                #expect(await pointer.knob("Output volume", comesTo: Double(level)))
             }
             try pointer.notch(after: 1)
             #expect(abs((sound.hardware.commands.last?.volume ?? 0) - 0.35) < 0.004)
         }
 
         /// What a device ignored must not come all at once when it listens again.
-        @Test func afterARestTheHandBeginsAnew() async throws {
+        @Test func afterARestTheHandBeginsAnew() throws {
+            var time = 1_000.0
+            let real = SliderHand.clock
+            SliderHand.clock = { time }
+            defer { SliderHand.clock = real }
             let sound = sample(.never)
             let pointer = SliderPointer(sound.dropdown)
             try pointer.enter("Output volume")
             try pointer.swipe([10, 10, 10, 10])
             #expect(abs((sound.hardware.commands.last?.volume ?? 0) - 0.5) < 0.004)
-            try await Task.sleep(for: .seconds(SliderHand.rest + 0.1))
+            time += SliderHand.rest + 0.1
             try pointer.notch(after: 1)
             #expect(abs((sound.hardware.commands.last?.volume ?? 0) - 0.35) < 0.004)
         }
 
-        /// A drag takes a window and time, so it has fewer kinds of devices.
-        @Test(arguments: HandMeddling.allCases, [.atOnce, .late(3), .coarsely(0.1)] as [FakeSoundHardware.Answer])
-        func aDragNeverMovesItFurtherEither(meddling: HandMeddling, answer: FakeSoundHardware.Answer) async throws {
-            let sound = sample(answer)
-            let hand = Hand(sound)
-            let pointer = SliderPointer(sound.dropdown)
+        /// Drags the output's knob by 60 points in twelve moves, and returns what was asked for: the press asks
+        /// for the first. `onMove` is
+        /// called after each move with its number.
+        private func drag(
+            _ sound: SampleSound, isUp: Bool, onMove: @escaping @MainActor (Int) -> Void
+        ) async throws -> [Float] {
             try await ActiveApp.pretending {
-                try await ActiveApp.bringToFront(pointer.window)
+                let pointer = SliderPointer(sound.dropdown)
+                ActiveApp.show(pointer.window)
                 let frame = pointer.window.convertFromScreen(try pointer.slider("Output volume").frame)
-                let start = CGPoint(x: frame.minX + frame.width * 0.32, y: frame.midY)
-                var (moves, commands) = (0, 0)
-                try await Mouse.drag(from: start, to: CGPoint(x: start.x + 60, y: start.y), in: pointer.window) {
+                let start = CGPoint(x: frame.minX + frame.width * (isUp ? 0.3 : 0.7), y: frame.midY)
+                var moves = 0
+                let end = CGPoint(x: start.x + (isUp ? 60 : -60), y: start.y)
+                Mouse.dragAtOnce(from: start, to: end, in: pointer.window) {
                     moves += 1
-                    // Five points at a time, on a track a little shorter than the frame.
-                    if moves == 1 {
-                        hand.pressed()
-                    } else {
-                        hand.moved(by: 5 / (frame.width - 24), step: "move \(moves)")
-                    }
-                    if moves == 6 { meddle(meddling, with: sound, hand) }
-                    if moves == 6 { commands = sound.hardware.commands.count }
+                    onMove(moves)
                 }
-                // On another output the drag is over, not only slower.
-                let isOver = [.otherOutput, .otherOutputNotReportedYet, .otherOutputAsLoud].contains(meddling)
-                #expect((sound.hardware.commands.count == commands) == isOver)
+                #expect(moves == 12)
+                return sound.hardware.commands.map(\.volume)
             }
-            check(hand, sound)
+        }
+
+        /// The volume is where the knob is held. Each move of the pointer is as long as the others, so each
+        /// step of the volume is too, whatever the device says, and also when the drag rests halfway or
+        /// somebody else turns the volume. On another output the drag is over. Each takes a window, so
+        /// `SliderHandTests` has the other kinds of devices.
+        @Test(
+            arguments: [nil] + HandMeddling.allCases,
+            [.atOnce, .late(3), .twice(2)] as [FakeSoundHardware.Answer])
+        func aDragIsWhereThePointerIs(meddling: HandMeddling?, answer: FakeSoundHardware.Answer) async throws {
+            for isUp in meddling == nil ? [true, false] : [answer == .atOnce] {
+                let sound = sample(answer, level: isUp ? 0.3 : 0.7)
+                let hand = Hand(sound)
+                let real = SliderHand.clock
+                SliderHand.clock = { hand.time }
+                defer { SliderHand.clock = real }
+                let asked = try await drag(sound, isUp: isUp) { move in
+                    if move == 6 { hand.rested() }
+                    if move == 6, let meddling { meddle(meddling, with: sound, hand) }
+                    sound.hardware.repeatOne()
+                }
+                let isOver = [.otherOutput, .otherOutputNotReportedYet, .otherOutputAsLoud].contains(meddling)
+                #expect(asked.count == (isOver ? 7 : 13), "\(asked)")
+                let steps = zip(asked, asked.dropFirst()).map { $1 - $0 }
+                let step: Float = isUp ? 0.0265 : -0.0265
+                #expect(steps.allSatisfy { abs($0 - step) < 0.002 }, "\(steps)")
+                #expect(sound.hardware.commands.allSatisfy { $0.id == 3 })
+            }
         }
     }
 }

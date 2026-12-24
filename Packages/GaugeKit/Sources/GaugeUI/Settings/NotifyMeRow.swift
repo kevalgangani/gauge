@@ -1,4 +1,5 @@
 import AppKit
+import GaugeCore
 import SwiftUI
 
 /// The "Notify Me" switch under an item's warning in Settings, and below it, while the switch
@@ -7,24 +8,24 @@ import SwiftUI
 /// Turning the switch on asks for the permission the first time.
 public struct NotifyMeRow: View {
     private let isOn: Binding<Bool>
-    private let hasLimit: Bool
+    private let limit: WarningRule.Comparison?
     @Environment(AlertPermission.self) private var permission: AlertPermission?
 
-    /// Creates the rows. `hasLimit` says whether the warning above has a limit to set
-    /// (``WarningRule/hasAdjustableThreshold``) or is just on or off.
-    public init(isOn: Binding<Bool>, hasLimit: Bool) {
+    /// Creates the rows. `limit` says on which side of the limit set above the warning is, and is
+    /// `nil` for a warning that is just on or off (``WarningRule/hasAdjustableThreshold``).
+    public init(isOn: Binding<Bool>, limit: WarningRule.Comparison?) {
         self.isOn = isOn
-        self.hasLimit = hasLimit
+        self.limit = limit
     }
 
     /// The switch, and the permission row while it is needed.
     public var body: some View {
         Toggle(isOn: askingBinding) {
             Text("Notify Me", bundle: .module)
-            if hasLimit {
-                Text("When it stays past this limit for 30 seconds.", bundle: .module)
-            } else {
-                Text("When it lasts for 30 seconds.", bundle: .module)
+            switch limit {
+            case .above: Text("When it stays above this limit for 30 seconds.", bundle: .module)
+            case .below: Text("When it stays below this limit for 30 seconds.", bundle: .module)
+            case nil: Text("When it lasts for 30 seconds.", bundle: .module)
             }
         }
         .task(id: isOn.wrappedValue) { await refresh() }

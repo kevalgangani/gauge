@@ -1,4 +1,5 @@
 import Foundation
+import GaugeCore
 import SystemKit
 
 /// Which mounts the Volumes tile lists, what kind each is, and in what order.
@@ -34,7 +35,7 @@ enum VolumeList {
             let lhsRank = rank(lhs.kind)
             let rhsRank = rank(rhs.kind)
             if lhsRank != rhsRank { return lhsRank < rhsRank }
-            return lhs.name.localizedStandardCompare(rhs.name) == .orderedAscending
+            return NameOrder.isBefore((lhs.name, lhs.id), (rhs.name, rhs.id))
         }
     }
 
@@ -72,6 +73,6 @@ extension VolumeList {
             return UnmountedVolume(
                 id: bsdName, name: disk.volumeName ?? bsdName, sizeBytes: disk.sizeBytes, fileSystemKind: kind)
         }
-        .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        .sortedByName(\.name, id: \.id)
     }
 }

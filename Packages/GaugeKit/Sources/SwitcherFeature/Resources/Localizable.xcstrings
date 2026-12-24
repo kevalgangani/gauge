@@ -2,14 +2,120 @@
   "sourceLanguage" : "en",
   "strings" : {
     "%lld ms" : {
-      "comment" : "App Switcher settings, Appearance: value at the end of the slider 'Wait before opening'. The placeholder is a number of milliseconds, for example '150 ms'. Room for about 8 characters."
+      "comment" : "App Switcher settings, Appearance: value at the end of the slider 'Wait before opening'. The placeholder is a number of milliseconds, for example '150 ms'. Room for about 8 characters.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld ms"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld ms"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld ms"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld मि॰से॰"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lldミリ秒"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld ms"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld毫秒"
+          }
+        }
+      }
     },
     "%lld of %lld" : {
-      "comment" : "Switcher window, beside the text the user typed to search: how many entries match, out of all of them, for example '3 of 12'. No noun follows."
+      "comment" : "Switcher window, beside the text the user typed to search: how many entries match, out of all of them, for example '3 of 12'. No noun follows.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld von %2$lld"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld de %2$lld"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld sur %2$lld"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$lld में से %1$lld"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld / %2$lld"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld de %2$lld"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld/%2$lld"
+          }
+        }
+      }
     },
     "%lld windows" : {
       "comment" : "Under an app's icon in the switcher and read by VoiceOver: how many windows the app has open, for example '3 windows'.",
       "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Fenster"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Fenster"
+                }
+              }
+            }
+          }
+        },
         "en" : {
           "variations" : {
             "plural" : {
@@ -27,280 +133,3979 @@
               }
             }
           }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld ventana"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld ventanas"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld ventanas"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld fenêtre"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld fenêtres"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld fenêtres"
+                }
+              }
+            }
+          }
+        },
+        "hi" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld विंडो"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld विंडो"
+                }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld個のウインドウ"
+                }
+              }
+            }
+          }
+        },
+        "pt-BR" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld janela"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld janelas"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld janelas"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld个窗口"
+                }
+              }
+            }
+          }
         }
       }
     },
-    "A game has taken over a display. Until you leave it, macOS's own switcher answers." : {
-      "comment" : "App Switcher settings: warning sentence that says why the switcher isn't working. 'macOS's own switcher' is the Command-Tab window that comes with macOS."
-    },
-    "A password field or an app keeps typing private. Until it stops, macOS's own switcher answers." : {
-      "comment" : "App Switcher settings: warning sentence that says why the switcher isn't working: macOS's secure keyboard entry is on. 'macOS's own switcher' is the Command-Tab window that comes with macOS."
-    },
     "A rule comes before the choices in Windows." : {
-      "comment" : "App Switcher settings, Apps: note under the list 'Rules for single apps'. 'Windows' is the name of the settings tab; translate it the same way as the tab."
+      "comment" : "App Switcher settings, Apps: note under the list 'Rules for single apps'. 'Windows' is the name of the settings tab; translate it the same way as the tab.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine Regel hat Vorrang vor der Auswahl unter „Fenster“."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las reglas tienen prioridad sobre lo elegido en Ventanas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une règle prévaut sur les choix effectués dans l’onglet Fenêtres."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इन नियमों को “विंडो” टैब के विकल्पों पर प्राथमिकता मिलती है।"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アプリごとのルールは、“ウインドウ”での選択よりも優先されます。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uma regra tem prioridade sobre as escolhas feitas em “Janelas”."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "规则优先于“窗口”中的选项。"
+          }
+        }
+      }
     },
     "Accessibility" : {
-      "comment" : "App Switcher settings, Permissions: title of a row, the macOS permission. Use the name macOS shows for it in System Settings > Privacy & Security."
+      "comment" : "App Switcher settings, Permissions: title of a row, the macOS permission. Use the name macOS shows for it in System Settings > Privacy & Security.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bedienungshilfen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accesibilidad"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accessibilité"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ऐक्सेसिबिलिटी"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アクセシビリティ"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Acessibilidade"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无障碍（辅助功能）"
+          }
+        }
+      }
     },
     "Add Apps" : {
-      "comment" : "App Switcher settings, Apps: button (action) under a list of apps; opens a panel to pick apps."
+      "comment" : "App Switcher settings, Apps: button (action) under a list of apps; opens a panel to pick apps.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apps hinzufügen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añadir apps"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter des apps"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ऐप्स जोड़ें"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アプリを追加"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adicionar Apps"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加App"
+          }
+        }
+      }
     },
     "All" : {
-      "comment" : "App Switcher settings, Windows: one of three segments of 'Apps without a window' (None, Finder, All): all such apps are listed. Room for about 10 characters."
+      "comment" : "App Switcher settings, Windows: one of three segments of 'Apps without a window' (None, Finder, All): all such apps are listed. Room for about 10 characters.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toutes"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सभी"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "すべて"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todos"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全部"
+          }
+        }
+      }
     },
     "All apps and windows" : {
-      "comment" : "App Switcher settings, Shortcuts: title of the first shortcut's row; it switches among all apps and their windows. Also quoted by name inside other sentences."
-    },
-    "All are listed while ⌘⇥ is Gauge's, so none is out of reach. Your own choice is kept." : {
-      "comment" : "App Switcher settings, Windows: sentence under 'Apps without a window' while that choice is locked. 'All' means all apps without a window. ⌘⇥ is the Command-Tab shortcut; keep the symbols."
+      "comment" : "App Switcher settings, Shortcuts: title of the first shortcut's row; it switches among all apps and their windows. Also quoted by name inside other sentences.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle Apps und Fenster"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todas las apps y ventanas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toutes les apps et fenêtres"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सभी ऐप्स और विंडो"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "すべてのアプリとウインドウ"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todos os apps e janelas"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "所有App和窗口"
+          }
+        }
+      }
     },
     "All windows" : {
-      "comment" : "App Switcher settings, Shortcuts: title of the third shortcut's row, a switch; it lists every app's windows."
+      "comment" : "App Switcher settings, Shortcuts: title of the third shortcut's row, a switch; it lists every app's windows.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle Fenster"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todas las ventanas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toutes les fenêtres"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सभी विंडो"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "すべてのウインドウ"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todas as janelas"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "所有窗口"
+          }
+        }
+      }
     },
     "Allowed" : {
-      "comment" : "App Switcher settings, Permissions: state beside a permission that macOS has granted, with a checkmark."
+      "comment" : "App Switcher settings, Permissions: state beside a permission that macOS has granted, with a checkmark.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erlaubt"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permitido"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autorisé"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अनुमति प्राप्त"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "許可済み"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permitida"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已允许"
+          }
+        }
+      }
     },
     "Always listed" : {
-      "comment" : "App Switcher settings, Apps: pop-up choice for one app, at the right of its name: the app is in the switcher even without a window."
+      "comment" : "App Switcher settings, Apps: pop-up choice for one app, at the right of its name: the app is in the switcher even without a window.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Immer anzeigen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar siempre"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toujours afficher"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "हमेशा दिखाएँ"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "常に表示"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar Sempre"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "始终显示"
+          }
+        }
+      }
     },
     "App Icons and Pictures" : {
-      "comment" : "App Switcher settings, Appearance: name under a picture of a layout choice: a row of app icons with pictures of the windows. Room for about 24 characters, may wrap onto two lines."
+      "comment" : "App Switcher settings, Appearance: name under a picture of a layout choice: a row of app icons with pictures of the windows. Room for about 24 characters, may wrap onto two lines.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App-Symbole und Vorschaubilder"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Iconos de apps e imágenes"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Icônes des apps et aperçus"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ऐप आइकॉन और तस्वीरें"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アプリアイコンと画像"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ícones de Apps e Miniaturas"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App图标与缩略图"
+          }
+        }
+      }
     },
     "App Icons and Titles" : {
-      "comment" : "App Switcher settings, Appearance: name under a picture of a layout choice: a list of app icons with window titles. Room for about 24 characters, may wrap onto two lines."
+      "comment" : "App Switcher settings, Appearance: name under a picture of a layout choice: a list of app icons with window titles. Room for about 24 characters, may wrap onto two lines.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App-Symbole und Titel"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Iconos de apps y títulos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Icônes des apps et titres"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ऐप आइकॉन और शीर्षक"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アプリアイコンとタイトル"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ícones de Apps e Títulos"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App图标与标题"
+          }
+        }
+      }
     },
     "Appearance" : {
-      "comment" : "App Switcher settings: title of a tab, how the switcher looks and opens. Room for about 14 characters."
+      "comment" : "App Switcher settings: title of a tab, how the switcher looks and opens. Room for about 14 characters.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aussehen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aspecto"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apparence"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "प्रकटन"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "外観"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aparência"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "外观"
+          }
+        }
+      }
     },
     "Apps" : {
-      "comment" : "App Switcher settings: title of a tab and heading of a group of settings about applications. Room for about 14 characters."
+      "comment" : "App Switcher settings: title of a tab and heading of a group of settings about applications. Room for about 14 characters.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apps"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apps"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apps"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ऐप्स"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アプリ"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apps"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App"
+          }
+        }
+      }
     },
     "Apps without a window" : {
-      "comment" : "App Switcher settings, Windows: label of a segmented choice (None, Finder, All): which running apps that have no open window are listed."
+      "comment" : "App Switcher settings, Windows: label of a segmented choice (None, Finder, All): which running apps that have no open window are listed.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apps ohne Fenster"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apps sin ventanas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apps sans fenêtre"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "बिना विंडो वाले ऐप्स"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ウインドウのないアプリ"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apps sem janela"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有窗口的App"
+          }
+        }
+      }
     },
     "Apps without a window are left out too." : {
-      "comment" : "App Switcher settings, Windows: sentence under the switch 'Leave out windows on other displays'."
+      "comment" : "App Switcher settings, Windows: sentence under the switch 'Leave out windows on other displays'.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apps ohne Fenster werden ebenfalls nicht angezeigt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las apps sin ventanas tampoco se muestran."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les apps sans fenêtre sont également exclues."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "बिना विंडो वाले ऐप्स भी नहीं दिखाए जाते हैं।"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ウインドウのないアプリも除外されます。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os apps sem janela também são omitidos."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有窗口的App也不会列出。"
+          }
+        }
+      }
     },
     "At the End" : {
-      "comment" : "App Switcher settings, Windows: one of three segments of 'Minimized windows' (By Last Use, At the End, Not at All): they are listed last. Room for about 14 characters."
+      "comment" : "App Switcher settings, Windows: one of three segments of 'Minimized windows' (By Last Use, At the End, Not at All): they are listed last. Room for about 14 characters.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Am Ende"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Al final"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "À la fin"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अंत में"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "末尾"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No Final"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "排在末尾"
+          }
+        }
+      }
     },
     "Automatic" : {
-      "comment" : "App Switcher settings, Appearance: pop-up choice for 'Most windows in a row': Gauge decides the number."
+      "comment" : "App Switcher settings, Appearance: pop-up choice for 'Most windows in a row': Gauge decides the number.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatisch"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automático"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatique"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ऑटोमैटिक"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自動"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automático"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自动"
+          }
+        }
+      }
     },
     "By Last Use" : {
-      "comment" : "App Switcher settings, Windows: one of three segments of 'Minimized windows' (By Last Use, At the End, Not at All): sorted with the other windows, most recently used first. Room for about 14 characters."
+      "comment" : "App Switcher settings, Windows: one of three segments of 'Minimized windows' (By Last Use, At the End, Not at All): sorted with the other windows, most recently used first. Room for about 14 characters.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nach letzter Nutzung"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Por último uso"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Par usage récent"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "उपयोग के क्रम में"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用順"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Por Último Uso"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按上次使用时间"
+          }
+        }
+      }
     },
     "Cancel" : {
-      "comment" : "Switcher window, key hint below the icons: action of the Esc key. A verb. Room for about 10 characters."
+      "comment" : "Switcher window, key hint below the icons: action of the Esc key. A verb. Room for about 10 characters.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abbrechen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancelar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Annuler"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "रद्द करें"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "キャンセル"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancelar"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取消"
+          }
+        }
+      }
     },
     "Close" : {
-      "comment" : "Switcher window, key hint below the icons: action of the W key, closes the marked window. A verb. Room for about 10 characters."
+      "comment" : "Switcher window, key hint below the icons: action of the W key, closes the marked window. A verb. Room for about 10 characters.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schließen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cerrar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fermer"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "विंडो बंद करें"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "閉じる"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fechar"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关闭"
+          }
+        }
+      }
     },
     "Every app's windows, without apps that have none." : {
-      "comment" : "App Switcher settings, Shortcuts: sentence under the row 'All windows'. Apps that have no window are not listed."
+      "comment" : "App Switcher settings, Shortcuts: sentence under the row 'All windows'. Apps that have no window are not listed.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Fenster aller Apps, jedoch keine Apps ohne Fenster."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las ventanas de todas las apps, sin las apps que no tienen ninguna."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les fenêtres de toutes les apps, sans les apps qui n’en ont aucune."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "हर ऐप की विंडो; जिन ऐप्स की कोई विंडो नहीं है, वे नहीं दिखाए जाते हैं।"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "すべてのアプリのウインドウを表示します。ウインドウのないアプリは含まれません。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As janelas de todos os apps, sem os apps que não têm nenhuma."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "所有App的窗口，不包括没有窗口的App。"
+          }
+        }
+      }
     },
     "Extra Large" : {
-      "comment" : "App Switcher settings, Appearance: one of four segments of 'Size' (Small, Normal, Large, Extra Large). Room for about 12 characters."
+      "comment" : "App Switcher settings, Appearance: one of four segments of 'Size' (Small, Normal, Large, Extra Large). Room for about 12 characters.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Extragroß"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Extragrande"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Très grande"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अधिक बड़ा"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "特大"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Extra Grande"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "超大"
+          }
+        }
+      }
     },
     "Finder" : {
-      "comment" : "App Switcher settings, Windows: one of three segments of 'Apps without a window' (None, Finder, All). The name of Apple's Finder app; use what macOS calls it."
+      "comment" : "App Switcher settings, Windows: one of three segments of 'Apps without a window' (None, Finder, All). The name of Apple's Finder app; use what macOS calls it.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finder"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finder"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finder"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finder"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finder"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finder"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "访达"
+          }
+        }
+      }
     },
     "For apps that need all of the Mac's power. While one is in front, no window is pictured." : {
-      "comment" : "App Switcher settings, Apps: note under the list 'No new pictures in these apps'. 'Pictured' means a picture (thumbnail) of a window is taken."
+      "comment" : "App Switcher settings, Apps: note under the list 'No new pictures in these apps'. 'Pictured' means a picture (thumbnail) of a window is taken.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Für Apps, die die gesamte Leistung des Mac benötigen. Solange eine davon im Vordergrund ist, werden keine Vorschaubilder von Fenstern erstellt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para apps que necesitan toda la potencia del Mac. Mientras una de ellas está en primer plano, no se captura la imagen de ninguna ventana."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour les apps qui ont besoin de toute la puissance du Mac. Lorsque l’une d’elles est au premier plan, aucun aperçu de fenêtre n’est créé."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "उन ऐप्स के लिए जिन्हें Mac की पूरी क्षमता चाहिए। इनमें से किसी के सबसे आगे होने पर किसी भी विंडो की तस्वीर नहीं ली जाती है।"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Macの性能を最大限に必要とするアプリ向けです。これらのアプリが最前面にある間は、ウインドウの画像は更新されません。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para apps que precisam de toda a capacidade do Mac. Enquanto um deles está em primeiro plano, nenhuma miniatura é criada."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "适用于需要Mac全部性能的App。当其中某个App位于最前面时，不会生成任何窗口的缩略图。"
+          }
+        }
+      }
     },
     "fullscreen" : {
-      "comment" : "Read by VoiceOver after a window's title: state of the window, it is full screen. Lower case, part of a list such as 'Notes, fullscreen, hidden'."
+      "comment" : "Read by VoiceOver after a window's title: state of the window, it is full screen. Lower case, part of a list such as 'Notes, fullscreen, hidden'.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vollbild"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "pantalla completa"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "plein écran"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "फ़ुल स्क्रीन"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "フルスクリーン"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "em tela cheia"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全屏幕"
+          }
+        }
+      }
     },
     "Fullscreen windows stay listed." : {
-      "comment" : "App Switcher settings, Windows: sentence under the switch 'Leave out windows on other Spaces'."
+      "comment" : "App Switcher settings, Windows: sentence under the switch 'Leave out windows on other Spaces'.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vollbildfenster werden weiterhin angezeigt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las ventanas a pantalla completa se siguen mostrando."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les fenêtres en plein écran restent affichées."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "फ़ुल स्क्रीन विंडो सूची में बनी रहती हैं।"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "フルスクリーンのウインドウは表示されたままになります。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As janelas em tela cheia continuam na lista."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全屏幕窗口仍会列出。"
+          }
+        }
+      }
     },
     "hidden" : {
-      "comment" : "Read by VoiceOver after a window's title: state, its app is hidden. Lower case, part of a list such as 'Notes, minimized, hidden'."
+      "comment" : "Read by VoiceOver after a window's title: state, its app is hidden. Lower case, part of a list such as 'Notes, minimized, hidden'.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ausgeblendet"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "oculta"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "masquée"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अदृश्य"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "非表示"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "app oculto"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已隐藏"
+          }
+        }
+      }
     },
     "Hold the modifier keys to keep it open and let go to choose. Add Shift to go backwards." : {
-      "comment" : "App Switcher settings, Shortcuts: note under the shortcuts. 'It' is the switcher. Modifier keys are Command, Option and Control; Shift is the key."
+      "comment" : "App Switcher settings, Shortcuts: note under the shortcuts. 'It' is the switcher. Modifier keys are Command, Option and Control; Shift is the key.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Halte die Sondertasten gedrückt, um den App-Umschalter geöffnet zu lassen, und lass sie los, um auszuwählen. Drücke zusätzlich die Umschalttaste, um rückwärts zu wechseln."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mantén pulsadas las teclas de modificación para que el selector siga abierto y suéltalas para elegir. Añade Mayúsculas para ir hacia atrás."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Maintenez les touches de modification enfoncées pour garder le sélecteur ouvert et relâchez-les pour choisir. Ajoutez la touche Maj pour aller en sens inverse."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "स्विचर को खुला रखने के लिए मॉडिफ़ायर कीज़ दबाए रखें और चुनने के लिए उन्हें छोड़ दें। पीछे जाने के लिए साथ में शिफ़्ट दबाएँ।"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "修飾キーを押したままにするとスイッチャーが表示され続け、キーを放すと選択が確定します。Shiftキーも押すと逆方向に移動します。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mantenha as teclas modificadoras pressionadas para manter o seletor aberto e solte-as para escolher. Adicione Shift para ir para trás."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按住修饰键可让切换器保持打开，松开即可选择。加按Shift键可反向切换。"
+          }
+        }
+      }
     },
     "Ignore the pointer until it clicks" : {
-      "comment" : "App Switcher settings, Appearance: title of a switch. The pointer is the mouse cursor."
+      "comment" : "App Switcher settings, Appearance: title of a switch. The pointer is the mouse cursor.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeiger bis zum Klicken ignorieren"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ignorar el puntero hasta que se haga clic"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ignorer le pointeur jusqu’au clic"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "क्लिक होने तक पॉइंटर को नज़रअंदाज़ करें"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "クリックするまでポインタを無視"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ignorar o cursor até um clique"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "点按前忽略指针"
+          }
+        }
+      }
     },
     "Key %lld" : {
-      "comment" : "Name of a keyboard key that has no other name, shown inside a shortcut, for example 'Key 179'. The number is the key's code, not a count."
+      "comment" : "Name of a keyboard key that has no other name, shown inside a shortcut, for example 'Key 179'. The number is the key's code, not a count.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Taste %lld"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tecla %lld"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touche %lld"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "की %lld"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "キー%lld"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tecla %lld"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按键%lld"
+          }
+        }
+      }
     },
     "Large" : {
-      "comment" : "App Switcher settings, Appearance: one of four segments of 'Size' (Small, Normal, Large, Extra Large). Room for about 12 characters."
+      "comment" : "App Switcher settings, Appearance: one of four segments of 'Size' (Small, Normal, Large, Extra Large). Room for about 12 characters.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Groß"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grande"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grande"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "बड़ा"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "大"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grande"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "大"
+          }
+        }
+      }
     },
     "Launchpad" : {
-      "comment" : "Name of the Launchpad key, shown inside a shortcut. Apple's name; use what macOS calls it."
+      "comment" : "Name of the Launchpad key, shown inside a shortcut. Apple's name; use what macOS calls it.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Launchpad"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Launchpad"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Launchpad"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Launchpad"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Launchpad"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Launchpad"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "启动台"
+          }
+        }
+      }
     },
     "Layout" : {
-      "comment" : "App Switcher settings, Appearance: heading above three pictures to choose the switcher's layout."
+      "comment" : "App Switcher settings, Appearance: heading above three pictures to choose the switcher's layout.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Layout"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disposición"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disposition"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "लेआउट"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "レイアウト"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Layout"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "布局"
+          }
+        }
+      }
     },
     "Leave out windows on other displays" : {
-      "comment" : "App Switcher settings, Windows: title of a switch. A display is a screen."
+      "comment" : "App Switcher settings, Windows: title of a switch. A display is a screen.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fenster auf anderen Displays nicht anzeigen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Omitir las ventanas de otras pantallas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exclure les fenêtres des autres écrans"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अन्य डिस्प्ले की विंडो न दिखाएँ"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ほかのディスプレイのウインドウを除外"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Omitir janelas em outras telas"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不列出其他显示器上的窗口"
+          }
+        }
+      }
     },
     "Leave out windows on other Spaces" : {
-      "comment" : "App Switcher settings, Windows: title of a switch. Spaces are macOS's desktops; use Apple's name for them."
+      "comment" : "App Switcher settings, Windows: title of a switch. Spaces are macOS's desktops; use Apple's name for them.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fenster in anderen Spaces nicht anzeigen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Omitir las ventanas de otros Spaces"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exclure les fenêtres des autres Spaces"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अन्य Spaces की विंडो न दिखाएँ"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ほかの操作スペースのウインドウを除外"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Omitir janelas em outros Spaces"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不列出其他空间中的窗口"
+          }
+        }
+      }
     },
     "Leaves out titles, app names and icons." : {
-      "comment" : "App Switcher settings, Appearance: sentence under the switch 'Show only the pictures'."
+      "comment" : "App Switcher settings, Appearance: sentence under the switch 'Show only the pictures'.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Titel, App-Namen und Symbole werden nicht angezeigt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se omiten los títulos, los nombres de las apps y los iconos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sans les titres, les noms des apps ni les icônes."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "शीर्षक, ऐप के नाम और आइकॉन नहीं दिखाए जाते हैं।"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "タイトル、アプリ名、アイコンは表示されません。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Omite títulos, nomes de apps e ícones."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不显示标题、App名称和图标。"
+          }
+        }
+      }
     },
     "Letting go sooner switches without showing anything." : {
-      "comment" : "App Switcher settings, Appearance: sentence under the slider 'Wait before opening'. 'Letting go' means releasing the shortcut's keys."
+      "comment" : "App Switcher settings, Appearance: sentence under the slider 'Wait before opening'. 'Letting go' means releasing the shortcut's keys.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wenn du die Tasten früher loslässt, wird gewechselt, ohne dass etwas angezeigt wird."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si sueltas las teclas antes, se cambia sin mostrar nada."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si vous relâchez les touches plus tôt, le changement s’effectue sans rien afficher."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इससे पहले कीज़ छोड़ने पर कुछ भी दिखाए बिना स्विच हो जाता है।"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開く前にキーを放すと、何も表示せずに切り替わります。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se você soltar as teclas antes disso, a troca é feita sem mostrar nada."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "提前松开按键会直接切换，不显示任何内容。"
+          }
+        }
+      }
     },
     "List each app once" : {
-      "comment" : "App Switcher settings, Windows: title of a switch: one entry per app, not one per window."
+      "comment" : "App Switcher settings, Windows: title of a switch: one entry per app, not one per window.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jede App nur einmal anzeigen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar cada app una sola vez"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher chaque app une seule fois"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "हर ऐप को एक ही बार दिखाएँ"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "各アプリを1つだけ表示"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar cada app uma só vez"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每个App仅列出一次"
+          }
+        }
+      }
     },
     "List fullscreen windows" : {
-      "comment" : "App Switcher settings, Windows: title of a switch."
-    },
-    "macOS isn't passing keys on, so its own switcher answers. Try turning Accessibility off and on again." : {
-      "comment" : "App Switcher settings: warning sentence that says why the switcher isn't working. 'Accessibility' is the macOS permission in System Settings; translate it the same way as the row title."
+      "comment" : "App Switcher settings, Windows: title of a switch.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vollbildfenster anzeigen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar las ventanas a pantalla completa"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher les fenêtres en plein écran"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "फ़ुल स्क्रीन विंडो दिखाएँ"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "フルスクリーンのウインドウを表示"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar janelas em tela cheia"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "列出全屏幕窗口"
+          }
+        }
+      }
     },
     "minimized" : {
-      "comment" : "Read by VoiceOver after a window's title: state of the window, it is minimized into the Dock. Lower case, part of a list such as 'Notes, minimized, hidden'."
+      "comment" : "Read by VoiceOver after a window's title: state of the window, it is minimized into the Dock. Lower case, part of a list such as 'Notes, minimized, hidden'.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "minimiert"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "minimizada"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "minimisée"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "मिनिमाइज़ किया गया"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "しまわれたウインドウ"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "minimizada"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已最小化"
+          }
+        }
+      }
     },
     "Minimized windows" : {
-      "comment" : "App Switcher settings, Windows: label of a segmented choice (By Last Use, At the End, Not at All)."
+      "comment" : "App Switcher settings, Windows: label of a segmented choice (By Last Use, At the End, Not at All).",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fenster im Dock"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ventanas minimizadas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fenêtres minimisées"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "मिनिमाइज़ की हुई विंडो"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "しまわれたウインドウ"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Janelas minimizadas"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已最小化的窗口"
+          }
+        }
+      }
     },
     "Mission Control" : {
-      "comment" : "Name of the Mission Control key, shown inside a shortcut. Apple's name; use what macOS calls it."
+      "comment" : "Name of the Mission Control key, shown inside a shortcut. Apple's name; use what macOS calls it.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mission Control"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mission Control"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mission Control"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mission Control"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mission Control"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mission Control"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "调度中心"
+          }
+        }
+      }
     },
     "Most windows in a row" : {
-      "comment" : "App Switcher settings, Appearance: label of a pop-up menu: the largest number of window pictures side by side."
+      "comment" : "App Switcher settings, Appearance: label of a pop-up menu: the largest number of window pictures side by side.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Maximale Fensteranzahl pro Reihe"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Máximo de ventanas por fila"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nombre maximal de fenêtres par rangée"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "एक पंक्ति में अधिकतम विंडो"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1行に並べるウインドウの最大数"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Máximo de janelas por linha"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每行最多窗口数"
+          }
+        }
+      }
     },
     "Moving it over an entry doesn't highlight that entry." : {
-      "comment" : "App Switcher settings, Appearance: sentence under the switch 'Ignore the pointer until it clicks'. 'It' is the pointer; an entry is one app or window in the switcher."
+      "comment" : "App Switcher settings, Appearance: sentence under the switch 'Ignore the pointer until it clicks'. 'It' is the pointer; an entry is one app or window in the switcher.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einträge werden nicht hervorgehoben, wenn du den Zeiger darüber bewegst."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Al pasarlo por encima de una entrada, esta no se resalta."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Passer le pointeur sur un élément ne le met pas en surbrillance."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "पॉइंटर को किसी आइटम पर ले जाने से वह आइटम हाइलाइट नहीं होता है।"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ポインタを項目の上に移動しても、その項目は強調表示されません。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Passar o cursor sobre um item não destaca esse item."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将指针移到某一项上时，不会高亮标记该项。"
+          }
+        }
+      }
     },
     "Needed to see the shortcuts and to list and bring forward windows." : {
-      "comment" : "App Switcher settings, Permissions: sentence under the row 'Accessibility': what the permission is needed for."
+      "comment" : "App Switcher settings, Permissions: sentence under the row 'Accessibility': what the permission is needed for.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erforderlich, um die Kurzbefehle zu erkennen sowie Fenster aufzulisten und in den Vordergrund zu bringen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se necesita para detectar los atajos, mostrar las ventanas y traerlas al frente."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nécessaire pour détecter les raccourcis, afficher la liste des fenêtres et les placer au premier plan."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "शॉर्टकट पहचानने, विंडो की सूची दिखाने और विंडो को आगे लाने के लिए आवश्यक।"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ショートカットの検出、およびウインドウの一覧表示と前面への移動に必要です。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Necessária para detectar os atalhos, listar as janelas e trazê-las para a frente."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用于检测快捷键，以及列出窗口并将其移到最前面。"
+          }
+        }
+      }
     },
     "Never listed" : {
-      "comment" : "App Switcher settings, Apps: pop-up choice for one app, at the right of its name: the app is left out of the switcher."
+      "comment" : "App Switcher settings, Apps: pop-up choice for one app, at the right of its name: the app is left out of the switcher.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie anzeigen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No mostrar nunca"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ne jamais afficher"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कभी न दिखाएँ"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "表示しない"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nunca Mostrar"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "永不显示"
+          }
+        }
+      }
     },
     "Next window" : {
-      "comment" : "Switcher window, key hint below the icons: action of the key that goes to the app's next window. Room for about 14 characters."
+      "comment" : "Switcher window, key hint below the icons: action of the key that goes to the app's next window. Room for about 14 characters.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nächstes Fenster"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sig. ventana"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fenêtre suivante"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अगली विंडो"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "次のウインドウ"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Próxima janela"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下一个窗口"
+          }
+        }
+      }
     },
     "No matches" : {
-      "comment" : "Switcher window, in place of the list when nothing matches the typed text. Also read by VoiceOver."
+      "comment" : "Switcher window, in place of the list when nothing matches the typed text. Also read by VoiceOver.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Treffer"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin resultados"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun résultat"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कोई परिणाम नहीं"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一致する項目はありません"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nenhum resultado"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无匹配项"
+          }
+        }
+      }
     },
     "No new pictures in these apps" : {
-      "comment" : "App Switcher settings, Apps: heading above a list of apps: while one of them is in front, no window pictures are taken."
+      "comment" : "App Switcher settings, Apps: heading above a list of apps: while one of them is in front, no window pictures are taken.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine neuen Vorschaubilder in diesen Apps"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin imágenes nuevas en estas apps"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun nouvel aperçu dans ces apps"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इन ऐप्स में नई तस्वीरें न लें"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "画像を更新しないアプリ"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sem Novas Miniaturas Nestes Apps"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用这些App时不生成新缩略图"
+          }
+        }
+      }
     },
     "No open windows" : {
-      "comment" : "Switcher window, on the card and under the icon of an app that has no window. Room for about 20 characters."
+      "comment" : "Switcher window, on the card and under the icon of an app that has no window. Room for about 20 characters.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kein offenes Fenster"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin ventanas abiertas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucune fenêtre"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कोई खुली विंडो नहीं"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ウインドウなし"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sem janelas abertas"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有打开的窗口"
+          }
+        }
+      }
     },
     "no window" : {
-      "comment" : "Read by VoiceOver after an app's name: the app has no open window. Lower case, part of a list such as 'Notes, no window, hidden'."
+      "comment" : "Read by VoiceOver after an app's name: the app has no open window. Lower case, part of a list such as 'Notes, no window, hidden'.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "kein Fenster"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sin ventanas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "aucune fenêtre"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कोई विंडो नहीं"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ウインドウなし"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sem janela"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有窗口"
+          }
+        }
+      }
     },
     "Normal" : {
-      "comment" : "App Switcher settings, Appearance: one of four segments of 'Size' (Small, Normal, Large, Extra Large): the middle, standard size. Room for about 12 characters."
+      "comment" : "App Switcher settings, Appearance: one of four segments of 'Size' (Small, Normal, Large, Extra Large): the middle, standard size. Room for about 12 characters.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Normal"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Normal"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Normale"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सामान्य"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "標準"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Normal"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "标准"
+          }
+        }
+      }
     },
     "Not at All" : {
-      "comment" : "App Switcher settings, Windows: one of three segments of 'Minimized windows' (By Last Use, At the End, Not at All): they are not listed. Room for about 14 characters."
+      "comment" : "App Switcher settings, Windows: one of three segments of 'Minimized windows' (By Last Use, At the End, Not at All): they are not listed. Room for about 14 characters.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht anzeigen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No mostrar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exclues"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "न दिखाएँ"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "表示しない"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não Mostrar"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不显示"
+          }
+        }
+      }
     },
     "on another Space" : {
-      "comment" : "Read by VoiceOver after a window's title: the window is on another desktop (Space). Lower case, part of a list. Use Apple's name for Spaces."
+      "comment" : "Read by VoiceOver after a window's title: the window is on another desktop (Space). Lower case, part of a list. Use Apple's name for Spaces.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "in einem anderen Space"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "en otro Space"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sur un autre Space"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "किसी अन्य Space पर"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "別の操作スペース"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "em outro Space"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在另一个空间中"
+          }
+        }
+      }
     },
     "Only for pictures of windows. Without it, app icons take their place." : {
-      "comment" : "App Switcher settings, Permissions: sentence under the row 'Screen Recording': what the permission is needed for."
+      "comment" : "App Switcher settings, Permissions: sentence under the row 'Screen Recording': what the permission is needed for.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur für Vorschaubilder der Fenster. Ohne diese Berechtigung werden stattdessen App-Symbole angezeigt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo para las imágenes de las ventanas. Sin este permiso, se muestran en su lugar los iconos de las apps."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uniquement pour les aperçus des fenêtres. Sans cette autorisation, les icônes des apps les remplacent."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "केवल विंडो की तस्वीरों के लिए। इसके बिना उनकी जगह ऐप आइकॉन दिखाए जाते हैं।"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ウインドウの画像にのみ使用されます。許可しない場合は、代わりにアプリアイコンが表示されます。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Somente para as miniaturas das janelas. Sem esta permissão, os ícones dos apps aparecem no lugar delas."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仅用于窗口缩略图。没有此权限时，将以App图标代替。"
+          }
+        }
+      }
     },
     "Only with a window" : {
-      "comment" : "App Switcher settings, Apps: pop-up choice for one app, at the right of its name: the app is listed only while it has a window."
+      "comment" : "App Switcher settings, Apps: pop-up choice for one app, at the right of its name: the app is listed only while it has a window.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur mit Fenster"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo si tiene ventanas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uniquement avec une fenêtre"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "केवल विंडो होने पर"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ウインドウがあるときのみ表示"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Somente com Janela"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仅在有窗口时显示"
+          }
+        }
+      }
     },
     "Open on the display" : {
-      "comment" : "App Switcher settings, Appearance: label of a pop-up menu that says on which screen the switcher opens; the choices 'With the pointer', 'With the menu bar' and 'With the window in use' finish the meaning. Translate as a label that stands on its own, for example 'Screen to open on'."
+      "comment" : "App Switcher settings, Appearance: label of a pop-up menu that says on which screen the switcher opens; the choices 'With the pointer', 'With the menu bar' and 'With the window in use' finish the meaning. Translate as a label that stands on its own, for example 'Screen to open on'.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Display für den App-Umschalter"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pantalla donde se abre"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir sur l’écran"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इस डिस्प्ले पर खोलें"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "表示するディスプレイ"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir na tela"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "切换器显示位置"
+          }
+        }
+      }
     },
     "Open System Settings" : {
-      "comment" : "App Switcher settings, Permissions: button (action) that opens macOS's System Settings. Use macOS's name for System Settings."
+      "comment" : "App Switcher settings, Permissions: button (action) that opens macOS's System Settings. Use macOS's name for System Settings.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Systemeinstellungen öffnen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir Ajustes del Sistema"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir Réglages Système"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सिस्टम सेटिंग खोलें"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "システム設定を開く"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir Ajustes do Sistema"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开系统设置"
+          }
+        }
+      }
     },
     "Opening" : {
-      "comment" : "App Switcher settings, Appearance: heading of the settings about how the switcher opens. A noun."
+      "comment" : "App Switcher settings, Appearance: heading of the settings about how the switcher opens. A noun.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffnen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apertura"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouverture"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "खुलने का तरीक़ा"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開くときの動作"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abertura"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开行为"
+          }
+        }
+      }
     },
     "Permissions" : {
-      "comment" : "App Switcher settings, Shortcuts: heading of the macOS permissions the switcher needs."
+      "comment" : "App Switcher settings, Shortcuts: heading of the macOS permissions the switcher needs.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Berechtigungen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permisos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autorisations"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अनुमतियाँ"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アクセス権"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permissões"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "权限"
+          }
+        }
+      }
     },
     "Pictures of Windows" : {
-      "comment" : "App Switcher settings, Appearance: name under a picture of a layout choice: large pictures of the windows. Room for about 24 characters, may wrap onto two lines."
+      "comment" : "App Switcher settings, Appearance: name under a picture of a layout choice: large pictures of the windows. Room for about 24 characters, may wrap onto two lines.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorschaubilder der Fenster"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Imágenes de las ventanas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aperçus des fenêtres"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "विंडो की तस्वीरें"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ウインドウの画像"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Miniaturas das Janelas"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "窗口缩略图"
+          }
+        }
+      }
     },
     "Press New Keys" : {
-      "comment" : "App Switcher settings, Shortcuts: text on a shortcut's button while it waits for the user to press a new shortcut. Room for about 18 characters."
+      "comment" : "App Switcher settings, Shortcuts: text on a shortcut's button while it waits for the user to press a new shortcut. Room for about 18 characters.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tasten drücken"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pulsa las teclas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tapez le raccourci"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "नई कीज़ दबाएँ"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新しいキーを押す"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pressione teclas"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按下新按键"
+          }
+        }
+      }
     },
     "Quit" : {
-      "comment" : "Switcher window, key hint below the icons: action of the Q key, quits the marked app. A verb. Room for about 10 characters."
+      "comment" : "Switcher window, key hint below the icons: action of the Q key, quits the marked app. A verb. Room for about 10 characters.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beenden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salir"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quitter"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ऐप बंद करें"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "終了"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Encerrar"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "退出"
+          }
+        }
+      }
     },
     "Replace macOS's shortcuts on the same keys" : {
-      "comment" : "App Switcher settings, Shortcuts: title of a switch. macOS's shortcuts, such as Command-Tab, give way to Gauge's."
+      "comment" : "App Switcher settings, Shortcuts: title of a switch. macOS's shortcuts, such as Command-Tab, give way to Gauge's.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gleich belegte macOS-Kurzbefehle ersetzen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sustituir los atajos de macOS que usan las mismas teclas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remplacer les raccourcis de macOS qui utilisent les mêmes touches"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "समान कीज़ पर macOS के बजाय Gauge के शॉर्टकट उपयोग करें"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同じキーを使うmacOSのショートカットを置き換える"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Substituir os atalhos do macOS que usam as mesmas teclas"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取代macOS中使用相同按键的快捷键"
+          }
+        }
+      }
     },
     "Rules for single apps" : {
-      "comment" : "App Switcher settings, Apps: heading above a list of apps that each have their own rule."
+      "comment" : "App Switcher settings, Apps: heading above a list of apps that each have their own rule.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Regeln für einzelne Apps"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reglas para apps concretas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Règles par app"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अलग-अलग ऐप्स के लिए नियम"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アプリごとのルール"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Regras para Apps Específicos"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "单个App的规则"
+          }
+        }
+      }
     },
     "Screen Recording" : {
-      "comment" : "App Switcher settings, Permissions: title of a row, the macOS permission. Use the name macOS shows for this list in System Settings > Privacy & Security (newer versions call it 'Screen & System Audio Recording')."
+      "comment" : "App Switcher settings, Permissions: title of a row, the macOS permission. Use the name macOS shows for this list in System Settings > Privacy & Security (newer versions call it 'Screen & System Audio Recording').",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bildschirmaufnahme"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grabación de pantalla"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistrement de l’écran"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "स्क्रीन रिकॉर्डिंग"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "画面収録"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gravação de Tela"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "录屏"
+          }
+        }
+      }
     },
     "Shortcuts" : {
-      "comment" : "App Switcher settings: title of a tab and heading of a group: keyboard shortcuts. Room for about 14 characters."
+      "comment" : "App Switcher settings: title of a tab and heading of a group: keyboard shortcuts. Room for about 14 characters.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kurzbefehle"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Atajos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Raccourcis"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "शॉर्टकट"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ショートカット"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Atalhos"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "快捷键"
+          }
+        }
+      }
     },
     "Show only the pictures" : {
-      "comment" : "App Switcher settings, Appearance: title of a switch: the switcher shows window pictures without any words."
+      "comment" : "App Switcher settings, Appearance: title of a switch: the switcher shows window pictures without any words.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur Vorschaubilder anzeigen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar solo las imágenes"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher uniquement les aperçus"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "केवल तस्वीरें दिखाएँ"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "画像のみを表示"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar somente as miniaturas"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仅显示缩略图"
+          }
+        }
+      }
     },
     "Show which keys can be used" : {
-      "comment" : "App Switcher settings, Appearance: title of a switch: key hints under the icons in the switcher."
+      "comment" : "App Switcher settings, Appearance: title of a switch: key hints under the icons in the switcher.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verfügbare Tasten anzeigen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar qué teclas se pueden usar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher les touches utilisables"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "दिखाएँ कि किन कीज़ का उपयोग किया जा सकता है"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用できるキーを表示"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar as teclas que podem ser usadas"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示可用的按键"
+          }
+        }
+      }
     },
     "Size" : {
-      "comment" : "App Switcher settings, Appearance: label of a segmented choice (Small, Normal, Large, Extra Large): how big the switcher is."
+      "comment" : "App Switcher settings, Appearance: label of a segmented choice (Small, Normal, Large, Extra Large): how big the switcher is.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Größe"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tamaño"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Taille"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आकार"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サイズ"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tamanho"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "大小"
+          }
+        }
+      }
     },
     "Size and contents" : {
-      "comment" : "App Switcher settings, Appearance: heading of the settings for the switcher's size and what it shows."
+      "comment" : "App Switcher settings, Appearance: heading of the settings for the switcher's size and what it shows.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Größe und Inhalt"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tamaño y contenido"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Taille et contenu"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आकार और कॉन्टेंट"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サイズと内容"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tamanho e Conteúdo"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "大小和内容"
+          }
+        }
+      }
     },
     "Small" : {
-      "comment" : "App Switcher settings, Appearance: one of four segments of 'Size' (Small, Normal, Large, Extra Large). Room for about 12 characters."
-    },
-    "The switcher can't work without Accessibility. Until it is allowed, macOS's own switcher answers." : {
-      "comment" : "App Switcher settings: warning sentence that says why the switcher isn't working. 'Accessibility' is the macOS permission; translate it the same way as the row title."
+      "comment" : "App Switcher settings, Appearance: one of four segments of 'Size' (Small, Normal, Large, Extra Large). Room for about 12 characters.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klein"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pequeño"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Petite"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "छोटा"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "小"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pequeno"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "小"
+          }
+        }
+      }
     },
     "They need ⌘, ⌥ or ⌃. Esc keeps the ones there are." : {
-      "comment" : "App Switcher settings, Shortcuts: sentence under a shortcut while it waits for new keys. 'They' are the new keys; 'the ones there are' means the current shortcut. Keep the symbols."
-    },
-    "They work again as soon as the switcher is off or Gauge quits." : {
-      "comment" : "App Switcher settings, Shortcuts: sentence under the switch \"Replace macOS's shortcuts on the same keys\". 'They' are macOS's shortcuts."
+      "comment" : "App Switcher settings, Shortcuts: sentence under a shortcut while it waits for new keys. 'They' are the new keys; 'the ones there are' means the current shortcut. Keep the symbols.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erforderlich ist ⌘, ⌥ oder ⌃. Mit Esc bleiben die bisherigen Tasten erhalten."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deben incluir ⌘, ⌥ o ⌃. Pulsa Esc para conservar las actuales."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le raccourci doit contenir ⌘, ⌥ ou ⌃. La touche Esc conserve le raccourci actuel."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "नई कीज़ में ⌘, ⌥ या ⌃ होना आवश्यक है। Esc दबाने पर मौजूदा कीज़ बनी रहती हैं।"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⌘、⌥、⌃のいずれかを含める必要があります。Escキーを押すと、現在のショートカットのままになります。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As novas teclas precisam incluir ⌘, ⌥ ou ⌃. Pressione Esc para manter as atuais."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新按键需包含⌘、⌥或⌃。按Esc键可保留现有按键。"
+          }
+        }
+      }
     },
     "Those keys belong to “%@”." : {
-      "comment" : "App Switcher settings, Shortcuts: warning under a shortcut after keys that another shortcut already has were pressed. The placeholder is the title of that other shortcut, for example 'All apps and windows'."
+      "comment" : "App Switcher settings, Shortcuts: warning under a shortcut after keys that another shortcut already has were pressed. The placeholder is the title of that other shortcut, for example 'All apps and windows'.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Tasten sind bereits „%@“ zugewiesen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” ya usa esas teclas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ces touches sont déjà attribuées à « %@ »."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ये कीज़ पहले से “%@” के लिए हैं।"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "そのキーは“%@”で使用されています。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Essas teclas pertencem a “%@”."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这些按键已用于“%@”。"
+          }
+        }
+      }
     },
     "Treat hidden apps' windows the same" : {
-      "comment" : "App Switcher settings, Windows: title of a switch under 'Minimized windows': windows of hidden apps are sorted or left out in the same way as minimized ones."
+      "comment" : "App Switcher settings, Windows: title of a switch under 'Minimized windows': windows of hidden apps are sorted or left out in the same way as minimized ones.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fenster ausgeblendeter Apps genauso behandeln"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tratar igual las ventanas de las apps ocultas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Traiter de la même manière les fenêtres des apps masquées"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "छिपाए गए ऐप्स की विंडो पर भी यही लागू करें"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "非表示のアプリのウインドウも同様に扱う"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tratar da mesma forma as janelas de apps ocultos"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "以相同方式处理已隐藏App的窗口"
+          }
+        }
+      }
     },
     "Wait before opening" : {
-      "comment" : "App Switcher settings, Appearance: label of a slider: how long the shortcut is held before the switcher appears."
+      "comment" : "App Switcher settings, Appearance: label of a slider: how long the shortcut is held before the switcher appears.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verzögerung vor dem Öffnen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Demora antes de abrir"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Délai avant l’ouverture"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "खुलने से पहले विलंब"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開くまでの遅延"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Atraso antes de abrir"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开前延迟"
+          }
+        }
+      }
     },
     "Windows" : {
-      "comment" : "App Switcher settings: title of a tab and heading of the settings about which windows are listed. App windows, not the operating system. Room for about 14 characters."
+      "comment" : "App Switcher settings: title of a tab and heading of the settings about which windows are listed. App windows, not the operating system. Room for about 14 characters.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fenster"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ventanas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fenêtres"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "विंडो"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ウインドウ"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Janelas"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "窗口"
+          }
+        }
+      }
     },
     "Windows of the app in front" : {
-      "comment" : "App Switcher settings, Shortcuts: title of the second shortcut's row; it switches among the windows of the frontmost app. Also quoted by name inside other sentences."
-    },
-    "With the menu bar" : {
-      "comment" : "App Switcher settings, Appearance: choice of 'Open on the display': the screen that has the menu bar."
+      "comment" : "App Switcher settings, Shortcuts: title of the second shortcut's row; it switches among the windows of the frontmost app. Also quoted by name inside other sentences.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fenster der App im Vordergrund"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ventanas de la app en primer plano"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fenêtres de l’app au premier plan"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सबसे आगे वाले ऐप की विंडो"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最前面のアプリのウインドウ"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Janelas do app em primeiro plano"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当前App的窗口"
+          }
+        }
+      }
     },
     "With the pointer" : {
-      "comment" : "App Switcher settings, Appearance: choice of 'Open on the display': the screen where the mouse pointer is."
+      "comment" : "App Switcher settings, Appearance: choice of 'Open on the display': the screen where the mouse pointer is.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mit dem Zeiger"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La del puntero"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contenant le pointeur"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "जिस पर पॉइंटर है"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ポインタのあるディスプレイ"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Com o Cursor"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "指针所在的显示器"
+          }
+        }
+      }
     },
     "With the window in use" : {
-      "comment" : "App Switcher settings, Appearance: choice of 'Open on the display': the screen of the window being worked in."
+      "comment" : "App Switcher settings, Appearance: choice of 'Open on the display': the screen of the window being worked in.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mit dem aktiven Fenster"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La de la ventana en uso"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contenant la fenêtre active"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "जिस पर उपयोग में आ रही विंडो है"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用中のウインドウのあるディスプレイ"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Com a Janela em Uso"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当前窗口所在的显示器"
+          }
+        }
+      }
     },
     "“%@” has the same keys. Give this one others to make it work." : {
-      "comment" : "App Switcher settings, Shortcuts: warning under the shortcut 'All windows'. The placeholder is the title of the other shortcut; 'this one' is the shortcut the warning is under, 'others' means other keys."
+      "comment" : "App Switcher settings, Shortcuts: warning under the shortcut 'All windows'. The placeholder is the title of the other shortcut; 'this one' is the shortcut the warning is under, 'others' means other keys.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ verwendet dieselben Tasten. Lege hier andere Tasten fest, damit dieser Kurzbefehl funktioniert."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” usa las mismas teclas. Asigna otras a este atajo para que funcione."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« %@ » utilise les mêmes touches. Attribuez-en d’autres à ce raccourci pour qu’il fonctionne."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” की कीज़ भी यही हैं। यह शॉर्टकट काम करे, इसके लिए दूसरी कीज़ चुनें।"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@”に同じキーが設定されています。このショートカットを使用するには、別のキーを設定してください。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” usa as mesmas teclas. Defina outras para que este atalho funcione."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@”使用了相同的按键。若要让此快捷键生效，请为其指定其他按键。"
+          }
+        }
+      }
     },
     "“%@” then shows only an app's latest window." : {
-      "comment" : "App Switcher settings, Windows: sentence under the switch 'List each app once'. The placeholder is the title of a shortcut, 'All apps and windows'."
+      "comment" : "App Switcher settings, Windows: sentence under the switch 'List each app once'. The placeholder is the title of a shortcut, 'All apps and windows'.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ zeigt dann nur das zuletzt verwendete Fenster einer App an."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En ese caso, “%@” muestra solo la ventana más reciente de cada app."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« %@ » n’affiche alors que la dernière fenêtre utilisée de chaque app."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "तब “%@” में हर ऐप की केवल वही विंडो दिखाई देती है जिसका उपयोग सबसे हाल में हुआ था।"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オンにすると、“%@”には各アプリの最後に使用したウインドウだけが表示されます。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Assim, “%@” mostra somente a janela mais recente de cada app."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此时“%@”仅显示每个App最近使用的窗口。"
+          }
+        }
+      }
     },
     "windowlessApps.none" : {
       "comment" : "App Switcher settings, Windows: one of three segments of 'Apps without a window' (None, Finder, All): no such app is listed. 'None' of the apps. Room for about 10 characters.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "None"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ninguna"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucune"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कोई नहीं"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "なし"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nenhum"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无"
           }
         }
       }
@@ -308,10 +4113,381 @@
     "delay.none" : {
       "comment" : "App Switcher settings, Appearance: value at the end of the slider 'Wait before opening' when there is no wait at all. Room for about 8 characters.",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "None"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ninguna"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कोई नहीं"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "なし"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nenhum"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无"
+          }
+        }
+      }
+    },
+    "While ⌘⇥ opens Gauge's switcher, apps without a window are always listed. Your own choice is kept." : {
+      "comment" : "App Switcher settings, Windows: sentence under 'Apps without a window' while that choice is locked. ⌘⇥ is the Command-Tab shortcut; keep the symbols.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solange ⌘⇥ den App-Umschalter von Gauge öffnet, werden Apps ohne Fenster immer angezeigt. Deine eigene Auswahl bleibt erhalten."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mientras ⌘⇥ abra el selector de Gauge, las apps sin ventanas se mostrarán siempre. Tu elección se conserva."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tant que ⌘⇥ ouvre le sélecteur de Gauge, les apps sans fenêtre sont toujours affichées. Votre choix est conservé."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "जब तक ⌘⇥ से Gauge का स्विचर खुलता है, तब तक बिना विंडो वाले ऐप्स हमेशा दिखाए जाते हैं। आपका चुना हुआ विकल्प बना रहता है।"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⌘⇥でGaugeのスイッチャーを開く設定になっている間は、ウインドウのないアプリが常に表示されます。元の選択は保持されます。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enquanto ⌘⇥ abre o seletor do Gauge, os apps sem janela são sempre mostrados. Sua escolha continua salva."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只要⌘⇥用于打开Gauge的切换器，没有窗口的App就会始终列出。你原来的选择会保留。"
+          }
+        }
+      }
+    },
+    "macOS's shortcuts work again as soon as the switcher is off or Gauge quits." : {
+      "comment" : "App Switcher settings, Shortcuts: sentence under the switch \"Replace macOS's shortcuts on the same keys\".",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die macOS-Kurzbefehle funktionieren wieder, sobald der App-Umschalter deaktiviert oder Gauge beendet wird."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los atajos de macOS vuelven a funcionar en cuanto el selector se desactiva o sales de Gauge."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les raccourcis de macOS fonctionnent à nouveau dès que le sélecteur est désactivé ou que vous quittez Gauge."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“ऐप स्विचर” मॉड्यूल या Gauge बंद होते ही macOS के शॉर्टकट फिर से काम करने लगते हैं।"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "スイッチャーをオフにするかGaugeを終了すると、macOSのショートカットは再び使用できるようになります。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os atalhos do macOS voltam a funcionar assim que o seletor é desativado ou o Gauge é encerrado."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“App切换器”模块关闭或Gauge退出后，macOS的快捷键会立即恢复使用。"
+          }
+        }
+      }
+    },
+    "A game has taken over a display. Until you leave it, macOS's own switcher takes over." : {
+      "comment" : "App Switcher settings: warning sentence that says why the switcher isn't working. 'macOS's own switcher' is the Command-Tab window that comes with macOS.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Spiel hat ein Display vollständig übernommen. Bis du das Spiel verlässt, wird der App-Umschalter von macOS verwendet."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un juego ocupa por completo una pantalla. Hasta que salgas de él, se usa el selector de macOS."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un jeu a pris le contrôle d’un écran. Tant que vous ne l’avez pas quitté, le sélecteur de macOS prend le relais."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "किसी गेम ने डिस्प्ले को अपने नियंत्रण में ले लिया है। जब तक आप गेम से बाहर नहीं निकलते, macOS का अपना स्विचर काम करेगा।"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ゲームがディスプレイを占有しています。ゲームの画面を離れるまで、macOS標準のスイッチャーが使用されます。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Um jogo assumiu o controle de uma tela. Até você sair dele, o macOS usa o próprio seletor."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有游戏占用了一台显示器。在你离开该游戏前，将改用macOS自带的切换器。"
+          }
+        }
+      }
+    },
+    "A password field or an app keeps typing private. Until it stops, macOS's own switcher takes over." : {
+      "comment" : "App Switcher settings: warning sentence that says why the switcher isn't working: macOS's secure keyboard entry is on. 'macOS's own switcher' is the Command-Tab window that comes with macOS.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Passwortfeld oder eine App schützt die Tastatureingabe. Solange das der Fall ist, wird der App-Umschalter von macOS verwendet."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un campo de contraseña o una app mantiene en privado lo que se escribe. Hasta que deje de hacerlo, se usa el selector de macOS."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un champ de mot de passe ou une app protège la saisie. Tant que cette protection est active, le sélecteur de macOS prend le relais."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कोई पासवर्ड फ़ील्ड या ऐप टाइपिंग को निजी रख रहा है। जब तक ऐसा है, macOS का अपना स्विचर काम करेगा।"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "パスワード欄またはアプリによって、キー入力が保護されています。保護が解除されるまで、macOS標準のスイッチャーが使用されます。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Um campo de senha ou um app está mantendo a digitação privada. Até que isso termine, o macOS usa o próprio seletor."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "密码栏或某个App正在保护键入内容的私密性。在此期间，将改用macOS自带的切换器。"
+          }
+        }
+      }
+    },
+    "The switcher can't work without Accessibility. Until it is allowed, macOS's own switcher takes over." : {
+      "comment" : "App Switcher settings: warning sentence that says why the switcher isn't working. 'Accessibility' is the macOS permission; translate it the same way as the row title.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der App-Umschalter funktioniert nicht ohne die Berechtigung „Bedienungshilfen“. Bis sie erteilt ist, wird der App-Umschalter von macOS verwendet."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El selector no puede funcionar sin el permiso de Accesibilidad. Hasta que lo concedas, se usa el selector de macOS."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le sélecteur ne peut pas fonctionner sans l’autorisation Accessibilité. Tant qu’elle n’est pas accordée, le sélecteur de macOS prend le relais."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ऐक्सेसिबिलिटी की अनुमति के बिना स्विचर काम नहीं कर सकता है। अनुमति मिलने तक macOS का अपना स्विचर काम करेगा।"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "スイッチャーを使用するには、“アクセシビリティ”での許可が必要です。許可されるまで、macOS標準のスイッチャーが使用されます。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O seletor não funciona sem a permissão “Acessibilidade”. Até que ela seja concedida, o macOS usa o próprio seletor."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有“无障碍（辅助功能）”权限，切换器无法工作。在获得允许前，将改用macOS自带的切换器。"
+          }
+        }
+      }
+    },
+    "macOS isn't passing keys on, so its own switcher takes over. Try turning Accessibility off and on again." : {
+      "comment" : "App Switcher settings: warning sentence that says why the switcher isn't working. 'Accessibility' is the macOS permission in System Settings; translate it the same way as the row title.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS leitet keine Tastatureingaben weiter. Daher wird der App-Umschalter von macOS verwendet. Versuche, „Bedienungshilfen“ für Gauge zu deaktivieren und wieder zu aktivieren."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS no transmite las pulsaciones de teclas, así que se usa su propio selector. Prueba a desactivar y volver a activar Accesibilidad."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS ne transmet pas les touches : son propre sélecteur prend donc le relais. Essayez de désactiver Accessibilité, puis de l’activer à nouveau."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS दबाई गई कीज़ आगे नहीं भेज रहा है, इसलिए उसका अपना स्विचर काम कर रहा है। ऐक्सेसिबिलिटी को बंद करके फिर से चालू करने की कोशिश करें।"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "キー入力がmacOSから渡されていないため、macOS標準のスイッチャーが使用されています。“アクセシビリティ”をオフにしてから、もう一度オンにしてみてください。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O macOS não está repassando as teclas, por isso usa o próprio seletor. Tente desativar e ativar “Acessibilidade” novamente."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS未传递按键，因此改用其自带的切换器。请尝试关闭“无障碍（辅助功能）”权限，然后重新打开。"
+          }
+        }
+      }
+    },
+    "Main display" : {
+      "comment" : "App Switcher settings, Appearance: choice of 'Open on the display': the main display, as macOS calls the one chosen in System Settings > Displays.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hauptdisplay"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La principal"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Principal"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "मुख्य डिस्प्ले"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "主ディスプレイ"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tela Principal"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "主显示器"
           }
         }
       }

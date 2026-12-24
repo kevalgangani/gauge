@@ -1,7 +1,6 @@
 import AppKit
 import GaugeCore
 import SwiftUI
-import os
 
 /// A module's own command, such as "Open Activity Monitor": the button at the left of its dropdown's
 /// title bar, and the first line of the menu a right click on its items opens.
@@ -62,33 +61,5 @@ public struct DropdownMenuItem: Identifiable, Sendable {
         DropdownMenuItem(id: id, title: title, symbolName: symbolName) {
             ApplicationOpener.open(bundleIdentifier: bundleIdentifier)
         }
-    }
-}
-
-/// Opens apps for ``DropdownMenuItem/openApplication(id:title:bundleIdentifier:)``.
-@MainActor
-enum ApplicationOpener {
-    private nonisolated static let logger = Log.logger(category: "ui")
-
-    /// Opens the app with `bundleIdentifier`. Returns false, after passing a message to
-    /// `report`, when no such app is installed; a later launch failure is reported too.
-    @discardableResult
-    static func open(
-        bundleIdentifier: String,
-        report: @escaping @Sendable (String) -> Void = { logger.error("\($0, privacy: .public)") }
-    ) -> Bool {
-        let workspace = NSWorkspace.shared
-        guard let url = workspace.urlForApplication(withBundleIdentifier: bundleIdentifier) else {
-            // not a text: written to the log.
-            report("App not found: \(bundleIdentifier)")
-            return false
-        }
-        workspace.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration()) { _, error in
-            if let error {
-                // not a text: written to the log.
-                report("Couldn't open \(bundleIdentifier): \(String(describing: error))")
-            }
-        }
-        return true
     }
 }

@@ -25,7 +25,7 @@ final class AlertHarness {
         settings.setAlertEnabled(true, itemID: LevelFeature.itemID)
         controller = StatusBarController(
             features: [feature], settings: settings, sampler: Sampler(interval: .seconds(60)),
-            activator: CombinedQuietActivator())
+            activator: QuietActivator())
         center = AlertCenter(
             controller: controller, notifier: notifier, clock: { [clock] in clock.now },
             date: { [clock] in clock.date })

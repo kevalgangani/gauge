@@ -45,9 +45,3 @@ extension EnvironmentValues {
         set { self[DropdownHistorySourceKey.self] = newValue }
     }
 }
-
-extension View {
-    /// Does nothing. History used to open beside the graph while the pointer rested on it; now a
-    /// ``HistorySection`` has it in its range menu. Kept until every module's graph is one.
-    public func showsHistoryOnHover(of feature: FeatureID) -> some View { self }
-}

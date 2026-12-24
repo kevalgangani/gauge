@@ -15,8 +15,8 @@ import Testing
                 title: "Usage history",
                 graph: .parts(
                     [ChartSeries(id: "app", color: .blue, label: "App", values: [0.2, 0.4])], legend: legend,
-                    range: 0...1, stacked: true, format: HistoryChart.percentText, recordedAs: nil),
-                label: "Memory history", isAvailable: true)
+                    range: 0...1, stacked: true, format: { Formatters.percent($0) }, recordedAs: nil),
+                label: "Memory history", loadState: .ready)
             return NSHostingView(rootView: section.frame(width: 292)).fittingSize.height
         }
         let item = LegendItem(color: .blue, label: "App", value: "40%")
@@ -33,14 +33,14 @@ import Testing
         let line = HistoryLine(seriesKey: "load", label: "1 min", color: .blue)
         let chart = HistoryChartSpec(
             id: "load", title: "Load average", layout: .lines([line]), scale: .fixed(0...1), isFilled: isFilled,
-            format: HistoryChart.percentText)
+            format: { Formatters.percent($0) })
         guard let stored = range.stored else {
             let section = HistorySection(
                 title: "Load average",
                 graph: .parts(
                     [ChartSeries(id: "one", color: .blue, label: "1 min", values: Array(repeating: 0.8, count: 600))],
-                    legend: [], range: 0...1, stacked: stacked, format: HistoryChart.percentText, recordedAs: chart),
-                label: "Load average", isAvailable: true)
+                    legend: [], range: 0...1, stacked: stacked, format: { Formatters.percent($0) }, recordedAs: chart),
+                label: "Load average", loadState: .ready)
             // The graph is the last 60 points of the section.
             return try bluePlaces(section, below: 26, upFrom: 40)
         }
@@ -85,7 +85,7 @@ import Testing
     @Test func theUsersColoursKeepTheChoice() {
         let chart = HistoryChartSpec(
             id: "load", title: "Load average", layout: .lines([]), scale: .fixed(0...1), isFilled: false,
-            format: HistoryChart.percentText)
+            format: { Formatters.percent($0) })
         #expect(!chart.colored(by: DropdownPalette()).isFilled)
     }
 }

@@ -1,31 +1,17 @@
 import AppKit
 import GaugeCore
 import GaugeUI
-import HotkeyKit
 import SwiftUI
 
 @testable import Gauge
 
 // Fakes shared by the Combined item's tests.
 
-protocol CombinedTestID {
-    static var id: FeatureID { get }
-}
-
-enum AlphaID: CombinedTestID {
-    static let id: FeatureID = "alpha"
-}
-
-enum BetaID: CombinedTestID {
-    static let id: FeatureID = "beta"
-}
-
 /// A module counting its lifecycle calls; its items are off by default except the first.
 @MainActor
-final class CombinedTestFeature<ID: CombinedTestID>: Feature {
+final class CombinedTestFeature<ID: TestModuleID>: PlainFeature {
     static var id: FeatureID { ID.id }
     static var displayName: LocalizedStringResource { LocalizedStringResource(stringLiteral: ID.id.rawValue) }
-    static var symbolName: String { "circle" }
 
     var itemIDs: [String]
     /// The items Settings shows as styles of another one, by id.
@@ -47,7 +33,6 @@ final class CombinedTestFeature<ID: CombinedTestID>: Feature {
         self.itemIDs = itemIDs
     }
 
-    let isAvailable = true
     var isPresent = true
     var menuBarItems: [MenuBarItem] {
         itemIDs.map { id in
@@ -77,27 +62,10 @@ final class CombinedTestFeature<ID: CombinedTestID>: Feature {
     var relatedModules: [RelatedModule] = []
     func summaryDidOpen() { summaryOpenCount += 1 }
     func summaryDidClose() { summaryCloseCount += 1 }
-    var settingsView: AnyView? { nil }
     func start(sampler: Sampler) { startCount += 1 }
     func stop() { stopCount += 1 }
     func detailDidOpen() { openCount += 1 }
     func detailDidClose() { closeCount += 1 }
-}
-
-/// Keeps hotkeys in memory.
-@MainActor
-final class MemoryHotkeyStore: HotkeyStoring {
-    private var hotkeys: [String: Hotkey] = [:]
-    func hotkey(named name: String) -> Hotkey? { hotkeys[name] }
-    func setHotkey(_ hotkey: Hotkey?, named name: String) { hotkeys[name] = hotkey }
-}
-
-/// Opens dropdowns without activating the test host or moving focus.
-@MainActor
-final class CombinedQuietActivator: DropdownActivating {
-    func activateApp() {}
-    func makeKey(_ window: NSWindow?) {}
-    func returnFocus() {}
 }
 
 // MARK: - Finding AppKit's controls

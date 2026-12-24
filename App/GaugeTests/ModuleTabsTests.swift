@@ -72,7 +72,7 @@ final class ModuleTabsTests: ModulePageTests {
         }
         // The page's own parts.
         #expect(try texts(on: .dropdown, of: model).contains("Drag to reorder. The preview follows."))
-        #expect(try texts(on: .alerts, of: model).contains("Turn red past a limit"))
+        #expect(try texts(on: .alerts, of: model).contains("Turn red above a limit"))
     }
 
     @Test func aColourOfTheDropdownIsPickedAndPutBack() throws {
@@ -98,10 +98,10 @@ final class ModuleTabsTests: ModulePageTests {
     @Test func theOptionsOfAModuleWithTwoItemsShowOnce() throws {
         let feature = PageFeature<AlphaID>()
         feature.itemIDs = ["volume", "mic"]
-        feature.settingsView = AnyView(Text(verbatim: "Old row"))
+        feature.rows[.options] = "Its options"
         let model = makeModel([feature])
-        #expect(try texts(on: .options, of: model).filter { $0 == "Old row" }.count == 1)
-        #expect(try !texts(on: .menuBar, of: model).contains("Old row"))
+        #expect(try texts(on: .options, of: model).filter { $0 == "Its options" }.count == 1)
+        #expect(try !texts(on: .menuBar, of: model).contains("Its options"))
     }
 
     /// Two items can share one limit, which is then listed once.
@@ -127,7 +127,7 @@ final class ModuleTabsTests: ModulePageTests {
         #expect(model.tabs(of: model.modules[0]) == [.menuBar, .dropdown, .alerts])
         let texts = try texts(on: .alerts, of: model)
         #expect(texts.contains("Every item"))
-        #expect(!texts.contains("Turn red past a limit"))
+        #expect(!texts.contains("Turn red above a limit"))
     }
 
     /// The modules the redesign adds, as the boards have them, whatever this Mac has connected.
@@ -195,12 +195,4 @@ final class ModuleTabsTests: ModulePageTests {
         )
         #expect(model.shortcutIsTaken(keys, by: "mute") == "\(keys.displayText) is already the shortcut for Mic Mute.")
     }
-}
-
-private enum SoundID: CombinedTestID {
-    static let id: FeatureID = "sound"
-}
-
-private enum CPUID: CombinedTestID {
-    static let id: FeatureID = "cpu"
 }

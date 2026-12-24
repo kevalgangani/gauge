@@ -20,7 +20,7 @@ struct OptionsOf170Tests {
         defer { window.close() }
         // SwiftUI builds the elements in the next turns of the run loop.
         let elements = { self.elements(of: option.page, in: window) }
-        #expect(await settles { control(of: option, in: elements()) != nil }, "It has no control: \(option.control)")
+        #expect(await waitUntil { control(of: option, in: elements()) != nil }, "It has no control: \(option.control)")
         let control = try #require(control(of: option, in: elements()))
         #expect(control.isEnabled)
         let before = modules.saved
@@ -29,11 +29,11 @@ struct OptionsOf170Tests {
         case .toggle:
             #expect(control.text == (isOn(option, in: modules) ? "1" : "0"))
             control.press(until: hasSaved)
-        case .remove:
+        case .press:
             control.press(until: hasSaved)
         case .menu(_, let shows, let pick):
             #expect(control.text == shows)
-            Self.choose(pick, in: control, until: hasSaved)
+            control.choose(pick, until: hasSaved)
         case .segment(let shows, let pick):
             #expect(control.text == "1", "\(shows)")
             try #require(neighbour(pick, of: shows, in: elements())).press(until: hasSaved)
@@ -44,7 +44,7 @@ struct OptionsOf170Tests {
             let well = try #require(window.contentView?.colorWell(named: name))
             #expect(well.color.usingColorSpace(.sRGB).map { Color(nsColor: $0).rgbaColor?.hex } == shows)
             well.pick(.init(srgbRed: 1, green: 0, blue: 0, alpha: 1))
-            _ = await settles(hasSaved)
+            _ = await waitUntil { hasSaved() }
         }
         let after = modules.saved
         #expect(after[option.key].map(Self.plain) == option.saves)
@@ -78,7 +78,7 @@ struct OptionsOf170Tests {
             let title = try #require(modules.model.moduleName(forHotkey: name), "\(name)")
             let keys = store.hotkey(named: name)?.displayText
             #expect(
-                await settles {
+                await waitUntil {
                     window.contentView.map { AccessibilityElement(of: $0).all }?
                         .contains {
                             $0.role == NSAccessibility.Role.textField.rawValue && $0.label == title && $0.text == keys
@@ -112,13 +112,12 @@ struct OptionsOf170Tests {
         "KeyboardShortcuts_": "the sheet, above",
         // What Gauge remembers, without a control.
         "hasSeenWelcome": "WelcomeModelTests", "devices.known": "DeviceBatteryModelTests",
+        "disk.knownVolumes": "VolumeChoicesTests",
         "switcher.suppressedSystemShortcuts": "SystemShortcutKeeperTests", "SU": "Sparkle's own",
         // Sound's lists, and what its dropdown changes.
         "sound.cycleOutputs": "SoundSettingsTests", "sound.priority.": "SoundSettingsTests",
         "sound.apps.": "SoundAppsTests and SoundSettingsTests", "sound.mic.": "SoundMicrophoneTests",
         "sound.micMute.": "MicrophoneModelTests",
-        // Modules whose redesign isn't merged yet.
-        "disk.": "to come",
     ]
 
     // MARK: - Settings
@@ -134,16 +133,21 @@ struct OptionsOf170Tests {
     /// Whether what a switch stands for is on.
     private func isOn(_ option: OptionOf170, in modules: StandInModules) -> Bool {
         let value = modules.store.defaults.object(forKey: option.key)
-        if case .toggle(_, let hides?) = option.control {
-            return !(value as? [String] ?? []).contains(hides)
-        }
-        if case .combined = option.page { return modules.model.combined.dropdownIDs.contains("memory") }
+        if case .toggle(_, let hides?, _) = option.control { return !(value as? [String] ?? []).contains(hides) }
+        if case .toggle(_, _, let lists?) = option.control { return (value as? [String] ?? []).contains(lists) }
         return value as? Bool ?? false
     }
 
     /// A saved value on one line, as `OptionOf170` writes it.
     private static func plain(_ saved: String) -> String {
-        saved.replacing(/[\s"\[\]{};]+/, with: " ").trimmingCharacters(in: .whitespaces)
+        var saved = saved
+        // The names in JSON come in any order.
+        if let json = try? JSONSerialization.jsonObject(with: Data(saved.utf8)),
+            let sorted = try? JSONSerialization.data(withJSONObject: json, options: .sortedKeys)
+        {
+            saved = String(bytes: sorted, encoding: .utf8) ?? saved
+        }
+        return saved.replacing(/[\s"\[\]{};]+/, with: " ").trimmingCharacters(in: .whitespaces)
     }
 
     // MARK: - Pages and controls
@@ -176,6 +180,8 @@ struct OptionsOf170Tests {
             contentRect: NSRect(x: 0, y: 0, width: 900, height: 1_600), styleMask: [.titled], backing: .buffered,
             defer: false)
         window.isReleasedWhenClosed = false
+        // The Settings view orders its window in.
+        window.alphaValue = 0
         window.contentView = NSHostingView(
             rootView:
                 view
@@ -199,8 +205,8 @@ struct OptionsOf170Tests {
             all.first { $0.role == role.rawValue && $0.label.hasPrefix(name) }
         }
         switch option.control {
-        case .toggle(let name, _): return named(.checkBox, name) ?? toggle(after: name, in: all)
-        case .remove(let name): return named(.button, "Remove \(name)")
+        case .toggle(let name, _, _): return named(.checkBox, name) ?? toggle(after: name, in: all)
+        case .press(let name): return named(.button, name)
         case .menu(let name, _, _): return named(.popUpButton, name)
         case .segment(let shows, _):
             return all.first {
@@ -223,25 +229,6 @@ struct OptionsOf170Tests {
             .map { $0.all.filter { $0.role == NSAccessibility.Role.radioButton.rawValue } }
             .first { group in group.contains { $0.label == shows && $0.text == "1" } }?
             .first { $0.label == name }
-    }
-
-    /// Opens a menu and picks from it, once it is up.
-    private static func choose(_ title: String, in popUp: AccessibilityElement, until hasSaved: () -> Bool) {
-        let observer = NotificationCenter.default.addObserver(
-            forName: NSMenu.didBeginTrackingNotification, object: nil, queue: nil
-        ) { note in
-            nonisolated(unsafe) let menu = note.object as? NSMenu
-            let timer = Timer(timeInterval: 0.1, repeats: false) { _ in
-                MainActor.assumeIsolated {
-                    menu?.cancelTrackingWithoutAnimation()
-                    guard let menu, menu.indexOfItem(withTitle: title) >= 0 else { return }
-                    menu.performActionForItem(at: menu.indexOfItem(withTitle: title))
-                }
-            }
-            RunLoop.main.add(timer, forMode: .common)
-        }
-        defer { NotificationCenter.default.removeObserver(observer) }
-        popUp.press(until: hasSaved)
     }
 }
 

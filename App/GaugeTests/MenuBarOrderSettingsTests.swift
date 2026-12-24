@@ -41,27 +41,19 @@ final class MenuBarOrderSettingsTests {
         #expect(makeModel().entries.map(\.id) == ["network", "cpu", "memory"])
     }
 
-    @Test func movingAnItemSavesTheOrderAndUpdatesTheMenuBar() throws {
-        let model = makeModel()
-        model.moveItem("network", onto: "cpu")
-        #expect(model.entries.map(\.id) == ["network", "cpu", "memory"])
-        #expect(settings.menuBarOrder == ["network", "cpu", "memory"])
-        #expect(try #require(controller).displayedItemIDs == ["network", "cpu", "memory"])
-    }
-
     /// Items of a module that is off keep their place in the list, so turning it on shows
     /// them where they were put.
     @Test func itemsOfAModuleThatIsOffKeepTheirPlace() throws {
         let model = makeModel([OrderItemsFeature(itemIDs: ["cpu", "memory"]), OtherOrderFeature()])
         model.setModuleEnabled(false, OtherOrderFeature.id)
-        model.moveItem("network", onto: "cpu")
+        model.moveItem("network", to: 0)
         #expect(model.instances.map(\.id) == ["network", "cpu", "memory"])
         #expect(try #require(controller).displayedItemIDs == ["cpu", "memory"])
         model.setModuleEnabled(true, OtherOrderFeature.id)
         #expect(try #require(controller).displayedItemIDs == ["network", "cpu", "memory"])
     }
 
-    @Test func movingAnItemToAnIndexSavesTheOrder() throws {
+    @Test func movingAnItemSavesTheOrderAndUpdatesTheMenuBar() throws {
         let model = makeModel()
         model.moveItem("cpu", to: 2)
         #expect(model.entries.map(\.id) == ["memory", "network", "cpu"])
@@ -71,7 +63,7 @@ final class MenuBarOrderSettingsTests {
 
     @Test func movingAnUnknownItemChangesNothing() {
         let model = makeModel()
-        model.moveItem("battery", onto: "cpu")
+        model.moveItem("battery", to: 0)
         #expect(model.entries.map(\.id) == ["cpu", "memory", "network"])
         #expect(settings.menuBarOrder.isEmpty)
     }
@@ -88,12 +80,12 @@ final class MenuBarOrderSettingsTests {
         #expect(model.instances.map(\.id) == ["network", "cpu", "memory", "headset"])
     }
 
-    /// Every available feature is a module, in feature order; a device-only one too.
+    /// Every available feature is a module, in feature order; one without an item too, such as Bluetooth
+    /// before any device was seen.
     @Test func everyAvailableFeatureIsAModule() {
-        let pageless = OrderItemsFeature(itemIDs: ["device"], hasSettingsPage: false)
-        let model = makeModel([OtherOrderFeature(), pageless])
+        let model = makeModel([OtherOrderFeature(), OrderItemsFeature(itemIDs: [])])
         #expect(model.modules.map(\.id) == [OtherOrderFeature.id, OrderItemsFeature.id])
-        #expect(model.modules[1].templates.isEmpty)
+        #expect(model.modules[1].entries.isEmpty)
     }
 
     // MARK: - Instances
@@ -236,11 +228,10 @@ final class MenuBarOrderSettingsTests {
 
 /// A second module with one item, "network".
 @MainActor
-private final class OtherOrderFeature: Feature {
+private final class OtherOrderFeature: PlainFeature {
     static let id: FeatureID = "otherOrder"
     static let displayName: LocalizedStringResource = "Other"
     static let symbolName = "square"
-    let isAvailable = true
 
     var menuBarItems: [MenuBarItem] {
         let item = MenuBarItem(
@@ -248,22 +239,13 @@ private final class OtherOrderFeature: Feature {
             defaultEnabled: true, reading: { MenuBarReading(valueText: nil, fraction: nil, warningValue: nil) })
         return [item]
     }
-
-    var detailView: AnyView { AnyView(EmptyView()) }
-    var settingsView: AnyView? { nil }
-    func start(sampler: Sampler) {}
-    func stop() {}
-    func detailDidOpen() {}
-    func detailDidClose() {}
 }
 
 /// A module with one item, "counted", that records whether it is running.
 @MainActor
-private final class CountingFeature: Feature {
+private final class CountingFeature: PlainFeature {
     static let id: FeatureID = "counting"
     static let displayName: LocalizedStringResource = "Counting"
-    static let symbolName = "circle"
-    let isAvailable = true
     private(set) var isRunning = false
 
     var menuBarItems: [MenuBarItem] {
@@ -273,51 +255,26 @@ private final class CountingFeature: Feature {
         return [item]
     }
 
-    var detailView: AnyView { AnyView(EmptyView()) }
-    var settingsView: AnyView? { nil }
     func start(sampler: Sampler) { isRunning = true }
     func stop() { isRunning = false }
-    func detailDidOpen() {}
-    func detailDidClose() {}
 }
 
 /// An available feature showing the given items, all on by default.
 @MainActor
-private final class OrderItemsFeature: Feature {
+private final class OrderItemsFeature: PlainFeature {
     static let id: FeatureID = "orderItems"
     static let displayName: LocalizedStringResource = "Items"
-    static let symbolName = "circle"
 
-    let isAvailable = true
     var itemIDs: [String]
-    private let hasSettingsPage: Bool
 
-    init(itemIDs: [String], hasSettingsPage: Bool = true) {
-        self.itemIDs = itemIDs
-        self.hasSettingsPage = hasSettingsPage
-    }
+    init(itemIDs: [String]) { self.itemIDs = itemIDs }
 
     var menuBarItems: [MenuBarItem] {
         itemIDs.map { id in
             MenuBarItem(
                 id: id, title: "Item", caption: "Item", symbolName: "circle", tint: .gray,
-                defaultEnabled: true, hasSettingsPage: hasSettingsPage,
+                defaultEnabled: true,
                 reading: { MenuBarReading(valueText: nil, fraction: nil, warningValue: nil) })
         }
     }
-
-    var settingsPage: FeatureSettingsPage? {
-        hasSettingsPage
-            ? nil
-            : FeatureSettingsPage(
-                title: "Devices", symbolName: "headphones", tint: .blue, summary: "",
-                content: AnyView(EmptyView()))
-    }
-
-    var detailView: AnyView { AnyView(EmptyView()) }
-    var settingsView: AnyView? { nil }
-    func start(sampler: Sampler) {}
-    func stop() {}
-    func detailDidOpen() {}
-    func detailDidClose() {}
 }

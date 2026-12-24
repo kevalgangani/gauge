@@ -86,15 +86,9 @@ final class SystemAlertNotifier: NSObject, AlertNotifying {
         }
     }
 
+    /// Gauge's page in System Settings → Notifications.
     func openNotificationSettings() {
-        guard let url = Self.settingsURL(bundleID: Bundle.main.bundleIdentifier), NSWorkspace.shared.open(url)
-        else { return Self.logger.error("Couldn't open Notifications settings") }
-    }
-
-    /// Gauge's page in System Settings → Notifications, or the whole pane without a `bundleID`.
-    nonisolated static func settingsURL(bundleID: String?) -> URL? {
-        let pane = "x-apple.systempreferences:com.apple.Notifications-Settings.extension"
-        return URL(string: bundleID.map { "\(pane)?id=\($0)" } ?? pane)
+        SystemSettingsPage.notifications(bundleID: Bundle.main.bundleIdentifier).open()
     }
 }
 

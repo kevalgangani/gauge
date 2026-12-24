@@ -1,3 +1,4 @@
+import GaugeCore
 import GaugeUI
 import SwiftUI
 import SystemKit
@@ -11,13 +12,13 @@ struct SoundAppListRows: View {
             Text("Hide apps that aren't playing", bundle: .module)
             Text("Pinned apps and apps you changed stay listed.", bundle: .module)
         }
-        let hidden = appAudio.hiddenApps.sorted { $0.value.localizedStandardCompare($1.value) == .orderedAscending }
+        let hidden = appAudio.hiddenApps.sortedByName(\.value, id: \.key)
         if hidden.isEmpty {
             LabeledContent {
                 Text("None", bundle: .module)
             } label: {
                 Text("Hidden apps", bundle: .module)
-                Text("Open an app in the dropdown to hide it. It plays as usual.", bundle: .module)
+                Text("To hide an app, click it in the dropdown, then Hide. It plays as usual.", bundle: .module)
             }
         }
         ForEach(hidden, id: \.key) { id, name in

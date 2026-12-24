@@ -17,16 +17,13 @@ import Testing
         try await page.elements().filter { $0.role == NSAccessibility.Role.checkBox.rawValue }
     }
 
-    /// Everything is in the group "Contents" of the Dropdown tab, so there is no Options tab, and
-    /// nothing is given a second time.
+    /// Everything is in the group "Contents" of the Dropdown tab, so there is no Options tab.
     @Test func allOptionsAreOnTheDropdownTab() {
         let monitor = SampleCPU().monitor
         #expect(monitor.settingsRows(in: .dropdownContents) != nil)
-        #expect(monitor.settingsView == nil)
         #expect(SettingsTab.allCases.allSatisfy { monitor.settingsSections(in: $0) == nil })
         for item in monitor.menuBarItems {
             #expect(monitor.settingsRows(in: .itemOptions(itemID: item.id)) == nil)
-            #expect(monitor.settingsView(for: item.id) == nil && monitor.settingsSections(for: item.id) == nil)
         }
     }
 

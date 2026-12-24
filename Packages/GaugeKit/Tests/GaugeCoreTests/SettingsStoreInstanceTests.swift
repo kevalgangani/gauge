@@ -10,8 +10,8 @@ import Testing
     @Test func aTemplateNeverSetHasOneInstanceWhenOnByDefault() throws {
         let (d, _) = try testDefaults()
         let s = SettingsStore(defaults: d)
-        #expect(s.instanceIDs(templateID: "cpu", default: true) == ["cpu"])
-        #expect(s.instanceIDs(templateID: "disk", default: false).isEmpty)
+        #expect(s.isEnabled(itemID: "cpu", default: true) && s.savedInstanceIDs(templateID: "cpu") == ["cpu"])
+        #expect(!s.isEnabled(itemID: "disk", default: false))
     }
 
     /// Settings saved by earlier versions: CPU on as a graph, order CPU then Memory.
@@ -23,8 +23,8 @@ import Testing
         d.set(false, forKey: "item.memory.enabled")
         d.set(["cpu", "memory"], forKey: "menuBar.order")
         let s = SettingsStore(defaults: d)
-        #expect(s.instanceIDs(templateID: "cpu", default: false) == ["cpu"])
-        #expect(s.instanceIDs(templateID: "memory", default: true).isEmpty)
+        #expect(s.isEnabled(itemID: "cpu", default: false) && s.savedInstanceIDs(templateID: "cpu") == ["cpu"])
+        #expect(!s.isEnabled(itemID: "memory", default: true))
         #expect(s.style(itemID: "cpu", default: .value) == .graph)
         #expect(s.showValue(itemID: "cpu"))
         #expect(s.menuBarOrder == ["cpu", "memory"])
@@ -36,14 +36,15 @@ import Testing
         let (d, _) = try testDefaults()
         let s = SettingsStore(defaults: d)
         s.setInstanceIDs(["cpu", "cpu#2"], templateID: "cpu")
-        #expect(s.instanceIDs(templateID: "cpu", default: false) == ["cpu", "cpu#2"])
+        #expect(
+            s.isEnabled(itemID: "cpu", default: false) && s.savedInstanceIDs(templateID: "cpu") == ["cpu", "cpu#2"])
         #expect(s.isEnabled(itemID: "cpu", default: false))
         s.setInstanceIDs([], templateID: "cpu")
-        #expect(s.instanceIDs(templateID: "cpu", default: true).isEmpty)
+        #expect(!s.isEnabled(itemID: "cpu", default: true))
         #expect(!s.isEnabled(itemID: "cpu", default: true))
         // Turned on again elsewhere (Welcome), it comes back as one instance.
         s.setEnabled(true, itemID: "cpu")
-        #expect(s.instanceIDs(templateID: "cpu", default: false) == ["cpu"])
+        #expect(s.isEnabled(itemID: "cpu", default: false) && s.savedInstanceIDs(templateID: "cpu") == ["cpu"])
     }
 
     /// Turning a template off keeps its instances, so turning it on again restores them.
@@ -52,9 +53,10 @@ import Testing
         let s = SettingsStore(defaults: d)
         s.setInstanceIDs(["cpu#2", "cpu"], templateID: "cpu")
         s.setEnabled(false, itemID: "cpu")
-        #expect(s.instanceIDs(templateID: "cpu", default: true).isEmpty)
+        #expect(!s.isEnabled(itemID: "cpu", default: true))
         s.setEnabled(true, itemID: "cpu")
-        #expect(s.instanceIDs(templateID: "cpu", default: false) == ["cpu#2", "cpu"])
+        #expect(
+            s.isEnabled(itemID: "cpu", default: false) && s.savedInstanceIDs(templateID: "cpu") == ["cpu#2", "cpu"])
     }
 
     @Test func storedInstancesOfOtherTemplatesAndRepeatsAreIgnored() throws {
@@ -62,9 +64,9 @@ import Testing
         d.set(["memory", "cpu#2", "cpu#2", "cpux"], forKey: "item.cpu.instances")
         d.set(true, forKey: "item.cpu.enabled")
         let s = SettingsStore(defaults: d)
-        #expect(s.instanceIDs(templateID: "cpu", default: false) == ["cpu#2"])
+        #expect(s.isEnabled(itemID: "cpu", default: false) && s.savedInstanceIDs(templateID: "cpu") == ["cpu#2"])
         d.set(["memory"], forKey: "item.cpu.instances")
-        #expect(s.instanceIDs(templateID: "cpu", default: false) == ["cpu"])
+        #expect(s.isEnabled(itemID: "cpu", default: false) && s.savedInstanceIDs(templateID: "cpu") == ["cpu"])
     }
 
     @Test func modulesAreOnUntilTurnedOff() throws {

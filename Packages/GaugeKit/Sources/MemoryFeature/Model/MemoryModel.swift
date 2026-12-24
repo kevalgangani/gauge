@@ -1,7 +1,6 @@
 import GaugeCore
 import Observation
 import SystemKit
-import os
 
 /// Observable memory state shared by the menu bar label and the detail view.
 ///
@@ -10,9 +9,6 @@ import os
 @MainActor
 @Observable
 public final class MemoryModel {
-    /// Consecutive failed reads after which data is reported as unavailable.
-    static let failuresUntilUnavailable = 3
-
     /// The latest memory use; `nil` until the first successful sample.
     public private(set) var usage: MemoryUsage?
     /// The latest swap usage; `nil` when unknown.
@@ -36,9 +32,16 @@ public final class MemoryModel {
     /// Whether to also sample per-process footprints (more expensive; on while the detail view is open).
     public var includeProcesses = false {
         didSet {
-            if includeProcesses && !oldValue { hasProcessSample = false }
+            if includeProcesses && !oldValue {
+                hasProcessSample = false
+                processReading.readAgain()
+            }
         }
     }
+    /// Who the processes are read for, and whether the one list a picture needs is here.
+    @ObservationIgnored var processReading = ProcessListReading()
+    /// Whether the next sample reads the processes.
+    var samplesProcesses: Bool { includeProcesses && processReading.needsList }
     /// `true` once a sample taken with `includeProcesses` on has arrived, so an empty
     /// `topProcesses` then means "nothing to show" rather than "not here yet".
     /// Cleared when process sampling is switched on and by `reset()`.
@@ -68,8 +71,7 @@ public final class MemoryModel {
     @ObservationIgnored private var lastTimestamp: ContinuousClock.Instant?
     /// The last snapshot's statistics, to measure paging against; dropped by `reset()`.
     @ObservationIgnored private var lastStatistics: VMStatistics?
-    @ObservationIgnored private var consecutiveFailures = 0
-    @ObservationIgnored private let logger = Log.logger(category: "memory")
+    @ObservationIgnored private var failures = FailureCounter(category: "memory", subject: "Memory")
 
     /// Creates a model reading from `reader`, keeping `historyCapacity` samples for the graphs.
     public init(reader: any MemoryReading, historyCapacity: Int = 600) {
@@ -85,7 +87,7 @@ public final class MemoryModel {
     /// after a pause. The last values stay visible until the next sample.
     public func reset() {
         lastStatistics = nil
-        consecutiveFailures = 0
+        failures.reset()
         hasProcessSample = false
     }
 
@@ -96,22 +98,14 @@ public final class MemoryModel {
     }
 
     private func sampleOnce() async {
-        let withProcesses = includeProcesses
-        switch await Self.read(from: reader, includeProcesses: withProcesses) {
+        let withProcesses = samplesProcesses
+        switch await readInBackground({ [reader] in try reader.read(includeProcesses: withProcesses) }) {
         case .success(let snapshot):
             record(snapshot, withProcesses: withProcesses)
         case .failure(let error):
-            recordFailure(error)
+            // The last values stay for two failed reads, drawn as before.
+            status = failures.failure(error, hasValue: usage != nil)
         }
-    }
-
-    /// Runs the (blocking) read on a background thread so the main actor stays responsive.
-    private nonisolated static func read(
-        from reader: any MemoryReading, includeProcesses: Bool
-    ) async -> Result<MemorySnapshot, any Error> {
-        await Task.detached(priority: .utility) {
-            Result { try reader.read(includeProcesses: includeProcesses) }
-        }.value
     }
 
     private func record(_ snapshot: MemorySnapshot, withProcesses: Bool) {
@@ -132,31 +126,16 @@ public final class MemoryModel {
         history.append(current.usedFraction)
         usageHistory.append(current)
         sampleStamp += 1
-        topProcesses = MemoryFeature.topProcesses(
-            snapshot.processes, owners: snapshot.owners, groupsByApp: groupsProcesses, limit: processLimit)
-        if withProcesses && includeProcesses { hasProcessSample = true }
-        consecutiveFailures = 0
-        if status != .ok {
-            logger.info("Memory readings available")
+        // While the list is wanted, a read without processes, such as one under way as a dropdown
+        // opened beside the picture, leaves it as it is.
+        if withProcesses || !includeProcesses {
+            topProcesses = MemoryFeature.topProcesses(
+                snapshot.processes, owners: snapshot.owners, groupsByApp: groupsProcesses, limit: processLimit)
         }
-        status = .ok
-    }
-
-    /// Keeps the last good values, so the UI shows them as stale rather than blanking.
-    /// Logs only when the status changes, not on every failing tick.
-    private func recordFailure(_ error: any Error) {
-        consecutiveFailures += 1
-        let neverSucceeded = usage == nil
-        let newStatus: SampleStatus =
-            neverSucceeded || consecutiveFailures >= Self.failuresUntilUnavailable ? .unavailable : .stale
-        if newStatus != status {
-            logger.error(
-                """
-                Memory read failed, now \(String(describing: newStatus), privacy: .public): \
-                \(String(describing: error), privacy: .public)
-                """
-            )
+        if withProcesses && includeProcesses {
+            hasProcessSample = true
+            processReading.received()
         }
-        status = newStatus
+        status = failures.success()
     }
 }

@@ -53,13 +53,13 @@ struct PublicAddressSection: Equatable {
 
     private static let regionalIndicatorA: UInt32 = 0x1F1E6
 
-    init(ipv4: PublicLookup, ipv6: PublicLookup) {
+    init(ipv4: PublicLookup, ipv6: PublicLookup, locale: Locale = .autoupdatingCurrent) {
         loading = Set(IPFamily.allCases.filter { !($0 == .ipv4 ? ipv4 : ipv6).isFinished })
         detailsLoading = !ipv4.isFinished || (ipv4 == .failed && !ipv6.isFinished)
         self.ipv4 = ipv4.info?.address
         self.ipv6 = ipv6.info?.address
         let details = ipv4.info ?? ipv6.info
-        location = details.flatMap(Self.location)
+        location = details.flatMap { Self.location($0, locale: locale) }
         provider = details.flatMap(Self.provider)
     }
 
@@ -99,9 +99,11 @@ struct PublicAddressSection: Equatable {
         }
     }
 
-    private static func location(_ info: PublicAddressInfo) -> String? {
+    /// The country in Gauge's language, where the system knows its code; the service writes English.
+    private static func location(_ info: PublicAddressInfo, locale: Locale) -> String? {
+        let named = info.countryCode.flatMap { locale.localizedString(forRegionCode: $0) }
         let place: String?
-        switch (info.countryName, info.regionName) {
+        switch (named ?? info.countryName, info.regionName) {
         case (let country?, let region?): place = String(localized: "\(country) · \(region)", bundle: .module)
         case (let country?, nil): place = country
         case (nil, let region?): place = region

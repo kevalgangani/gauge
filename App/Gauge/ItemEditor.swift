@@ -39,7 +39,6 @@ struct ItemEditor: View {
         } footer: {
             if !model.isModuleEnabled(module.id) {
                 Text("This module is off. Turn it on in the sidebar to show its items.")
-                    .font(.callout)
                     .foregroundStyle(.secondary)
             }
         }
@@ -98,7 +97,7 @@ struct ItemEditor: View {
                     .settingsPicture()
                     .frame(width: 154, alignment: .leading)
                     .clipped()
-                    .opacity(item.isPresent ? 1 : 0.5)
+                    .dimmedWhileAway(!item.isPresent)
                 ListedItemName(
                     title: editor.title(of: instance) ?? item.title,
                     style: editor.styleName(of: instance) ?? options.style.displayName, absentText: item.awayText,
@@ -117,17 +116,12 @@ struct ItemEditor: View {
     }
 
     private var addButton: some View {
-        Button {
-            isAdding = true
-        } label: {
-            Label("Add Item", systemImage: "plus")
-        }
-        .buttonStyle(.link)
-        .popover(isPresented: $isAdding, arrowEdge: .bottom) {
-            AddItemPopover(
-                items: editor.addable, isShown: editor.isShown, canAdd: editor.canAdd,
-                add: { item in withAnimation(.listChange(reduceMotion: reduceMotion)) { editor.add(item) } })
-        }
+        AddButton(Text("Add Item")) { isAdding = true }
+            .popover(isPresented: $isAdding, arrowEdge: .bottom) {
+                AddItemPopover(
+                    items: editor.addable, isShown: editor.isShown, canAdd: editor.canAdd,
+                    add: { item in withAnimation(.listChange(reduceMotion: reduceMotion)) { editor.add(item) } })
+            }
     }
 }
 
@@ -143,7 +137,7 @@ struct ListedItemName: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            (Text(title) + Text(verbatim: " ") + Text(style).foregroundStyle(.secondary)).lineLimit(1)
+            Text("\(Text(title)) \(Text(style).foregroundStyle(.secondary))").lineLimit(1)
             if let absentText {
                 Spacer(minLength: 0)
                 Text(absentText).foregroundStyle(.secondary).lineLimit(1).layoutPriority(1)
@@ -151,4 +145,10 @@ struct ListedItemName: View {
         }
         .help(absentHelp.map { Text($0) } ?? Text(verbatim: ""))
     }
+}
+
+extension View {
+    /// Dims an item in a list of Settings that isn't in the menu bar now: its module is off or, as for an
+    /// ejected disk, it is away.
+    func dimmedWhileAway(_ isAway: Bool) -> some View { opacity(isAway ? 0.5 : 1) }
 }

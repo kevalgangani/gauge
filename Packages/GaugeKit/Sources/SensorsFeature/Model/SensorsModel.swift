@@ -1,7 +1,6 @@
 import GaugeCore
 import Observation
 import SystemKit
-import os
 
 /// Observable sensor state shared by the menu bar items and the dropdown.
 ///
@@ -10,9 +9,6 @@ import os
 @MainActor
 @Observable
 public final class SensorsModel {
-    /// Consecutive failed reads after which data is reported as unavailable.
-    static let failuresUntilUnavailable = 3
-
     /// Every labelled sensor from the last successful read, in display order.
     public private(set) var sensors: [Sensor] = []
     /// Every fan from the last successful read.
@@ -40,8 +36,7 @@ public final class SensorsModel {
     @ObservationIgnored private let reader: any SensorReading
     @ObservationIgnored private let historyCapacity: Int
     @ObservationIgnored private var lastTimestamp: ContinuousClock.Instant?
-    @ObservationIgnored private var consecutiveFailures = 0
-    @ObservationIgnored private let logger = Log.logger(category: "sensors")
+    @ObservationIgnored private var failures = FailureCounter(category: "sensors", subject: "Sensor")
 
     /// Creates a model reading from `reader`, keeping `historyCapacity` samples for the graphs.
     public init(reader: any SensorReading, historyCapacity: Int = 600) {
@@ -73,6 +68,9 @@ public final class SensorsModel {
     /// data counts, so a Mac with no CPU, GPU or SoC sensor shows "—" rather than a spinner.
     var loadState: LoadState { LoadState(status: status, hasData: !sensors.isEmpty || !fans.isEmpty) }
 
+    /// Counts failed reads anew when sampling resumes after a pause. The last values stay.
+    func resetFailures() { failures.reset() }
+
     /// Takes one sample and updates the published state.
     public func sample() async {
         guard gate.enter() else { return }
@@ -80,21 +78,13 @@ public final class SensorsModel {
     }
 
     private func sampleOnce() async {
-        switch await Self.read(from: reader, includeAll: includeAll) {
+        switch await readInBackground({ [reader, includeAll] in try reader.read(includeAll: includeAll) }) {
         case .success(let snapshot):
             record(snapshot)
         case .failure(let error):
-            recordFailure(error)
+            // The last values stay for two failed reads, drawn as before.
+            status = failures.failure(error, hasValue: lastTimestamp != nil)
         }
-    }
-
-    /// Runs the (blocking) read on a background thread so the main actor stays responsive.
-    private nonisolated static func read(
-        from reader: any SensorReading, includeAll: Bool
-    ) async -> Result<SensorSnapshot, any Error> {
-        await Task.detached(priority: .utility) {
-            Result { try reader.read(includeAll: includeAll) }
-        }.value
     }
 
     private func record(_ snapshot: SensorSnapshot) {
@@ -109,14 +99,10 @@ public final class SensorsModel {
         recordFanSamples(snapshot.fans)
         recordGroupSamples(snapshot.sensors)
         sampleStamp += 1
-        consecutiveFailures = 0
-        if status != .ok {
-            logger.info("Sensor readings available")
-        }
-        status = .ok
+        status = failures.success()
     }
 
-    /// Appends each fan's speed to its own history, for the Fans dropdown's graph, and
+    /// Appends each fan's speed to its own history, for the fans' graph, and
     /// drops the history of fans no longer reported.
     private func recordFanSamples(_ fans: [FanReading]) {
         let reported = Set(fans.map(\.index))
@@ -136,23 +122,5 @@ public final class SensorsModel {
             groupHistories[group.category, default: RingBuffer(capacity: historyCapacity)]
                 .append(group.averageCelsius)
         }
-    }
-
-    /// Keeps the last good values, so the UI shows them as stale rather than blanking.
-    /// Logs only when the status changes, not on every failing tick.
-    private func recordFailure(_ error: any Error) {
-        consecutiveFailures += 1
-        let neverSucceeded = lastTimestamp == nil
-        let newStatus: SampleStatus =
-            neverSucceeded || consecutiveFailures >= Self.failuresUntilUnavailable ? .unavailable : .stale
-        if newStatus != status {
-            logger.error(
-                """
-                Sensor read failed, now \(String(describing: newStatus), privacy: .public): \
-                \(String(describing: error), privacy: .public)
-                """
-            )
-        }
-        status = newStatus
     }
 }

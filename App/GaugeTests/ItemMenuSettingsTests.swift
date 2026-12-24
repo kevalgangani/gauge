@@ -27,7 +27,7 @@ final class ItemMenuSettingsTests {
         let features: [any Feature] = [alpha, CombinedTestFeature<BetaID>(itemIDs: ["three"])]
         let sampler = Sampler()
         controller = StatusBarController(
-            features: features, settings: settings, sampler: sampler, activator: CombinedQuietActivator())
+            features: features, settings: settings, sampler: sampler, activator: QuietActivator())
         model = SettingsModel(
             features: features, settings: settings, sampler: sampler, controller: controller,
             historyRecorder: HistoryRecorder(sources: [], isEnabled: false) { nil })

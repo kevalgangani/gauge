@@ -70,19 +70,19 @@ struct SoundDeviceRow: View {
                 }
             }
             .padding(.vertical, size == .regular ? 3 : 4)
-            .padding(.horizontal, Self.outset)
+            .padding(.horizontal, outset)
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
         .highlightsOnHover()
-        .padding(.horizontal, -Self.outset)
+        .padding(.horizontal, -outset)
         .help(spokenName)
         .accessibilityLabel(spokenName)
         .accessibilityAddTraits(isSelected ? [.isSelected] : [])
     }
 
-    /// How far the highlight reaches past the text on both sides.
-    private static let outset: CGFloat = 6
+    /// The outputs an app can play through are listed in its open row.
+    private var outset: CGFloat { size == .compact ? RowOutset.insideOpenRow : RowOutset.horizontal }
 
     private var spokenName: Text {
         connection.map { Text("\(name), \(String(localized: $0))", bundle: .module) } ?? Text(verbatim: name)

@@ -1,4 +1,3 @@
-import AppKit
 import GaugeCore
 import GaugeUI
 import SwiftUI
@@ -21,28 +20,20 @@ public final class BatteryMonitor: Feature {
     public static let summary = LocalizedStringResource(
         "Charge level, health and time remaining.", bundle: .batteryFeature)
 
-    /// The Battery pane of System Settings, which "Open Battery Settings" opens.
-    static let batterySettingsURL =
-        URL(string: "x-apple.systempreferences:com.apple.Battery-Settings.extension")
-        ?? URL(fileURLWithPath: "/System/Applications/System Settings.app")
-
-    private static let logger = Log.logger(category: "battery")
-
     /// The feature's observable state.
     let model: BatteryModel
     /// The apps using the most energy, for the open dropdown.
     let energy: EnergyModel
     /// The Battery options.
     let preferences: BatteryPreferences
-    /// The dropdown's sections, colours and apps row, edited in Edit Dropdown.
+    /// The dropdown's sections, colours and apps row, changed on the Dropdown tab.
     public let dropdownCustomization: DropdownCustomization?
     /// Whether this Mac has a battery, checked once: it is read on every render path.
     public let isAvailable: Bool
     private let settings: SettingsStore
     private var subscription: SamplerSubscription?
-    private var openDetails = DetailOpenCount()
-    /// Whether the dropdown is open, which lists the apps using the most energy.
-    var isDetailOpen: Bool { openDetails.isOpen }
+    /// Whether the dropdown, or its picture in Settings, is open, which lists the apps using the most energy.
+    var isDetailOpen: Bool { energy.reading.isShown }
     /// Lets history take each sample once.
     private var historyFreshness = HistoryFreshness()
 
@@ -65,7 +56,10 @@ public final class BatteryMonitor: Feature {
         self.dropdownCustomization = BatteryDropdown.customization(settings: settings, preferences: preferences)
         self.isAvailable = reader.hasBattery()
         updateEnergySampling()
-        preferences.processes.onChange = { [weak self] in self?.updateEnergySampling() }
+        preferences.processes.onChange = { [weak self] in
+            self?.energy.readAgain()
+            self?.updateEnergySampling()
+        }
     }
 
     /// The "Battery" item showing the charge; none on a Mac without a battery.
@@ -96,7 +90,9 @@ public final class BatteryMonitor: Feature {
     }
 
     /// Bluetooth devices, where Battery's dropdown used to list them.
-    public var relatedModules: [RelatedModule] { [RelatedModule(sectionID: "devices", featureID: "bluetooth")] }
+    public var relatedModules: [RelatedModule] {
+        [RelatedModule(sectionID: BatteryDropdown.devicesID, featureID: BatteryDropdown.bluetoothID)]
+    }
 
     /// The menu bar reading for `model`: the charge, its history and the battery glyph. The
     /// charge is the warning value only on battery power, so a low charge never turns red
@@ -159,11 +155,12 @@ public final class BatteryMonitor: Feature {
     /// The Charge chart, then the signed Power chart.
     public var historyCharts: [HistoryChartSpec] {
         let label = LocalizedStringResource("Power", bundle: .batteryFeature)
-        let power = HistoryLine(seriesKey: "battery.power", label: label, color: GaugeColor.batteryPower)
+        let power = HistoryLine(seriesKey: BatteryDropdown.powerSeriesKey, label: label, color: GaugeColor.batteryPower)
         return [
             BatteryDropdown.chargeChart,
             HistoryChartSpec(
-                id: "battery.power", title: label, layout: .lines([power]), scale: .signedPeak(floor: 10),
+                id: BatteryDropdown.powerSeriesKey, title: label, layout: .lines([power]),
+                scale: .signedPeak(floor: 10),
                 format: { BatteryText.signedPower($0) }),
         ]
     }
@@ -178,12 +175,9 @@ public final class BatteryMonitor: Feature {
 
     /// `battery.charge`, and `battery.power` (signed: + charging, − discharging) when known.
     static func historyValues(_ snapshot: BatterySnapshot) -> [HistoryValue] {
-        let power = snapshot.batteryWatts.map { [HistoryValue("battery.power", $0)] } ?? []
-        return ([HistoryValue("battery.charge", snapshot.charge)] + power).filter { $0.value.isFinite }
+        let power = snapshot.batteryWatts.map { [HistoryValue(BatteryDropdown.powerSeriesKey, $0)] } ?? []
+        return ([HistoryValue(BatteryDropdown.chargeSeriesKey, snapshot.charge)] + power).filter { $0.value.isFinite }
     }
-
-    /// Nil: the options are in ``settingsSections(in:)`` and ``settingsRows(in:)``.
-    public var settingsView: AnyView? { nil }
 
     /// On Options, a style for each power state.
     public func settingsSections(in tab: SettingsTab) -> AnyView? {
@@ -210,11 +204,7 @@ public final class BatteryMonitor: Feature {
         let openSettings = DropdownMenuItem(
             id: "batterySettings",
             title: LocalizedStringResource("Open Battery Settings", bundle: .batteryFeature), symbolName: "bolt"
-        ) {
-            if !NSWorkspace.shared.open(Self.batterySettingsURL) {
-                Self.logger.error("Couldn't open Battery Settings")
-            }
-        }
+        ) { SystemSettingsPage.battery.open() }
         return [openSettings]
     }
 
@@ -249,10 +239,25 @@ public final class BatteryMonitor: Feature {
 
     /// Samples right away so the dropdown opens with fresh values.
     public func detailDidOpen() {
-        openDetails.open()
+        energy.reading.openDetail()
         updateEnergySampling()
         sampleNow()
         refreshMaximumCapacity()
+    }
+
+    /// Reads the apps using energy once for the picture in Settings.
+    public func previewDidOpen() {
+        energy.reading.openPreview()
+        energy.readAgain(keepingList: false)
+        updateEnergySampling()
+        sampleNow()
+        refreshMaximumCapacity()
+    }
+
+    /// The picture in Settings is gone.
+    public func previewDidClose() {
+        guard energy.reading.closePreview() else { return }
+        updateEnergySampling()
     }
 
     /// Samples at once and asks for the maximum capacity, which the summary shows, but not for the apps
@@ -267,7 +272,7 @@ public final class BatteryMonitor: Feature {
 
     /// Stops refreshing the apps using the most energy, listed only while the dropdown is open.
     public func detailDidClose() {
-        guard openDetails.close() else { return }
+        guard energy.reading.closeDetail() else { return }
         updateEnergySampling()
     }
 

@@ -46,8 +46,7 @@ private let mouseItemID = "battery.device.\(Fixture.mouseAddress)"
     let probe = sampler.subscribe { count += 1 }
     monitor.start(sampler: sampler)
     sampler.start()
-    let deadline = ContinuousClock.now + .seconds(10)
-    while count < 3, ContinuousClock.now < deadline { try? await Task.sleep(for: .milliseconds(5)) }
+    #expect(await waitUntil { count >= 3 })
     monitor.stop()
     sampler.stop()
     probe.cancel()
@@ -71,7 +70,7 @@ private let mouseItemID = "battery.device.\(Fixture.mouseAddress)"
         let items = harness.monitor().menuBarItems
         #expect(items.map(\.id) == [budsItemID, mouseItemID])
         let item = try #require(items.first)
-        #expect(!item.defaultEnabled && item.hasSettingsPage && !item.isPresent && !item.isWatched)
+        #expect(!item.defaultEnabled && !item.isPresent && !item.isWatched)
         #expect(item.supportedStyles == [.value])
         // The device's own name, never looked up in a string catalog.
         #expect(item.title.table == LocalizedStringResource.verbatimTable)
@@ -172,10 +171,7 @@ private let mouseItemID = "battery.device.\(Fixture.mouseAddress)"
         harness.reader.hid = [Fixture.mouseHID()]
         let monitor = harness.monitor()
         monitor.detailDidOpen()
-        let deadline = ContinuousClock.now + .seconds(10)
-        while monitor.devices.connected.count < 2, ContinuousClock.now < deadline {
-            try? await Task.sleep(for: .milliseconds(5))
-        }
+        #expect(await waitUntil { monitor.devices.connected.count >= 2 })
         #expect(monitor.relatedValue == "2 devices")
         // Without a ring to say something, Combined says it beside the name.
         let block = HostedView(CombinedBlock(monitor) {})

@@ -1,4 +1,3 @@
-import AppKit
 import GaugeCore
 import GaugeUI
 import SwiftUI
@@ -19,18 +18,11 @@ public final class BluetoothMonitor: Feature {
     /// The line under its name in Settings.
     public static let summary = LocalizedStringResource("Bluetooth device batteries.", bundle: .bluetoothFeature)
 
-    /// The Bluetooth pane of System Settings, which "Open Bluetooth Settings" opens.
-    static let bluetoothSettingsURL =
-        URL(string: "x-apple.systempreferences:com.apple.BluetoothSettings")
-        ?? URL(fileURLWithPath: "/System/Applications/System Settings.app")
-
-    private static let logger = Log.logger(category: "bluetooth")
-
     /// Connected devices and which are chosen.
     let devices: DeviceBatteryModel
     /// The Bluetooth options.
     let preferences: BluetoothPreferences
-    /// The dropdown's sections, colours and apps row, edited in Edit Dropdown.
+    /// The dropdown's sections, colours and apps row, changed on the Dropdown tab.
     public let dropdownCustomization: DropdownCustomization?
     private let customization: DropdownCustomization
     private let settings: SettingsStore
@@ -83,9 +75,6 @@ public final class BluetoothMonitor: Feature {
         return AnyView(DeviceDetailView(devices: devices, id: id, name: name))
     }
 
-    /// Every option has its place in ``settingsSections(in:)``.
-    public var settingsView: AnyView? { nil }
-
     /// How AirPods look on the Menu Bar tab, and every device's one limit on the Alerts tab.
     public func settingsSections(in tab: SettingsTab) -> AnyView? {
         switch tab {
@@ -104,11 +93,7 @@ public final class BluetoothMonitor: Feature {
             id: "bluetoothSettings",
             title: LocalizedStringResource("Open Bluetooth Settings", bundle: .bluetoothFeature),
             symbolName: "headphones"
-        ) {
-            if !NSWorkspace.shared.open(Self.bluetoothSettingsURL) {
-                Self.logger.error("Couldn't open Bluetooth Settings")
-            }
-        }
+        ) { SystemSettingsPage.bluetooth.open() }
         return [openSettings]
     }
 
