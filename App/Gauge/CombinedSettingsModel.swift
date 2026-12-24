@@ -200,18 +200,27 @@ final class CombinedSettingsModel {
 
     // MARK: - Dropdown
 
+    /// The modules chosen for the dropdown, also those that are off, which have no row.
+    private var chosenModules: [FeatureID] {
+        CombinedLayout.dropdownModuleIDs(features: features, settings: settings)
+    }
+
     /// Stacks the module `id` in the dropdown (at the bottom), or takes it out.
     func setDropdownIncluded(_ isOn: Bool, featureID id: FeatureID) {
-        let others = dropdownIDs.filter { $0 != id }
+        let others = chosenModules.filter { $0 != id }
         saveDropdown(isOn ? others + [id] : others)
     }
 
     /// Moves the module `id` to `index` of ``dropdownRows``. Only the order of the chosen ones is saved,
-    /// and only when it changes: until then the list follows the readings.
+    /// and only when it changes: until then the list follows the readings. Those that are off keep their
+    /// places in it.
     func moveDropdownModule(_ id: FeatureID, to index: Int) {
         let rows = ListOrder.moving(id.rawValue, to: index, in: dropdownRows.map(\.featureID.rawValue))
-        let moved = rows.map(FeatureID.init(rawValue:)).filter(dropdownIDs.contains)
-        if moved != dropdownIDs { saveDropdown(moved) }
+        let listed = dropdownIDs.map(\.rawValue)
+        guard let place = rows.filter(listed.contains).firstIndex(of: id.rawValue) else { return }
+        let chosen = chosenModules.map(\.rawValue)
+        let moved = ListOrder.moving(id.rawValue, to: place, listed: listed, in: chosen)
+        if moved != chosen { saveDropdown(moved.map(FeatureID.init(rawValue:))) }
     }
 
     private func saveDropdown(_ ids: [FeatureID]) {
