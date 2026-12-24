@@ -1,5 +1,6 @@
 import AppKit
 import GaugeTestSupport
+import GaugeUI
 import SwiftUI
 import Testing
 
@@ -119,7 +120,7 @@ import Testing
     // MARK: The panel
 
     @Test func itNeverTakesFocusOrClicks() {
-        let panel = SoundHUD.makePanel()
+        let panel = NoticePanel.makePanel()
         #expect(panel.ignoresMouseEvents)
         #expect(!panel.canBecomeKey && !panel.canBecomeMain)
         #expect(panel.styleMask.contains(.nonactivatingPanel))
@@ -128,6 +129,6 @@ import Testing
 
     /// In every space, and over an app that fills the screen, as in a call.
     @Test func itShowsOverFullScreenApps() {
-        #expect(SoundHUD.makePanel().collectionBehavior.isSuperset(of: [.canJoinAllSpaces, .fullScreenAuxiliary]))
+        #expect(NoticePanel.makePanel().collectionBehavior.isSuperset(of: [.canJoinAllSpaces, .fullScreenAuxiliary]))
     }
 }

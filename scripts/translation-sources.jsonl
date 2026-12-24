@@ -33,6 +33,7 @@
 {"catalog": "App/Gauge/Localizable.xcstrings", "key": "Check Now", "english": "Check Now", "languages": ["hi", "es", "de", "fr", "pt-BR", "ja", "zh-Hans"]}
 {"catalog": "App/Gauge/Localizable.xcstrings", "key": "Check for updates automatically", "english": "Check for updates automatically", "languages": ["hi", "es", "de", "fr", "pt-BR", "ja", "zh-Hans"]}
 {"catalog": "App/Gauge/Localizable.xcstrings", "key": "Checking for updates", "english": "Checking for updates", "languages": ["hi", "es", "de", "fr", "pt-BR", "ja", "zh-Hans"]}
+{"catalog": "App/Gauge/Localizable.xcstrings", "key": "Choose an area of the screen, and its text is on the clipboard.", "english": "Choose an area of the screen, and its text is on the clipboard.", "languages": ["hi", "es", "de", "fr", "pt-BR", "ja", "zh-Hans"]}
 {"catalog": "App/Gauge/Localizable.xcstrings", "key": "Choose modules for this dropdown in Settings.", "english": "Choose modules for this dropdown in Settings.", "languages": ["hi", "es", "de", "fr", "pt-BR", "ja", "zh-Hans"]}
 {"catalog": "App/Gauge/Localizable.xcstrings", "key": "Choose what to show in your menu bar. You can change it any time.", "english": "Choose what to show in your menu bar. You can change it any time.", "languages": ["hi", "es", "de", "fr", "pt-BR", "ja", "zh-Hans"]}
 {"catalog": "App/Gauge/Localizable.xcstrings", "key": "Clear History", "english": "Clear History", "languages": ["hi", "es", "de", "fr", "pt-BR", "ja", "zh-Hans"]}
@@ -44,6 +45,7 @@
 {"catalog": "App/Gauge/Localizable.xcstrings", "key": "Combined is off. Turn it on in the sidebar to show it in the menu bar.", "english": "Combined is off. Turn it on in the sidebar to show it in the menu bar.", "languages": ["hi", "es", "de", "fr", "pt-BR", "ja", "zh-Hans"]}
 {"catalog": "App/Gauge/Localizable.xcstrings", "key": "Contents", "english": "Contents", "languages": ["hi", "es", "de", "fr", "pt-BR", "ja", "zh-Hans"]}
 {"catalog": "App/Gauge/Localizable.xcstrings", "key": "Continue", "english": "Continue", "languages": ["hi", "es", "de", "fr", "pt-BR", "ja", "zh-Hans"]}
+{"catalog": "App/Gauge/Localizable.xcstrings", "key": "Copy Text", "english": "Copy Text", "languages": ["hi", "es", "de", "fr", "pt-BR", "ja", "zh-Hans"]}
 {"catalog": "App/Gauge/Localizable.xcstrings", "key": "Couldn't check for updates", "english": "Couldn't check for updates", "languages": ["hi", "es", "de", "fr", "pt-BR", "ja", "zh-Hans"]}
 {"catalog": "App/Gauge/Localizable.xcstrings", "key": "Couldn't update Gauge", "english": "Couldn't update Gauge", "languages": ["hi", "es", "de", "fr", "pt-BR", "ja", "zh-Hans"]}
 {"catalog": "App/Gauge/Localizable.xcstrings", "key": "Custom", "english": "Custom", "languages": ["hi", "es", "de", "fr", "pt-BR", "ja", "zh-Hans"]}
@@ -180,6 +182,7 @@
 {"catalog": "App/Gauge/Localizable.xcstrings", "key": "Welcome window", "english": "Welcome window", "languages": ["hi", "es", "de", "fr", "pt-BR", "ja", "zh-Hans"]}
 {"catalog": "App/Gauge/Localizable.xcstrings", "key": "What's new", "english": "What's new", "languages": ["hi", "es", "de", "fr", "pt-BR", "ja", "zh-Hans"]}
 {"catalog": "App/Gauge/Localizable.xcstrings", "key": "Width", "english": "Width", "languages": ["hi", "es", "de", "fr", "pt-BR", "ja", "zh-Hans"]}
+{"catalog": "App/Gauge/Localizable.xcstrings", "key": "Works in any app.", "english": "Works in any app.", "languages": ["hi", "es", "de", "fr", "pt-BR", "ja", "zh-Hans"]}
 {"catalog": "App/Gauge/Localizable.xcstrings", "key": "Wrong word or translation", "english": "Wrong word or translation", "languages": ["hi", "es", "de", "fr", "pt-BR", "ja", "zh-Hans"]}
 {"catalog": "App/Gauge/Localizable.xcstrings", "key": "frequency.medium", "english": "Medium", "languages": ["hi", "es", "de", "fr", "pt-BR", "ja", "zh-Hans"]}
 {"catalog": "App/Gauge/Localizable.xcstrings", "key": "gap.width.narrow", "english": "Narrow", "languages": ["hi", "es", "de", "fr", "pt-BR", "ja", "zh-Hans"]}
@@ -349,6 +352,24 @@
 {"catalog": "Packages/GaugeKit/Sources/ClockFeature/Resources/Localizable.xcstrings", "key": "search.countryAndZone", "english": "%1$@, %2$@", "languages": ["hi", "es", "de", "fr", "pt-BR", "ja", "zh-Hans"]}
 {"catalog": "Packages/GaugeKit/Sources/ClockFeature/Resources/Localizable.xcstrings", "key": "tomorrow", "english": "tomorrow", "languages": ["hi", "es", "de", "fr", "pt-BR", "ja", "zh-Hans"]}
 {"catalog": "Packages/GaugeKit/Sources/ClockFeature/Resources/Localizable.xcstrings", "key": "yesterday", "english": "yesterday", "languages": ["hi", "es", "de", "fr", "pt-BR", "ja", "zh-Hans"]}
+{"catalog": "Packages/GaugeKit/Sources/CopyTextFeature/Resources/Localizable.xcstrings", "key": "Allow Screen Recording", "english": "Allow Screen Recording", "languages": ["hi", "es", "de", "fr", "pt-BR", "ja", "zh-Hans"]}
+{"catalog": "Packages/GaugeKit/Sources/CopyTextFeature/Resources/Localizable.xcstrings", "key": "Allowed", "english": "Allowed", "languages": ["hi", "es", "de", "fr", "pt-BR", "ja", "zh-Hans"]}
+{"catalog": "Packages/GaugeKit/Sources/CopyTextFeature/Resources/Localizable.xcstrings", "key": "Copy Text", "english": "Copy Text", "languages": ["hi", "es", "de", "fr", "pt-BR", "ja", "zh-Hans"]}
+{"catalog": "Packages/GaugeKit/Sources/CopyTextFeature/Resources/Localizable.xcstrings", "key": "Join lines", "english": "Join lines", "languages": ["hi", "es", "de", "fr", "pt-BR", "ja", "zh-Hans"]}
+{"catalog": "Packages/GaugeKit/Sources/CopyTextFeature/Resources/Localizable.xcstrings", "key": "Makes one line of each paragraph.", "english": "Makes one line of each paragraph.", "languages": ["hi", "es", "de", "fr", "pt-BR", "ja", "zh-Hans"]}
+{"catalog": "Packages/GaugeKit/Sources/CopyTextFeature/Resources/Localizable.xcstrings", "key": "Needed to see the area you choose.", "english": "Needed to see the area you choose.", "languages": ["hi", "es", "de", "fr", "pt-BR", "ja", "zh-Hans"]}
+{"catalog": "Packages/GaugeKit/Sources/CopyTextFeature/Resources/Localizable.xcstrings", "key": "No text found", "english": "No text found", "languages": ["hi", "es", "de", "fr", "pt-BR", "ja", "zh-Hans"]}
+{"catalog": "Packages/GaugeKit/Sources/CopyTextFeature/Resources/Localizable.xcstrings", "key": "Open System Settings", "english": "Open System Settings", "languages": ["hi", "es", "de", "fr", "pt-BR", "ja", "zh-Hans"]}
+{"catalog": "Packages/GaugeKit/Sources/CopyTextFeature/Resources/Localizable.xcstrings", "key": "Permissions", "english": "Permissions", "languages": ["hi", "es", "de", "fr", "pt-BR", "ja", "zh-Hans"]}
+{"catalog": "Packages/GaugeKit/Sources/CopyTextFeature/Resources/Localizable.xcstrings", "key": "Reading the text…", "english": "Reading the text…", "languages": ["hi", "es", "de", "fr", "pt-BR", "ja", "zh-Hans"]}
+{"catalog": "Packages/GaugeKit/Sources/CopyTextFeature/Resources/Localizable.xcstrings", "key": "Screen Recording", "english": "Screen Recording", "languages": ["hi", "es", "de", "fr", "pt-BR", "ja", "zh-Hans"]}
+{"catalog": "Packages/GaugeKit/Sources/CopyTextFeature/Resources/Localizable.xcstrings", "key": "Show what was copied", "english": "Show what was copied", "languages": ["hi", "es", "de", "fr", "pt-BR", "ja", "zh-Hans"]}
+{"catalog": "Packages/GaugeKit/Sources/CopyTextFeature/Resources/Localizable.xcstrings", "key": "Text copied", "english": "Text copied", "languages": ["hi", "es", "de", "fr", "pt-BR", "ja", "zh-Hans"]}
+{"catalog": "Packages/GaugeKit/Sources/CopyTextFeature/Resources/Localizable.xcstrings", "key": "The first time, macOS needs up to a minute.", "english": "The first time, macOS needs up to a minute.", "languages": ["hi", "es", "de", "fr", "pt-BR", "ja", "zh-Hans"]}
+{"catalog": "Packages/GaugeKit/Sources/CopyTextFeature/Resources/Localizable.xcstrings", "key": "The start of the text, for a moment.", "english": "The start of the text, for a moment.", "languages": ["hi", "es", "de", "fr", "pt-BR", "ja", "zh-Hans"]}
+{"catalog": "Packages/GaugeKit/Sources/CopyTextFeature/Resources/Localizable.xcstrings", "key": "The text couldn't be read", "english": "The text couldn't be read", "languages": ["hi", "es", "de", "fr", "pt-BR", "ja", "zh-Hans"]}
+{"catalog": "Packages/GaugeKit/Sources/CopyTextFeature/Resources/Localizable.xcstrings", "key": "The text is read on this Mac and goes to the clipboard. If the area has no text but a QR code, what the code says is copied.", "english": "The text is read on this Mac and goes to the clipboard. If the area has no text but a QR code, what the code says is copied.", "languages": ["hi", "es", "de", "fr", "pt-BR", "ja", "zh-Hans"]}
+{"catalog": "Packages/GaugeKit/Sources/CopyTextFeature/Resources/Localizable.xcstrings", "key": "Turn on Gauge in System Settings, then try again.", "english": "Turn on Gauge in System Settings, then try again.", "languages": ["hi", "es", "de", "fr", "pt-BR", "ja", "zh-Hans"]}
 {"catalog": "Packages/GaugeKit/Sources/DiskFeature/Resources/Localizable.xcstrings", "key": "%@ / %@", "english": "%1$@ / %2$@", "languages": ["hi", "es", "de", "fr", "pt-BR", "ja", "zh-Hans"]}
 {"catalog": "Packages/GaugeKit/Sources/DiskFeature/Resources/Localizable.xcstrings", "key": "%@ free", "english": "%@ free", "languages": ["hi", "es", "de", "fr", "pt-BR", "ja", "zh-Hans"]}
 {"catalog": "Packages/GaugeKit/Sources/DiskFeature/Resources/Localizable.xcstrings", "key": "%@ is using “%@”. Quit the app or close the files on that disk, then try again.", "english": "%@ is using “%@”. Quit the app or close the files on that disk, then try again.", "languages": ["hi", "es", "de", "fr", "pt-BR", "ja", "zh-Hans"]}

@@ -35,6 +35,20 @@ final class DropdownHotkeyTests {
         #expect(DropdownHotkeys.name(for: "cpu") == "dropdown.cpu")
     }
 
+    /// A tool's keys are Gauge's only while the tool is on.
+    @Test func aToolsShortcutComesAndGoesWithTheTool() async {
+        let tool = FakeTool()
+        var names: Set<String> = []
+        let hotkeys = DropdownHotkeys(
+            featureIDs: [], shortcuts: tool.shortcuts, store: MemoryHotkeyStore(), setActions: { names = Set($0.keys) })
+        hotkeys.register { _ in }
+        #expect(names.isEmpty)
+        for isEnabled in [true, false, true] {
+            tool.isEnabled = isEnabled
+            #expect(await waitUntil { names == (isEnabled ? ["tool.act"] : []) })
+        }
+    }
+
     /// A shortcut is saved under its name, so one that lost its name would do nothing and still keep
     /// its keys from other apps.
     @Test func everyShortcutSavedBy170StillHasItsName() throws {
@@ -283,4 +297,15 @@ private final class HotkeyFeatureB: PlainFeature {
     MenuBarItem(
         id: id, title: "Item", caption: "Item", symbolName: "circle", tint: .gray, defaultEnabled: true,
         reading: { MenuBarReading(valueText: "1", fraction: nil, warningValue: nil) })
+}
+
+/// A tool with one shortcut.
+@MainActor @Observable
+private final class FakeTool: SettingsTool {
+    var isEnabled = false
+    var tabs: [SettingsToolTab] { [] }
+    var shortcuts: [FeatureShortcut] {
+        [FeatureShortcut(id: "tool.act", title: "Act", isActive: { self.isEnabled }, action: {})]
+    }
+    func apply() {}
 }

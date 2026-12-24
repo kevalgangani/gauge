@@ -12,14 +12,15 @@ import SwiftUI
 /// before. A page is always selected.
 struct SettingsView: View {
     /// The content's size, below the toolbar, when the window opens: with the 52 pt unified
-    /// toolbar the window is 900 × 640. The width is fixed, as in System Settings, but for
-    /// a language whose page names need a wider sidebar, by which the window is wider then; the
+    /// toolbar the window is 900 × 672, which has room for the whole sidebar. The width is fixed, as in
+    /// System Settings, but for a language whose page names need a wider sidebar, by which the window is wider then; the
     /// height is the smallest the window gets. It can be dragged taller, and grows by itself for a
     /// long dropdown (`SettingsWindowSizer`).
-    private static let windowSize = CGSize(width: 900, height: 588)
+    private static let windowSize = CGSize(width: 900, height: 620)
 
     let model: SettingsModel
     let appSwitcher: any SettingsTool
+    var copyText: (any SettingsTool)?
     /// The open tab of the App Switcher's page.
     @State private var toolTabID: String?
     @State private var sizer = SettingsWindowSizer()
@@ -43,13 +44,15 @@ struct SettingsView: View {
 
     private var pages: some View {
         NavigationSplitView {
-            SettingsSidebar(model: model, appSwitcher: appSwitcher, nameWidths: $nameWidths)
-                // The column width alone leaves the sidebar narrower on recent macOS, which
-                // clips the module switches; the frame holds it at the intended width.
-                .frame(minWidth: sidebarWidth)
-                .navigationSplitViewColumnWidth(min: sidebarWidth, ideal: sidebarWidth, max: sidebarWidth)
-                // System Settings has no sidebar toggle; neither does this window.
-                .toolbar(removing: .sidebarToggle)
+            SettingsSidebar(
+                model: model, appSwitcher: appSwitcher, copyText: copyText, nameWidths: $nameWidths
+            )
+            // The column width alone leaves the sidebar narrower on recent macOS, which
+            // clips the module switches; the frame holds it at the intended width.
+            .frame(minWidth: sidebarWidth)
+            .navigationSplitViewColumnWidth(min: sidebarWidth, ideal: sidebarWidth, max: sidebarWidth)
+            // System Settings has no sidebar toggle; neither does this window.
+            .toolbar(removing: .sidebarToggle)
         } detail: {
             // The toolbar belongs to the stack and not to the page, with which the tab bar would be made
             // anew at every change; see `SettingsTabBar`.
@@ -94,6 +97,21 @@ struct SettingsView: View {
             Form { appSwitcher.tab(toolTabID)?.content }
                 .formStyle(.grouped)
                 .navigationTitle("App Switcher")
+        case .copyText:
+            Form {
+                if let copyText {
+                    Section {
+                        ForEach(copyText.shortcuts) { shortcut in
+                            ModuleShortcutRow(
+                                model: model, title: "Shortcut", detail: "Works in any app.", name: shortcut.id)
+                        }
+                    }
+                    .disabled(!copyText.isEnabled)
+                    copyText.tab(nil)?.content
+                }
+            }
+            .formStyle(.grouped)
+            .navigationTitle("Copy Text")
         case .about:
             AboutPane()
                 .navigationTitle("About")

@@ -25,6 +25,7 @@ extension GaugeIcon {
         "cup.and.saucer": cup,
         "rectangle.on.rectangle": windows,
         "arrow.left.and.right": widthArrow,
+        "text.viewfinder": textInFrame,
     ]
 
     /// A graphics card with its bracket on the left, two vents and a fan.
@@ -139,6 +140,22 @@ extension GaugeIcon {
         let front = box(4, 5, 13, 12, radius: 1.8)
         let back = box(0, 1, 10, 9, radius: 1.8)
         return GaugeIcon(width: 13, solid: joined([back.subtracting(widened(front, by: 1.5)), front]))
+    }
+
+    /// Lines of text between the corners of a frame.
+    private static func textInFrame() -> GaugeIcon {
+        let corner = Path { path in
+            path.move(to: CGPoint(x: 0.75, y: 4))
+            path.addLine(to: CGPoint(x: 0.75, y: 2.5))
+            path.addQuadCurve(to: CGPoint(x: 2.5, y: 0.75), control: CGPoint(x: 0.75, y: 0.75))
+            path.addLine(to: CGPoint(x: 4, y: 0.75))
+        }
+        .strokedPath(StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round))
+        let middle = CGPoint(x: 6.5, y: 6.5)
+        let corners = [0, 90, 180, 270].map { corner.applying(turn($0, around: middle)) }
+        let lines = [box(3, 4, 10, 5, radius: 0.5), box(3, 6, 10, 7, radius: 0.5), box(3, 8, 8, 9, radius: 0.5)]
+        return GaugeIcon(
+            width: 13, solid: filling(CGRect(x: 0, y: 0, width: 13, height: 13), with: joined(corners + lines)))
     }
 
     /// An arrow to both sides, for a gap.

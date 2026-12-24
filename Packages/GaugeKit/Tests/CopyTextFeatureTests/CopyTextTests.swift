@@ -1,0 +1,149 @@
+import Foundation
+import GaugeTestSupport
+import GaugeUI
+import SwiftUI
+import Testing
+
+@testable import CopyTextFeature
+
+/// Pins what the shortcut does from the selection to the clipboard, on a made-up Mac.
+@MainActor
+@Suite struct CopyTextTests {
+    @MainActor private final class MadeUpMac {
+        var isAllowed = true
+        var area: URL? = URL(filePath: "/made-up/area.png")
+        var found: ReadText? = ReadText(lines: [.init(text: "Hello", frame: .zero)])
+        var log: [String] = []
+        var prepared = 0
+        var notices: [CopyTextNotice] = []
+        var reading: AsyncStream<Void>?
+
+        func mac() -> CopyText.Mac {
+            CopyText.Mac(
+                mayTakePictures: { self.isAllowed }, askForPermission: { self.log.append("ask") },
+                chooseArea: {
+                    self.log.append("choose")
+                    return self.area
+                },
+                read: { _ in
+                    if let reading = self.reading { for await _ in reading {} }
+                    guard let found = self.found else { throw CancellationError() }
+                    return found
+                },
+                prepare: { self.prepared += 1 }, discard: { _ in self.log.append("discard") },
+                copy: { self.log.append("copy \($0)") },
+                show: { self.notices.append($0) })
+        }
+    }
+
+    private let mac = MadeUpMac()
+    private let defaults = TestDefaults().defaults
+
+    private func tool(isEnabled: Bool = true) -> CopyText {
+        let tool = CopyText(settings: CopyTextSettings(defaults: defaults), mac: mac.mac())
+        tool.isEnabled = isEnabled
+        return tool
+    }
+
+    @Test func theTextOfTheAreaIsCopiedAndThePictureDeleted() async {
+        await tool().run()
+        #expect(mac.log == ["choose", "copy Hello", "discard"])
+        #expect(mac.notices == [.copied("Hello")])
+    }
+
+    /// Each time anew: nothing of the last time is in the way.
+    @Test func itWorksAsOftenAsOneLikes() async {
+        let tool = tool()
+        for _ in 1...3 { await tool.run() }
+        #expect(mac.log.filter { $0 == "copy Hello" }.count == 3)
+        mac.area = nil
+        await tool.run()
+        mac.area = URL(filePath: "/made-up/area.png")
+        await tool.run()
+        #expect(mac.log.filter { $0 == "copy Hello" }.count == 4)
+    }
+
+    @Test func aCancelledSelectionChangesNothing() async {
+        mac.area = nil
+        await tool().run()
+        #expect(mac.log == ["choose"])
+        #expect(mac.notices.isEmpty)
+    }
+
+    @Test func withoutTextTheClipboardStaysAsItWas() async {
+        mac.found = ReadText()
+        await tool().run()
+        mac.found = nil
+        await tool().run()
+        #expect(!mac.log.contains { $0.hasPrefix("copy") })
+        #expect(mac.log.filter { $0 == "discard" }.count == 2)
+        #expect(mac.notices == [.nothing, .failed])
+    }
+
+    @Test func theNoticeCanBeTurnedOff() async {
+        let tool = tool()
+        tool.settings.showsNotice = false
+        await tool.run()
+        #expect(mac.log.contains("copy Hello"))
+        #expect(mac.notices.isEmpty)
+    }
+
+    @Test func withoutThePermissionItAsks() async {
+        mac.isAllowed = false
+        await tool().run()
+        #expect(mac.log == ["ask"])
+        #expect(mac.notices == [.needsPermission])
+    }
+
+    @Test func offItDoesNothingAndItsShortcutIsFree() async {
+        let tool = tool(isEnabled: false)
+        await tool.run()
+        #expect(mac.log.isEmpty)
+        #expect(tool.shortcuts.map { $0.isActive() } == [false])
+        tool.isEnabled = true
+        #expect(tool.shortcuts.map { $0.isActive() } == [true])
+    }
+
+    @Test func pressedTwiceItAsksForOneArea() async {
+        let (stream, end) = AsyncStream<Void>.makeStream()
+        mac.reading = stream
+        let tool = tool()
+        let first = Task { await tool.run() }
+        #expect(await waitUntil { self.mac.log == ["choose"] })
+        await tool.run()
+        #expect(mac.log == ["choose"])
+        // The user hears that it takes longer.
+        #expect(await waitUntil { self.mac.notices == [.reading] })
+        end.finish()
+        await first.value
+        #expect(mac.notices == [.reading, .copied("Hello")])
+    }
+
+    @Test func itIsOffAtFirstAndKeepsItsSettings() {
+        let settings = CopyTextSettings(defaults: defaults)
+        #expect(!settings.isEnabled && !settings.joinsLines && settings.showsNotice)
+        settings.isEnabled = true
+        settings.joinsLines = true
+        settings.showsNotice = false
+        let again = CopyTextSettings(defaults: defaults)
+        #expect(again.isEnabled && again.joinsLines && !again.showsNotice)
+    }
+
+    /// The first text a Mac reads takes long, so that is done while nobody waits.
+    @Test func turningItOnPreparesTheReading() async {
+        let tool = tool(isEnabled: false)
+        tool.isEnabled = true
+        #expect(await waitUntil { self.mac.prepared == 1 })
+        tool.isEnabled = true
+        tool.isEnabled = false
+        #expect(mac.prepared == 1)
+    }
+
+    /// However long the text, the notice has room on the screen.
+    @Test func aLongLineIsCut() {
+        let notice = CopyTextNotice.copied("\n  " + String(repeating: "word ", count: 400) + "\nsecond")
+        let size = NSHostingView(rootView: CopyTextNoticeView(notice: notice)).fittingSize
+        #expect(size.width < 400 && size.height < 80)
+        #expect(CopyTextNotice.firstLine(of: "\n  First \nSecond") == "First")
+    }
+}

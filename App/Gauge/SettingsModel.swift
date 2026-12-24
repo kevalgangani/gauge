@@ -86,6 +86,8 @@ final class SettingsModel {
     private(set) var alertItemIDs: Set<String> = []
     /// The redraw waiting for changes to stop coming; see ``updateMenuBarWhenSettled()``.
     @ObservationIgnored var settledUpdate: Task<Void, Never>?
+    /// The shortcuts of the tools, which aren't features.
+    @ObservationIgnored var toolShortcuts: [ActionShortcut] = []
     /// What the Settings window shows, or will when it opens.
     var destination: SettingsDestination = .general {
         didSet { if page != destination.page { page = destination.page } }

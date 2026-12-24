@@ -2,6 +2,7 @@ import BatteryFeature
 import BluetoothFeature
 import CPUFeature
 import ClockFeature
+import CopyTextFeature
 import DiskFeature
 import Foundation
 import GPUFeature
@@ -50,4 +51,10 @@ public enum FeatureRegistry {
     @MainActor public static func makeAppSwitcher() -> any SettingsTool {
         AppSwitcher()
     }
+
+    /// Copy Text, off until it's turned on in Settings.
+    @MainActor public static func makeCopyText() -> any SettingsTool { CopyText() }
+
+    /// In a process that was started only to read a text for Copy Text: does so and ends it.
+    public static func readTextIfAsked() { TextReadingHelper.runIfAsked() }
 }

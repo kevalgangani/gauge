@@ -8,13 +8,19 @@ public struct FeatureShortcut: Identifiable {
     public let id: String
     /// What it does, as Settings lists it, for example "Next Sound Output".
     public let title: LocalizedStringResource
+    /// Whether the keys do something now. Otherwise they are left to other apps.
+    public let isActive: @MainActor () -> Bool
     /// Runs when the shortcut is pressed.
     public let action: @MainActor () -> Void
 
     /// Creates a shortcut named `id`.
-    public init(id: String, title: LocalizedStringResource, action: @escaping @MainActor () -> Void) {
+    public init(
+        id: String, title: LocalizedStringResource, isActive: @escaping @MainActor () -> Bool = { true },
+        action: @escaping @MainActor () -> Void
+    ) {
         self.id = id
         self.title = title
+        self.isActive = isActive
         self.action = action
     }
 }

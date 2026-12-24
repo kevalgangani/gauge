@@ -132,13 +132,18 @@ let package = Package(
         .testTarget(
             name: "SwitcherFeatureTests",
             dependencies: ["SwitcherFeature", "GaugeCore", "GaugeUI", "GaugeTestSupport"]),
+        // The Copy Text tool: reads the text in an area of the screen, in a process of its own.
+        .target(
+            name: "CopyTextFeature", dependencies: ["GaugeUI"],
+            resources: [.process("Resources/Localizable.xcstrings")]),
+        .testTarget(name: "CopyTextFeatureTests", dependencies: ["CopyTextFeature", "GaugeUI", "GaugeTestSupport"]),
         // The feature registry: depends on every feature module (one entry per feature).
         .target(
             name: "GaugeFeatures",
             dependencies: [
                 "GaugeUI", "CPUFeature", "GPUFeature", "MemoryFeature", "SensorsFeature", "NetworkFeature",
                 "DiskFeature", "BatteryFeature", "BluetoothFeature", "SoundFeature", "KeepAwakeFeature",
-                "ClockFeature", "SwitcherFeature",
+                "ClockFeature", "SwitcherFeature", "CopyTextFeature",
             ]),
         .testTarget(
             name: "GaugeFeaturesTests",
@@ -146,6 +151,7 @@ let package = Package(
                 "GaugeFeatures", "GaugeUI", "SystemKit", "GaugeTestSupport", "CPUFeature", "GPUFeature",
                 "MemoryFeature", "SensorsFeature", "NetworkFeature", "DiskFeature", "BatteryFeature",
                 "BluetoothFeature", "KeepAwakeFeature", "ClockFeature", "SoundFeature", "SwitcherFeature",
+                "CopyTextFeature",
             ],
             // Compiled against the code of 1.7.0 by the script beside it.
             exclude: ["Answers170"]),

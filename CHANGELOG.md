@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Copy Text, a new tool: press its shortcut, choose an area of the screen with macOS's own cross, and the text in it is on the clipboard. It works on every display and reads English, German, French, Spanish, Portuguese, Hindi, Japanese, Chinese and more without being told which. An area with a QR code and no text gives what the code says. It can make one line of each paragraph. Everything is read on your Mac. Reading runs in a process of its own that ends right after, so Gauge stays as small as it is. The tool is off until you turn it on in Settings, and needs the Screen Recording permission.
+
 ## [2.1.1] - 2026-12-25
 
 ### Changed

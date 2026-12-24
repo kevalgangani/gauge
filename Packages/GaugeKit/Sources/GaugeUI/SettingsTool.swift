@@ -8,8 +8,15 @@ public protocol SettingsTool: AnyObject {
     var isEnabled: Bool { get set }
     /// The tabs of its Settings page, in order.
     var tabs: [SettingsToolTab] { get }
+    /// What it does by a shortcut that Settings records, above its rows.
+    var shortcuts: [FeatureShortcut] { get }
     /// Starts or stops the tool to match its settings. Call once launch has finished.
     func apply()
+}
+
+extension SettingsTool {
+    /// None, for a tool that records its own or has none.
+    public var shortcuts: [FeatureShortcut] { [] }
 }
 
 /// One tab of a ``SettingsTool``'s page.

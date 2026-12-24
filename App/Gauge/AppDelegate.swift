@@ -18,6 +18,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let dropdownHotkeys: DropdownHotkeys
     /// The App Switcher; it starts once launch finishes, if it's on.
     let appSwitcher: any SettingsTool
+    /// Copies text from the screen, by its shortcut.
+    let copyText: any SettingsTool
     private let settings: SettingsStore
     private let sampler: Sampler
     private let statusBarController: StatusBarController
@@ -48,8 +50,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             isWaitingForWelcome: !settings.hasSeenWelcome && !TestHost.isRunning)
         self.sampler = sampler
         self.statusBarController = controller
+        let copyText = FeatureRegistry.makeCopyText()
+        self.copyText = copyText
         let hotkeys = DropdownHotkeys(
-            featureIDs: features.map(\.featureID), shortcuts: features.flatMap(\.shortcuts))
+            featureIDs: features.map(\.featureID), shortcuts: features.flatMap(\.shortcuts) + copyText.shortcuts)
         hotkeys.answerShortcutTexts(of: features)
         self.dropdownHotkeys = hotkeys
         self.historyRecorder = historyRecorder
@@ -57,6 +61,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let settingsModel = SettingsModel(
             features: features, settings: settings, sampler: sampler, controller: controller,
             historyRecorder: historyRecorder)
+        settingsModel.toolShortcuts = copyText.shortcuts.map { .init(shortcut: $0, appearance: .copyText) }
         self.settingsModel = settingsModel
         let notifier = Self.makeAlertNotifier()
         self.alerts = AlertCenter(controller: controller, notifier: notifier)

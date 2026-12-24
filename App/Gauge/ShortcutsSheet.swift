@@ -103,7 +103,7 @@ extension SettingsModel {
     var actionShortcuts: [ActionShortcut] {
         features.flatMap { feature in
             feature.shortcuts.map { ActionShortcut(shortcut: $0, appearance: .module(feature)) }
-        }
+        } + toolShortcuts
     }
 
     /// The modules with a row in the list of hotkeys, in the sidebar's order: those on this Mac, and
@@ -119,8 +119,8 @@ extension SettingsModel {
     /// this Mac, or "Combined" for the Combined dropdown's.
     func moduleName(forHotkey name: String) -> String? {
         if name == DropdownHotkeys.combinedName { return String(localized: "Combined") }
-        if let shortcut = features.lazy.flatMap(\.shortcuts).first(where: { $0.id == name }) {
-            return String(localized: shortcut.title)
+        if let action = actionShortcuts.first(where: { $0.id == name }) {
+            return String(localized: action.shortcut.title)
         }
         return features.first { DropdownHotkeys.name(for: $0.featureID) == name }
             .map { String(localized: type(of: $0).displayName) }

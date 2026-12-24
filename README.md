@@ -57,6 +57,9 @@
     <td valign="top" width="50%"><b>App Switcher</b><br>An optional ⌘Tab replacement with window previews, large icons or a simple list. Type to filter, or press W to close a window and Q to quit its app.</td>
   </tr>
   <tr>
+    <td valign="top" colspan="2"><b>Copy Text</b><br>Press a shortcut, choose an area of the screen, and its text is on the clipboard. It reads many languages, and QR codes, all on your Mac.</td>
+  </tr>
+  <tr>
     <td valign="top" width="50%"><b>Feels like macOS</b><br>Standard SwiftUI and AppKit controls, system fonts and system colours. Light and Dark mode, accent colour, Reduce Motion, Increase Contrast and VoiceOver all come from the system.</td>
     <td valign="top" width="50%"><b>Private by default</b><br>No analytics and no crash reporting. History stays on your Mac. The only network requests are update checks and an optional public IP lookup, and both ask first.</td>
   </tr>
@@ -171,7 +174,7 @@ macOS asks you for each of these when you first use what needs it. Gauge works w
 | Location | The name of your Wi-Fi network, which macOS gives only to apps with this permission. Gauge never asks your Mac for your location. |
 | System audio recording | Changing the volume or output of a single app. The sound passes through Gauge to the output and isn't saved. |
 | Accessibility | The App Switcher, and finer volume key steps. |
-| Screen recording | Window previews in the App Switcher. |
+| Screen recording | Window previews in the App Switcher, and Copy Text. |
 </details>
 
 ## Contributing

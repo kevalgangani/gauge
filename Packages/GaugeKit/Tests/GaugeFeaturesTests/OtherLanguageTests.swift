@@ -5,6 +5,7 @@ import Testing
 @testable import BluetoothFeature
 @testable import CPUFeature
 @testable import ClockFeature
+@testable import CopyTextFeature
 @testable import DiskFeature
 @testable import GPUFeature
 @testable import GaugeUI
@@ -28,7 +29,7 @@ struct OtherLanguageTests {
             ("GPUFeature", .gpuFeature), ("GaugeUI", .gaugeUI), ("KeepAwakeFeature", .keepAwakeFeature),
             ("MemoryFeature", .memoryFeature), ("NetworkFeature", .networkFeature),
             ("SensorsFeature", .sensorsFeature), ("SoundFeature", .soundFeature),
-            ("SwitcherFeature", .switcherFeature),
+            ("SwitcherFeature", .switcherFeature), ("CopyTextFeature", .copyTextFeature),
         ]
     }
 

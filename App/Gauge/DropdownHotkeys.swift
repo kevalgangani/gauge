@@ -22,7 +22,7 @@ final class DropdownHotkeys {
 
     /// The modules that can have a hotkey, in feature order.
     @ObservationIgnored let featureIDs: [FeatureID]
-    /// The features' own shortcuts, always active once registered.
+    /// The features' and tools' own shortcuts, registered while they are active.
     @ObservationIgnored let shortcuts: [FeatureShortcut]
     @ObservationIgnored private let center: HotkeyCenter
     /// Where the hotkeys are read and saved: the center, or a test's store.
@@ -77,6 +77,7 @@ final class DropdownHotkeys {
         self.toggle = toggle
         self.toggleCombined = toggleCombined
         apply()
+        followShortcuts()
     }
 
     /// Lets `features` ask for the keys of their own shortcuts, as recorded at that moment.
@@ -94,6 +95,19 @@ final class DropdownHotkeys {
         apply()
     }
 
+    /// Registers the shortcuts again each time one becomes active or stops being so, as when a tool is
+    /// turned on or off.
+    private func followShortcuts() {
+        withObservationTracking {
+            for shortcut in shortcuts { _ = shortcut.isActive() }
+        } onChange: { [weak self] in
+            Task { @MainActor in
+                self?.apply()
+                self?.followShortcuts()
+            }
+        }
+    }
+
     private func apply() {
         guard let toggle else { return }
         var actions: [String: @MainActor () -> Void] = [:]
@@ -101,7 +115,7 @@ final class DropdownHotkeys {
             actions[Self.name(for: id)] = { toggle(id) }
         }
         if active.combined { actions[Self.combinedName] = toggleCombined }
-        for shortcut in shortcuts { actions[shortcut.id] = shortcut.action }
+        for shortcut in shortcuts where shortcut.isActive() { actions[shortcut.id] = shortcut.action }
         setActions(actions)
     }
 

@@ -21,6 +21,10 @@ struct SettingsPageAppearance {
         title: Text("App Switcher"), symbolName: "rectangle.on.rectangle", tint: .purple,
         description: Text("Switch between apps and windows with ⌘Tab, with previews."))
 
+    static let copyText = SettingsPageAppearance(
+        title: Text("Copy Text"), symbolName: "text.viewfinder", tint: .teal,
+        description: Text("Choose an area of the screen, and its text is on the clipboard."))
+
     static let about = SettingsPageAppearance(
         title: Text("About"), symbolName: "gauge.about", tint: .gray,
         description: Text("Version, licence, source code and updates."))

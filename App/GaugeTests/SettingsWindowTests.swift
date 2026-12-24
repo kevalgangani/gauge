@@ -21,7 +21,7 @@ struct SettingsWindowTests {
         let frame = window.frame
         let pages: [SettingsDestination] = [
             .general, .module("cpu", .menuBar), .module("cpu", .alerts), .combined, .module("network", .options),
-            .appSwitcher, .module("memory", .menuBar), .about,
+            .appSwitcher, .copyText, .module("memory", .menuBar), .about,
         ]
         for page in pages {
             model.destination = page
@@ -105,6 +105,7 @@ struct SettingsWindowTests {
             "General": "Startup, update frequency, units, menu bar order, history and shortcuts.",
             "Combined": "One menu bar item that shows several readings side by side. Saves room next to the notch.",
             "App Switcher": "Switch between apps and windows with ⌘Tab, with previews.",
+            "Copy Text": "Choose an area of the screen, and its text is on the clipboard.",
             "About": "Version, licence, source code and updates.",
         ]
         for module in model.sidebarModules {

@@ -8,6 +8,7 @@ enum SettingsDestination: Hashable {
     case module(FeatureID, SettingsTab)
     case combined
     case appSwitcher
+    case copyText
     case about
 
     /// A row of the sidebar.
@@ -16,6 +17,7 @@ enum SettingsDestination: Hashable {
         case module(FeatureID)
         case combined
         case appSwitcher
+        case copyText
         case about
     }
 
@@ -26,6 +28,7 @@ enum SettingsDestination: Hashable {
         case .module(let id, _): .module(id)
         case .combined: .combined
         case .appSwitcher: .appSwitcher
+        case .copyText: .copyText
         case .about: .about
         }
     }
@@ -77,6 +80,7 @@ extension SettingsModel {
         case .general: destination = .general
         case .combined: destination = .combined
         case .appSwitcher: destination = .appSwitcher
+        case .copyText: destination = .copyText
         case .about: destination = .about
         case .module(let id):
             guard case .module(_, let tab) = destination else {

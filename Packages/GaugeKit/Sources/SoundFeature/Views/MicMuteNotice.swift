@@ -1,3 +1,4 @@
+import GaugeUI
 import SwiftUI
 
 /// What the screen says for a moment after Mic Mute was turned on or off.
@@ -42,31 +43,9 @@ struct MicMuteNoticeView: View {
     let notice: MicMuteNotice
 
     var body: some View {
-        HStack(spacing: 12) {
-            symbol
-            VStack(alignment: .leading, spacing: 1) {
-                notice.title.font(.system(size: 13, weight: .semibold))
-                notice.hint?.font(.system(size: 11)).foregroundStyle(.secondary)
-            }
-            .lineLimit(1)
-            .fixedSize()
-        }
-        .padding(.leading, 13)
-        .padding(.trailing, 22)
-        .frame(minWidth: 240, minHeight: 64, alignment: .leading)
-        // Round ends: the border of a continuous capsule has a stray line beyond each of them.
-        .background(.regularMaterial, in: .capsule(style: .circular))
-        .overlay { Capsule(style: .circular).strokeBorder(.separator) }
-    }
-
-    private var symbol: some View {
         let isOn = notice.state != .off
-        return Image(systemName: isOn ? "mic.slash.fill" : "mic.fill")
-            .font(.system(size: 17, weight: .medium))
-            .foregroundStyle(isOn ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
-            // Odd, as the symbol's own height is.
-            .frame(width: 39, height: 39)
-            .background(isOn ? AnyShapeStyle(.red) : AnyShapeStyle(.quaternary), in: .circle)
-            .accessibilityHidden(true)
+        NoticeCapsule(
+            symbolName: isOn ? "mic.slash.fill" : "mic.fill", title: notice.title, detail: notice.hint,
+            accent: isOn ? .red : nil)
     }
 }

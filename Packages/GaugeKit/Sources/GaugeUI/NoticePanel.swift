@@ -1,0 +1,114 @@
+import AppKit
+import SwiftUI
+
+/// Shows a notice like the volume one macOS shows: low in the middle of the screen with the pointer, also
+/// over an app in full screen, gone after a moment. It never takes focus or clicks.
+@MainActor
+public final class NoticePanel {
+    private var panel: NSPanel?
+    private var hideWork: DispatchWorkItem?
+
+    /// A panel that shows nothing yet.
+    public init() {}
+
+    /// Shows `notice` for `duration` seconds, in place of any that shows.
+    public func show(_ notice: some View, for duration: TimeInterval) {
+        let panel = panel ?? Self.makePanel()
+        self.panel = panel
+        let host = NSHostingView(rootView: notice)
+        panel.contentView = host
+        panel.setContentSize(host.fittingSize)
+        let screen = NSScreen.screens.first { NSMouseInRect(NSEvent.mouseLocation, $0.frame, false) } ?? NSScreen.main
+        if let frame = screen?.visibleFrame {
+            panel.setFrameOrigin(
+                NSPoint(x: frame.midX - host.fittingSize.width / 2, y: frame.minY + frame.height * 0.14))
+        }
+        panel.alphaValue = 1
+        panel.orderFrontRegardless()
+        hideWork?.cancel()
+        let work = DispatchWorkItem { [weak self] in
+            NSAnimationContext.runAnimationGroup {
+                $0.duration = 0.25
+                self?.panel?.animator().alphaValue = 0
+            }
+        }
+        hideWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + duration, execute: work)
+    }
+
+    /// An empty panel that floats above everything and lets clicks through.
+    public static func makePanel() -> NSPanel {
+        let panel = NSPanel(
+            contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
+        panel.isOpaque = false
+        panel.backgroundColor = .clear
+        panel.level = .statusBar
+        panel.ignoresMouseEvents = true
+        panel.hasShadow = false
+        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient, .ignoresCycle]
+        return panel
+    }
+}
+
+/// What a ``NoticePanel`` shows: a capsule with a symbol in a circle and one or two lines.
+public struct NoticeCapsule: View {
+    private let symbolName: String
+    private let title: Text
+    private let detail: Text?
+    private let accent: Color?
+    private let maximumTextWidth: CGFloat?
+
+    /// Creates a notice. `accent` fills the circle, for something that stays on. Text wider than
+    /// `maximumTextWidth` is cut.
+    public init(
+        symbolName: String, title: Text, detail: Text?, accent: Color?, maximumTextWidth: CGFloat? = nil
+    ) {
+        self.symbolName = symbolName
+        self.title = title
+        self.detail = detail
+        self.accent = accent
+        self.maximumTextWidth = maximumTextWidth
+    }
+
+    /// The capsule.
+    public var body: some View {
+        HStack(spacing: 12) {
+            symbol
+            texts
+        }
+        .padding(.leading, 13)
+        .padding(.trailing, 22)
+        .frame(minWidth: 240, minHeight: 64, alignment: .leading)
+        // Round ends: the border of a continuous capsule has a stray line beyond each of them.
+        .background(.regularMaterial, in: .capsule(style: .circular))
+        .overlay { Capsule(style: .circular).strokeBorder(.separator) }
+    }
+
+    @ViewBuilder private var texts: some View {
+        let lines = VStack(alignment: .leading, spacing: 1) {
+            title.font(.system(size: 13, weight: .semibold))
+            detail?.font(.system(size: 11)).foregroundStyle(.secondary)
+        }
+        .lineLimit(1)
+        if let maximumTextWidth {
+            ViewThatFits(in: .horizontal) {
+                lines.fixedSize()
+                lines
+            }
+            .frame(maxWidth: maximumTextWidth, alignment: .leading)
+            .fixedSize(horizontal: false, vertical: true)
+        } else {
+            lines.fixedSize()
+        }
+    }
+
+    private var symbol: some View {
+        Image(systemName: symbolName)
+            .font(.system(size: 17, weight: .medium))
+            .foregroundStyle(accent == nil ? AnyShapeStyle(.primary) : AnyShapeStyle(.white))
+            // Odd, as the symbol's own height is.
+            .frame(width: 39, height: 39)
+            .background(accent.map(AnyShapeStyle.init) ?? AnyShapeStyle(.quaternary), in: .circle)
+            .accessibilityHidden(true)
+    }
+}

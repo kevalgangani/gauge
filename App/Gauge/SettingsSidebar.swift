@@ -11,6 +11,7 @@ struct SettingsSidebar: View {
 
     let model: SettingsModel
     let appSwitcher: any SettingsTool
+    let copyText: (any SettingsTool)?
     /// How wide each name that stands beside a switch is, in the font its row has.
     @Binding var nameWidths: [String: CGFloat]
     @FocusState private var isSidebarFocused: Bool
@@ -36,6 +37,10 @@ struct SettingsSidebar: View {
             Section("Tools") {
                 switchRow(.appSwitcher, isOn: appSwitcherBinding)
                     .tag(Page.appSwitcher)
+                if let copyText {
+                    switchRow(.copyText, isOn: Binding(get: { copyText.isEnabled }, set: { copyText.isEnabled = $0 }))
+                        .tag(Page.copyText)
+                }
             }
             Section("Gauge") {
                 row(.about)
