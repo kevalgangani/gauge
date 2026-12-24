@@ -35,10 +35,10 @@ final class FakeDeviceBatteryReader: DeviceBatteryReading {
 
 /// Builds `system_profiler SPBluetoothDataType -json` output listing `connected` devices.
 enum BluetoothReportFixture {
-    static let mouseAddress = "00:81:2a:9c:7c:07"
+    static let mouseAddress = "3c:22:fb:0a:1b:2c"
     static let budsAddress = "a8:91:3d:11:22:33"
-    static let mouseName = "Keval's Magic Mouse"
-    static let budsName = "Keval's AirPods Pro"
+    static let mouseName = "Alex's Magic Mouse"
+    static let budsName = "Alex's AirPods Pro"
 
     static func report(connected: [String]) -> Data {
         Data(
@@ -48,10 +48,10 @@ enum BluetoothReportFixture {
             """.utf8)
     }
 
-    static let mouse = #"{"Keval's Magic Mouse":{"device_address":"00:81:2A:9C:7C:07","device_minorType":"Mouse"}}"#
+    static let mouse = #"{"Alex's Magic Mouse":{"device_address":"3C:22:FB:0A:1B:2C","device_minorType":"Mouse"}}"#
 
     static func buds(left: String = "68%", right: String = "67%") -> String {
-        #"{"Keval's AirPods Pro":{"device_address":"A8:91:3D:11:22:33","device_minorType":"Headphones","#
+        #"{"Alex's AirPods Pro":{"device_address":"A8:91:3D:11:22:33","device_minorType":"Headphones","#
             + #""device_batteryLevelLeft":"\#(left)","device_batteryLevelRight":"\#(right)"}}"#
     }
 

@@ -12,7 +12,7 @@ import Testing
         let report = """
             {"SPBluetoothDataType": [{
               "device_connected": [{"Buds": {
-                "device_address": "00:81:2A:9C:7C:07", "device_minorType": "Headphones",
+                "device_address": "3C:22:FB:0A:1B:2C", "device_minorType": "Headphones",
                 "device_batteryLevelLeft": "61%", "device_batteryLevelRight": " 7 %", "device_batteryLevelCase": "101%"
               }}],
               "device_not_connected": [{"Mouse": {"device_minorType": "Mouse", "device_batteryLevelMain": "50"}}]
@@ -21,7 +21,7 @@ import Testing
         #expect(
             devices(report) == [
                 BluetoothReport.Device(
-                    name: "Buds", address: "00:81:2a:9c:7c:07", isConnected: true, minorType: "Headphones", left: 0.61,
+                    name: "Buds", address: "3c:22:fb:0a:1b:2c", isConnected: true, minorType: "Headphones", left: 0.61,
                     right: 0.07),
                 BluetoothReport.Device(name: "Mouse", address: nil, isConnected: false, minorType: "Mouse"),
             ])

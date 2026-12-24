@@ -5,15 +5,15 @@ import Testing
 
 @Suite struct AccessoryBatteriesTests {
     @Test func normalizesAddresses() {
-        #expect(AccessoryBatteries.normalizedAddress("00-81-2A-9C-7C-07") == "00:81:2a:9c:7c:07")
-        #expect(AccessoryBatteries.normalizedAddress("00:81:2A:9C:7C:07") == "00:81:2a:9c:7c:07")
+        #expect(AccessoryBatteries.normalizedAddress("3C-22-FB-0A-1B-2C") == "3c:22:fb:0a:1b:2c")
+        #expect(AccessoryBatteries.normalizedAddress("3C:22:FB:0A:1B:2C") == "3c:22:fb:0a:1b:2c")
     }
 
     @Test func readsABatteryFromRegistryProperties() {
         let battery = AccessoryBatteries.battery(from: [
-            "BatteryPercent": 50, "DeviceAddress": "00-81-2a-9c-7c-07", "Product": "Magic Mouse",
+            "BatteryPercent": 50, "DeviceAddress": "3c-22-fb-0a-1b-2c", "Product": "Magic Mouse",
         ])
-        #expect(battery == HIDAccessoryBattery(address: "00:81:2a:9c:7c:07", product: "Magic Mouse", percent: 50))
+        #expect(battery == HIDAccessoryBattery(address: "3c:22:fb:0a:1b:2c", product: "Magic Mouse", percent: 50))
     }
 
     /// The Magic Mouse reports an empty product name; the address still identifies it.

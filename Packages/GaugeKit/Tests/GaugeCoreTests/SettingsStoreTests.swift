@@ -51,8 +51,8 @@ import Testing
         let (d, _) = try testDefaults()
         let s = SettingsStore(defaults: d)
         #expect(s.knownDevices.isEmpty)
-        s.knownDevices = ["00:81:2a:9c:7c:07": KnownDevice(name: "Keval’s Magic Mouse", kind: "mouse")]
-        #expect(SettingsStore(defaults: d).knownDevices["00:81:2a:9c:7c:07"]?.name == "Keval’s Magic Mouse")
+        s.knownDevices = ["3c:22:fb:0a:1b:2c": KnownDevice(name: "Alex’s Magic Mouse", kind: "mouse")]
+        #expect(SettingsStore(defaults: d).knownDevices["3c:22:fb:0a:1b:2c"]?.name == "Alex’s Magic Mouse")
     }
 
     /// The decoded devices are kept between reads, so a write from another store must still show.

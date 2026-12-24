@@ -8,7 +8,7 @@ import Testing
 /// reports follow `system_profiler SPBluetoothDataType -json` as recorded on a MacBook.
 @MainActor
 @Suite struct DeviceBatteryParserTests {
-    private static let mouseAddress = "00:81:2a:9c:7c:07"
+    private static let mouseAddress = "3c:22:fb:0a:1b:2c"
     private static let budsAddress = "a8:91:3d:11:22:33"
 
     /// A report listing `connected` and `notConnected` devices, given as JSON objects.
@@ -26,7 +26,7 @@ import Testing
     }
 
     private var mouse: String {
-        device("Keval’s Magic Mouse", "\"device_address\":\"00:81:2A:9C:7C:07\",\"device_minorType\":\"Mouse\"")
+        device("Alex’s Magic Mouse", "\"device_address\":\"3C:22:FB:0A:1B:2C\",\"device_minorType\":\"Mouse\"")
     }
 
     private func airPods(left: String? = "68%", right: String? = "67%", case caseLevel: String? = "61%") -> String {
@@ -34,7 +34,7 @@ import Testing
         if let left { fields.append("\"device_batteryLevelLeft\":\"\(left)\"") }
         if let right { fields.append("\"device_batteryLevelRight\":\"\(right)\"") }
         if let caseLevel { fields.append("\"device_batteryLevelCase\":\"\(caseLevel)\"") }
-        return device("Keval Gangani’s AirPods Pro", fields.joined(separator: ","))
+        return device("Alex Morgan’s AirPods Pro", fields.joined(separator: ","))
     }
 
     private let mouseHID = HIDAccessoryBattery(address: mouseAddress, product: "", percent: 50)
@@ -44,7 +44,7 @@ import Testing
         let mouse = try #require(devices.first)
         #expect(devices.count == 1)
         #expect(mouse.id == Self.mouseAddress)
-        #expect(mouse.name == "Keval’s Magic Mouse")
+        #expect(mouse.name == "Alex’s Magic Mouse")
         #expect(mouse.kind == .mouse)
         #expect(mouse.level == 0.5)
     }
@@ -77,7 +77,7 @@ import Testing
 
     @Test func deviceWithoutAnyLevelIsSkipped() {
         let speaker = device(
-            "JBL CINEMA SB510", "\"device_address\":\"11:22:33:44:55:66\",\"device_minorType\":\"Speaker\"")
+            "Living Room Speaker", "\"device_address\":\"11:22:33:44:55:66\",\"device_minorType\":\"Speaker\"")
         #expect(DeviceBatteryParser.devices(report: report(connected: [speaker]), hid: []).isEmpty)
     }
 

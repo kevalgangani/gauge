@@ -103,11 +103,11 @@ struct MadeUpDevices: DeviceBatteryReading {
     let hasDevices: Bool
 
     func hidBatteries() -> [HIDAccessoryBattery] {
-        hasDevices ? [HIDAccessoryBattery(address: "00:81:2a:9c:7c:07", product: "Magic Mouse", percent: 50)] : []
+        hasDevices ? [HIDAccessoryBattery(address: "3c:22:fb:0a:1b:2c", product: "Magic Mouse", percent: 50)] : []
     }
 
     func report() async -> Data? {
-        let mouse = #"{"Magic Mouse":{"device_address":"00:81:2A:9C:7C:07","device_minorType":"Mouse"}}"#
+        let mouse = #"{"Magic Mouse":{"device_address":"3C:22:FB:0A:1B:2C","device_minorType":"Mouse"}}"#
         let buds =
             #"{"AirPods Pro":{"device_address":"A8:91:3D:11:22:33","device_minorType":"Headphones","#
             + #""device_batteryLevelLeft":"68%","device_batteryLevelRight":"67%"}}"#

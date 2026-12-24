@@ -62,7 +62,7 @@ struct SoundRulesTests {
         }
         #expect(check("MacBook Pro Speakers", source: audioDataSourceHeadphones))
         #expect(!check("MacBook Pro Speakers", source: 0x6973_706B))
-        #expect(check("Keval's AirPods Pro"))
+        #expect(check("Alex's AirPods Pro"))
         #expect(check("Sony WH-1000XM5"))
         #expect(!check("Bluetooth Speaker"))
         #expect(check("USB Audio", terminals: [kAudioStreamTerminalTypeHeadphones]))

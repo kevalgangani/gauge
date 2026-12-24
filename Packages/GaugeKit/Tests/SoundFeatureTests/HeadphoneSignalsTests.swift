@@ -52,8 +52,8 @@ struct HeadphoneSignalsTests {
     }
 
     @Test func theBluetoothClassOutranksTheDriverAndTheName() {
-        #expect(check("Keval's Pair", bluetooth: .headphones))
-        #expect(check("Keval's Pair", terminals: [kAudioStreamTerminalTypeSpeaker], bluetooth: .headphones))
+        #expect(check("Alex's Pair", bluetooth: .headphones))
+        #expect(check("Alex's Pair", terminals: [kAudioStreamTerminalTypeSpeaker], bluetooth: .headphones))
         #expect(!check("Earbuds Case", bluetooth: .speaker))
         #expect(check("Galaxy Buds4 Pro", bluetooth: .unknown))
     }
@@ -70,10 +70,10 @@ struct HeadphoneSignalsTests {
     }
 
     @Test(arguments: [
-        "Keval's AirPods Max", "EarPods", "Powerbeats Pro 2", "Beats Studio Buds +", "BEATS SOLO 4", "WF-C510",
+        "Alex's AirPods Max", "EarPods", "Powerbeats Pro 2", "Beats Studio Buds +", "BEATS SOLO 4", "WF-C510",
         "LE_WH-1000XM6", "MDR-ZX110", "LinkBuds S", "Galaxy Buds4 Pro", "Bose QuietComfort Ultra", "MOMENTUM 4",
         "ACCENTUM Plus", "ATH-M50xBT2", "Jabra Evolve2 65", "Poly Voyager Focus 2", "Plantronics Blackwire 3225",
-        "Arctis Nova 7", "Kevals Kopfhörer", "Kevals Kopfho\u{308}rer", "Écouteurs de Keval",
+        "Arctis Nova 7", "Alexs Kopfhörer", "Alexs Kopfho\u{308}rer", "Écouteurs de Keval",
         "Port de casque d’écoute", "Auriculares", "Fones de Ouvido", "Наушники Keval", "ヘッドフォン", "Keval的耳机",
     ]) func namesOfHeadphones(name: String) {
         #expect(HeadphoneSignals.isInName(name))
@@ -97,7 +97,7 @@ struct BluetoothOutputKindsTests {
           "controller_properties": {"controller_state": "attrib_on"},
           "device_connected": [
             {"Pair": {"device_address": "A8:91:3D:11:22:33", "device_minorType": "Headphones"}},
-            {"Box": {"device_address": "00:81:2A:9C:7C:07", "device_minorType": "Speaker"}}],
+            {"Box": {"device_address": "3C:22:FB:0A:1B:2C", "device_minorType": "Speaker"}}],
           "device_not_connected": [
             {"Call": {"device_address": "00:81:2A:9C:7C:08", "device_minorType": "Headset"}},
             {"Plain": {"device_address": "00:81:2A:9C:7C:09"}}]
@@ -113,7 +113,7 @@ struct BluetoothOutputKindsTests {
             BluetoothOutputKinds.kind(of: output(name, uid: uid), in: Self.report)
         }
         #expect(kind("Renamed", "A8-91-3D-11-22-33:output") == .headphones)
-        #expect(kind("Pair", "00-81-2A-9C-7C-07:output") == .speaker)
+        #expect(kind("Pair", "3C-22-FB-0A-1B-2C:output") == .speaker)
         #expect(kind("Call", "something else") == .headphones)
         #expect(kind("Plain", "00-81-2A-9C-7C-09:output") == nil)
         #expect(kind("Stranger", "something else") == nil)
