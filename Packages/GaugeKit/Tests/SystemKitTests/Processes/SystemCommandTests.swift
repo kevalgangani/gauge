@@ -18,11 +18,11 @@ import Testing
     }
 
     /// Now and then the end of a command was missed, and whoever waited for it did so for good: AirPods kept
-    /// their level until Gauge was started again.
+    /// their level until Gauge was started again. That happened to one in 700, so there are many.
     @Test func everyCommandComesBack() async throws {
-        for _ in 0..<750 {
+        for _ in 0..<30 {
             try await withThrowingTaskGroup(of: Data.self) { group in
-                for _ in 0..<8 {
+                for _ in 0..<200 {
                     group.addTask {
                         try await SystemCommand.run(executable: "/bin/echo", arguments: ["x"], timeout: .seconds(60))
                     }
@@ -41,15 +41,32 @@ import Testing
         #expect(ContinuousClock.now - started < .seconds(5))
     }
 
-    /// A command that ignores being asked to stop, with a child still holding its output,
-    /// is given up on rather than waited for.
-    @Test func givesUpOnACommandThatIgnoresStopping() async {
+    /// It has ended, but what it left behind holds its output open, so nobody knows whether that is all.
+    @Test func givesUpOnOutputThatAChildKeepsOpen() async {
         let started = ContinuousClock.now
-        await #expect(throws: SystemKitError.self) {
+        await #expect(throws: SystemKitError.commandFailed("/bin/sh")) {
             try await SystemCommand.run(
-                executable: "/bin/sh", arguments: ["-c", "trap '' TERM; sleep 30"], timeout: .milliseconds(200))
+                executable: "/bin/sh", arguments: ["-c", "echo x; sleep 20 &"], timeout: .milliseconds(300))
         }
-        #expect(ContinuousClock.now - started < .seconds(5))
+        #expect(ContinuousClock.now - started < .seconds(10))
+    }
+
+    /// A command that ignores being asked to stop is given up on rather than waited for, and killed.
+    @Test func killsACommandThatIgnoresStopping() async throws {
+        let file = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: file) }
+        let started = ContinuousClock.now
+        await #expect(throws: SystemKitError.commandFailed("/bin/sh")) {
+            try await SystemCommand.run(
+                executable: "/bin/sh", arguments: ["-c", "trap '' TERM; echo $$ > '\(file.path())'; sleep 20; :"],
+                timeout: .seconds(1))
+        }
+        #expect(ContinuousClock.now - started < .seconds(10))
+        let text = try String(contentsOf: file, encoding: .utf8)
+        let pid = try #require(pid_t(text.trimmingCharacters(in: .newlines)))
+        let deadline = ContinuousClock.now + .seconds(15)
+        while kill(pid, 0) == 0, ContinuousClock.now < deadline { try await Task.sleep(for: .milliseconds(20)) }
+        #expect(kill(pid, 0) != 0)
     }
 
     /// Cancelling the caller stops the command at once instead of waiting for it or the
@@ -63,6 +80,27 @@ import Testing
         run.cancel()
         await #expect(throws: CancellationError.self) { try await run.value }
         #expect(ContinuousClock.now - started < .seconds(5))
+    }
+
+    /// Before it is started, while it is, as it prints and as it ends: one answer each time, and no crash.
+    @Test func cancellingAtAnyMomentGivesOneAnswer() async {
+        for moment in 0..<400 {
+            let run = Task {
+                try await SystemCommand.run(executable: "/bin/echo", arguments: ["x"], timeout: .seconds(60))
+            }
+            if moment > 0 { try? await Task.sleep(for: .microseconds(moment * 10)) }
+            run.cancel()
+            switch await run.result {
+            case .success(let data): #expect(data.count == 2)
+            case .failure(let error): #expect(error is CancellationError)
+            }
+        }
+    }
+
+    @Test func aCommandThatIsNotThereThrows() async {
+        await #expect(throws: SystemKitError.commandFailed("/usr/bin/no-such-command")) {
+            try await SystemCommand.run(executable: "/usr/bin/no-such-command", arguments: [], timeout: .seconds(5))
+        }
     }
 
     @Test func aFailingCommandThrows() async {
