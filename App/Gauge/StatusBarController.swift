@@ -93,6 +93,8 @@ final class StatusBarController: NSObject {
     var openDetails: [ObjectIdentifier: any Feature] = [:]
     /// The dropdown that opens as soon as its item has a place in the menu bar.
     var waitingDropdown: NotificationObservation?
+    /// How long a dropdown waits for that place; tests on a busy Mac give it longer.
+    var placePatience: Duration = .seconds(2)
     /// What the items' menus and dropdowns change in Settings.
     var itemActions = MenuBarItemActions()
     /// Opens the menu that a status item was just given; tests pass one that only reads it.
@@ -163,7 +165,9 @@ final class StatusBarController: NSObject {
             defer { openDemoDropdownIfAsked() }
         #endif
         let instances = MenuBarLayout.instances(features: features, settings: settings)
+        let running = startedFeatures
         runFeatures(for: instances)
+        closeDropdowns(showingAnyOf: running.subtracting(startedFeatures))
         let wanted = instances.filter(\.isShown)
         forgetUnwatchedWarnings(shown: wanted)
         let wantedIDs = wanted.map(\.id)

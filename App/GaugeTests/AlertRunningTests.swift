@@ -160,6 +160,7 @@ final class AlertRunningTests {
     /// shown at it would not appear.
     @Test func opensAsSoonAsItsItemHasAPlace() async {
         let controller = makeController()
+        controller.placePatience = .seconds(60)
         controller.reload()
         #expect(!controller.areItemsPlaced)
         #expect(controller.openDropdown(for: target))
@@ -167,6 +168,18 @@ final class AlertRunningTests {
         #expect(controller.waitingDropdown == nil)
         controller.closeAllDropdowns(nil)
         #expect(await waitUntil { controller.shownDropdownIDs.isEmpty })
+    }
+
+    /// One that opens by itself long after the click would only be in the way.
+    @Test func itDoesNotWaitForAPlaceForever() async {
+        let controller = makeController()
+        controller.placePatience = .zero
+        controller.reload()
+        #expect(controller.openDropdown(for: target))
+        #expect(controller.waitingDropdown != nil)
+        #expect(await waitUntil { controller.waitingDropdown == nil })
+        await controller.waitForItems()
+        #expect(!controller.isAnyDropdownOpen)
     }
 
     /// AppKit raises an exception for a popover at a view without a window, so nothing is opened there,
