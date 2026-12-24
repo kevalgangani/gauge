@@ -62,7 +62,10 @@ private final class Hand {
     }
 
     /// Nothing moves for a while. What a device ignored so far may be forgotten.
-    func rested() { time += SliderHand.rest + 0.15 }
+    func rested() {
+        sound.hardware.repeatAll()
+        time += SliderHand.rest + 0.15
+    }
 
     /// It goes on from the level the output in use has now.
     func start() {
@@ -85,6 +88,7 @@ private final class Hand {
             }
         }
         seen = sound.hardware.commands.count
+        sound.hardware.repeatOne()
     }
 
     /// What the first press on a slider's track asks for is what the hand points at.
@@ -100,7 +104,7 @@ private final class Hand {
 extension WheelTests {
     /// A volume never moves further than the hand does.
     ///
-    /// Pinned for every way to move one, over devices that answer at once, late, coarsely or never, and with
+    /// Pinned for every way to move one, over devices that answer at once, late, coarsely, twice or never, and with
     /// something else changing halfway: the level, or the output itself. No level a slider asks for is louder
     /// than where the hand is now, counted from where it began or from that change. None is quieter than it
     /// ever was either, or it is no more than the hand's step below what was asked or answered last: a slow
@@ -112,7 +116,7 @@ extension WheelTests {
         }
 
         nonisolated static let answers: [FakeSoundHardware.Answer] = [
-            .atOnce, .late(1), .late(3), .late(8), .late(40), .coarsely(0.1), .coarsely(0.0625), .never,
+            .atOnce, .late(1), .late(3), .late(8), .late(40), .coarsely(0.1), .coarsely(0.0625), .twice(2), .never,
         ]
 
         private func meddle(_ meddling: HandMeddling, with sound: SampleSound, _ hand: Hand) {
@@ -277,7 +281,7 @@ extension WheelTests {
 
         /// Dragged down or up, held still, and moved on by one point: to where the pointer is, not to one
         /// point from the volume that the device still reads.
-        @Test(arguments: [true, false], [.atOnce, .late(3), .never] as [FakeSoundHardware.Answer])
+        @Test(arguments: [true, false], [.atOnce, .late(3), .twice(2), .never] as [FakeSoundHardware.Answer])
         func aDragThatRestsGoesOnFromThePointer(isUp: Bool, answer: FakeSoundHardware.Answer) async throws {
             let sound = sample(answer, level: isUp ? 0.2 : 0.8)
             let hand = Hand(sound)
@@ -310,7 +314,9 @@ extension WheelTests {
         }
 
         /// A drag takes a window and time, so it has fewer kinds of devices.
-        @Test(arguments: HandMeddling.allCases, [.atOnce, .late(3), .coarsely(0.1)] as [FakeSoundHardware.Answer])
+        @Test(
+            arguments: HandMeddling.allCases,
+            [.atOnce, .late(3), .coarsely(0.1), .twice(2)] as [FakeSoundHardware.Answer])
         func aDragNeverMovesItFurtherEither(meddling: HandMeddling, answer: FakeSoundHardware.Answer) async throws {
             let sound = sample(answer)
             let hand = Hand(sound)

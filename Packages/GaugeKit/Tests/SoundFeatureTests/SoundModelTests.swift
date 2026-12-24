@@ -36,6 +36,8 @@ final class FakeSoundHardware: SoundHardware {
         case late(Int)
         /// It rounds to steps of this size.
         case coarsely(Float)
+        /// At once, and once more after this many others; see ``repeatOne()``.
+        case twice(Int)
         case never
     }
 
@@ -57,6 +59,9 @@ final class FakeSoundHardware: SoundHardware {
         switch answers[id] ?? .atOnce {
         case .atOnce: volumes[id] = volume
         case .coarsely(let step): volumes[id] = (volume / step).rounded() * step
+        case .twice:
+            volumes[id] = volume
+            waiting[id, default: []].append(volume)
         case .never: break
         case .late(let count):
             waiting[id, default: []].append(volume)
@@ -66,6 +71,22 @@ final class FakeSoundHardware: SoundHardware {
 
     /// Devices that can't say their volume for a moment, though they have one.
     var speechless: Set<AudioObjectID> = []
+
+    /// Outputs that say everything twice say the next one once more, whatever they have done since.
+    func repeatOne() {
+        for (id, late) in waiting {
+            guard case .twice(let count) = answers[id], late.count > count else { continue }
+            volumes[id] = waiting[id]?.removeFirst()
+        }
+    }
+
+    /// What they were told last is also what they say last.
+    func repeatAll() {
+        for (id, late) in waiting {
+            guard case .twice = answers[id] else { continue }
+            (volumes[id], waiting[id]) = (late.last ?? volumes[id], [])
+        }
+    }
 
     /// What was still on its way arrives.
     func settle() {

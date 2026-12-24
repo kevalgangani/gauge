@@ -7,11 +7,19 @@ import Testing
 enum HandDevice: CaseIterable {
     case exact, tenSteps, sixteenSteps, twentySteps, oneLate, threeLate, tenLate, fading, never, forgetful, lazy
     case limited, floored
+    /// It says each volume once more, 0.05 to 0.5 s later, whatever it has done since.
+    case twice, twiceAndLate, twiceInTenSteps, twiceInSixteenSteps
 
     /// The size of its steps.
-    var step: Double? { [.tenSteps: 0.1, .sixteenSteps: 0.0625, .twentySteps: 0.05][self] }
+    var step: Double? {
+        [
+            .tenSteps: 0.1, .sixteenSteps: 0.0625, .twentySteps: 0.05, .twiceInTenSteps: 0.1,
+            .twiceInSixteenSteps: 0.0625,
+        ][self]
+    }
     /// How many more it has to be told before it does one.
-    var delay: Int? { [.oneLate: 1, .threeLate: 3, .tenLate: 10][self] }
+    var delay: Int? { [.oneLate: 1, .threeLate: 3, .tenLate: 10, .twiceAndLate: 3][self] }
+    var isTwice: Bool { [.twice, .twiceAndLate, .twiceInTenSteps, .twiceInSixteenSteps].contains(self) }
 }
 
 /// A volume that answers in the way of its ``HandDevice``.
@@ -19,12 +27,37 @@ enum HandDevice: CaseIterable {
 private final class Device {
     let kind: HandDevice
     private(set) var volume: Double
+    /// Called when it says something.
+    var onSay: () -> Void = {}
     /// What it was told and hasn't done yet.
     private var waiting: [Double] = []
+    /// What it will say once more, and when.
+    private var repeats: [(time: Double, volume: Double)] = []
+    private(set) var time = 0.0
     private var count = 0
 
     init(_ kind: HandDevice, at volume: Double) {
         (self.kind, self.volume) = (kind, volume)
+    }
+
+    private func say(_ volume: Double) {
+        self.volume = volume
+        if kind.isTwice {
+            // In the order it said them first.
+            repeats.append((max(time + [0.05, 0.35, 0.5, 0.2][count % 4], repeats.last?.time ?? 0), volume))
+        }
+        onSay()
+    }
+
+    /// Time goes by, and what it says once more comes in its turn.
+    func pass(_ seconds: Double) {
+        let end = time + seconds
+        while let next = repeats.first, next.time <= end {
+            repeats.removeFirst()
+            (time, volume) = (next.time, next.volume)
+            onSay()
+        }
+        time = end
     }
 
     /// It does `count` of what is on its way.
@@ -32,21 +65,27 @@ private final class Device {
         for _ in 0..<count {
             guard let next = waiting.first else { return }
             // One that fades goes there little by little.
-            volume = kind == .fading ? volume + min(max(next - volume, -0.04), 0.04) : next
+            say(kind == .fading ? volume + min(max(next - volume, -0.04), 0.04) : next)
             if volume == next { waiting.removeFirst() }
         }
     }
 
-    /// Somebody else turns it.
-    func turn(to volume: Double) {
-        waiting = []
-        self.volume = volume
+    private func rounded(_ value: Double) -> Double {
+        kind.step.map { (value / $0).rounded() * $0 } ?? value
+    }
+
+    /// Somebody else turns it; false when that is where it is already.
+    func turn(to volume: Double) -> Bool {
+        guard rounded(volume) != self.volume else { return false }
+        (waiting, repeats) = ([], [])
+        say(rounded(volume))
+        return true
     }
 
     func tell(_ value: Double) {
         count += 1
-        if let step = kind.step {
-            volume = (value / step).rounded() * step
+        if kind.step != nil {
+            say(rounded(value))
         } else if let delay = kind.delay {
             waiting.append(value)
             if waiting.count > delay { work(off: 1) }
@@ -59,13 +98,13 @@ private final class Device {
         switch kind {
         case .fading: waiting = [value]
         // It misses two of three.
-        case .forgetful: if count.isMultiple(of: 3) { volume = value }
+        case .forgetful: if count.isMultiple(of: 3) { say(value) }
         // It does the last of five only.
-        case .lazy: if count.isMultiple(of: 5) { volume = value }
-        case .limited: volume = min(value, 0.6)
-        case .floored: volume = max(value, 0.2)
+        case .lazy: if count.isMultiple(of: 5) { say(value) }
+        case .limited: say(min(value, 0.6))
+        case .floored: say(max(value, 0.2))
         case .never: break
-        default: volume = value
+        default: say(value)
         }
     }
 }
@@ -88,27 +127,35 @@ private struct Dice: RandomNumberGenerator {
 @Suite(.serialized) @MainActor struct SliderHandTests {
     /// One random way over `device`: up and down, with rests, and with somebody else who turns it too.
     /// Returns what went too far.
-    private func problems(on kind: HandDevice, seed: Int, passing: (Double) -> Void) -> [String] {
+    private func problems(on kind: HandDevice, seed: Int) -> [String] {
         var dice = Dice(state: UInt64(seed))
         let device = Device(kind, at: Double.random(in: 0...1, using: &dice))
         let hand = SliderHand()
+        let real = SliderHand.clock
+        SliderHand.clock = { device.time }
+        defer { SliderHand.clock = real }
         let level = SoundLevel(id: { "one" }, volume: { device.volume }, set: { device.tell($0) })
         var (last, problems, isTurned) = (device.volume, [String](), false)
+        // The slider hears of some changes at once, and of others with the next step.
+        device.onSay = { if Bool.random(using: &dice) { hand.notice(level) } }
         for index in 0..<30 {
             let step: Double = [0.005, 0.03, 0.05, 0.1].randomElement(using: &dice) ?? 0
             let isUp = Bool.random(using: &dice)
             let pause: Double = [0.01, 0.01, 0.01, 0.3, 1.15, 5, 20].randomElement(using: &dice) ?? 0
-            passing(pause)
-            // Some of what is on its way comes meanwhile, and after long all of it.
-            device.work(off: pause > SliderHand.patience ? 1_000 : max(Int.random(in: -4...2, using: &dice), 0))
+            // Some of what is on its way comes meanwhile, and in a long pause all of it.
+            let isLong = pause > SliderHand.patience
+            device.pass(min(pause, SliderHand.patience) / 2)
+            device.work(off: isLong ? 1_000 : max(Int.random(in: -4...2, using: &dice), 0))
+            device.pass(pause - min(pause, SliderHand.patience) / 2)
             // A thousandth is the same. After somebody else's turn, so is as little as a device may round.
             var tolerance = 0.001
             if Int.random(in: 0..<20, using: &dice) == 0 {
-                device.turn(to: Double.random(in: 0...1, using: &dice))
-                (last, tolerance, isTurned) = (device.volume, SliderHand.rounding, true)
+                // Back to just what it was, with nothing heard between: nobody could tell that.
+                hand.notice(level)
+                if device.turn(to: Double.random(in: 0...1, using: &dice)) {
+                    (last, tolerance, isTurned) = (device.volume, SliderHand.rounding, true)
+                }
             }
-            // The slider hears of some changes at once, and of others with the next step.
-            if Bool.random(using: &dice) { hand.notice(level) }
             let before = device.volume
             let asked = hand.move(level, by: isUp ? step : -step, upTo: 1) ?? 0
             // One that doesn't go lower is louder than it was asked to be. The hand goes on from there.
@@ -127,13 +174,34 @@ private struct Dice: RandomNumberGenerator {
     /// somebody else turned it: however late the device is, and however long the hand rests. A device that
     /// does all at once is moved by just that step.
     @Test(arguments: HandDevice.allCases) func noStepAsksForMoreThanItsOwnWay(kind: HandDevice) {
-        var time = 0.0
-        let real = SliderHand.clock
-        SliderHand.clock = { time }
-        defer { SliderHand.clock = real }
         // Twenty times as many pass too.
-        let found = (0..<1_000).flatMap { problems(on: kind, seed: $0) { time += $0 } }
+        let found = (0..<1_000).flatMap { problems(on: kind, seed: $0) }
         #expect(found.isEmpty, "\(found.count): \(found.prefix(5))")
+    }
+
+    /// A plain swipe, where it ends once the device has said all it has to say. Down that is where the hand
+    /// went, on every device that gets there at all. Up it may fall short, but it is never louder.
+    @Test(arguments: HandDevice.allCases, [(0.02, 0.02), (0.05, 0.05), (0.05, 0.2)])
+    func aSwipeEndsNoLouderThanTheHand(kind: HandDevice, pace: (step: Double, pause: Double)) {
+        for isUp in [false, true] {
+            let device = Device(kind, at: isUp ? 0.2 : 0.8)
+            let real = SliderHand.clock
+            SliderHand.clock = { device.time }
+            defer { SliderHand.clock = real }
+            let hand = SliderHand()
+            let level = SoundLevel(id: { "one" }, volume: { device.volume }, set: { device.tell($0) })
+            device.onSay = { hand.notice(level) }
+            for _ in 0..<Int((0.6 / pace.step).rounded()) {
+                device.pass(pace.pause)
+                device.work(off: 1)
+                hand.move(level, by: isUp ? pace.step : -pace.step, upTo: 1)
+            }
+            device.work(off: 1_000)
+            device.pass(1)
+            // The lazy one still has up to four to do, and never does them.
+            let most = (isUp ? 0.8 : 0.2) + (kind == .lazy ? 4 * pace.step : SliderHand.rounding)
+            #expect(device.volume <= most || kind == .never, "up \(isUp): \(device.volume)")
+        }
     }
 
     /// Told to go to 90% and then to 20%, a device does neither, and later it is at 60%. For a while that can
@@ -197,18 +265,19 @@ private struct Dice: RandomNumberGenerator {
         #expect(told.count == 2 && (told.last ?? 1) < 0.361, "\(told)")
     }
 
-    /// Turned down, and before it answers the headphones connect again, at the volume they come with. The
-    /// hand begins anew there.
-    @Test func aVolumeThatWasMissingBeginsAnew() {
+    /// Turned down, and before it answers the volume is missing for a moment. The old, louder one after that
+    /// can still be the one from before. Louder than anything the hand asked for or began with, it is another.
+    @Test(arguments: [(back: 0.8, expected: 0.25), (back: 0.95, expected: 0.9)])
+    func aVolumeThatWasMissingIsNoNewOne(back: Double, expected: Double) {
         var (volume, told) = (0.8 as Double?, [Double]())
         let level = SoundLevel(id: { "headphones" }, volume: { volume }, set: { told.append($0) })
         let hand = SliderHand()
         for _ in 0..<5 { hand.move(level, by: -0.1, upTo: 1) }
         volume = nil
         hand.notice(level)
-        volume = 0.8
+        volume = back
         hand.move(level, by: -0.05, upTo: 1)
-        #expect(abs((told.last ?? 0) - 0.75) < 0.0001, "\(told)")
+        #expect(abs((told.last ?? 0) - expected) < 0.0001, "\(told)")
     }
 
     /// The device can't say its volume for a moment, as while it connects again. That isn't 0.
