@@ -26,6 +26,12 @@ struct NetworkInterfaceRows: View {
         }
     }
 
+    /// `text` with a space that follows a digit made one that doesn't break, so a number never
+    /// ends a line without its unit.
+    static func keepingUnits(_ text: String) -> String {
+        text.replacing(/(\d) /) { "\($0.1)\u{00A0}" }
+    }
+
     private func name(_ name: Text, bsdName: String?) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 5) {
             name
@@ -41,7 +47,7 @@ struct NetworkInterfaceRows: View {
         let wifiDetail = row.isConnected ? row.wifiDetail : nil
         return DisclosureRow(
             id: "network.interface.\(row.id)", canOpen: address != nil || wifiDetail != nil,
-            wraps: true, trailing: state(of: row)
+            wraps: true, trailing: Self.keepingUnits(state(of: row))
         ) {
             name(Text(verbatim: row.displayName), bsdName: row.displayName == row.id ? nil : row.id)
         } detail: {
@@ -52,7 +58,7 @@ struct NetworkInterfaceRows: View {
                         spokenLabel: String(localized: "\(row.displayName) address, \(address)", bundle: .module))
                 }
                 if let wifiDetail {
-                    Text(verbatim: wifiDetail).foregroundStyle(.secondary)
+                    Text(verbatim: Self.keepingUnits(wifiDetail)).foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }

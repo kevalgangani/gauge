@@ -76,6 +76,11 @@ import Testing
         primaryInterface: "en0", primaryService: "wifi", ipv4Router: nil, ipv6Router: nil, dnsServers: [],
         services: [longService])
 
+    @Test func aNumberNeverEndsALineWithoutItsUnit() {
+        let kept = NetworkInterfaceRows.keepingUnits("14,600.00 kB/s down, 112 MB/s up · 5 GHz")
+        #expect(kept == "14,600.00\u{00A0}kB/s down, 112\u{00A0}MB/s up · 5\u{00A0}GHz")
+    }
+
     @Test func adaptersStayListedWhenReadsKeepFailing() async throws {
         let network = MadeUpNetwork()
         defer { network.store.cleanUp() }

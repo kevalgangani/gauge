@@ -84,6 +84,9 @@ struct MadeUpNetwork {
 
     /// Everything VoiceOver reads in the dropdown.
     func spoken() async throws -> [String] {
-        try await HostedView(monitor.detailView).elements().map(\.spoken)
+        // The space that keeps a number with its unit reads as any other.
+        try await HostedView(monitor.detailView).elements().map {
+            $0.spoken.replacingOccurrences(of: "\u{00A0}", with: " ")
+        }
     }
 }
