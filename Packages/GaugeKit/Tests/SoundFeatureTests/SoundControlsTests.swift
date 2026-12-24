@@ -182,8 +182,8 @@ import Testing
             "When a microphone connects or disconnects, the first one below that is connected is used.",
             "The volume keys move in quarter steps, as with Option-Shift held.",
             "So the speakers don't play at the headphones' volume.", "Alert sounds and interface sounds.",
-            "Unmuting in a call app's own controls turns Mic Mute off everywhere. A change of the input volume "
-                + "alone doesn't, unless the microphone has no mute switch.",
+            "Unmuting in a call app's own controls turns Mic Mute off everywhere. Changing the input volume "
+                + "isn't enough, unless the microphone can only be muted by its volume.",
         ] {
             #expect(tags.contains(tag), "\(tag)")
         }

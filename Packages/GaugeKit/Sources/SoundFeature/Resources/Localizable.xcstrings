@@ -3632,7 +3632,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Activa los micrófonos en Gauge, en Sonido"
+            "value" : "Para dejar de silenciar, abre “Sonido” en Gauge"
           }
         },
         "fr" : {
@@ -3667,8 +3667,8 @@
         }
       }
     },
-    "Unmuting in a call app's own controls turns Mic Mute off everywhere. A change of the input volume alone doesn't, unless the microphone has no mute switch." : {
-      "comment" : "Settings, Sound, Options, Shortcuts: tooltip of \"Let call apps turn off Mic Mute\". The second sentence: apps, or somebody in System Settings, may also change the microphone's input volume, and that is no unmuting. The mute switch is the one the microphone has in macOS, not a button on the device.",
+    "Unmuting in a call app's own controls turns Mic Mute off everywhere. Changing the input volume isn't enough, unless the microphone can only be muted by its volume." : {
+      "comment" : "Settings, Sound, Options, Shortcuts: tooltip of \"Let call apps turn off Mic Mute\". The second sentence: apps, or somebody in System Settings, may also change the microphone's input volume, and that is no unmuting. Some microphones have no mute of their own in macOS, so only their volume can be set to 0.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -3685,13 +3685,13 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La réactivation du micro dans une app d’appel désactive la coupure du micro partout. Une simple modification du volume d’entrée ne la désactive pas, sauf si le micro ne peut pas être coupé séparément."
+            "value" : "La réactivation du micro dans une app d’appel désactive la coupure du micro partout. Une simple modification du volume d’entrée ne la désactive pas, sauf sur les micros qui n’ont pas leur propre fonction de coupure."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "कॉलिंग ऐप के अपने कंट्रोल से अनम्यूट करने पर माइक म्यूट हर जगह बंद हो जाता है। केवल इनपुट वॉल्यूम बदलने से ऐसा सिर्फ़ उन माइक्रोफ़ोन में होता है जिनमें म्यूट करने का अपना विकल्प नहीं है।"
+            "value" : "कॉलिंग ऐप के अपने कंट्रोल से अनम्यूट करने पर माइक म्यूट हर जगह बंद हो जाता है। केवल इनपुट वॉल्यूम बदलने से माइक म्यूट बंद नहीं होता है, सिवाय तब जब माइक्रोफ़ोन में म्यूट करने का अपना विकल्प न हो।"
           }
         },
         "ja" : {
