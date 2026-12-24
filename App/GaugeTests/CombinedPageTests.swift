@@ -231,6 +231,31 @@ final class CombinedPageTests {
         }
     }
 
+    /// As on the board: side by side, read line by line, and only those that are on have a handle.
+    @Test func theModulesStandInThreeColumns() throws {
+        let ids: [any CombinedTestID.Type] = [
+            CPUTestID.self, GPUTestID.self, MemoryTestID.self, DiskTestID.self, SensorsTestID.self,
+        ]
+        func feature<ID: CombinedTestID>(_ id: ID.Type) -> any Feature {
+            CombinedTestFeature<ID>(itemIDs: ["\(ID.id.rawValue)1"])
+        }
+        let features = ids.map { feature($0) }
+        settings.combinedDropdownModules = features.prefix(3).map(\.featureID)
+        let model = SettingsModel(
+            features: features, settings: settings, sampler: Sampler(),
+            controller: StatusBarController(
+                features: features, settings: settings, sampler: Sampler(), activator: CombinedQuietActivator()),
+            historyRecorder: HistoryRecorder(sources: [], isEnabled: false) { nil })
+        let names = features.map(\.featureID.rawValue)
+        try read(CombinedSettingsPane(model: model).frame(width: 686, height: 1_000)) { root in
+            let rows = root.all.filter { names.contains($0.label) && $0.role == NSAccessibility.Role.group.rawValue }
+            #expect(rows.map(\.label) == names)
+            let lines = Dictionary(grouping: rows, by: \.frame.midY).sorted { $0.key > $1.key }.map(\.value.count)
+            #expect(lines == [3, 2])
+            #expect(rows.map(\.actionNames.isEmpty) == [false, false, false, true, true])
+        }
+    }
+
     // MARK: - What 1.7.0 says
 
     @Test func itSaysWhyCombinedIsNotInTheMenuBar() {
@@ -260,3 +285,9 @@ final class CombinedPageTests {
         #expect(!texts(page).contains { $0.hasPrefix("One menu bar item that shows several readings") })
     }
 }
+
+private enum CPUTestID: CombinedTestID { static let id: FeatureID = "cpu" }
+private enum GPUTestID: CombinedTestID { static let id: FeatureID = "gpu" }
+private enum MemoryTestID: CombinedTestID { static let id: FeatureID = "memory" }
+private enum DiskTestID: CombinedTestID { static let id: FeatureID = "disk" }
+private enum SensorsTestID: CombinedTestID { static let id: FeatureID = "sensors" }

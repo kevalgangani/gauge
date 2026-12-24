@@ -40,6 +40,26 @@ struct CombinedSettingsWindowTests {
         }
     }
 
+    /// With the modules' real names. Longer ones, as in German, may take fewer.
+    @Test func theModulesStandInThreeColumns() async throws {
+        let model = try #require(HostApp.delegate).settingsModel
+        let before = model.destination
+        defer { model.destination = before }
+        model.destination = .combined
+        let window = try await HostApp.openSettings()
+        defer { window.close() }
+        window.alphaValue = 0
+        let root = AccessibilityElement(of: try #require(window.contentView))
+        let names = model.combined.dropdownRows.map { String(localized: type(of: $0).displayName) }
+        try #require(names.count > 6)
+        let rows = {
+            root.all.filter { names.contains($0.label) && $0.role == NSAccessibility.Role.group.rawValue }
+        }
+        #expect(await settles { rows().count == names.count })
+        #expect(rows().map(\.label) == names)
+        #expect(Set(rows().map { $0.frame.minX.rounded() }).count == 3)
+    }
+
     /// Lists `entries` without writing them anywhere: as defaults of this run alone. Returns what takes
     /// them back.
     private func showReadings(_ entries: [CombinedEntry], in model: SettingsModel) -> () -> Void {
