@@ -13,8 +13,12 @@ import Testing
         case new
         /// Unplugged and back, which gives it another number.
         case back
+        /// The same, and so fast that nobody saw it away.
+        case backAtOnce
         /// There was none at all.
         case first
+
+        var isBack: Bool { self == .back || self == .backAtOnce }
     }
 
     private static let later: AudioObjectID = 40
@@ -32,10 +36,11 @@ import Testing
             hardware.inputs = [SampleSound.macMicrophone]
             hardware.report()
         }
+        if arrival == .backAtOnce { hardware.inputs = [SampleSound.macMicrophone] }
         let headset = SampleSound.headsetMicrophone
         hardware.inputs.append(
             AudioDevice(
-                id: Self.later, uid: arrival == .back ? headset.uid : "in-later", name: "Headset", transport: .usb,
+                id: Self.later, uid: arrival.isBack ? headset.uid : "in-later", name: "Headset", transport: .usb,
                 hasOutput: false, hasInput: true))
         hardware.inputVolumes[Self.later] = 0.6
         hardware.inputMutes[Self.later] = false
@@ -76,7 +81,7 @@ import Testing
         connect(arrival, isShown: isShown)
         sound.monitor.toggleMicMute()
         // One that was there before gets the level it had then.
-        #expect(hardware.inputVolumes[Self.later] == (arrival == .back ? 0.5 : 0.6))
+        #expect(hardware.inputVolumes[Self.later] == (arrival.isBack ? 0.5 : 0.6))
         #expect(hardware.inputMutes[Self.later] == false)
         #expect(hardware.watched.count { $0 >= 10 } <= before.count { $0 >= 10 })
         open()
@@ -161,6 +166,18 @@ import Testing
         hardware.report()
         for _ in 0..<2 { sound.monitor.toggleMicMute() }
         #expect(hardware.inputVolumes == [10: level, 13: 0.5] && hardware.inputMutes[10] == (level == 0))
+    }
+
+    /// The driver never did what it was told, and somebody set another level by hand. That is what counts.
+    @Test func aLevelThatNeverCameBackIsNotTheOneFromBefore() {
+        sound.monitor.toggleMicMute()
+        hardware.refusingInputs = [10]
+        sound.monitor.toggleMicMute()
+        hardware.refusingInputs = []
+        hardware.inputVolumes[10] = 0.3
+        hardware.inputMutes[10] = false
+        for _ in 0..<2 { sound.monitor.toggleMicMute() }
+        #expect(hardware.inputVolumes == [10: 0.3, 13: 0.5])
     }
 
     /// The old level that arrives late is no call app that opens the microphone. After a while it is.

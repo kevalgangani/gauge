@@ -224,6 +224,69 @@ private final class Device {
         #expect(abs(volume - 1.1) < 0.0001, "\(volume)")
     }
 
+    // MARK: Somebody else
+
+    /// A hand on `device`, whose slider hears of every change, with the device's time.
+    private func onDevice(
+        _ kind: HandDevice, at volume: Double, _ body: (Device, SliderHand, _ move: (Double) -> Double?) -> Void
+    ) {
+        let device = Device(kind, at: volume)
+        let real = SliderHand.clock
+        SliderHand.clock = { device.time }
+        defer { SliderHand.clock = real }
+        let hand = SliderHand()
+        let level = SoundLevel(id: { "one" }, volume: { device.volume }, set: { device.tell($0) })
+        device.onSay = { hand.notice(level) }
+        body(device, hand) { hand.move(level, by: $0, upTo: 1) }
+    }
+
+    /// The device did just what it was told, and then a key changes it by a quarter step. The hand goes on
+    /// from there, though that is as little as rounding; also when the volume was somewhere else between.
+    @Test(arguments: [0.485, 0.515], [[], [0.2], [0.9]]) func aSmallChangeIsAChange(to volume: Double, over: [Double]) {
+        onDevice(.exact, at: 0.4) { device, _, move in
+            _ = move(0.1)
+            for next in over + [volume] {
+                device.pass(3)
+                _ = device.turn(to: next)
+            }
+            #expect(abs((move(0.05) ?? 0) - volume - 0.05) < 0.0001)
+        }
+    }
+
+    /// Turned down in Gauge, and up again with the keys: at once that can be the device saying it once more.
+    /// Later it is what somebody wants, though it was that loud before.
+    @Test(arguments: [(pause: 0.5, expected: 0.35), (pause: 3, expected: 0.65)])
+    func whatWasThereBeforeCanBeWantedAgain(pause: Double, expected: Double) {
+        onDevice(.exact, at: 0.8) { device, _, move in
+            for _ in 0..<5 { _ = move(-0.1) }
+            device.pass(pause)
+            _ = device.turn(to: 0.6)
+            #expect(abs((move(0.05) ?? 0) - expected) < 0.0001)
+        }
+    }
+
+    /// Turned up fast on a device that is late: its first answers are quieter than the hand, so the hand waits
+    /// there. Once the device is where it was asked to be, the hand is too.
+    @Test func aLateDeviceThatGotThereIsWhereTheHandIs() {
+        onDevice(.threeLate, at: 0.3) { device, _, move in
+            var asked = 0.0
+            for _ in 0..<6 { asked = move(0.1) ?? 0 }
+            device.work(off: 1_000)
+            #expect(abs(device.volume - asked) < 0.0001)
+            #expect(abs((move(0.05) ?? 0) - asked - 0.05) < 0.0001)
+        }
+    }
+
+    /// An app that controls this one asks for 35%, while the device still says 30% and the hand is at 50%.
+    @Test func aStepTowardsAVolumeEndsThere() {
+        var told: [Double] = []
+        let level = SoundLevel(id: { "one" }, volume: { 0.3 }, set: { told.append($0) })
+        let hand = SliderHand()
+        for _ in 0..<2 { hand.move(level, by: 0.1, upTo: 1) }
+        for _ in 0..<3 { hand.step(level, towards: 0.35, upTo: 1) }
+        #expect(told.dropFirst(2).map { ($0 * 100).rounded() } == [40, 35, 35], "\(told)")
+    }
+
     // MARK: The first moment of a drag
 
     /// Before macOS 26 a slider says that a drag begins, and only later where. Another output can be in use
