@@ -159,6 +159,7 @@ struct CityDirectory: Sendable {
     /// it stands for more zones than its own.
     private static func isMainCity(_ city: Line, of zones: [Line], first: String?) -> Bool {
         TimeZone.abbreviationDictionary.values.contains(city.zone)
+            // not a text: words of the time zone table's comments.
             || ["most areas", "most of"].contains { city.comment.contains($0) }
             || (city.zone == first && zones.count > 1)
     }
@@ -168,6 +169,7 @@ struct CityDirectory: Sendable {
     /// name such as "MSK" means; else the first covering most areas; else the first.
     private static func mainZone(of zones: [Line], first: String?) -> Line? {
         let abbreviated = Set(TimeZone.abbreviationDictionary.values)
+        // not a text: words of the time zone table's comments.
         let mostAreas = zones.filter { $0.comment.contains("most areas") }
         return zones.first { $0.zone == first }
             ?? (mostAreas.count == 1 ? mostAreas.first : nil)

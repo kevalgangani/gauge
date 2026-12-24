@@ -69,24 +69,4 @@ struct SettingsPageTests {
         #expect(apps.map(\.id) == ["com.example.gone", "com.apple.finder"])
         #expect(apps[0].name == "com.example.gone" && apps[1].name == "Finder")
     }
-
-    /// Each text of the module has to be in its catalog, or it can't be translated.
-    @Test func everyTextIsInTheCatalog() throws {
-        let folder = URL(filePath: #filePath).deletingLastPathComponent()
-            .appending(path: "../../Sources/SwitcherFeature").standardized
-        let data = try Data(contentsOf: folder.appending(path: "Resources/Localizable.xcstrings"))
-        let catalog = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
-        let keys = Set(try #require(catalog["strings"] as? [String: Any]).keys)
-        let files = try #require(FileManager.default.enumerator(at: folder, includingPropertiesForKeys: nil))
-        var found = 0
-        for case let file as URL in files where file.pathExtension == "swift" {
-            let source = try String(contentsOf: file, encoding: .utf8)
-            // Those with a value in them are left out: how they are stored depends on its type.
-            for match in source.matches(of: /"([^"\\\n]+)",\s*bundle: \.(module|switcherFeature)/) {
-                #expect(keys.contains(String(match.1)), "\(file.lastPathComponent)")
-                found += 1
-            }
-        }
-        #expect(found > 60)
-    }
 }

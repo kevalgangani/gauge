@@ -25,11 +25,17 @@ enum WorldClock {
     static func offsetText(of zone: TimeZone, from local: TimeZone, at date: Date, locale: Locale) -> String {
         let minutes = minutesAhead(of: zone, from: local, at: date)
         guard minutes != 0 else { return String(localized: "Same time", bundle: .module, locale: locale) }
-        let sign = minutes < 0 ? "-" : "+"
-        let (hours, rest) = abs(minutes).quotientAndRemainder(dividingBy: 60)
-        guard rest != 0 else { return String(localized: "\(sign)\(hours) hr", bundle: .module, locale: locale) }
+        let amount = signedHours(minutes, locale: locale)
+        return String(localized: "\(amount) hr", bundle: .module, locale: locale)
+    }
+
+    /// "+3" for whole hours, else "-10:30", both as `locale` writes them.
+    private static func signedHours(_ minutes: Int, locale: Locale) -> String {
+        guard !minutes.isMultiple(of: 60) else {
+            return (minutes / 60).formatted(.number.sign(strategy: .always()).locale(locale))
+        }
         let clock = Duration.seconds(abs(minutes) * 60).formatted(.time(pattern: .hourMinute).locale(locale))
-        return String(localized: "\(sign)\(clock) hr", bundle: .module, locale: locale)
+        return (minutes < 0 ? "-" : "+") + clock
     }
 
     /// The same difference in words, for VoiceOver: "10 hours, 30 minutes behind".

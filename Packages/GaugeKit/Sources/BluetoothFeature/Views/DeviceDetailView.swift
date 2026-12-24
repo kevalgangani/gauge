@@ -16,7 +16,7 @@ struct DeviceDetailView: View {
         let device = devices.device(id)
         DropdownContainer {
             DropdownHeader(
-                title: LocalizedStringResource("\(device?.name ?? name)"), context: nil,
+                title: .verbatim(device?.name ?? name), context: nil,
                 value: device.map { Formatters.percent($0.level) }, unit: nil)
         } content: {
             if let device {

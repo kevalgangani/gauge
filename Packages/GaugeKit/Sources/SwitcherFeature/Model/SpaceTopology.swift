@@ -28,12 +28,15 @@ struct SpaceTopology: Equatable, Sendable {
     init?(managedDisplaySpaces: [[String: Any]]?) {
         var fullscreen: Set<UInt64> = []
         let displays = (managedDisplaySpaces ?? []).compactMap { display -> Display? in
+            // not a text: a key of macOS's answer.
             guard let identifier = display["Display Identifier"] as? String else { return nil }
+            // not a text: a key of macOS's answer.
             let spaces = (display["Spaces"] as? [[String: Any]] ?? []).compactMap { space -> UInt64? in
                 guard let id = Self.identifier(of: space) else { return nil }
                 if (space["type"] as? NSNumber)?.intValue == Self.fullscreenType { fullscreen.insert(id) }
                 return id
             }
+            // not a text: a key of macOS's answer.
             let current = (display["Current Space"] as? [String: Any]).flatMap(Self.identifier)
             return Display(identifier: identifier, spaces: spaces, current: current)
         }
