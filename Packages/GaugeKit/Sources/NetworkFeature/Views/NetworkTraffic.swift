@@ -9,6 +9,8 @@ struct NetworkTraffic: View {
     /// Whether the legend also gives the current rates: the overview, which has them, is hidden.
     let showsRates: Bool
     @Environment(\.samplingInterval) private var samplingInterval
+    /// Combined always shows the overview, whatever the dropdown hides.
+    @Environment(\.isDropdownSummary) private var isInCombined
 
     var body: some View {
         let options = preferences.rateFormat
@@ -21,7 +23,9 @@ struct NetworkTraffic: View {
                     line(NetworkMonitor.downloadSeriesKey, model.downloadHistory.elements, usage?.download),
                     line(NetworkMonitor.uploadSeriesKey, model.uploadHistory.elements, usage?.upload),
                 ]),
-            label: LocalizedStringResource("Network history", bundle: .networkFeature), isAvailable: usage != nil)
+            label: LocalizedStringResource("Network history", bundle: .networkFeature), isAvailable: usage != nil,
+            // Nothing in the block above it says what the two colours are.
+            keepsLegendInCombined: true)
     }
 
     private func line(_ key: String, _ samples: [Double], _ current: Double?) -> LiveLine {
@@ -35,7 +39,7 @@ struct NetworkTraffic: View {
             return LoadState(status: model.status, hasData: model.displayedUsage != nil).text(nil)
         }
         let peak = RateFormat.rate(highest, options: preferences.rateFormat)
-        guard showsRates else { return String(localized: "peak \(peak)", bundle: .module) }
+        guard showsRates, !isInCombined else { return String(localized: "peak \(peak)", bundle: .module) }
         let rate = RateFormat.rate(current, options: preferences.rateFormat)
         return String(localized: "\(rate), peak \(peak)", bundle: .module)
     }

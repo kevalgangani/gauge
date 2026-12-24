@@ -78,7 +78,7 @@ import Testing
             "disk": ("Startup disk space and mounted volumes.", .gray),
             "battery": ("Charge level, health and time remaining.", .green),
             "bluetooth": ("Bluetooth device batteries.", .blue),
-            "sound": ("Output devices, microphones and the volume of each app.", .gray),
+            "sound": ("Output devices, microphones and the volume of each app.", .pink),
             "clock": ("The time, a calendar and world clocks.", .red),
             "keepAwake": ("Keeps the Mac awake for a while, or until you turn it off.", .brown),
         ]

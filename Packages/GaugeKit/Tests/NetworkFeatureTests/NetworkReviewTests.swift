@@ -249,16 +249,12 @@ import Testing
         while reader.readCount == 0, ContinuousClock.now < deadline {
             try await Task.sleep(for: .milliseconds(5))
         }
-        #expect(reader.includeWiFiRequests == [true])
+        // It shows nothing of the Wi-Fi network either.
+        #expect(reader.includeWiFiRequests == [false])
         try await Task.sleep(for: .milliseconds(100))
         #expect(processes.readCount == 0)
         #expect(service.requests.isEmpty)
-        // Its block opened and closed again, the summary still shows the Wi-Fi name.
-        monitor.detailDidOpen()
-        monitor.detailDidClose()
-        #expect(monitor.model.includeWiFi)
         monitor.summaryDidClose()
-        #expect(!monitor.model.includeWiFi)
     }
 }
 

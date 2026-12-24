@@ -17,9 +17,11 @@ final class CombinedSettingsModel {
     private(set) var isEnabled = false
     /// The chosen readings, left to right.
     private(set) var readings: [Reading] = []
-    /// What can be added, by module in feature order.
+    /// Whether readings are saved that aren't listed, because their module is off.
+    private(set) var hasReadingsOfModulesThatAreOff = false
+    /// What can be added, by module in the sidebar's order.
     private(set) var addable: [AddableModule] = []
-    /// The modules the dropdown can stack, chosen ones first in their order.
+    /// The modules the dropdown can stack: the chosen ones in their order, then the others in the sidebar's.
     private(set) var dropdownRows: [any Feature] = []
     /// The ids of the modules the dropdown stacks, top to bottom.
     private(set) var dropdownIDs: [FeatureID] = []
@@ -39,12 +41,10 @@ final class CombinedSettingsModel {
         var entryID: String { label.id }
         /// The item Settings names it after.
         var item: MenuBarItem { choices.item }
+        /// The name of the style it is drawn in.
+        var styleName: LocalizedStringResource { choice?.name ?? label.options.style.displayName }
         /// Whether what it shows is here now, unlike an ejected disk.
         var isPresent: Bool { label.item.isPresent }
-        /// The choices it can take: its own and those no other reading has.
-        var availableChoices: [StyleChoice] {
-            choices.all.filter { $0.id == choice?.id || !unavailable.contains($0.id) }
-        }
     }
 
     /// A module in the Add Reading menu.
@@ -73,11 +73,16 @@ final class CombinedSettingsModel {
     func reload() {
         isEnabled = settings.isCombinedEnabled
         readings = listedReadings()
-        addable = CombinedLayout.addableItems(features: features, settings: settings).map {
+        let itemsOff = features.filter { $0.isAvailable && !settings.isModuleEnabled($0.featureID) }
+            .flatMap(\.menuBarItems).map(\.id)
+        hasReadingsOfModulesThatAreOff = settings.combinedEntries.contains { itemsOff.contains($0.templateID) }
+        let addable = CombinedLayout.addableItems(features: features, settings: settings).map {
             AddableModule(
                 id: $0.feature.featureID.rawValue, feature: $0.feature, items: StyleChoices.listed($0.items))
         }
-        let modules = features.filter { $0.isAvailable && settings.isModuleEnabled($0.featureID) }
+        self.addable = SettingsModel.inSidebarOrder(addable, id: \.feature.featureID)
+        let modules = SettingsModel.inSidebarOrder(
+            features.filter { $0.isAvailable && settings.isModuleEnabled($0.featureID) }, id: \.featureID)
         let chosen = CombinedLayout.dropdownFeatures(features: features, settings: settings)
         dropdownIDs = chosen.map(\.featureID)
         dropdownRows = chosen + modules.filter { !dropdownIDs.contains($0.featureID) }
@@ -199,16 +204,12 @@ final class CombinedSettingsModel {
         saveDropdown(isOn ? others + [id] : others)
     }
 
-    /// Moves dropdown rows as a list's drag does; only the chosen modules' order is saved.
-    func moveDropdownRows(fromOffsets source: IndexSet, toOffset destination: Int) {
-        var moved = dropdownRows.map(\.featureID)
-        moved.move(fromOffsets: source, toOffset: destination)
-        saveDropdown(moved.filter(dropdownIDs.contains))
-    }
-
-    /// Moves the chosen module `id` one place up (`-1`) or down (`1`), for VoiceOver.
-    func moveDropdownModule(_ id: FeatureID, by offset: Int) {
-        saveDropdown(Self.moving(id, by: offset, in: dropdownIDs))
+    /// Moves the module `id` to `index` of ``dropdownRows``. Only the order of the chosen ones is saved,
+    /// and only when it changes: until then the list follows the readings.
+    func moveDropdownModule(_ id: FeatureID, to index: Int) {
+        let rows = MenuBarOrder.moving(id.rawValue, to: index, in: dropdownRows.map(\.featureID.rawValue))
+        let moved = rows.map(FeatureID.init(rawValue:)).filter(dropdownIDs.contains)
+        if moved != dropdownIDs { saveDropdown(moved) }
     }
 
     private func saveDropdown(_ ids: [FeatureID]) {
@@ -245,14 +246,5 @@ final class CombinedSettingsModel {
     private func apply(updatesMenuBar: Bool = true) {
         reload()
         if updatesMenuBar { onChange() }
-    }
-
-    /// `ids` with `id` moved `offset` places, clamped to the list.
-    static func moving<ID: Equatable>(_ id: ID, by offset: Int, in ids: [ID]) -> [ID] {
-        guard let index = ids.firstIndex(of: id) else { return ids }
-        var moved = ids
-        moved.remove(at: index)
-        moved.insert(id, at: min(max(index + offset, 0), moved.count))
-        return moved
     }
 }

@@ -14,11 +14,69 @@ import Testing
     private let reader = FakeBatteryReader(Array(repeating: .success(batterySnapshot()), count: 5))
     private let energy = FakeEnergyReader()
 
-    private func monitor(saved: [String: Any] = [:]) -> BatteryMonitor {
+    private func monitor(saved: [String: Any] = [:], reader: FakeBatteryReader? = nil) -> BatteryMonitor {
         for (key, value) in saved { store.defaults.set(value, forKey: key) }
         return BatteryMonitor(
-            reader: reader, energyReader: energy, settings: SettingsStore(defaults: store.defaults),
+            reader: reader ?? self.reader, energyReader: energy, settings: SettingsStore(defaults: store.defaults),
             preferences: BatteryPreferences(defaults: store.defaults))
+    }
+
+    /// What Combined shows of a battery in this state, without the module's name.
+    private func summary(_ snapshot: BatterySnapshot?) async throws -> [String] {
+        let monitor = monitor(reader: FakeBatteryReader(snapshot.map { [.success($0)] } ?? []))
+        await monitor.model.sample()
+        return try await HostedView(monitor.combinedSummary).elements().map(\.spoken)
+    }
+
+    /// The board's ring with the charge, then what the battery is doing, in the words of the dropdown.
+    @Test func aSummaryIsTheRingWithTheStateAndTheMaximumCapacity() async throws {
+        defer { store.cleanUp() }
+        let states: [(BatterySnapshot, String)] = [
+            (batterySnapshot(state: .charging, minutes: 38), "Charging, Full in 38 min"),
+            (batterySnapshot(state: .charging), "Charging, Calculating…"),
+            (batterySnapshot(state: .discharging, minutes: 192), "On battery, 3 hr, 12 min left"),
+            (batterySnapshot(state: .notCharging), "Not charging, Plugged in"),
+            (batterySnapshot(state: .charged), "Fully charged, Plugged in"),
+        ]
+        for (snapshot, state) in states {
+            #expect(try await summary(snapshot) == ["Battery, 80%", state, "Maximum capacity, 89%"])
+        }
+    }
+
+    /// Red alone says nothing to someone who doesn't see it.
+    @Test func aLowChargeIsSaidInWordsInASummaryToo() async throws {
+        defer { store.cleanUp() }
+        let low = batterySnapshot(charge: 0.12, state: .discharging, minutes: 21)
+        #expect(try await summary(low) == ["Battery, 12%", "Low battery, 21 min left", "Maximum capacity, 89%"])
+        SettingsStore(defaults: store.defaults).setWarningEnabled(false, itemID: "battery")
+        #expect(try await summary(low).contains("On battery, 21 min left"))
+    }
+
+    @Test func aSummaryKeepsItsRowsWhileLoadingAndWithoutData() async throws {
+        defer { store.cleanUp() }
+        let loading = try await HostedView(monitor().combinedSummary).elements().map(\.spoken)
+        #expect(loading == ["Battery, Loading", "Status, Loading", "Maximum capacity, Loading"])
+        let failing = monitor(reader: FakeBatteryReader([]))
+        for _ in 0..<5 { await failing.model.sample() }
+        let none = try await HostedView(failing.combinedSummary).elements().map(\.spoken)
+        #expect(none == ["Battery, No data", "Status, No data", "Maximum capacity, No data"])
+    }
+
+    /// The summary shows it, so it is macOS's own figure there too, asked for at most once an hour.
+    @Test func openingCombinedAsksForTheMaximumCapacityOnce() async throws {
+        defer { store.cleanUp() }
+        let reader = FakeBatteryReader(
+            Array(repeating: .success(batterySnapshot()), count: 5), maximumCapacities: [0.91, 0.5])
+        let monitor = monitor(reader: reader)
+        monitor.summaryDidOpen()
+        #expect(await waitUntil(timeout: .seconds(60)) { monitor.model.displayedMaximumCapacity == 0.91 })
+        monitor.summaryDidClose()
+        monitor.summaryDidOpen()
+        monitor.detailDidOpen()
+        #expect(await waitUntil(timeout: .seconds(60)) { monitor.energy.isOpen })
+        #expect(reader.maximumCapacityReadCount == 1)
+        monitor.detailDidClose()
+        monitor.summaryDidClose()
     }
 
     /// The Combined dropdown lists no processes until Battery's block is opened.

@@ -25,10 +25,43 @@ import Testing
         let spoken = try await network.spoken(detail)
         #expect(spoken.contains { $0.hasPrefix("Network history") }, "\(spoken)")
         #expect(spoken.contains { $0.hasPrefix("Browser") }, "\(spoken)")
+        // The speeds are in the overview above, but nothing there says what the two colours are.
+        #expect(spoken.contains { $0.hasPrefix("Down, peak") }, "\(spoken)")
+        #expect(spoken.contains { $0.hasPrefix("Up, peak") }, "\(spoken)")
         #expect(!spoken.contains { $0.contains("Local IP") || $0.contains("VPN") }, "\(spoken)")
         network.monitor.detailDidClose()
         #expect(!network.monitor.processes.isSampling)
         network.monitor.summaryDidClose()
+    }
+
+    /// The board's block: a symbol as round as the other modules' rings, then both speeds. The connection, the
+    /// VPN and the address are in the dropdown.
+    @Test func combinedsSummaryIsTheTwoSpeeds() async throws {
+        let network = MadeUpNetwork()
+        defer { network.store.cleanUp() }
+        #expect(try await network.spoken(network.monitor.combinedSummary) == ["Download, Loading", "Upload, Loading"])
+        try await network.read()
+        #expect(
+            try await network.spoken(network.monitor.combinedSummary) == ["Download, 8.4 MB/s", "Upload, 1.2 MB/s"])
+        let failing = MadeUpNetwork(snapshots: [])
+        defer { failing.store.cleanUp() }
+        await failing.monitor.model.sample()
+        #expect(try await failing.spoken(failing.monitor.combinedSummary) == ["Download, No data", "Upload, No data"])
+    }
+
+    /// The dimmed symbol says it to the eye. Adapters without a connection aren't listed at all if the user
+    /// wants that.
+    @Test(arguments: [true, false])
+    func withoutAConnectionTheSummarySaysSo(showsInactive: Bool) async throws {
+        let unplugged = [0, 1].map { second in
+            Result<NetworkSnapshot, any Error>.success(snapshot([record("en0", in: 0, out: 0)], at: second))
+        }
+        let network = MadeUpNetwork(snapshots: unplugged)
+        defer { network.store.cleanUp() }
+        network.preferences.showInactiveAdapters = showsInactive
+        for _ in 0..<2 { await network.monitor.model.sample() }
+        let spoken = try await network.spoken(network.monitor.combinedSummary)
+        #expect(spoken.first == "Connection, Not connected" && spoken.count == 3, "\(spoken)")
     }
 
     @Test func aLongPublicAddressTakesASecondLine() async throws {

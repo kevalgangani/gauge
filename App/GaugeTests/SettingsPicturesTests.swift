@@ -67,9 +67,56 @@ struct SettingsPicturesTests {
         }
     }
 
+    /// The Combined page with four readings, with the popover of one and with Add Reading:
+    /// settings-combined-{page,style,add,off}-*.png.
+    @Test func combinedPage() async throws {
+        let app = try #require(HostApp.delegate)
+        let restore = try settingsRestorer()
+        defer { restore() }
+        let model = app.settingsModel
+        model.combined.setEnabled(true)
+        for reading in model.combined.readings { model.combined.remove(reading) }
+        for (id, style) in [
+            ("cpu", MenuBarStyle.labelValue), ("memory", .ring), ("temperature", .value), ("network", .value),
+        ] {
+            guard let item = model.entry(id: id)?.item, let row = model.combined.add(item) else { continue }
+            let reading = try #require(model.combined.readings.first { $0.id == row })
+            if let choice = reading.choices.all.first(where: { $0.itemID == id && $0.style == style }) {
+                model.combined.setChoice(choice, of: reading)
+            }
+        }
+        try await Task.sleep(for: .seconds(6))
+        for isDark in [false, true] {
+            NSApp.appearance = NSAppearance(named: isDark ? .darkAqua : .aqua)
+            defer { NSApp.appearance = nil }
+            let window = try await HostApp.openSettings()
+            defer { window.close() }
+            model.destination = .combined
+            try await WindowRenderer.write(window, named: "settings-combined-page", isDark: isDark)
+            for (button, name) in [("CPU, Label & Value Options", "style"), ("Add Reading", "add")] {
+                try await writePopover(over: window, named: "settings-combined-\(name)", isDark: isDark) {
+                    let root = AccessibilityElement(of: try #require(window.contentView))
+                    try #require(root.all.first { $0.label == button && $0.canBePressed }).press()
+                }
+            }
+            model.combined.setEnabled(false)
+            try await WindowRenderer.write(window, named: "settings-combined-off", isDark: isDark)
+            model.combined.setEnabled(true)
+        }
+    }
+
     private func writeColourPopover(over window: NSWindow, named name: String, isDark: Bool) async throws {
+        try await writePopover(over: window, named: name, isDark: isDark) {
+            try #require(window.contentView?.firstColorWell).performClick(nil)
+        }
+    }
+
+    /// A picture of `window` with the popover that `open` brings up over it.
+    private func writePopover(
+        over window: NSWindow, named name: String, isDark: Bool, open: () throws -> Void
+    ) async throws {
         // Lets the page fill, and makes the window look active.
-        try await WindowRenderer.write(window, named: "settings-colours", isDark: isDark)
+        try await WindowRenderer.write(window, named: "settings-behind-a-popover", isDark: isDark)
         // On a screen, behind the other windows: off the screens, the popover finds no place below
         // the well.
         let screen = try #require(NSScreen.screens.first).visibleFrame
@@ -78,10 +125,8 @@ struct SettingsPicturesTests {
         defer { desktop.close() }
         window.orderBack(nil)
         desktop.orderBack(nil)
-        let before = Set(NSApp.windows.filter(\.isVisible).map(\.windowNumber))
-        try #require(window.contentView?.firstColorWell).performClick(nil)
+        let popover = try await OpenedPopover.window(over: window, open)
         try await Task.sleep(for: .seconds(1.5))
-        let popover = try #require(NSApp.windows.first { $0.isVisible && !before.contains($0.windowNumber) })
         try ViewRenderer.save(WindowRenderer.image(of: [popover, window, desktop]), named: name, isDark: isDark)
         popover.close()
         try await Task.sleep(for: .seconds(0.5))

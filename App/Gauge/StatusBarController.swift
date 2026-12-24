@@ -45,11 +45,12 @@ final class StatusBarController: NSObject {
     var featuresWaitingForResume: Set<FeatureID> = []
     /// The modules that are on and have an alert on.
     var featuresWithAlerts: Set<FeatureID> = []
-    /// The modules that run although nothing in the menu bar shows them: for an alert, or because
-    /// something holds them running.
+    /// The modules that run although nothing in the menu bar shows them: for an alert or a ``ModuleHold``.
     var featuresRunningUnseen: Set<FeatureID> = []
     /// The modules each ``ModuleHold`` keeps running.
     var heldModules: [ObjectIdentifier: ModuleHold.Modules] = [:]
+    /// The features told to read only, because nothing but a preview shows them.
+    var readOnlyFeatures: Set<FeatureID> = []
     /// Whether the menu bar stays empty until Welcome has finished, as on first launch: the modules' own
     /// defaults must not show, or run, what nobody chose.
     var isWaitingForWelcome: Bool

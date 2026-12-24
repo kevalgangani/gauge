@@ -1,4 +1,5 @@
 import AppKit
+import Carbon.HIToolbox
 import Foundation
 import GaugeCore
 import GaugeFeatures
@@ -45,6 +46,27 @@ final class DropdownHotkeyTests {
             store: MemoryHotkeyStore(), setActions: { _ in })
         #expect(saved.count == 11)
         #expect(saved.filter { !hotkeys.names.contains(String($0)) }.isEmpty)
+    }
+
+    /// A module may say which keys to press, as Sound does after Mic Mute. It asks each time, so a
+    /// shortcut recorded anew or cleared is right at once.
+    @Test func aModuleKnowsTheKeysOfItsShortcutsAsTheyAreNow() throws {
+        let feature = HotkeyFeatureA()
+        let store = MemoryHotkeyStore()
+        let old = Hotkey(carbonKeyCode: 46, carbonModifiers: controlKey | optionKey)
+        store.setHotkey(old, named: "a.mute")
+        let shortcut = FeatureShortcut(id: "a.mute", title: "Mute") {}
+        let hotkeys = DropdownHotkeys(
+            featureIDs: [HotkeyFeatureA.id], shortcuts: [shortcut], store: store, setActions: { _ in })
+        hotkeys.answerShortcutTexts(of: [feature, HotkeyFeatureB()])
+        let text = try #require(feature.shortcutText)
+        #expect(text("a.mute") == "⌃⌥M")
+        #expect(text("a.other") == nil)
+        let edit = hotkeys.editModel(name: shortcut.id) { _, _ in "" }
+        edit.recordAndSave(Hotkey(carbonKeyCode: 96, carbonModifiers: 0))
+        #expect(text("a.mute") == "F5")
+        edit.recordAndSave(nil)
+        #expect(text("a.mute") == nil)
     }
 
     @Test func targetsTheModulesFirstShownInstanceInMenuBarOrder() {
@@ -196,9 +218,7 @@ final class DropdownHotkeyTests {
         let hotkeys = DropdownHotkeys(featureIDs: [MainFeature.id, SideFeature.id], store: store, setActions: { _ in })
         let model = settingsModel([MainFeature(itemIDs: ["main"], isAvailable: false), SideFeature(itemIDs: ["side"])])
         #expect(model.modulesWithHotkeyRow(hotkeys).map(\.id) == [MainFeature.id, SideFeature.id])
-        let edit = hotkeys.editModel(for: MainFeature.id)
-        edit.clear()
-        edit.save()
+        hotkeys.editModel(name: "dropdown.main", refusalText: model.shortcutIsTaken).recordAndSave(nil)
         #expect(model.modulesWithHotkeyRow(hotkeys).map(\.id) == [SideFeature.id])
     }
 
@@ -208,16 +228,12 @@ final class DropdownHotkeyTests {
         store.setHotkey(key, named: "dropdown.main")
         let hotkeys = DropdownHotkeys(featureIDs: [MainFeature.id, SideFeature.id], store: store, setActions: { _ in })
         let model = settingsModel([MainFeature(itemIDs: ["main"], isAvailable: false), SideFeature(itemIDs: ["side"])])
-        let taken = hotkeys.editModel(for: SideFeature.id)
-        taken.record(key)
-        #expect(!taken.canSave)
-        #expect(taken.conflictingName.flatMap(model.moduleName(forHotkey:)) == "Main")
-        let main = hotkeys.editModel(for: MainFeature.id)
-        main.clear()
-        main.save()
-        let free = hotkeys.editModel(for: SideFeature.id)
-        free.record(key)
-        #expect(free.canSave)
+        let side = hotkeys.editModel(name: "dropdown.side", refusalText: model.shortcutIsTaken)
+        side.recordAndSave(key)
+        #expect(side.refusal == "\(key.displayText) already opens the Main dropdown.")
+        hotkeys.editModel(name: "dropdown.main", refusalText: model.shortcutIsTaken).recordAndSave(nil)
+        side.recordAndSave(key)
+        #expect(side.refusal == nil && store.hotkey(named: "dropdown.side") == key)
     }
 
     /// The menu bar reports which modules have a shown instance after every reload.
@@ -246,6 +262,11 @@ private final class HotkeyFeatureA: Feature {
     static let symbolName = "circle"
 
     let isAvailable = true
+
+    /// What the app answers for the keys of a shortcut.
+    private(set) var shortcutText: ((String) -> String?)?
+
+    func setShortcutTexts(_ text: @escaping @MainActor (_ shortcutID: String) -> String?) { shortcutText = text }
 
     var menuBarItems: [MenuBarItem] { ["a1", "a2"].map(makeItem) }
     var detailView: AnyView { AnyView(Color.clear.frame(width: 100, height: 40)) }

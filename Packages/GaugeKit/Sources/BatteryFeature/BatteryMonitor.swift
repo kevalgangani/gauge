@@ -255,8 +255,12 @@ public final class BatteryMonitor: Feature {
         refreshMaximumCapacity()
     }
 
-    /// Samples at once, without the apps using energy: the summary has no list of them.
-    public func summaryDidOpen() { sampleNow() }
+    /// Samples at once and asks for the maximum capacity, which the summary shows, but not for the apps
+    /// using energy: it has no list of them.
+    public func summaryDidOpen() {
+        sampleNow()
+        refreshMaximumCapacity()
+    }
 
     /// Nothing went on for it.
     public func summaryDidClose() {}

@@ -36,6 +36,7 @@ extension StatusBarController {
         item.didClose = { [weak self, weak item] in
             guard let self, let item else { return }
             item.lifecycle.close()
+            item.openBlock.close()
             item.popoverContent.content.rootView.openRow.close()
             self.stopReadingHistory(in: item.popoverContent)
             self.dropdownDidClose(in: item.popover)
@@ -110,26 +111,49 @@ extension StatusBarController {
         return true
     }
 
-    /// Replaces the open Combined dropdown with `feature`'s full dropdown.
-    func showModuleInCombined(_ feature: any Feature) {
+    /// Replaces the open Combined dropdown with `feature`'s full dropdown, which leads back: to
+    /// `previous`, the module it was opened from, or to the Combined dropdown.
+    func showModuleInCombined(_ feature: any Feature, backTo previous: (any Feature)? = nil) {
         guard let combined, combined.popover.isShown else { return }
         runModules(shownIn: combined.popover, with: feature)
         combined.lifecycle.focus(on: feature, isPaused: pause.isPaused)
         let content = dropdownContent(of: feature, in: combined.popover) { [weak self] featureID in
             guard let self, let related = self.features.first(where: { $0.featureID == featureID }) else { return }
-            self.showModuleInCombined(related)
+            self.showModuleInCombined(related, backTo: feature)
         }
-        combined.popoverContent.setRootView(content.with { $0.visibleHeight = combined.visibleHeight })
+        let back = DropdownMenuItem.back(to: previous.map { type(of: $0).displayName } ?? "Combined") { [weak self] in
+            if let previous { self?.showModuleInCombined(previous) } else { self?.returnToCombined() }
+        }
+        combined.popoverContent.setRootView(
+            content.with {
+                $0.visibleHeight = combined.visibleHeight
+                $0.back = back
+            })
+    }
+
+    /// Puts the blocks back in place of a module's dropdown, the open one still open.
+    private func returnToCombined() {
+        guard let combined, combined.popover.isShown else { return }
+        let features = combinedDropdownFeatures
+        let open = features.first { CombinedBlock.id(of: $0.featureID) == combined.openBlock.openID }
+        combined.lifecycle.unfocus(showing: features, openBlock: open, isPaused: pause.isPaused)
+        combined.popoverContent.setRootView(combinedContent(features: features))
+        // The modules of the blocks run for Combined itself, one opened from them may not.
+        dropdownHolds[ObjectIdentifier(combined.popover)] = nil
     }
 
     /// The Combined dropdown stacking `features`.
     func combinedContent(features: [any Feature]) -> PopoverContent {
         let detail = CombinedDropdownView(features: features) { [weak self] feature in
             self?.showModuleInCombined(feature)
+        } blockDidOpen: { [weak self] feature in
+            guard let self else { return }
+            self.combined?.lifecycle.openBlock(of: feature, isPaused: self.pause.isPaused)
         }
         return PopoverContent(
             detail: AnyView(detail), visibleHeight: combined?.visibleHeight, samplingInterval: samplingInterval,
             pause: pause, warnings: warnings, openSettings: { [weak self] in self?.openSettings(at: .combined) },
+            openRow: combined?.openBlock ?? DisclosureSelection(),
             dismiss: { [weak self] in self?.combined?.popover.performClose(nil) })
     }
 

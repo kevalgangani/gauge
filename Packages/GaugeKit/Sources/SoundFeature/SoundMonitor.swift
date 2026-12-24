@@ -16,7 +16,7 @@ public final class SoundMonitor: Feature {
     /// SF Symbol shown in Settings.
     public static let symbolName = "speaker.wave.2.fill"
     /// Colour of its tile in Settings.
-    public static let tint = Color.gray
+    public static let tint = Color.pink
     /// The line under its name in Settings.
     public static let summary = LocalizedStringResource(
         "Output devices, microphones and the volume of each app.", bundle: .soundFeature)
@@ -25,9 +25,6 @@ public final class SoundMonitor: Feature {
     static let volumeItemID = "sound.volume"
     /// Bundle identifier of Audio MIDI Setup, in the dropdown's apps row by default.
     static let audioMIDISetupBundleID = "com.apple.audio.AudioMIDISetup"
-    static let soundSettingsURL =
-        URL(string: "x-apple.systempreferences:com.apple.Sound-Settings.extension")
-        ?? URL(fileURLWithPath: "/System/Applications/System Settings.app")
 
     private static let logger = Log.logger(category: "sound")
 
@@ -38,10 +35,14 @@ public final class SoundMonitor: Feature {
     /// Device priority for outputs and for microphones.
     let outputPriority: DevicePriorityModel
     let inputPriority: DevicePriorityModel
-    private let hud = SoundHUD()
+    /// Shows a notice of Mic Mute on the screen; tests keep it off.
+    var showNotice: @MainActor (MicMuteNotice) -> Void
+    /// The keys of a shortcut as text, from the app.
+    private var shortcutText: @MainActor (String) -> String? = { _ in nil }
     private let volumeKeys = VolumeKeySteps()
     private var openDetails = DetailOpenCount()
-    /// The dropdown's sections and apps row, edited in Edit Dropdown.
+    private var isRunning = false
+    /// The dropdown's sections and apps row, changed on the Dropdown tab of Settings.
     public let dropdownCustomization: DropdownCustomization?
 
     /// Creates the feature on the real audio system.
@@ -67,6 +68,8 @@ public final class SoundMonitor: Feature {
                 transports: Dictionary(outputs.map { ($0.id, $0.transport) }, uniquingKeysWith: { first, _ in first }))
         }
         self.preferences = preferences
+        let hud = SoundHUD()
+        showNotice = { hud.show($0) }
         self.dropdownCustomization = SoundDropdown.customization(settings: settings)
         outputPriority = DevicePriorityModel(scope: .output, defaults: defaults) { [weak hardware] uid in
             try Self.select(uid, scope: .output, on: hardware)
@@ -76,19 +79,21 @@ public final class SoundMonitor: Feature {
         }
         model.onHeadphonesDisconnected = { [weak self] in self?.headphonesDisconnected() }
         model.onDevicesRead = { [weak self] devices, current in
-            self?.outputPriority.devicesRead(devices, currentUID: current)
+            guard let self else { return }
+            outputPriority.devicesRead(devices, currentUID: current, onlyToLook: model.isReadOnly)
         }
         model.onOutputPicked = { [weak self] in self?.outputPriority.pickedByHand() }
         microphone.onDevicesRead = { [weak self] devices, current in
-            self?.inputPriority.devicesRead(devices, currentUID: current)
+            guard let self else { return }
+            inputPriority.devicesRead(devices, currentUID: current, onlyToLook: microphone.isReadOnly)
         }
         microphone.onInputPicked = { [weak self] in self?.inputPriority.pickedByHand() }
         preferences.onFinerVolumeStepsChanged = { [weak self] in self?.updateVolumeKeys(prompting: true) }
         microphone.priorityDecides = { [weak self] in self?.inputPriority.isEnabled ?? false }
         microphone.onMicMuteChanged = { [weak self] muted in
-            self?.hud.show(
-                symbol: muted ? "mic.slash.fill" : "mic.fill",
-                text: String(localized: muted ? "Mic Mute On" : "Mic Mute Off", bundle: .module))
+            guard let self else { return }
+            let state: MicMuteNotice.State = muted ? microphone.areAllSilent ? .muted : .on : .off
+            showNotice(MicMuteNotice(state: state, shortcut: muted ? shortcutText(Self.micMuteShortcutID) : nil))
         }
     }
 
@@ -117,12 +122,24 @@ public final class SoundMonitor: Feature {
     /// The Microphone item's id.
     static let micItemID = "sound.mic"
 
-    /// A microphone, crossed out while Mic Mute is on; the symbol alone, read as on or muted.
+    /// A microphone, crossed out while Mic Mute is on; the symbol alone. It is read as "Muted" only while
+    /// every microphone is silent. With one that may be open it has a small triangle.
     static func micReading(_ microphone: MicrophoneModel) -> MenuBarReading {
-        let muted = microphone.isMicMuted
+        guard microphone.isMicMuted else {
+            return MenuBarReading(
+                valueText: String(localized: "On", bundle: .module), fraction: nil, warningValue: nil,
+                symbolName: "mic.fill", valueLayout: .symbolOnly)
+        }
+        let isWarned = microphone.warning != nil
+        let warning = MenuBarSymbolOverlay(
+            symbolName: "exclamationmark.triangle.fill", region: CGRect(x: 0.5, y: 0.5, width: 0.5, height: 0.5),
+            heightFraction: 1)
         return MenuBarReading(
-            valueText: String(localized: muted ? "Muted" : "On", bundle: .module), fraction: nil, warningValue: nil,
-            symbolName: muted ? "mic.slash.fill" : "mic.fill", valueLayout: .symbolOnly)
+            valueText: microphone.isEverythingSilent
+                ? String(localized: "Muted", bundle: .module) : String(localized: "Mic Mute On", bundle: .module),
+            fraction: nil, warningValue: nil, symbolName: "mic.slash.fill", symbolOverlay: isWarned ? warning : nil,
+            spokenStatus: isWarned ? String(localized: "a microphone may still be open", bundle: .module) : nil,
+            valueLayout: .symbolOnly)
     }
 
     /// The volume as a percent, with a speaker that shows it and mute.
@@ -142,20 +159,36 @@ public final class SoundMonitor: Feature {
                 model: model, microphone: microphone, appAudio: appAudio, customization: dropdownCustomization))
     }
 
-    public var settingsView: AnyView? {
-        AnyView(
-            SoundSettingsView(
-                preferences: preferences, appAudio: appAudio, model: model, microphone: microphone,
-                outputPriority: outputPriority, inputPriority: inputPriority))
+    /// The priority lists and the options of the volume.
+    public func settingsSections(in tab: SettingsTab) -> AnyView? {
+        guard tab == .options else { return nil }
+        return AnyView(
+            SoundOptions(
+                model: model, preferences: preferences, outputPriority: outputPriority, inputPriority: inputPriority
+            ) { [weak self] in self?.readForSettings() })
     }
 
+    /// Which apps the dropdown lists, and what belongs to the two shortcuts.
+    public func settingsRows(in group: SettingsRowGroup) -> AnyView? {
+        switch group {
+        case .dropdownContents: appAudio.isSupported ? AnyView(SoundAppListRows(appAudio: appAudio)) : nil
+        case .shortcut(Self.nextOutputShortcutID):
+            AnyView(SoundNextOutputRow(outputs: model.outputs, preferences: preferences))
+        case .shortcut(Self.micMuteShortcutID): AnyView(SoundMicMuteRow(microphone: microphone))
+        default: nil
+        }
+    }
+
+    /// Every option has its place in ``settingsSections(in:)`` and ``settingsRows(in:)``.
+    public var settingsView: AnyView? { nil }
+
+    /// "Open Sound Settings".
     public var menuItems: [DropdownMenuItem] {
         let openSettings = DropdownMenuItem(
-            id: "soundSettings", title: LocalizedStringResource("Open Sound Settings", bundle: .soundFeature)
+            id: "soundSettings", title: LocalizedStringResource("Open Sound Settings", bundle: .soundFeature),
+            symbolName: "speaker.wave.2"
         ) {
-            if !NSWorkspace.shared.open(Self.soundSettingsURL) {
-                Self.logger.error("Couldn't open Sound Settings")
-            }
+            if !SoundSystemSettings.sound.open() { Self.logger.error("Couldn't open Sound Settings") }
         }
         return [openSettings]
     }
@@ -171,6 +204,11 @@ public final class SoundMonitor: Feature {
         return [nextOutput, micMute]
     }
 
+    /// The notice of Mic Mute names the keys that end it.
+    public func setShortcutTexts(_ text: @escaping @MainActor (_ shortcutID: String) -> String?) {
+        shortcutText = text
+    }
+
     /// The Mic Mute shortcut's saved name.
     static let micMuteShortcutID = "sound.micMute"
 
@@ -182,11 +220,38 @@ public final class SoundMonitor: Feature {
 
     /// Starts following the audio system; the shared timer isn't used.
     public func start(sampler: Sampler) {
+        isRunning = true
         model.start()
         microphone.start()
     }
 
+    /// Only looked at, Sound changes no device and no app: no chosen microphone, no Mic Mute, no
+    /// priority list and no app volume is applied. All of them are once it is needed for real.
+    public func setReadOnly(_ isReadOnly: Bool) {
+        let wasReadOnly = model.isReadOnly
+        model.isReadOnly = isReadOnly
+        microphone.isReadOnly = isReadOnly
+        appAudio.setReadOnly(isReadOnly)
+        guard wasReadOnly, !isReadOnly, isRunning else { return }
+        model.refresh()
+        microphone.refresh()
+        appAudio.refresh()
+    }
+
+    /// Reads the devices once for the page in Settings. Without an item in the menu bar the module
+    /// doesn't run, and nothing has read them yet.
+    private func readForSettings() {
+        guard !isRunning else { return }
+        // It may already be told to, and wait for its start while monitoring is paused.
+        let wasReadOnly = model.isReadOnly
+        setReadOnly(true)
+        model.refresh()
+        microphone.refresh()
+        setReadOnly(wasReadOnly)
+    }
+
     public func stop() {
+        isRunning = false
         model.stop()
         microphone.stop()
     }

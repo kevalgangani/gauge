@@ -18,23 +18,13 @@ SOURCES = ROOT / "Packages/GaugeKit/Sources"
 APP = ROOT / "App/Gauge"
 
 # Modules whose texts are not ready for translation yet. Take a module out once it passes; new ones are checked.
-NOT_READY = {"DiskFeature", "SoundFeature"}
+NOT_READY = {"DiskFeature"}
 
 # Files other work still changes, by folder: their texts count as used and aren't checked yet.
 LATER = {
     "GaugeUI": {
-        "BarRow.swift", "CombinedBlock.swift", "DisclosureRow.swift", "DraggableRows.swift",
-        "DropdownContainer.swift", "DropdownHeader.swift", "DropdownSummary.swift", "Feature.swift",
-        "GaugeIcon.swift", "HistorySection.swift", "MenuBarItem.swift", "RowParts.swift", "SidebarIcon.swift",
-        "SwitchRow.swift",
-    },
-    # The Combined page, its popovers and the menu bar preview.
-    "Gauge": {
-        "AddItemPopover.swift", "CombinedDropdownLifecycle.swift", "CombinedDropdownView.swift",
-        "CombinedReadingsSection.swift", "CombinedSettingsModel.swift", "CombinedSettingsPane.swift",
-        "CombinedStatusItem.swift", "DropdownHotkeys.swift", "EditHotkeySheet.swift", "ItemEditor.swift",
-        "MenuBarPreview.swift", "MenuBarStripLayout.swift", "PopoverContent.swift", "SettingsPageAppearance.swift",
-        "StatusBarController+Combined.swift", "StyleGrid.swift",
+        "BarRow.swift", "DisclosureRow.swift", "DraggableRows.swift", "Feature.swift", "HistorySection.swift",
+        "MenuBarItem.swift", "RowParts.swift", "SwitchRow.swift",
     },
 }
 

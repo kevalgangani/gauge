@@ -79,6 +79,13 @@ final class DropdownHotkeys {
         apply()
     }
 
+    /// Lets `features` ask for the keys of their own shortcuts, as recorded at that moment.
+    func answerShortcutTexts(of features: [any Feature]) {
+        for feature in features {
+            feature.setShortcutTexts { [weak self] in self?.store.hotkey(named: $0)?.displayText }
+        }
+    }
+
     /// Registers only the hotkeys of `modules` (those that can open a dropdown), and
     /// Combined's when `combined` (shown), unregistering the others.
     func activate(modules: Set<FeatureID>, combined: Bool) {
@@ -98,35 +105,14 @@ final class DropdownHotkeys {
         setActions(actions)
     }
 
-    /// The Edit Hotkey sheet's draft for `featureID`. When the sheet ends, the list is
-    /// refreshed; the package registers a saved hotkey itself.
-    func editModel(for featureID: FeatureID) -> HotkeyEditModel {
-        editModel(name: Self.name(for: featureID))
-    }
-
-    /// The Edit Hotkey sheet's draft for the Combined dropdown.
-    func combinedEditModel() -> HotkeyEditModel {
-        editModel(name: Self.combinedName)
-    }
-
-    func editModel(forShortcut shortcut: FeatureShortcut) -> HotkeyEditModel {
-        editModel(name: shortcut.id)
-    }
-
     /// The shortcut `name` for a row that saves it as soon as it is recorded; `refusalText` says
     /// that another name uses a shortcut.
     func editModel(
         name: String, refusalText: @escaping @MainActor (_ hotkey: Hotkey, _ owner: String) -> String
     ) -> HotkeyEditModel {
         HotkeyEditModel(
-            name: name, otherNames: names, store: store, onFinish: { [weak self] in self?.refresh() },
+            name: name, otherNames: names, store: store, onSave: { [weak self] in self?.refresh() },
             refusalText: refusalText)
-    }
-
-    private func editModel(name: String) -> HotkeyEditModel {
-        HotkeyEditModel(name: name, otherNames: names, store: store) { [weak self] in
-            self?.refresh()
-        }
     }
 
     private func refresh() {

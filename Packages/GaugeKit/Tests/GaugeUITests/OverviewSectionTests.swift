@@ -140,7 +140,7 @@ import Testing
         let long = OverviewRow(
             id: "long", symbolName: "clock", value: String(repeating: "Very long ", count: 8), label: "Uptime")
         let view = DropdownContainer(maxHeight: 600) {
-            DropdownHeader(title: "CPU", context: nil, value: nil, unit: nil)
+            DropdownHeader(title: "CPU")
         } content: {
             OverviewSection(rows: [long]) {
                 RingView(parts: [], valueText: "24%", label: "CPU load")

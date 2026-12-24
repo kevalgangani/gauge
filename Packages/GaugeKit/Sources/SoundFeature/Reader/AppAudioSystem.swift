@@ -84,6 +84,7 @@ final class SystemAppAudio: AppAudioSystem {
         processObjectIDs: [AudioObjectID], appDevices: [AudioObjectID], outputUID: String, gain: Float,
         onConfigurationChange: @escaping @MainActor () -> Void
     ) throws -> any AppAudioRoute {
+        // not a text: for the log.
         guard #available(macOS 14.2, *) else { throw SystemKitError.commandFailed("process taps need macOS 14.2") }
         let changed: @Sendable () -> Void = {
             DispatchQueue.main.async { MainActor.assumeIsolated { onConfigurationChange() } }
@@ -158,7 +159,7 @@ final class NoAppAudio: AppAudioSystem {
         processObjectIDs: [AudioObjectID], appDevices: [AudioObjectID], outputUID: String, gain: Float,
         onConfigurationChange: @escaping @MainActor () -> Void
     ) throws -> any AppAudioRoute {
-        throw SystemKitError.commandFailed("no per-app audio")
+        throw SystemKitError.commandFailed("no per-app audio")  // not a text: for the log.
     }
 
     func listen(_ handler: @escaping @MainActor () -> Void) {}

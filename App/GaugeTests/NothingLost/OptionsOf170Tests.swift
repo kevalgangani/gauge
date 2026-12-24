@@ -112,8 +112,12 @@ struct OptionsOf170Tests {
         // What Gauge remembers, without a control.
         "hasSeenWelcome": "WelcomeModelTests", "devices.known": "DeviceBatteryModelTests",
         "switcher.suppressedSystemShortcuts": "SystemShortcutKeeperTests", "SU": "Sparkle's own",
+        // Sound's lists, and what its dropdown changes.
+        "sound.cycleOutputs": "SoundSettingsTests", "sound.priority.": "SoundSettingsTests",
+        "sound.apps.": "SoundAppsTests and SoundSettingsTests", "sound.mic.": "SoundMicrophoneTests",
+        "sound.micMute.": "MicrophoneModelTests",
         // Modules whose redesign isn't merged yet.
-        "disk.": "to come", "sound.": "to come",
+        "disk.": "to come",
     ]
 
     // MARK: - Settings

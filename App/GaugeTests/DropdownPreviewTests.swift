@@ -178,6 +178,68 @@ final class DropdownPreviewTests {
         #expect(feature.startCount == 1)
     }
 
+    /// Looking changes nothing: a module that runs only for its preview is told so before it starts,
+    /// and that it is over only after it has stopped.
+    @Test func aModuleThatRunsOnlyForItsPreviewIsToldToReadOnly() async {
+        showPreview()
+        #expect(await settles { self.feature.calls == ["open"] })
+        #expect(feature.runs == ["read only", "start"])
+        // The module it has a line of is only looked at too.
+        #expect(related.isRunning)
+        window.close()
+        #expect(await settles { !self.feature.isRunning })
+        #expect(feature.runs == ["read only", "start", "stop", "for real"])
+    }
+
+    /// It is needed for something else while its preview is open, such as an item just added.
+    @Test func aModuleNeededForRealIsToldAtOnce() async {
+        showPreview()
+        #expect(await settles { self.feature.calls == ["open"] })
+        var other: ModuleHold? = model.controller.holdRunning([PreviewedFeature.id])
+        #expect(feature.runs == ["read only", "start", "for real"])
+        withExtendedLifetime(other) {}
+        other = nil
+        #expect(feature.runs == ["read only", "start", "for real", "read only"])
+    }
+
+    /// Welcome runs the modules of the chosen cards, also those that are off, to show what they would look
+    /// like. That is only a look until something else needs them.
+    @Test func aModuleTriedInWelcomeReadsOnly() {
+        model.setModuleEnabled(false, PreviewedFeature.id)
+        var tried: ModuleHold? = model.controller.holdRunning([PreviewedFeature.id], evenIfOff: true)
+        #expect(feature.runs == ["read only", "start"])
+        // A use of it counts only once it is on.
+        var used: ModuleHold? = model.controller.holdRunning([PreviewedFeature.id])
+        #expect(feature.runs == ["read only", "start"])
+        model.setModuleEnabled(true, PreviewedFeature.id)
+        #expect(feature.runs == ["read only", "start", "for real"])
+        withExtendedLifetime((tried, used)) {}
+        used = nil
+        #expect(feature.runs == ["read only", "start", "for real", "read only"])
+        tried = nil
+        #expect(feature.runs.suffix(2) == ["stop", "for real"])
+    }
+
+    @Test func thePreviewOfAModuleThatRunsAnywayChangesNothing() async {
+        let other = model.controller.holdRunning([PreviewedFeature.id])
+        showPreview()
+        #expect(await settles { self.feature.calls == ["open"] })
+        window.close()
+        #expect(await settles { self.feature.calls == ["open", "close"] })
+        #expect(feature.runs == ["start"])
+        withExtendedLifetime(other) {}
+    }
+
+    /// Paused, a module waits for resume, and still knows then that it is only looked at.
+    @Test func resumedAModuleStillReadsOnly() async {
+        model.togglePause()
+        showPreview()
+        #expect(await settles { !self.model.controller.heldModules.isEmpty })
+        model.togglePause()
+        #expect(await settles { self.feature.calls == ["open"] })
+        #expect(feature.runs == ["read only", "start"])
+    }
+
     /// The preview is the real dropdown: with its title bar's buttons and the lines of other modules.
     @Test func thePreviewHasWhatTheAppGivesADropdown() async throws {
         showPreview()
@@ -223,6 +285,8 @@ private final class PreviewedFeature: Feature {
     private(set) var calls: [String] = []
     private(set) var startCount = 0
     private(set) var isRunning = false
+    /// Its starts and stops, and whether they were only for a look.
+    private(set) var runs: [String] = []
     private(set) var wasRunningWhenOpened = false
     private(set) var didRunCommand = false
     /// What the detail view was given last.
@@ -252,8 +316,13 @@ private final class PreviewedFeature: Feature {
     func start(sampler: Sampler) {
         startCount += 1
         isRunning = true
+        runs.append("start")
     }
-    func stop() { isRunning = false }
+    func stop() {
+        isRunning = false
+        runs.append("stop")
+    }
+    func setReadOnly(_ isReadOnly: Bool) { runs.append(isReadOnly ? "read only" : "for real") }
     func detailDidOpen() {
         calls.append("open")
         wasRunningWhenOpened = isRunning

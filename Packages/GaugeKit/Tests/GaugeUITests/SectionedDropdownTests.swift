@@ -54,7 +54,7 @@ import Testing
         SectionedDropdown(
             customization: customization, sections: Self.sections
         ) {
-            DropdownHeader(title: "CPU", context: nil, value: "24", unit: "%")
+            DropdownHeader(title: "CPU")
         } section: { id in
             Tile(title: nil) { Text(verbatim: "Section \(id)") }
         }
@@ -141,7 +141,7 @@ import Testing
         SectionedDropdown(
             customization: nil, sections: Self.rowIDs.map { DropdownSection(id: $0, title: "Row") }
         ) {
-            DropdownHeader(title: "CPU", context: nil, value: nil, unit: nil)
+            DropdownHeader(title: "CPU")
         } section: { id in
             Tile(title: nil) {
                 DisclosureRow(id: id) {

@@ -3,10 +3,8 @@ import GaugeCore
 import GaugeUI
 import SwiftUI
 
-/// Sizes shared by the menu bar previews in Settings.
+/// What the menu bar previews in Settings share.
 enum MenuBarPreview {
-    /// Corner radius of the preview tiles.
-    static let cornerRadius: CGFloat = 7
     /// Point size of menu bar text and symbols in the previews: the system menu bar font's size.
     static var fontSize: CGFloat { NSFont.menuBarFont(ofSize: 0).pointSize }
 }
@@ -17,7 +15,6 @@ struct MenuBarStrip: View {
     private let instances: [MenuBarInstance]
     private let combinedEntries: [CombinedLabelEntry]
     private let isHighlighted: ((MenuBarInstance) -> Bool)?
-    @Environment(\.colorScheme) private var colorScheme
 
     /// The menu bar as it is, at the end of the strip, as on the screen. The items a page is about
     /// stand out and the others are dimmed. It fills a section of a grouped form, whose card it covers.
@@ -36,43 +33,14 @@ struct MenuBarStrip: View {
         self.isHighlighted = nil
     }
 
-    private static let height: CGFloat = 24
-
     var body: some View {
-        ViewThatFits(in: .horizontal) {
-            items.frame(maxWidth: .infinity, alignment: isHighlighted == nil ? .center : .trailing)
-            // Too many items run out at the leading end, like behind the notch. Without a least width
-            // the frame would be as wide as they are.
-            items.frame(minWidth: 0, maxWidth: .infinity, alignment: .trailing).clipped()
+        MenuBarStripFrame(isCentred: isHighlighted == nil) {
+            ForEach(instances.filter(\.isShown)) { instance in
+                content(instance).modifier(MenuBarStripItem(isHighlighted: isHighlighted?(instance)))
+            }
         }
-        .frame(minHeight: Self.height)
-        .background { DesktopBackdrop() }
         // The list below says the same.
         .accessibilityHidden(true)
-    }
-
-    private var items: some View {
-        HStack(spacing: 6) {
-            ForEach(instances.filter(\.isShown)) { instance in
-                item(instance)
-            }
-        }
-        .fixedSize()
-        .font(.system(size: MenuBarPreview.fontSize))
-    }
-
-    @ViewBuilder private func item(_ instance: MenuBarInstance) -> some View {
-        let isHighlighted = isHighlighted?(instance) ?? false
-        content(instance)
-            .padding(.horizontal, 7)
-            .frame(height: Self.height)
-            .background {
-                if isHighlighted {
-                    RoundedRectangle(cornerRadius: 5, style: .continuous)
-                        .fill(Color.white.opacity(colorScheme == .dark ? 0.16 : 0.75))
-                }
-            }
-            .opacity(isHighlighted || self.isHighlighted == nil ? 1 : 0.45)
     }
 
     @ViewBuilder private func content(_ instance: MenuBarInstance) -> some View {
@@ -88,6 +56,42 @@ struct MenuBarStrip: View {
     }
 }
 
+/// The strip itself: a piece of the menu bar with items at its end, or in the middle.
+struct MenuBarStripFrame<Items: View>: View {
+    var isCentred = false
+    @ViewBuilder let items: Items
+
+    var body: some View {
+        MenuBarStripLayout(isCentred: isCentred) { items }
+            .font(.system(size: MenuBarPreview.fontSize))
+            .clipped()
+            .background { DesktopBackdrop() }
+    }
+}
+
+/// An item in the strip.
+struct MenuBarStripItem: ViewModifier {
+    /// Whether the page is about it, which makes it stand out from the others; nil where all are alike.
+    var isHighlighted: Bool?
+    @Environment(\.colorScheme) private var colorScheme
+
+    static let height: CGFloat = 24
+
+    func body(content: Content) -> some View {
+        content
+            .padding(.horizontal, 7)
+            .frame(height: Self.height)
+            .background {
+                if isHighlighted == true {
+                    RoundedRectangle(cornerRadius: 5, style: .continuous)
+                        .fill(Color.white.opacity(colorScheme == .dark ? 0.16 : 0.75))
+                }
+            }
+            .opacity(isHighlighted == false ? 0.45 : 1)
+            .layoutValue(key: MenuBarStripLayout.IsPagesOwn.self, value: isHighlighted == true)
+    }
+}
+
 /// A piece of an imagined desktop behind a preview. It fills the card of the form section the
 /// preview is alone in: it is drawn past the row's own edges, where the card cuts it off.
 struct DesktopBackdrop: View {
@@ -97,15 +101,5 @@ struct DesktopBackdrop: View {
             Color.cyan.opacity(0.14)
         }
         .padding(-40)
-    }
-}
-
-extension View {
-    /// A rounded stand-in for the menu bar behind a label: a semantic fill that stays
-    /// visible in a grouped form in light and dark mode.
-    func menuBarSurface() -> some View {
-        background(
-            .fill.tertiary,
-            in: RoundedRectangle(cornerRadius: MenuBarPreview.cornerRadius, style: .continuous))
     }
 }

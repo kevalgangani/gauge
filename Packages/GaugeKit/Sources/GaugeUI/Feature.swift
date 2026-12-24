@@ -37,6 +37,10 @@ public protocol Feature: AnyObject, HistorySource {
     /// Keyboard shortcuts for the feature's own actions, listed under Shortcuts on the Options tab
     /// and under Hotkeys in General.
     var shortcuts: [FeatureShortcut] { get }
+    /// Gives the feature a way to ask for the keys of one of its ``shortcuts`` as text, such as "⌃⌥M", for
+    /// saying which to press. It answers with what is recorded at that moment, nil without keys. The app
+    /// calls it once, when it has made the features. The default ignores it.
+    func setShortcutTexts(_ text: @escaping @MainActor (_ shortcutID: String) -> String?)
     /// The charts of this feature's history window, top to bottom; empty for no history window.
     var historyCharts: [HistoryChartSpec] { get }
     /// The dropdown the menu bar item `itemID` opens. Defaults to ``detailView``; override it
@@ -103,6 +107,13 @@ public protocol Feature: AnyObject, HistorySource {
     /// without forgetting what it knew. The app never starts a feature while paused, unless
     /// it ``startsWhilePaused``.
     func setPaused(_ paused: Bool)
+    /// Called with `true` before the feature is started only to be looked at: for the preview on its
+    /// page in Settings, with nothing of it in the menu bar. Looking changes nothing. So a feature that
+    /// acts, like one that applies saved volumes, only reads then: no device, no app and no saved
+    /// setting changes until somebody changes it. Called with `false` when it is needed for real, also
+    /// while it runs, and after it was stopped. The default does nothing, right for a feature that only
+    /// reads anyway.
+    func setReadOnly(_ isReadOnly: Bool)
     /// Whether the feature is started even while monitoring is paused, as one that acts rather
     /// than monitors is. Defaults to `false`: it waits for resume.
     var startsWhilePaused: Bool { get }
@@ -168,6 +179,12 @@ extension Feature {
     /// Nothing runs in the background beyond the shared sampler.
     public func setPaused(_ paused: Bool) {}
 
+    /// The feature names none of its shortcuts.
+    public func setShortcutTexts(_ text: @escaping @MainActor (_ shortcutID: String) -> String?) {}
+
+    /// The default reads only, looked at or not.
+    public func setReadOnly(_ isReadOnly: Bool) {}
+
     /// A feature turned on while monitoring is paused waits for resume.
     public var startsWhilePaused: Bool { false }
 
@@ -191,7 +208,8 @@ extension Feature {
 
     /// The detail view's overview or first shown section; see ``DropdownSummary``.
     public var combinedSummary: AnyView {
-        AnyView(detailView.environment(\.isDropdownSummary, true))
+        AnyView(
+            detailView.environment(\.isDropdownSummary, true).environment(\.keepsHeaderInSummary, !hasNameInSummary))
     }
 
     /// The sections marked ``DropdownSection/isInCombined`` that the user hasn't hidden, in short, or nil

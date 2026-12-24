@@ -95,9 +95,11 @@ extension StatusBarController {
         dropdownHolds[ObjectIdentifier(popover)] = holdDropdown(of: feature)
     }
 
-    /// Runs `feature` and the modules its dropdown has a line of until the returned hold is let go.
-    func holdDropdown(of feature: any Feature) -> ModuleHold {
-        holdRunning(Set([feature.featureID] + feature.relatedModules.map(\.featureID)))
+    /// Runs `feature` and the modules its dropdown has a line of until the returned hold is let go;
+    /// `onlyToLook` for a preview of the dropdown.
+    func holdDropdown(of feature: any Feature, onlyToLook: Bool = false) -> ModuleHold {
+        holdRunning(
+            Set([feature.featureID] + feature.relatedModules.map(\.featureID)), onlyToLook: onlyToLook)
     }
 
     /// Tells `feature` that `popover` shows its dropdown, and the one it showed before that it no
