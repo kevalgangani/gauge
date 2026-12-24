@@ -100,9 +100,12 @@ final class CombinedQuietActivator: DropdownActivating {
     func returnFocus() {}
 }
 
-// MARK: - Colour wells
+// MARK: - Finding AppKit's controls
 
 extension NSView {
+    /// The first table or list, this view or below it.
+    var firstTable: NSTableView? { self as? NSTableView ?? subviews.lazy.compactMap(\.firstTable).first }
+
     /// The first colour well below this view.
     var firstColorWell: NSColorWell? {
         for view in subviews {

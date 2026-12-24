@@ -123,7 +123,8 @@ public final class KeepAwakeMonitor: Feature {
     }
 
     public func detailDidClose() {
-        if openDetails.close() { model.isShown = false }
+        guard openDetails.close() else { return }
+        model.isShown = false
         model.clearNotice()
     }
 }

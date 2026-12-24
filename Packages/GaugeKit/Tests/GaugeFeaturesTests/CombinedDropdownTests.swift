@@ -89,6 +89,9 @@ import Testing
             guard mac == .fine else { continue }
             try write(dropdown(modules, isPaused: true), "combined-paused")
             try write(dropdown(modules, maxHeight: 400), "combined-scrolling")
+            try write(
+                dropdown(modules, open: "memory").environment(\.layoutDirection, .rightToLeft), "combined-right-to-left"
+            )
             for feature in modules.all where feature.combinedDetail != nil {
                 try write(dropdown(modules, open: feature.featureID), "combined-\(feature.featureID.rawValue)")
             }

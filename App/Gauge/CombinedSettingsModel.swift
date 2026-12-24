@@ -19,9 +19,9 @@ final class CombinedSettingsModel {
     private(set) var readings: [Reading] = []
     /// Whether readings are saved that aren't listed, because their module is off.
     private(set) var hasReadingsOfModulesThatAreOff = false
-    /// What can be added, by module in feature order.
+    /// What can be added, by module in the sidebar's order.
     private(set) var addable: [AddableModule] = []
-    /// The modules the dropdown can stack, chosen ones first in their order.
+    /// The modules the dropdown can stack: the chosen ones in their order, then the others in the sidebar's.
     private(set) var dropdownRows: [any Feature] = []
     /// The ids of the modules the dropdown stacks, top to bottom.
     private(set) var dropdownIDs: [FeatureID] = []
@@ -45,10 +45,6 @@ final class CombinedSettingsModel {
         var styleName: LocalizedStringResource { choice?.name ?? label.options.style.displayName }
         /// Whether what it shows is here now, unlike an ejected disk.
         var isPresent: Bool { label.item.isPresent }
-        /// The choices it can take: its own and those no other reading has.
-        var availableChoices: [StyleChoice] {
-            choices.all.filter { $0.id == choice?.id || !unavailable.contains($0.id) }
-        }
     }
 
     /// A module in the Add Reading menu.
@@ -80,11 +76,13 @@ final class CombinedSettingsModel {
         let itemsOff = features.filter { $0.isAvailable && !settings.isModuleEnabled($0.featureID) }
             .flatMap(\.menuBarItems).map(\.id)
         hasReadingsOfModulesThatAreOff = settings.combinedEntries.contains { itemsOff.contains($0.templateID) }
-        addable = CombinedLayout.addableItems(features: features, settings: settings).map {
+        let addable = CombinedLayout.addableItems(features: features, settings: settings).map {
             AddableModule(
                 id: $0.feature.featureID.rawValue, feature: $0.feature, items: StyleChoices.listed($0.items))
         }
-        let modules = features.filter { $0.isAvailable && settings.isModuleEnabled($0.featureID) }
+        self.addable = SettingsModel.inSidebarOrder(addable, id: \.feature.featureID)
+        let modules = SettingsModel.inSidebarOrder(
+            features.filter { $0.isAvailable && settings.isModuleEnabled($0.featureID) }, id: \.featureID)
         let chosen = CombinedLayout.dropdownFeatures(features: features, settings: settings)
         dropdownIDs = chosen.map(\.featureID)
         dropdownRows = chosen + modules.filter { !dropdownIDs.contains($0.featureID) }

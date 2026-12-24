@@ -140,41 +140,67 @@ final class CombinedPageTests {
 
     // MARK: - Add Reading
 
+    /// The list of modules. It hands its rows to VoiceOver one at a time, so they aren't among the window's
+    /// elements.
+    private func modules(in window: NSWindow) throws -> NSTableView {
+        try #require(window.contentView?.firstTable)
+    }
+
+    private func names(in list: NSTableView) -> [String] {
+        (0..<list.numberOfRows).compactMap { list.view(atColumn: 0, row: $0, makeIfNecessary: true) }
+            .map { AccessibilityElement(of: $0).all.map(\.text).first { !$0.isEmpty } ?? "" }
+    }
+
     @Test func addReadingListsTheModulesAndTheItemsOfOne() throws {
-        try read(CombinedAddReading(combined: combined)) { root in
-            #expect(root.first(.button, label: "alpha")?.isSelected == true)
-            #expect(root.first(.button, label: "beta")?.isSelected == false)
-            // Ticked, with its value; the hint says that it can be added again.
-            #expect(root.first(.button, label: "a1")?.isSelected == true)
-            #expect(root.first(.button, label: "a1")?.spoken == "a1, 1")
-            #expect(root.first(.button, label: "a2")?.isSelected == false)
-            #expect(root.all.contains { $0.text == "Pick a ticked one to add it again in another style." })
-            #expect(root.first(.button, label: "b1") == nil)
-            try #require(root.first(.button, label: "a2")).press()
-        }
+        let (window, root) = AccessibilityElement.host(CombinedAddReading(combined: combined))
+        defer { window.close() }
+        let list = try modules(in: window)
+        #expect(names(in: list) == ["alpha", "beta"])
+        #expect(list.selectedRow == 0)
+        // Ticked, with its value; the hint says that it can be added again.
+        #expect(root.first(.button, label: "a1")?.isSelected == true)
+        #expect(root.first(.button, label: "a1")?.spoken == "a1, 1")
+        #expect(root.first(.button, label: "a2")?.isSelected == false)
+        #expect(root.all.contains { $0.text == "Pick a ticked one to add it again in another style." })
+        #expect(root.first(.button, label: "b1") == nil)
+        try #require(root.first(.button, label: "a2")).press()
         #expect(settings.combinedEntries.map(\.id) == ["a1:value", "b1:value", "a2:value"])
     }
 
+    /// With a click and with the arrow keys, as in the sidebar.
     @Test func aModuleIsChosenAtTheLeft() async throws {
-        let (window, root) = AccessibilityElement.host(CombinedAddReading(combined: combined))
-        defer { window.close() }
-        try #require(root.first(.button, label: "beta")).press()
-        #expect(await settles { root.first(.button, label: "b1") != nil })
-        #expect(root.first(.button, label: "a1") == nil)
-        #expect(root.first(.button, label: "beta")?.isSelected == true)
-    }
-
-    /// With the arrow keys, as in the sidebar.
-    @Test func theArrowKeysChooseTheModule() async throws {
         try await ActiveApp.pretending {
             let (window, root) = AccessibilityElement.host(CombinedAddReading(combined: self.combined))
             defer { window.close() }
             try await ActiveApp.bringToFront(window)
-            let alpha = window.convertFromScreen(try #require(root.first(.button, label: "alpha")).frame)
-            try await ActiveApp.click(CGPoint(x: alpha.midX, y: alpha.midY), in: window)
-            try await ActiveApp.press("\u{F701}", code: 125, in: window)
-            #expect(await settles { root.first(.button, label: "beta")?.isSelected == true })
+            let list = try self.modules(in: window)
+            let beta = list.convert(list.rect(ofRow: 1), to: nil)
+            try await ActiveApp.click(CGPoint(x: beta.midX, y: beta.midY), in: window)
+            #expect(await settles { root.first(.button, label: "b1") != nil })
+            #expect(root.first(.button, label: "a1") == nil && list.selectedRow == 1)
+            try await ActiveApp.press("\u{F700}", code: 126, in: window)
+            #expect(await settles { root.first(.button, label: "a1") != nil })
+            #expect(list.selectedRow == 0)
         }
+    }
+
+    /// As high as its modules, all to be seen. More than fit scroll.
+    @Test func theListOfModulesIsAsHighAsItNeeds() throws {
+        /// What of the list can be seen with `count` modules, and where the last one is.
+        func places(_ count: Int) throws -> (visible: CGRect, last: CGRect) {
+            let names = (0..<count).map {
+                CombinedSettingsModel.AddableModule(id: "\($0)", feature: alpha, items: [])
+            }
+            let (window, _) = AccessibilityElement.host(
+                AddReadingModules(modules: names, selection: .constant("0")).fixedSize())
+            defer { window.close() }
+            let list = try modules(in: window)
+            return (list.enclosingScrollView?.documentVisibleRect ?? .zero, list.rect(ofRow: count - 1))
+        }
+        let few = try places(4)
+        #expect(few.visible.contains(few.last) && few.visible.maxY - few.last.maxY < 20, "\(few)")
+        let many = try places(30)
+        #expect(!many.visible.contains(many.last) && many.visible.height <= AddReadingModules.maxHeight, "\(many)")
     }
 
     // MARK: - The modules in the dropdown

@@ -25,15 +25,16 @@ struct CombinedSettingsWindowTests {
         defer { window.close() }
         window.alphaValue = 0
         let root = AccessibilityElement(of: try #require(window.contentView))
-        let module = try #require(model.combined.addable.last).feature
-        for (button, content) in [
-            (" Options", "Colour"), ("Add Reading", String(localized: type(of: module).displayName)),
-        ] {
+        let item = try #require(model.combined.addable.first?.items.first)
+        for (button, content) in [(" Options", "Colour"), ("Add Reading", String(localized: item.title))] {
             let find = { root.all.first { $0.label.hasSuffix(button) && $0.canBePressed } }
             #expect(await settles { find() != nil })
             let popover = try await OpenedPopover.window(over: window) { try #require(find()).press() }
             let opened = AccessibilityElement(of: try #require(popover.contentView))
             #expect(await settles { opened.all.contains { [$0.label, $0.text].contains(content) } }, "\(button)")
+            if button == "Add Reading" {
+                #expect(popover.contentView?.firstTable?.numberOfRows == model.combined.addable.count)
+            }
             popover.close()
             #expect(await settles { !popover.isVisible })
         }

@@ -3,10 +3,8 @@ import GaugeCore
 import GaugeUI
 import SwiftUI
 
-/// Sizes shared by the menu bar previews in Settings.
+/// What the menu bar previews in Settings share.
 enum MenuBarPreview {
-    /// Corner radius of the preview tiles.
-    static let cornerRadius: CGFloat = 7
     /// Point size of menu bar text and symbols in the previews: the system menu bar font's size.
     static var fontSize: CGFloat { NSFont.menuBarFont(ofSize: 0).pointSize }
 }
@@ -36,7 +34,7 @@ struct MenuBarStrip: View {
     }
 
     var body: some View {
-        MenuBarStripFrame(alignment: isHighlighted == nil ? .center : .trailing) {
+        MenuBarStripFrame(isCentred: isHighlighted == nil) {
             ForEach(instances.filter(\.isShown)) { instance in
                 content(instance).modifier(MenuBarStripItem(isHighlighted: isHighlighted?(instance)))
             }
@@ -60,24 +58,14 @@ struct MenuBarStrip: View {
 
 /// The strip itself: a piece of the menu bar with items at its end, or in the middle.
 struct MenuBarStripFrame<Items: View>: View {
-    var alignment = Alignment.trailing
+    var isCentred = false
     @ViewBuilder let items: Items
 
     var body: some View {
-        ViewThatFits(in: .horizontal) {
-            row.frame(maxWidth: .infinity, alignment: alignment)
-            // Too many items run out at the leading end, like behind the notch. Without a least width
-            // the frame would be as wide as they are.
-            row.frame(minWidth: 0, maxWidth: .infinity, alignment: .trailing).clipped()
-        }
-        .frame(minHeight: MenuBarStripItem.height)
-        .background { DesktopBackdrop() }
-    }
-
-    private var row: some View {
-        HStack(spacing: 6) { items }
-            .fixedSize()
+        MenuBarStripLayout(isCentred: isCentred) { items }
             .font(.system(size: MenuBarPreview.fontSize))
+            .clipped()
+            .background { DesktopBackdrop() }
     }
 }
 
@@ -100,6 +88,7 @@ struct MenuBarStripItem: ViewModifier {
                 }
             }
             .opacity(isHighlighted == false ? 0.45 : 1)
+            .layoutValue(key: MenuBarStripLayout.IsPagesOwn.self, value: isHighlighted == true)
     }
 }
 
@@ -112,15 +101,5 @@ struct DesktopBackdrop: View {
             Color.cyan.opacity(0.14)
         }
         .padding(-40)
-    }
-}
-
-extension View {
-    /// A rounded stand-in for the menu bar behind a label: a semantic fill that stays
-    /// visible in a grouped form in light and dark mode.
-    func menuBarSurface() -> some View {
-        background(
-            .fill.tertiary,
-            in: RoundedRectangle(cornerRadius: MenuBarPreview.cornerRadius, style: .continuous))
     }
 }

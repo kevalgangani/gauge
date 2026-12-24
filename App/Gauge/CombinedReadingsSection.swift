@@ -150,8 +150,6 @@ struct CombinedAddReading: View {
     let combined: CombinedSettingsModel
     /// The module chosen last; before that, the first.
     @State private var moduleID: String?
-    /// Whether the arrow keys go to the modules.
-    @FocusState private var isChoosing: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var chosen: CombinedSettingsModel.AddableModule? {
@@ -160,7 +158,9 @@ struct CombinedAddReading: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 0) {
-            modules
+            AddReadingModules(
+                modules: combined.addable,
+                selection: Binding(get: { chosen?.id }, set: { moduleID = $0 ?? moduleID }))
             Divider()
             AddItemList(
                 items: chosen?.items ?? [], isShown: { combined.isShown(itemID: $0.id) },
@@ -172,51 +172,43 @@ struct CombinedAddReading: View {
         }
         .fixedSize()
     }
+}
 
-    /// As wide as the longest name.
-    private var modules: some View {
-        VStack(alignment: .leading, spacing: 1) {
-            ForEach(combined.addable) { module in
-                row(module)
+/// The modules to choose one from, as high as they need up to a limit, past which they scroll.
+struct AddReadingModules: View {
+    let modules: [CombinedSettingsModel.AddableModule]
+    @Binding var selection: String?
+
+    static let maxHeight: CGFloat = 330
+    private static let rowHeight: CGFloat = 28
+    /// What the list leaves free above and below its rows, and at both sides of a name.
+    private static let inset = CGSize(width: 18, height: 10)
+
+    var body: some View {
+        // A list takes whatever room it gets, so the names, unseen, say how wide it has to be.
+        VStack(alignment: .leading, spacing: 0) { ForEach(modules, content: name) }
+            .hidden()
+            .padding(.horizontal, Self.inset.width)
+            .frame(
+                height: min(CGFloat(modules.count) * Self.rowHeight + 2 * Self.inset.height, Self.maxHeight),
+                alignment: .top
+            )
+            .overlay {
+                List(selection: $selection) {
+                    ForEach(modules) { name($0).listRowInsets(EdgeInsets()).listRowSeparator(.hidden) }
+                }
+                // Not the sidebar's look: its rows are as high as System Settings says.
+                .listStyle(.inset)
+                .scrollContentBackground(.hidden)
             }
-        }
-        .fixedSize()
-        .padding(6)
-        // The arrow keys choose, as in the sidebar.
-        .focusable(interactions: .edit)
-        .focused($isChoosing)
-        // The chosen one says it.
-        .focusEffectDisabled()
-        .onMoveCommand { direction in
-            if let index = combined.addable.firstIndex(where: { $0.id == chosen?.id }) {
-                let next = index + (direction == .down ? 1 : direction == .up ? -1 : 0)
-                if combined.addable.indices.contains(next) { moduleID = combined.addable[next].id }
-            }
-        }
     }
 
-    private func row(_ module: CombinedSettingsModel.AddableModule) -> some View {
-        let isChosen = module.id == chosen?.id
+    private func name(_ module: CombinedSettingsModel.AddableModule) -> some View {
         let appearance = SettingsPageAppearance.module(module.feature)
-        return Button {
-            isChoosing = true
-            moduleID = module.id
-        } label: {
-            HStack(spacing: 7) {
-                SidebarIcon(symbolName: appearance.symbolName, tint: appearance.tint)
-                appearance.title
-                Spacer(minLength: 12)
-            }
-            .padding(.horizontal, 6)
-            .frame(height: 25)
-            .foregroundStyle(
-                isChosen ? AnyShapeStyle(Color(nsColor: .alternateSelectedControlTextColor)) : AnyShapeStyle(.primary)
-            )
-            .background(isChosen ? Color.accentColor : .clear, in: .rect(cornerRadius: 6))
-            .contentShape(.rect)
+        return HStack(spacing: 7) {
+            SidebarIcon(symbolName: appearance.symbolName, tint: appearance.tint)
+            appearance.title.lineLimit(1)
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel(appearance.title)
-        .accessibilityAddTraits(isChosen ? .isSelected : [])
+        .frame(height: Self.rowHeight)
     }
 }

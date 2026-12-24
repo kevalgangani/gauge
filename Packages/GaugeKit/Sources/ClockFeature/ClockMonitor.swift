@@ -32,6 +32,8 @@ public final class ClockMonitor: Feature {
     private let ticker: ClockTicker
     private var isStarted = false
     private var openDetails = DetailOpenCount()
+    /// The Combined dropdowns that show the small face.
+    private var openSummaries = DetailOpenCount()
     /// The cities the menu bar items were last listed for.
     private var listedCities: [String]
     private var onItemsChange: (@MainActor () -> Void)?
@@ -118,16 +120,28 @@ public final class ClockMonitor: Feature {
         updateTicking()
     }
 
-    /// Whether the open dropdown draws a second hand.
+    /// Ticks for the small face in Combined, which has no second hand.
+    public func summaryDidOpen() {
+        openSummaries.open()
+        updateTicking()
+    }
+
+    /// Stops ticking once nothing shows the time.
+    public func summaryDidClose() {
+        guard openSummaries.close() else { return }
+        updateTicking()
+    }
+
+    /// Whether the open dropdown draws a second hand. What Combined opens under its small face doesn't.
     private var showsSecondHand: Bool {
-        openDetails.isOpen && preferences.overviewStyle == .face
+        openDetails.isOpen && !openSummaries.isOpen && preferences.overviewStyle == .face
             && customization.visibleSectionIDs.contains(DropdownSection.overview.id)
     }
 
     private func updateTicking() {
         // Seconds are wanted by the menu bar when the user asked for them, and by a second hand.
         ticker.showsSeconds = (isStarted && preferences.showsSeconds) || showsSecondHand
-        let isNeeded = isStarted || openDetails.isOpen
+        let isNeeded = isStarted || openDetails.isOpen || openSummaries.isOpen
         if isNeeded, model.tickedAt == nil {
             // The model holds the ticker, so the ticker mustn't hold the model.
             ticker.start { [weak model] date in model?.tickedAt = date }

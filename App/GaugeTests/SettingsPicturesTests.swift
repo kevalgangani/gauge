@@ -81,7 +81,7 @@ struct SettingsPicturesTests {
         ] {
             guard let item = model.entry(id: id)?.item, let row = model.combined.add(item) else { continue }
             let reading = try #require(model.combined.readings.first { $0.id == row })
-            if let choice = reading.availableChoices.first(where: { $0.itemID == id && $0.style == style }) {
+            if let choice = reading.choices.all.first(where: { $0.itemID == id && $0.style == style }) {
                 model.combined.setChoice(choice, of: reading)
             }
         }

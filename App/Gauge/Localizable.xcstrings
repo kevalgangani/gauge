@@ -7,9 +7,6 @@
     "%@ at %@" : {
 
     },
-    "%@ Hotkey" : {
-
-    },
     "%@ is already the shortcut for %@." : {
 
     },
@@ -50,9 +47,6 @@
       "comment" : "Welcome window. What the Bluetooth card shows: the batteries of such devices."
     },
     "Alerts" : {
-
-    },
-    "Already used by the %@ dropdown. Choose another shortcut." : {
 
     },
     "App Switcher" : {
@@ -103,13 +97,7 @@
     "Choose what to show in your menu bar. You can change it any time." : {
       "comment" : "Welcome window. Under the greeting."
     },
-    "Clear" : {
-
-    },
     "Clear History" : {
-
-    },
-    "Clear Shortcut" : {
 
     },
     "Clear all recorded history?" : {
@@ -164,9 +152,6 @@
 
     },
     "Dropdown" : {
-
-    },
-    "Edit" : {
 
     },
     "Edit Dropdown" : {
@@ -351,12 +336,6 @@
     "Modules in the dropdown" : {
       "comment" : "Settings, Combined: title of the list of modules, each with a switch for whether the Combined dropdown shows it."
     },
-    "Move Down" : {
-
-    },
-    "Move Up" : {
-
-    },
     "Never checked for updates" : {
       "comment" : "About page. In place of when updates were last checked for."
     },
@@ -365,9 +344,6 @@
     },
     "No update found" : {
       "comment" : "About page. State of updates after a check that found nothing, without knowing why."
-    },
-    "None" : {
-
     },
     "Not Available" : {
 
@@ -435,9 +411,6 @@
     "Press one in any app to open or close that dropdown." : {
       "comment" : "Keyboard shortcuts sheet. Above the shortcuts of the modules. “One” is a shortcut; a dropdown is what opens below a menu bar item."
     },
-    "Press this shortcut anywhere to open or close the %@ dropdown." : {
-
-    },
     "Quit Gauge" : {
 
     },
@@ -472,9 +445,6 @@
       "comment" : "General page. Button that resumes monitoring."
     },
     "Resume Monitoring" : {
-
-    },
-    "Save" : {
 
     },
     "Sections" : {
@@ -614,9 +584,6 @@
     },
     "Usage and pressure" : {
       "comment" : "Welcome window. What the Memory card shows. Pressure is macOS's “memory pressure”."
-    },
-    "Use at least one of ⌘, ⌃ or ⌥ (Shift alone isn't enough), or a function key such as F5." : {
-
     },
     "Use at least one of ⌘, ⌃ or ⌥, or a function key." : {
       "comment" : "Keyboard shortcuts sheet. Which shortcuts are possible."

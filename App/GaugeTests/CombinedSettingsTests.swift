@@ -82,18 +82,17 @@ final class CombinedSettingsTests {
         #expect(model.nextChoice(for: cpu)?.style == .value)
         let first = model.add(cpu)
         #expect(model.readings[0].id == first)
-        #expect(model.readings[0].availableChoices.map(\.style) == [.value, .graph])
+        #expect(model.readings[0].choices.all.map(\.style) == [.value, .graph])
         #expect(model.nextChoice(for: cpu)?.style == .graph)
         #expect(model.add(cpu) == model.readings[1].id)
         #expect(model.readings.map(\.entryID) == ["a1:value", "a1:graph"])
-        #expect(model.readings.map { $0.availableChoices.map(\.style) } == [[.value], [.graph]])
-        #expect(model.readings[0].unavailable == ["a1:graph"])
+        #expect(model.readings.map(\.unavailable) == [["a1:graph"], ["a1:value"]])
         #expect(model.nextChoice(for: cpu) == nil)
         #expect(model.add(cpu) == nil)
         model.setChoice(StyleChoice(itemID: "a1", style: .graph, name: "Graph"), of: model.readings[0])
         #expect(model.readings.map(\.entryID) == ["a1:value", "a1:graph"])
         model.remove(model.readings[0])
-        #expect(model.readings[0].availableChoices.map(\.style) == [.value, .graph])
+        #expect(model.readings[0].unavailable.isEmpty)
     }
 
     /// "Used and Free" is a style of Memory here too: picked and offered with Memory's own.
@@ -203,6 +202,18 @@ final class CombinedSettingsTests {
         #expect(model.dropdownIDs == [AlphaID.id])
     }
 
+    /// The menu bar's order is the features'; Settings lists modules as its sidebar does.
+    @Test func modulesAreListedInTheSidebarsOrder() throws {
+        let features: [any Feature] = [
+            CombinedTestFeature<SoundID>(itemIDs: ["s1"]), CombinedTestFeature<NetworkID>(itemIDs: ["n1"]),
+            CombinedTestFeature<DiskID>(itemIDs: ["d1"]),
+        ]
+        let model = CombinedSettingsModel(features: features, settings: settings)
+        #expect(model.addable.map(\.id) == ["disk", "network", "sound"])
+        model.setDropdownIncluded(true, featureID: SoundID.id)
+        #expect(model.dropdownRows.map(\.featureID) == [SoundID.id, DiskID.id, NetworkID.id])
+    }
+
     /// A module that is switched off has no place, and dragging it back and forth chooses nothing.
     @Test func movingWithoutAChangeSavesNoList() throws {
         let model = CombinedSettingsModel(features: features, settings: settings)
@@ -248,3 +259,7 @@ final class CombinedSettingsTests {
         #expect(CombinedSettingsModel(features: features, settings: settings).readings.isEmpty)
     }
 }
+
+private enum SoundID: CombinedTestID { static let id: FeatureID = "sound" }
+private enum NetworkID: CombinedTestID { static let id: FeatureID = "network" }
+private enum DiskID: CombinedTestID { static let id: FeatureID = "disk" }

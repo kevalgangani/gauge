@@ -111,11 +111,12 @@ struct MadeUpReadings {
     // MARK: Network
 
     var network: [NetworkSnapshot] {
+        // They start over at 4 GB, as macOS's do.
         var down: UInt32 = 0
         var up: UInt32 = 0
         return times { time, busy, _ in
-            down += UInt32(2 * 8_400_000 * (1 + max(busy, 0) * 2))
-            up += UInt32(2 * 1_200_000 * (1 + max(busy, 0)))
+            down &+= UInt32(2 * 8_400_000 * (1 + max(busy, 0) * 2))
+            up &+= UInt32(2 * 1_200_000 * (1 + max(busy, 0)))
             let inUse = InterfaceRecord(
                 name: "en0", isUp: true, isRunning: true, isLoopback: false, bytesIn: down, bytesOut: up,
                 lastChange: 0, baudRate: nil, ipv4: ["192.168.1.42"], ipv6: [])
