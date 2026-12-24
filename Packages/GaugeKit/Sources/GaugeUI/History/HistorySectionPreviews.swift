@@ -42,7 +42,7 @@ enum HistorySectionPreviewData {
                         LegendItem(color: GaugeColor.systemLoad, label: .verbatim("System"), value: "8%"),
                         LegendItem(color: GaugeColor.userLoad, label: .verbatim("User"), value: "16%"),
                         LegendItem(color: nil, label: .verbatim("Idle"), value: "76%"),
-                    ], range: 0...1, stacked: true, format: HistoryChart.percentText,
+                    ], range: 0...1, stacked: true, format: { Formatters.percent($0) },
                     recordedAs: HistoryPreviewData.charts[0]),
                 label: .verbatim("CPU history"), isAvailable: true)
             HistorySection(

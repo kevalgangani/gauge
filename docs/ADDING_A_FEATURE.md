@@ -90,7 +90,7 @@ Work through it in this order:
 | `var relatedModules: [RelatedModule]` | Optional. Other modules the dropdown shows one line of, each as one of its sections. A dropdown reaches them through `\.relatedModules`, never by importing them. Defaults to none. |
 | `var relatedValue: String?` | Optional. The value other modules show for this one, such as "17%". Defaults to `nil`. |
 | `var menuItems: [DropdownMenuItem]` | Commands under the tiles, such as "Open Activity Monitor". Defaults to none. The app appends its own "Gauge Settings". |
-| `var dropdownCustomization: DropdownCustomization?` | The dropdown's sections, colours and apps row, which the user arranges on the Dropdown tab (see [Sections and colours](#sections-and-colours)). Defaults to `nil`: no Dropdown tab. `dropdownSections` and `dropdownColors` read from it. |
+| `var dropdownCustomization: DropdownCustomization?` | The dropdown's sections, colours and apps row, which the user arranges on the Dropdown tab (see [Sections and colours](#sections-and-colours)). Defaults to `nil`: no Dropdown tab. |
 | `var historyCharts: [HistoryChartSpec]` | Optional. The charts the history window shows for this feature. Defaults to none. |
 | `func historyValues() -> [HistoryValue]` | Optional. The values to record this tick. Defaults to none. |
 | `func start(sampler:)` / `stop()` | Begin and end sampling. |
@@ -155,7 +155,7 @@ Every popover is a `DropdownContainer` (320 pt wide, as tall as its content, cap
 1. **Container.** `DropdownContainer { header } content: { tiles }`. The app injects the screen's visible height through `\.dropdownVisibleHeight`, which caps its height. Previews fall back to the main screen.
 2. **Header.** `DropdownHeader(title:context:value:unit:)`: feature name, a context line (CPU: chip name and core count) and the big value. For two headline numbers use the `values: [StackedValue]` initialiser.
 3. **Graph tile.** `Tile(title: nil) { HistoryChart(...) }`, plus a `LegendRow` of `LegendItem`s beneath it (a `LegendItem` colour is optional). Use `MirroredChart` for paired up/down series such as download and upload.
-4. **One or two detail tiles.** `Tile(title:qualifier:)` with your own content, such as `CPUCoresTile` or `CPUProcessesTile`. A list of processes is a `ProcessRows`, fed by `ProcessDirectory`, so it groups by app and offers the same actions as the others (see [Process lists](ARCHITECTURE.md#process-lists)). Keep layout maths in pure, tested functions (`CPUCoreBar.bars`), and let a `visibleTiles`-style helper decide which tiles the preferences turn on.
+4. **One or two detail tiles.** `Tile(title:qualifier:)` with your own content, such as `CPUCoresTile` or `CPUProcessesTile`. A list of processes is a `ProcessSection`, fed by `ProcessDirectory`, so it groups by app and offers the same actions as the others (see [Process lists](ARCHITECTURE.md#process-lists)). Keep layout maths in pure, tested functions (`CPUCoreBar.bars`), and let a `visibleTiles`-style helper decide which tiles the preferences turn on.
 5. **Command.** Return a `DropdownMenuItem` from `menuItems`, such as "Open Activity Monitor". The app shows only the first: as the button at the left of the title bar, and as a line of the items' right-click menu. The optional `shortcut: KeyboardShortcut?` is bound while the dropdown is open. End a title with "…" if it opens another window or app.
 
 Tiles must not add their own shadows, borders or backgrounds; `Tile` supplies the quaternary fill, corner radius and padding.
@@ -202,7 +202,6 @@ Good to know:
 - `itemID` is the id of the item Settings lists. An item `presentedUnder` another one has the other one's rows.
 - Which tabs have something is asked when the app lists the modules, at launch and whenever your `menuBarItems` change, not at each reading. So whether you return rows must not depend on a reading. What is in them can.
 - The preview shows your real `detailView` as a picture (`\.isPicture`). It calls `detailDidOpen()` and `detailDidClose()` like a dropdown, also while your dropdown is open: count them with `DetailOpenCount`. Follow the pointer with `HoverTracker`, which keeps quiet in a picture, or read `\.isPicture` yourself; `allowsHitTesting(false)` doesn't stop AppKit.
-- To move a module over from `settingsView`, `settingsView(for:)`, `settingsSections(for:)` or `settingsPage`, delete them once their rows are in the places above. Until then the app shows `settingsView` once on Options and the others on Menu Bar, so rows in both places show twice.
 
 Shared parts in `GaugeUI/Settings`: `SettingsPicker`, `SliderRow`, `LimitRow` (a limit without a menu bar item), `ProcessOptionsRows` with `ProcessListPreferences`, `PermissionRow`, `ReorderableList`, `RemoveButton`, `ColorWell`, `AppPicker`, and `PicturePicker` for choosing a look from pictures of it. `ShortcutRow` is in `HotkeyKit`.
 
@@ -210,11 +209,11 @@ Shared parts in `GaugeUI/Settings`: `SettingsPicker`, `SliderRow`, `LimitRow` (a
 
 History is optional. A feature opts in by implementing `historyValues()` and `historyCharts`; the default for both is empty, so a feature without them records nothing. See [ARCHITECTURE.md](ARCHITECTURE.md#history) for how it is stored. Feature modules never import `HistoryKit`.
 
-1. **Declare `historyCharts`.** One `HistoryChartSpec` per chart in the history popover. Each names the series keys it draws and how to scale and format them (for paired up/down series, use the mirrored layout).
+1. **Declare `historyCharts`.** One `HistoryChartSpec` per chart in the history window. Each names the series keys it draws and how to scale and format them (for paired up/down series, use the mirrored layout).
 2. **Implement `historyValues()`.** Return `HistoryValue`s only when the model has a fresh, OK sample since the last call. Use `sampleStamp` and `HistoryFreshness` to tell. A failed read must record nothing, not repeat the last value.
 3. **Choose stable series keys.** `<item>.<name>`, for example `network.upload`. Never change a key once shipped, as with settings keys.
 4. **Record only what the closed dropdown already reads.** History must add no system reads. Do not record values that need a permission or an open dropdown (the Wi-Fi name, the public address, process lists).
-5. **Show history from the graph.** Apply `.showsHistoryOnHover(of:)` to the dropdown's graph so resting the pointer on it shows the feature's history beside the dropdown.
+5. **Show history in the graph.** Draw the graph with `HistorySection`: its range menu offers the recorded history beside the last ten minutes.
 6. **Write the four standard tests.** Keys are stable and unique; `historyValues()` returns nothing before the first sample; it returns nothing for a stale or failed read; it returns the expected values after a fresh one.
 
 ## Warning rules

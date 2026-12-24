@@ -63,7 +63,6 @@ private final class TwoItemFeature: Feature {
     }
 
     var detailView: AnyView { AnyView(EmptyView()) }
-    var settingsView: AnyView? { nil }
     func start(sampler: Sampler) {}
     func stop() {}
     func detailDidOpen() {}

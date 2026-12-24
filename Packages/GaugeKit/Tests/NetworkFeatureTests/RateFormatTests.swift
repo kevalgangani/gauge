@@ -13,7 +13,6 @@ import Testing
         #expect(RateFormat.rate(99_900_000, locale: en) == "99.9 MB/s")
         #expect(RateFormat.rate(1_234_567_890, locale: en) == "1.23 GB/s")
         #expect(RateFormat.rate(.nan, locale: en) == "—")
-        #expect(RateFormat.total(3_000_000, locale: en) == "3 MB")
     }
 
     /// At most three significant digits below 1 MB/s, so the text keeps one width.

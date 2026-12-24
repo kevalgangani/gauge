@@ -147,15 +147,4 @@ private func app(
     @Test func finderCanOnlyBeForceQuit() {
         #expect(ProcessAction.offered(for: app(ProcessAction.finderPath)) == [.show, .showInFinder, .forceQuit])
     }
-
-    @Test func theRowsRenderOneLineEach() {
-        func height(_ count: Int32) -> CGFloat {
-            let rows = (0..<count).map {
-                ProcessListRow(subject: ProcessSubject(pid: 999_000 + $0, name: "p\($0)"), value: Int($0))
-            }
-            return NSHostingView(rootView: ProcessRows(rows) { "\($0)" }.frame(width: 300)).fittingSize.height
-        }
-        #expect(height(1) == ProcessRow.rowHeight)
-        #expect(height(3) == 3 * ProcessRow.rowHeight + 2 * 8)
-    }
 }

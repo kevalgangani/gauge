@@ -25,7 +25,7 @@ final class MonitoringPauseTests {
         let sampler = Sampler(interval: .seconds(60))
         let feature = CountingFeature()
         let controller = StatusBarController(
-            features: [feature], settings: settings, sampler: sampler, activator: SilentActivator())
+            features: [feature], settings: settings, sampler: sampler, activator: QuietActivator())
         controller.reload()
         sampler.start()
         #expect(controller.pause.isPaused == false)
@@ -54,7 +54,7 @@ final class MonitoringPauseTests {
         let feature = CountingFeature()
         settings.setModuleEnabled(false, CountingFeature.id)
         let controller = StatusBarController(
-            features: [feature], settings: settings, sampler: sampler, activator: SilentActivator())
+            features: [feature], settings: settings, sampler: sampler, activator: QuietActivator())
         controller.reload()
         controller.pause.toggle()
         settings.setModuleEnabled(true, CountingFeature.id)
@@ -72,7 +72,7 @@ final class MonitoringPauseTests {
         let feature = CountingFeature()
         settings.setModuleEnabled(false, CountingFeature.id)
         let controller = StatusBarController(
-            features: [feature], settings: settings, sampler: sampler, activator: SilentActivator())
+            features: [feature], settings: settings, sampler: sampler, activator: QuietActivator())
         controller.reload()
         controller.pause.toggle()
         settings.setModuleEnabled(true, CountingFeature.id)
@@ -92,7 +92,7 @@ final class MonitoringPauseTests {
         feature.startsWhilePaused = true
         settings.setModuleEnabled(false, CountingFeature.id)
         let controller = StatusBarController(
-            features: [feature], settings: settings, sampler: sampler, activator: SilentActivator())
+            features: [feature], settings: settings, sampler: sampler, activator: QuietActivator())
         controller.reload()
         controller.pause.toggle()
         settings.setModuleEnabled(true, CountingFeature.id)
@@ -109,15 +109,15 @@ final class MonitoringPauseTests {
     @Test func dropdownsOpenWithoutSamplingWhilePaused() async {
         let feature = CountingFeature()
         let controller = StatusBarController(
-            features: [feature], settings: settings, sampler: Sampler(), activator: SilentActivator())
+            features: [feature], settings: settings, sampler: Sampler(), activator: QuietActivator())
         controller.reload()
         await controller.waitForItems()
         controller.pause.toggle()
         controller.toggleDropdown(itemID: CountingFeature.itemID)
-        #expect(await settles { controller.shownDropdownIDs == [CountingFeature.itemID] })
+        #expect(await waitUntil { controller.shownDropdownIDs == [CountingFeature.itemID] })
         #expect(feature.openCount == 0)
         controller.toggleDropdown(itemID: CountingFeature.itemID)
-        #expect(await settles { controller.shownDropdownIDs.isEmpty })
+        #expect(await waitUntil { controller.shownDropdownIDs.isEmpty })
         #expect(feature.closeCount == 0)
         controller.pause.toggle()
     }
@@ -159,19 +159,10 @@ private final class CountingFeature: Feature {
     }
 
     var detailView: AnyView { AnyView(Color.clear.frame(width: 100, height: 40)) }
-    var settingsView: AnyView? { nil }
     func start(sampler: Sampler) { startCount += 1 }
     func stop() { stopCount += 1 }
     func setPaused(_ paused: Bool) { pauses.append(paused) }
     func resetBaseline() { baselineResets += 1 }
     func detailDidOpen() { openCount += 1 }
     func detailDidClose() { closeCount += 1 }
-}
-
-/// Opens dropdowns without activating the test host or moving focus.
-@MainActor
-private final class SilentActivator: DropdownActivating {
-    func activateApp() {}
-    func makeKey(_ window: NSWindow?) {}
-    func returnFocus() {}
 }

@@ -147,9 +147,6 @@
     "IPv6 Router" : {
       "comment" : "Network dropdown: label of the router's IPv6 address."
     },
-    "Loading" : {
-      "comment" : "Read by VoiceOver only, for a value that has not arrived yet."
-    },
     "Local IP" : {
       "comment" : "Network dropdown and Combined: label of this Mac's address on the local network."
     },
@@ -167,9 +164,6 @@
     },
     "Network history" : {
       "comment" : "Read by VoiceOver only: name of the traffic graph."
-    },
-    "No data" : {
-      "comment" : "Read by VoiceOver only, for a value that could not be read."
     },
     "No network activity" : {
       "comment" : "Network dropdown: in place of an empty list of processes."

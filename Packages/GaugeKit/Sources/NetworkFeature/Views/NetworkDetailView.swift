@@ -65,9 +65,12 @@ struct NetworkDetailView: View {
             PairRow(
                 (
                     LocalizedStringResource("Downloaded", bundle: .networkFeature),
-                    RateFormat.total(model.sessionReceived)
+                    Formatters.bytes(Int64(clamping: model.sessionReceived))
                 ),
-                (LocalizedStringResource("Uploaded", bundle: .networkFeature), RateFormat.total(model.sessionSent)))
+                (
+                    LocalizedStringResource("Uploaded", bundle: .networkFeature),
+                    Formatters.bytes(Int64(clamping: model.sessionSent))
+                ))
         }
     }
 }

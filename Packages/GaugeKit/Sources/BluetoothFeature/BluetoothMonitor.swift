@@ -30,7 +30,7 @@ public final class BluetoothMonitor: Feature {
     let devices: DeviceBatteryModel
     /// The Bluetooth options.
     let preferences: BluetoothPreferences
-    /// The dropdown's sections, colours and apps row, edited in Edit Dropdown.
+    /// The dropdown's sections, colours and apps row, changed on the Dropdown tab.
     public let dropdownCustomization: DropdownCustomization?
     private let customization: DropdownCustomization
     private let settings: SettingsStore
@@ -82,9 +82,6 @@ public final class BluetoothMonitor: Feature {
         let name = settings.knownDevices[id]?.name ?? ""
         return AnyView(DeviceDetailView(devices: devices, id: id, name: name))
     }
-
-    /// Every option has its place in ``settingsSections(in:)``.
-    public var settingsView: AnyView? { nil }
 
     /// How AirPods look on the Menu Bar tab, and every device's one limit on the Alerts tab.
     public func settingsSections(in tab: SettingsTab) -> AnyView? {

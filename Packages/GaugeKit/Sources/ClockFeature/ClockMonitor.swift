@@ -26,7 +26,7 @@ public final class ClockMonitor: Feature {
     let model: ClockModel
     let preferences: ClockPreferences
     let place: ClockPlace
-    /// The dropdown's sections, colours and apps row, edited in Edit Dropdown.
+    /// The dropdown's sections, colours and apps row, changed on the Dropdown tab.
     public let dropdownCustomization: DropdownCustomization?
     private let customization: DropdownCustomization
     private let ticker: ClockTicker
@@ -91,9 +91,6 @@ public final class ClockMonitor: Feature {
         guard group == .itemOptions(itemID: Self.localItemID) else { return nil }
         return AnyView(ClockOptionsView(model: model, preferences: preferences, place: place))
     }
-
-    /// None: every option has its place above.
-    public var settingsView: AnyView? { nil }
 
     /// Ticks until stopped; the shared timer isn't used.
     public func start(sampler: Sampler) {

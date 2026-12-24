@@ -179,9 +179,6 @@ public final class SoundMonitor: Feature {
         }
     }
 
-    /// Every option has its place in ``settingsSections(in:)`` and ``settingsRows(in:)``.
-    public var settingsView: AnyView? { nil }
-
     /// "Open Sound Settings".
     public var menuItems: [DropdownMenuItem] {
         let openSettings = DropdownMenuItem(

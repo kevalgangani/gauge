@@ -77,8 +77,8 @@ public struct WorkspaceApplications: ApplicationResolving {
     }
 }
 
-/// The apps row at the bottom of a dropdown: the icons of the apps the user chose in Edit
-/// Dropdown; clicking one opens it. Shows nothing when none of them is installed.
+/// The apps row at the bottom of a dropdown: the icons of the apps the user chose on the
+/// Dropdown tab; clicking one opens it. Shows nothing when none of them is installed.
 public struct DropdownAppsTile: View {
     /// The side of one icon.
     static let iconSize: CGFloat = 28

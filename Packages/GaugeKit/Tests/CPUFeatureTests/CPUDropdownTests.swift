@@ -80,13 +80,12 @@ import os
     }
 
     @Test func theGPULineOpensTheGPU() async throws {
-        final class Box { var opened: [FeatureID] = [] }
-        let box = Box()
+        var opened: [FeatureID] = []
         let cpu = await SampleCPU().sampled()
         #expect(cpu.monitor.relatedModules == [RelatedModule(sectionID: "gpu", featureID: "gpu")])
-        let view = HostedView(cpu.dropdown { box.opened.append($0) })
+        let view = HostedView(cpu.dropdown { opened.append($0) })
         try #require(try await view.element("GPU")).press()
-        #expect(box.opened == ["gpu"])
+        #expect(opened == ["gpu"])
     }
 
     // MARK: Usage history

@@ -83,16 +83,6 @@ import Testing
         #expect(await waitUntil { (window.contentView?.fittingSize.height ?? 0) <= allowed })
     }
 
-    /// Waits up to five seconds for `condition` to hold.
-    private func waitUntil(_ condition: () -> Bool) async -> Bool {
-        let deadline = ContinuousClock.now + .seconds(5)
-        while !condition() {
-            guard ContinuousClock.now < deadline else { return false }
-            try? await Task.sleep(for: .milliseconds(10))
-        }
-        return true
-    }
-
     private func host(_ model: SwitchModel, _ permission: AlertPermission) -> NSWindow {
         let window = NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: 500, height: 200), styleMask: [.titled], backing: .buffered,

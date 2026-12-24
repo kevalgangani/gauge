@@ -14,7 +14,8 @@ struct SoundOutputsSection: View {
             VStack(alignment: .leading, spacing: 4) {
                 volume
                 if model.isUnreadable {
-                    SoundNoData()
+                    // Nobody knows then whether there are any.
+                    SpokenValue(nil).foregroundStyle(.secondary)
                 } else if model.hasRead, model.outputs.isEmpty {
                     SoundNote(Text("No output devices.", bundle: .module))
                 }

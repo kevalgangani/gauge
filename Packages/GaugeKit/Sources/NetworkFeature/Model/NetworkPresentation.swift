@@ -35,7 +35,6 @@ struct InterfaceRow: Equatable, Identifiable {
 enum NetworkPresentation {
     private static let separator = " · "
     private static let minusSign = "\u{2212}"
-    private static let linkLocalIPv6Prefix = "fe80:"
 
     /// One row per hardware Wi-Fi or Ethernet port: the primary interface first, then the
     /// other connected ones, then those that aren't connected (only with `showInactive`).
@@ -60,7 +59,7 @@ enum NetworkPresentation {
 
     /// The address worth showing: the first IPv4, else the first IPv6 that isn't link-local.
     static func preferredAddress(ipv4: [String], ipv6: [String]) -> String? {
-        ipv4.first ?? ipv6.first { !$0.lowercased().hasPrefix(linkLocalIPv6Prefix) }
+        ipv4.first ?? ipv6.first { !NetworkConfiguration.isLinkLocal($0) }
     }
 
     /// The Wi-Fi link line: network name (only with `showName`), signal, rate and channel,

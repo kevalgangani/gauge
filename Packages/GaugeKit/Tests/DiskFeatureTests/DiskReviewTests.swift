@@ -17,11 +17,6 @@ import os
         button.press()
     }
 
-    private func wait(until done: () -> Bool) async throws {
-        let deadline = ContinuousClock.now + .seconds(10)
-        while !done(), ContinuousClock.now < deadline { try await Task.sleep(for: .milliseconds(10)) }
-    }
-
     private func fixture(_ list: [Volume]) async -> DiskFixture {
         let fixture = DiskFixture(list)
         await fixture.read()
@@ -144,7 +139,7 @@ import os
             title: "Disks", volumes: [boardBackup], loadState: .ready, actions: actions)
         let view = HostedView(section)
         try await press("Eject Backup", in: view)
-        try await wait { actions.states[boardBackup.id] == .working }
+        #expect(await waitUntil { actions.states[boardBackup.id] == .working })
         let found = try await view.elements(until: { !$0.contains { $0.label == "Eject Backup" } })
         #expect(!found.contains { $0.label == "Eject Backup" }, "\(found.map(\.spoken))")
         #expect(found.contains { $0.role == NSAccessibility.Role.busyIndicator.rawValue }, "\(found.map(\.role))")
@@ -183,7 +178,7 @@ import os
         let view = HostedView(fixture.monitor.detailView)
         try await press("Eject Backup", in: view)
         let actions = fixture.monitor.actions
-        try await wait { actions.states["/Volumes/Backup"] != .working && !fixture.system.calls.isEmpty }
+        #expect(await waitUntil { actions.states["/Volumes/Backup"] != .working && !fixture.system.calls.isEmpty })
         #expect(!fixture.monitor.actions.states.isEmpty)
         view.window.orderBack(nil)
         view.window.orderOut(nil)

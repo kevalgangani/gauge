@@ -48,7 +48,7 @@ final class ItemEditorModel {
     private var module: SettingsModel.Module? { settings.modules.first { $0.id == moduleID } }
 
     /// The module's items, for what Add Item offers.
-    private var items: [MenuBarItem] { module?.templates.map(\.item) ?? [] }
+    private var items: [MenuBarItem] { module?.entries.map(\.item) ?? [] }
 
     /// The items in the menu bar, left to right.
     var rows: [MenuBarInstance] { module.map(settings.items(of:)) ?? [] }

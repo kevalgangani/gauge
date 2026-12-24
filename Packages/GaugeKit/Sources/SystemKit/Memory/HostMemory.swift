@@ -102,23 +102,13 @@ public enum HostMemory {
 
     /// Returns swap usage via `sysctl vm.swapusage`.
     public static func swapUsage() throws -> SwapUsage {
-        let usage: xsw_usage = try sysctlValue("vm.swapusage", initial: xsw_usage())
+        let usage: xsw_usage = try Sysctl.value("vm.swapusage", initial: xsw_usage())
         return SwapUsage(totalBytes: usage.xsu_total, usedBytes: usage.xsu_used)
     }
 
     /// Returns the kernel's memory pressure level via `sysctl kern.memorystatus_vm_pressure_level`:
     /// 1 normal, 2 warning, 4 critical.
     public static func pressureLevel() throws -> Int32 {
-        try sysctlValue("kern.memorystatus_vm_pressure_level", initial: Int32(0))
-    }
-
-    /// Reads a fixed-size sysctl value by name; throws `.kernel(operation: "sysctl <name>", code: errno)`.
-    private static func sysctlValue<Value: BitwiseCopyable>(_ name: String, initial: Value) throws -> Value {
-        var value = initial
-        var size = MemoryLayout<Value>.size
-        guard sysctlbyname(name, &value, &size, nil, 0) == 0 else {
-            throw SystemKitError.kernel(operation: "sysctl \(name)", code: errno)
-        }
-        return value
+        try Sysctl.value("kern.memorystatus_vm_pressure_level", initial: Int32(0))
     }
 }

@@ -2,7 +2,7 @@ import SwiftUI
 
 /// A settings row with a pop-up button: the label leading, the button trailing.
 ///
-/// Use it instead of a bare `Picker` in a settings group or a feature's `settingsView`.
+/// Use it instead of a bare `Picker` in a feature's settings.
 /// A `.menu` picker outside a `Form` lays out its own label, and how it does so differs
 /// between macOS releases; this row builds the `LabeledContent` itself and hides the
 /// picker's label, so the layout is the same on every supported macOS. The picker keeps

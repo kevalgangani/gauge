@@ -25,7 +25,7 @@ final class CombinedPageTests {
         model = SettingsModel(
             features: features, settings: settings, sampler: Sampler(),
             controller: StatusBarController(
-                features: features, settings: settings, sampler: Sampler(), activator: CombinedQuietActivator()),
+                features: features, settings: settings, sampler: Sampler(), activator: QuietActivator()),
             historyRecorder: HistoryRecorder(sources: [], isEnabled: false) { nil })
     }
 
@@ -110,16 +110,16 @@ final class CombinedPageTests {
         defer { opened.close() }
         let popover = try #require(opened.contentView)
         let options = AccessibilityElement(of: popover)
-        #expect(await settles { options.first(.radioButton, label: "Small") != nil })
+        #expect(await waitUntil { options.first(.radioButton, label: "Small") != nil })
         try #require(options.first(.radioButton, label: "Small")).press()
-        #expect(await settles { self.settings.combinedAppearance(entryID: "b1:value").textSize == .small })
+        #expect(await waitUntil { self.settings.combinedAppearance(entryID: "b1:value").textSize == .small })
 
         combined.setAppearance(
             MenuBarAppearance(color: RGBAColor(red: 1, green: 0, blue: 0), textSize: .small), entryID: "b1:value")
-        #expect(await settles { popover.firstColorWell != nil })
+        #expect(await waitUntil { popover.firstColorWell != nil })
         try #require(popover.firstColorWell).pick(NSColor(srgbRed: 0, green: 1, blue: 0, alpha: 1))
         #expect(
-            await settles {
+            await waitUntil {
                 self.settings.combinedAppearance(entryID: "b1:value").color == RGBAColor(red: 0, green: 1, blue: 0)
             })
         #expect(settings.combinedAppearance(entryID: "a1:value") == .standard)
@@ -177,7 +177,7 @@ final class CombinedPageTests {
             let list = try self.modules(in: window)
             let beta = list.convert(list.rect(ofRow: 1), to: nil)
             try await ActiveApp.click(CGPoint(x: beta.midX, y: beta.midY), in: window)
-            #expect(await settles { root.first(.button, label: "b1") != nil })
+            #expect(await waitUntil { root.first(.button, label: "b1") != nil })
             #expect(root.first(.button, label: "a1") == nil && list.selectedRow == 1)
             // Below the last one there is nothing to choose.
             let below = list.convert(CGPoint(x: list.bounds.midX, y: list.rect(ofRow: 1).maxY + 5), to: nil)
@@ -185,7 +185,7 @@ final class CombinedPageTests {
             try await Task.sleep(for: .milliseconds(200))
             #expect(list.selectedRow == 1 && root.first(.button, label: "b1") != nil)
             try await ActiveApp.press("\u{F700}", code: 126, in: window)
-            #expect(await settles { root.first(.button, label: "a1") != nil })
+            #expect(await waitUntil { root.first(.button, label: "a1") != nil })
             #expect(list.selectedRow == 0)
         }
     }
@@ -233,10 +233,10 @@ final class CombinedPageTests {
 
     /// As on the board: side by side, read line by line, and only those that are on have a handle.
     @Test func theModulesStandInThreeColumns() throws {
-        let ids: [any CombinedTestID.Type] = [
-            CPUTestID.self, GPUTestID.self, MemoryTestID.self, DiskTestID.self, SensorsTestID.self,
+        let ids: [any TestModuleID.Type] = [
+            CPUID.self, GPUID.self, MemoryID.self, DiskID.self, SensorsID.self,
         ]
-        func feature<ID: CombinedTestID>(_ id: ID.Type) -> any Feature {
+        func feature<ID: TestModuleID>(_ id: ID.Type) -> any Feature {
             CombinedTestFeature<ID>(itemIDs: ["\(ID.id.rawValue)1"])
         }
         let features = ids.map { feature($0) }
@@ -244,7 +244,7 @@ final class CombinedPageTests {
         let model = SettingsModel(
             features: features, settings: settings, sampler: Sampler(),
             controller: StatusBarController(
-                features: features, settings: settings, sampler: Sampler(), activator: CombinedQuietActivator()),
+                features: features, settings: settings, sampler: Sampler(), activator: QuietActivator()),
             historyRecorder: HistoryRecorder(sources: [], isEnabled: false) { nil })
         let names = features.map(\.featureID.rawValue)
         try read(CombinedSettingsPane(model: model).frame(width: 686, height: 1_000)) { root in
@@ -285,9 +285,3 @@ final class CombinedPageTests {
         #expect(!texts(page).contains { $0.hasPrefix("One menu bar item that shows several readings") })
     }
 }
-
-private enum CPUTestID: CombinedTestID { static let id: FeatureID = "cpu" }
-private enum GPUTestID: CombinedTestID { static let id: FeatureID = "gpu" }
-private enum MemoryTestID: CombinedTestID { static let id: FeatureID = "memory" }
-private enum DiskTestID: CombinedTestID { static let id: FeatureID = "disk" }
-private enum SensorsTestID: CombinedTestID { static let id: FeatureID = "sensors" }

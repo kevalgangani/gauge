@@ -36,7 +36,7 @@ import SystemKit
     static let temperature = DropdownColorWell(
         id: "temperature", title: resource("Temperature"), defaultColor: GaugeColor.temperature)
 
-    /// Every colour Edit Dropdown offers.
+    /// Every colour Settings offers.
     static let colorWells = [temperature, .sectionTitles]
 
     /// The Sensors dropdown's customization, read from `settings`, with an empty apps row.
@@ -135,10 +135,6 @@ import SystemKit
     /// "Fan 1" for index 0.
     static func fanLabel(_ index: Int) -> LocalizedStringResource {
         LocalizedStringResource("Fan \(index + 1)", bundle: .sensorsFeature)
-    }
-
-    private static func resource(_ key: String.LocalizationValue) -> LocalizedStringResource {
-        LocalizedStringResource(key, bundle: .sensorsFeature)
     }
 }
 

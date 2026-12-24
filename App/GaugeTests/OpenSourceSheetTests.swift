@@ -62,7 +62,7 @@ import Testing
         #expect(sheet.styleMask.contains(.resizable))
         sheet.setContentSize(CGSize(width: 800, height: 900))
         // Its content, and the bar with Done below it.
-        #expect(await settles { sheet.contentMinSize.width == 560 && sheet.contentMinSize.height > 360 })
+        #expect(await waitUntil { sheet.contentMinSize.width == 560 && sheet.contentMinSize.height > 360 })
         #expect(sheet.frame.width == 800)
         let done = try #require(AccessibilityElement(of: sheet).all.first { $0.isButton && $0.label == "Done" })
         done.press { page.window.attachedSheet == nil }

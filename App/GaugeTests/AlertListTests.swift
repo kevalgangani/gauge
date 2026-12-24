@@ -18,7 +18,7 @@ struct AlertListTests {
         let features: [any Feature] = [ShownOnlyFeature(settings: settings)]
         let sampler = Sampler(interval: .seconds(60))
         let controller = StatusBarController(
-            features: features, settings: settings, sampler: sampler, activator: CombinedQuietActivator())
+            features: features, settings: settings, sampler: sampler, activator: QuietActivator())
         let model = SettingsModel(
             features: features, settings: settings, sampler: sampler, controller: controller,
             historyRecorder: HistoryRecorder(sources: [], isEnabled: false) { nil })
@@ -48,7 +48,7 @@ struct AlertListTests {
         let features: [any Feature] = [ShownOnlyFeature(settings: settings)]
         let sampler = Sampler(interval: .seconds(60))
         let controller = StatusBarController(
-            features: features, settings: settings, sampler: sampler, activator: CombinedQuietActivator())
+            features: features, settings: settings, sampler: sampler, activator: QuietActivator())
         let model = SettingsModel(
             features: features, settings: settings, sampler: sampler, controller: controller,
             historyRecorder: HistoryRecorder(sources: [], isEnabled: false) { nil })
@@ -93,7 +93,6 @@ private final class ShownOnlyFeature: Feature {
         return [item]
     }
     var detailView: AnyView { AnyView(EmptyView()) }
-    var settingsView: AnyView? { nil }
     func start(sampler: Sampler) {}
     func stop() {}
     func detailDidOpen() {}

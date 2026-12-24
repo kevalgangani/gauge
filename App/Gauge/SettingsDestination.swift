@@ -112,22 +112,16 @@ extension SettingsModel {
     }
 
     private func hasOptions(_ module: Module) -> Bool {
-        optionRows(of: module) != nil || module.feature.settingsSections(in: .options) != nil
-            || !module.feature.shortcuts.isEmpty || !hasDropdownTab(module)
-    }
-
-    /// The rows of a module that doesn't sort them into tabs. A module without items has them on
-    /// its own page already.
-    func optionRows(of module: Module) -> AnyView? {
-        module.templates.isEmpty && module.feature.settingsPage != nil ? nil : module.feature.settingsView
+        module.feature.settingsSections(in: .options) != nil || !module.feature.shortcuts.isEmpty
+            || !hasDropdownTab(module)
     }
 
     /// The module's items with a limit, one for each limit: items can share one. A limit that is
     /// saved under none of the items, such as that of every Bluetooth device, isn't listed: naming it
     /// after one of them would be wrong, so the module shows it among its own rows.
     func limits(of module: Module) -> [(item: MenuBarItem, rule: WarningRule)] {
-        var unlisted = Set(module.templates.map(\.id))
-        return module.templates.compactMap { entry in
+        var unlisted = Set(module.entries.map(\.id))
+        return module.entries.compactMap { entry in
             guard let rule = entry.item.warningRule, unlisted.remove(entry.item.warningSettingsID) != nil else {
                 return nil
             }

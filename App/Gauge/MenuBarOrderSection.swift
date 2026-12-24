@@ -35,11 +35,8 @@ struct MenuBarOrderSection: View {
 
     private var change: Animation? { .listChange(reduceMotion: reduceMotion) }
 
-    /// Gaps and items can be removed here; devices are switched off on their page, and Combined in
-    /// the sidebar.
-    private static func isRemovable(_ instance: MenuBarInstance) -> Bool {
-        !instance.isCombined && (instance.item?.hasSettingsPage ?? true)
-    }
+    /// Gaps and items can be removed here; Combined is switched off in the sidebar.
+    private static func isRemovable(_ instance: MenuBarInstance) -> Bool { !instance.isCombined }
 
     @ViewBuilder private func row(_ id: String) -> some View {
         if let instance = model.instance(id: id) {
@@ -53,8 +50,7 @@ struct MenuBarOrderSection: View {
 
     /// The style, where the user chooses one: two items of a module can differ in nothing else.
     private func styleName(of instance: MenuBarInstance) -> LocalizedStringResource? {
-        guard instance.item?.hasSettingsPage == true else { return nil }
-        return model.options(instanceID: instance.id)?.style.displayName
+        model.options(instanceID: instance.id)?.style.displayName
     }
 
     /// "CPU, Graph, Off" for VoiceOver.

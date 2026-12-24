@@ -26,7 +26,7 @@ final class CombinedSettingsTests {
 
     private func controller() -> StatusBarController {
         StatusBarController(
-            features: features, settings: settings, sampler: Sampler(), activator: CombinedQuietActivator())
+            features: features, settings: settings, sampler: Sampler(), activator: QuietActivator())
     }
 
     private func item(_ id: String) throws -> MenuBarItem {
@@ -259,7 +259,3 @@ final class CombinedSettingsTests {
         #expect(CombinedSettingsModel(features: features, settings: settings).readings.isEmpty)
     }
 }
-
-private enum SoundID: CombinedTestID { static let id: FeatureID = "sound" }
-private enum NetworkID: CombinedTestID { static let id: FeatureID = "network" }
-private enum DiskID: CombinedTestID { static let id: FeatureID = "disk" }

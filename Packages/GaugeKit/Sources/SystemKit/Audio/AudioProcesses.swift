@@ -41,48 +41,28 @@ public enum AudioProcesses {
 
     /// Every process Core Audio lists, playing or not.
     public static func all() -> [AudioProcess] {
-        var address = AudioHardware.address(kAudioHardwarePropertyProcessObjectList, kAudioObjectPropertyScopeGlobal)
-        var size: UInt32 = 0
-        guard AudioObjectGetPropertyDataSize(system, &address, 0, nil, &size) == noErr, size > 0 else { return [] }
-        var ids = [AudioObjectID](repeating: 0, count: Int(size) / MemoryLayout<AudioObjectID>.size)
-        guard AudioObjectGetPropertyData(system, &address, 0, nil, &size, &ids) == noErr else { return [] }
+        let list = AudioHardware.address(kAudioHardwarePropertyProcessObjectList, kAudioObjectPropertyScopeGlobal)
+        let ids: [AudioObjectID] = (try? AudioHardware.array(system, list)) ?? []
         return ids.compactMap(process)
     }
 
     private static func process(_ id: AudioObjectID) -> AudioProcess? {
-        guard let pid: pid_t = read(id, kAudioProcessPropertyPID) else { return nil }
-        let running: UInt32 = read(id, kAudioProcessPropertyIsRunningOutput) ?? 0
-        let recording: UInt32 = read(id, kAudioProcessPropertyIsRunningInput) ?? 0
+        func value<T: BitwiseCopyable>(_ selector: AudioObjectPropertySelector) -> T? {
+            try? AudioHardware.value(id, AudioHardware.address(selector, kAudioObjectPropertyScopeGlobal))
+        }
+        guard let pid: pid_t = value(kAudioProcessPropertyPID) else { return nil }
+        let running: UInt32 = value(kAudioProcessPropertyIsRunningOutput) ?? 0
+        let recording: UInt32 = value(kAudioProcessPropertyIsRunningInput) ?? 0
+        let bundleID = AudioHardware.string(
+            id, AudioHardware.address(kAudioProcessPropertyBundleID, kAudioObjectPropertyScopeGlobal))
         return AudioProcess(
-            objectID: id, pid: pid, bundleID: bundleID(id) ?? "", isPlaying: running != 0,
+            objectID: id, pid: pid, bundleID: bundleID ?? "", isPlaying: running != 0,
             outputDeviceIDs: devices(id, kAudioObjectPropertyScopeOutput), isRecording: recording != 0,
             inputDeviceIDs: recording != 0 ? devices(id, kAudioObjectPropertyScopeInput) : [])
     }
 
     private static func devices(_ id: AudioObjectID, _ scope: AudioObjectPropertyScope) -> [AudioObjectID] {
-        var address = AudioHardware.address(kAudioProcessPropertyDevices, scope)
-        var size: UInt32 = 0
-        guard AudioObjectGetPropertyDataSize(id, &address, 0, nil, &size) == noErr, size > 0 else { return [] }
-        var ids = [AudioObjectID](repeating: 0, count: Int(size) / MemoryLayout<AudioObjectID>.size)
-        guard AudioObjectGetPropertyData(id, &address, 0, nil, &size, &ids) == noErr else { return [] }
-        return ids
-    }
-
-    private static func read<T: BitwiseCopyable>(_ id: AudioObjectID, _ selector: AudioObjectPropertySelector) -> T? {
-        var address = AudioHardware.address(selector, kAudioObjectPropertyScopeGlobal)
-        var size = UInt32(MemoryLayout<T>.size)
-        let pointer = UnsafeMutablePointer<T>.allocate(capacity: 1)
-        defer { pointer.deallocate() }
-        guard AudioObjectGetPropertyData(id, &address, 0, nil, &size, pointer) == noErr else { return nil }
-        return pointer.pointee
-    }
-
-    private static func bundleID(_ id: AudioObjectID) -> String? {
-        var address = AudioHardware.address(kAudioProcessPropertyBundleID, kAudioObjectPropertyScopeGlobal)
-        var size = UInt32(MemoryLayout<Unmanaged<CFString>?>.size)
-        var result: Unmanaged<CFString>?
-        guard AudioObjectGetPropertyData(id, &address, 0, nil, &size, &result) == noErr, let result else { return nil }
-        return result.takeRetainedValue() as String
+        (try? AudioHardware.array(id, AudioHardware.address(kAudioProcessPropertyDevices, scope))) ?? []
     }
 
     /// Calls `handler` on the main queue when the process list changes.

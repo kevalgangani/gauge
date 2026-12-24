@@ -36,7 +36,7 @@ struct SettingsWindowSizerTests {
 
         for section in order { customization.setShown(true, sectionID: section.id) }
         model.destination = .module("cpu", .dropdown)
-        #expect(await settles { fits(window, limit: limit) })
+        #expect(await waitUntil { fits(window, limit: limit) })
         #expect(window.frame.height >= usual.height)
         #expect(window.frame.height == limit || window.frame.maxY == usual.maxY)
 
@@ -52,16 +52,16 @@ struct SettingsWindowSizerTests {
         try await Task.sleep(for: .seconds(0.5))
         #expect(window.frame == grown)
         model.destination = .general
-        #expect(await settles { window.frame.size == usual.size && saved() == own })
+        #expect(await waitUntil { window.frame.size == usual.size && saved() == own })
         model.destination = .module("cpu", .dropdown)
-        #expect(await settles { fits(window, limit: limit) })
+        #expect(await waitUntil { fits(window, limit: limit) })
 
         // macOS saves the frame, so a closed window has its own height, and grows again.
         window.close()
         #expect(window.frame.size == usual.size)
         let reopened = try await HostApp.openSettings()
         #expect(reopened === window)
-        #expect(await settles { fits(window, limit: limit) })
+        #expect(await waitUntil { fits(window, limit: limit) })
     }
 
     /// Whether the window ends below the longer of its columns. Which one that is depends on what the
@@ -94,7 +94,7 @@ struct SettingsWindowSizerTests {
         sizer.follow(window)
         let steps = Steps(of: window)
         sizer.open("cpu", needing: 500)
-        #expect(await settles { window.contentLayoutRect.height == 500 })
+        #expect(await waitUntil { window.contentLayoutRect.height == 500 })
         #expect(steps.count == 1 || !reducesMotion)
         #expect(steps.count > 1 || reducesMotion)
         // An exception in the animation's own loop must not cut a task short.
@@ -109,7 +109,7 @@ struct SettingsWindowSizerTests {
         sizer.follow(window)
         for (height, taken) in [(443.5, 444), (459.5, 460), (451.5, 452)] as [(CGFloat, CGFloat)] {
             sizer.open("cpu", needing: height)
-            #expect(await settles { window.contentLayoutRect.height == taken })
+            #expect(await waitUntil { window.contentLayoutRect.height == taken })
         }
     }
 
@@ -121,13 +121,13 @@ struct SettingsWindowSizerTests {
         sizer.follow(window)
         let steps = Steps(of: window)
         sizer.open("cpu", needing: 500)
-        #expect(await settles { window.contentLayoutRect.height == 500 })
+        #expect(await waitUntil { window.contentLayoutRect.height == 500 })
         sizer.leave("cpu")
         sizer.open("disk", needing: 450)
-        #expect(await settles { window.contentLayoutRect.height == 450 })
+        #expect(await waitUntil { window.contentLayoutRect.height == 450 })
         sizer.open("cpu", needing: 500)
         sizer.leave("disk")
-        #expect(await settles { window.contentLayoutRect.height == 500 })
+        #expect(await waitUntil { window.contentLayoutRect.height == 500 })
         #expect(steps.count == 3)
     }
 
@@ -139,7 +139,7 @@ struct SettingsWindowSizerTests {
         let usual = window.frame
         sizer.follow(window)
         sizer.open("cpu", needing: 500)
-        #expect(await settles { window.contentLayoutRect.height == 500 })
+        #expect(await waitUntil { window.contentLayoutRect.height == 500 })
         center.post(name: NSApplication.willTerminateNotification, object: nil)
         #expect(window.frame == usual)
     }
@@ -153,16 +153,16 @@ struct SettingsWindowSizerTests {
         let sizer = SettingsWindowSizer(mac: mac(saving: window))
         sizer.follow(window)
         sizer.open("cpu", needing: 500)
-        #expect(await settles { window.contentLayoutRect.height == 500 })
+        #expect(await waitUntil { window.contentLayoutRect.height == 500 })
         window.setFrameOrigin(CGPoint(x: own.minX + 40, y: window.frame.minY))
         try await Task.sleep(for: .milliseconds(100))
         // As after a crash now.
         #expect(window.savedFrames["settings"] == own)
         sizer.leave("cpu")
-        #expect(await settles { window.frame == own.offsetBy(dx: 40, dy: 0) })
-        #expect(await settles { window.savedFrames["settings"] == window.frame })
+        #expect(await waitUntil { window.frame == own.offsetBy(dx: 40, dy: 0) })
+        #expect(await waitUntil { window.savedFrames["settings"] == window.frame })
         window.setFrameOrigin(CGPoint(x: own.minX + 60, y: own.minY))
-        #expect(await settles { window.savedFrames["settings"] == own.offsetBy(dx: 60, dy: 0) })
+        #expect(await waitUntil { window.savedFrames["settings"] == own.offsetBy(dx: 60, dy: 0) })
     }
 
     /// On a screen with too little room for it the user's own height is kept, and so is a new place there.
@@ -177,15 +177,15 @@ struct SettingsWindowSizerTests {
         let sizer = SettingsWindowSizer(mac: mac)
         sizer.follow(window)
         sizer.open("cpu", needing: 500)
-        #expect(await settles { window.contentLayoutRect.height == 500 })
+        #expect(await waitUntil { window.contentLayoutRect.height == 500 })
         // macOS makes a window lower that its screen has no room for.
         screen.room.size.height = 350
         window.setFrame(CGRect(x: own.minX, y: own.maxY - 350, width: own.width, height: 350), display: false)
         sizer.leave("cpu")
-        #expect(await settles { window.savedFrames["settings"] == own })
+        #expect(await waitUntil { window.savedFrames["settings"] == own })
         #expect(window.frame.height == 350)
         window.setFrameOrigin(CGPoint(x: own.minX + 40, y: window.frame.minY - 20))
-        #expect(await settles { window.savedFrames["settings"] == own.offsetBy(dx: 40, dy: -20) })
+        #expect(await waitUntil { window.savedFrames["settings"] == own.offsetBy(dx: 40, dy: -20) })
         #expect(window.frame.height == 350)
     }
 
@@ -199,11 +199,11 @@ struct SettingsWindowSizerTests {
         let usual = window.frame
         sizer.follow(window)
         sizer.open("cpu", needing: 500)
-        #expect(await settles { window.contentLayoutRect.height == 500 })
+        #expect(await waitUntil { window.contentLayoutRect.height == 500 })
         #expect(window.frame.minY == screen.minY)
         #expect(window.frame.maxY > usual.maxY)
         sizer.leave("cpu")
-        #expect(await settles { window.frame == usual })
+        #expect(await waitUntil { window.frame == usual })
     }
 
     @Test func onASmallerScreenItIsFittedOnceTheWindowIsLetGo() async throws {
@@ -216,7 +216,7 @@ struct SettingsWindowSizerTests {
         let usual = window.frame.size
         sizer.follow(window)
         sizer.open("cpu", needing: 500)
-        #expect(await settles { window.contentLayoutRect.height == 500 })
+        #expect(await waitUntil { window.contentLayoutRect.height == 500 })
         let grown = window.frame.height
         screen.isMouseDown = true
         screen.room.size.height = 450
@@ -224,9 +224,9 @@ struct SettingsWindowSizerTests {
         try await Task.sleep(for: .milliseconds(250))
         #expect(window.frame.height == grown)
         screen.isMouseDown = false
-        #expect(await settles { window.frame.height == 450 })
+        #expect(await waitUntil { window.frame.height == 450 })
         sizer.leave("cpu")
-        #expect(await settles { window.frame.size == usual })
+        #expect(await waitUntil { window.frame.size == usual })
     }
 
     /// One that saves what `window` itself keeps no more.

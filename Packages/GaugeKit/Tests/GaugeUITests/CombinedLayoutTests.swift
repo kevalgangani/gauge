@@ -30,7 +30,6 @@ import Testing
         }
     }
     var detailView: AnyView { AnyView(EmptyView()) }
-    var settingsView: AnyView? { nil }
     func start(sampler: Sampler) {}
     func stop() {}
     func detailDidOpen() {}
@@ -49,7 +48,6 @@ import Testing
         return [item]
     }
     var detailView: AnyView { AnyView(EmptyView()) }
-    var settingsView: AnyView? { nil }
     func start(sampler: Sampler) {}
     func stop() {}
     func detailDidOpen() {}
@@ -199,11 +197,5 @@ import Testing
         let s = SettingsStore(defaults: d)
         let many: [any Feature] = Array(repeating: SecondFeature(), count: CombinedLayout.starterLimit + 2)
         #expect(CombinedLayout.starterEntries(features: many, settings: s).count == CombinedLayout.starterLimit)
-    }
-
-    @Test func theSummaryIsTheFirstShownSection() {
-        #expect(DropdownSummary.tiles(["graph", "cores"], isSummary: true) == ["graph"])
-        #expect(DropdownSummary.tiles(["graph", "cores"], isSummary: false) == ["graph", "cores"])
-        #expect(DropdownSummary.tiles([String](), isSummary: true).isEmpty)
     }
 }

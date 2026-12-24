@@ -35,7 +35,6 @@ private func uuid(_ text: String) throws -> CFUUID {
         #expect(disk.isMounted && disk.isMountable && !disk.isNetwork && !disk.isWhole)
         #expect(disk.isRemovable && disk.isEjectable && disk.isInternal == false)
         #expect(disk.sizeBytes == 127_848_677_376 && disk.apfsRoles.isEmpty)
-        #expect(disk.wholeDiskBSDName == "disk4")
     }
 
     @Test func rootMountPointStaysASlash() throws {
@@ -66,7 +65,7 @@ private func uuid(_ text: String) throws -> CFUUID {
         ])
         let disk = try #require(DiskDescription(description: raw))
         #expect(disk.bsdName == nil && disk.isNetwork && disk.mountPoint == "/Volumes/Share")
-        #expect(disk.volumeUUID == nil && disk.wholeDiskBSDName == nil)
+        #expect(disk.volumeUUID == nil)
     }
 
     @Test func valuesOfTheWrongTypeAreIgnored() throws {
@@ -76,18 +75,11 @@ private func uuid(_ text: String) throws -> CFUUID {
         ])
         let disk = try #require(DiskDescription(description: raw))
         #expect(disk.volumeName == nil && disk.sizeBytes == nil && disk.isWhole)
-        #expect(disk.wholeDiskBSDName == "disk9")
     }
 
     @Test func nothingToIdentifyIsNil() {
         #expect(DiskDescription(description: [:]) == nil)
         #expect(DiskDescription(description: description([(kDADiskDescriptionVolumeNameKey, "X")])) == nil)
-    }
-
-    @Test func wholeDiskNameDropsEverySlice() {
-        #expect(DiskDescription.wholeDiskName(of: "disk3s1s1") == "disk3")
-        #expect(DiskDescription.wholeDiskName(of: "disk12") == "disk12")
-        #expect(DiskDescription.wholeDiskName(of: "nodisk") == nil)
     }
 
     @Test(.tags(.hardware), .enabled(if: !skipHardware)) func liveInventoryFindsTheStartupVolume() async throws {

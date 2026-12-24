@@ -15,7 +15,8 @@ struct SoundMicrophoneSection: View {
             VStack(alignment: .leading, spacing: 4) {
                 level
                 if microphone.isUnreadable {
-                    SoundNoData()
+                    // Nobody knows then whether there are any.
+                    SpokenValue(nil).foregroundStyle(.secondary)
                 } else if microphone.hasRead, microphone.inputs.isEmpty {
                     SoundNote(Text("No input devices.", bundle: .module))
                 }

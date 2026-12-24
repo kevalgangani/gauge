@@ -140,7 +140,7 @@ enum RateFormat {
             return kilobyteRate(kilobytes, fractionLength: 0, locale: locale)
         }
         guard let bytes = Int64(exactly: (kilobytes * bytesPerKilobyte).rounded()) else { return placeholder }
-        return RateText.perSecond(byteStyle(locale).format(bytes), locale: locale)
+        return RateText.perSecond(Formatters.bytes(bytes, locale: locale), locale: locale)
     }
 
     /// The widest rates the menu bar usually shows, "999 kB/s" and "99.9 MB/s", or
@@ -162,15 +162,5 @@ enum RateFormat {
 
     private static func kilobyteRate(_ kilobytes: Double, fractionLength: Int, locale: Locale) -> String {
         measurement(kilobytes, unit: .kilobytes, fractionLength: fractionLength, locale: locale)
-    }
-
-    /// A byte count such as "3 MB".
-    static func total(_ bytes: UInt64, locale: Locale = .autoupdatingCurrent) -> String {
-        byteStyle(locale).format(Int64(clamping: bytes))
-    }
-
-    private static func byteStyle(_ locale: Locale) -> ByteCountFormatStyle {
-        ByteCountFormatStyle(
-            style: .decimal, allowedUnits: .all, spellsOutZero: false, includesActualByteCount: false, locale: locale)
     }
 }

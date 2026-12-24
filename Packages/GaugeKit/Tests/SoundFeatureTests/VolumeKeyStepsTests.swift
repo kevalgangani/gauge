@@ -1,5 +1,6 @@
 import ApplicationServices
 import Foundation
+import GaugeTestSupport
 import Testing
 
 @testable import SoundFeature
@@ -15,11 +16,7 @@ struct VolumeKeyStepsTests {
             keys.stop()
         }
         // macOS takes a moment to forget a tap.
-        let deadline = ContinuousClock.now + .seconds(2)
-        while Self.tapsOfThisProcess() != before, ContinuousClock.now < deadline {
-            try await Task.sleep(for: .milliseconds(50))
-        }
-        #expect(Self.tapsOfThisProcess() == before)
+        #expect(await waitUntil { Self.tapsOfThisProcess() == before })
     }
 
     private static func tapsOfThisProcess() -> Int {

@@ -28,7 +28,7 @@ final class DropdownHotkeyTests {
     private func controller() -> StatusBarController {
         StatusBarController(
             features: [HotkeyFeatureA(), HotkeyFeatureB()], settings: settings, sampler: Sampler(),
-            activator: HotkeyQuietActivator())
+            activator: QuietActivator())
     }
 
     @Test func namesEachModulesHotkey() {
@@ -98,11 +98,11 @@ final class DropdownHotkeyTests {
         controller.reload()
         await controller.waitForItems()
         controller.toggleDropdown(itemID: "b1")
-        #expect(await settles { controller.shownDropdownIDs == ["b1"] })
+        #expect(await waitUntil { controller.shownDropdownIDs == ["b1"] })
         #expect(controller.toggleDropdown(featureID: HotkeyFeatureA.id))
-        #expect(await settles { controller.shownDropdownIDs == ["a1"] })
+        #expect(await waitUntil { controller.shownDropdownIDs == ["a1"] })
         #expect(controller.toggleDropdown(featureID: HotkeyFeatureA.id))
-        #expect(await settles { controller.shownDropdownIDs.isEmpty })
+        #expect(await waitUntil { controller.shownDropdownIDs.isEmpty })
     }
 
     /// With the module's dropdown open from another of its instances, the hotkey closes it.
@@ -111,9 +111,9 @@ final class DropdownHotkeyTests {
         controller.reload()
         await controller.waitForItems()
         controller.toggleDropdown(itemID: "a2")
-        #expect(await settles { controller.shownDropdownIDs == ["a2"] })
+        #expect(await waitUntil { controller.shownDropdownIDs == ["a2"] })
         controller.toggleDropdown(featureID: HotkeyFeatureA.id)
-        #expect(await settles { controller.shownDropdownIDs.isEmpty })
+        #expect(await waitUntil { controller.shownDropdownIDs.isEmpty })
     }
 
     @Test func opensWhileMonitoringIsPaused() async {
@@ -122,9 +122,9 @@ final class DropdownHotkeyTests {
         await controller.waitForItems()
         controller.pause.toggle()
         controller.toggleDropdown(featureID: HotkeyFeatureB.id)
-        #expect(await settles { controller.shownDropdownIDs == ["b1"] })
+        #expect(await waitUntil { controller.shownDropdownIDs == ["b1"] })
         controller.toggleDropdown(featureID: HotkeyFeatureB.id)
-        #expect(await settles { controller.shownDropdownIDs.isEmpty })
+        #expect(await waitUntil { controller.shownDropdownIDs.isEmpty })
         controller.pause.toggle()
     }
 
@@ -133,7 +133,7 @@ final class DropdownHotkeyTests {
     @Test func registersOnlyTheHotkeysOfShownModules() {
         var registered: [[String]] = []
         let hotkeys = DropdownHotkeys(
-            featureIDs: [HotkeyFeatureA.id, HotkeyFeatureB.id], store: HotkeyMemoryStore(),
+            featureIDs: [HotkeyFeatureA.id, HotkeyFeatureB.id], store: MemoryHotkeyStore(),
             setActions: { registered.append($0.keys.sorted()) })
         hotkeys.register(toggle: { _ in })
         #expect(registered.last == [])
@@ -152,7 +152,7 @@ final class DropdownHotkeyTests {
         var ran = 0
         let shortcut = FeatureShortcut(id: "sound.nextOutput", title: "Next Sound Output") { ran += 1 }
         let hotkeys = DropdownHotkeys(
-            featureIDs: [HotkeyFeatureA.id], shortcuts: [shortcut], store: HotkeyMemoryStore(),
+            featureIDs: [HotkeyFeatureA.id], shortcuts: [shortcut], store: MemoryHotkeyStore(),
             setActions: { registered = $0 })
         hotkeys.register(toggle: { _ in })
         #expect(registered.keys.sorted() == ["sound.nextOutput"])
@@ -174,7 +174,7 @@ final class DropdownHotkeyTests {
         let side = SideFeature(itemIDs: ["side"])
         settings.setEnabled(false, itemID: "main")
         let controller = StatusBarController(
-            features: [main, side], settings: settings, sampler: Sampler(), activator: HotkeyQuietActivator())
+            features: [main, side], settings: settings, sampler: Sampler(), activator: QuietActivator())
         var reported: Set<FeatureID> = []
         controller.onShownModulesChange = { modules, _ in reported = modules }
         controller.reload()
@@ -183,10 +183,10 @@ final class DropdownHotkeyTests {
         // Registered with the system, or the key would do nothing.
         #expect(reported == [MainFeature.id, SideFeature.id])
         #expect(controller.toggleDropdown(featureID: MainFeature.id))
-        #expect(await settles { side.isDetailOpen })
+        #expect(await waitUntil { side.isDetailOpen })
         #expect(controller.shownDropdownIDs == ["side"])
         #expect(controller.toggleDropdown(featureID: MainFeature.id))
-        #expect(await settles { controller.shownDropdownIDs.isEmpty })
+        #expect(await waitUntil { controller.shownDropdownIDs.isEmpty })
     }
 
     @Test func opensItsOwnDropdownAsLongAsItHasOne() {
@@ -213,7 +213,7 @@ final class DropdownHotkeyTests {
 
     /// The shortcut of a module this Mac can't run is listed until it is cleared.
     @Test func aSavedShortcutOfAnUnavailableModuleIsListedUntilCleared() {
-        let store = HotkeyMemoryStore()
+        let store = MemoryHotkeyStore()
         store.setHotkey(key, named: "dropdown.main")
         let hotkeys = DropdownHotkeys(featureIDs: [MainFeature.id, SideFeature.id], store: store, setActions: { _ in })
         let model = settingsModel([MainFeature(itemIDs: ["main"], isAvailable: false), SideFeature(itemIDs: ["side"])])
@@ -224,7 +224,7 @@ final class DropdownHotkeyTests {
 
     /// Taken keys name the module, not its id, and are free again once it is cleared.
     @Test func keysOfAnUnavailableModuleAreNamedAndCanBeFreed() {
-        let store = HotkeyMemoryStore()
+        let store = MemoryHotkeyStore()
         store.setHotkey(key, named: "dropdown.main")
         let hotkeys = DropdownHotkeys(featureIDs: [MainFeature.id, SideFeature.id], store: store, setActions: { _ in })
         let model = settingsModel([MainFeature(itemIDs: ["main"], isAvailable: false), SideFeature(itemIDs: ["side"])])
@@ -270,7 +270,6 @@ private final class HotkeyFeatureA: Feature {
 
     var menuBarItems: [MenuBarItem] { ["a1", "a2"].map(makeItem) }
     var detailView: AnyView { AnyView(Color.clear.frame(width: 100, height: 40)) }
-    var settingsView: AnyView? { nil }
     func start(sampler: Sampler) {}
     func stop() {}
     func detailDidOpen() {}
@@ -288,7 +287,6 @@ private final class HotkeyFeatureB: Feature {
 
     var menuBarItems: [MenuBarItem] { [makeItem("b1")] }
     var detailView: AnyView { AnyView(Color.clear.frame(width: 100, height: 40)) }
-    var settingsView: AnyView? { nil }
     func start(sampler: Sampler) {}
     func stop() {}
     func detailDidOpen() {}
@@ -299,20 +297,4 @@ private final class HotkeyFeatureB: Feature {
     MenuBarItem(
         id: id, title: "Item", caption: "Item", symbolName: "circle", tint: .gray, defaultEnabled: true,
         reading: { MenuBarReading(valueText: "1", fraction: nil, warningValue: nil) })
-}
-
-/// Keeps hotkeys in memory.
-@MainActor
-private final class HotkeyMemoryStore: HotkeyStoring {
-    private var hotkeys: [String: Hotkey] = [:]
-    func hotkey(named name: String) -> Hotkey? { hotkeys[name] }
-    func setHotkey(_ hotkey: Hotkey?, named name: String) { hotkeys[name] = hotkey }
-}
-
-/// Opens dropdowns without activating the test host or moving focus.
-@MainActor
-private final class HotkeyQuietActivator: DropdownActivating {
-    func activateApp() {}
-    func makeKey(_ window: NSWindow?) {}
-    func returnFocus() {}
 }

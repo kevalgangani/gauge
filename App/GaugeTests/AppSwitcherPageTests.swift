@@ -22,7 +22,7 @@ final class AppSwitcherPageTests {
         let settings = SettingsStore(defaults: defaults)
         let sampler = Sampler()
         let controller = StatusBarController(
-            features: [], settings: settings, sampler: sampler, activator: CombinedQuietActivator())
+            features: [], settings: settings, sampler: sampler, activator: QuietActivator())
         let model = SettingsModel(
             features: [], settings: settings, sampler: sampler, controller: controller,
             historyRecorder: HistoryRecorder(sources: [], isEnabled: false) { nil })
