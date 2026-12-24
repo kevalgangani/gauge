@@ -4,8 +4,8 @@ import SwiftUI
 
 /// The batteries of Bluetooth devices.
 ///
-/// Every device macOS has reported is a menu bar item, off until the user turns it on. A
-/// device nothing shows is read only while the dropdown or the Settings page is open.
+/// Every device macOS has reported is a menu bar item, off until the user turns it on. The app starts
+/// the module only for somebody who shows one of them or how many there are, so while it runs it reads.
 public final class BluetoothMonitor: Feature {
     /// Stable identifier, `"bluetooth"`.
     public static let id: FeatureID = "bluetooth"
@@ -27,7 +27,6 @@ public final class BluetoothMonitor: Feature {
     private let customization: DropdownCustomization
     private let settings: SettingsStore
     private var subscription: SamplerSubscription?
-    private var openDetails = DetailOpenCount()
 
     /// Creates the feature, reading devices from the system.
     public convenience init() {
@@ -97,33 +96,31 @@ public final class BluetoothMonitor: Feature {
         return [openSettings]
     }
 
-    /// Reads watched devices on every tick of `sampler`, and once right away. Calling it again
+    /// Reads the devices on every tick of `sampler`, and once right away. Calling it again
     /// replaces the previous subscription.
     public func start(sampler: Sampler) {
         subscription = sampler.subscribe { [weak self] in await self?.sample(forceReport: false) }
         sampleNow()
     }
 
-    /// Stops sampling.
+    /// Stops sampling and forgets the devices.
     public func stop() {
         subscription?.cancel()
         subscription = nil
+        devices.clear()
     }
 
     /// Reads every device at once, so the dropdown opens with them.
     public func detailDidOpen() {
-        openDetails.open()
         sampleNow(forceReport: true)
     }
 
-    /// Devices nothing shows are no longer read once the last view closes.
-    public func detailDidClose() {
-        _ = openDetails.close()
-    }
+    /// Nothing changes on close: the devices are read alike with the dropdown open or closed.
+    public func detailDidClose() {}
 
-    /// Reads the devices while any is watched or the dropdown lists them.
     private func sample(forceReport: Bool) async {
-        guard forceReport || openDetails.isOpen || devices.hasWatchedDevices else { return }
+        // One that was asked for before a stop would bring back what that forgot.
+        guard subscription != nil else { return }
         // Never wait for the Bluetooth report here: every feature shares the sampler.
         await devices.refresh(forceReport: forceReport, waitForReport: false)
     }
