@@ -135,13 +135,11 @@ final class MonitoringPauseTests {
 
 /// A feature that counts its lifecycle calls.
 @MainActor
-private final class CountingFeature: Feature {
+private final class CountingFeature: PlainFeature {
     static let id: FeatureID = "counting"
     static let displayName: LocalizedStringResource = "Counting"
-    static let symbolName = "circle"
     static let itemID = "counting.item"
 
-    let isAvailable = true
     var startsWhilePaused = false
     private(set) var startCount = 0
     private(set) var stopCount = 0

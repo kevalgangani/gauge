@@ -1,4 +1,5 @@
 import Foundation
+import GaugeCore
 import SystemKit
 
 /// What the user set for one app in the mixer, saved by the app's bundle id.
@@ -103,33 +104,9 @@ enum AppAudioRules {
             case (let first?, let second?): return first < second
             case (.some, nil): return true
             case (nil, .some): return false
-            case (nil, nil):
-                let order = name(lhs).localizedStandardCompare(name(rhs))
-                return order == .orderedSame ? left < right : order == .orderedAscending
+            case (nil, nil): return NameOrder.isBefore((name(lhs), left), (name(rhs), right))
             }
         }
-    }
-
-    /// The saved arrangement after the user moved `moved` among the rows `visible` (one group,
-    /// in its order on screen) to `index`. Apps not on screen keep their places; rows never
-    /// arranged join at the end.
-    static func arrangement(
-        _ arrangement: [String], moving moved: String, to index: Int, among visible: [String]
-    ) -> [String] {
-        var reordered = visible.filter { $0 != moved }
-        reordered.insert(moved, at: min(max(index, 0), reordered.count))
-        let visibleSet = Set(visible)
-        var queue = reordered[...]
-        var result: [String] = []
-        for id in arrangement {
-            if visibleSet.contains(id) {
-                if let next = queue.popFirst() { result.append(next) }
-            } else {
-                result.append(id)
-            }
-        }
-        result.append(contentsOf: queue)
-        return result
     }
 
     /// The id the mixer files sound under that no app owns (system sounds, the Simulator).

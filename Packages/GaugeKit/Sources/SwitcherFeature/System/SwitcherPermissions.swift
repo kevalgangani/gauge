@@ -1,5 +1,6 @@
 import AppKit
 import ApplicationServices
+import GaugeUI
 import Observation
 
 /// The two permissions the switcher has to do with, as far as Settings shows them.
@@ -26,17 +27,12 @@ final class SwitcherPermissions {
         // kAXTrustedCheckOptionPrompt by its value: Swift 6 takes the variable for shared state.
         // Without the prompt, which would only offer what is opened here anyway.
         _ = AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": false] as CFDictionary)
-        open("Privacy_Accessibility")
+        SystemSettingsPage.accessibility.open()
     }
 
     func askForScreenRecording() {
         // Puts Gauge in the list, and asks the first time.
         CGRequestScreenCaptureAccess()
-        open("Privacy_ScreenCapture")
-    }
-
-    private func open(_ list: String) {
-        guard let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?\(list)") else { return }
-        NSWorkspace.shared.open(url)
+        SystemSettingsPage.screenRecording.open()
     }
 }

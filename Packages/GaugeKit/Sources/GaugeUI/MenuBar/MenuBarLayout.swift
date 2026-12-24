@@ -79,6 +79,6 @@ public enum MenuBarLayout {
             instances.append(
                 MenuBarInstance(id: MenuBarInstanceID.combinedID, content: .combined, isShown: hasReadings))
         }
-        return MenuBarOrder.arrange(instances, id: \.id, savedOrder: settings.menuBarOrder)
+        return ListOrder.arrange(instances, id: \.id, savedOrder: settings.menuBarOrder)
     }
 }

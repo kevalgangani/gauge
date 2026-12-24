@@ -22,9 +22,8 @@ struct BluetoothDetailView: View {
         VStack(spacing: isSummary ? 8 : 0) {
             if devices.connected.isEmpty {
                 Tile(title: nil) {
-                    Text("Connected Bluetooth devices that report a battery appear here.", bundle: .module)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
+                    DropdownNote(
+                        Text("Connected Bluetooth devices that report a battery appear here.", bundle: .module))
                 }
             } else {
                 ForEach(devices.connected) { device in

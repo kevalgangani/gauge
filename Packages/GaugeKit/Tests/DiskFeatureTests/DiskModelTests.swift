@@ -239,6 +239,21 @@ private let busy = [drive(1, read: 6_000_000, written: 1_000_000)]
         #expect(reader.startupReadCount == 2)
     }
 
+    /// As in every module. The pause only takes away what the next reading is compared with.
+    @Test func afterAPauseTheLastRatesStayForTwoFailedReads() async {
+        let model = model(
+            FakeDiskReader(activity: [.success(activity(idle, at: 0)), .success(activity(busy, at: 2))]))
+        for _ in 0..<2 { await model.sample() }
+        model.resetBaseline()
+        // The reader has nothing more: every read fails.
+        for _ in 0..<2 {
+            await model.sample()
+            #expect(model.activityStatus == .stale && model.displayedRates != nil)
+        }
+        await model.sample()
+        #expect(model.activityStatus == .unavailable && model.displayedRates == nil)
+    }
+
     @Test func loadStatesDistinguishLoadingFromUnavailable() async {
         let loading = model(FakeDiskReader())
         #expect(loading.activityLoadState == .loading && loading.startupLoadState == .loading)

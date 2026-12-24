@@ -4,133 +4,58 @@ import Foundation
 /// is connected, its kind, and for AirPods and similar, the battery of each part. It is
 /// what `system_profiler SPBluetoothDataType -json` prints, and needs no permission.
 public enum BluetoothReport {
-    static let executable = "/usr/sbin/system_profiler"
-    static let arguments = ["SPBluetoothDataType", "-json"]
-
     /// Runs the report, off the caller's actor.
     /// - Throws: ``SystemKitError/commandFailed(_:)`` if it fails or runs past `timeout`.
     public static func read(timeout: Duration = .seconds(5)) async throws -> Data {
-        try await run(executable: executable, arguments: arguments, timeout: timeout)
+        try await SystemCommand.run(
+            executable: SystemCommand.systemProfiler, arguments: ["SPBluetoothDataType", "-json"], timeout: timeout)
     }
 
-    /// Runs `executable` and returns what it prints. Gives up after `timeout`, or as soon as
-    /// the calling task is cancelled (throwing `CancellationError`): the process is asked to
-    /// stop, killed a second later if it hasn't, and not waited for.
-    static func run(executable: String, arguments: [String], timeout: Duration) async throws -> Data {
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: executable)
-        process.arguments = arguments
-        let output = Pipe()
-        process.standardOutput = output
-        process.standardError = FileHandle.nullDevice
+    /// A paired device in the report.
+    public struct Device: Sendable, Equatable {
+        /// Its name, as its owner set it.
+        public let name: String
+        /// Its address as ``AccessoryBatteries/normalizedAddress(_:)`` has it, when the report gives one.
+        public let address: String?
+        /// Whether it is listed as connected. One that has just connected can still be listed as not.
+        public let isConnected: Bool
+        /// Its kind in macOS's words, such as "Headphones".
+        public let minorType: String?
+        /// Its charge, 0...1; nil when the report says nothing of it, as of a device in parts.
+        public var main: Double?
+        /// The charge of the left one of a pair.
+        public var left: Double?
+        /// The charge of the right one.
+        public var right: Double?
+        /// The charge of the case they lie in.
+        public var caseLevel: Double?
+    }
 
-        let result = ResumeOnce()
-        return try await withTaskCancellationHandler {
-            try await withCheckedThrowingContinuation { continuation in
-                result.set(continuation)
-                guard !Task.isCancelled else {
-                    result.resume(throwing: CancellationError())
-                    return
-                }
-                launch(process, executable: executable, output: output, timeout: timeout, result: result)
+    /// The devices in `report`, the connected ones first; none when it doesn't parse.
+    public static func devices(in report: Data) -> [Device] {
+        guard let root = try? JSONSerialization.jsonObject(with: report) as? [String: Any],
+            let sections = root["SPBluetoothDataType"] as? [[String: Any]]
+        else { return [] }
+        return [("device_connected", true), ("device_not_connected", false)].flatMap { list, isConnected in
+            sections.flatMap { $0[list] as? [[String: Any]] ?? [] }.joined().compactMap { name, value in
+                (value as? [String: Any]).map { device(name: name, isConnected: isConnected, fields: $0) }
             }
-        } onCancel: {
-            result.resume(throwing: CancellationError())
-            stop(process)
         }
     }
 
-    /// Starts `process` and resumes `result` with its output, or with an error when it fails
-    /// or runs past `timeout`.
-    private static func launch(
-        _ process: Process, executable: String, output: Pipe, timeout: Duration, result: ResumeOnce
-    ) {
-        do {
-            try process.run()
-        } catch {
-            result.resume(throwing: SystemKitError.commandFailed(executable))
-            return
-        }
-        // Cancelled while it was being launched: the cancellation handler found nothing to stop.
-        if result.isResumed { stop(process) }
-        DispatchQueue.global().asyncAfter(deadline: .now() + timeout.timeInterval) {
-            guard process.isRunning else { return }
-            result.resume(throwing: SystemKitError.commandFailed(executable))
-            stop(process)
-        }
-        // Read while it runs: output larger than the pipe's buffer would otherwise
-        // block the process before it exits. The read ends when the process does.
-        DispatchQueue.global().async {
-            let data = output.fileHandleForReading.readDataToEndOfFile()
-            process.waitUntilExit()
-            guard process.terminationStatus == 0 else {
-                result.resume(throwing: SystemKitError.commandFailed(executable))
-                return
-            }
-            result.resume(returning: data)
-        }
+    private static func device(name: String, isConnected: Bool, fields: [String: Any]) -> Device {
+        Device(
+            name: name, address: (fields["device_address"] as? String).map(AccessoryBatteries.normalizedAddress),
+            isConnected: isConnected, minorType: fields["device_minorType"] as? String,
+            main: level(fields["device_batteryLevelMain"]), left: level(fields["device_batteryLevelLeft"]),
+            right: level(fields["device_batteryLevelRight"]), caseLevel: level(fields["device_batteryLevelCase"]))
     }
 
-    /// Asks `process` to stop, if it is running, and kills it a second later if it hasn't.
-    private static func stop(_ process: Process) {
-        guard process.isRunning else { return }
-        process.terminate()
-        DispatchQueue.global().asyncAfter(deadline: .now() + 1) {
-            if process.isRunning { kill(process.processIdentifier, SIGKILL) }
-        }
-    }
-}
-
-/// Resumes a continuation once: the first of the timeout, a cancellation and the process's
-/// end wins. An outcome that comes before the continuation is set is kept and delivered then.
-private final class ResumeOnce: @unchecked Sendable {
-    private let lock = NSLock()
-    private var continuation: CheckedContinuation<Data, any Error>?
-    private var early: Result<Data, any Error>?
-    private var resumed = false
-
-    /// Whether an outcome has been delivered or kept.
-    var isResumed: Bool { lock.withLock { resumed } }
-
-    /// Takes the continuation, resuming it at once if an outcome came first.
-    func set(_ continuation: CheckedContinuation<Data, any Error>) {
-        let outcome: Result<Data, any Error>? = lock.withLock {
-            guard let early else {
-                self.continuation = continuation
-                return nil
-            }
-            return early
-        }
-        if let outcome { continuation.resume(with: outcome) }
-    }
-
-    func resume(returning data: Data) {
-        deliver(.success(data))
-    }
-
-    func resume(throwing error: any Error) {
-        deliver(.failure(error))
-    }
-
-    private func deliver(_ outcome: Result<Data, any Error>) {
-        let taken: CheckedContinuation<Data, any Error>? = lock.withLock {
-            guard !resumed else { return nil }
-            resumed = true
-            guard let continuation else {
-                early = outcome
-                return nil
-            }
-            self.continuation = nil
-            return continuation
-        }
-        taken?.resume(with: outcome)
-    }
-}
-
-extension Duration {
-    /// The duration in seconds, for Dispatch.
-    fileprivate var timeInterval: TimeInterval {
-        let (seconds, attoseconds) = components
-        return TimeInterval(seconds) + TimeInterval(attoseconds) / 1e18
+    /// `"61%"` as 0.61; anything else, or a value outside 0…100 %, as `nil`.
+    private static func level(_ value: Any?) -> Double? {
+        guard let text = value as? String, text.hasSuffix("%"),
+            let number = Int(text.dropLast().trimmingCharacters(in: .whitespaces)), (0...100).contains(number)
+        else { return nil }
+        return Double(number) / 100
     }
 }

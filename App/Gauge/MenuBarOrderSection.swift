@@ -26,7 +26,6 @@ struct MenuBarOrderSection: View {
             Text("Menu bar order")
         } footer: {
             Text("Drag an item to move it. Items of a module that is off are dimmed and keep their place.")
-                .font(.callout)
                 .foregroundStyle(.secondary)
         }
     }
@@ -112,7 +111,7 @@ private struct MenuBarOrderRow: View {
                     .accessibilityHidden(true)
             }
         }
-        .opacity(isActive ? 1 : Self.offOpacity)
+        .dimmedWhileAway(!isActive)
         .help(help.map { Text($0) } ?? Text(verbatim: ""))
     }
 
@@ -149,6 +148,4 @@ private struct MenuBarOrderRow: View {
             Text("Gap")
         }
     }
-
-    private static let offOpacity = 0.6
 }

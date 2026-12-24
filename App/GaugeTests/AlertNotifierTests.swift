@@ -33,13 +33,4 @@ import UserNotifications
         #expect(SystemAlertNotifier.status(.authorized) == .allowed)
         #expect(SystemAlertNotifier.status(.provisional) == .allowed)
     }
-
-    @Test func opensGaugesPageInNotificationSettings() {
-        #expect(
-            SystemAlertNotifier.settingsURL(bundleID: "a.b")?.absoluteString
-                == "x-apple.systempreferences:com.apple.Notifications-Settings.extension?id=a.b")
-        #expect(
-            SystemAlertNotifier.settingsURL(bundleID: nil)?.absoluteString
-                == "x-apple.systempreferences:com.apple.Notifications-Settings.extension")
-    }
 }

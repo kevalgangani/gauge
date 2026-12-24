@@ -204,7 +204,7 @@ public final class DropdownCustomization {
     /// out follow in their present order.
     public func setOrder(_ ids: [String]) {
         settings.setDropdownSections(
-            MenuBarOrder.arrange(sectionStates, id: \.id, savedOrder: ids), featureID: featureID,
+            ListOrder.arrange(sectionStates, id: \.id, savedOrder: ids), featureID: featureID,
             sections: layoutDefaults)
         reload()
     }

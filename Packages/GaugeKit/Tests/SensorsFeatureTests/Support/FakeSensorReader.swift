@@ -1,15 +1,13 @@
+import GaugeTestSupport
 import SensorsFeature
 import SystemKit
 import os
-
-/// The error a `FakeSensorReader` throws for a scripted failure or once its script runs out.
-struct ReadFailure: Error {}
 
 /// A reader that reports a fixed inventory and returns scripted snapshots in order, then
 /// fails once exhausted. All mutable state sits behind locks.
 final class FakeSensorReader: SensorReading {
     private let fixedInventory: SensorInventory
-    private let script: OSAllocatedUnfairLock<[Result<SensorSnapshot, any Error>]>
+    private let script: ReadScript<SensorSnapshot>
     private let includeAllLog = OSAllocatedUnfairLock<[Bool]>(initialState: [])
 
     init(
@@ -17,7 +15,7 @@ final class FakeSensorReader: SensorReading {
         _ results: [Result<SensorSnapshot, any Error>] = []
     ) {
         fixedInventory = inventory
-        script = OSAllocatedUnfairLock(initialState: results)
+        script = ReadScript(results)
     }
 
     /// The `includeAll` argument of every read so far.
@@ -30,9 +28,7 @@ final class FakeSensorReader: SensorReading {
 
     func read(includeAll: Bool) throws -> SensorSnapshot {
         includeAllLog.withLock { $0.append(includeAll) }
-        let next = script.withLock { $0.isEmpty ? nil : $0.removeFirst() }
-        guard let next else { throw ReadFailure() }
-        return try next.get()
+        return try script.next()
     }
 }
 

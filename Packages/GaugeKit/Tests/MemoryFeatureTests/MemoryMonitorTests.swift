@@ -75,7 +75,7 @@ import Testing
 
     @Test func warningValueIsNilWhenUnavailable() async throws {
         let monitor = MemoryMonitor(reader: FakeMemoryReader([.success(memorySnapshot(pressure: .critical, at: 0))]))
-        for _ in 0...MemoryModel.failuresUntilUnavailable {
+        for _ in 0...FailureCounter.usualLimit {
             await monitor.model.sample()
         }
         #expect(monitor.model.status == .unavailable)

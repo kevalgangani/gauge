@@ -34,7 +34,7 @@ struct DiskNotMountedSection: View {
             }
             .frame(minHeight: 22)
             if case .failed(let reason) = actions.states[volume.id] {
-                VolumeMessage(text: reason)
+                DropdownNote(Text(verbatim: reason)).font(.caption)
             }
         }
     }

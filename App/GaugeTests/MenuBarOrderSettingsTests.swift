@@ -228,11 +228,10 @@ final class MenuBarOrderSettingsTests {
 
 /// A second module with one item, "network".
 @MainActor
-private final class OtherOrderFeature: Feature {
+private final class OtherOrderFeature: PlainFeature {
     static let id: FeatureID = "otherOrder"
     static let displayName: LocalizedStringResource = "Other"
     static let symbolName = "square"
-    let isAvailable = true
 
     var menuBarItems: [MenuBarItem] {
         let item = MenuBarItem(
@@ -240,21 +239,13 @@ private final class OtherOrderFeature: Feature {
             defaultEnabled: true, reading: { MenuBarReading(valueText: nil, fraction: nil, warningValue: nil) })
         return [item]
     }
-
-    var detailView: AnyView { AnyView(EmptyView()) }
-    func start(sampler: Sampler) {}
-    func stop() {}
-    func detailDidOpen() {}
-    func detailDidClose() {}
 }
 
 /// A module with one item, "counted", that records whether it is running.
 @MainActor
-private final class CountingFeature: Feature {
+private final class CountingFeature: PlainFeature {
     static let id: FeatureID = "counting"
     static let displayName: LocalizedStringResource = "Counting"
-    static let symbolName = "circle"
-    let isAvailable = true
     private(set) var isRunning = false
 
     var menuBarItems: [MenuBarItem] {
@@ -264,21 +255,16 @@ private final class CountingFeature: Feature {
         return [item]
     }
 
-    var detailView: AnyView { AnyView(EmptyView()) }
     func start(sampler: Sampler) { isRunning = true }
     func stop() { isRunning = false }
-    func detailDidOpen() {}
-    func detailDidClose() {}
 }
 
 /// An available feature showing the given items, all on by default.
 @MainActor
-private final class OrderItemsFeature: Feature {
+private final class OrderItemsFeature: PlainFeature {
     static let id: FeatureID = "orderItems"
     static let displayName: LocalizedStringResource = "Items"
-    static let symbolName = "circle"
 
-    let isAvailable = true
     var itemIDs: [String]
 
     init(itemIDs: [String]) { self.itemIDs = itemIDs }
@@ -291,10 +277,4 @@ private final class OrderItemsFeature: Feature {
                 reading: { MenuBarReading(valueText: nil, fraction: nil, warningValue: nil) })
         }
     }
-
-    var detailView: AnyView { AnyView(EmptyView()) }
-    func start(sampler: Sampler) {}
-    func stop() {}
-    func detailDidOpen() {}
-    func detailDidClose() {}
 }

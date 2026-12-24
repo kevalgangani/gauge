@@ -1,3 +1,4 @@
+import GaugeCore
 import SwiftUI
 
 /// A two-way history graph: `up` above a centre line and `down` mirrored below it.
@@ -12,7 +13,7 @@ public struct MirroredChart: View {
     private let isFilled: Bool
     private let label: LocalizedStringResource
     private let format: @Sendable (Double) -> String
-    private let isAvailable: Bool
+    private let loadState: LoadState
 
     /// Creates a mirrored chart.
     ///
@@ -24,10 +25,10 @@ public struct MirroredChart: View {
     ///   - isFilled: Whether the areas between the lines and the centre are filled.
     ///   - label: What VoiceOver calls the chart, for example "Network history".
     ///   - format: Formats a raw sample for VoiceOver, for example as a byte rate.
-    ///   - isAvailable: `false` dims the chart and reads "No data".
+    ///   - loadState: What the chart says without samples, as in ``HistoryChart``.
     public init(
         up upSeries: ChartSeries, down downSeries: ChartSeries, peak: Double, isFilled: Bool = true,
-        label: LocalizedStringResource, format: @escaping @Sendable (Double) -> String, isAvailable: Bool = true
+        label: LocalizedStringResource, format: @escaping @Sendable (Double) -> String, loadState: LoadState = .ready
     ) {
         self.upSeries = upSeries
         self.downSeries = downSeries
@@ -35,7 +36,7 @@ public struct MirroredChart: View {
         self.isFilled = isFilled
         self.label = label
         self.format = format
-        self.isAvailable = isAvailable
+        self.loadState = loadState
     }
 
     /// `values` negated, so they plot below the centre line.
@@ -69,7 +70,7 @@ public struct MirroredChart: View {
             showsCentreLine: true,
             isFilled: isFilled,
             label: label,
-            summary: isAvailable ? HistoryChart.accessibilitySummary([upSeries, downSeries], format: format) : [],
-            isAvailable: isAvailable)
+            summary: HistoryChart.accessibilitySummary([upSeries, downSeries], format: format),
+            loadState: loadState)
     }
 }

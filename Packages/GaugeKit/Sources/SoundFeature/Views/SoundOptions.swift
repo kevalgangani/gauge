@@ -35,7 +35,7 @@ struct SoundOptions: View {
             PermissionRow(
                 Text("Allow Gauge under Accessibility, then turn this off and on again.", bundle: .module),
                 button: Text("Open Accessibility Settings", bundle: .module)
-            ) { SoundSystemSettings.accessibility.open() }
+            ) { SystemSettingsPage.accessibility.open() }
         }
     }
 
@@ -83,10 +83,7 @@ struct SoundPrioritySection: View {
             isForOutputs
                 ? Text("Output priority", bundle: .module) : Text("Microphone priority", bundle: .module)
         } footer: {
-            rule
-                .font(.callout)
-                .foregroundStyle(.secondary)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            rule.foregroundStyle(.secondary)
         }
     }
 

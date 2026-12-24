@@ -270,18 +270,9 @@ final class AppAudioModel {
         let isPinned = pinned.contains(id)
         let group = apps.filter { $0.isPinned == isPinned }.map(\.id)
         guard group.contains(id) else { return }
-        arrangement = AppAudioRules.arrangement(arrangement, moving: id, to: index, among: group)
+        arrangement = ListOrder.moving(id, to: index, listed: group, in: arrangement)
         defaults.set(arrangement, forKey: Self.arrangementKey)
         refresh()
-    }
-
-    /// Stops every route, for when Gauge quits; the apps play as before.
-    func stopAll() {
-        for record in routes.values { record.route.stop() }
-        routes = [:]
-        stopWatching()
-        system.stopListening()
-        isListening = false
     }
 
     func setting(_ id: String) -> AppAudioSetting { settings[id] ?? .standard }

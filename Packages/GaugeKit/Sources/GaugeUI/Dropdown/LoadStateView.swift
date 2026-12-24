@@ -27,6 +27,12 @@ public struct LoadStateView<Content: View>: View {
         self.content = content()
     }
 
+    /// Creates the view for content that stays when a read fails, such as rows that then say "—" or a
+    /// graph that is dimmed: only the spinner takes its place.
+    public init(loading state: LoadState, minHeight: CGFloat? = nil, @ViewBuilder content: () -> Content) {
+        self.init(state == .loading ? .loading : .ready, minHeight: minHeight, content: content)
+    }
+
     /// The content, or what stands in for it.
     public var body: some View {
         switch state {

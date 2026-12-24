@@ -1,19 +1,15 @@
+import GaugeTestSupport
 import MemoryFeature
 import SystemKit
 import os
 
-/// The error a `FakeMemoryReader` throws for a scripted failure or once its script runs out.
-struct ReadFailure: Error {}
-
-/// A reader that returns scripted results in order, then fails once exhausted.
-///
-/// Thread-safe without `@unchecked Sendable`: all mutable state sits behind locks.
+/// A reader that returns scripted results in order, then fails.
 final class FakeMemoryReader: MemoryReading {
-    private let script: OSAllocatedUnfairLock<[Result<MemorySnapshot, any Error>]>
+    private let script: ReadScript<MemorySnapshot>
     private let includeProcessesLog = OSAllocatedUnfairLock<[Bool]>(initialState: [])
 
     init(_ results: [Result<MemorySnapshot, any Error>]) {
-        script = OSAllocatedUnfairLock(initialState: results)
+        script = ReadScript(results)
     }
 
     /// The `includeProcesses` argument of every read so far.
@@ -24,9 +20,7 @@ final class FakeMemoryReader: MemoryReading {
 
     func read(includeProcesses: Bool) throws -> MemorySnapshot {
         includeProcessesLog.withLock { $0.append(includeProcesses) }
-        let next = script.withLock { $0.isEmpty ? nil : $0.removeFirst() }
-        guard let next else { throw ReadFailure() }
-        return try next.get()
+        return try script.next()
     }
 }
 

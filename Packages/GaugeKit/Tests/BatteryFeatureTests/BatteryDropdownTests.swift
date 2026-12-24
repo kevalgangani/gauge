@@ -222,7 +222,7 @@ private func boardSnapshot(
         let monitor = await monitor()
         let good = try await HostedView(monitor.detailView).elements().map(\.spoken)
         #expect(!good.contains { $0.hasPrefix("Battery charge history, No data") }, "\(good)")
-        for _ in 0..<BatteryModel.failuresUntilUnavailable { await monitor.model.sample() }
+        for _ in 0..<FailureCounter.usualLimit { await monitor.model.sample() }
         let failed = try await HostedView(monitor.detailView).elements().map(\.spoken)
         #expect(failed.contains { $0.hasPrefix("Battery charge history, No data") }, "\(failed)")
         #expect(failed.contains("Charge, No data"), "\(failed)")

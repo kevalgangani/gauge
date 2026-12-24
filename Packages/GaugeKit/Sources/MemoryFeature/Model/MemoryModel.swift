@@ -10,9 +10,6 @@ import os
 @MainActor
 @Observable
 public final class MemoryModel {
-    /// Consecutive failed reads after which data is reported as unavailable.
-    static let failuresUntilUnavailable = 3
-
     /// The latest memory use; `nil` until the first successful sample.
     public private(set) var usage: MemoryUsage?
     /// The latest swap usage; `nil` when unknown.
@@ -75,8 +72,7 @@ public final class MemoryModel {
     @ObservationIgnored private var lastTimestamp: ContinuousClock.Instant?
     /// The last snapshot's statistics, to measure paging against; dropped by `reset()`.
     @ObservationIgnored private var lastStatistics: VMStatistics?
-    @ObservationIgnored private var consecutiveFailures = 0
-    @ObservationIgnored private let logger = Log.logger(category: "memory")
+    @ObservationIgnored private var failures = FailureCounter(category: "memory", subject: "Memory")
 
     /// Creates a model reading from `reader`, keeping `historyCapacity` samples for the graphs.
     public init(reader: any MemoryReading, historyCapacity: Int = 600) {
@@ -92,7 +88,7 @@ public final class MemoryModel {
     /// after a pause. The last values stay visible until the next sample.
     public func reset() {
         lastStatistics = nil
-        consecutiveFailures = 0
+        failures.reset()
         hasProcessSample = false
     }
 
@@ -104,21 +100,13 @@ public final class MemoryModel {
 
     private func sampleOnce() async {
         let withProcesses = samplesProcesses
-        switch await Self.read(from: reader, includeProcesses: withProcesses) {
+        switch await readInBackground({ [reader] in try reader.read(includeProcesses: withProcesses) }) {
         case .success(let snapshot):
             record(snapshot, withProcesses: withProcesses)
         case .failure(let error):
-            recordFailure(error)
+            // The last values stay for a while, and are shown as stale.
+            status = failures.failure(error, hasValue: usage != nil)
         }
-    }
-
-    /// Runs the (blocking) read on a background thread so the main actor stays responsive.
-    private nonisolated static func read(
-        from reader: any MemoryReading, includeProcesses: Bool
-    ) async -> Result<MemorySnapshot, any Error> {
-        await Task.detached(priority: .utility) {
-            Result { try reader.read(includeProcesses: includeProcesses) }
-        }.value
     }
 
     private func record(_ snapshot: MemorySnapshot, withProcesses: Bool) {
@@ -149,28 +137,6 @@ public final class MemoryModel {
             hasProcessSample = true
             processReading.received()
         }
-        consecutiveFailures = 0
-        if status != .ok {
-            logger.info("Memory readings available")
-        }
-        status = .ok
-    }
-
-    /// Keeps the last good values, so the UI shows them as stale rather than blanking.
-    /// Logs only when the status changes, not on every failing tick.
-    private func recordFailure(_ error: any Error) {
-        consecutiveFailures += 1
-        let neverSucceeded = usage == nil
-        let newStatus: SampleStatus =
-            neverSucceeded || consecutiveFailures >= Self.failuresUntilUnavailable ? .unavailable : .stale
-        if newStatus != status {
-            logger.error(
-                """
-                Memory read failed, now \(String(describing: newStatus), privacy: .public): \
-                \(String(describing: error), privacy: .public)
-                """
-            )
-        }
-        status = newStatus
+        status = failures.success()
     }
 }

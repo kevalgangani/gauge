@@ -91,9 +91,6 @@ private func repeating(_ snapshot: BatterySnapshot, count: Int = 1_000, hasBatte
 
     @Test func openBatterySettingsItem() {
         let monitor = BatteryMonitor(reader: FakeBatteryReader([]))
-        #expect(
-            BatteryMonitor.batterySettingsURL.absoluteString
-                == "x-apple.systempreferences:com.apple.Battery-Settings.extension")
         #expect(monitor.menuItems.map(\.id) == ["batterySettings"])
         #expect(String(localized: monitor.menuItems[0].title) == "Open Battery Settings")
     }

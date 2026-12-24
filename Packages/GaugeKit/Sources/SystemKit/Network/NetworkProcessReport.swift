@@ -20,6 +20,6 @@ public enum NetworkProcessReport {
     /// `timeout`, asking nettop to stop and killing it a second later if it hasn't.
     /// - Throws: ``SystemKitError/commandFailed(_:)`` if it fails or runs past `timeout`.
     public static func read(timeout: Duration = .seconds(5)) async throws -> Data {
-        try await BluetoothReport.run(executable: executable, arguments: arguments, timeout: timeout)
+        try await SystemCommand.run(executable: executable, arguments: arguments, timeout: timeout)
     }
 }

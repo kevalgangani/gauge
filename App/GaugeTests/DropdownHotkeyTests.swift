@@ -256,12 +256,9 @@ final class DropdownHotkeyTests {
 
 /// A module with two items, a1 and a2, both on by default.
 @MainActor
-private final class HotkeyFeatureA: Feature {
+private final class HotkeyFeatureA: PlainFeature {
     static let id: FeatureID = "hotkeyA"
     static let displayName: LocalizedStringResource = "A"
-    static let symbolName = "circle"
-
-    let isAvailable = true
 
     /// What the app answers for the keys of a shortcut.
     private(set) var shortcutText: ((String) -> String?)?
@@ -270,27 +267,16 @@ private final class HotkeyFeatureA: Feature {
 
     var menuBarItems: [MenuBarItem] { ["a1", "a2"].map(makeItem) }
     var detailView: AnyView { AnyView(Color.clear.frame(width: 100, height: 40)) }
-    func start(sampler: Sampler) {}
-    func stop() {}
-    func detailDidOpen() {}
-    func detailDidClose() {}
 }
 
 /// A module with one item, b1, on by default.
 @MainActor
-private final class HotkeyFeatureB: Feature {
+private final class HotkeyFeatureB: PlainFeature {
     static let id: FeatureID = "hotkeyB"
     static let displayName: LocalizedStringResource = "B"
-    static let symbolName = "circle"
-
-    let isAvailable = true
 
     var menuBarItems: [MenuBarItem] { [makeItem("b1")] }
     var detailView: AnyView { AnyView(Color.clear.frame(width: 100, height: 40)) }
-    func start(sampler: Sampler) {}
-    func stop() {}
-    func detailDidOpen() {}
-    func detailDidClose() {}
 }
 
 @MainActor private func makeItem(_ id: String) -> MenuBarItem {

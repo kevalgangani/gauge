@@ -1,4 +1,5 @@
 import GaugeCore
+import GaugeTestSupport
 import Testing
 
 @testable import BatteryFeature

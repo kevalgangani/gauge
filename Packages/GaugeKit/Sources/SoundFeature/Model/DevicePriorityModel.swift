@@ -85,12 +85,12 @@ final class DevicePriorityModel {
         self.defaults = defaults
         self.after = after
         self.select = select
-        let prefix = "sound.priority.\(scope == .output ? "output" : "input")"
+        func key(_ name: String) -> String { Self.key(name, of: scope) }
         // Saved only when the switch is used.
-        let wasEverUsed = defaults.object(forKey: "\(prefix).enabled") != nil
+        let wasEverUsed = defaults.object(forKey: key("enabled")) != nil
         list = PriorityList(
-            wasEverUsed ? StoredJSON.array(PriorityEntry.self, forKey: "\(prefix).list", in: defaults) : [])
-        isEnabled = defaults.flag(forKey: "\(prefix).enabled", default: false)
+            wasEverUsed ? StoredJSON.array(PriorityEntry.self, forKey: key("list"), in: defaults) : [])
+        isEnabled = defaults.flag(forKey: key("enabled"), default: false)
     }
 
     /// The devices were read: notes what is connected and in use, makes room for new devices,
@@ -184,7 +184,9 @@ final class DevicePriorityModel {
         if let data = try? JSONEncoder().encode(list.entries) { defaults.set(data, forKey: key("list")) }
     }
 
-    private func key(_ name: String) -> String {
+    private func key(_ name: String) -> String { Self.key(name, of: scope) }
+
+    private static func key(_ name: String, of scope: AudioScope) -> String {
         "sound.priority.\(scope == .output ? "output" : "input").\(name)"
     }
 }

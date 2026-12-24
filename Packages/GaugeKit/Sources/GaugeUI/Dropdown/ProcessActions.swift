@@ -1,7 +1,6 @@
 import AppKit
 import GaugeCore
 import SystemKit
-import os
 
 /// Something a process row's context menu, and VoiceOver, offers.
 enum ProcessAction: CaseIterable {
@@ -126,12 +125,7 @@ struct SystemProcessControl: ProcessControlling {
 
     /// Opens the app as clicking its Dock icon does, so a minimized window comes back too.
     func openApp(at path: String) {
-        let url = URL(filePath: path, directoryHint: .isDirectory)
-        NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration()) { _, error in
-            if let error {
-                Log.logger(category: "ui").error("Couldn't show an app: \(String(describing: error))")
-            }
-        }
+        ApplicationOpener.open(at: URL(filePath: path, directoryHint: .isDirectory))
     }
 
     func revealInFinder(_ path: String) {

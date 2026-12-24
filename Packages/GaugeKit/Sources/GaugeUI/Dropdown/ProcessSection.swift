@@ -80,12 +80,7 @@ public struct ProcessSection<Value: Sendable>: View {
         } else {
             Tile(title: title) {
                 LoadStateView(loadState, minHeight: Self.loadingHeight) { list }
-                if let note {
-                    Text(note)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
+                if let note { DropdownNote(Text(note)).font(.caption) }
             }
         }
     }

@@ -65,10 +65,9 @@ class WelcomeTestCase {
 
 /// A module with the given items, each on or off by default. Clock is off until it is turned on.
 @MainActor
-final class WelcomeFeature<ID: TestModuleID>: Feature {
+final class WelcomeFeature<ID: TestModuleID>: PlainFeature {
     static var id: FeatureID { ID.id }
     static var displayName: LocalizedStringResource { LocalizedStringResource(stringLiteral: ID.id.rawValue) }
-    static var symbolName: String { "circle" }
     static var tint: Color { .orange }
     static var isOnByDefault: Bool { ID.id != "clock" }
 
@@ -98,7 +97,6 @@ final class WelcomeFeature<ID: TestModuleID>: Feature {
     /// As when a device connects.
     func reportItems() { onItemsChange?() }
 
-    var detailView: AnyView { AnyView(EmptyView()) }
     func start(sampler: Sampler) { isRunning = true }
     func stop() { isRunning = false }
     func detailDidOpen() { openDetails += 1 }

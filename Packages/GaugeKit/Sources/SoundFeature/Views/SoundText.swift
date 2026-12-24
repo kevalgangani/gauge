@@ -27,18 +27,3 @@ enum SoundText {
         }
     }
 }
-
-/// The pages of System Settings that Sound leads to.
-enum SoundSystemSettings: String {
-    case sound = "com.apple.Sound-Settings.extension"
-    case audioRecording = "com.apple.preference.security?Privacy_AudioCapture"
-    case accessibility = "com.apple.preference.security?Privacy_Accessibility"
-
-    /// Opens an address; tests only note it.
-    @MainActor static var opens: (URL) -> Bool = { NSWorkspace.shared.open($0) }
-
-    /// Opens the page; false when macOS can't.
-    @MainActor @discardableResult func open() -> Bool {
-        URL(string: "x-apple.systempreferences:\(rawValue)").map(Self.opens) ?? false
-    }
-}

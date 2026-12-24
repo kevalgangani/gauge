@@ -11,8 +11,6 @@ import os
 @MainActor
 @Observable
 public final class NetworkModel {
-    /// Consecutive failed reads after which data is reported as unavailable.
-    static let failuresUntilUnavailable = 3
     /// Shortest interval worth measuring; a snapshot taken sooner (an immediate sample
     /// right after a tick) is dropped and the older one kept.
     static let minimumInterval: Duration = .milliseconds(250)
@@ -53,8 +51,7 @@ public final class NetworkModel {
     @ObservationIgnored private var gate = SampleGate()
     @ObservationIgnored private let reader: any NetworkReading
     @ObservationIgnored private var previous: NetworkSnapshot?
-    @ObservationIgnored private var consecutiveFailures = 0
-    @ObservationIgnored private let logger = Log.logger(category: "network")
+    @ObservationIgnored private var failures = FailureCounter(category: "network", subject: "Network")
 
     /// Creates a model reading from `reader`, keeping `historyCapacity` samples for the graph.
     public init(reader: any NetworkReading, historyCapacity: Int = 600) {
@@ -72,7 +69,7 @@ public final class NetworkModel {
     /// averaged into one rate. Session totals and the last values stay.
     public func reset() {
         previous = nil
-        consecutiveFailures = 0
+        failures.reset()
     }
 
     /// Takes one sample and updates the published state.
@@ -82,21 +79,13 @@ public final class NetworkModel {
     }
 
     private func sampleOnce() async {
-        switch await Self.read(from: reader, includeWiFi: includeWiFi) {
+        switch await readInBackground({ [reader, includeWiFi] in try reader.read(includeWiFi: includeWiFi) }) {
         case .success(let snapshot):
             record(snapshot)
         case .failure(let error):
-            recordFailure(error)
+            // The last values stay for a while, and are shown as stale.
+            status = failures.failure(error, hasValue: previous != nil || usage != nil)
         }
-    }
-
-    /// Runs the (blocking) read on a background thread so the main actor stays responsive.
-    private nonisolated static func read(
-        from reader: any NetworkReading, includeWiFi: Bool
-    ) async -> Result<NetworkSnapshot, any Error> {
-        await Task.detached(priority: .utility) {
-            Result { try reader.read(includeWiFi: includeWiFi) }
-        }.value
     }
 
     private func record(_ snapshot: NetworkSnapshot) {
@@ -122,29 +111,7 @@ public final class NetworkModel {
         }
         previous = snapshot
         latest = snapshot
-        consecutiveFailures = 0
-        if status != .ok {
-            logger.info("Network readings available")
-        }
-        status = .ok
+        status = failures.success()
         onSnapshot?(snapshot)
-    }
-
-    /// Keeps the last good values, so the UI shows them as stale rather than blanking.
-    /// Logs only when the status changes, not on every failing tick.
-    private func recordFailure(_ error: any Error) {
-        consecutiveFailures += 1
-        let neverSucceeded = previous == nil
-        let newStatus: SampleStatus =
-            neverSucceeded || consecutiveFailures >= Self.failuresUntilUnavailable ? .unavailable : .stale
-        if newStatus != status {
-            logger.error(
-                """
-                Network read failed, now \(String(describing: newStatus), privacy: .public): \
-                \(String(describing: error), privacy: .public)
-                """
-            )
-        }
-        status = newStatus
     }
 }

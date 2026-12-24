@@ -98,7 +98,7 @@ public struct DraggableRows<Row: View>: View {
     /// The order on screen: the given one, with the dragged row at the place it would drop.
     private var displayedOrder: [String] {
         guard let drag, let place = place(of: drag) else { return ids }
-        return MenuBarOrder.moving(drag.id, to: place.index, in: ids)
+        return ListOrder.moving(drag.id, to: place.index, in: ids)
     }
 
     /// Where the dragged row would drop, and how far that is from where it was. Nil once the row is
@@ -113,7 +113,7 @@ public struct DraggableRows<Row: View>: View {
         }
         let heights = places.map(\.height)
         let index = min(
-            MenuBarOrder.dropIndex(from: start, offset: drag.offset.height, heights: heights.map(Double.init)), last)
+            ListOrder.dropIndex(from: start, offset: drag.offset.height, heights: heights.map(Double.init)), last)
         let distance =
             index < start ? -heights[index..<start].reduce(0, +) : heights[start...index].dropFirst().reduce(0, +)
         return (index, CGSize(width: 0, height: distance))

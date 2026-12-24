@@ -72,7 +72,7 @@ private struct MemoryHistory: View {
             graph: .parts(
                 MemoryPart.series(for: history, palette: palette), legend: legend, range: 0...1, stacked: true,
                 format: { Formatters.percent($0) }, recordedAs: MemoryDropdown.historyChart),
-            label: LocalizedStringResource("Memory history", bundle: .memoryFeature), isAvailable: usage != nil,
+            label: LocalizedStringResource("Memory history", bundle: .memoryFeature), loadState: loadState,
             keepsLegendInCombined: true)
     }
 

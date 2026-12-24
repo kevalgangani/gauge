@@ -257,11 +257,9 @@ private func sampleItem(
 
 /// CPU, Memory, and Used and Free, which Settings shows as styles of Memory.
 @MainActor
-private final class EditedFeature: Feature {
+private final class EditedFeature: PlainFeature {
     static let id: FeatureID = "edited"
     static let displayName: LocalizedStringResource = "Edited"
-    static let symbolName = "circle"
-    let isAvailable = true
     var menuBarItems: [MenuBarItem] {
         [
             sampleItem("cpu", "CPU"), sampleItem("memory", "Memory"),
@@ -274,24 +272,12 @@ private final class EditedFeature: Feature {
                 reading: { MenuBarReading(valueText: nil, fraction: nil, warningValue: nil) }),
         ]
     }
-    var detailView: AnyView { AnyView(EmptyView()) }
-    func start(sampler: Sampler) {}
-    func stop() {}
-    func detailDidOpen() {}
-    func detailDidClose() {}
 }
 
 /// Another module, whose item must keep its place.
 @MainActor
-private final class EditedNetwork: Feature {
+private final class EditedNetwork: PlainFeature {
     static let id: FeatureID = "editedNetwork"
     static let displayName: LocalizedStringResource = "Network"
-    static let symbolName = "circle"
-    let isAvailable = true
     var menuBarItems: [MenuBarItem] { [sampleItem("network", "Network")] }
-    var detailView: AnyView { AnyView(EmptyView()) }
-    func start(sampler: Sampler) {}
-    func stop() {}
-    func detailDidOpen() {}
-    func detailDidClose() {}
 }

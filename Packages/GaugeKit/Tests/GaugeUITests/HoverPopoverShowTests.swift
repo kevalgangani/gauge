@@ -20,7 +20,7 @@ import Testing
         window.contentView?.addSubview(anchor)
         window.orderFrontRegardless()
         var wasAsked = false
-        let controller = HoverPopoverController(prefers: .right) { [unowned window] _ in
+        let controller = HoverPopoverController { [unowned window] _ in
             wasAsked = true
             // As a dropdown that is given another module's content.
             if goes { window.contentView = NSView() }

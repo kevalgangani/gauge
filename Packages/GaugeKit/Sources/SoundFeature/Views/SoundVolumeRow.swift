@@ -21,16 +21,3 @@ struct SoundVolumeRow<MuteButton: View>: View {
         }
     }
 }
-
-/// A sentence in place of something, or about it: grey, on as many lines as it needs.
-struct SoundNote: View {
-    let text: Text
-
-    init(_ text: Text) {
-        self.text = text
-    }
-
-    var body: some View {
-        text.foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-    }
-}

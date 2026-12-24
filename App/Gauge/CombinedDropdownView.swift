@@ -17,9 +17,7 @@ struct CombinedDropdownView: View {
         } content: {
             if features.isEmpty {
                 Tile(title: nil) {
-                    Text("Choose modules for this dropdown in Settings.")
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
+                    DropdownNote(Text("Choose modules for this dropdown in Settings."))
                 }
             }
             ForEach(features, id: \.featureID) { feature in

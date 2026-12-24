@@ -42,14 +42,6 @@ struct AppAudioRulesTests {
         #expect(AppAudioRules.percentText(1, locale: english) == "100%")
     }
 
-    @Test func movingARowKeepsAppsNotOnScreenInPlace() {
-        let saved = ["a", "gone", "b", "c"]
-        let moved = AppAudioRules.arrangement(saved, moving: "c", to: 0, among: ["a", "b", "c"])
-        #expect(moved == ["c", "gone", "a", "b"])
-        #expect(AppAudioRules.arrangement([], moving: "b", to: 0, among: ["a", "b"]) == ["b", "a"])
-        #expect(AppAudioRules.arrangement(["a"], moving: "a", to: 5, among: ["a", "new"]) == ["new", "a"])
-    }
-
     @Test func orderIsPinnedFirstThenArrangedThenByName() {
         let ids = ["b", "a", "c", "d"]
         let ordered = AppAudioRules.ordered(ids, id: { $0 }, name: { $0 }, pinned: ["d"], arrangement: ["c"])

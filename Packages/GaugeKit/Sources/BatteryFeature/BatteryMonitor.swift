@@ -1,4 +1,3 @@
-import AppKit
 import GaugeCore
 import GaugeUI
 import SwiftUI
@@ -20,13 +19,6 @@ public final class BatteryMonitor: Feature {
     /// The line under its name in Settings.
     public static let summary = LocalizedStringResource(
         "Charge level, health and time remaining.", bundle: .batteryFeature)
-
-    /// The Battery pane of System Settings, which "Open Battery Settings" opens.
-    static let batterySettingsURL =
-        URL(string: "x-apple.systempreferences:com.apple.Battery-Settings.extension")
-        ?? URL(fileURLWithPath: "/System/Applications/System Settings.app")
-
-    private static let logger = Log.logger(category: "battery")
 
     /// The feature's observable state.
     let model: BatteryModel
@@ -212,11 +204,7 @@ public final class BatteryMonitor: Feature {
         let openSettings = DropdownMenuItem(
             id: "batterySettings",
             title: LocalizedStringResource("Open Battery Settings", bundle: .batteryFeature), symbolName: "bolt"
-        ) {
-            if !NSWorkspace.shared.open(Self.batterySettingsURL) {
-                Self.logger.error("Couldn't open Battery Settings")
-            }
-        }
+        ) { SystemSettingsPage.battery.open() }
         return [openSettings]
     }
 

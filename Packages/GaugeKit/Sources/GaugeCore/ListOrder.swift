@@ -1,8 +1,9 @@
-/// The order of the menu bar items, left to right, as the user arranged it in Settings.
+/// The order of a list the user arranges by dragging: the menu bar's items, a dropdown's sections, the
+/// sidebar's modules, cities, sound devices and apps.
 ///
-/// The saved order is a list of item ids. It may name items this Mac doesn't have, and
-/// miss items added later; ``arrange(_:id:savedOrder:)`` copes with both.
-public enum MenuBarOrder {
+/// It is saved as a list of ids. A saved order may name things this Mac doesn't have, and
+/// miss those added later; ``arrange(_:id:savedOrder:)`` copes with both.
+public enum ListOrder {
     /// `elements` in the saved order of their ids. Those the saved order doesn't mention follow, in their
     /// original order; saved ids of none of them, and repeats, are ignored.
     public static func arrange<Element>(
@@ -29,6 +30,16 @@ public enum MenuBarOrder {
         moved.remove(at: source)
         moved.insert(id, at: min(max(index, 0), moved.count))
         return moved
+    }
+
+    /// `order` with `id` moved to `index` among `listed`, those that have a row now, in their order on
+    /// screen. The others, such as the readings of a module that is off, keep their places. Listed ids that
+    /// `order` doesn't have yet follow at the end.
+    public static func moving(_ id: String, to index: Int, listed: [String], in order: [String]) -> [String] {
+        let isListed = Set(listed)
+        var moved = moving(id, to: index, in: listed)[...]
+        let placed = order.map { isListed.contains($0) ? moved.popFirst() ?? $0 : $0 }
+        return placed + moved
     }
 
     /// Where the row at `start` of a list lands when dragged `offset` points (down is positive):

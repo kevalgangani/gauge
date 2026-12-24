@@ -260,7 +260,7 @@ private struct ListHost: View {
     var body: some View {
         ReorderableList(
             ids: model.ids,
-            onMove: { model.ids = MenuBarOrder.moving($0, to: $1, in: model.ids) },
+            onMove: { model.ids = ListOrder.moving($0, to: $1, in: model.ids) },
             onRemove: { id in model.ids.removeAll { $0 == id } },
             canRemove: { $0 != "two" },
             name: { Text(verbatim: $0.capitalized) },

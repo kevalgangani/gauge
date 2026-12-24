@@ -12,8 +12,6 @@ import os
 @MainActor
 @Observable
 public final class CPUModel {
-    /// Consecutive failed reads after which data is reported as unavailable.
-    static let failuresUntilUnavailable = 3
     /// Shortest interval worth measuring. Kernel tick counters advance in coarse steps,
     /// so two reads a few milliseconds apart (an immediate sample right after a tick)
     /// would give a meaningless load; such a snapshot is dropped and the older one kept.
@@ -86,8 +84,7 @@ public final class CPUModel {
     /// Whether `previous` was read with processes. Ticks while the popover is closed read
     /// none, and a process list compared with such a baseline is empty, not "nothing busy".
     @ObservationIgnored private var previousIncludedProcesses = false
-    @ObservationIgnored private var consecutiveFailures = 0
-    @ObservationIgnored private let logger = Log.logger(category: "cpu")
+    @ObservationIgnored private var failures = FailureCounter(category: "cpu", subject: "CPU")
 
     /// Creates a model reading from `reader`, keeping `historyCapacity` samples for the graph.
     public init(reader: any CPUReading, topology: CPUTopology = .current(), historyCapacity: Int = 600) {
@@ -108,7 +105,7 @@ public final class CPUModel {
     public func reset() {
         previous = nil
         previousIncludedProcesses = false
-        consecutiveFailures = 0
+        failures.reset()
         hasProcessSample = false
     }
 
@@ -120,21 +117,13 @@ public final class CPUModel {
 
     private func sampleOnce() async {
         let withProcesses = samplesProcesses
-        switch await Self.read(from: reader, includeProcesses: withProcesses) {
+        switch await readInBackground({ [reader] in try reader.read(includeProcesses: withProcesses) }) {
         case .success(let snapshot):
             record(snapshot, withProcesses: withProcesses)
         case .failure(let error):
-            recordFailure(error)
+            // The last values stay for a while, and are shown as stale.
+            status = failures.failure(error, hasValue: previous != nil || load != nil)
         }
-    }
-
-    /// Runs the (blocking) read on a background thread so the main actor stays responsive.
-    private nonisolated static func read(
-        from reader: any CPUReading, includeProcesses: Bool
-    ) async -> Result<CPUSnapshot, any Error> {
-        await Task.detached(priority: .utility) {
-            Result { try reader.read(includeProcesses: includeProcesses) }
-        }.value
     }
 
     private func record(_ snapshot: CPUSnapshot, withProcesses: Bool) {
@@ -171,33 +160,11 @@ public final class CPUModel {
             }
         }
         keepAsBaseline(snapshot, withProcesses: withProcesses)
-        consecutiveFailures = 0
-        if status != .ok {
-            logger.info("CPU readings available")
-        }
-        status = .ok
+        status = failures.success()
     }
 
     private func keepAsBaseline(_ snapshot: CPUSnapshot, withProcesses: Bool) {
         previous = snapshot
         previousIncludedProcesses = withProcesses
-    }
-
-    /// Keeps the last good values, so the UI shows them as stale rather than blanking.
-    /// Logs only when the status changes, not on every failing tick.
-    private func recordFailure(_ error: any Error) {
-        consecutiveFailures += 1
-        let neverSucceeded = previous == nil
-        let newStatus: SampleStatus =
-            neverSucceeded || consecutiveFailures >= Self.failuresUntilUnavailable ? .unavailable : .stale
-        if newStatus != status {
-            logger.error(
-                """
-                CPU read failed, now \(String(describing: newStatus), privacy: .public): \
-                \(String(describing: error), privacy: .public)
-                """
-            )
-        }
-        status = newStatus
     }
 }

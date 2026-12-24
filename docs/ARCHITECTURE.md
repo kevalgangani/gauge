@@ -67,7 +67,7 @@ An unavailable feature (for example Battery on a desktop Mac, or Sensors with no
 ### Dependency rules
 
 1. Feature modules depend on `GaugeCore`, `GaugeUI` and `SystemKit`, and never on each other.
-2. `GaugeCore`, `HistoryKit` and `SystemKit` never import SwiftUI or AppKit.
+2. `GaugeCore`, `HistoryKit` and `SystemKit` never import SwiftUI or AppKit. One exception: `SystemKit/Processes` imports AppKit for `NSRunningApplication` alone, the only API that says which processes are apps.
 3. Only `SystemKit` imports `IOKit` or `CPrivateHID`. Only `HistoryKit` imports `SQLite3`. Only `HotkeyKit` imports `KeyboardShortcuts`.
 4. Only `GaugeFeatures` imports feature modules; the app sees features only as `any Feature`.
 5. Everything is `internal` unless the next layer up needs it; every `public` symbol has a `///` doc comment.
@@ -145,7 +145,7 @@ Readers throw typed errors (`SystemKitError`). Models catch them, keep the last 
 ## Threading model
 
 - The UI, `Feature` objects, models and the `Sampler` are all `@MainActor`. `Sampler` runs one `Task` loop on the main actor.
-- Blocking reads run off the main actor (`Task.detached(priority: .utility)` inside the model), return a `Sendable` snapshot, and the model assigns its state back on the main actor.
+- Blocking reads run off the main actor (`readInBackground` in `GaugeCore`), return a `Sendable` snapshot, and the model assigns its state back on the main actor.
 - Expensive reads happen only when needed: `CPUModel.includeProcesses` is switched on by `detailDidOpen()` and off by `detailDidClose()`, so process enumeration, and looking up which app each process belongs to, runs only while the popover is open. Network's `NetworkProcessModel` likewise runs `nettop` (about a second per sample, then a 1 s pause) only between `detailDidOpen()` and `detailDidClose()`, and Battery's `EnergyModel` reads the processes' energy counters only then.
 - Features show data promptly instead of waiting for the next tick; see [ADDING_A_FEATURE.md](ADDING_A_FEATURE.md#lifecycle).
 - `HistoryRecorder` is `@MainActor` and only folds values into memory. `HistoryStore` is an `actor` that owns the SQLite connection, so all database work runs off the main actor, in the background. Gauge flushes to it every 30 s, and on sleep, on quit and before a history query.

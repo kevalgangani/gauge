@@ -1,16 +1,11 @@
 import BatteryFeature
+import GaugeTestSupport
 import SystemKit
 import os
 
-/// The error a `FakeBatteryReader` throws for a scripted failure or once its script runs out.
-struct ReadFailure: Error {}
-
-/// A reader that returns scripted results in order, then fails once exhausted.
-///
-/// Thread-safe without `@unchecked Sendable`: all mutable state sits behind locks.
+/// A reader that returns scripted results in order, then fails.
 final class FakeBatteryReader: BatteryReading {
-    private let script: OSAllocatedUnfairLock<[Result<BatterySnapshot, any Error>]>
-    private let reads = OSAllocatedUnfairLock(initialState: 0)
+    private let script: ReadScript<BatterySnapshot>
     private let batteryPresent: Bool
     private let capacities: OSAllocatedUnfairLock<[Double?]>
     private let capacityReads = OSAllocatedUnfairLock(initialState: 0)
@@ -20,13 +15,13 @@ final class FakeBatteryReader: BatteryReading {
     init(
         _ results: [Result<BatterySnapshot, any Error>], hasBattery: Bool = true, maximumCapacities: [Double?] = []
     ) {
-        script = OSAllocatedUnfairLock(initialState: results)
+        script = ReadScript(results)
         capacities = OSAllocatedUnfairLock(initialState: maximumCapacities)
         batteryPresent = hasBattery
     }
 
     /// How many reads have been attempted.
-    var readCount: Int { reads.withLock { $0 } }
+    var readCount: Int { script.readCount }
 
     /// How often macOS's maximum capacity has been asked for.
     var maximumCapacityReadCount: Int { capacityReads.withLock { $0 } }
@@ -39,10 +34,7 @@ final class FakeBatteryReader: BatteryReading {
     }
 
     func read() throws -> BatterySnapshot {
-        reads.withLock { $0 += 1 }
-        let next = script.withLock { $0.isEmpty ? nil : $0.removeFirst() }
-        guard let next else { throw ReadFailure() }
-        return try next.get()
+        try script.next()
     }
 }
 

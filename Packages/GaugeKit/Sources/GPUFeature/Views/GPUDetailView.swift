@@ -32,7 +32,7 @@ struct GPUDetailView: View {
             graph: .recorded(
                 GPUMonitor.usageChart, [usage],
                 showsLegend: !customization.isShown(DropdownSection.overview.id)),
-            label: LocalizedStringResource("GPU history", bundle: .gpuFeature), isAvailable: model.statistics != nil)
+            label: LocalizedStringResource("GPU history", bundle: .gpuFeature), loadState: model.loadState)
     }
 
     private var details: some View {

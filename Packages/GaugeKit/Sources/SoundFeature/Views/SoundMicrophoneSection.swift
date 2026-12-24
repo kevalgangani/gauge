@@ -18,7 +18,7 @@ struct SoundMicrophoneSection: View {
                     // Nobody knows then whether there are any.
                     SpokenValue(nil).foregroundStyle(.secondary)
                 } else if microphone.hasRead, microphone.inputs.isEmpty {
-                    SoundNote(Text("No input devices.", bundle: .module))
+                    DropdownNote(Text("No input devices.", bundle: .module))
                 }
                 ForEach(microphone.inputs) { device in
                     SoundDeviceRow(
@@ -46,7 +46,7 @@ struct SoundMicrophoneSection: View {
         } else if microphone.current != nil {
             HStack(spacing: 8) {
                 muteButton
-                SoundNote(Text("This input's level is set on the device itself.", bundle: .module))
+                DropdownNote(Text("This input's level is set on the device itself.", bundle: .module))
             }
         }
     }
@@ -84,7 +84,7 @@ struct SoundMicrophoneSection: View {
 
     private func note(_ text: Text) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 6) {
-            SoundNote(text)
+            DropdownNote(text)
             Spacer(minLength: 0)
             Button {
                 microphone.select(nil)

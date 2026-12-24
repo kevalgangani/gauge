@@ -102,7 +102,9 @@ private struct Maker {
     }
 
     /// `values`, or none on a Mac that can't be read.
-    private func script<Value>(_ values: [Value]) -> Readings<Value> { Readings(mac == .unreadable ? [] : values) }
+    private func script<Value>(_ values: [Value]) -> ReadScript<Value> {
+        ReadScript(values: mac == .unreadable ? [] : values)
+    }
 
     var cpu: CPUMonitor {
         let cpu = CPUMonitor(
@@ -116,7 +118,8 @@ private struct Maker {
     var gpu: GPUMonitor {
         let later = mac == .unreadable ? [nil] : readings.gpu
         return GPUMonitor(
-            reader: MadeUpGPU(readings: Readings([readings.gpu[0]] + later)), settings: settings, retryDelays: [])
+            reader: MadeUpGPU(readings: ReadScript(values: [readings.gpu[0]] + later)), settings: settings,
+            retryDelays: [])
     }
 
     var memory: MemoryMonitor {

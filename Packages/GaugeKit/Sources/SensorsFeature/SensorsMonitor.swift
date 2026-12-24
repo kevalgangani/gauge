@@ -36,9 +36,7 @@ public final class SensorsMonitor: SamplingFeature {
     static let fanScaleFloor: Double = 1_000
     /// Turns the Fans item red when the fastest fan passes a share of its range; off by default.
     /// A fan holding its speed still varies a little, so the warning ends 5 points below the limit.
-    static let fansWarningRule = WarningRule(
-        comparison: .above, range: 0.5...1, step: 0.05, defaultThreshold: 0.9, defaultEnabled: false,
-        margin: 0.05)
+    static let fansWarningRule = WarningRule.fullness(margin: 0.05)
 
     /// The feature's observable state.
     let model: SensorsModel

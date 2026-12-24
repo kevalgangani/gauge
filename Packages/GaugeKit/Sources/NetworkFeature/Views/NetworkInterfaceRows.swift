@@ -57,10 +57,7 @@ struct NetworkInterfaceRows: View {
                         label: LocalizedStringResource("Address", bundle: .networkFeature), address: address,
                         spokenLabel: String(localized: "\(row.displayName) address, \(address)", bundle: .module))
                 }
-                if let wifiDetail {
-                    Text(verbatim: Self.keepingUnits(wifiDetail)).foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
+                if let wifiDetail { DropdownNote(Text(verbatim: Self.keepingUnits(wifiDetail))) }
             }
         }
     }

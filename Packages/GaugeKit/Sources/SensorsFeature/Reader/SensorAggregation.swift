@@ -1,3 +1,4 @@
+import GaugeCore
 import SystemKit
 
 /// Readings outside this range (°C) are glitches or unused sensors, and are dropped.
@@ -25,14 +26,10 @@ func makeSensors(hid: [HIDTemperatureSensor], smc: [String: Double], labeller: S
     return byID.values.sorted(by: displaysBefore)
 }
 
-/// Display order: category, then label in Finder order ("CPU Die 2" before "CPU Die 10"), then id.
+/// Display order: category, then label.
 private func displaysBefore(_ lhs: Sensor, _ rhs: Sensor) -> Bool {
     if lhs.category != rhs.category { return lhs.category < rhs.category }
-    switch lhs.label.localizedStandardCompare(rhs.label) {
-    case .orderedAscending: return true
-    case .orderedDescending: return false
-    case .orderedSame: return lhs.id < rhs.id
-    }
+    return NameOrder.isBefore((lhs.label, lhs.id), (rhs.label, rhs.id))
 }
 
 /// The SMC keys worth reading: while the dropdown is closed (`includeAll` false) only
