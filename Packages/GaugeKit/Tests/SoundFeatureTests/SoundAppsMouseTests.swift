@@ -19,7 +19,9 @@ import Testing
         let sound = SampleSound()
         try await onScreen(sound) { window, frame in
             let percent = try frame("Type a volume for Music")
-            try await ActiveApp.click(CGPoint(x: percent.midX, y: percent.midY), in: window)
+            try await ActiveApp.click(CGPoint(x: percent.midX, y: percent.midY), in: window) {
+                window.firstResponder is NSText
+            }
             #expect((window.firstResponder as? NSText)?.string == "35")
             for (key, code) in [("8", UInt16(28)), ("0", 29), ("\r", 36)] {
                 try await ActiveApp.press(key, code: code, in: window)

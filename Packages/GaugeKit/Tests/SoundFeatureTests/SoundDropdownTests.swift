@@ -80,7 +80,6 @@ import Testing
         #expect((sound.hardware.volumes[3] ?? 0) > 0.45)
     }
 
-    /// The knob keeps its place, so unmuting shows what comes back.
     /// As far as in 1.7.0: a twentieth of the way. macOS's own slider moves twice that.
     @Test func voiceOverMovesTheSlidersInSmallSteps() async throws {
         let sound = SampleSound()
@@ -99,6 +98,7 @@ import Testing
         #expect(sound.hardware.volumes[3] == 1)
     }
 
+    /// The knob keeps its place, so unmuting shows what comes back.
     @Test func aMutedOutputSaysSo() async throws {
         let sound = SampleSound()
         let view = HostedView(sound.dropdown)

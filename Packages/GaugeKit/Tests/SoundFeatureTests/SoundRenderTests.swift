@@ -45,6 +45,24 @@ import Testing
             }, "sound-airplay")
     }
 
+    /// The output's row when its section is hidden, and two outputs of one name.
+    @Test func outputsInWords() throws {
+        let order = ["outputs", "mixer", "input", "apps"]
+        let hidden: [String: Any] = ["dropdown.sound.sections": order, "dropdown.sound.hidden": ["outputs"]]
+        try write(SampleSound(saved: hidden), "sound-output-hidden")
+        try write(
+            SampleSound { hardware, _ in (hardware.volumes[3], hardware.mutes[3]) = (nil, true) },
+            "sound-no-volume-control-muted")
+        try write(
+            SampleSound { hardware, _ in
+                hardware.outputs = [
+                    SampleSound.output(6, "Kitchen", .airPlay), SampleSound.output(7, "Kitchen", .hdmi),
+                    SampleSound.speakers, SampleSound.output(8, "External Headphones", .builtIn),
+                ]
+                (hardware.defaultID, hardware.volumes[6]) = (6, 0.3)
+            }, "sound-two-of-one-name", open: "com.apple.Music")
+    }
+
     @Test func apps() throws {
         let changed = SampleSound(saved: ["sound.apps.pinned": ["com.apple.podcasts"]])
         changed.monitor.appAudio.toggleMute(app: "com.apple.Music")
@@ -72,6 +90,9 @@ import Testing
         }
         muted.monitor.toggleMicMute()
         try write(muted, "sound-mic-mute")
+        let open = SampleSound { hardware, _ in hardware.refusingInputs = [10] }
+        open.monitor.toggleMicMute()
+        try write(open, "sound-mic-mute-not-confirmed")
         let chosen = SampleSound()
         chosen.monitor.microphone.select(SampleSound.headsetMicrophone)
         try write(chosen, "sound-microphone-chosen")

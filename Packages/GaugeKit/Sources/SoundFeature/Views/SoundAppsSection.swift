@@ -13,9 +13,9 @@ struct SoundAppsSection: View {
     var body: some View {
         Tile(title: SoundDropdown.mixer.title, qualifier: scale) {
             if !appAudio.isSupported {
-                message(Text("Per-app volume needs macOS 14.2 or later.", bundle: .module))
+                SoundNote(Text("Per-app volume needs macOS 14.2 or later.", bundle: .module))
             } else if appAudio.apps.isEmpty {
-                message(Text("No apps are playing audio.", bundle: .module))
+                SoundNote(Text("No apps are playing audio.", bundle: .module))
             } else {
                 VStack(alignment: .leading, spacing: 0) {
                     rows(appAudio.apps.filter(\.isPinned))
@@ -31,10 +31,6 @@ struct SoundAppsSection: View {
         guard appAudio.apps.contains(where: \.isControllable) else { return nil }
         let maximum = AppAudioRules.percentText(AppAudioRules.maximumVolume)
         return String(localized: "\(0.formatted()) to \(maximum)", bundle: .module)
-    }
-
-    private func message(_ text: Text) -> some View {
-        text.foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
     }
 
     // MARK: Rows

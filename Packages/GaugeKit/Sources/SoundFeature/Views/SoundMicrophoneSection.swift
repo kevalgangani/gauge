@@ -14,12 +14,12 @@ struct SoundMicrophoneSection: View {
         ) {
             VStack(alignment: .leading, spacing: 4) {
                 level
-                if microphone.inputs.isEmpty {
-                    Text("No input devices.", bundle: .module).foregroundStyle(.secondary)
+                if microphone.hasRead, microphone.inputs.isEmpty {
+                    SoundNote(Text("No input devices.", bundle: .module))
                 }
                 ForEach(microphone.inputs) { device in
                     SoundDeviceRow(
-                        device, symbol: SoundRules.inputSymbol(device),
+                        device, among: microphone.inputs, symbol: SoundRules.inputSymbol(device),
                         isSelected: device.uid == microphone.current?.uid
                     ) { microphone.select(device) }
                 }
@@ -32,25 +32,18 @@ struct SoundMicrophoneSection: View {
 
     @ViewBuilder private var level: some View {
         if microphone.canSetVolume {
-            let level = Double(microphone.volume ?? 0)
-            let text = microphone.isMicMuted ? SoundText.muted : Formatters.percent(level)
-            HStack(spacing: 8) {
-                muteButton
-                SoundSlider(
-                    volume: Binding(
-                        get: { Double(microphone.volume ?? 0) }, set: { microphone.setVolume(Float($0)) }),
-                    isMuted: microphone.isMicMuted, label: Text("Input level", bundle: .module), spokenValue: text
-                )
+            SoundVolumeRow(
+                label: Text("Input level", bundle: .module),
+                volume: Binding(get: { Double(microphone.volume ?? 0) }, set: { microphone.setVolume(Float($0)) }),
+                // Not every driver does what Mic Mute asks.
+                isMuted: microphone.isMicMuted && microphone.isCurrentSilent,
                 // Mic Mute keeps every level at 0.
-                .disabled(microphone.isMicMuted)
-                Text(verbatim: text).soundVolumeColumn().accessibilityHidden(true)
-            }
+                isLocked: microphone.isMicMuted
+            ) { muteButton }
         } else if microphone.current != nil {
             HStack(spacing: 8) {
                 muteButton
-                Text("This input's level is set on the device itself.", bundle: .module)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
+                SoundNote(Text("This input's level is set on the device itself.", bundle: .module))
             }
         }
     }
@@ -82,9 +75,7 @@ struct SoundMicrophoneSection: View {
 
     private func note(_ text: Text) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 6) {
-            text
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
+            SoundNote(text)
             Spacer(minLength: 0)
             Button {
                 microphone.select(nil)

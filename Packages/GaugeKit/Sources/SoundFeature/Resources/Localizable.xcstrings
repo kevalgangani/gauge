@@ -220,8 +220,11 @@
     "Symbol" : {
       "comment" : "Name of the only style of the menu bar item \"Microphone\": a symbol without a text."
     },
-    "The first connected one is used." : {
-      "comment" : "Settings, Sound, Options: under a list of outputs, and under one of microphones."
+    "The first connected microphone is used." : {
+      "comment" : "Settings, Sound, Options: under the list of microphones."
+    },
+    "The first connected output is used." : {
+      "comment" : "Settings, Sound, Options: under the list of outputs."
     },
     "The output chosen for this app isn't connected. It plays through the default output until it's back." : {
       "comment" : "Sound dropdown, in an app's open row, under the outputs."

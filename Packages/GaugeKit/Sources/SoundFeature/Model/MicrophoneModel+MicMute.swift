@@ -9,7 +9,7 @@ import SystemKit
 ///   raising a level meanwhile doesn't change what comes back. An input the user had already
 ///   silenced is left alone, so turning Mic Mute off never opens it.
 /// - **Checking.** Every input is read back. One that isn't silent (a slow or stubborn driver)
-///   is tried again after 0.25, 1, 3 and 8 seconds, then named in a warning. A level raised by
+///   is named in a warning and tried again after 0.25, 1, 3 and 8 seconds. A level raised by
 ///   another app while Mic Mute is on is put back to 0, and new inputs are muted as they come.
 ///   An input that reads live straight after being muted, ``refusalLimit`` times in a row (a
 ///   virtual driver that ignores the controls), isn't muted again on each change it reports:
@@ -117,7 +117,7 @@ extension MicrophoneModel {
         hardware.recordingDevices().union(hardware.defaultDevice(.input).map { [$0] } ?? [])
     }
 
-    /// Reads every owned input back; retries those not silent, then warns about them.
+    /// Reads every owned input back, and warns about those not silent while it tries them again.
     func verifyMute(attempt: Int) {
         let all = hardware.devices(.input)
         // An unreadable list proves nothing: it is retried, and warned about, like a loud input.
@@ -129,10 +129,9 @@ extension MicrophoneModel {
             warning = nil
             return
         }
-        guard attempt < retryWaits.count else {
-            warning = unreadable ? .unreadable : .notMuted(loud.map(\.name))
-            return
-        }
+        // Said at once, not after the last try: who thinks they are muted speaks freely.
+        warning = unreadable ? .unreadable : .notMuted(loud.map(\.name))
+        guard attempt < retryWaits.count else { return }
         let generation = generation
         DispatchQueue.main.asyncAfter(deadline: .now() + retryWaits[attempt]) { [weak self] in
             MainActor.assumeIsolated {
@@ -233,10 +232,13 @@ extension MicrophoneModel {
         return controls.muted == true
     }
 
+    /// Whether `device` reads as silent at this moment.
+    func readsAsSilent(_ device: AudioDevice) -> Bool { isSilent(controls(device)) }
+
     /// Whether every input reads as silent at this moment. One with no controls never does.
     var areAllSilent: Bool {
         let devices = hardware.devices(.input)
-        return !hardware.lastListFailed && !devices.isEmpty && devices.allSatisfy { isSilent(controls($0)) }
+        return !hardware.lastListFailed && !devices.isEmpty && devices.allSatisfy(readsAsSilent)
     }
 
     private func isSilencedByUser(_ controls: Controls) -> Bool {

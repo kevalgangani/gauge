@@ -14,11 +14,12 @@ struct SoundOutputsSection: View {
             VStack(alignment: .leading, spacing: 4) {
                 volume
                 if model.hasRead, model.outputs.isEmpty {
-                    Text("No output devices.", bundle: .module).foregroundStyle(.secondary)
+                    SoundNote(Text("No output devices.", bundle: .module))
                 }
                 ForEach(model.outputs) { device in
                     SoundDeviceRow(
-                        device, symbol: model.symbol(for: device, on: mac), isSelected: device.uid == model.current?.uid
+                        device, among: model.outputs, symbol: model.symbol(for: device, on: mac),
+                        isSelected: device.uid == model.current?.uid
                     ) { model.select(device) }
                 }
             }
@@ -27,23 +28,25 @@ struct SoundOutputsSection: View {
 
     @ViewBuilder private var volume: some View {
         if model.canSetVolume {
-            let volume = Double(model.volume ?? 0)
-            let text = model.isMuted ? SoundText.muted : Formatters.percent(volume)
-            HStack(spacing: 8) {
+            SoundVolumeRow(
+                label: Text("Output volume", bundle: .module),
+                volume: Binding(get: { Double(model.volume ?? 0) }, set: { model.setVolume(Float($0)) }),
+                isMuted: model.isMuted
+            ) {
                 SoundMuteButton(
                     symbol: SoundRules.speakerSymbol(volume: model.volume, isMuted: model.isMuted),
                     label: Text(model.isMuted ? "Unmute" : "Mute", bundle: .module)
                 ) { model.toggleMute() }
                 .disabled(!model.canMute)
-                SoundSlider(
-                    volume: Binding(get: { Double(model.volume ?? 0) }, set: { model.setVolume(Float($0)) }),
-                    isMuted: model.isMuted, label: Text("Output volume", bundle: .module), spokenValue: text)
-                Text(verbatim: text).soundVolumeColumn().accessibilityHidden(true)
             }
         } else if model.current != nil {
-            Text("This device's volume is set on the device itself.", bundle: .module)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                SoundNote(Text("This device's volume is set on the device itself.", bundle: .module))
+                if model.isMuted {
+                    Spacer(minLength: 0)
+                    Text(verbatim: SoundText.muted).soundVolumeColumn()
+                }
+            }
         }
     }
 }

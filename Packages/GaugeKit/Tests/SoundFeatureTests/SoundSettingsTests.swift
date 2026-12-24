@@ -56,7 +56,8 @@ import Testing
                     "Lower volume when headphones disconnect", "Play sound effects through",
                 ], texts), "\(texts)")
         #expect(texts.filter { $0 == "Choose by priority" }.count >= 2)
-        #expect(texts.filter { $0 == "The first connected one is used." }.count == 2)
+        #expect(texts.filter { $0 == "The first connected output is used." }.count == 1)
+        #expect(texts.filter { $0 == "The first connected microphone is used." }.count == 1)
     }
 
     /// Without an item in the menu bar nothing has read the devices when the page opens.

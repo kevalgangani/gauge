@@ -83,11 +83,17 @@ struct SoundPrioritySection: View {
             isForOutputs
                 ? Text("Output priority", bundle: .module) : Text("Microphone priority", bundle: .module)
         } footer: {
-            Text("The first connected one is used.", bundle: .module)
+            rule
                 .font(.callout)
                 .foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
+    }
+
+    private var rule: Text {
+        isForOutputs
+            ? Text("The first connected output is used.", bundle: .module)
+            : Text("The first connected microphone is used.", bundle: .module)
     }
 
     private var explanation: Text {

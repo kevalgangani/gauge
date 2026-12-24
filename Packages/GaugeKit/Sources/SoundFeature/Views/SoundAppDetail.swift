@@ -62,7 +62,7 @@ struct SoundAppDetail: View {
             ) { appAudio.setOutput(nil, app: app.id) }
             ForEach(sound.outputs) { device in
                 SoundDeviceRow(
-                    device, symbol: sound.symbol(for: device, on: mac),
+                    device, among: sound.outputs, symbol: sound.symbol(for: device, on: mac),
                     isSelected: app.setting.outputUID == device.uid, size: .compact
                 ) { appAudio.setOutput(device.uid, app: app.id) }
             }
@@ -71,7 +71,7 @@ struct SoundAppDetail: View {
     }
 
     private var missingOutput: some View {
-        note(
+        SoundNote(
             Text(
                 "The output chosen for this app isn't connected. It plays through the default output until it's back.",
                 bundle: .module))
@@ -83,16 +83,12 @@ struct SoundAppDetail: View {
         return !sound.outputs.contains { $0.uid == chosen }
     }
 
-    private func note(_ text: Text) -> some View {
-        text.foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-    }
-
     // MARK: Call apps
 
     /// Why the app's volume control is off, or a reminder while it is on, and the switch.
     private var callApp: some View {
         VStack(alignment: .leading, spacing: 6) {
-            note(
+            SoundNote(
                 Text(
                     app.allowsControl
                         ? "Turn this off before sharing audio in a call, or others may hear an echo."

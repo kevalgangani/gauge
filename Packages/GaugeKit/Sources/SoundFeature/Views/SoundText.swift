@@ -1,4 +1,5 @@
 import AppKit
+import GaugeCore
 import SwiftUI
 import SystemKit
 
@@ -6,6 +7,9 @@ import SystemKit
 enum SoundText {
     /// What stands in a volume's place while the device or the app is muted.
     static var muted: String { String(localized: "Muted", bundle: .module) }
+
+    /// A device's volume as text, 1 being 100%.
+    static func volume(_ volume: Double, isMuted: Bool) -> String { isMuted ? muted : Formatters.percent(volume) }
 
     /// How a device connects; nil when there's nothing useful to say.
     static func connection(_ transport: AudioTransport) -> LocalizedStringResource? {
@@ -30,8 +34,11 @@ enum SoundSystemSettings: String {
     case audioRecording = "com.apple.preference.security?Privacy_AudioCapture"
     case accessibility = "com.apple.preference.security?Privacy_Accessibility"
 
+    /// Opens an address; tests only note it.
+    @MainActor static var opens: (URL) -> Bool = { NSWorkspace.shared.open($0) }
+
     /// Opens the page; false when macOS can't.
     @MainActor @discardableResult func open() -> Bool {
-        URL(string: "x-apple.systempreferences:\(rawValue)").map(NSWorkspace.shared.open) ?? false
+        URL(string: "x-apple.systempreferences:\(rawValue)").map(Self.opens) ?? false
     }
 }
