@@ -94,8 +94,8 @@ import Testing
     }
 
     @Test func includeProcessesIsPassedToReaderAndRanksProcesses() async {
-        let before = [ProcessCPUTime(pid: 7, name: "busy", cpuTimeNanos: 0)]
-        let after = [ProcessCPUTime(pid: 7, name: "busy", cpuTimeNanos: 1_000_000_000)]
+        let before = [ProcessCPUTime(pid: 7, startedAt: 1, name: "busy", cpuTimeNanos: 0)]
+        let after = [ProcessCPUTime(pid: 7, startedAt: 1, name: "busy", cpuTimeNanos: 1_000_000_000)]
         let reader = FakeCPUReader([
             .success(snapshot(busy: 0, idle: 0, processes: before, at: 0)),
             .success(snapshot(busy: 1, idle: 1, processes: after, at: 2)),
@@ -134,8 +134,8 @@ import Testing
     /// Comparing the first process sample with it lists nothing, which must not count as
     /// "No processes to show".
     @Test func processesAreNotReadyUntilTheBaselineAlsoHadProcesses() async {
-        let busy = [ProcessCPUTime(pid: 7, name: "busy", cpuTimeNanos: 0)]
-        let busier = [ProcessCPUTime(pid: 7, name: "busy", cpuTimeNanos: 1_000_000_000)]
+        let busy = [ProcessCPUTime(pid: 7, startedAt: 1, name: "busy", cpuTimeNanos: 0)]
+        let busier = [ProcessCPUTime(pid: 7, startedAt: 1, name: "busy", cpuTimeNanos: 1_000_000_000)]
         let reader = FakeCPUReader([
             .success(snapshot(busy: 0, idle: 0, at: 0)),
             .success(snapshot(busy: 1, idle: 1, at: 2)),
@@ -157,8 +157,8 @@ import Testing
     /// closed tick. It is too soon to measure, but it still becomes the process baseline,
     /// so the next tick lists processes rather than waiting one more interval.
     @Test func processSampleTooSoonAfterATickStillBecomesTheProcessBaseline() async {
-        let busy = [ProcessCPUTime(pid: 7, name: "busy", cpuTimeNanos: 0)]
-        let busier = [ProcessCPUTime(pid: 7, name: "busy", cpuTimeNanos: 1_000_000_000)]
+        let busy = [ProcessCPUTime(pid: 7, startedAt: 1, name: "busy", cpuTimeNanos: 0)]
+        let busier = [ProcessCPUTime(pid: 7, startedAt: 1, name: "busy", cpuTimeNanos: 1_000_000_000)]
         let reader = FakeCPUReader([
             .success(snapshot(busy: 0, idle: 0, at: .zero)),
             .success(snapshot(busy: 1, idle: 1, at: .seconds(2))),
