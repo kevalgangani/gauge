@@ -42,7 +42,9 @@ struct SettingsView: View {
                 // System Settings has no sidebar toggle; neither does this window.
                 .toolbar(removing: .sidebarToggle)
         } detail: {
-            detail
+            // The toolbar belongs to the stack and not to the page, with which the tab bar would be made
+            // anew at every change; see `SettingsTabBar`.
+            ZStack { detail }
                 .toolbar { toolbar }
                 // A line always divides the toolbar from the page. macOS draws one only
                 // once the page scrolls under the toolbar; this one sits in the same place.
@@ -153,32 +155,37 @@ struct SettingsView: View {
         }
     }
 
-    /// The open page's tabs. A page without any has an item that can't be seen: macOS takes a
-    /// toolbar without items away, and with it 20 pt of the window's height.
+    /// The open page's tabs. The item is there on every page: macOS takes a toolbar without items away,
+    /// and with it 20 pt of the window's height.
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
-        if let module = openModule {
-            ToolbarItem(placement: .principal) {
-                SettingsTabBar(
-                    tabs: model.tabs(of: module).map { ($0, $0.title) },
-                    selection: Binding(
-                        get: { model.openTab(of: module) }, set: { model.destination = .module(module.id, $0) }))
-            }
-        } else if model.destination == .appSwitcher, let tab = openToolTab, appSwitcher.tabs.count > 1 {
-            ToolbarItem(placement: .principal) {
-                SettingsTabBar(
-                    tabs: appSwitcher.tabs.map { ($0.id, $0.title) },
-                    selection: Binding(get: { tab.id }, set: { toolTabID = $0 }))
-            }
-        } else if #available(macOS 26, *) {
-            ToolbarItem(placement: .principal) { placeholder }
-                .sharedBackgroundVisibility(.hidden)
+        let bar = ToolbarItem(placement: .principal) {
+            SettingsTabBar(tabs: tabs ?? Self.noTabs, isShown: tabs != nil)
+        }
+        if #available(macOS 26, *) {
+            // It has its glass itself: once hidden, the item's doesn't come back.
+            bar.sharedBackgroundVisibility(.hidden)
         } else {
-            ToolbarItem(placement: .principal) { placeholder }
+            bar
         }
     }
 
-    private var placeholder: some View {
-        Color.clear.frame(width: 1, height: 1).accessibilityHidden(true)
+    /// What the bar has while it can't be seen: the tabs most modules have.
+    private static let noTabs = SettingsTabs(
+        [SettingsTab.menuBar, .dropdown, .alerts].map { ($0, $0.title) }, selection: .constant(SettingsTab.menuBar))
+
+    private var tabs: SettingsTabs? {
+        if let module = openModule {
+            return SettingsTabs(
+                model.tabs(of: module).map { ($0, $0.title) },
+                selection: Binding(
+                    get: { model.openTab(of: module) }, set: { model.destination = .module(module.id, $0) }))
+        }
+        if model.destination == .appSwitcher, let tab = openToolTab, appSwitcher.tabs.count > 1 {
+            return SettingsTabs(
+                appSwitcher.tabs.map { ($0.id, $0.title) },
+                selection: Binding(get: { tab.id }, set: { toolTabID = $0 }))
+        }
+        return nil
     }
 
     private var openModule: SettingsModel.Module? {

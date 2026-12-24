@@ -37,6 +37,37 @@ struct SettingsWindowTests {
         }
     }
 
+    /// macOS draws the mark of the open tab deformed at first in a tab bar that has just been made. One
+    /// that stays moves it from tab to tab.
+    @Test func theTabBarStaysTheSameWhileTheTabsChange() async throws {
+        let model = try #require(HostApp.delegate).settingsModel
+        let before = model.destination
+        defer { model.destination = before }
+        model.destination = .module("cpu", .menuBar)
+        let window = try await HostApp.openSettings()
+        defer { window.close() }
+        window.alphaValue = 0
+        try await Task.sleep(for: .milliseconds(300))
+        let bar = try #require(tabBar(of: window))
+        let pages: [SettingsDestination] = [
+            .module("cpu", .dropdown), .module("cpu", .alerts), .module("cpu", .menuBar), .module("memory", .menuBar),
+            .module("network", .options), .general, .module("network", .menuBar), .combined, .appSwitcher, .about,
+            .module("cpu", .alerts),
+        ]
+        for page in pages {
+            model.destination = page
+            try await Task.sleep(for: .milliseconds(300))
+            #expect(tabBar(of: window) === bar, "\(page)")
+        }
+    }
+
+    private func tabBar(of window: NSWindow) -> NSSegmentedControl? {
+        func first(in view: NSView) -> NSSegmentedControl? {
+            view as? NSSegmentedControl ?? view.subviews.lazy.compactMap(first).first
+        }
+        return window.toolbar?.items.lazy.compactMap(\.view).compactMap(first).first
+    }
+
     /// Nothing else says what a page is for, now that it has no header.
     @Test func theSidebarSaysWhatEveryPageIsFor() async throws {
         let model = try #require(HostApp.delegate).settingsModel

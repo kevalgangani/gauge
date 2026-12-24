@@ -51,7 +51,8 @@ final class SettingsWindowSizer {
     /// Runs while the page's height hasn't been at rest long enough, with when the wait began.
     private var rest: (timer: Timer, start: TimeInterval)?
     private var isScheduled = false
-    private var isResizing = false
+    /// Runs while the window is on its way to another height, with the frame it will have.
+    private var change: (animation: FrameAnimation, end: CGRect)?
     private var visibility: NSKeyValueObservation?
     private let center: NotificationCenter
     private let mac: Mac
@@ -65,6 +66,8 @@ final class SettingsWindowSizer {
     func follow(_ window: NSWindow?) {
         center.removeObserver(self)
         visibility = nil
+        change?.animation.stop()
+        change = nil
         self.window = window
         guard let window else { return }
         center.addObserver(self, selector: #selector(giveBack), name: NSWindow.willCloseNotification, object: window)
@@ -126,8 +129,8 @@ final class SettingsWindowSizer {
 
     /// Not at once, because a window can't be resized while its views are being laid out.
     @objc private func schedule() {
-        // The page comes with its own.
-        guard !isScheduled, rest == nil else { return }
+        // The page comes with its own, and so does the end of a change.
+        guard !isScheduled, rest == nil, change == nil else { return }
         isScheduled = true
         MainRunLoop.perform { [weak self] in self?.settle() }
     }
@@ -145,14 +148,13 @@ final class SettingsWindowSizer {
     }
 
     private func fit(isAnimated: Bool) {
-        // Resizing with an animation takes a moment, in which the page can change.
-        guard !isResizing else { return schedule() }
-        guard let window, window.isVisible, !window.inLiveResize else { return }
+        guard change == nil, let window, window.isVisible, !window.inLiveResize else { return }
         resize(window, for: page, isAnimated: isAnimated)
     }
 
     @objc private func giveBack() {
-        guard let window, !isResizing else { return }
+        guard let window else { return }
+        endChange()
         resize(window, for: nil, isAnimated: false)
     }
 
@@ -164,13 +166,37 @@ final class SettingsWindowSizer {
         let height = rule.height(for: page, now: window.frame.height, limit: room.height)
         if !rule.isUsersOwn { stopSaving(window) }
         if height != window.frame.height {
-            isResizing = true
-            window.setFrame(
-                rule.frame(of: window.frame, height: height, on: room), display: true,
-                animate: isAnimated)
-            isResizing = false
+            let end = rule.frame(of: window.frame, height: height, on: room)
+            if isAnimated { return change(window, to: end) }
+            window.setFrame(end, display: true)
         }
         if let savedName, let frame = rule.frameToKeep(of: window.frame) { mac.save(frame, savedName) }
+    }
+
+    /// Takes the window to `end` in steps, between which the app goes on. With `animate`, AppKit would hold
+    /// everything else until the window is there, and the mark in the tab bar would stop halfway.
+    private func change(_ window: NSWindow, to end: CGRect) {
+        let start = window.frame
+        let animation = FrameAnimation(duration: window.animationResizeTime(end)) { [weak self, weak window] part in
+            guard let self, let window, change != nil else { return }
+            // A window someone takes hold of must not move under the pointer.
+            guard part < 1, !mac.isMouseDown() else {
+                endChange()
+                return schedule()
+            }
+            window.setFrame(start.part(part, of: end), display: true)
+        }
+        animation.frameRate = Float(window.screen?.maximumFramesPerSecond ?? 60)
+        change = (animation, end)
+        animation.start()
+    }
+
+    /// Puts a window that is on its way where it goes.
+    private func endChange() {
+        guard let change else { return }
+        change.animation.stop()
+        window?.setFrame(change.end, display: true)
+        self.change = nil
     }
 
     /// macOS saves the window's frame at every change, and a height given for a page would be there
@@ -181,5 +207,35 @@ final class SettingsWindowSizer {
         guard !window.frameAutosaveName.isEmpty else { return }
         savedName = window.frameAutosaveName
         window.setFrameAutosaveName("")
+    }
+}
+
+/// Says step by step how far a change has come, from 0 to 1, each on a turn of the main run loop of its own.
+private final class FrameAnimation: NSAnimation {
+    private let step: @MainActor (CGFloat) -> Void
+
+    init(duration: TimeInterval, step: @escaping @MainActor (CGFloat) -> Void) {
+        self.step = step
+        super.init(duration: duration, animationCurve: .easeInOut)
+        animationBlockingMode = .nonblocking
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    override var currentProgress: NSAnimation.Progress {
+        didSet {
+            let (step, part) = (step, currentProgress < 1 ? CGFloat(currentValue) : 1)
+            MainActor.assumeIsolated { step(part) }
+        }
+    }
+}
+
+extension CGRect {
+    /// The frame `part` of the way to `end`, with its top edge on whole points.
+    fileprivate func part(_ part: CGFloat, of end: CGRect) -> CGRect {
+        let top = (maxY + (end.maxY - maxY) * part).rounded()
+        let height = (height + (end.height - height) * part).rounded()
+        return CGRect(x: end.minX, y: top - height, width: end.width, height: height)
     }
 }

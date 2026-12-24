@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- In Settings, the mark of the open tab was drawn too thin and in the wrong place for a moment at every change of tab or page, and stopped on the way while the window changed its height. It now moves from tab to tab.
+
 ## [2.0.0] - 2026-12-24
 
 The whole interface is new. Your menu bar, its styles, limits, shortcuts and history stay as they are. "Changed" says where to find what has moved.

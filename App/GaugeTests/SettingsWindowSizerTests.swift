@@ -101,6 +101,49 @@ struct SettingsWindowSizerTests {
         #expect(!steps.areInATask)
     }
 
+    /// The mark in the tab bar moves at the same time, and must not stop until the window has its height.
+    @Test func theAppGoesOnWhileTheWindowGrows() async throws {
+        let sizer = windowSizer(reducesMotion: false)
+        let window = try plainWindow()
+        defer { window.close() }
+        sizer.follow(window)
+        let usual = window.contentLayoutRect.height
+        var heights: Set<CGFloat> = []
+        let timer = Timer.scheduledTimer(withTimeInterval: 0.01, repeats: true) { _ in
+            MainActor.assumeIsolated { _ = heights.insert(window.contentLayoutRect.height) }
+        }
+        defer { timer.invalidate() }
+        sizer.open("cpu", needing: 500)
+        #expect(await waitUntil { window.contentLayoutRect.height == 500 })
+        #expect(heights.contains { $0 > usual && $0 < 500 })
+    }
+
+    /// Closed or taken hold of on the way, it is as high as it would have become, not somewhere between.
+    @Test(arguments: [false, true])
+    func aWindowOnItsWayIsNotLeftThere(isClosed: Bool) async throws {
+        let screen = Screen(room: try #require(NSScreen.main).visibleFrame)
+        let sizer = SettingsWindowSizer(mac: .init(reducesMotion: { false }, isMouseDown: { screen.isMouseDown }))
+        let window = try plainWindow()
+        defer { window.close() }
+        let usual = window.frame.size
+        sizer.follow(window)
+        sizer.open("cpu", needing: 500)
+        #expect(await waitUntil { window.frame.height > usual.height })
+        #expect(window.contentLayoutRect.height < 500)
+        if isClosed {
+            window.close()
+            #expect(window.frame.size == usual)
+        } else {
+            screen.isMouseDown = true
+            let steps = Steps(of: window)
+            #expect(await waitUntil { window.contentLayoutRect.height == 500 })
+            #expect(steps.count == 1)
+            screen.isMouseDown = false
+            sizer.leave("cpu")
+            #expect(await waitUntil { window.frame.size == usual })
+        }
+    }
+
     /// Should it take longer once than the window waits, no room is left below for that.
     @Test func aHeightTakenTooEarlyIsPutRight() async throws {
         let sizer = windowSizer(restTime: 0)
