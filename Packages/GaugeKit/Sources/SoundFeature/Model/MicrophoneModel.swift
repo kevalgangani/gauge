@@ -12,7 +12,7 @@ struct SavedInputState: Codable, Equatable, Sendable {
     var volume: Float?
 
     /// Whether it was silent already, by everything it has: there is nothing to put back.
-    var isSilent: Bool { (wasMuted != nil || volume != nil) && wasMuted != false && (volume ?? 0) == 0 }
+    var isSilent: Bool { wasMuted != false && (volume ?? 0) == 0 }
 }
 
 /// Why Mic Mute shows a warning.

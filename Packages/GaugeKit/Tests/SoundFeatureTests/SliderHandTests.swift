@@ -197,6 +197,20 @@ private struct Dice: RandomNumberGenerator {
         #expect(told.count == 2 && (told.last ?? 1) < 0.361, "\(told)")
     }
 
+    /// Turned down, and before it answers the headphones connect again, at the volume they come with. The
+    /// hand begins anew there.
+    @Test func aVolumeThatWasMissingBeginsAnew() {
+        var (volume, told) = (0.8 as Double?, [Double]())
+        let level = SoundLevel(id: { "headphones" }, volume: { volume }, set: { told.append($0) })
+        let hand = SliderHand()
+        for _ in 0..<5 { hand.move(level, by: -0.1, upTo: 1) }
+        volume = nil
+        hand.notice(level)
+        volume = 0.8
+        hand.move(level, by: -0.05, upTo: 1)
+        #expect(abs((told.last ?? 0) - 0.75) < 0.0001, "\(told)")
+    }
+
     /// The device can't say its volume for a moment, as while it connects again. That isn't 0.
     @Test func aVolumeThatIsMissingEndsADrag() {
         var (volume, told) = (0.8 as Double?, [Double]())
