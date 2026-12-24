@@ -18,15 +18,9 @@ SOURCES = ROOT / "Packages/GaugeKit/Sources"
 APP = ROOT / "App/Gauge"
 
 # Modules whose texts are not ready for translation yet. Take a module out once it passes; new ones are checked.
-NOT_READY = {"DiskFeature"}
+NOT_READY = set()
 
-# Files other work still changes, by folder: their texts count as used and aren't checked yet.
-LATER = {
-    "GaugeUI": {
-        "BarRow.swift", "DisclosureRow.swift", "DraggableRows.swift", "Feature.swift", "HistorySection.swift",
-        "MenuBarItem.swift", "RowParts.swift", "SwitchRow.swift",
-    },
-}
+LATER = {}
 
 # Texts with a number whose words are the same for every number in en, hi, es, de, fr, pt-BR, ja and zh-Hans.
 NO_PLURAL = {
@@ -53,7 +47,7 @@ _SHOWN = re.compile(
     r"\bresource|\.help|\.accessibility(?:Label|Hint|Value)|\.navigationTitle)\s*(?:\(\s*)?$")
 _NOT_SHOWN = re.compile(
     r"(?:\b(?:verbatim|systemName|systemImage|symbolName|category|subject|debugDescription|defaultValue):|"
-    r"#Preview\(|\bfunction\(|\b(?:valueMissing|serviceNotFound|fatalError|preconditionFailure|assertionFailure)\(|"
+    r"#Preview\(|\bfunction\(|\b(?:valueMissing|serviceNotFound|fatalError|preconditionFailure|assertionFailure)\(|\bcapacityUnavailable\([^()]*\breason:|"
     r"(?:\b[lL]ogger|Log\.logger\([^()]*\))\s*\.(?:debug|info|notice|warning|error|fault|log)\()\s*$")
 _DEFAULT_VALUE = re.compile(r"\"§\"\s*,\s*defaultValue:\s*$")
 _SPECIFIER = re.compile(r"%(?:\d+\$)?[-+0-9.]*(?:lld|llu|ld|lu|lf|[@dfsu])")
@@ -218,10 +212,17 @@ def check_module(folder, later=()):
                 checked.add(label)
             else:
                 problems.append("%s: not in the catalog: %r" % (path.relative_to(folder.parent), label))
-    problems += ["%s: not used in the code: %r" % (name, key) for key in catalog if key not in used]
+    # An entry translators skip is the compiler's, not ours: the export needs it to leave it out.
+    problems += [
+        "%s: not used in the code: %r" % (name, key)
+        for key, entry in catalog.items() if key not in used and entry.get("shouldTranslate", True)]
     problems += ["%s: %s" % (name, problem) for key, entry in catalog.items() if key in checked
                  for problem in _entry_problems(name, key, entry)]
     return problems
+
+
+# The export adds these itself: the app's name and copyright line.
+_BUNDLE_TEXTS = {"CFBundleDisplayName", "CFBundleName", "NSHumanReadableCopyright"}
 
 
 def check_info_plist(folder):
@@ -230,7 +231,9 @@ def check_info_plist(folder):
         reasons = {key: value for key, value in plistlib.load(file).items() if key.endswith("UsageDescription")}
     catalog = _catalog(folder, "InfoPlist.xcstrings") or {}
     problems = ["Info.plist: not in InfoPlist.xcstrings: %r" % key for key in reasons if key not in catalog]
-    problems += ["InfoPlist.xcstrings: not used in Info.plist: %r" % key for key in catalog if key not in reasons]
+    problems += [
+        "InfoPlist.xcstrings: not used in Info.plist: %r" % key
+        for key in catalog if key not in reasons and key not in _BUNDLE_TEXTS]
     for key, entry in catalog.items():
         if key in reasons and _english(entry) != reasons[key]:
             problems.append("InfoPlist.xcstrings: the English for %r is not Info.plist's" % key)

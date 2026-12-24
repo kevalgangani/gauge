@@ -42,7 +42,7 @@ extension DiskMonitor {
     static func activityReading(_ model: DiskModel) -> MenuBarReading {
         let rates = model.displayedRates
         let history = MenuBarReading.recent(model.rateHistory.elements)
-        let peak = DiskActivityTile.peak(history)
+        let peak = DiskActivity.peak(history)
         func half(_ symbol: String, _ label: String.LocalizationValue, _ rate: Double?) -> MenuBarPair.Half {
             MenuBarPair.Half(
                 symbol: symbol, label: resource(label), valueText: rate.map { Formatters.bytesPerSecond($0) },

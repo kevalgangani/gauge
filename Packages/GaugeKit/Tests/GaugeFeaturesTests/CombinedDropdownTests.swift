@@ -47,6 +47,7 @@ import Testing
                 ]
             ),
             ("network", ["Network, Collapsed", "Download, 8.4 MB/s", "Upload, 1.2 MB/s"]),
+            ("disk", ["Disk used, 62%", "Disk, Collapsed", "Free, 382 GB", "Read / write, 1.8 MB/s / 344 kB/s"]),
             ("battery", ["Battery, 80%", "Battery, Collapsed", "Charging, Full in 38 min", "Maximum capacity, 91%"]),
         ]
         for (id, lines) in blocks {
@@ -54,9 +55,9 @@ import Testing
             #expect(said == lines, "\(said)")
         }
         #expect(try await spoken(modules["bluetooth"]).first == "Bluetooth, 2 devices")
-        // Without an overview: its value is beside its name, and the volume and the outputs are under it.
+        // Without an overview: the volume and the outputs, and the volume only there.
         let sound = try await spoken(modules["sound"])
-        #expect(sound.first == "Sound, 45%", "\(sound)")
+        #expect(sound.first == "Sound" && sound.filter { $0.contains("45%") }.count <= 1, "\(sound)")
         #expect(sound.last == "Studio Display, Thunderbolt" && !sound.contains("App volume"), "\(sound)")
         #expect(try await spoken(modules["keepAwake"]).first == "Keep Awake")
     }

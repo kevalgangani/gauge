@@ -4,6 +4,7 @@ import SystemKit
 
 @testable import BatteryFeature
 @testable import CPUFeature
+@testable import DiskFeature
 @testable import GPUFeature
 @testable import MemoryFeature
 @testable import NetworkFeature
@@ -109,6 +110,40 @@ struct MadeUpReadings {
                 }, timestamp: time)
         }
     }
+
+    // MARK: Disk
+
+    var drives: [DiskActivitySnapshot] {
+        var read: UInt64 = 0
+        var written: UInt64 = 0
+        return times { time, busy, _ in
+            read &+= UInt64(2 * 1_800_000 * (1 + max(busy, 0) * 20))
+            written &+= UInt64(2 * 344_000 * (1 + max(busy, 0) * 30))
+            let drive = BlockDriveCounters(
+                id: 1, bytesRead: read, bytesWritten: written, location: .internal, bsdName: "disk0")
+            return DiskActivitySnapshot(drives: [drive], timestamp: time)
+        }
+    }
+
+    static let volumes: VolumesSnapshot = {
+        let gigabyte: Int64 = 1_000_000_000
+        func volume(_ name: String, _ kind: VolumeKind, total: Int64, free: Int64, drive: UInt64?) -> Volume {
+            Volume(
+                id: kind == .internal ? "/" : "/Volumes/\(name)", name: name, kind: kind,
+                isStartup: kind == .internal, totalBytes: total * gigabyte, availableBytes: free * gigabyte,
+                driveID: drive)
+        }
+        return VolumesSnapshot(
+            volumes: [
+                volume("Macintosh HD", .internal, total: 995, free: 382, drive: 1),
+                volume("Backup", .external, total: 2_000, free: 140, drive: 2),
+                volume("Studio NAS", .network, total: 8_000, free: 2_900, drive: nil),
+            ],
+            unmounted: [
+                UnmountedVolume(id: "disk9s1", name: "Archive", sizeBytes: 500 * gigabyte, fileSystemKind: "exfat")
+            ],
+            timestamp: .now)
+    }()
 
     // MARK: Network
 

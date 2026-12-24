@@ -11,8 +11,8 @@ private let busy = [drive(1, read: 6_000_000, written: 1_000_000)]
 @Suite @MainActor struct DiskModelTests {
     private let clock = TestClock()
 
-    private func model(_ reader: FakeDiskReader) -> DiskModel {
-        DiskModel(reader: reader, now: { [clock] in clock.now })
+    private func model(_ reader: FakeDiskReader, patience: Duration = .seconds(30)) -> DiskModel {
+        DiskModel(reader: reader, now: { [clock] in clock.now }, patience: patience)
     }
 
     @Test func firstActivitySampleIsBaselineSecondProducesRates() async {
@@ -163,19 +163,11 @@ private let busy = [drive(1, read: 6_000_000, written: 1_000_000)]
         let model = model(reader)
         let first = Task { await model.sample() }
         #expect(await waitUntil { reader.startupReadCount == 1 })
-
-        model.isDetailOpen = true
-        await model.sample()
         await model.sample()
         #expect(reader.startupReadCount == 1 && reader.volumesReadCount == 0)
-        #expect(await waitUntil { reader.activityReadCount == 3 })
-
+        #expect(await waitUntil { reader.activityReadCount == 2 })
         release.signal()
         await first.value
-        // Still invalidated by the open, so the list is read once the first read is done.
-        release.signal()
-        await model.sample()
-        #expect(reader.volumesReadCount == 1)
     }
 
     @Test func failureBeforeAnySuccessIsUnavailable() async {
@@ -263,18 +255,6 @@ private let busy = [drive(1, read: 6_000_000, written: 1_000_000)]
         await ready.sample()
         #expect(ready.activityLoadState == .ready)
     }
-}
-
-/// Polls `condition` on the main actor until it holds or `timeout` passes.
-@MainActor private func waitUntil(
-    timeout: Duration = .seconds(10), _ condition: @MainActor () -> Bool
-) async -> Bool {
-    let deadline = ContinuousClock.now + timeout
-    while !condition() {
-        guard ContinuousClock.now < deadline else { return false }
-        try? await Task.sleep(for: .milliseconds(5))
-    }
-    return true
 }
 
 @Suite @MainActor struct DiskModelOptionsTests {

@@ -6,6 +6,7 @@ import GaugeTestSupport
 import GaugeUI
 import SwiftUI
 import SystemKit
+import Testing
 
 @testable import SoundFeature
 
@@ -81,6 +82,25 @@ final class SampleSound {
         return try await view.spoken()
     }
 
+    /// The dropdown in a window that takes the mouse and the keyboard, with the row of the app `open` open.
+    /// `body` gets it and a way to ask where the element called something is in it.
+    func onScreen(
+        open: String? = nil,
+        _ body: @MainActor (NSWindow, _ frame: @MainActor (String) throws -> CGRect) async throws -> Void
+    ) async throws {
+        try await ActiveApp.pretending {
+            let selection = DisclosureSelection(openID: open.map(SoundAppRow.rowID))
+            let window = Mouse.window(for: dropdown.environment(\.disclosureSelection, selection))
+            defer { window.close() }
+            ActiveApp.show(window)
+            let host = try #require(window.contentView)
+            try await body(window) { label in
+                let element = AccessibilityElement(of: host).all.first { $0.label.hasPrefix(label) }
+                return window.convertFromScreen(try #require(element, "\(label)").frame)
+            }
+        }
+    }
+
     func setting(_ app: String) -> AppAudioSetting { monitor.appAudio.setting(app) }
 
     // MARK: Made-up things
@@ -111,6 +131,13 @@ extension AccessibilityElement {
         let action = NSSelectorFromString("accessibilityPerformDecrement")
         guard let object, object.responds(to: action) else { return }
         object.perform(action)
+    }
+
+    /// Whether it has the keyboard.
+    @MainActor var isFocused: Bool {
+        let question = NSSelectorFromString("isAccessibilityFocused")
+        guard let object, object.responds(to: question) else { return false }
+        return object.value(forKey: "accessibilityFocused") as? Bool ?? false
     }
 
     /// Its value as VoiceOver says it. A slider also has a bare number, which `text` gives.

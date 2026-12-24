@@ -65,6 +65,7 @@ class CheckTextsTests(unittest.TestCase):
         Self.logger.error("Power report failed: \\(error)")
         let log = FailureTransitionLog(category: "memory", subject: "Swap usage")
         Text(verbatim: "Total")
+        throw StorageError.capacityUnavailable(mountPoint: "/", reason: "no root file system mounted")
         let kind = "Mouse" // not a text: the report's word
         #Preview("Loading, light") { View() }
         // "A comment"
@@ -74,6 +75,10 @@ class CheckTextsTests(unittest.TestCase):
     def test_a_mark_after_a_line_does_not_hide_the_next_lines_text(self):
         source = 'let kind = "Mouse"  // not a text: a key\nText("Gone missing")'
         self.assert_one(self.problems(source, {}), "Gone missing")
+
+    def test_an_entry_translators_skip_needs_no_use(self):
+        kept = entry(shouldTranslate=False)
+        self.assertEqual(self.problems("", {"%@": kept}), [])
 
     def test_a_multiline_text_is_read_as_the_compiler_reads_it(self):
         source = 'Text("""\n    One sentence \\\n    over two lines.\n    """, bundle: .module)'
@@ -105,6 +110,15 @@ class CheckTextsTests(unittest.TestCase):
             (app / "InfoPlist.xcstrings").write_text(
                 json.dumps({"strings": {"NSSomeUsageDescription": entry(localizations=english)}}))
             self.assert_one(check_texts.check_info_plist(app), "NSSomeUsageDescription", "English")
+
+            # The export adds the app's name and copyright line; they need a comment like any text.
+            english["en"]["stringUnit"]["value"] = "Why."
+            strings = {"NSSomeUsageDescription": entry(localizations=english), "CFBundleName": entry()}
+            (app / "InfoPlist.xcstrings").write_text(json.dumps({"strings": strings}))
+            self.assertEqual(check_texts.check_info_plist(app), [])
+            strings["CFBundleName"] = {}
+            (app / "InfoPlist.xcstrings").write_text(json.dumps({"strings": strings}))
+            self.assert_one(check_texts.check_info_plist(app), "CFBundleName", "no comment")
 
 
 if __name__ == "__main__":

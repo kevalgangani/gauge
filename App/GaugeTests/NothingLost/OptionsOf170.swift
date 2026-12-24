@@ -1,3 +1,4 @@
+import Foundation
 import GaugeCore
 import GaugeUI
 import Testing
@@ -10,16 +11,20 @@ struct OptionOf170: CustomTestStringConvertible, Sendable {
         /// A tab of the App Switcher's page.
         case switcher(String)
         case general
+        case combined
+        /// The popover of the Combined reading with this id.
+        case reading(String)
         /// The switches beside the pages' names.
         case sidebar
     }
 
     /// How the option is changed. The first text is the control's name.
     enum Control: Sendable {
-        /// Turned the other way. `hides` is what it stands for in a list of hidden things.
-        case toggle(String, hides: String? = nil)
-        /// Taken off a list.
-        case remove(String)
+        /// Turned the other way. `hides` is what it stands for in a list of hidden things, `lists` in one
+        /// of chosen things.
+        case toggle(String, hides: String? = nil, lists: String? = nil)
+        /// A button, such as one that takes something off a list.
+        case press(String)
         case menu(String, shows: String, pick: String)
         /// One of several segments or pictures.
         case segment(shows: String, pick: String)
@@ -61,7 +66,44 @@ extension OptionOf170 {
     /// The switcher with pictures of windows.
     private static let pictures: [String: any Sendable] = ["switcher.layout": "previews"]
 
-    static let all = app + cpuAndGPU + memory + keepAwakeAndBluetooth + switcher + batteryAndSensors + network + sound
+    static let all =
+        app + cpuAndGPU + memory + keepAwakeAndBluetooth + switcher + batteryAndSensors + network + sound
+        + combined
+
+    /// A reading in a text style: the one of the settings is a graph.
+    private static let textReading: [String: any Sendable] = [
+        "combined.entry.temperature:value.textSize": "small", "combined.entry.temperature:value.textWeight": "medium",
+    ]
+    /// All that is saved of the look of CPU's reading.
+    private static let looks = ["showValue", "color", "graphWidth", "textSize", "textWeight"]
+
+    private static let combined = [
+        // Its style, with the look moving along.
+        OptionOf170(
+            "combined.entries", .reading("cpu:graph"), .segment(shows: "Graph", pick: "Ring"),
+            saves: "( cpu:ring , cpu.gpu:ring , temperature:value , battery.device.aa-bb-cc-dd-ee-ff:value )",
+            alongWith: looks.flatMap { ["combined.entry.cpu:graph.\($0)", "combined.entry.cpu:ring.\($0)"] }),
+        OptionOf170(
+            "combined.entries", .combined, .press("Remove CPU, Graph"),
+            saves: "( cpu.gpu:ring , temperature:value , battery.device.aa-bb-cc-dd-ee-ff:value )",
+            alongWith: looks.map { "combined.entry.cpu:graph.\($0)" }),
+        OptionOf170(
+            "combined.entry.cpu:graph.showValue", .reading("cpu:graph"), .toggle("Show the value next to it"),
+            saves: "0"),
+        OptionOf170(
+            "combined.entry.cpu:graph.color", .reading("cpu:graph"),
+            .menu("Colour", shows: "Custom", pick: "Automatic"), saves: nil),
+        OptionOf170(
+            "combined.entry.cpu:graph.graphWidth", .reading("cpu:graph"), .segment(shows: "Wide", pick: "Narrow"),
+            saves: "narrow"),
+        OptionOf170(
+            "combined.entry.temperature:value.textSize", .reading("temperature:value"),
+            .segment(shows: "Small", pick: "Regular"), saves: nil, given: textReading),
+        OptionOf170(
+            "combined.entry.temperature:value.textWeight", .reading("temperature:value"),
+            .segment(shows: "Medium", pick: "Semibold"), saves: "semibold", given: textReading),
+        OptionOf170("combined.dropdown", .combined, .toggle("Memory", lists: "memory"), saves: "( cpu )"),
+    ]
 
     private static let app = [
         OptionOf170(
@@ -137,7 +179,7 @@ extension OptionOf170 {
             "battery.airPodsAsOneItem", .module("bluetooth", .menuBar), .toggle("AirPods as one item"), saves: "0"),
         OptionOf170(
             "item.battery.device.aa-bb-cc-dd-ee-ff.enabled", .module("bluetooth", .menuBar),
-            .remove("Magic Mouse"), saves: "0",
+            .press("Remove Magic Mouse"), saves: "0",
             alongWith: ["item.battery.device.aa-bb-cc-dd-ee-ff.instances", "menuBar.order"]),
         OptionOf170(
             "item.battery.devices.warning.enabled", .module("bluetooth", .alerts),
@@ -252,6 +294,13 @@ extension OptionOf170 {
             saves: "com.apple.finder = showWithoutWindows"),
     ]
 
+    /// The speakers, and an output that isn't connected.
+    private static let awayOutput = Data(
+        #"""
+        [{"uid":"TV","name":"Living Room","isVirtual":false},
+        {"uid":"BuiltInSpeakerDevice","name":"Speakers","isVirtual":false}]
+        """#.utf8)
+
     private static let sound = [
         OptionOf170(
             "sound.apps.hideInactive", .module("sound", .dropdown), .toggle("Hide apps that aren't playing"),
@@ -273,5 +322,13 @@ extension OptionOf170 {
         OptionOf170(
             "sound.micMute.callAppsUnmute", .module("sound", .options), .toggle("Let call apps turn off Mic Mute"),
             saves: "0"),
+        OptionOf170(
+            "sound.cycleOutputs", .module("sound", .options), .toggle("Headphones", lists: "Headphones"),
+            saves: "( BuiltInSpeakerDevice, Headphones )"),
+        OptionOf170(
+            "sound.priority.output.list", .module("sound", .options), .press("Remove Living Room"),
+            saves: "isVirtual :false, name : Speakers , uid : BuiltInSpeakerDevice",
+            given: ["sound.priority.output.list": awayOutput]),
+        OptionOf170("sound.apps.hidden", .module("sound", .dropdown), .press("Show Safari"), saves: ""),
     ]
 }

@@ -44,6 +44,7 @@ final class AppDropdownActivator: DropdownActivating {
     private var previous: NSRunningApplication?
 
     func activateApp() {
+        guard !TestHost.isRunning else { return }
         guard let front = NSWorkspace.shared.frontmostApplication, front != .current else {
             NSApp.activate()
             return

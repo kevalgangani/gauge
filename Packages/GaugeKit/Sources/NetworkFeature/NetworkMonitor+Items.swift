@@ -69,6 +69,11 @@ extension NetworkMonitor {
             symbolName: "gauge.country", tint: .blue, defaultEnabled: false, supportedStyles: [.value],
             styleNames: [.value: LocalizedStringResource("Flag", bundle: .networkFeature)],
             isPresent: preferences.showPublicAddress && refresher.countryCode != nil,
+            absentText: preferences.showPublicAddress
+                ? LocalizedStringResource("Not known yet", bundle: .networkFeature)
+                : LocalizedStringResource("Option is off", bundle: .networkFeature),
+            absentHelp: preferences.showPublicAddress
+                ? nil : LocalizedStringResource("Turn on Show public IP address", bundle: .networkFeature),
             reading: { [refresher] in Self.countryReading(refresher.countryCode) })
     }
 

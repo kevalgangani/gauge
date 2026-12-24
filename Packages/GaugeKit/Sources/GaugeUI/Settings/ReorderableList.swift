@@ -6,12 +6,16 @@ import SwiftUI
 /// Remove instead. With Keyboard Navigation on, Tab stops at the handles, and the arrow keys move the
 /// row of the one that has the keyboard.
 ///
+/// The rows can stand in columns, read line by line. There are fewer where the longest name needs more room,
+/// as in a narrow window or in another language.
+///
 /// With ``onSelect(selected:perform:)`` one row is selected, as in a table: a click, the arrow keys
 /// and VoiceOver choose it, and Delete removes it.
 ///
 /// It fills one row of a grouped `Form`, so don't use it elsewhere.
 public struct ReorderableList<Row: View>: View {
     private let ids: [String]
+    private let columns: Int
     private let rowHeight: CGFloat
     private let onMove: (_ id: String, _ index: Int) -> Void
     private let canMove: (_ id: String) -> Bool
@@ -22,25 +26,30 @@ public struct ReorderableList<Row: View>: View {
     private var selectedID: String?
     private var select: ((_ id: String) -> Void)?
     @FocusState private var isFocused: Bool
+    @Environment(\.layoutDirection) private var layoutDirection
 
     /// Creates the list.
     ///
     /// - Parameters:
     ///   - ids: The rows' ids, in order.
+    ///   - columns: How many rows stand side by side at most.
     ///   - rowHeight: Every row's height.
     ///   - onMove: Moves the row with an id to an index.
-    ///   - canMove: Whether the row with an id has a place of its own. Those that haven't come last.
+    ///   - canMove: Whether the row with an id has a place of its own. Those that haven't come last, and
+    ///     have no handle.
     ///   - onRemove: Removes the row with an id; nil for a list whose rows stay.
     ///   - canRemove: Whether the row with an id can be removed.
     ///   - name: What VoiceOver calls the row with an id.
     ///   - row: The content between the handle and the trash button.
     public init(
-        ids: [String], rowHeight: CGFloat = 40, onMove: @escaping (_ id: String, _ index: Int) -> Void,
+        ids: [String], columns: Int = 1, rowHeight: CGFloat = 40,
+        onMove: @escaping (_ id: String, _ index: Int) -> Void,
         canMove: @escaping (_ id: String) -> Bool = { _ in true }, onRemove: ((_ id: String) -> Void)? = nil,
         canRemove: @escaping (_ id: String) -> Bool = { _ in true },
         name: @escaping (_ id: String) -> Text, @ViewBuilder row: @escaping (_ id: String) -> Row
     ) {
         self.ids = ids
+        self.columns = columns
         self.rowHeight = rowHeight
         self.onMove = onMove
         self.canMove = canMove
@@ -77,13 +86,27 @@ public struct ReorderableList<Row: View>: View {
         }
     }
 
-    private var rows: some View {
-        DraggableRows(ids: ids, rowHeight: rowHeight) { id in
-            selectable(id, listRow(id).accessibilityElement(children: .contain).accessibilityLabel(name(id)))
-                .accessibilityActions { actions(for: id) }
+    @ViewBuilder private var rows: some View {
+        if columns == 1 {
+            rows(columns: 1).formListRows()
+        } else {
+            // As many as the names leave room for.
+            ViewThatFits(in: .horizontal) {
+                ForEach((1...columns).reversed(), id: \.self) { rows(columns: $0) }
+            }
+        }
+    }
+
+    private func rows(columns: Int) -> some View {
+        DraggableRows(
+            ids: ids, columns: columns, rowHeight: rowHeight, hasLines: self.columns == 1, canMove: canMove
+        ) { id in
+            selectable(
+                id, listRow(id, columns: columns).accessibilityElement(children: .contain).accessibilityLabel(name(id))
+            )
+            .accessibilityActions { actions(for: id) }
         }
         .onMoveRow(perform: onMove)
-        .formListRows()
     }
 
     /// `row` with what selects it, in a list that has a selection.
@@ -101,13 +124,14 @@ public struct ReorderableList<Row: View>: View {
         }
     }
 
-    private func listRow(_ id: String) -> some View {
+    private func listRow(_ id: String, columns: Int) -> some View {
         let isSelected = id == selectedID
         return HStack(spacing: 8) {
             DragHandle()
+                .opacity(canMove(id) ? 1 : 0)
                 .focusable(canMove(id), interactions: .activate)
                 .onMoveCommand { direction in
-                    if direction == .up || direction == .down { move(of: id, by: direction == .up ? -1 : 1)?() }
+                    if let offset = offset(towards: direction, columns: columns) { move(of: id, by: offset)?() }
                 }
             row(id)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -129,6 +153,19 @@ public struct ReorderableList<Row: View>: View {
 
     /// How far the selection reaches past a row's content on each side.
     private static var selectionInset: CGFloat { 6 }
+
+    /// How many places on an arrow key moves a row: to the line above or below, or among columns to the one
+    /// beside it.
+    private func offset(towards direction: MoveCommandDirection, columns: Int) -> Int? {
+        let isMirrored = layoutDirection == .rightToLeft
+        switch direction {
+        case .up: return -columns
+        case .down: return columns
+        case .left where columns > 1: return isMirrored ? 1 : -1
+        case .right where columns > 1: return isMirrored ? -1 : 1
+        default: return nil
+        }
+    }
 
     /// The row above or below the selected one.
     private func neighbour(towards direction: MoveCommandDirection) -> String? {

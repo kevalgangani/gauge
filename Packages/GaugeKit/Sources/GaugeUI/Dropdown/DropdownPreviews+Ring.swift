@@ -60,7 +60,7 @@ enum RingPreviewData {
     }
 
     private static func ring(_ parts: [RingPart], _ value: String) -> RingView {
-        RingView(parts: parts, valueText: value, label: "Sample")
+        RingView(parts: parts, valueText: value, label: .verbatim("Sample"))
     }
 }
 

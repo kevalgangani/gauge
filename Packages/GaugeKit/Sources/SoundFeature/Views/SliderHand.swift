@@ -7,8 +7,8 @@ import Foundation
 struct SoundLevel {
     /// The device or the app it belongs to now; nil for none.
     let id: () -> String?
-    /// The volume as last read, 1 being 100%.
-    let volume: () -> Double
+    /// The volume as last read, 1 being 100%; nil while the device can't say it.
+    let volume: () -> Double?
     /// Reads it again, for a change that wasn't reported yet.
     var refresh: () -> Void = {}
     let set: (Double) -> Void
@@ -21,9 +21,14 @@ struct SoundLevel {
 /// way the hand went since. While a device doesn't answer, because it is slow or rounds a small step away,
 /// the way adds up. As soon as it says something else, that is the new start:
 /// - an answer near what was asked for is the same volume, rounded, so the hand keeps its place;
-/// - one that is louder, but not louder than what was asked for before, comes late from there. The hand
-///   has turned it down since, so it keeps its place too;
+/// - one that is louder can come late: it is on the way down to what was asked for, or was asked for
+///   itself and not answered yet. The hand has turned it down since, so it keeps its place too;
 /// - any other is a change from elsewhere, or a late answer on the way up. The way so far is forgotten.
+///
+/// After a ``rest`` the device has answered, if it ever does, and the hand begins anew at what it says. With
+/// one exception: while that is still the old, louder volume, the hand goes on from where it had turned it
+/// down to. So a move down never asks for more than the last one did, and a move up for one step more at
+/// most, unless something else changed the volume.
 ///
 /// In doubt the quieter one counts. A slow device may fall short that way. It never goes too far, which
 /// could hurt somebody's ears.
@@ -32,8 +37,12 @@ final class SliderHand {
     /// How far an answer can be from what was asked for and still be that, rounded. A device with only ten
     /// steps is half a step off at most, 0.05. A press of a volume key is more, a sixteenth.
     static let rounding = 0.055
-    /// After this many seconds without a move the device has said what it has to say.
+    /// How many seconds without a move are a rest.
     static let rest = 1.0
+    /// What a device hasn't answered after this many seconds, it never will.
+    static let patience = 10.0
+    /// The time in seconds. Tests have one of their own, so that a rest takes none.
+    static var clock: () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }
     /// How near 100% a slider that goes past it stays there.
     static let hold = 0.04
 
@@ -45,8 +54,8 @@ final class SliderHand {
     /// How far the hand went from `start`.
     private var way = 0.0
     private var lastAsked: Double?
-    /// The loudest it asked for since it began. An answer up to there can be a late one.
-    private var loudest = 0.0
+    /// What it asked for and the device hasn't answered yet, the oldest first.
+    private var pending: [Double] = []
     private var lastMove = -Double.infinity
 
     private enum Drag {
@@ -61,46 +70,78 @@ final class SliderHand {
 
     // MARK: Steps
 
+    /// Whose volume `level` is now, and how loud; nil when there is none. One that is missing for a moment,
+    /// as while headphones connect again, isn't 0: the hand has lost it, and begins anew with the next.
+    private func reading(_ level: SoundLevel) -> (id: String, volume: Double)? {
+        guard let id = level.id(), let volume = level.volume() else {
+            id = nil
+            return nil
+        }
+        return (id, volume)
+    }
+
     /// Moves `level` by `distance`, and returns what it asked for; nil when there is nothing to move.
     @discardableResult
     func move(_ level: SoundLevel, by distance: Double, upTo maximum: Double) -> Double? {
         level.refresh()
-        guard let id = level.id() else { return nil }
-        let volume = level.volume()
-        follow(id, volume)
-        return ask(level, for: start + way + distance, now: volume, upTo: maximum)
+        guard let now = reading(level) else { return nil }
+        follow(now.id, now.volume)
+        return ask(level, for: start + way + distance, now: now.volume, upTo: maximum)
     }
 
     /// The device said something new while the hand rests. Unnoticed, a volume that goes away and comes back
     /// to where the hand began would look like a device that hasn't answered yet.
     func notice(_ level: SoundLevel) {
-        guard let id = level.id(), id == self.id else { return }
-        follow(id, level.volume(), isMove: false)
+        guard let now = reading(level), now.id == id else { return }
+        follow(now.id, now.volume, isMove: false)
     }
 
     /// The slider asks for `value` without a drag, as an app that controls this one may. That is a step
     /// towards it: what the slider counted from may be long gone.
     func step(_ level: SoundLevel, towards value: Double, upTo maximum: Double) {
         level.refresh()
+        guard let volume = level.volume() else { return }
         let step = maximum / 10
-        move(level, by: min(max(value - level.volume(), -step), step), upTo: maximum)
+        move(level, by: min(max(value - volume, -step), step), upTo: maximum)
+    }
+
+    private static func isNear(_ one: Double, _ other: Double) -> Bool { abs(one - other) <= rounding }
+
+    private func begin(_ id: String, _ volume: Double) {
+        self.id = id
+        (start, way, lastAsked, pending) = (volume, 0, nil, [])
     }
 
     /// Takes in what the device says now.
     private func follow(_ id: String, _ volume: Double, isMove: Bool = true) {
-        let now = ProcessInfo.processInfo.systemUptime
+        let now = Self.clock()
+        let pause = now - lastMove
         defer { if isMove { lastMove = now } }
-        if id != self.id || now - lastMove > Self.rest {
+        guard id == self.id else {
             self.id = id
-            (start, way, loudest, lastAsked) = (volume, 0, volume, nil)
-        } else if volume != start {
-            let missing = start + way - volume
-            let isLate = missing < 0 && volume <= loudest + Self.rounding
-            if isLate || abs(missing) <= Self.rounding {
-                (start, way) = (volume, missing)
+            (start, way, lastAsked, pending) = (volume, 0, nil, [])
+            return
+        }
+        if pause > Self.patience { pending.removeAll { !Self.isNear($0, start + way) } }
+        if volume != start { hear(volume) }
+        // What it ignored on the way up mustn't come all at once when it listens again.
+        if pause > Self.rest { way = pending.isEmpty ? 0 : min(way, 0) }
+    }
+
+    /// The device says something new.
+    private func hear(_ volume: Double) {
+        let missing = start + way - volume
+        let isLate = volume < start || pending.contains { volume <= $0 + Self.rounding }
+        if missing < 0 ? isLate : Self.isNear(missing, 0) && !pending.isEmpty {
+            (start, way) = (volume, missing)
+            // Those before it won't come any more.
+            if let answered = pending.firstIndex(where: { abs($0 - volume) < 0.001 }) {
+                pending.removeFirst(answered + 1)
             } else {
-                (start, way, loudest, lastAsked) = (volume, 0, max(loudest, volume), nil)
+                pending.removeFirst(pending.firstIndex { Self.isNear($0, volume) } ?? 0)
             }
+        } else {
+            (start, way, lastAsked) = (volume, 0, nil)
         }
     }
 
@@ -111,7 +152,7 @@ final class SliderHand {
         // Said again only while it isn't so.
         if asked != volume || asked != lastAsked { level.set(asked) }
         lastAsked = asked
-        loudest = max(loudest, asked)
+        pending.append(asked)
         return asked
     }
 
@@ -119,7 +160,7 @@ final class SliderHand {
 
     func beginDrag(_ level: SoundLevel) {
         level.refresh()
-        drag = level.id().map { .held(id: $0, pointer: nil) } ?? .lost
+        drag = reading(level).map { .held(id: $0.id, pointer: nil) } ?? .lost
     }
 
     func endDrag() { drag = nil }
@@ -130,18 +171,15 @@ final class SliderHand {
     /// The pointer is at `value` of the slider; returns where the knob is then, nil for where the volume is.
     func dragged(_ level: SoundLevel, to value: Double, upTo maximum: Double) -> Double? {
         guard case .held(let id, let pointer) = drag else { return nil }
-        guard let pointer else {
-            // It went down there, on the knob or on the track: that is what the hand asks for.
-            follow(id, level.volume())
-            drag = .held(id: id, pointer: value)
-            return ask(level, for: value, now: level.volume(), upTo: maximum)
-        }
         level.refresh()
-        guard level.id() == id else {
+        guard let now = reading(level), now.id == id else {
             drag = .lost
             return nil
         }
         drag = .held(id: id, pointer: value)
-        return move(level, by: value - pointer, upTo: maximum)
+        if let pointer { return move(level, by: value - pointer, upTo: maximum) }
+        // It went down there, on the knob or on the track: that is what the hand asks for.
+        follow(id, now.volume)
+        return ask(level, for: value, now: now.volume, upTo: maximum)
     }
 }

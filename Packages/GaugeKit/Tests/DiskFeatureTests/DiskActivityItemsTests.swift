@@ -53,7 +53,7 @@ import Testing
         #expect(DiskMonitor.volumeReading(model, uuid: "U-1").history.count == 300)
         let rates = DiskMonitor.activityReading(model)
         #expect(rates.history == Array(repeating: 1_000, count: 300))
-        #expect(rates.historyRange == 0...DiskActivityTile.peakFloor)
+        #expect(rates.historyRange == 0...DiskActivity.peakFloor)
     }
 
     @Test func activityDotsShowReadingAndWriting() async throws {

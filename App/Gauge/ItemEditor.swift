@@ -101,7 +101,8 @@ struct ItemEditor: View {
                     .opacity(item.isPresent ? 1 : 0.5)
                 ListedItemName(
                     title: editor.title(of: instance) ?? item.title,
-                    style: editor.styleName(of: instance) ?? options.style.displayName, isPresent: item.isPresent)
+                    style: editor.styleName(of: instance) ?? options.style.displayName, absentText: item.awayText,
+                    absentHelp: item.awayHelp)
             }
         }
         .accessibilityHidden(true)
@@ -135,15 +136,19 @@ struct ItemEditor: View {
 struct ListedItemName: View {
     let title: LocalizedStringResource
     let style: LocalizedStringResource
-    let isPresent: Bool
+    /// Why the item isn't there now; nil for one that is.
+    let absentText: LocalizedStringResource?
+    /// What can be done about it, as a help tag.
+    let absentHelp: LocalizedStringResource?
 
     var body: some View {
         HStack(spacing: 8) {
             (Text(title) + Text(verbatim: " ") + Text(style).foregroundStyle(.secondary)).lineLimit(1)
-            if !isPresent {
+            if let absentText {
                 Spacer(minLength: 0)
-                Text("Not Available").foregroundStyle(.secondary).lineLimit(1).layoutPriority(1)
+                Text(absentText).foregroundStyle(.secondary).lineLimit(1).layoutPriority(1)
             }
         }
+        .help(absentHelp.map { Text($0) } ?? Text(verbatim: ""))
     }
 }

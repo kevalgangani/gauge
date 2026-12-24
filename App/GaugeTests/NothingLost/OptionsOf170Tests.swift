@@ -29,7 +29,7 @@ struct OptionsOf170Tests {
         case .toggle:
             #expect(control.text == (isOn(option, in: modules) ? "1" : "0"))
             control.press(until: hasSaved)
-        case .remove:
+        case .press:
             control.press(until: hasSaved)
         case .menu(_, let shows, let pick):
             #expect(control.text == shows)
@@ -106,7 +106,8 @@ struct OptionsOf170Tests {
         "module.": "the row of module.memory above, and MenuBarOf170Tests",
         "dropdown.": "the rows of dropdown.cpu above, and DropdownCustomizationTests",
         // Places and lists, changed by dragging and adding.
-        "menuBar.": "MenuBarOrderSettingsTests", "combined.": "CombinedSettingsTests",
+        "menuBar.": "MenuBarOrderSettingsTests",
+        "combined.entry.cpu:graph.text": "the rows of temperature:value above: a graph has no text",
         "switcher.previewPausedApps": "SettingsTabsTests", "switcher.shortcut.": "ShortcutRecorderTests",
         "KeyboardShortcuts_": "the sheet, above",
         // What Gauge remembers, without a control.
@@ -133,15 +134,21 @@ struct OptionsOf170Tests {
     /// Whether what a switch stands for is on.
     private func isOn(_ option: OptionOf170, in modules: StandInModules) -> Bool {
         let value = modules.store.defaults.object(forKey: option.key)
-        if case .toggle(_, let hides?) = option.control {
-            return !(value as? [String] ?? []).contains(hides)
-        }
+        if case .toggle(_, let hides?, _) = option.control { return !(value as? [String] ?? []).contains(hides) }
+        if case .toggle(_, _, let lists?) = option.control { return (value as? [String] ?? []).contains(lists) }
         return value as? Bool ?? false
     }
 
     /// A saved value on one line, as `OptionOf170` writes it.
     private static func plain(_ saved: String) -> String {
-        saved.replacing(/[\s"\[\]{};]+/, with: " ").trimmingCharacters(in: .whitespaces)
+        var saved = saved
+        // The names in JSON come in any order.
+        if let json = try? JSONSerialization.jsonObject(with: Data(saved.utf8)),
+            let sorted = try? JSONSerialization.data(withJSONObject: json, options: .sortedKeys)
+        {
+            saved = String(bytes: sorted, encoding: .utf8) ?? saved
+        }
+        return saved.replacing(/[\s"\[\]{};]+/, with: " ").trimmingCharacters(in: .whitespaces)
     }
 
     // MARK: - Pages and controls
@@ -157,6 +164,12 @@ struct OptionsOf170Tests {
         case .switcher(let id):
             let tab = try #require(modules.appSwitcher.tabs.first { $0.id == id })
             view = AnyView(Form { tab.content }.formStyle(.grouped))
+        case .combined:
+            modules.model.destination = .combined
+            view = AnyView(CombinedSettingsPane(model: modules.model))
+        case .reading(let id):
+            let reading = try #require(modules.model.combined.readings.first { $0.entryID == id })
+            view = AnyView(CombinedReadingPopover(model: modules.model, readingID: reading.id))
         case .general, .sidebar:
             let app = try #require(HostApp.delegate)
             modules.model.destination = .general
@@ -168,6 +181,8 @@ struct OptionsOf170Tests {
             contentRect: NSRect(x: 0, y: 0, width: 900, height: 1_600), styleMask: [.titled], backing: .buffered,
             defer: false)
         window.isReleasedWhenClosed = false
+        // The Settings view orders its window in.
+        window.alphaValue = 0
         window.contentView = NSHostingView(
             rootView:
                 view
@@ -191,8 +206,8 @@ struct OptionsOf170Tests {
             all.first { $0.role == role.rawValue && $0.label.hasPrefix(name) }
         }
         switch option.control {
-        case .toggle(let name, _): return named(.checkBox, name) ?? toggle(after: name, in: all)
-        case .remove(let name): return named(.button, "Remove \(name)")
+        case .toggle(let name, _, _): return named(.checkBox, name) ?? toggle(after: name, in: all)
+        case .press(let name): return named(.button, name)
         case .menu(let name, _, _): return named(.popUpButton, name)
         case .segment(let shows, _):
             return all.first {

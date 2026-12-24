@@ -8,6 +8,7 @@ import SystemKit
 @testable import BluetoothFeature
 @testable import CPUFeature
 @testable import ClockFeature
+@testable import DiskFeature
 @testable import GPUFeature
 @testable import KeepAwakeFeature
 @testable import MemoryFeature
@@ -53,10 +54,11 @@ struct MadeUpModules {
         let memory = maker.memory
         let sensors = maker.sensors
         let network = maker.network
+        let disk = maker.disk
         let battery = maker.battery
         let bluetooth = maker.bluetooth
         let sound = maker.sound
-        all = [cpu, gpu, memory, sensors, network, battery, bluetooth, sound, maker.keepAwake, maker.clock]
+        all = [cpu, gpu, memory, sensors, network, disk, battery, bluetooth, sound, maker.keepAwake, maker.clock]
         guard mac != .starting else { return }
 
         for _ in 0..<max(samples, 3) {
@@ -65,6 +67,10 @@ struct MadeUpModules {
             await memory.model.sample()
             await sensors.model.sample()
             await network.model.sample()
+            // Looked at while it reads, so that the list is measured, as when its block is open.
+            disk.model.isDetailOpen = true
+            await disk.model.sample()
+            disk.model.isDetailOpen = false
             await battery.model.sample()
         }
         battery.energy.open()
@@ -135,6 +141,13 @@ private struct Maker {
             changeWatcher: QuietNetwork(),
             configurationReader: MadeUpConfiguration(value: MadeUpReadings.configuration),
             processReader: MadeUpNetworkProcesses(readings: script([MadeUpReadings.traffic])), settings: settings)
+    }
+
+    var disk: DiskMonitor {
+        DiskMonitor(
+            reader: MadeUpDisks(activity: script(readings.drives), volumes: script([MadeUpReadings.volumes])),
+            volumeActions: UntouchedDisks(), notificationCenter: NotificationCenter(), settings: settings,
+            preferences: DiskPreferences(defaults: defaults))
     }
 
     var battery: BatteryMonitor {

@@ -80,7 +80,7 @@ private let gigabyte: Int64 = 1_000_000_000
             purgeable: 250 * gigabyte)
         let m = try diskMonitor(reader: FakeDiskReader(volumes: [.success(volumes([disk, backup], at: 0))]))
         m.choices.remember([backup])
-        m.choices.setChosen(true, "U-1")
+        m.model.trackedVolumeIDs = ["U-1"]
         await m.model.sample()
         let item = try #require(m.menuBarItems.first { $0.id == "disk.volume.U-1" })
         m.preferences.menuBarValue = .free

@@ -77,6 +77,18 @@ private func twoSamples() -> [Result<NetworkSnapshot, any Error>] {
         #expect(item.supportedStyles == [.value])
     }
 
+    @Test func theCountryItemSaysWhatItWaitsFor() throws {
+        let (monitor, preferences) = try makeMonitor()
+        func item() -> MenuBarItem? { monitor.menuBarItems.first { $0.id == "network.country" } }
+        func words() -> String? { item().map { String(localized: $0.absentText) } }
+        func help() -> String? { item()?.awayHelp.map { String(localized: $0) } }
+        #expect(words() == "Option is off")
+        #expect(help() == "Turn on Show public IP address")
+        preferences.showPublicAddress = true
+        #expect(words() == "Not known yet")
+        #expect(help() == nil)
+    }
+
     @Test func theCountryReadingIsTheFlagReadAsTheCountry() {
         let reading = NetworkMonitor.countryReading("NZ", locale: Locale(identifier: "en_US"))
         #expect(reading.valueText == "🇳🇿")

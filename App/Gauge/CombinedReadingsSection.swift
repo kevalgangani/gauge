@@ -45,7 +45,9 @@ struct CombinedReadingsSection: View {
             HStack(spacing: 10) {
                 SidebarIcon(symbolName: reading.item.symbolName, tint: reading.item.tint)
                     .saturation(reading.isPresent ? 1 : 0)
-                ListedItemName(title: reading.item.title, style: reading.styleName, isPresent: reading.isPresent)
+                ListedItemName(
+                    title: reading.item.title, style: reading.styleName, absentText: reading.item.awayText,
+                    absentHelp: reading.item.awayHelp)
             }
             .opacity(reading.isPresent ? 1 : Self.awayOpacity)
             // The row has the same name.

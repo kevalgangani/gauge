@@ -45,7 +45,7 @@ struct MenuBarOrderSection: View {
         if let instance = model.instance(id: id) {
             MenuBarOrderRow(
                 instance: instance, style: styleName(of: instance),
-                state: Self.state(of: instance, isModuleOn: isModuleOn(instance)),
+                state: Self.state(of: instance, isModuleOn: isModuleOn(instance)), help: instance.item?.awayHelp,
                 spacerWidth: Binding(
                     get: { model.spacerWidth(id: id) }, set: { model.setSpacerWidth($0, id: id) }))
         }
@@ -75,7 +75,7 @@ struct MenuBarOrderSection: View {
 
     /// Why an item in the list isn't in the menu bar now; nil for one that is.
     private static func state(of instance: MenuBarInstance, isModuleOn: Bool) -> LocalizedStringResource? {
-        if instance.item?.isPresent == false { return "Not Connected" }
+        if let text = instance.item?.awayText { return text }
         return isModuleOn ? nil : "Off"
     }
 }
@@ -87,6 +87,8 @@ private struct MenuBarOrderRow: View {
     let style: LocalizedStringResource?
     /// Why it isn't in the menu bar now, such as a device that isn't connected.
     let state: LocalizedStringResource?
+    /// What can be done about that, as a help tag.
+    let help: LocalizedStringResource?
     @Binding var spacerWidth: MenuBarSpacerWidth
 
     var body: some View {
@@ -115,6 +117,7 @@ private struct MenuBarOrderRow: View {
             }
         }
         .opacity(isActive ? 1 : Self.offOpacity)
+        .help(help.map { Text($0) } ?? Text(verbatim: ""))
     }
 
     private var widthPicker: some View {

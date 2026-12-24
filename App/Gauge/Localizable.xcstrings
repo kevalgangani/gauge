@@ -313,7 +313,7 @@
       "comment" : "About page. When updates were last checked for. %@ is a time, e.g. 18:40."
     },
     "Launch at login" : {
-      "comment" : "Settings, General, and Welcome window: title of a switch: Gauge starts when the user logs in."
+      "comment" : "Settings, General, and Welcome window: title of a switch: Gauge starts when the user logs in. macOS's own setting is 'Open at Login'; use the words your macOS uses for it."
     },
     "Licence" : {
       "comment" : "About page. The licence Gauge is under; its value is MIT."
@@ -342,14 +342,8 @@
     "No update found" : {
       "comment" : "About page. State of updates after a check that found nothing, without knowing why."
     },
-    "Not Available" : {
-      "comment" : "Settings: at the end of the row of a menu bar item or reading whose thing isn't there now, such as a disk that was ejected or headphones that aren't connected. It is dimmed and stays in the list. Little room: about 16 characters."
-    },
     "Not available on this Mac" : {
       "comment" : "Welcome window. On the greyed-out card of a module this Mac has no hardware for."
-    },
-    "Not Connected" : {
-      "comment" : "General page, menu bar order. The Bluetooth device of this item isn't connected."
     },
     "Nothing here is in the menu bar." : {
       "comment" : "Settings, Menu Bar tab of a module: in place of the list, while none of the module's items is shown in the menu bar."

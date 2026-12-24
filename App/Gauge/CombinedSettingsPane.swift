@@ -61,7 +61,7 @@ struct CombinedSettingsPane: View {
     private var dropdownSection: some View {
         Section {
             ReorderableList(
-                ids: combined.dropdownRows.map(\.featureID.rawValue), rowHeight: 34,
+                ids: combined.dropdownRows.map(\.featureID.rawValue), columns: 3, rowHeight: 28,
                 onMove: { combined.moveDropdownModule(FeatureID(rawValue: $0), to: $1) },
                 canMove: { combined.dropdownIDs.contains(FeatureID(rawValue: $0)) },
                 name: { id in feature(id).map { Text(type(of: $0).displayName) } ?? Text(verbatim: "") },
@@ -79,17 +79,23 @@ struct CombinedSettingsPane: View {
         combined.dropdownRows.first { $0.featureID.rawValue == id }
     }
 
+    /// How wide macOS 27 draws a mini switch.
+    private static let switchWidth: CGFloat = 36
+
     private func dropdownRow(_ feature: any Feature) -> some View {
         let appearance = SettingsPageAppearance.module(feature)
         let id = feature.featureID
         let isIncluded = Binding(
             get: { combined.dropdownIDs.contains(id) },
             set: { combined.setDropdownIncluded($0, featureID: id) })
-        return HStack(spacing: 10) {
+        return HStack(spacing: 8) {
             SidebarIcon(symbolName: appearance.symbolName, tint: appearance.tint)
             appearance.title.lineLimit(1).accessibilityHidden(true)
             Spacer(minLength: 8)
-            BareSwitch(appearance.title, isOn: isIncluded).controlSize(.mini)
+            BareSwitch(appearance.title, isOn: isIncluded)
+                .controlSize(.mini)
+                // Until it is drawn it says it is as wide as a regular one, which would cost a column.
+                .frame(idealWidth: Self.switchWidth)
         }
     }
 }

@@ -25,6 +25,8 @@ final class SoundModel {
     private(set) var isCurrentHeadphones = false
     /// Whether the model has read the system at least once.
     private(set) var hasRead = false
+    /// Whether the last reading failed, so nobody knows which outputs there are.
+    private(set) var isUnreadable = false
     /// The output alert sounds play through.
     private(set) var soundEffectsDevice: AudioDevice?
     /// Whether the volume is the display's own, set over DDC because macOS can't set it.
@@ -73,6 +75,7 @@ final class SoundModel {
     /// Reads everything again, and listens to the current output if it changed.
     func refresh() {
         let outputs = hardware.devices(.output)
+        isUnreadable = hardware.lastListFailed
         let defaultID = hardware.defaultDevice(.output)
         let current = defaultID.flatMap { id in outputs.first { $0.id == id } }
         self.outputs = outputs
@@ -93,8 +96,11 @@ final class SoundModel {
         }
         soundEffectsDevice = hardware.soundEffectsDevice().flatMap { id in outputs.first { $0.id == id } }
         hasRead = true
-        if !isReadOnly { noteOutput(current) }
-        onDevicesRead?(outputs, current?.uid)
+        // A list that can't be read says nothing about what was plugged in or out.
+        if !isUnreadable {
+            if !isReadOnly { noteOutput(current) }
+            onDevicesRead?(outputs, current?.uid)
+        }
         if isObserving, defaultID != observedOutput {
             observedOutput = defaultID
             hardware.observe(key: Self.observerKey, device: defaultID, scope: .output) { [weak self] in
