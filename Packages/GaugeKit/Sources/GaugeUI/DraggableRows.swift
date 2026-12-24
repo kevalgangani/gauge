@@ -129,8 +129,8 @@ public struct DraggableRows<Row: View>: View {
         let canDrag = !isPaused && canMove(id)
         return row(id)
             .frame(height: rowHeight)
-            .onGeometryChange(for: CGRect.self) {
-                $0.frame(in: .named(Self.space))
+            .onGeometryChange(for: CGRect.self) { [space = Self.space] in
+                $0.frame(in: .named(space))
             } action: { [frames] in
                 frames.byID[id] = $0
             }

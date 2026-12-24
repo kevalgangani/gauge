@@ -20,8 +20,10 @@ import os
 
     /// macOS writes "GMT+04:00" where it has no name for a zone; that is no name to find it by.
     @Test func gmtListsOnlyWhatIsCalledGMT() {
-        // Troll Station keeps GMT in winter, and macOS calls it that.
-        #expect(ids("GMT") == ["GMT", "Antarctica/Troll"])
+        // Some places keep GMT in winter: macOS 27.3 calls Troll Station's time so, 27.0 London's too.
+        let found = ids("GMT")
+        #expect(found.first == "GMT" && found.contains("Antarctica/Troll"), "\(found)")
+        #expect(found.allSatisfy { TimeZone(identifier: $0)?.secondsFromGMT(for: Self.now) == 0 }, "\(found)")
         #expect(ids("gmt+04").isEmpty)
     }
 

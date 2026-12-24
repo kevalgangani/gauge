@@ -105,7 +105,7 @@ struct SettingsPicturesTests {
             for (matches, name) in buttons {
                 try await writePopover(over: window, named: "settings-combined-\(name)", isDark: isDark) {
                     let root = AccessibilityElement(of: try #require(window.contentView))
-                    try #require(root.all.first { matches($0.label ?? "") && $0.canBePressed }).press()
+                    try #require(root.all.first { matches($0.label) && $0.canBePressed }).press()
                 }
             }
             model.combined.setEnabled(false)

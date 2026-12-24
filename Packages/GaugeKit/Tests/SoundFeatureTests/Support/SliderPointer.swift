@@ -138,7 +138,7 @@ final class SliderPointer {
     func focus(_ label: String) async throws {
         ActiveApp.show(window)
         var stop: NSView?
-        await waitUntil {
+        _ = await waitUntil {
             stop = (self.found(label)?.frame).flatMap { frame in
                 (try? self.views())?.first { view in
                     guard "\(type(of: view))".contains("KeyViewProxy") else { return false }
@@ -148,7 +148,8 @@ final class SliderPointer {
             }
             return stop != nil
         }
-        window.makeFirstResponder(try #require(stop, "\(label)"))
+        let place: NSView = try #require(stop, "\(label)")
+        window.makeFirstResponder(place)
         // SwiftUI moves its own focus there in the next update.
         #expect(await waitUntil { self.found(label)?.isFocused == true })
     }

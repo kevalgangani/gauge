@@ -313,7 +313,9 @@ extension WheelTests {
                     sound.hardware.repeatOne()
                 }
                 let isOver = [.otherOutput, .otherOutputNotReportedYet, .otherOutputAsLoud].contains(meddling)
-                #expect(asked.count == (isOver ? 7 : 13), "\(asked)")
+                // The sixth move is asked for before the output changes, or it never is: macOS 27.0 hands a
+                // move on only with the next one.
+                #expect(isOver ? (6...7).contains(asked.count) : asked.count == 13, "\(asked)")
                 let steps = zip(asked, asked.dropFirst()).map { $1 - $0 }
                 let step: Float = isUp ? 0.0265 : -0.0265
                 #expect(steps.allSatisfy { abs($0 - step) < 0.002 }, "\(steps)")

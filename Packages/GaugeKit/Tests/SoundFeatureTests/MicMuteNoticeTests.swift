@@ -8,26 +8,32 @@ import Testing
 /// Pins the notice on the screen after Mic Mute was turned on or off: it says "muted" only when that is
 /// true, and names the person's own shortcut.
 @Suite(.serialized) @MainActor struct MicMuteNoticeTests {
+    /// The shortcut a person has set, who may record another one meanwhile.
+    private final class Shortcut {
+        var text: String?
+        init(_ text: String?) { self.text = text }
+    }
+
     // MARK: What it says
 
     @Test func mutedItSaysSoWithTheShortcutThatIsSetNow() {
         let sound = SampleSound()
-        var keys: String? = "⌃⌥M"
+        let shortcut = Shortcut("⌃⌥M")
         var asked: [String] = []
         sound.monitor.setShortcutTexts { id in
             asked.append(id)
-            return keys
+            return shortcut.text
         }
         sound.monitor.toggleMicMute()
         #expect(sound.notices == [MicMuteNotice(state: .muted, shortcut: "⌃⌥M")])
         sound.monitor.toggleMicMute()
         #expect(sound.notices.last == MicMuteNotice(state: .off, shortcut: nil))
         // Recorded anew, or cleared.
-        keys = "F5"
+        shortcut.text = "F5"
         sound.monitor.toggleMicMute()
         #expect(sound.notices.last?.shortcut == "F5")
         sound.monitor.toggleMicMute()
-        keys = nil
+        shortcut.text = nil
         sound.monitor.toggleMicMute()
         #expect(sound.notices.last == MicMuteNotice(state: .muted, shortcut: nil))
         #expect(Set(asked) == ["sound.micMute"])

@@ -138,3 +138,106 @@ pt-BR,same,Apps,Apple's word in Portuguese too
 pt-BR,same,Celsius,The unit has the same name
 pt-BR,same,Fahrenheit,The unit has the same name
 de,room,Down,"Download: 52 points in a column of 76, and the legend's line has room"
+hi,same,%@ (AS%@),A name and a number in brackets
+ja,same,%@ (AS%@),A name and a number in brackets
+zh-Hans,same,%@ (AS%@),A name and a number in brackets
+hi,same,%@ rpm,A number and the unit's short form
+ja,same,%@ rpm,A number and the unit's short form
+zh-Hans,same,%@ rpm,A number and the unit's short form
+ja,same,%1$@ to %2$@ rpm,Two numbers and the unit's short form
+ja,same,%@ to %@,"Two values, joined by a sign"
+ja,same,%lld of %lld,"Two numbers, joined by a stroke"
+zh-Hans,same,%lld of %lld,"Two numbers, joined by a stroke"
+ja,same,%@ at %@,"Two values, joined by a colon"
+zh-Hans,same,%@ at %@,"Two values, joined by a colon"
+ja,same,Earbuds,"A product's name, which tells them from their case"
+zh-Hans,same,Apps,Apple's word in Chinese too
+zh-Hans,same,"%1$@, average of %2$#@count@","Its Chinese words stand around the plural form, where the check does not look"
+*,menu,"%1$@, %2$@","Two values and a comma, in different places"
+*,menu,%1$@ %2$@,"Two values side by side, both only spoken"
+hi,menu,Colours,Singular and plural are one word in this language
+ja,menu,Colours,Singular and plural are one word in this language
+zh-Hans,menu,Colours,Singular and plural are one word in this language
+hi,menu,Shortcuts,Singular and plural are one word in this language
+ja,menu,Shortcuts,Singular and plural are one word in this language
+zh-Hans,menu,Shortcuts,Singular and plural are one word in this language
+hi,menu,City,Singular and plural are one word in this language
+ja,menu,City,Singular and plural are one word in this language
+zh-Hans,menu,City,Singular and plural are one word in this language
+hi,menu,Disks,Singular and plural are one word in this language
+ja,menu,Disks,Singular and plural are one word in this language
+zh-Hans,menu,Disks,Singular and plural are one word in this language
+hi,menu,Interfaces,Singular and plural are one word in this language
+ja,menu,Interfaces,Singular and plural are one word in this language
+zh-Hans,menu,Interfaces,Singular and plural are one word in this language
+hi,menu,Speeds,Singular and plural are one word in this language
+ja,menu,Speeds,Singular and plural are one word in this language
+zh-Hans,menu,Speeds,Singular and plural are one word in this language
+ja,menu,Clock Faces,Singular and plural are one word in this language
+zh-Hans,menu,Clock Faces,Singular and plural are one word in this language
+ja,menu,Addresses,Singular and plural are one word in this language
+zh-Hans,menu,Addresses,Singular and plural are one word in this language
+de,menu,hours,One short form for one hour and for several
+ja,menu,hours,One short form for one hour and for several
+zh-Hans,menu,hours,One short form for one hour and for several
+de,menu,Fan,Singular and plural are one word in this language
+ja,menu,Fan,Singular and plural are one word in this language
+zh-Hans,menu,Fan,Singular and plural are one word in this language
+es,menu,Fan,"The plural, as the language says it before the word for history; only spoken"
+fr,menu,Fan,"The plural, as the language says it before the word for history; only spoken"
+pt-BR,menu,Fan,"The plural, as the language says it before the word for history; only spoken"
+hi,menu,Temperature,The word is short enough for the menu bar too
+ja,menu,Temperature,The word is short enough for the menu bar too
+zh-Hans,menu,Temperature,The word is short enough for the menu bar too
+hi,menu,Temperatures,The word is short enough for the menu bar too
+ja,menu,Temperatures,The word is short enough for the menu bar too
+zh-Hans,menu,Temperatures,The word is short enough for the menu bar too
+hi,menu,General,The first page in the sidebar; the other is the width of a gap
+hi,menu,Options for %@,A heading on one page and a spoken name on another
+ja,menu,Options for %@,A heading on one page and a spoken name on another
+hi,menu,Resume,"Buttons of two windows, for monitoring and for Welcome"
+zh-Hans,menu,Resume,"Buttons of two windows, for monitoring and for Welcome"
+es,menu,Battery power,A label with watts; the other is the module and a power source
+fr,menu,Battery power,A label with watts; the other is the module and a power source
+es,menu,Status,In the dropdown of Combined; the other is under Health in that of Battery
+fr,menu,Status,In the dropdown of Combined; the other is under Health in that of Battery
+zh-Hans,menu,Status,In the dropdown of Combined; the other is under Health in that of Battery
+de,menu,Download,The short form is the word itself
+fr,menu,Download,The short form is the word itself
+pt-BR,menu,Download,The short form is the word itself
+zh-Hans,menu,Download,The short form is the word itself
+de,menu,Upload,The short form is the word itself
+fr,menu,Upload,The short form is the word itself
+pt-BR,menu,Upload,The short form is the word itself
+zh-Hans,menu,Upload,The short form is the word itself
+fr,menu,Reset to Standard,"Buttons on two tabs, each for what is above it"
+fr,menu,Fully charged,"The dropdown says it in one place, a label in Settings in the other"
+zh-Hans,menu,Fully charged,"The dropdown says it in one place, a label in Settings in the other"
+fr,menu,Microphone,The word is short enough for the menu bar too
+ja,menu,Microphone,The word is short enough for the menu bar too
+zh-Hans,menu,Microphone,The word is short enough for the menu bar too
+fr,menu,no window,"Drawn in one place, only spoken in the other"
+ja,menu,no window,"Drawn in one place, only spoken in the other"
+pt-BR,menu,Low battery,"A device's state; the other is only spoken, after a level"
+ja,menu,Hottest temperature,A line of the graph; the other is only spoken
+ja,menu,Minimized windows,A label in Settings; the other is only spoken
+ja,menu,Not at All,Choices of two different menus
+zh-Hans,menu,Turn Off,Apple's word for the button and the state; the ring says On while the button is there
+zh-Hans,menu,Muted,Apple's word for the button and the state
+es,room,Menu Bar,The tabs are as wide as their names; seen whole in the window
+pt-BR,room,Menu Bar,The tabs are as wide as their names; seen whole in the window
+fr,room,Dropdown,The tabs are as wide as their names; seen whole in the window
+ja,room,Dropdown,The tabs are as wide as their names; seen whole in the window
+pt-BR,room,Dropdown,The tabs are as wide as their names; seen whole in the window
+es,room,Left,Seen whole before its bar
+fr,room,Earbuds,Names the line for VoiceOver; it is not drawn
+es,room,No open windows,Seen whole on the card
+de,room,Next window,"Seen whole below the icons, with the other three"
+fr,room,Next window,"Seen whole below the icons, with the other three"
+fr,room,By Last Use,Seen whole in its segment
+fr,room,Symbol & Value,Seen whole under its picture
+fr,room,Last 10 min,Seen whole beside the title of the longest graph
+fr,room,%lld Efficiency,The legend gives each kind a line of its own
+fr,room,%lld Performance,The legend gives each kind a line of its own
+fr,room,Load,Six letters; the item is as wide as its label
+pt-BR,room,Battery power,"One letter over, on a line with a short value"

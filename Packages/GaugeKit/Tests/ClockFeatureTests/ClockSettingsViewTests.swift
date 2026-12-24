@@ -122,7 +122,7 @@ import os
         defer { harness.store.cleanUp() }
         let view = options(harness)
         let tokyo = try #require(try await view.elements().first { $0.label == "Tokyo" && !$0.actionNames.isEmpty })
-        inOwnRunLoop { tokyo.perform("Move Up") }
+        inOwnRunLoop { _ = tokyo.perform("Move Up") }
         #expect(harness.preferences.cities == ["Asia/Tokyo", "Moon/Base", "Asia/Calcutta"])
         let remove = try #require(try await view.elements().first { $0.label == "Remove Kolkata" })
         remove.press()

@@ -247,7 +247,7 @@ final class CombinedPageTests {
                 features: features, settings: settings, sampler: Sampler(), activator: QuietActivator()),
             historyRecorder: HistoryRecorder(sources: [], isEnabled: false) { nil })
         let names = features.map(\.featureID.rawValue)
-        try read(CombinedSettingsPane(model: model).frame(width: 686, height: 1_000)) { root in
+        read(CombinedSettingsPane(model: model).frame(width: 686, height: 1_000)) { root in
             let rows = root.all.filter { names.contains($0.label) && $0.role == NSAccessibility.Role.group.rawValue }
             #expect(rows.map(\.label) == names)
             let lines = Dictionary(grouping: rows, by: \.frame.midY).sorted { $0.key > $1.key }.map(\.value.count)

@@ -148,7 +148,7 @@ struct SettingsWindowSizerTests {
     @Test func onlyTheUsersOwnFrameIsSaved() async throws {
         let window = try plainWindow(SavingWindow.self)
         defer { window.close() }
-        window.setFrameAutosaveName("settings")
+        _ = window.setFrameAutosaveName("settings")
         let own = window.frame
         let sizer = SettingsWindowSizer(mac: mac(saving: window))
         sizer.follow(window)
@@ -170,7 +170,7 @@ struct SettingsWindowSizerTests {
         let screen = Screen(room: try #require(NSScreen.main).visibleFrame)
         let window = try plainWindow(SavingWindow.self)
         defer { window.close() }
-        window.setFrameAutosaveName("settings")
+        _ = window.setFrameAutosaveName("settings")
         let own = window.frame
         var mac = mac(saving: window)
         mac.room = { _ in screen.room }

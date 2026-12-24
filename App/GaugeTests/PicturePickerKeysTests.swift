@@ -21,7 +21,8 @@ import Testing
             // Tab stops here only with Keyboard Navigation on in System Settings, so the view that
             // SwiftUI has for the keyboard gets it directly.
             let keyboard = window.contentView?.subviews.first { "\(type(of: $0))".contains("KeyViewProxy") }
-            window.makeFirstResponder(try #require(keyboard))
+            let place: NSView = try #require(keyboard)
+            window.makeFirstResponder(place)
             // SwiftUI moves its own focus there in the next update.
             try await Task.sleep(for: .milliseconds(200))
             let (forward, back) = direction == .leftToRight ? (Arrow.right, Arrow.left) : (.left, .right)

@@ -93,7 +93,7 @@ import Testing
             view as? NSSearchField ?? view.subviews.lazy.compactMap(find).first
         }
         let field = try #require(view.window.contentView.flatMap(find))
-        return (field, try #require(field.delegate as? any NSSearchFieldDelegate))
+        return (field, try #require(field.delegate))
     }
 
     private func type(_ command: Selector, in view: HostedView) async throws {

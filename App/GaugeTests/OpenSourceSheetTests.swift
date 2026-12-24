@@ -73,7 +73,7 @@ import Testing
     /// turn comes, unlike in `Mouse.drag`, whose last one would undo the width.
     private func dragCorner(of window: NSWindow, by delta: CGSize) async {
         let start = CGPoint(x: window.frame.maxX - 2, y: window.frame.minY + 2)
-        func event(_ type: NSEvent.EventType, _ share: CGFloat) -> NSEvent? {
+        let event: @MainActor @Sendable (NSEvent.EventType, CGFloat) -> NSEvent? = { type, share in
             let mouse = CGPoint(x: start.x + delta.width * share, y: start.y + delta.height * share)
             return NSEvent.mouseEvent(
                 with: type, location: window.convertPoint(fromScreen: mouse), modifierFlags: [],
