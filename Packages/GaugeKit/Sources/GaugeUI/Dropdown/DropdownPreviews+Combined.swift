@@ -166,7 +166,8 @@ final class PreviewModule<Name: PreviewModuleName>: Feature {
     init(sections: [DropdownSection], summary: AnyView, detail: @escaping () -> AnyView?) {
         self.summary = summary
         self.detail = detail
-        dropdownCustomization = DropdownCustomization(featureID: Self.id, sections: sections, colorWells: [])
+        dropdownCustomization = DropdownCustomization(
+            featureID: Self.id, sections: sections, colorWells: [], present: { [] })
     }
 
     let isAvailable = true

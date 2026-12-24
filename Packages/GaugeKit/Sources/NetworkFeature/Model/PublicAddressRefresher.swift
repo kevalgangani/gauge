@@ -7,13 +7,12 @@ import Observation
 /// It looks both families up when it becomes active, then every ``interval`` and, after a
 /// network change, once ``debounce`` has passed with no further change. When the service
 /// doesn't answer a round of lookups, the next one waits ``initialBackoff``, doubling after
-/// each failure up to ``maximumBackoff``; a success goes back to ``interval``. Turning it
-/// off cancels the timers and any lookup in flight and forgets the answers. Pausing
-/// (``setPaused(_:)``) cancels the timers and asks nothing, keeping the answers, the country
-/// and the backoff; resuming asks at once if the next lookup came due meanwhile, else waits
-/// for the rest of it. It raises
-/// ``NetworkEvent/publicAddressChanged(_:_:)`` when an address differs from the last one
-/// found, never for the first.
+/// each failure up to ``maximumBackoff``; a success goes back to ``interval``. Stopping and
+/// pausing (``setPaused(_:)``) cancel the timers and ask nothing, keeping the answers, the
+/// country and what was planned: starting or resuming asks at once only if the next lookup came
+/// due meanwhile, else waits for the rest of it. Turning the option off forgets everything
+/// (``forget()``). It raises ``NetworkEvent/publicAddressChanged(_:_:)`` when an address differs
+/// from the last one found, never for the first.
 @MainActor
 @Observable
 final class PublicAddressRefresher {
@@ -58,26 +57,31 @@ final class PublicAddressRefresher {
         subscription = events.subscribe { [weak self] event in self?.networkDidChange(event) }
     }
 
-    /// Starts or stops refreshing. Starting looks up at once (on resume, while paused);
-    /// stopping forgets everything.
+    /// Starts or stops refreshing. Starting asks only when the next lookup is due, so stopping
+    /// and starting again asks nothing sooner; stopping keeps the answers.
     func setActive(_ active: Bool) {
         guard active != isActive else { return }
         isActive = active
-        nextLookupAt = nil
-        if active {
-            if !isPaused { model.refreshNow() }
-        } else {
+        guard active else {
             cancelTimers()
-            model.reset()
-            lastAddresses = [:]
-            nextBackoff = Self.initialBackoff
-            setCountry(nil)
+            return
         }
+        guard !isPaused else { return }
+        carryOn()
+    }
+
+    /// Forgets the answers and what was planned, for when the option is turned off.
+    func forget() {
+        cancelTimers()
+        nextLookupAt = nil
+        model.reset()
+        lastAddresses = [:]
+        nextBackoff = Self.initialBackoff
+        setCountry(nil)
     }
 
     /// Pauses or resumes refreshing. Paused, the timers are cancelled and nothing is asked;
-    /// a lookup already in flight finishes and is kept. Resumed, it asks at once if the next
-    /// lookup came due meanwhile (or none was planned), else schedules the rest of the wait.
+    /// a lookup already in flight finishes and is kept. Resumed, it carries on as after a start.
     func setPaused(_ paused: Bool) {
         guard paused != isPaused else { return }
         isPaused = paused
@@ -85,7 +89,13 @@ final class PublicAddressRefresher {
             cancelTimers()
             return
         }
-        guard isActive, !model.isLookingUp else { return }
+        guard isActive else { return }
+        carryOn()
+    }
+
+    /// Asks at once if the next lookup came due (or none was planned), else waits for the rest.
+    private func carryOn() {
+        guard !model.isLookingUp else { return }
         let remaining = nextLookupAt.map { $0 - scheduler.now } ?? .zero
         if remaining > .zero {
             scheduleLookup(after: remaining)
@@ -125,7 +135,6 @@ final class PublicAddressRefresher {
     }
 
     private func lookupsDidFinish() {
-        guard isActive else { return }
         let answers = IPFamily.allCases.compactMap { family -> PublicAddressInfo? in
             (family == .ipv4 ? model.ipv4 : model.ipv6).info
         }
@@ -144,7 +153,7 @@ final class PublicAddressRefresher {
             setCountry(served.first?.countryCode)
         }
         nextLookupAt = scheduler.now + delay
-        guard !isPaused else { return }
+        guard isActive, !isPaused else { return }
         scheduleLookup(after: delay)
     }
 

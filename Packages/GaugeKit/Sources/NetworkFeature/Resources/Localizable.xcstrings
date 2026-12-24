@@ -1,86 +1,220 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "%@ (%@)" : {},
-    "%@ (AS%@)" : {},
-    "%@ Mbps" : {},
-    "%@ dBm" : {},
-    "%@ · %@" : {},
-    "%@, %@" : {},
+    "%@ (%@)" : {
+      "comment" : "An adapter with its short system name, such as \"Wi-Fi (en0)\"."
+    },
+    "%@ (AS%@)" : {
+      "comment" : "The internet provider and its network number."
+    },
+    "%@ address, %@" : {
+      "comment" : "Said by VoiceOver: an adapter name, then its address."
+    },
+    "%@ dBm" : {
+      "comment" : "Wi-Fi signal strength."
+    },
+    "%@ down, %@ up" : {
+      "comment" : "Network dropdown, Interfaces: what one adapter receives and sends per second."
+    },
+    "%@ Mbps" : {
+      "comment" : "Wi-Fi link speed."
+    },
+    "%@ · %@" : {
+      "comment" : "Two parts of a line, such as country and region, or a service and how long ago it answered."
+    },
+    "%@, %@" : {
+      "comment" : "An adapter name and its short system name, such as \"Wi-Fi, en0\", under the network name."
+    },
+    "%@, peak %@" : {
+      "comment" : "Network graph legend: the speed now, then the highest of the last ten minutes."
+    },
+    "(%@)" : {
+      "comment" : "The short system name of an adapter, such as \"en0\", in gray after its name."
+    },
     "2.4 GHz" : {},
     "5 GHz" : {},
     "6 GHz" : {},
     "A closed lock while a VPN is connected, an open one, dimmed, while not." : {},
-    "Add up all interfaces" : {},
-    "Addresses" : {},
-    "Automatic" : {},
-    "Automatic (bits)" : {},
-    "Centred" : {},
-    "Channel %lld" : {},
-    "Channel %lld (%@)" : {},
+    "Address" : {
+      "comment" : "Label of an adapter's address, under its row."
+    },
+    "Addresses" : {
+      "comment" : "Network dropdown section, and the Settings group of the public address and Wi-Fi name."
+    },
+    "addressRow.spoken" : {
+      "comment" : "Said by VoiceOver for an address row: its label, such as \"Router\", then the address.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$@"
+          }
+        }
+      }
+    },
+    "All adapters" : {
+      "comment" : "Choice of \"Count speed on\": every Wi-Fi and Ethernet adapter added up."
+    },
+    "Asks %@ every 10 minutes and when your network changes. The IPv6 address is read from this Mac when possible. The Country item needs it." : {
+      "comment" : "Under \"Show public IP address\"; the placeholder is the service's name."
+    },
+    "Automatic" : {
+      "comment" : "Choice of \"Count speed on\" (the adapter the Mac routes through), of Units and of Decimal places."
+    },
+    "Automatic (bits)" : {
+      "comment" : "Choice of Units: kbps, Mbps or Gbps as fits."
+    },
+    "Centred" : {
+      "comment" : "Choice of Graph: download above a middle line, upload below it."
+    },
+    "Channel %lld" : {
+      "comment" : "Wi-Fi channel number."
+    },
+    "Channel %lld (%@)" : {
+      "comment" : "Wi-Fi channel number and its band."
+    },
+    "Connected" : {
+      "comment" : "VPN status."
+    },
     "Connected (%@)" : {},
+    "Connection" : {
+      "comment" : "Label under the adapter in use, in the Network overview and in Combined."
+    },
     "Copied" : {},
     "Copies the address" : {},
     "Copy Address" : {},
+    "Count speed on" : {
+      "comment" : "Settings pop-up: which adapters the speeds count."
+    },
     "Country" : {},
-    "DNS" : {},
     "Decimal places" : {},
-    "Download" : {},
+    "DNS" : {},
+    "Down" : {
+      "comment" : "Download, in the graph legend, the history window and the process list column."
+    },
+    "Download" : {
+      "comment" : "Label under the download speed, and the name of its colour."
+    },
     "Download and upload rates across Wi-Fi and Ethernet." : {},
-    "Downloaded" : {},
-    "Flag" : {},
-    "From %@" : {},
-    "Gauge asks %@ for your public address every 10 minutes and when your network changes. The IPv6 address is read from this Mac when possible." : {},
-    "Graph" : {},
-    "Group by app" : {},
+    "Downloaded" : {
+      "comment" : "Network dropdown, This session: bytes received."
+    },
+    "Every Wi-Fi and Ethernet adapter, the main one, or one you choose." : {
+      "comment" : "Under \"Count speed on\"."
+    },
+    "Flag" : {
+      "comment" : "Name of the Country menu bar style: the flag of a country."
+    },
+    "From %@" : {
+      "comment" : "Network dropdown, under the public address: the service that answered; the placeholder is its domain name."
+    },
+    "Graph" : {
+      "comment" : "Settings: how the traffic graph is drawn."
+    },
+    "In bytes or bits, such as Mbps." : {
+      "comment" : "Under \"Units\"."
+    },
+    "Interface" : {
+      "comment" : "Address row: the network adapter in use, such as \"Wi-Fi (en0)\"."
+    },
+    "Interfaces" : {
+      "comment" : "Network dropdown section: one row for each adapter."
+    },
     "IPv4" : {},
     "IPv6" : {},
     "IPv6 Router" : {},
-    "Interface" : {},
-    "Interfaces" : {},
-    "Location" : {},
+    "Loading" : {
+      "comment" : "Said by VoiceOver for a value that has not arrived yet."
+    },
+    "Local IP" : {
+      "comment" : "Label of this Mac's address on the local network."
+    },
+    "Location" : {
+      "comment" : "Public address row: the country and region where the address is. Not a permission or a file location."
+    },
     "Location access is off for Gauge. Turn it on in System Settings › Privacy & Security › Location Services." : {},
     "Looks up the public addresses again" : {},
-    "Name adapters as \"Wi-Fi (en0)\" in the Interfaces tile." : {},
+    "Needs Location permission. Gauge never uses or stores your location." : {
+      "comment" : "Under \"Show Wi-Fi network name\"."
+    },
     "Network" : {},
     "Network history" : {},
-    "No data" : {},
+    "No data" : {
+      "comment" : "Said by VoiceOver for a value that could not be read."
+    },
     "No network activity" : {},
     "No network adapters" : {},
-    "Not Connected" : {},
-    "Not connected" : {},
-    "Off" : {},
+    "Not Connected" : {
+      "comment" : "The Wi-Fi link line while the Mac has not joined a network."
+    },
+    "Not connected" : {
+      "comment" : "An adapter or the VPN without a connection."
+    },
+    "Off" : {
+      "comment" : "The Wi-Fi radio is switched off."
+    },
     "Open Network Settings" : {},
     "Open Privacy Settings" : {},
-    "Overlaid" : {},
-    "Peak %@" : {},
-    "Primary interface" : {},
-    "Processes" : {},
-    "Processes lists each app once, with its helpers added in." : {},
-    "Provider" : {},
-    "Public Address" : {},
+    "Overlaid" : {
+      "comment" : "Choice of Graph: upload drawn over download."
+    },
+    "peak %@" : {
+      "comment" : "Network graph legend: the highest speed of the last ten minutes."
+    },
+    "Provider" : {
+      "comment" : "Public address row: the company providing the internet connection."
+    },
+    "Public address" : {
+      "comment" : "Network dropdown section."
+    },
+    "Public IP" : {
+      "comment" : "Row with the address the internet sees."
+    },
     "Public IPv4 address, %@" : {},
     "Public IPv6 address, %@" : {},
     "Refresh" : {},
     "Router" : {},
-    "Show BSD names" : {},
-    "Show Wi-Fi network name" : {},
     "Show adapters that aren't connected" : {},
     "Show public IP address" : {},
-    "Speed" : {},
-    "Symbol" : {},
+    "Show Wi-Fi network name" : {},
+    "Speed" : {
+      "comment" : "Name of the Network menu bar style: the download and upload rates."
+    },
+    "Speeds" : {
+      "comment" : "Settings group: what the speeds count and how they are written."
+    },
+    "Symbol" : {
+      "comment" : "Name of the VPN menu bar style: a lock symbol alone."
+    },
     "The flag of the country your public IP address is in. Needs \"Show public IP address\"." : {},
-    "The rates count every Wi-Fi and Ethernet adapter. Off, only the primary interface." : {},
-    "This Session" : {},
+    "This session" : {
+      "comment" : "Network dropdown section: bytes moved since Gauge started."
+    },
+    "Top processes" : {
+      "comment" : "Network dropdown section and Settings."
+    },
+    "unavailable" : {
+      "comment" : "Said by VoiceOver in place of a public address that could not be found."
+    },
     "Units" : {},
-    "Upload" : {},
+    "Up" : {
+      "comment" : "Upload, in the graph legend, the history window and the process list column."
+    },
+    "Upload" : {
+      "comment" : "Label under the upload speed, and the name of its colour."
+    },
     "Upload and download speeds." : {},
-    "Uploaded" : {},
-    "VPN" : {},
+    "Uploaded" : {
+      "comment" : "Network dropdown, This session: bytes sent."
+    },
+    "Usage history" : {
+      "comment" : "Network dropdown section: the traffic graph."
+    },
+    "VPN" : {
+      "comment" : "Virtual private network."
+    },
     "VPN connected" : {},
-    "VPN not connected" : {},
-    "macOS asks for Location permission to reveal the Wi-Fi name. Gauge never uses or stores your location." : {},
-    "unavailable" : {}
+    "VPN not connected" : {}
   },
   "version" : "1.0"
 }

@@ -21,6 +21,11 @@ enum MemoryDropdown {
         DropdownSection.apps,
     ]
 
+    /// Every Mac has all of these; the process list only when it has rows to hold.
+    static func present(listsProcesses: Bool) -> Set<String> {
+        Set([DropdownSection.overview.id, historyID, breakdownID, pagesID] + (listsProcesses ? [processesID] : []))
+    }
+
     /// App memory.
     static let app = DropdownColorWell(id: "app", title: resource("App"), defaultColor: GaugeColor.memoryApp)
     /// Wired memory.
@@ -41,10 +46,13 @@ enum MemoryDropdown {
     }
 
     /// The Memory dropdown's customization, read from `settings`, with Activity Monitor in the apps row.
-    @MainActor static func customization(settings: SettingsStore = SettingsStore()) -> DropdownCustomization {
+    @MainActor static func customization(
+        settings: SettingsStore, preferences: MemoryPreferences
+    ) -> DropdownCustomization {
         DropdownCustomization(
             featureID: MemoryMonitor.id, sections: sections, colorWells: colorWells,
-            defaultApps: [DropdownMenuItem.activityMonitorBundleID], settings: settings)
+            defaultApps: [DropdownMenuItem.activityMonitorBundleID], settings: settings,
+            present: { present(listsProcesses: preferences.processes.topProcessCount > 0) })
     }
 
     private static func resource(_ key: String.LocalizationValue) -> LocalizedStringResource {

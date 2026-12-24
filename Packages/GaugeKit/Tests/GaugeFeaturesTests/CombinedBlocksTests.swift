@@ -19,6 +19,7 @@ import Testing
             marked == [
                 "cpu": ["graph", "processes"], "gpu": ["graph"], "memory": ["pressure", "processes"],
                 "sensors": ["graph"], "battery": ["graph", "energy"], "clock": ["worldClocks"],
+                "network": ["traffic", "processes"],
             ])
     }
 

@@ -81,12 +81,9 @@ public protocol Feature: AnyObject, HistorySource {
     /// section of one without, and no header.
     var combinedSummary: AnyView { get }
     /// What the feature's block in the Combined dropdown adds once it is opened, or nil for nothing.
-    /// Defaults to the sections marked ``DropdownSection/isInCombined`` that the user hasn't hidden.
+    /// Defaults to the sections marked ``DropdownSection/isInCombined`` that have something in them
+    /// (``DropdownCustomization/presentSections``) and that the user hasn't hidden.
     var combinedDetail: AnyView? { get }
-    /// Whether the section `id` has anything in it now, for one that can be there without: a list of
-    /// processes set to None, or world clocks without a city. A block of the Combined dropdown that would
-    /// open to nothing doesn't open. Defaults to `true`.
-    func hasContent(inSection id: String) -> Bool
     /// Whether ``combinedSummary`` draws the feature's name (`\.overviewTitle`), as an
     /// ``OverviewSection`` does. Else the Combined dropdown puts it above. Defaults to whether the
     /// dropdown has an overview; a feature whose overview is no ``OverviewSection`` says `false`.
@@ -197,15 +194,14 @@ extension Feature {
         AnyView(detailView.environment(\.isDropdownSummary, true))
     }
 
-    /// Every section has something in it.
-    public func hasContent(inSection id: String) -> Bool { true }
-
     /// The sections marked ``DropdownSection/isInCombined`` that the user hasn't hidden, in short, or nil
     /// when there is nothing in any of them.
     public var combinedDetail: AnyView? {
-        guard let customization = dropdownCustomization,
+        guard let customization = dropdownCustomization else { return nil }
+        let present = customization.presentSections
+        guard
             customization.sections.contains(where: {
-                $0.isInCombined && customization.isShown($0.id) && hasContent(inSection: $0.id)
+                $0.isInCombined && customization.isShown($0.id) && present.contains($0.id)
             })
         else { return nil }
         return AnyView(detailView.environment(\.isDropdownSummary, true).environment(\.isSummaryDetail, true))

@@ -11,13 +11,20 @@ import SystemKit
     static let symbolName = "cpu"
     let customization: DropdownCustomization
     var columns = 1
+    private let empty = EmptySections()
     var loadState = LoadState.ready
-    /// The sections that are there without anything in them.
-    var emptySections: Set<String> = []
-    func hasContent(inSection id: String) -> Bool { !emptySections.contains(id) }
+    /// The sections that have nothing in them now.
+    var emptySections: Set<String> {
+        get { empty.ids }
+        set { empty.ids = newValue }
+    }
     var keepsLegend = false
 
-    init(_ customization: DropdownCustomization) { self.customization = customization }
+    init(_ sections: [DropdownSection], settings: SettingsStore) {
+        customization = DropdownCustomization(
+            featureID: Self.id, sections: sections, colorWells: [], settings: settings,
+            present: { [empty] in Set(sections.map(\.id)).subtracting(empty.ids) })
+    }
 
     var dropdownCustomization: DropdownCustomization? { customization }
     let isAvailable = true
@@ -31,8 +38,7 @@ import SystemKit
     var detailView: AnyView {
         AnyView(
             SectionedDropdown(
-                customization: customization, sections: customization.sections,
-                present: Set(customization.sections.map(\.id)).subtracting(emptySections)
+                customization: customization, sections: customization.sections
             ) {
                 DropdownHeader(title: "CPU", context: nil, value: "24", unit: "%")
             } section: { id in
@@ -76,4 +82,8 @@ import SystemKit
             },
             loadState: loadState, emptyText: "No processes to show", note: "Your own only.")
     }
+}
+
+@MainActor @Observable private final class EmptySections {
+    var ids: Set<String> = []
 }

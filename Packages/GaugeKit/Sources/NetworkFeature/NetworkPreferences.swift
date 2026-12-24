@@ -2,13 +2,24 @@ import Foundation
 import GaugeCore
 import Observation
 
-/// The Network dropdown's options, stored in `UserDefaults`.
+/// What "Count speed on" offers. 1.7.0 saved it as two options, and both keys stay.
+enum SpeedScope: Hashable, Sendable {
+    /// Every Wi-Fi and Ethernet adapter added up.
+    case all
+    /// The adapter the Mac routes through.
+    case automatic
+    /// One adapter, by BSD name.
+    case adapter(String)
+}
+
+/// The Network module's options, stored in `UserDefaults`.
 ///
 /// Keys never change once shipped: `network.showWiFiName`, `network.showInactiveAdapters`,
 /// `network.showPublicAddress`, `network.rateInterface`,
 /// `network.rateAllInterfaces`, `network.rateUnit`, `network.rateDecimals`,
-/// `network.showBSDNames`, `network.graphLayout` and `network.groupsProcesses`.
-/// Owned by the monitor, passed to the detail and settings views; the monitor reacts to
+/// `network.graphLayout` and `network.groupsProcesses`. 1.7.0 also saved `network.showBSDNames`;
+/// the names are always shown now, and the saved value is left alone.
+/// Owned by the monitor, passed to the dropdown and the Settings rows; the monitor reacts to
 /// changes through ``onChange``.
 @MainActor
 @Observable
@@ -21,9 +32,7 @@ final class NetworkPreferences {
         static let addsAllInterfaces = "network.rateAllInterfaces"
         static let rateUnit = "network.rateUnit"
         static let rateDecimals = "network.rateDecimals"
-        static let showBSDNames = "network.showBSDNames"
         static let graphLayout = "network.graphLayout"
-        static let groupsProcesses = "network.groupsProcesses"
     }
 
     /// The decimal places the Decimal places picker offers.
@@ -38,7 +47,7 @@ final class NetworkPreferences {
         }
     }
 
-    /// Whether the Interfaces tile lists adapters that aren't connected.
+    /// Whether the Interfaces section lists adapters that aren't connected.
     var showInactiveAdapters: Bool {
         didSet {
             defaults.set(showInactiveAdapters, forKey: Key.showInactiveAdapters)
@@ -74,6 +83,24 @@ final class NetworkPreferences {
         }
     }
 
+    /// ``addsAllInterfaces`` and ``rateInterface`` as the one choice Settings offers. Adding
+    /// all up keeps the chosen adapter saved, as in 1.7.0.
+    var speedScope: SpeedScope {
+        get {
+            guard !addsAllInterfaces else { return .all }
+            return rateInterface.map(SpeedScope.adapter) ?? .automatic
+        }
+        set {
+            // The adapter first, so no sample in between counts an adapter nobody chose.
+            switch newValue {
+            case .all: break
+            case .automatic: rateInterface = nil
+            case .adapter(let name): rateInterface = name
+            }
+            addsAllInterfaces = newValue == .all
+        }
+    }
+
     /// The unit rates are shown in; Automatic by default.
     var rateUnit: RateUnit {
         didSet {
@@ -97,14 +124,6 @@ final class NetworkPreferences {
     /// The format rates are written in.
     var rateFormat: RateFormatOptions { RateFormatOptions(unit: rateUnit, decimals: rateDecimals) }
 
-    /// Whether the Interfaces tile names adapters with their BSD name, "Wi-Fi (en0)". Off by default.
-    var showBSDNames: Bool {
-        didSet {
-            defaults.set(showBSDNames, forKey: Key.showBSDNames)
-            onChange?()
-        }
-    }
-
     /// How the dropdown's traffic graph draws upload: mirrored below download (the default) or over it.
     var graphLayout: TrafficGraphLayout {
         didSet {
@@ -113,13 +132,8 @@ final class NetworkPreferences {
         }
     }
 
-    /// Whether the Processes tile lists each app once, with its helpers added in. On by default.
-    var groupsProcesses: Bool {
-        didSet {
-            defaults.set(groupsProcesses, forKey: Key.groupsProcesses)
-            onChange?()
-        }
-    }
+    /// Whether the process list groups helpers into their app (`network.groupsProcesses`).
+    let processes: ProcessListPreferences
 
     /// Backing storage, so ``rateDecimals`` validates before anything is stored.
     private var storedRateDecimals: Int?
@@ -140,10 +154,10 @@ final class NetworkPreferences {
         self.rateUnit = defaults.string(forKey: Key.rateUnit).flatMap(RateUnit.init(rawValue:)) ?? .automatic
         let decimals = defaults.object(forKey: Key.rateDecimals) as? Int
         self.storedRateDecimals = decimals.flatMap { Self.decimalChoices.contains($0) ? $0 : nil }
-        self.showBSDNames = defaults.flag(forKey: Key.showBSDNames, default: false)
-        self.groupsProcesses = defaults.flag(forKey: Key.groupsProcesses, default: true)
+        self.processes = ProcessListPreferences(prefix: NetworkMonitor.id.rawValue, defaults: defaults)
         self.graphLayout =
             defaults.string(forKey: Key.graphLayout).flatMap(TrafficGraphLayout.init(rawValue:)) ?? .centred
+        processes.onChange = { [weak self] in self?.onChange?() }
     }
 }
 

@@ -1,6 +1,7 @@
 import AppKit
 import GaugeCore
 import GaugeTestSupport
+import GaugeUI
 import Testing
 
 @testable import Gauge
@@ -60,6 +61,33 @@ final class MenuBarExitTests {
         defer { UserDefaults.standard.removeObject(forKey: key) }
         controller.leaveMenuBar()
         #expect(UserDefaults.standard.integer(forKey: key) == 420)
+    }
+
+    /// The app has one controller for as long as it runs, but tests drop theirs, on any thread. macOS crashes
+    /// the app when it shows an item on another display that was let go of on such a thread while it was
+    /// still in the menu bar. So the items are taken out first.
+    @Test func aControllerThatGoesTakesItsItemsAlong() async {
+        final class Holder: @unchecked Sendable { var controllers: [StatusBarController] = [] }
+        settings.isCombinedEnabled = true
+        settings.combinedEntries = [CombinedEntry(templateID: "main", style: .value)]
+        settings.spacerIDs = ["spacer"]
+        let holder = Holder()
+        holder.controllers = [[MainFeature(itemIDs: ["main"])], []].map { (features: [any Feature]) in
+            let empty = SettingsStore(defaults: TestDefaults().defaults)
+            return StatusBarController(
+                features: features, settings: features.isEmpty ? empty : settings, sampler: Sampler())
+        }
+        for controller in holder.controllers { controller.reload() }
+        // Kept, to see what becomes of them.
+        let items = holder.controllers.flatMap { controller in
+            controller.entries.values.map(\.statusItem) + controller.spacers.values
+                + [controller.combined?.statusItem, controller.fallback?.statusItem].compactMap(\.self)
+        }
+        #expect(items.count == 4)
+        // One that was taken out keeps its window, but not on the screen.
+        #expect(items.allSatisfy { $0.button?.window?.isVisible == true })
+        await Task.detached { holder.controllers = [] }.value
+        #expect(await settles { items.allSatisfy { $0.button?.window?.isVisible == false } })
     }
 
     @Test func quittingRemovesTheFallbackItemToo() {

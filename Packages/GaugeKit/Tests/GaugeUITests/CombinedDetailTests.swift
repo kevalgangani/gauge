@@ -12,10 +12,7 @@ import Testing
     private let store = TestDefaults()
 
     private func feature(_ sections: [DropdownSection]) -> BlockFeature {
-        BlockFeature(
-            DropdownCustomization(
-                featureID: BlockFeature.id, sections: sections, colorWells: [],
-                settings: SettingsStore(defaults: store.defaults)))
+        BlockFeature(sections, settings: SettingsStore(defaults: store.defaults))
     }
 
     private static let sections = [
@@ -55,14 +52,17 @@ import Testing
         #expect(try await spoken(feature.combinedDetail).prefix(2) == ["CPU history, User: 24%", "User, 24%"])
     }
 
-    /// The processes set to None, or Clock without a city: a block that opened would show only its button.
-    @Test func aSectionWithNothingInItDoesNotOpenTheBlock() async throws {
+    /// The processes set to None, or Clock without a city. The module says it once: the dropdown leaves the
+    /// section out, and a block that would show only its button doesn't open.
+    @Test func aSectionWithNothingInItIsNowhere() async throws {
         let feature = feature(Self.sections)
         feature.emptySections = ["processes"]
         #expect(try await spoken(feature.combinedDetail) == ["CPU history, User: 24%"])
+        #expect(try await !spoken(feature.detailView).contains("Top processes"))
         feature.customization.setShown(false, sectionID: "graph")
         #expect(feature.combinedDetail == nil)
         feature.emptySections = []
+        #expect(try await spoken(feature.detailView).contains("Top processes"))
         #expect(feature.combinedDetail != nil)
     }
 

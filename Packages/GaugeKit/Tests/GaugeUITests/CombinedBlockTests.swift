@@ -20,9 +20,7 @@ import Testing
             DropdownSection(id: "processes", title: "Top processes", isInCombined: marks),
         ]
         return BlockFeature(
-            DropdownCustomization(
-                featureID: BlockFeature.id, sections: hasOverview ? [.overview] + sections : sections, colorWells: [],
-                settings: SettingsStore(defaults: store.defaults)))
+            hasOverview ? [.overview] + sections : sections, settings: SettingsStore(defaults: store.defaults))
     }
 
     private func block(_ feature: BlockFeature) -> some View {
