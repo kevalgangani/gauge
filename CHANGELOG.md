@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Fixed
 
 - In Settings, the mark of the open tab was drawn too thin and in the wrong place for a moment at every change of tab or page, and stopped on the way while the window changed its height. It now moves from tab to tab.
+- Changing tabs in Settings no longer lags. A page used to be built again at every change, and the window waited before it took its new height. Pages are kept now while Settings is open.
 
 ## [2.0.0] - 2026-12-24
 

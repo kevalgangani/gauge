@@ -78,6 +78,24 @@ final class DropdownPreviewTests {
         #expect(await waitUntil(each: window.layOut) { self.feature.calls == ["open", "close", "open"] })
     }
 
+    /// The page of a tab is kept, hidden, while another one is open.
+    @Test func whileItsPageIsHiddenNothingIsRead() async {
+        showPreview()
+        #expect(await waitUntil(each: window.layOut) { self.feature.calls == ["open"] })
+        window.contentView?.isHidden = true
+        #expect(feature.calls == ["open", "close"])
+        window.contentView?.isHidden = false
+        #expect(feature.calls == ["open", "close", "open"])
+        // Built in advance, it has never been seen.
+        window.contentView = nil
+        let page = NSHostingView(
+            rootView: DropdownPreview(model: model, module: model.modules[0], canBeSeen: { _ in true }))
+        page.isHidden = true
+        window.contentView = page
+        page.layoutSubtreeIfNeeded()
+        #expect(feature.calls == ["open", "close", "open", "close"])
+    }
+
     /// Covered by another window, or on another Space, nobody sees what is read for it.
     @Test func whileTheWindowIsCoveredNothingIsRead() async {
         showPreview()

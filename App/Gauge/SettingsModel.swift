@@ -52,7 +52,7 @@ final class SettingsModel {
     /// The tabs of each module's page. Worked out when the modules are listed, and not while a view
     /// is drawn: a module is asked for its rows to see whether it has any, and rows with live
     /// readings would then redraw the whole window at each reading.
-    private var moduleTabs: [FeatureID: [SettingsTab]] = [:]
+    private(set) var moduleTabs: [FeatureID: [SettingsTab]] = [:]
 
     /// Every instance and spacer, in menu bar order, including those of modules that are
     /// off (not shown, but keeping their place).
@@ -87,7 +87,12 @@ final class SettingsModel {
     /// The redraw waiting for changes to stop coming; see ``updateMenuBarWhenSettled()``.
     @ObservationIgnored var settledUpdate: Task<Void, Never>?
     /// What the Settings window shows, or will when it opens.
-    var destination: SettingsDestination = .general
+    var destination: SettingsDestination = .general {
+        didSet { if page != destination.page { page = destination.page } }
+    }
+    /// The page of ``destination``. It stays the same from tab to tab, so what needs only the page, such as
+    /// the sidebar, isn't drawn again then.
+    private(set) var page: SettingsDestination.Page = .general
 
     /// Display unit for temperatures. Changing it redraws the menu bar, whose items read
     /// the unit when they are rebuilt.

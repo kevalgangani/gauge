@@ -6,19 +6,55 @@ import SwiftUI
 struct ModuleSettingsPane: View {
     let model: SettingsModel
     let module: SettingsModel.Module
+    @Environment(DropdownHotkeys.self) private var hotkeys
+    @Environment(AlertPermission.self) private var alertPermission: AlertPermission?
+    @Environment(\.warningStates) private var warningStates
+    @Environment(\.settingsWindowSizer) private var windowSizer
 
     var body: some View {
-        switch model.openTab(of: module) {
-        case .menuBar:
-            MenuBarTab(model: model, module: module)
-        case .dropdown:
-            if let customization = module.feature.dropdownCustomization {
-                DropdownTab(model: model, module: module, customization: customization)
+        KeptPages(
+            open: ModuleTab.Key(module: module.id, tab: model.openTab(of: module)),
+            all: model.tabs(of: module).map { ModuleTab.Key(module: module.id, tab: $0) }
+        ) { key in
+            // On its own, a view inside of one from AppKit gets nothing from the views around it.
+            ModuleTab(model: model, key: key)
+                .environment(hotkeys)
+                .environment(alertPermission)
+                .environment(\.warningStates, warningStates)
+                .environment(\.settingsWindowSizer, windowSizer)
+        }
+        // The page scrolls under the toolbar.
+        .ignoresSafeArea()
+    }
+}
+
+/// One tab of a module's page.
+private struct ModuleTab: View {
+    struct Key: Hashable {
+        let module: FeatureID
+        let tab: SettingsTab
+    }
+
+    let model: SettingsModel
+    let key: Key
+
+    var body: some View {
+        // Looked up here, because its items can change while the page is kept.
+        if let module = model.modules.first(where: { $0.id == key.module }) {
+            switch key.tab {
+            case .menuBar:
+                MenuBarTab(model: model, module: module)
+            case .dropdown:
+                if let customization = module.feature.dropdownCustomization {
+                    DropdownTab(
+                        model: model, module: module, customization: customization,
+                        isOpen: { model.destination == .module(key.module, .dropdown) })
+                }
+            case .alerts:
+                AlertsTab(model: model, module: module)
+            case .options:
+                OptionsTab(model: model, module: module)
             }
-        case .alerts:
-            AlertsTab(model: model, module: module)
-        case .options:
-            OptionsTab(model: model, module: module)
         }
     }
 }

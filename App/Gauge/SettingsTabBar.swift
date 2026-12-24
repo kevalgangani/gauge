@@ -1,17 +1,10 @@
 import GaugeUI
 import SwiftUI
 
-/// The tabs of a Settings page and the one that is open.
+/// The tabs of a Settings page and the place of the one that is open.
 struct SettingsTabs {
-    var titles: [(id: AnyHashable, title: LocalizedStringResource)]
-    var selection: Binding<AnyHashable>
-
-    init<Tab: Hashable>(_ tabs: [(id: Tab, title: LocalizedStringResource)], selection: Binding<Tab>) {
-        titles = tabs.map { (AnyHashable($0.id), $0.title) }
-        self.selection = Binding(
-            get: { AnyHashable(selection.wrappedValue) },
-            set: { if let tab = $0.base as? Tab { selection.wrappedValue = tab } })
-    }
+    let titles: [LocalizedStringResource]
+    let selection: Binding<Int>
 }
 
 /// The tabs of a Settings page, in the middle of the window's toolbar.
@@ -24,8 +17,8 @@ struct SettingsTabBar: View {
 
     var body: some View {
         Picker(selection: tabs.selection) {
-            ForEach(tabs.titles, id: \.id) { tab in
-                Text(tab.title).tag(tab.id)
+            ForEach(tabs.titles.indices, id: \.self) { index in
+                Text(tabs.titles[index]).tag(index)
             }
         } label: {
             Text("Tab")

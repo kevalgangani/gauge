@@ -72,7 +72,7 @@ extension SettingsModel {
 
     /// Turns to `page`. A module opens at the tab that is open now when it has that one.
     func show(_ page: SettingsDestination.Page) {
-        guard page != destination.page else { return }
+        guard page != self.page else { return }
         switch page {
         case .general: destination = .general
         case .combined: destination = .combined
@@ -104,6 +104,12 @@ extension SettingsModel {
     func openTab(of module: Module) -> SettingsTab {
         guard case .module(module.id, let tab) = destination, tabs(of: module).contains(tab) else { return .menuBar }
         return tab
+    }
+
+    /// Whether what is open is a module's Dropdown tab, the only one that can make the window higher.
+    var opensDropdownTab: Bool {
+        guard case .module(let id, .dropdown) = destination else { return false }
+        return moduleTabs[id]?.contains(.dropdown) ?? false
     }
 
     /// Whether the module's dropdown can be changed.

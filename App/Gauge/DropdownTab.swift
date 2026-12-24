@@ -9,10 +9,14 @@ struct DropdownTab: View {
     let model: SettingsModel
     let module: SettingsModel.Module
     let customization: DropdownCustomization
+    /// Whether the tab is the one that is open. It is built before that, and must not move the window then.
+    var isOpen: () -> Bool = { true }
     @State private var asksToReset = false
     @Environment(\.settingsWindowSizer) private var windowSizer
     /// How high the page is when nothing of it is cut off.
     @State private var neededHeight: CGFloat?
+    /// Whether it had time to find that height: macOS first makes some rows too high.
+    @State private var isHeightFinal = false
 
     private var name: LocalizedStringResource { type(of: module.feature).displayName }
 
@@ -40,16 +44,27 @@ struct DropdownTab: View {
             Color.clear
                 .onGeometryChange(for: CGFloat.self, of: \.size.height) {
                     neededHeight = $0
-                    windowSizer?.open(module.id, needing: $0)
+                    if isOpen() {
+                        windowSizer?.open(module.id, needing: $0)
+                    } else {
+                        isHeightFinal = true
+                    }
                 }
         }
-        // A window that opens again has the page it had, and no height of it changes.
-        .onAppear {
-            if let neededHeight { windowSizer?.open(module.id, needing: neededHeight) }
-        }
-        .onDisappear { windowSizer?.leave(module.id) }
+        .background { OpenTabReader(isOpen: isOpen) { $0 ? opened() : closed() } }
+        .onDisappear(perform: closed)
         // The form draws this only behind itself.
         .background(Color(nsColor: .windowBackgroundColor))
+    }
+
+    /// A tab that was built before knows its height already, so the window needn't wait for it.
+    private func opened() {
+        if let neededHeight { windowSizer?.open(module.id, needing: neededHeight, isKnown: isHeightFinal) }
+    }
+
+    private func closed() {
+        isHeightFinal = true
+        windowSizer?.leave(module.id, isKnown: !model.opensDropdownTab)
     }
 
     // MARK: - Sections
@@ -132,6 +147,20 @@ struct DropdownTab: View {
         Binding(
             get: { customization.palette.overrides[well.id] },
             set: { customization.setColor($0, wellID: well.id) })
+    }
+}
+
+/// Says when the tab is opened, also with its window, and when it is left. A view of its own, so that the
+/// tab isn't drawn again for that.
+private struct OpenTabReader: View {
+    let isOpen: () -> Bool
+    let action: (Bool) -> Void
+
+    var body: some View {
+        let isOpen = isOpen()
+        Color.clear
+            .onAppear { if isOpen { action(true) } }
+            .onChange(of: isOpen) { action(isOpen) }
     }
 }
 

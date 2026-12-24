@@ -91,19 +91,28 @@ final class SettingsWindowSizer {
         fitUnlessWaiting()
     }
 
-    /// The page of `id` is open and needs `height` points below the toolbar.
-    func open(_ id: FeatureID, needing height: CGFloat) {
+    /// The page of `id` is open and needs `height` points below the toolbar. The window goes there at once
+    /// if that is known, and otherwise when the page has found its height.
+    func open(_ id: FeatureID, needing height: CGFloat, isKnown: Bool = false) {
         if page?.id != id { settledAt = mac.now() + 1 }
         page = SettingsWindowHeight.Page(id: id, height: height)
-        scheduleAtRest()
+        fit(atOnce: isKnown)
     }
 
-    /// The page of `id` is gone.
-    func leave(_ id: FeatureID) {
+    /// The page of `id` is gone. The window goes back at once if it is known that no other page with a
+    /// height comes.
+    func leave(_ id: FeatureID, isKnown: Bool = false) {
         // The next page may have come first.
         guard page?.id == id else { return }
         page = nil
-        scheduleAtRest()
+        fit(atOnce: isKnown)
+    }
+
+    private func fit(atOnce: Bool) {
+        guard atOnce else { return scheduleAtRest() }
+        rest?.timer.invalidate()
+        rest = nil
+        schedule()
     }
 
     /// A page doesn't find its height at once: macOS first makes a form's switches a few points too
@@ -177,7 +186,9 @@ final class SettingsWindowSizer {
     /// everything else until the window is there, and the mark in the tab bar would stop halfway.
     private func change(_ window: NSWindow, to end: CGRect) {
         let start = window.frame
-        let animation = FrameAnimation(duration: window.animationResizeTime(end)) { [weak self, weak window] part in
+        // AppKit's own time is felt as waiting for the page.
+        let duration = min(window.animationResizeTime(end), 0.15)
+        let animation = FrameAnimation(duration: duration) { [weak self, weak window] part in
             guard let self, let window, change != nil else { return }
             // A window someone takes hold of must not move under the pointer.
             guard part < 1, !mac.isMouseDown() else {

@@ -162,7 +162,18 @@ struct WindowPresence: NSViewRepresentable {
         }
 
         @objc private func update() {
-            detail.isInWindow = window.map(canBeSeen) ?? false
+            detail.isInWindow = !isHiddenOrHasHiddenAncestor && (window.map(canBeSeen) ?? false)
+        }
+
+        // Its page is hidden while another tab is open.
+        override func viewDidHide() {
+            super.viewDidHide()
+            update()
+        }
+
+        override func viewDidUnhide() {
+            super.viewDidUnhide()
+            update()
         }
     }
 }
