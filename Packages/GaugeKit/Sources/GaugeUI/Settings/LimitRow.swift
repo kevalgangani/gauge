@@ -30,6 +30,7 @@ public struct LimitRow: View {
         rule: WarningRule, title: Text? = nil, isOn: Binding<Bool>, threshold: Binding<Double>, notifies: Binding<Bool>,
         format: @escaping (Double) -> String, onThresholdEnd: @escaping () -> Void
     ) {
+        assert(title == nil || !rule.hasAdjustableThreshold, "With a limit the switch names itself")
         self.rule = rule
         self.title = title
         self.isOn = isOn
