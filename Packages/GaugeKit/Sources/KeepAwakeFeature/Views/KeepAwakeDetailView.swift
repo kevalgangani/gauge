@@ -11,9 +11,7 @@ struct KeepAwakeDetailView: View {
 
     var body: some View {
         DropdownContainer {
-            // The value isn't drawn here: Combined shows it beside the module's name.
-            DropdownHeader(
-                title: KeepAwakeMonitor.displayName, context: nil, value: KeepAwakeText.header(model), unit: nil)
+            DropdownHeader(title: KeepAwakeMonitor.displayName)
         } content: {
             // In a Combined summary the sections have no space of their own.
             VStack(spacing: isSummary ? 8 : 0) {

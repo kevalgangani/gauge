@@ -10,6 +10,8 @@ struct PopoverContent: View {
     var detail: AnyView
     /// The module's own command, at the left of the title bar.
     var command: DropdownMenuItem?
+    /// The way back to the dropdown this one was opened from, before the command; nil for none.
+    var back: DropdownMenuItem?
     /// The visible height of the status item's screen, set each time the popover is shown.
     var visibleHeight: CGFloat?
     /// The module's recorded history, for its graphs' range menus; nil while it can't be shown.
@@ -25,7 +27,7 @@ struct PopoverContent: View {
     /// Opens Settings, on the module's page if it has one: the gear in the title bar, and ⌘,.
     var openSettings: @MainActor () -> Void = {}
     /// Which row is open. Closed with the popover, so the dropdown always opens the same way.
-    let openRow = DisclosureSelection()
+    var openRow = DisclosureSelection()
     /// Told the content's height whenever it changes, so the popover can follow it.
     var heightChanged: (@MainActor (CGFloat) -> Void)?
     /// Closes the popover, after the command or for Settings.
@@ -49,6 +51,7 @@ struct PopoverContent: View {
             .frame(maxHeight: .infinity, alignment: .top)
             .environment(\.dropdownVisibleHeight, visibleHeight)
             .environment(\.dropdownCommand, closingCommand)
+            .environment(\.dropdownBack, back)
             .environment(\.openModuleSettings, showSettings)
             .environment(\.disclosureSelection, openRow)
             .modifier(

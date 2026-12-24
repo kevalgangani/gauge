@@ -95,7 +95,7 @@ private struct Gallery: View {
     private static var bars: AnyView {
         named("Bars beside their names, a list without a title") {
             DropdownContainer(maxHeight: 400) {
-                DropdownHeader(title: "Bluetooth", context: nil, values: [])
+                DropdownHeader(title: "Bluetooth")
             } content: {
                 Tile(title: nil, isSetOffFromHeader: true) {
                     BarRow(inline: "Links", value: "80%", fraction: 0.8, color: GaugeColor.battery)

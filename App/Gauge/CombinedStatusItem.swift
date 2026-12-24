@@ -11,8 +11,11 @@ final class CombinedStatusItem: NSObject, NSPopoverDelegate {
     let hostingView: StatusItemHostingView
     let popover: DropdownPopover
     let popoverContent: DropdownPopoverController
-    /// The features of the open dropdown that were told it is open.
+    /// The features of the open dropdown that were told what of them is on screen.
     let lifecycle = CombinedDropdownLifecycle()
+    /// Which module's block is open. Kept while a module's own dropdown takes the place of the blocks, so
+    /// the way back leads to where it was opened.
+    let openBlock = DisclosureSelection()
     /// What the label draws now: each reading's id and options. The label is rebuilt only
     /// when this changes; the readings themselves update live.
     var signature: [CombinedSignature] = []

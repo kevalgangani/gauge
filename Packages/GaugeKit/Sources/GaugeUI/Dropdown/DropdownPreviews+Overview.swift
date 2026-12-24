@@ -69,7 +69,7 @@ enum OverviewPreviewData {
     }
 
     private static var header: some View {
-        DropdownHeader(title: "CPU", context: "Apple M4 Max · 14 cores", value: "24", unit: "%")
+        DropdownHeader(title: "CPU")
     }
 }
 

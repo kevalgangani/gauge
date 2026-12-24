@@ -10,15 +10,13 @@ struct DiskDetailView: View {
     let preferences: DiskPreferences
     let customization: DropdownCustomization
 
+    @Environment(\.isDropdownSummary) private var isSummary
+
     var body: some View {
         let sections = DiskSections(volumes: model.volumes)
         let groups = DiskSections.groups(model: model, customization: customization)
         SectionedDropdown(customization: customization, sections: DiskDropdown.sections) {
-            let startup = model.displayedStartupVolume
-            DropdownHeader(
-                title: DiskMonitor.displayName, context: nil,
-                value: startup?.usedFraction.map { Formatters.percent($0) }, unit: nil,
-                isLoading: model.startupLoadState == .loading)
+            DropdownHeader(title: DiskMonitor.displayName)
         } section: { id in
             section(id, sections: sections, group: groups[id] ?? [id])
         }
@@ -35,8 +33,10 @@ struct DiskDetailView: View {
     }
 
     /// Whether a list is asked for and none is here yet, or a volume in it was listed by name alone.
+    /// Combined's summary shows the startup volume alone, so it touches no other disk.
     private var hasUnread: Bool {
-        (model.volumes.isEmpty && model.wantsVolumeList) || !model.volumes.allSatisfy(\.isMeasured)
+        !isSummary
+            && ((model.volumes.isEmpty && model.wantsVolumeList) || !model.volumes.allSatisfy(\.isMeasured))
     }
 
     @ViewBuilder private func section(_ id: String, sections: DiskSections, group: [String]) -> some View {

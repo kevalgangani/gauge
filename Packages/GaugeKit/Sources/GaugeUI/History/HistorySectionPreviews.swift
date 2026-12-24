@@ -28,7 +28,7 @@ enum HistorySectionPreviewData {
 
     private static func dropdown(range: GraphRange?) -> some View {
         DropdownContainer(maxHeight: 900) {
-            DropdownHeader(title: "CPU", context: nil, value: nil, unit: nil)
+            DropdownHeader(title: "CPU")
         } content: {
             HistorySection(
                 title: "Usage history",

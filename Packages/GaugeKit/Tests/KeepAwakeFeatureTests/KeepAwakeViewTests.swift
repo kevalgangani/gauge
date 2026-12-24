@@ -54,17 +54,15 @@ import Testing
         #expect(try await shows("Turn Off", in: view) { !$0.isEnabled })
     }
 
-    /// One text, so a language can put its word for "left" before the time.
-    @Test func combinedShowsTheTimeLeftAsOneText() async throws {
+    /// The ring says it, so nothing beside the name does.
+    @Test func combinedSaysTheTimeLeftOnce() async throws {
         let harness = try Harness()
-        #expect(KeepAwakeText.header(harness.model) == "Off")
+        func block() async throws -> [String] {
+            try await HostedView(CombinedBlock(harness.monitor) {}).elements().map(\.spoken)
+        }
+        #expect(try await block().prefix(2) == ["Keep Awake", "Keep Awake, Off"])
         harness.model.turnOn(.oneHour)
-        #expect(KeepAwakeText.header(harness.model) == "1:00 left")
-        var headline: DropdownHeadline?
-        let view = HostedView(
-            harness.monitor.detailView.onPreferenceChange(DropdownHeadlineKey.self) { headline = $0 })
-        _ = try await view.elements()
-        #expect(headline?.parts.map(\.text) == ["1:00 left"])
+        #expect(try await block().prefix(2) == ["Keep Awake", "Time left, 1 hour"])
     }
 
     @Test func theRingSaysTheTimeLeftInWords() async throws {

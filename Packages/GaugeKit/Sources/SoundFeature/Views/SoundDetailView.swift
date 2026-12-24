@@ -20,9 +20,7 @@ struct SoundDetailView: View {
 
     var body: some View {
         DropdownContainer {
-            DropdownHeader(
-                title: SoundMonitor.displayName, context: model.current?.name, value: headerValue, unit: nil,
-                isLoading: !model.hasRead)
+            DropdownHeader(title: SoundMonitor.displayName, value: headerValue)
         } content: {
             ForEach(
                 DropdownSummary.tiles(

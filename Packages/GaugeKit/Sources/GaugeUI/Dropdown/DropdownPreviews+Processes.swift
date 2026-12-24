@@ -25,7 +25,7 @@ enum ProcessPreviewData {
 
     private static func dropdown(@ViewBuilder _ section: () -> some View) -> some View {
         DropdownContainer(maxHeight: 900) {
-            DropdownHeader(title: "Processes", context: nil, value: nil, unit: nil)
+            DropdownHeader(title: "Processes")
         } content: {
             section()
         }

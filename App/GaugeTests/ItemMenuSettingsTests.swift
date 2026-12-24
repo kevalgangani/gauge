@@ -73,7 +73,7 @@ final class ItemMenuSettingsTests {
         }
         try run("Edit Dropdown", in: menu)
         try run("Graph", in: menu.items.first { $0.title == "Change Style" }?.submenu)
-        try run("Hide Item", in: menu)
+        try run("Hide one", in: menu)
         try run("Gauge Settings", in: menu)
         #expect(
             asked == [

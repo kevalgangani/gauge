@@ -47,7 +47,7 @@ struct ItemEditor: View {
             if choices.all.count > 1 {
                 Section("Style") {
                     StyleGrid(
-                        choices: choices.all, selected: editor.choice(of: selected), preview: preview,
+                        model: model, choices: choices.all, selected: editor.choice(of: selected),
                         pick: editor.pick)
                 }
             }
@@ -94,18 +94,14 @@ struct ItemEditor: View {
     private func row(_ instance: MenuBarInstance) -> some View {
         HStack(spacing: 8) {
             if let item = instance.item, let options = model.options(instanceID: instance.id) {
-                label(item, options)
+                LiveMenuBarLabel(item: item, options: options)
+                    .settingsPicture()
                     .frame(width: 154, alignment: .leading)
                     .clipped()
                     .opacity(item.isPresent ? 1 : 0.5)
-                (Text(editor.title(of: instance) ?? item.title)
-                    + Text(verbatim: " ")
-                    + Text(editor.styleName(of: instance) ?? options.style.displayName).foregroundStyle(.secondary))
-                    .lineLimit(1)
-                if !item.isPresent {
-                    Spacer(minLength: 0)
-                    Text(item.absentText).foregroundStyle(.secondary)
-                }
+                ListedItemName(
+                    title: editor.title(of: instance) ?? item.title,
+                    style: editor.styleName(of: instance) ?? options.style.displayName, absentText: item.awayText)
             }
         }
         .accessibilityHidden(true)
@@ -132,22 +128,23 @@ struct ItemEditor: View {
                 add: { item in withAnimation(.listChange(reduceMotion: reduceMotion)) { editor.add(item) } })
         }
     }
+}
 
-    // MARK: - Pictures
+/// An item of a list in Settings: its name, the name of its style, and whether it is away, such as an
+/// ejected disk.
+struct ListedItemName: View {
+    let title: LocalizedStringResource
+    let style: LocalizedStringResource
+    /// Why the item isn't there now; nil for one that is.
+    let absentText: LocalizedStringResource?
 
-    /// The item in `choice` with the standard look, live.
-    private func preview(_ choice: StyleChoice) -> AnyView {
-        guard let item = model.entry(id: choice.itemID)?.item else { return AnyView(EmptyView()) }
-        var options = model.options(item)
-        options.style = choice.style
-        options.showValue = false
-        options.appearance = .standard
-        return AnyView(label(item, options))
-    }
-
-    private func label(_ item: MenuBarItem, _ options: MenuBarOptions) -> some View {
-        LiveMenuBarLabel(item: item, options: options)
-            .fixedSize()
-            .font(.system(size: MenuBarPreview.fontSize))
+    var body: some View {
+        HStack(spacing: 8) {
+            (Text(title) + Text(verbatim: " ") + Text(style).foregroundStyle(.secondary)).lineLimit(1)
+            if let absentText {
+                Spacer(minLength: 0)
+                Text(absentText).foregroundStyle(.secondary).lineLimit(1).layoutPriority(1)
+            }
+        }
     }
 }

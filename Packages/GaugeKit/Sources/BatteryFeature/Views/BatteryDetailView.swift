@@ -33,9 +33,7 @@ struct BatteryDetailView: View {
 
     var body: some View {
         SectionedDropdown(customization: customization, sections: BatteryDropdown.sections) {
-            DropdownHeader(
-                title: BatteryMonitor.displayName, context: nil,
-                value: snapshot.map { Formatters.percent($0.charge) }, unit: nil, isLoading: loadState == .loading)
+            DropdownHeader(title: BatteryMonitor.displayName)
         } section: { id in
             section(id)
         }
@@ -44,7 +42,9 @@ struct BatteryDetailView: View {
     @ViewBuilder private func section(_ id: String) -> some View {
         switch id {
         case DropdownSection.overview.id:
-            BatteryOverview(snapshot: snapshot, loadState: loadState, lowChargeLimit: lowChargeLimit())
+            BatteryOverview(
+                snapshot: snapshot, maximumCapacity: model.displayedMaximumCapacity, loadState: loadState,
+                lowChargeLimit: lowChargeLimit())
         case BatteryDropdown.historyID: history
         case BatteryDropdown.healthID:
             BatteryHealth(

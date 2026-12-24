@@ -45,7 +45,6 @@ public final class NetworkMonitor: Feature {
     /// The busiest processes, sampled only while the dropdown is open.
     let processes: NetworkProcessModel
     private var openDetails = DetailOpenCount()
-    private var openSummaries = DetailOpenCount()
     /// Whether the dropdown is open.
     var isDetailOpen: Bool { openDetails.isOpen }
     /// Whether monitoring is paused: nothing is looked up or watched until it resumes.
@@ -223,25 +222,17 @@ public final class NetworkMonitor: Feature {
         }
     }
 
-    /// Combined's summary is the overview: the rates, the Wi-Fi name and the local address. No
-    /// processes are read for it, and nothing is asked of the internet.
-    public func summaryDidOpen() {
-        openSummaries.open()
-        model.includeWiFi = true
-        sampleNow()
-    }
+    /// Samples at once. Combined's summary has the two rates and whether there is a connection, so no
+    /// Wi-Fi state and no processes are read for it, and nothing is asked of the internet.
+    public func summaryDidOpen() { sampleNow() }
 
-    /// Stops reading the Wi-Fi state, unless the detail view is open.
-    public func summaryDidClose() {
-        guard openSummaries.close() else { return }
-        model.includeWiFi = openDetails.isOpen
-    }
+    /// Nothing went on for it.
+    public func summaryDidClose() {}
 
-    /// Stops reading processes, which are only shown in the detail view, and Wi-Fi state
-    /// unless a summary is on screen.
+    /// Stops reading processes and Wi-Fi state, which are only shown in the detail view.
     public func detailDidClose() {
         guard openDetails.close() else { return }
-        model.includeWiFi = openSummaries.isOpen
+        model.includeWiFi = false
         processes.close()
         publicAddresses.close()
     }

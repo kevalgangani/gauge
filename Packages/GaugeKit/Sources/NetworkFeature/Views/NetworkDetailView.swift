@@ -25,16 +25,7 @@ struct NetworkDetailView: View {
 
     var body: some View {
         SectionedDropdown(customization: customization, sections: NetworkDropdown.sections) {
-            DropdownHeader(
-                title: NetworkMonitor.displayName, context: nil,
-                values: [
-                    .init(
-                        symbol: "arrow.down", label: LocalizedStringResource("Download", bundle: .networkFeature),
-                        value: headline(usage?.download)),
-                    .init(
-                        symbol: "arrow.up", label: LocalizedStringResource("Upload", bundle: .networkFeature),
-                        value: headline(usage?.upload)),
-                ])
+            DropdownHeader(title: NetworkMonitor.displayName)
         } section: { id in
             section(id)
         }
@@ -78,9 +69,5 @@ struct NetworkDetailView: View {
                 ),
                 (LocalizedStringResource("Uploaded", bundle: .networkFeature), RateFormat.total(model.sessionSent)))
         }
-    }
-
-    private func headline(_ value: Double?) -> String {
-        value.map { RateFormat.rate($0, options: preferences.rateFormat) } ?? "—"
     }
 }

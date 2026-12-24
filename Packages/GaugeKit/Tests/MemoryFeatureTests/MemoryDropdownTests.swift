@@ -66,6 +66,21 @@ import Testing
         #expect(withNone.combinedDetail == nil)
     }
 
+    /// The breakdown, which says it in the dropdown, isn't in the block. The numbers are those of 1.7.0's.
+    @Test(arguments: [true, false])
+    func anOpenBlockSaysWhatItsColoursAre(showsBreakdown: Bool) async throws {
+        defer { store.cleanUp() }
+        let monitor = await monitor()
+        monitor.dropdownCustomization?.setShown(showsBreakdown, sectionID: "breakdown")
+        let block = try await spoken(#require(monitor.combinedDetail))
+        let shares = try #require(monitor.model.displayedUsage.flatMap(MemoryShares.init))
+        let parts = [
+            ("App", shares.app), ("Wired", shares.wired), ("Compressed", shares.compressed), ("Free", shares.free),
+        ]
+        let legend = parts.map { "\($0), \(Formatters.percent(Double($1) / 100))" }
+        #expect(block.filter(legend.contains) == legend, "\(block)")
+    }
+
     @Test func theSectionsAreListedUnderTheirSavedIDs() {
         let ids = MemoryDropdown.sections.map(\.id)
         #expect(ids == ["overview", "pressure", "breakdown", "pages", "processes", "apps"])
@@ -203,15 +218,6 @@ import Testing
         let spoken = try await spoken(monitor.detailView)
         #expect(spoken.contains("Memory used, No data"), "\(spoken)")
         #expect(spoken.contains("Page-ins, No data"), "\(spoken)")
-    }
-
-    @Test func combinedShowsUsedMemoryAsItsHeadline() async throws {
-        defer { store.cleanUp() }
-        var headline: DropdownHeadline?
-        let view = HostedView(
-            await monitor().detailView.onPreferenceChange(DropdownHeadlineKey.self) { headline = $0 })
-        _ = try await view.elements()
-        #expect(headline?.parts.map(\.text) == [Formatters.percent(0.4375)])
     }
 
     @Test func pictures() async throws {

@@ -75,21 +75,27 @@
     "Cancel" : {
       "comment" : "Button that closes the question whether to quit an app, without quitting."
     },
-    "Collapsed" : {},
+    "Collapsed" : {
+      "comment" : "Read by VoiceOver only: state of a row or block of a dropdown that opens to show more, while it is closed."
+    },
     "Do you want to force “%@” to quit?" : {
       "comment" : "Question in an alert before an app is force quit. The placeholder is the app's name."
     },
     "Do you want to quit “%@”?" : {
       "comment" : "Question in an alert before an app is quit. The placeholder is the app's name."
     },
-    "Expanded" : {},
+    "Expanded" : {
+      "comment" : "Read by VoiceOver only: state of a row or block of a dropdown that opens to show more, while it is open."
+    },
     "Force Quit" : {
       "comment" : "Button (action) in the alert, and right-click menu item: ends an app at once. Use macOS's words for Force Quit."
     },
     "Force Quit…" : {
       "comment" : "Right-click menu item of a process: asks first, then ends it at once. Use macOS's words for Force Quit."
     },
-    "Gauge Settings" : {},
+    "Gauge Settings" : {
+      "comment" : "Button with a gear in the title bar of a dropdown, for VoiceOver and as a tooltip: opens Gauge's Settings at the page of that module. Gauge is the app's name."
+    },
     "Graph" : {
       "comment" : "Settings, Menu Bar: name of a style of a menu bar item: a line graph. Room for about 14 characters."
     },
@@ -165,6 +171,9 @@
     "Open" : {
       "comment" : "Read by VoiceOver only: the action of an app's icon in a dropdown. A verb."
     },
+    "Open %@" : {
+      "comment" : "Button in an open block of the Combined dropdown. It leads to the module's whole dropdown. The placeholder is the module's name, such as CPU or Memory."
+    },
     "Open Activity Monitor" : {
       "comment" : "Dropdown: button that opens Apple's Activity Monitor app; use its name in macOS."
     },
@@ -181,7 +190,9 @@
     "Overview" : {
       "comment" : "Name of the top section of a dropdown, with the ring or the main figures."
     },
-    "Paused" : {},
+    "Paused" : {
+      "comment" : "Under the title of a dropdown, while the user has paused monitoring (Pause Monitoring): state, the values aren't updated."
+    },
     "Process" : {
       "comment" : "Dropdown: heading of the first column of a list of processes."
     },

@@ -75,7 +75,7 @@ struct MenuBarOrderSection: View {
 
     /// Why an item in the list isn't in the menu bar now; nil for one that is.
     private static func state(of instance: MenuBarInstance, isModuleOn: Bool) -> LocalizedStringResource? {
-        if let item = instance.item, !item.isPresent { return item.absentText }
+        if let text = instance.item?.awayText { return text }
         return isModuleOn ? nil : "Off"
     }
 }

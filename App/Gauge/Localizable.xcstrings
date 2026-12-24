@@ -7,12 +7,12 @@
     "%@ at %@" : {
       "comment" : "Title of an alert notification: an item's name and its value, such as 'CPU at 92%'. 'at' means the value it has reached, not a place or a time; '%1$@: %2$@' is fine."
     },
-    "%@ Hotkey" : {},
     "%@ is already the shortcut for %@." : {
       "comment" : "Shown under a shortcut that was refused. The first placeholder is the keys, the second the name of what already has them, such as 'Mic Mute'."
     },
-    "%@ Options" : {},
-    "%@ Style" : {},
+    "%@ Options" : {
+      "comment" : "Settings, Combined. VoiceOver's name of the button at the end of a row of the readings: it opens the reading's style, colour and size. The placeholder is the reading with its style, such as “CPU, Graph”."
+    },
     "%@, %@" : {
       "comment" : "VoiceOver's name of a menu bar item in a list: its name and its style, e.g. “CPU, Graph”, or why it isn't in the menu bar now, e.g. “Combined, Off”."
     },
@@ -28,20 +28,27 @@
     "Add App" : {
       "comment" : "Settings, Dropdown: button that picks an app for the dropdown's row of app icons."
     },
-    "Add a reading below." : {},
+    "Add a reading below." : {
+      "comment" : "Settings, Combined: in the picture of the menu bar at the top, while Combined shows nothing yet. The list with the button Add Reading is below it."
+    },
     "Add Gap" : {
       "comment" : "General page, menu bar order. Button that adds a blank gap between two menu bar items."
     },
-    "Add in Another Style" : {},
-    "Add Item" : {},
-    "Add Reading" : {},
+    "Add in Another Style" : {
+      "comment" : "Right-click menu of a reading in Settings, Combined (action): adds the same reading, such as CPU, once more, drawn in a style it hasn't been given yet."
+    },
+    "Add Item" : {
+      "comment" : "Settings, Menu Bar tab of a module: button (action) below the module's menu bar items. It opens a list to pick one to add."
+    },
+    "Add Reading" : {
+      "comment" : "Settings, Combined: button (action) below the list of readings. It opens a list to pick one to add. A reading is a value such as the CPU load."
+    },
     "AirPods, mouse, keyboard" : {
       "comment" : "Welcome window. What the Bluetooth card shows: the batteries of such devices."
     },
     "Alerts" : {
       "comment" : "Settings: title of a tab of a module's page, and name of its notifications. Room for about 12 characters."
     },
-    "Already used by the %@ dropdown. Choose another shortcut." : {},
     "App Switcher" : {
       "comment" : "Settings. Name of the page about switching between apps and windows, in the sidebar and as the title."
     },
@@ -81,15 +88,15 @@
     "Checking for updates" : {
       "comment" : "About page. State of updates, while a check runs."
     },
-    "Choose modules for this dropdown in Settings." : {},
+    "Choose modules for this dropdown in Settings." : {
+      "comment" : "In the Combined dropdown itself, in place of the modules, after the user took all of them out."
+    },
     "Choose what to show in your menu bar. You can change it any time." : {
       "comment" : "Welcome window. Under the greeting."
     },
-    "Clear" : {},
     "Clear History" : {
       "comment" : "Settings, General: button that deletes the recorded history, and the same button in the question that asks first."
     },
-    "Clear Shortcut" : {},
     "Clear all recorded history?" : {
       "comment" : "Settings, General: question before the history is deleted."
     },
@@ -102,8 +109,12 @@
     "Combined" : {
       "comment" : "Name of the menu bar item that shows several readings, and of its Settings page. Also used inside other sentences."
     },
-    "Combined has no readings to show, so it isn't in the menu bar. Add at least one below." : {},
-    "Combined is off. Turn it on in the sidebar to show it in the menu bar." : {},
+    "Combined has no readings to show, so it isn't in the menu bar. Add at least one below." : {
+      "comment" : "Settings, Combined: sentence under the picture of the menu bar, while Combined is on but shows no reading. Combined is the name of that menu bar item."
+    },
+    "Combined is off. Turn it on in the sidebar to show it in the menu bar." : {
+      "comment" : "Settings, Combined: sentence under the picture of the menu bar. Combined is the name of that menu bar item; its switch is in the sidebar at the left of the window."
+    },
     "Contents" : {
       "comment" : "Settings, Dropdown: heading of the options about what the dropdown's sections hold."
     },
@@ -131,15 +142,15 @@
     "Drag an item to move it. Items of a module that is off are dimmed and keep their place." : {
       "comment" : "Settings, General: note under the menu bar order list."
     },
+    "Drag to change their order." : {
+      "comment" : "Settings, Combined: below the list of the modules that its dropdown shows."
+    },
     "Drag to reorder. The preview follows." : {
       "comment" : "Settings, Dropdown: note under the list of the dropdown's sections."
     },
     "Dropdown" : {
       "comment" : "Settings: title of a tab of a module's page: the window that opens from the menu bar. Room for about 12 characters."
     },
-    "Each module shows its first dropdown section. Click a module's name there for its full dropdown." : {},
-    "Edit Combined Hotkey" : {},
-    "Edit" : {},
     "Edit Dropdown" : {
       "comment" : "Right-click menu of a menu bar item. Opens the Dropdown tab of that module in Settings."
     },
@@ -274,15 +285,12 @@
     "History is off. Recorded history was deleted." : {
       "comment" : "Settings, General: sentence under the switch 'Keep history' while it is off."
     },
-    "Hotkey" : {},
     "Hottest sensor" : {
       "comment" : "Welcome window. What the Sensors card shows on a Mac without fans."
     },
     "Hottest sensor and fans" : {
       "comment" : "Welcome window. What the Sensors card shows."
     },
-    "In the Dropdown" : {},
-    "In the Menu Bar" : {},
     "Items keep their last values, dimmed." : {
       "comment" : "General page. Under “Pause monitoring”: what the menu bar items do meanwhile."
     },
@@ -320,10 +328,11 @@
       "comment" : "General page. Heading of the list of menu bar items."
     },
     "Modules" : {
-      "comment" : "Settings: heading in the sidebar above CPU, Memory and the others."
+      "comment" : "Settings: heading in the sidebar above CPU, Memory and the others, and VoiceOver's name of the list of them in Add Reading."
     },
-    "Move Down" : {},
-    "Move Up" : {},
+    "Modules in the dropdown" : {
+      "comment" : "Settings, Combined: title of the list of modules, each with a switch for whether the Combined dropdown shows it."
+    },
     "Never checked for updates" : {
       "comment" : "About page. In place of when updates were last checked for."
     },
@@ -333,11 +342,12 @@
     "No update found" : {
       "comment" : "About page. State of updates after a check that found nothing, without knowing why."
     },
-    "None" : {},
     "Not available on this Mac" : {
       "comment" : "Welcome window. On the greyed-out card of a module this Mac has no hardware for."
     },
-    "Nothing here is in the menu bar." : {},
+    "Nothing here is in the menu bar." : {
+      "comment" : "Settings, Menu Bar tab of a module: in place of the list, while none of the module's items is shown in the menu bar."
+    },
     "now" : {
       "comment" : "Settings, Alerts: time of the sample notification, as macOS writes it in a notification that just arrived."
     },
@@ -359,14 +369,15 @@
     "Open What's New" : {
       "comment" : "About page. VoiceOver's name of the button Open beside “What's new”."
     },
-    "Opens the module's full dropdown." : {},
     "Opens this dropdown from any app." : {
       "comment" : "Settings, Dropdown: sentence under 'Shortcut'."
     },
     "Options" : {
-      "comment" : "Settings: title of a tab of a module's page: its other settings. Room for about 12 characters."
+      "comment" : "Settings: title of a tab of a module's page: its other settings. Room for about 12 characters. Also in the right-click menu of a reading of Combined: opens its style, colour and size."
     },
-    "Options for %@" : {},
+    "Options for %@" : {
+      "comment" : "Settings, Menu Bar tab of a module: heading above the colour, size and other settings of the item chosen in the list. The placeholder is the item's name, such as CPU."
+    },
     "Outputs and app volume" : {
       "comment" : "Welcome window. What the Sound card shows: the sound outputs and the volume of each app."
     },
@@ -382,22 +393,30 @@
     "Paused. Menu bar items show their last values, dimmed, and history isn't recorded." : {
       "comment" : "Settings, General: sentence under 'Pause monitoring' while paused."
     },
-    "Pick a ticked one to add it again in another style." : {},
+    "Pick a ticked one to add it again in another style." : {
+      "comment" : "Settings: at the bottom of the lists that Add Item and Add Reading open. A tick stands before the ones that are shown already."
+    },
     "Press one in any app to open or close that dropdown." : {
       "comment" : "Keyboard shortcuts sheet. Above the shortcuts of the modules. “One” is a shortcut; a dropdown is what opens below a menu bar item."
     },
-    "Press this shortcut anywhere to open or close the %@ dropdown." : {},
-    "Preview" : {},
     "Quit Gauge" : {
       "comment" : "Button on the About page and right-click menu item: quits the app. 'Gauge' is the app's name."
     },
     "Quitting removes Gauge from the menu bar." : {
       "comment" : "Settings, About: help tag of the button 'Quit Gauge'."
     },
+    "Readings in the menu bar item" : {
+      "comment" : "Settings, Combined: title of the list of readings, such as CPU load, that Combined shows side by side in the menu bar."
+    },
+    "Readings of modules that are off are left out." : {
+      "comment" : "Settings, Combined: below the list of readings, while there are some of modules that are switched off."
+    },
     "Recorded so far" : {
       "comment" : "General page. The readings recorded for history; beside the button Clear History."
     },
-    "Remove" : {},
+    "Remove" : {
+      "comment" : "Right-click menu of a reading in Settings, Combined (action): takes the reading out of the menu bar item. Nothing is deleted."
+    },
     "Remove %@" : {
       "comment" : "Read by VoiceOver only: the button that takes an app out of the dropdown's row of icons. The placeholder is the app's name."
     },
@@ -416,7 +435,6 @@
     "Resume Monitoring" : {
       "comment" : "Right-click menu item, and VoiceOver's name of the button on the General page while paused."
     },
-    "Save" : {},
     "Sections" : {
       "comment" : "Settings, Dropdown: heading of the list of the dropdown's parts."
     },
@@ -447,8 +465,9 @@
     "Show Welcome Window" : {
       "comment" : "General page. VoiceOver's name of the button Show beside “Welcome window”."
     },
-    "Shown in the menu bar" : {},
-    "Shown left to right; drag to reorder. Modules that are off are left out." : {},
+    "Shown in the menu bar" : {
+      "comment" : "Settings, Menu Bar tab of a module: heading above the list of the module's items that are in the menu bar."
+    },
     "Slow" : {
       "comment" : "General page. Segment of “Update frequency”."
     },
@@ -476,7 +495,9 @@
     "Stored only on this Mac, for up to 30 days." : {
       "comment" : "Settings, General: sentence under the switch 'Keep history'."
     },
-    "Style" : {},
+    "Style" : {
+      "comment" : "Settings: heading above the pictures of the ways to draw a menu bar item, such as Graph, Ring or Symbol & Value, and VoiceOver's name for the group of them."
+    },
     "Switch between apps and windows with ⌘Tab, with previews." : {
       "comment" : "Settings sidebar. Help tag of App Switcher: what it does."
     },
@@ -531,7 +552,9 @@
     "This can't be undone." : {
       "comment" : "Small print of the question whether to delete the history."
     },
-    "This module is off. Turn it on in the sidebar to show its items." : {},
+    "This module is off. Turn it on in the sidebar to show its items." : {
+      "comment" : "Settings, Menu Bar tab of a module that is switched off, below the list of its items. Its switch is in the sidebar at the left of the window."
+    },
     "Tools" : {
       "comment" : "Settings sidebar. Heading above App Switcher."
     },
@@ -550,7 +573,6 @@
     "Usage and pressure" : {
       "comment" : "Welcome window. What the Memory card shows. Pressure is macOS's “memory pressure”."
     },
-    "Use at least one of ⌘, ⌃ or ⌥ (Shift alone isn't enough), or a function key such as F5." : {},
     "Use at least one of ⌘, ⌃ or ⌥, or a function key." : {
       "comment" : "Keyboard shortcuts sheet. Which shortcuts are possible."
     },

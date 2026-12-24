@@ -56,6 +56,8 @@ public struct MenuBarItem: Identifiable {
     public let isPresent: Bool
     /// What is said of the item while it is not present, such as "Not connected".
     public let absentText: LocalizedStringResource
+    /// ``absentText`` while the item is not present; nil while it is.
+    public var awayText: LocalizedStringResource? { isPresent ? nil : absentText }
     /// Whether the item's alert applies: false for an item listed only so it can be chosen,
     /// such as a Bluetooth device nothing shows.
     public let isWatched: Bool

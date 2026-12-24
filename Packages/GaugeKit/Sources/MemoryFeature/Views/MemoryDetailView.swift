@@ -18,10 +18,7 @@ struct MemoryDetailView: View {
 
     var body: some View {
         SectionedDropdown(customization: customization, sections: MemoryDropdown.sections) {
-            DropdownHeader(
-                title: MemoryMonitor.displayName, context: nil,
-                value: usage.map { Formatters.percent($0.usedFraction) }, unit: nil,
-                isLoading: loadState == .loading)
+            DropdownHeader(title: MemoryMonitor.displayName)
         } section: { id in
             section(id)
         }
@@ -33,7 +30,7 @@ struct MemoryDetailView: View {
         case MemoryDropdown.historyID:
             MemoryHistory(
                 history: model.usageHistory.elements, usage: usage, loadState: loadState,
-                showsLegend: !(customization?.visibleSectionIDs.contains(MemoryDropdown.breakdownID) ?? true))
+                hasBreakdown: customization?.visibleSectionIDs.contains(MemoryDropdown.breakdownID) ?? true)
         case MemoryDropdown.breakdownID: MemoryBreakdown(usage: usage, loadState: loadState)
         case MemoryDropdown.pagesID: MemoryPages(model: model)
         case MemoryDropdown.processesID: processes
@@ -63,9 +60,11 @@ private struct MemoryHistory: View {
     let history: [MemoryUsage]
     let usage: MemoryUsage?
     let loadState: LoadState
-    /// Whether the graph says what its colours are: the breakdown, which does, is hidden.
-    let showsLegend: Bool
+    /// Whether the breakdown under it says what its colours are.
+    let hasBreakdown: Bool
     @Environment(\.dropdownPalette) private var palette
+    /// A block of Combined has no breakdown.
+    @Environment(\.isDropdownSummary) private var isInCombined
 
     var body: some View {
         HistorySection(
@@ -73,12 +72,13 @@ private struct MemoryHistory: View {
             graph: .parts(
                 MemoryPart.series(for: history, palette: palette), legend: legend, range: 0...1, stacked: true,
                 format: { Formatters.percent($0) }, recordedAs: MemoryDropdown.historyChart),
-            label: LocalizedStringResource("Memory history", bundle: .memoryFeature), isAvailable: usage != nil)
+            label: LocalizedStringResource("Memory history", bundle: .memoryFeature), isAvailable: usage != nil,
+            keepsLegendInCombined: true)
     }
 
     /// Each part's share of the Mac's memory, and what is free.
     private var legend: [LegendItem] {
-        guard showsLegend else { return [] }
+        guard !hasBreakdown || isInCombined else { return [] }
         let shares = usage.flatMap(MemoryShares.init)
         func value(_ percent: Int?) -> String {
             loadState.text(percent.map { Formatters.percent(Double($0) / 100) })
