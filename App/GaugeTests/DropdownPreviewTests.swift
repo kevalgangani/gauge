@@ -202,6 +202,24 @@ final class DropdownPreviewTests {
         #expect(feature.runs == ["read only", "start", "for real", "read only"])
     }
 
+    /// Welcome runs the modules of the chosen cards, also those that are off, to show what they would look
+    /// like. That is only a look until something else needs them.
+    @Test func aModuleTriedInWelcomeReadsOnly() {
+        model.setModuleEnabled(false, PreviewedFeature.id)
+        var tried: ModuleHold? = model.controller.holdRunning([PreviewedFeature.id], evenIfOff: true)
+        #expect(feature.runs == ["read only", "start"])
+        // A use of it counts only once it is on.
+        var used: ModuleHold? = model.controller.holdRunning([PreviewedFeature.id])
+        #expect(feature.runs == ["read only", "start"])
+        model.setModuleEnabled(true, PreviewedFeature.id)
+        #expect(feature.runs == ["read only", "start", "for real"])
+        withExtendedLifetime((tried, used)) {}
+        used = nil
+        #expect(feature.runs == ["read only", "start", "for real", "read only"])
+        tried = nil
+        #expect(feature.runs.suffix(2) == ["stop", "for real"])
+    }
+
     @Test func thePreviewOfAModuleThatRunsAnywayChangesNothing() async {
         let other = model.controller.holdRunning([PreviewedFeature.id])
         showPreview()

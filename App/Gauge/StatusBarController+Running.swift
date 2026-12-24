@@ -27,9 +27,16 @@ extension StatusBarController {
         onResume?()
     }
 
+    /// Fills the menu bar once Welcome has finished for the first time.
+    func stopWaitingForWelcome() {
+        guard isWaitingForWelcome else { return }
+        isWaitingForWelcome = false
+        reload()
+    }
+
     /// Runs the modules that are needed now and stops the others, after a hold came or went.
     func updateRunningFeatures() {
-        runFeatures(for: MenuBarLayout.instances(features: features, settings: settings))
+        runFeatures(for: isWaitingForWelcome ? [] : MenuBarLayout.instances(features: features, settings: settings))
     }
 
     /// Runs the modules that are on and have one of `instances`, a reading in the Combined item,
@@ -38,20 +45,21 @@ extension StatusBarController {
         let forCombined = CombinedLayout.featureIDsToRun(features: features, settings: settings)
         featuresWithAlerts = []
         featuresRunningUnseen = []
-        let held = heldModules.values.reduce(into: Set()) { $0.formUnion($1.featureIDs) }
-        let inUse = heldModules.values.filter { !$0.onlyToLook }.reduce(into: Set()) { $0.formUnion($1.featureIDs) }
+        let held = heldModules.values.reduce(into: Set()) { $0.formUnion($1.ids) }
+        let heldEvenIfOff = heldModules.values.filter(\.evenIfOff).reduce(into: Set()) { $0.formUnion($1.ids) }
+        let inUse = heldModules.values.filter { !$0.onlyToLook }.reduce(into: Set()) { $0.formUnion($1.ids) }
         for feature in features where feature.isAvailable {
             let id = feature.featureID
             let isShown = instances.contains { $0.feature === feature } || forCombined.contains(id)
             let isOn = settings.isModuleEnabled(id)
             let hasAlert = isOn && !feature.alertItems(in: settings).isEmpty
-            let isNeededUnseen = hasAlert || (isOn && held.contains(id))
+            let isNeededUnseen = hasAlert || (isOn && held.contains(id)) || heldEvenIfOff.contains(id)
             if hasAlert { featuresWithAlerts.insert(id) }
             if isNeededUnseen && !isShown { featuresRunningUnseen.insert(id) }
-            let isRunning = isOn && (isShown || isNeededUnseen)
-            let isOnlyLookedAt = isRunning && !isShown && !hasAlert && !inUse.contains(id)
+            let isInUse = isOn && (isShown || hasAlert || inUse.contains(id))
+            let isRunning = isInUse || isNeededUnseen
             // Told before it starts, and only after it stopped that this is over.
-            if isRunning { setReadOnly(isOnlyLookedAt, feature) }
+            if isRunning { setReadOnly(!isInUse, feature) }
             setRunning(isRunning, feature)
             if !isRunning { setReadOnly(false, feature) }
         }

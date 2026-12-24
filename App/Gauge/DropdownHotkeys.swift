@@ -5,7 +5,7 @@ import Observation
 
 /// One global hotkey per module, opening and closing its dropdown from any app, and one for
 /// the Combined dropdown. None is set out of the box; the user records them on a module's
-/// page, on the Combined page or in General → Hotkeys.
+/// page, on the Combined page or in General → Edit Shortcuts.
 ///
 /// Each is stored by `KeyboardShortcuts` under ``name(for:)``, "dropdown.<module id>", or
 /// ``combinedName``, "dropdown.combined". Only the hotkeys that can open a dropdown now, the
@@ -19,8 +19,6 @@ final class DropdownHotkeys {
     private(set) var hotkeys: [FeatureID: Hotkey] = [:]
     /// The Combined dropdown's saved hotkey.
     private(set) var combinedHotkey: Hotkey?
-    /// The keys chosen for each feature shortcut, by its name.
-    private(set) var shortcutHotkeys: [String: Hotkey] = [:]
 
     /// The modules that can have a hotkey, in feature order.
     @ObservationIgnored let featureIDs: [FeatureID]
@@ -84,7 +82,7 @@ final class DropdownHotkeys {
     /// Lets `features` ask for the keys of their own shortcuts, as recorded at that moment.
     func answerShortcutTexts(of features: [any Feature]) {
         for feature in features {
-            feature.setShortcutTexts { [weak self] in self?.shortcutHotkeys[$0]?.displayText }
+            feature.setShortcutTexts { [weak self] in self?.store.hotkey(named: $0)?.displayText }
         }
     }
 
@@ -144,9 +142,5 @@ final class DropdownHotkeys {
                 store.hotkey(named: Self.name(for: id)).map { (id, $0) }
             })
         combinedHotkey = store.hotkey(named: Self.combinedName)
-        shortcutHotkeys = Dictionary(
-            uniqueKeysWithValues: shortcuts.compactMap { shortcut in
-                store.hotkey(named: shortcut.id).map { (shortcut.id, $0) }
-            })
     }
 }

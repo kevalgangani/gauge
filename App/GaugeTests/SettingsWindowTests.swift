@@ -37,23 +37,32 @@ struct SettingsWindowTests {
         }
     }
 
-    /// Nothing else says what a module is for, now that its page has no header.
-    @Test func theSidebarSaysWhatAModuleIsFor() async throws {
+    /// Nothing else says what a page is for, now that it has no header.
+    @Test func theSidebarSaysWhatEveryPageIsFor() async throws {
         let model = try #require(HostApp.delegate).settingsModel
         let window = try await HostApp.openSettings()
         defer { window.close() }
         window.alphaValue = 0
-        let cpu = try #require(model.sidebarModules.first)
-        let summary = String(localized: type(of: cpu.feature).summary)
-        #expect(!summary.isEmpty)
+        var expected = [
+            "General": "Startup, refresh rate, units, menu bar order, history and shortcuts.",
+            "Combined": "One menu bar item that shows several readings side by side. Saves room next to the notch.",
+            "App Switcher": "Switch between apps and windows with ⌘Tab, with previews.",
+            "About": "Version, licence, source code and updates.",
+        ]
+        for module in model.sidebarModules {
+            let type = type(of: module.feature)
+            expected[String(localized: type.displayName)] = String(localized: type.summary)
+        }
         // A table hands its rows to VoiceOver one at a time, so they aren't among the window's.
         let sidebar = try #require(window.contentView.flatMap(outline(in:)))
         let rows = (0..<sidebar.numberOfRows).compactMap {
             sidebar.view(atColumn: 0, row: $0, makeIfNecessary: true)
         }
-        let row = rows.first { AccessibilityElement(of: $0).all.contains { $0.text == "CPU" } }
-        let name = AccessibilityElement(of: try #require(row)).all.first { $0.text == "CPU" }
-        #expect(name?.help == summary)
+        let names = rows.flatMap { AccessibilityElement(of: $0).all }
+            .filter { $0.role == NSAccessibility.Role.staticText.rawValue }
+        for (title, summary) in expected {
+            #expect(names.first { $0.text == title }?.help == summary, "\(title)")
+        }
     }
 
     private func outline(in view: NSView) -> NSOutlineView? {

@@ -44,7 +44,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             openStore: { await Self.openHistoryStore() },
             deleteFiles: { try await Self.deleteHistoryFiles() })
         let controller = StatusBarController(
-            features: features, settings: settings, sampler: sampler, historyRecorder: historyRecorder)
+            features: features, settings: settings, sampler: sampler, historyRecorder: historyRecorder,
+            isWaitingForWelcome: !settings.hasSeenWelcome && !Self.isRunningTests)
         self.sampler = sampler
         self.statusBarController = controller
         let hotkeys = DropdownHotkeys(
@@ -79,12 +80,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         #if DEBUG
             applyDemoAppearance()
         #endif
-        if settings.hasSeenWelcome || Self.isRunningTests {
-            statusBarController.reload()
-        } else {
-            // First launch: the menu bar items appear when the user finishes Welcome, which
-            // saves the choices and reloads the menu bar.
+        if statusBarController.isWaitingForWelcome {
+            // First launch: the menu bar items appear when the user finishes Welcome.
             welcome.show()
+        } else {
+            statusBarController.reload()
         }
         alerts.start(sampler: sampler) { [weak settingsModel] in settingsModel?.open($0) }
         sampler.start()

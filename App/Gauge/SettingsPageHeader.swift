@@ -12,7 +12,7 @@ struct SettingsPageAppearance {
 
     static let general = SettingsPageAppearance(
         title: Text("General"), symbolName: "gauge.general", tint: .gray,
-        description: Text("Startup, menu bar order, refresh rate, units and updates."))
+        description: Text("Startup, refresh rate, units, menu bar order, history and shortcuts."))
 
     static let combined = SettingsPageAppearance(
         title: Text("Combined"), symbolName: "gauge.combined", tint: .indigo,

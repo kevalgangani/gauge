@@ -35,6 +35,22 @@ extension StatusBarController: NSPopoverDelegate {
         }
     }
 
+    /// Opens or closes the dropdown of the instance with `itemID`, as a click on it does.
+    func toggleDropdown(itemID: String) {
+        // AppKit raises an exception for a popover at a view without a window.
+        guard let button = entries[itemID]?.statusItem.button, button.window != nil else { return }
+        togglePopover(button)
+    }
+
+    func togglePopover(_ sender: NSStatusBarButton) {
+        guard let (id, entry) = entries.first(where: { $0.value.statusItem.button === sender }) else { return }
+        if entry.popover.isShown {
+            entry.popover.performClose(sender)
+        } else {
+            openDropdown(itemID: id)
+        }
+    }
+
     /// Whether a dropdown, a module's or the Combined one, is open.
     var isAnyDropdownOpen: Bool {
         entries.values.contains { $0.popover.isShown } || combined?.popover.isShown == true

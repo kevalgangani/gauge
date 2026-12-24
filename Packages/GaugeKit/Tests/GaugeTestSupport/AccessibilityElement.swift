@@ -22,9 +22,14 @@ public struct AccessibilityElement {
         value("accessibilityLabel") as? String ?? (value("accessibilityTitle") as? NSAttributedString)?.string ?? ""
     }
     /// Its value as text, such as the text of a static text. Elements that aren't controls carry it
-    /// as a description.
+    /// as a description. A segmented control's is the name of its chosen segment.
     public var text: String {
-        (value("accessibilityValue") ?? value("accessibilityValueDescription")).map { "\($0)" } ?? ""
+        guard let value = value("accessibilityValue") ?? value("accessibilityValueDescription") else { return "" }
+        // An element of its own, made anew at each look.
+        if role == NSAccessibility.Role.radioGroup.rawValue, let segment = value as? NSObject {
+            return AccessibilityElement(object: segment).label
+        }
+        return "\(value)"
     }
     /// What VoiceOver reads: the label, then the value.
     public var spoken: String { [label, text].filter { !$0.isEmpty }.joined(separator: ", ") }
