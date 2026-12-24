@@ -15,10 +15,16 @@ enum ClockDaylight {
     /// Every zone's offset is a whole number of these, so day and night change on one.
     private static let step: TimeInterval = 15 * 60
 
-    static func isDay(_ date: Date, in zone: TimeZone) -> Bool {
+    static func isDay(_ date: Date, in zone: TimeZone) -> Bool { isDay(date, by: calendar(of: zone)) }
+
+    private static func isDay(_ date: Date, by calendar: Calendar) -> Bool {
+        dayHours.contains(calendar.component(.hour, from: date))
+    }
+
+    private static func calendar(of zone: TimeZone) -> Calendar {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = zone
-        return dayHours.contains(calendar.component(.hour, from: date))
+        return calendar
     }
 
     /// The share of `date`'s day that has passed, on a day of 23, 24 or 25 hours.
@@ -32,9 +38,11 @@ enum ClockDaylight {
         guard let day = calendar.dateInterval(of: .day, for: date) else { return [] }
         let count = Int((day.duration / step).rounded())
         guard count > 0 else { return [] }
+        // Making one takes longer than asking it, and it is asked 96 times.
+        let cityCalendar = Self.calendar(of: zone)
         var segments: [DaySegment] = []
         for index in 0..<count {
-            let isDay = isDay(day.start + Double(index) * step, in: zone)
+            let isDay = isDay(day.start + Double(index) * step, by: cityCalendar)
             let start = Double(index) / Double(count)
             let end = Double(index + 1) / Double(count)
             if let last = segments.last, last.isDay == isDay {

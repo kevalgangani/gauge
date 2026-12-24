@@ -42,6 +42,8 @@ final class FakeSoundHardware: SoundHardware {
         if isSlow || !inputsWaiting.isEmpty { inputsWaiting.append(change) } else { change() }
     }
 
+    /// Inputs whose driver takes a mute and ignores it, but does what it is told of the level.
+    var refusingSwitches: Set<AudioObjectID> = []
     /// Inputs whose driver takes writes and ignores them, reading back as before.
     var refusingInputs: Set<AudioObjectID> = []
     /// How many input mute and level writes were made.
@@ -160,7 +162,10 @@ final class FakeSoundHardware: SoundHardware {
         if scope == .output {
             mutes[id] = muted
         } else {
-            tellInput { if !self.refusingInputs.contains(id) { self.inputMutes[id] = muted } }
+            tellInput {
+                guard !self.refusingInputs.union(self.refusingSwitches).contains(id) else { return }
+                self.inputMutes[id] = muted
+            }
         }
     }
 
@@ -308,6 +313,49 @@ struct SoundModelTests {
         hardware.defaultID = 1
         hardware.report()
         #expect(hardware.volumes[1] == 0.25)
+    }
+
+    /// Headphones that went while Sound didn't run, or was only looked at, went long ago. The speakers have
+    /// been at their volume since.
+    @Test(arguments: [true, false]) func headphonesThatWentLongAgoLowerNothing(isLook: Bool) {
+        let hardware = hardware()
+        hardware.defaultID = 3
+        let defaults = TestDefaults().defaults
+        let preferences = SoundPreferences(defaults: defaults)
+        preferences.lowersOnHeadphonesDisconnect = true
+        let monitor = SoundMonitor(
+            hardware: hardware, preferences: preferences, settings: SettingsStore(defaults: defaults),
+            defaults: defaults)
+        monitor.start(sampler: Sampler(interval: .seconds(60)))
+        if isLook { monitor.setReadOnly(true) } else { monitor.stop() }
+        hardware.outputs = [speakers]
+        hardware.defaultID = 1
+        hardware.volumes[1] = 0.9
+        hardware.report()
+        if isLook { monitor.setReadOnly(false) } else { monitor.start(sampler: Sampler(interval: .seconds(60))) }
+        #expect(hardware.volumes[1] == 0.9)
+    }
+
+    /// It lowered the speakers, and then Sound stopped. The headphones come back meanwhile: the speakers still
+    /// get their volume back.
+    @Test func headphonesThatCameBackMeanwhilePutTheSpeakersBack() {
+        let hardware = hardware()
+        hardware.defaultID = 3
+        hardware.volumes[1] = 0.9
+        let defaults = TestDefaults().defaults
+        let preferences = SoundPreferences(defaults: defaults)
+        preferences.lowersOnHeadphonesDisconnect = true
+        let monitor = SoundMonitor(
+            hardware: hardware, preferences: preferences, settings: SettingsStore(defaults: defaults),
+            defaults: defaults)
+        monitor.model.start()
+        (hardware.outputs, hardware.defaultID) = ([speakers], 1)
+        hardware.report()
+        #expect(hardware.volumes[1] == 0.25)
+        monitor.model.stop()
+        (hardware.outputs, hardware.defaultID) = ([speakers, airPods], 3)
+        monitor.model.start()
+        #expect(hardware.volumes[1] == 0.9)
     }
 
     @Test func headphonesDisconnectingLeavesTheVolumeWhenOff() throws {

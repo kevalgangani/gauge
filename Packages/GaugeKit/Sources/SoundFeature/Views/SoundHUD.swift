@@ -2,12 +2,9 @@ import AppKit
 import SwiftUI
 
 /// Shows a notice of Mic Mute, like the volume one macOS shows: low in the middle of the screen with the
-/// pointer, gone after a moment. It never takes focus or clicks.
+/// pointer, also over an app in full screen, gone after a moment. It never takes focus or clicks.
 @MainActor
 final class SoundHUD {
-    /// How long a notice stays before fading.
-    static let duration: TimeInterval = 1.3
-
     private var panel: NSPanel?
     private var hideWork: DispatchWorkItem?
 
@@ -33,7 +30,7 @@ final class SoundHUD {
             }
         }
         hideWork = work
-        DispatchQueue.main.asyncAfter(deadline: .now() + Self.duration, execute: work)
+        DispatchQueue.main.asyncAfter(deadline: .now() + notice.duration, execute: work)
     }
 
     /// An empty panel that floats above everything and lets clicks through.
@@ -45,7 +42,7 @@ final class SoundHUD {
         panel.level = .statusBar
         panel.ignoresMouseEvents = true
         panel.hasShadow = false
-        panel.collectionBehavior = [.canJoinAllSpaces, .transient, .ignoresCycle]
+        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient, .ignoresCycle]
         return panel
     }
 }

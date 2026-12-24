@@ -76,17 +76,21 @@ import Testing
         #expect(hardware.inputVolumes == [10: 0.3, 13: 0.5])
     }
 
-    /// The old level that arrives late is no call app that opens the microphone. After a while it is.
-    @Test(arguments: [true, false]) func aLevelThatArrivesLateIsNoCallApp(isInTime: Bool) {
+    /// The old level that arrives late is no call app that opens the microphone. Once the driver has had its
+    /// time, a call app that opens it at just that level is one.
+    @Test func aLevelThatArrivesLateIsNoCallApp() {
         microphone.allowsCallAppsToUnmute = true
         hardware.recording = [10]
         sound.monitor.toggleMicMute()
         hardware.isSlow = true
-        sound.monitor.toggleMicMute()
-        if !isInTime { clock.advance(MicrophoneModel.slowestDriver) }
-        sound.monitor.toggleMicMute()
+        for _ in 0..<2 { sound.monitor.toggleMicMute() }
         for _ in 0..<3 { hardware.settleInputs() }
-        #expect(microphone.isMicMuted == isInTime && microphone.areAllSilent == isInTime)
+        #expect(microphone.isMicMuted && microphone.areAllSilent)
+        clock.advance(MicrophoneModel.slowestDriver)
+        hardware.settleInputs()
+        (hardware.inputVolumes[10], hardware.inputMutes[10]) = (0.7, false)
+        hardware.report(10)
+        #expect(!microphone.isMicMuted)
     }
 
     /// Somebody moves the slider before the old level is back: theirs counts when Gauge tries again. The
