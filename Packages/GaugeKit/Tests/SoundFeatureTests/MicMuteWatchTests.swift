@@ -1,5 +1,6 @@
 import CoreAudio
 import Foundation
+import GaugeCore
 import SystemKit
 import Testing
 
@@ -143,6 +144,65 @@ import Testing
         hardware.refusingInputs = []
         sound.monitor.toggleMicMute()
         #expect(hardware.inputVolumes == [10: 0.7, 13: 0.5])
+    }
+
+    // MARK: What a call app does
+
+    /// A call app sets the level by itself, and so may somebody in System Settings. That is no button that was
+    /// pressed to speak: only the microphone's own mute switch going off is. One without a switch has nothing
+    /// but its level.
+    @Test(arguments: [true, false]) func onlyTheSwitchEndsItWhereThereIsOne(hasSwitch: Bool) {
+        microphone.allowsCallAppsToUnmute = true
+        if !hasSwitch { hardware.inputMutes[13] = nil }
+        sound.monitor.toggleMicMute()
+        hardware.recording = [13]
+        for level: Float in [0.4, 0.8, 1] where microphone.isMicMuted {
+            hardware.inputVolumes[13] = level
+            hardware.report(13)
+            #expect(microphone.isMicMuted == hasSwitch)
+            #expect(hardware.inputVolumes[13] == (hasSwitch ? 0 : 0.5))
+        }
+        hardware.inputMutes[13] = false
+        hardware.report(13)
+        #expect(!microphone.isMicMuted && hardware.inputVolumes == [10: 0.7, 13: 0.5])
+    }
+
+    /// One microphone refuses, so Mic Mute tries again by itself, and finds that a call app has opened the
+    /// other one. It is off then, and what can't be read any more is no warning of Mic Mute.
+    @Test func aRetryThatFindsItEndedWarnsOfNothing() {
+        microphone.allowsCallAppsToUnmute = true
+        hardware.refusingInputs = [13]
+        sound.monitor.toggleMicMute()
+        #expect(microphone.warning != nil)
+        hardware.recording = [10]
+        (hardware.inputVolumes[10], hardware.inputMutes[10]) = (0.4, false)
+        microphone.onMicMuteChanged = { [hardware] _ in hardware.listFails = true }
+        clock.advance(MicrophoneModel.muteRetries[0])
+        #expect(!microphone.isMicMuted && microphone.warning == nil)
+    }
+
+    // MARK: Only Mic Mute
+
+    /// The shortcut while nothing of Sound runs: the microphone in use stays, whatever was chosen, and
+    /// whatever has the first place by priority. Once Sound runs, the chosen one is used.
+    @Test(arguments: [true, false]) func theShortcutChangesOnlyMicMute(byPriority: Bool) async throws {
+        sound.monitor.inputPriority.isEnabled = byPriority
+        sound.monitor.inputPriority.move("in-13", to: 0)
+        if !byPriority { microphone.select(SampleSound.headsetMicrophone) }
+        sound.monitor.stop()
+        hardware.inputs = [SampleSound.macMicrophone]
+        hardware.defaultInputID = 10
+        sound.monitor.toggleMicMute()
+        hardware.inputs = [SampleSound.input(14, "Webcam", .usb), SampleSound.headsetMicrophone]
+        hardware.inputs.append(SampleSound.macMicrophone)
+        hardware.inputVolumes[14] = 0.9
+        for _ in 0..<2 { sound.monitor.toggleMicMute() }
+        // As long as a switch by priority takes.
+        if byPriority { try await Task.sleep(for: .seconds(DevicePriorityModel.switchDelay * 2)) }
+        #expect(hardware.defaultInputID == 10)
+        sound.monitor.stop()
+        sound.monitor.start(sampler: Sampler(interval: .seconds(60)))
+        if !byPriority { #expect(hardware.defaultInputID == 13) }
     }
 
     // MARK: Checked anew

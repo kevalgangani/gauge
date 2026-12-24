@@ -3620,49 +3620,96 @@
         }
       }
     },
-    "Unmuting in a call app's own controls turns Mic Mute off everywhere." : {
-      "comment" : "Settings, Sound, Options, Shortcuts: tooltip of \"Let call apps turn off Mic Mute\".",
+    "Unmute in Gauge, under Sound" : {
+      "comment" : "Second line of the notice on the screen when Gauge starts and Mic Mute is still on from before, and no shortcut is set for it. It stands under \"Microphones muted\" or \"Mic Mute On\". \"Sound\" is the name of the module in Gauge.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wenn du die Stummschaltung in einer Anruf-App aufhebst, wird die Mikrofon-Stummschaltung überall deaktiviert."
+            "value" : "Stummschaltung in Gauge unter „Ton“ aufheben"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Si activas el micrófono en los controles de una app de llamadas, el silenciamiento del micrófono se desactiva en todas partes."
+            "value" : "Activa los micrófonos en Gauge, en Sonido"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La réactivation du micro dans une app d’appel désactive la coupure du micro partout."
+            "value" : "Réactivez les micros dans Gauge, sous « Son »"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "कॉलिंग ऐप के अपने कंट्रोल से अनम्यूट करने पर माइक म्यूट हर जगह बंद हो जाता है।"
+            "value" : "Gauge में “ध्वनि” के अंतर्गत अनम्यूट करें"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "通話アプリ側で消音を解除すると、“マイクの消音”がシステム全体でオフになります。"
+            "value" : "Gaugeの“サウンド”で消音を解除できます"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Reativar o microfone nos controles de um app de chamadas desativa o silenciamento do microfone em todo o Mac."
+            "value" : "Reative os microfones no Gauge, em “Som”"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在通话App自带的控制中取消静音，会为所有麦克风关闭“麦克风静音”。"
+            "value" : "可在Gauge的“声音”中取消静音"
+          }
+        }
+      }
+    },
+    "Unmuting in a call app's own controls turns Mic Mute off everywhere. A change of the input volume alone doesn't, unless the microphone has no mute switch." : {
+      "comment" : "Settings, Sound, Options, Shortcuts: tooltip of \"Let call apps turn off Mic Mute\". The second sentence: apps, or somebody in System Settings, may also change the microphone's input volume, and that is no unmuting. The mute switch is the one the microphone has in macOS, not a button on the device.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wenn du die Stummschaltung in einer Anruf-App aufhebst, wird die Mikrofon-Stummschaltung überall deaktiviert. Eine Änderung der Eingangslautstärke allein deaktiviert sie nicht, außer bei Mikrofonen ohne eigene Stummschaltung."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si activas el micrófono en los controles de una app de llamadas, el silenciamiento del micrófono se desactiva en todas partes. Cambiar solo el volumen de entrada no lo desactiva, salvo en los micrófonos que no tienen su propia opción de silencio."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La réactivation du micro dans une app d’appel désactive la coupure du micro partout. Une simple modification du volume d’entrée ne la désactive pas, sauf si le micro ne peut pas être coupé séparément."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कॉलिंग ऐप के अपने कंट्रोल से अनम्यूट करने पर माइक म्यूट हर जगह बंद हो जाता है। केवल इनपुट वॉल्यूम बदलने से ऐसा सिर्फ़ उन माइक्रोफ़ोन में होता है जिनमें म्यूट करने का अपना विकल्प नहीं है।"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通話アプリ側で消音を解除すると、“マイクの消音”がシステム全体でオフになります。入力音量が変わっただけではオフになりません（消音機能がないマイクを除く）。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reativar o microfone nos controles de um app de chamadas desativa o silenciamento do microfone em todo o Mac. Alterar apenas o volume de entrada não o desativa, exceto em microfones sem uma opção própria de silenciar."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在通话App自带的控制中取消静音，会为所有麦克风关闭“麦克风静音”。仅更改输入音量不会将其关闭，除非麦克风本身没有静音功能。"
           }
         }
       }

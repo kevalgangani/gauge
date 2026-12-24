@@ -79,6 +79,11 @@ struct SoundMicMuteRow: View {
         Toggle(isOn: $microphone.allowsCallAppsToUnmute) {
             Text("Let call apps turn off Mic Mute", bundle: .module)
         }
-        .help(Text("Unmuting in a call app's own controls turns Mic Mute off everywhere.", bundle: .module))
+        .help(
+            Text(
+                """
+                Unmuting in a call app's own controls turns Mic Mute off everywhere. A change of the input volume \
+                alone doesn't, unless the microphone has no mute switch.
+                """, bundle: .module))
     }
 }

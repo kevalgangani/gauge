@@ -131,14 +131,15 @@ final class MicrophoneModel {
     }
 
     /// Reads everything again: keeps Mic Mute in force, puts back inputs owed a restore, and
-    /// switches back to the preferred microphone. While ``isReadOnly`` it only reads.
+    /// switches back to the preferred microphone once started. While ``isReadOnly`` it only reads.
     func refresh() {
         let inputs = hardware.devices(.input)
         isUnreadable = hardware.lastListFailed
         self.inputs = inputs
         if !isReadOnly {
             if isMicMuted { enforceMute(inputs) } else { settleAfterMute(inputs) }
-            applyPreferred(inputs)
+            // Mic Mute's shortcut works while nothing of Sound runs, and changes nothing else then.
+            if isObserving { applyPreferred(inputs) }
         }
         let defaultID = hardware.defaultDevice(.input)
         let current = defaultID.flatMap { id in inputs.first { $0.id == id } }

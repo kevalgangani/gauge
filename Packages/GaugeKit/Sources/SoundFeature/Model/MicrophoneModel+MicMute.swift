@@ -21,7 +21,9 @@ import SystemKit
 ///   that was silent before is left as it is, which is silent: turning Mic Mute off never opens it.
 /// - **Relaunch.** Mic Mute stays on across a relaunch, with what it saved.
 /// - **Call apps.** Optionally, a call app unmuting a microphone it is recording from (its own
-///   mute button) turns Mic Mute off everywhere, and that microphone stays open.
+///   mute button) turns Mic Mute off everywhere, and that microphone stays open. Only the
+///   microphone's mute switch going off is that. Apps also set the level by themselves, so it
+///   counts only where there is no switch.
 extension MicrophoneModel {
     /// The waits before each retry of muting.
     static let muteRetries: [TimeInterval] = [0.25, 1, 3, 8]
@@ -29,7 +31,7 @@ extension MicrophoneModel {
     static let restoreRetries: [TimeInterval] = [0.25, 1]
     /// How long after a write a driver may still get to it: a little longer than the last retry.
     static let slowestDriver: TimeInterval = 2
-    /// The input level above which a microphone counts as opened again. Levels are often kept in
+    /// The input level above which a microphone without a mute switch counts as opened again. Levels are often kept in
     /// 255 steps (a MacBook's microphone read 192/255), so this lets a driver round 0 up by as
     /// many as five. On that microphone it is half a decibel above the bottom of the range, too
     /// little to notice; an app that opens a microphone sets far more.
@@ -141,6 +143,8 @@ extension MicrophoneModel {
         after(retryWaits[attempt]) { [weak self] in
             guard let self, isMicMuted, self.generation == generation else { return }
             enforceMute(hardware.devices(.input), retrying: true)
+            // A call app may have ended it.
+            guard isMicMuted else { return }
             verifyMute(attempt: attempt + 1)
         }
     }
@@ -289,7 +293,7 @@ extension MicrophoneModel {
     }
 
     private func isReopened(_ controls: Controls) -> Bool {
-        controls.muted == false || (controls.volume ?? 0) > Self.reopenedLevel
+        controls.muted.map { !$0 } ?? ((controls.volume ?? 0) > Self.reopenedLevel)
     }
 
     private func silence(_ device: AudioDevice, _ controls: Controls) {
