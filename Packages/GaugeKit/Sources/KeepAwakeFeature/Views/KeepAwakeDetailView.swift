@@ -99,7 +99,7 @@ private struct KeepAwakeRow: View {
             }
             .padding(.horizontal, RowOutset.horizontal)
             .padding(.vertical, 5)
-            .background(.primary.opacity(isChosen ? 0.07 : 0), in: .rect(cornerRadius: 7, style: .continuous))
+            .background { RowHighlight(isOn: isChosen) }
             .contentShape(.rect)
         }
         .buttonStyle(.plain)

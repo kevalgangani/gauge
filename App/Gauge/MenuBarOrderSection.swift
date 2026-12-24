@@ -111,7 +111,7 @@ private struct MenuBarOrderRow: View {
                     .accessibilityHidden(true)
             }
         }
-        .opacity(isActive ? 1 : Self.offOpacity)
+        .dimmedWhileAway(!isActive)
         .help(help.map { Text($0) } ?? Text(verbatim: ""))
     }
 
@@ -148,6 +148,4 @@ private struct MenuBarOrderRow: View {
             Text("Gap")
         }
     }
-
-    private static let offOpacity = 0.6
 }

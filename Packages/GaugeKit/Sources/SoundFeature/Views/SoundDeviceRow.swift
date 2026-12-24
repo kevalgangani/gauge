@@ -70,19 +70,16 @@ struct SoundDeviceRow: View {
                 }
             }
             .padding(.vertical, size == .regular ? 3 : 4)
-            .padding(.horizontal, Self.outset)
+            .padding(.horizontal, RowOutset.horizontal)
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
         .highlightsOnHover()
-        .padding(.horizontal, -Self.outset)
+        .padding(.horizontal, -RowOutset.horizontal)
         .help(spokenName)
         .accessibilityLabel(spokenName)
         .accessibilityAddTraits(isSelected ? [.isSelected] : [])
     }
-
-    /// How far the highlight reaches past the text on both sides.
-    private static let outset: CGFloat = 6
 
     private var spokenName: Text {
         connection.map { Text("\(name), \(String(localized: $0))", bundle: .module) } ?? Text(verbatim: name)

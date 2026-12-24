@@ -97,7 +97,7 @@ struct ItemEditor: View {
                     .settingsPicture()
                     .frame(width: 154, alignment: .leading)
                     .clipped()
-                    .opacity(item.isPresent ? 1 : 0.5)
+                    .dimmedWhileAway(!item.isPresent)
                 ListedItemName(
                     title: editor.title(of: instance) ?? item.title,
                     style: editor.styleName(of: instance) ?? options.style.displayName, absentText: item.awayText,
@@ -145,4 +145,10 @@ struct ListedItemName: View {
         }
         .help(absentHelp.map { Text($0) } ?? Text(verbatim: ""))
     }
+}
+
+extension View {
+    /// Dims an item in a list of Settings that isn't in the menu bar now: its module is off or, as for an
+    /// ejected disk, it is away.
+    func dimmedWhileAway(_ isAway: Bool) -> some View { opacity(isAway ? 0.5 : 1) }
 }

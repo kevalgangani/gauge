@@ -80,9 +80,7 @@ public final class CPUMonitor: SamplingFeature {
             summary: LocalizedStringResource("Total processor load across all cores.", bundle: .cpuFeature),
             symbolName: Self.symbolName, tint: .blue, defaultEnabled: true,
             // A steady load still moves a few points between readings: off 5 points below.
-            warningRule: WarningRule(
-                comparison: .above, range: 0.5...1, step: 0.05, defaultThreshold: 0.9, defaultEnabled: false,
-                margin: 0.05),
+            warningRule: WarningRule.fullness(margin: 0.05),
             formatThreshold: { Formatters.percent($0) },
             reading: { [model] in Self.menuBarReading(model) })
     }
