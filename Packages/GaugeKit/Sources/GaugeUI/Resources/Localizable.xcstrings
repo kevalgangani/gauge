@@ -1,26 +1,30 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%@" : {
+      "comment" : "Not a text: Gauge shows a name the Mac or the user gave in its place.",
+      "shouldTranslate" : false
+    },
+    "%@ (%@–%@)" : {
+      "comment" : "History graph, beside the pointer: the average, then the lowest and highest, such as '36% (12%–80%)'."
+    },
     "%@ %@" : {
       "comment" : "Read by VoiceOver only: a name, then its value, such as 'CPU 38%'."
     },
     "%@ %@, %@ %@" : {
       "comment" : "Read by VoiceOver only, for a menu bar item of two lines: name and value, twice, such as 'Download 1.2 MB/s, Upload 80 kB/s'."
     },
-    "%@ (%@–%@)" : {
-      "comment" : "History graph, beside the pointer: the average, then the lowest and highest, such as '36% (12%–80%)'."
-    },
     "%@ history" : {
       "comment" : "Title of the history window and above its graphs. The placeholder is a module's name, such as CPU or Network. If your language needs an article or another case here, write it as 'History: %@'."
+    },
+    "%@ history, last 7 days" : {
+      "comment" : "Read by VoiceOver only: name of a history graph. The placeholder is the graph's title. If the title can't be put into a sentence, write 'History: %@, last 7 days'."
     },
     "%@ history, last 24 hours" : {
       "comment" : "Read by VoiceOver only: name of a history graph. The placeholder is the graph's title. If the title can't be put into a sentence, write 'History: %@, last 24 hours'."
     },
     "%@ history, last 30 days" : {
       "comment" : "Read by VoiceOver only: name of a history graph. The placeholder is the graph's title. If the title can't be put into a sentence, write 'History: %@, last 30 days'."
-    },
-    "%@ history, last 7 days" : {
-      "comment" : "Read by VoiceOver only: name of a history graph. The placeholder is the graph's title. If the title can't be put into a sentence, write 'History: %@, last 7 days'."
     },
     "%@ history, last hour" : {
       "comment" : "Read by VoiceOver only: name of a history graph. The placeholder is the graph's title, such as 'Load average'. If the title can't be put into a sentence, write 'History: %@, last hour'."
@@ -30,6 +34,9 @@
     },
     "%@: %@" : {
       "comment" : "Read by VoiceOver only, in a history graph: the name of a line, then its value. Use your language's colon."
+    },
+    "%@: average %@, peak %@." : {
+      "comment" : "Read by VoiceOver only: one full sentence for each line of a history graph, such as 'CPU: average 25%, peak 90%.'. End it as your language ends a sentence."
     },
     "%lld others" : {
       "comment" : "Dropdown: row that stands for the processes beyond those listed, such as '3 others'. The number counts processes.",
@@ -93,6 +100,9 @@
     "Force Quit…" : {
       "comment" : "Right-click menu item of a process: asks first, then ends it at once. Use macOS's words for Force Quit."
     },
+    "Gauge isn't allowed to send notifications yet." : {
+      "comment" : "Settings, Alerts: note beside the button 'Allow'."
+    },
     "Gauge Settings" : {
       "comment" : "Button with a gear in the title bar of a dropdown, for VoiceOver and as a tooltip: opens Gauge's Settings at the page of that module. Gauge is the app's name."
     },
@@ -117,6 +127,9 @@
     "Label & Value" : {
       "comment" : "Settings, Menu Bar: name of a style of a menu bar item: a short name over the value. Room for about 14 characters."
     },
+    "Last 7 days" : {
+      "comment" : "Choice of the time a dropdown's graph shows."
+    },
     "Last 10 min" : {
       "comment" : "Choice of the time a dropdown's graph shows. 'min' is minutes. Room for about 14 characters."
     },
@@ -124,9 +137,6 @@
       "comment" : "Choice of the time a dropdown's graph shows."
     },
     "Last 30 days" : {
-      "comment" : "Choice of the time a dropdown's graph shows."
-    },
-    "Last 7 days" : {
       "comment" : "Choice of the time a dropdown's graph shows."
     },
     "Last hour" : {
@@ -150,11 +160,11 @@
     "Move Up" : {
       "comment" : "Right-click menu item and VoiceOver action of a row in a list: moves it one place up."
     },
-    "No History Yet" : {
-      "comment" : "History window: title shown while nothing has been recorded."
-    },
     "No data" : {
       "comment" : "In place of a value or a graph that could not be read."
+    },
+    "No History Yet" : {
+      "comment" : "History window: title shown while nothing has been recorded."
     },
     "None" : {
       "comment" : "Settings: choice of how many processes a dropdown lists: no processes at all."
@@ -177,7 +187,9 @@
     "Open Activity Monitor" : {
       "comment" : "Dropdown: button that opens Apple's Activity Monitor app; use its name in macOS."
     },
-    "Open in Window" : {},
+    "Open in Window" : {
+      "comment" : "Dropdown: button under a history graph that opens the graph in a window of its own."
+    },
     "Open Settings" : {
       "comment" : "History window: button that opens Gauge's own Settings."
     },
@@ -252,6 +264,29 @@
         }
       }
     },
+    "This ends %lld separate processes. You will lose any unsaved changes." : {
+      "comment" : "Small print of the question whether to force quit an app that runs as several processes. The number is at least 2.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "This ends %lld process. You will lose any unsaved changes."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "This ends %lld separate processes. You will lose any unsaved changes."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Time" : {
       "comment" : "Read by VoiceOver only: name of the horizontal axis of a history graph. Not the time of day."
     },
@@ -284,35 +319,6 @@
     },
     "You will lose any unsaved changes." : {
       "comment" : "Small print of the question whether to quit an app."
-    },
-    "%@: average %@, peak %@." : {
-      "comment" : "Read by VoiceOver only: one full sentence for each line of a history graph, such as 'CPU: average 25%, peak 90%.'. End it as your language ends a sentence."
-    },
-    "Gauge isn't allowed to send notifications yet." : {
-      "comment" : "Settings, Alerts: note beside the button 'Allow'."
-    },
-    "This ends %lld separate processes. You will lose any unsaved changes." : {
-      "comment" : "Small print of the question whether to force quit an app that runs as several processes. The number is at least 2.",
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "This ends %lld process. You will lose any unsaved changes."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "This ends %lld separate processes. You will lose any unsaved changes."
-                }
-              }
-            }
-          }
-        }
-      }
     }
   },
   "version" : "1.0"
