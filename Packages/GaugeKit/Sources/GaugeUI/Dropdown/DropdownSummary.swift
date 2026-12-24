@@ -25,7 +25,7 @@ extension EnvironmentValues {
 }
 
 /// Carries the value of a ``DropdownHeader`` to the Combined dropdown, which shows it beside the name of a
-/// module without an overview, such as "Off" for Keep Awake.
+/// module without an overview, such as "2 devices" for Bluetooth.
 public struct DropdownHeadlineKey: PreferenceKey {
     /// No value.
     public static var defaultValue: String? { nil }

@@ -156,6 +156,7 @@ final class CombinedPageTests {
         defer { window.close() }
         let list = try modules(in: window)
         #expect(names(in: list) == ["alpha", "beta"])
+        #expect(root.first(.outline, label: "Modules") != nil)
         #expect(list.selectedRow == 0)
         // Ticked, with its value; the hint says that it can be added again.
         #expect(root.first(.button, label: "a1")?.isSelected == true)
@@ -178,6 +179,11 @@ final class CombinedPageTests {
             try await ActiveApp.click(CGPoint(x: beta.midX, y: beta.midY), in: window)
             #expect(await settles { root.first(.button, label: "b1") != nil })
             #expect(root.first(.button, label: "a1") == nil && list.selectedRow == 1)
+            // Below the last one there is nothing to choose.
+            let below = list.convert(CGPoint(x: list.bounds.midX, y: list.rect(ofRow: 1).maxY + 5), to: nil)
+            try await ActiveApp.click(below, in: window)
+            try await Task.sleep(for: .milliseconds(200))
+            #expect(list.selectedRow == 1 && root.first(.button, label: "b1") != nil)
             try await ActiveApp.press("\u{F700}", code: 126, in: window)
             #expect(await settles { root.first(.button, label: "a1") != nil })
             #expect(list.selectedRow == 0)

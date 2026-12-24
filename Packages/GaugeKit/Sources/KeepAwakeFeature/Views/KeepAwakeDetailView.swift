@@ -11,7 +11,7 @@ struct KeepAwakeDetailView: View {
 
     var body: some View {
         DropdownContainer {
-            DropdownHeader(title: KeepAwakeMonitor.displayName, value: KeepAwakeText.header(model))
+            DropdownHeader(title: KeepAwakeMonitor.displayName)
         } content: {
             // In a Combined summary the sections have no space of their own.
             VStack(spacing: isSummary ? 8 : 0) {

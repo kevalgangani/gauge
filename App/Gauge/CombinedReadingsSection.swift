@@ -159,8 +159,7 @@ struct CombinedAddReading: View {
     var body: some View {
         HStack(alignment: .top, spacing: 0) {
             AddReadingModules(
-                modules: combined.addable,
-                selection: Binding(get: { chosen?.id }, set: { moduleID = $0 ?? moduleID }))
+                modules: combined.addable, selection: Binding(get: { chosen?.id }, set: { moduleID = $0 }))
             Divider()
             AddItemList(
                 items: chosen?.items ?? [], isShown: { combined.isShown(itemID: $0.id) },
@@ -178,6 +177,8 @@ struct CombinedAddReading: View {
 struct AddReadingModules: View {
     let modules: [CombinedSettingsModel.AddableModule]
     @Binding var selection: String?
+    /// What the list has selected. A click below its last row clears that, which chooses nothing.
+    @State private var selectedRow: String?
 
     static let maxHeight: CGFloat = 330
     private static let rowHeight: CGFloat = 28
@@ -194,12 +195,16 @@ struct AddReadingModules: View {
                 alignment: .top
             )
             .overlay {
-                List(selection: $selection) {
+                List(selection: $selectedRow) {
                     ForEach(modules) { name($0).listRowInsets(EdgeInsets()).listRowSeparator(.hidden) }
                 }
                 // Not the sidebar's look: its rows are as high as System Settings says.
                 .listStyle(.inset)
                 .scrollContentBackground(.hidden)
+                .accessibilityLabel(Text("Modules"))
+                .onChange(of: selectedRow, initial: true) { _, row in
+                    if let row { selection = row } else { selectedRow = selection }
+                }
             }
     }
 

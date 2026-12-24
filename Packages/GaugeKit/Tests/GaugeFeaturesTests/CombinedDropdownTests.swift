@@ -54,7 +54,7 @@ import Testing
             #expect(said == lines, "\(said)")
         }
         #expect(try await spoken(modules["bluetooth"]).first == "Bluetooth, 2 devices")
-        #expect(try await spoken(modules["keepAwake"]).first == "Keep Awake, Off")
+        #expect(try await spoken(modules["keepAwake"]).first == "Keep Awake")
     }
 
     /// Beside a ring, a clock face or Network's symbol: the column before them is as wide for each.

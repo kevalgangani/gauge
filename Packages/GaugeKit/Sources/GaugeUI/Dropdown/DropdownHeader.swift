@@ -51,7 +51,7 @@ public struct DropdownHeader: View {
     /// - Parameters:
     ///   - title: The feature name, for example "CPU".
     ///   - value: What the Combined dropdown shows beside the name of a module without an overview, for
-    ///     example "Off"; see ``DropdownHeadlineKey``. Not drawn here. `nil` for a module with one, whose
+    ///     example "2 devices"; see ``DropdownHeadlineKey``. Not drawn here. `nil` for a module with one, whose
     ///     ring says it, and while there is nothing to say.
     public init(title: LocalizedStringResource, value: String? = nil) {
         self.title = title
