@@ -122,10 +122,8 @@ struct SettingsView: View {
                 .fixedSize(horizontal: true, vertical: false)
                 .layoutPriority(1)
             Spacer(minLength: 0)
-            Toggle(isOn: isOn) { appearance.title }
-                .toggleStyle(.switch)
+            BareSwitch(appearance.title, isOn: isOn)
                 .controlSize(.mini)
-                .labelsHidden()
                 .fixedSize()
         }
     }

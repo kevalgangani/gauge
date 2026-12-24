@@ -102,10 +102,8 @@ struct DropdownTab: View {
                 }
             }
             Spacer()
-            Toggle(isOn: customization.shownBinding(id)) { title(id) }
-                .toggleStyle(.switch)
+            BareSwitch(title(id), isOn: customization.shownBinding(id))
                 .controlSize(.mini)
-                .labelsHidden()
         }
     }
 
