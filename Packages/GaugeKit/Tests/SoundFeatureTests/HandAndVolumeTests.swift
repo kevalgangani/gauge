@@ -91,14 +91,6 @@ private final class Hand {
         sound.hardware.repeatOne()
     }
 
-    /// What the first press on a slider's track asks for is what the hand points at.
-    func pressed() {
-        if let last = sound.hardware.commands.last {
-            place = Double(last.volume)
-            (low, lastAsked) = (place, place)
-        }
-        seen = sound.hardware.commands.count
-    }
 }
 
 extension WheelTests {
@@ -279,69 +271,53 @@ extension WheelTests {
             #expect(abs((sound.hardware.commands.last?.volume ?? 0) - 0.35) < 0.004)
         }
 
-        /// Dragged down or up, held still, and moved on by one point: to where the pointer is, not to one
-        /// point from the volume that the device still reads.
-        @Test(arguments: [true, false], [.atOnce, .late(3), .twice(2), .never] as [FakeSoundHardware.Answer])
-        func aDragThatRestsGoesOnFromThePointer(isUp: Bool, answer: FakeSoundHardware.Answer) async throws {
-            let sound = sample(answer, level: isUp ? 0.2 : 0.8)
-            let hand = Hand(sound)
-            let real = SliderHand.clock
-            SliderHand.clock = { hand.time }
-            defer { SliderHand.clock = real }
+        /// Drags the output's knob by 60 points in twelve moves, and returns what was asked for: the press asks
+        /// for the first. `onMove` is
+        /// called after each move with its number.
+        private func drag(
+            _ sound: SampleSound, isUp: Bool, onMove: @escaping @MainActor (Int) -> Void
+        ) async throws -> [Float] {
             try await ActiveApp.pretending {
                 let pointer = SliderPointer(sound.dropdown)
                 ActiveApp.show(pointer.window)
                 let frame = pointer.window.convertFromScreen(try pointer.slider("Output volume").frame)
-                let start = CGPoint(x: frame.minX + frame.width * (isUp ? 0.25 : 0.75), y: frame.midY)
+                let start = CGPoint(x: frame.minX + frame.width * (isUp ? 0.3 : 0.7), y: frame.midY)
+                var moves = 0
                 let end = CGPoint(x: start.x + (isUp ? 60 : -60), y: start.y)
-                var (moves, atRest) = (0, 0.0)
                 Mouse.dragAtOnce(from: start, to: end, in: pointer.window) {
                     moves += 1
-                    if moves == 1 {
-                        hand.pressed()
-                    } else {
-                        // The track is a little shorter than the frame.
-                        hand.moved(by: isUp ? 5 / (frame.width - 24) : -5 / frame.width, step: "move \(moves)")
-                    }
-                    guard moves == 6 else { return }
-                    atRest = Double(sound.hardware.commands.last?.volume ?? 0)
-                    hand.rested()
+                    onMove(moves)
                 }
-                let last = Double(sound.hardware.commands.last?.volume ?? 0)
-                #expect(isUp ? last < atRest + 0.5 : last < atRest, "\(atRest) \(last)")
+                #expect(moves == 12)
+                return sound.hardware.commands.map(\.volume)
             }
-            check(hand, sound)
         }
 
-        /// A drag takes a window and time, so it has fewer kinds of devices.
+        /// The volume is where the knob is held. Each move of the pointer is as long as the others, so each
+        /// step of the volume is too, whatever the device says, and also when the drag rests halfway or
+        /// somebody else turns the volume. On another output the drag is over.
         @Test(
-            arguments: HandMeddling.allCases,
-            [.atOnce, .late(3), .coarsely(0.1), .twice(2)] as [FakeSoundHardware.Answer])
-        func aDragNeverMovesItFurtherEither(meddling: HandMeddling, answer: FakeSoundHardware.Answer) async throws {
-            let sound = sample(answer)
-            let hand = Hand(sound)
-            let pointer = SliderPointer(sound.dropdown)
-            try await ActiveApp.pretending {
-                ActiveApp.show(pointer.window)
-                let frame = pointer.window.convertFromScreen(try pointer.slider("Output volume").frame)
-                let start = CGPoint(x: frame.minX + frame.width * 0.32, y: frame.midY)
-                var (moves, commands) = (0, 0)
-                Mouse.dragAtOnce(from: start, to: CGPoint(x: start.x + 60, y: start.y), in: pointer.window) {
-                    moves += 1
-                    // Five points at a time, on a track a little shorter than the frame.
-                    if moves == 1 {
-                        hand.pressed()
-                    } else {
-                        hand.moved(by: 5 / (frame.width - 24), step: "move \(moves)")
-                    }
-                    if moves == 6 { meddle(meddling, with: sound, hand) }
-                    if moves == 6 { commands = sound.hardware.commands.count }
+            arguments: [nil] + HandMeddling.allCases,
+            [.atOnce, .late(3), .coarsely(0.1), .twice(2), .never] as [FakeSoundHardware.Answer])
+        func aDragIsWhereThePointerIs(meddling: HandMeddling?, answer: FakeSoundHardware.Answer) async throws {
+            for isUp in [true, false] {
+                let sound = sample(answer, level: isUp ? 0.3 : 0.7)
+                let hand = Hand(sound)
+                let real = SliderHand.clock
+                SliderHand.clock = { hand.time }
+                defer { SliderHand.clock = real }
+                let asked = try await drag(sound, isUp: isUp) { move in
+                    if move == 6 { hand.rested() }
+                    if move == 6, let meddling { meddle(meddling, with: sound, hand) }
+                    sound.hardware.repeatOne()
                 }
-                // On another output the drag is over, not only slower.
                 let isOver = [.otherOutput, .otherOutputNotReportedYet, .otherOutputAsLoud].contains(meddling)
-                #expect((sound.hardware.commands.count == commands) == isOver)
+                #expect(asked.count == (isOver ? 7 : 13), "\(asked)")
+                let steps = zip(asked, asked.dropFirst()).map { $1 - $0 }
+                let step: Float = isUp ? 0.0265 : -0.0265
+                #expect(steps.allSatisfy { abs($0 - step) < 0.002 }, "\(steps)")
+                #expect(sound.hardware.commands.allSatisfy { $0.id == 3 })
             }
-            check(hand, sound)
         }
     }
 }

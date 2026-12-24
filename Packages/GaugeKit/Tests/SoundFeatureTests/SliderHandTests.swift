@@ -27,6 +27,8 @@ enum HandDevice: CaseIterable {
 private final class Device {
     let kind: HandDevice
     private(set) var volume: Double
+    /// How long after that it says each volume once more, if always the same.
+    var echo: Double?
     /// Called when it says something.
     var onSay: () -> Void = {}
     /// What it was told and hasn't done yet.
@@ -44,7 +46,8 @@ private final class Device {
         self.volume = volume
         if kind.isTwice {
             // In the order it said them first.
-            repeats.append((max(time + [0.05, 0.35, 0.5, 0.2][count % 4], repeats.last?.time ?? 0), volume))
+            let delay = echo ?? [0.05, 0.35, 0.5, 0.2][count % 4]
+            repeats.append((max(time + delay, repeats.last?.time ?? 0), volume))
         }
         onSay()
     }
@@ -224,6 +227,32 @@ private final class Device {
         #expect(abs(volume - 1.1) < 0.0001, "\(volume)")
     }
 
+    /// Everyday swipes up, from 20% to 80% in half a second to two: on a device that answers at once, and on
+    /// one that says each volume once more after 50 or 100 ms. `least` is how far it gets at least.
+    ///
+    /// One that is late by more than about 60 ms may fall short on a fast swipe up: what it says then is
+    /// further behind than a device rounds, and in doubt the quieter counts. Accepted until somebody has
+    /// tried it with real headphones.
+    @Test(
+        arguments: [
+            (echo: nil, seconds: 0.5, least: 0.799), (echo: nil, seconds: 2, least: 0.799),
+            (echo: 0.05, seconds: 0.5, least: 0.65), (echo: 0.05, seconds: 1, least: 0.799),
+            (echo: 0.05, seconds: 2, least: 0.799), (echo: 0.1, seconds: 0.5, least: 0.35),
+            (echo: 0.1, seconds: 1, least: 0.7), (echo: 0.1, seconds: 2, least: 0.799),
+        ] as [(echo: Double?, seconds: Double, least: Double)])
+    func anEverydaySwipeUpGetsThere(echo: Double?, seconds: Double, least: Double) {
+        onDevice(echo == nil ? .exact : .twice, at: 0.2) { device, _, move in
+            device.echo = echo
+            let steps = Int(seconds * 60)
+            for _ in 0..<steps {
+                device.pass(1 / 60)
+                _ = move(0.6 / Double(steps))
+            }
+            device.pass(1)
+            #expect(device.volume > least && device.volume < 0.801, "\(device.volume)")
+        }
+    }
+
     // MARK: Somebody else
 
     /// A hand on `device`, whose slider hears of every change, with the device's time.
@@ -287,7 +316,53 @@ private final class Device {
         #expect(told.dropFirst(2).map { ($0 * 100).rounded() } == [40, 35, 35], "\(told)")
     }
 
-    // MARK: The first moment of a drag
+    // MARK: A drag
+
+    /// The volume is where the knob is held, on every device, whatever that says: each position asks for just
+    /// that, 60 times a second. And a notch of the wheel right after goes on from there.
+    @Test(arguments: HandDevice.allCases, [0.25, 0.5, 1, 2]) func aDragIsWhereThePointerIs(
+        kind: HandDevice, seconds: Double
+    ) {
+        for (from, to) in [(0.8, 0.2), (0.2, 0.8)] {
+            let device = Device(kind, at: from)
+            let real = SliderHand.clock
+            SliderHand.clock = { device.time }
+            defer { SliderHand.clock = real }
+            var (told, others): ([Double], [(Double, Double)]) = ([], [])
+            let level = SoundLevel(
+                id: { "one" }, volume: { device.volume },
+                set: {
+                    told.append($0)
+                    device.tell($0)
+                })
+            let hand = SliderHand()
+            device.onSay = { hand.notice(level) }
+            hand.beginDrag(level)
+            for step in 0...Int(seconds * 60) {
+                device.pass(1 / 60)
+                device.work(off: step % 2)
+                // Somebody turns it up in the middle. The knob is still under the pointer.
+                if step == 5 { _ = device.turn(to: 0.95) }
+                let place = from + (to - from) * Double(step) / (seconds * 60)
+                let knob = hand.dragged(level, to: place, upTo: 1)
+                if knob != place || told.last != place { others.append((place, told.last ?? -1)) }
+            }
+            #expect(others.isEmpty, "\(others.prefix(3))")
+            hand.endDrag()
+            hand.move(level, by: -0.05, upTo: 1)
+            #expect((told.last ?? 1) <= to - 0.05 + 0.0001, "\(told.suffix(2))")
+        }
+    }
+
+    /// Past 100% a slider holds on to that mark, and so does a drag. It is always the pointer that counts.
+    @Test func aDragHoldsAtOneHundredPercent() {
+        var volume = 0.9
+        let level = SoundLevel(id: { "music" }, volume: { volume }, set: { volume = $0 })
+        let hand = SliderHand()
+        hand.beginDrag(level)
+        let knobs = [0.95, 0.97, 0.99, 1.02, 1.05].map { hand.dragged(level, to: $0, upTo: 2) }
+        #expect(knobs == [0.95, 1, 1, 1, 1.05] && volume == 1.05)
+    }
 
     /// Before macOS 26 a slider says that a drag begins, and only later where. Another output can be in use
     /// by then.

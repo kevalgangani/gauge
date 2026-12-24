@@ -14,24 +14,29 @@ struct SoundLevel {
     let set: (Double) -> Void
 }
 
-/// The hand on a slider: turns what it does into volumes, by the wheel, a swipe, a key, VoiceOver or a
-/// drag.
+/// The hand on a slider: turns what it does into volumes.
 ///
-/// **In doubt the quieter counts: a volume louder than where the hand is belongs to somebody else only when
-/// it can't be one that the hand asked for or began with, said late or once more.**
+/// **During a drag the volume is where the knob is held,** as in macOS's own sliders, whatever the device says
+/// and whoever else turns it.
+///
+/// The wheel, a swipe, a key and VoiceOver go on from where the volume is, and that is what the device says.
+/// It may say it late, rounded, once more or never. **There, in doubt the quieter counts: a volume louder
+/// than where the hand is belongs to somebody else only when it can't be one that the hand asked for or began
+/// with, said late or once more.**
 ///
 /// So a volume never moves further than the hand does, which could hurt somebody's ears. A move down never
 /// asks for more than the last one did, and a move up for one step more at most, unless something else
 /// changed the volume. The hand has a place, and each thing the device says is one of these:
 /// - **What was asked for last,** or near that, as devices round: the hand is where it was when it asked. If
 ///   it went on from the rounded volume, small steps would never add up. Once the device has said just what
-///   it was asked for, a small change is a change.
+///   it was asked for, a small change is a change, unless it only says something once more.
 /// - **Louder,** and it can be the hand's own: the hand keeps its place, which is quieter. That is so for the
 ///   way down there, for what it asked for in the last ``patience`` seconds and hasn't heard, and for what
 ///   it heard in the last ``rest``.
 /// - **Louder,** and it can't: somebody else's, and the hand goes on from there.
-/// - **Quieter:** the hand goes on from there. It is somebody else's, or a late answer on the way up, and a
-///   slow device may fall short that way.
+/// - **Quieter:** the hand goes on from there. It is somebody else's, or a late answer on the way up. So a
+///   device that is late by more than about 60 ms may fall short on a fast swipe up. Accepted until somebody
+///   has tried it with real headphones.
 ///
 /// While the device says nothing new, the way of the hand adds up. After a ``rest`` a way up that was
 /// ignored is forgotten, or it would come all at once when the device listens again. A way down is kept,
@@ -73,8 +78,8 @@ final class SliderHand {
     private var own: [Double] { asked + heard.map(\.volume) }
 
     private enum Drag {
-        /// The knob is held, on the volume of `id`; `pointer` is where it was last.
-        case held(id: String, pointer: Double?)
+        /// The knob is held, on the volume of `id`.
+        case held(id: String)
         /// The volume went to another device or app under the drag, or the slider went away. It is over then.
         case lost
     }
@@ -131,7 +136,8 @@ final class SliderHand {
     /// The device says something new.
     private func hear(_ volume: Double, _ now: TimeInterval) {
         let missing = start + way - volume
-        if let last, !hasAnswered, Self.isNear(last.asked, volume) {
+        let isSaidAgain = heard.contains { Self.isSame($0.volume, volume) }
+        if let last, !hasAnswered || isSaidAgain, Self.isNear(last.asked, volume) {
             way = last.place - volume
         } else if missing < 0, volume < start || own.contains(where: { volume <= $0 + Self.rounding }) {
             way = missing
@@ -143,7 +149,7 @@ final class SliderHand {
         start = volume
         // The device answers in order, so what it was asked for before this it said unheard, or never will.
         // Unless it only says this once more.
-        if !heard.contains(where: { Self.isSame($0.volume, volume) }) {
+        if !isSaidAgain {
             let count = asked.firstIndex { Self.isSame($0, volume) }.map { $0 + 1 }
             let done = asked.prefix(count ?? asked.firstIndex { Self.isNear($0, volume) } ?? 0)
             heard += done.map { ($0, now) }
@@ -190,7 +196,7 @@ final class SliderHand {
 
     func beginDrag(_ level: SoundLevel) {
         level.refresh()
-        drag = reading(level).map { .held(id: $0.id, pointer: nil) } ?? .lost
+        drag = reading(level).map { .held(id: $0.id) } ?? .lost
     }
 
     func endDrag() { drag = nil }
@@ -198,17 +204,16 @@ final class SliderHand {
     /// The slider went away under the hand: the rest of the drag is for nothing.
     func loseDrag() { if isDragging { drag = .lost } }
 
-    /// The pointer is at `value` of the slider; returns where the knob is then, nil for where the volume is.
+    /// The pointer holds the knob at `value`, and so that is the volume, as in macOS's own sliders: whatever
+    /// the device says, and whoever else turns it. Returns where the knob is, nil for where the volume is.
     func dragged(_ level: SoundLevel, to value: Double, upTo maximum: Double) -> Double? {
-        guard case .held(let id, let pointer) = drag else { return nil }
+        guard case .held(let id) = drag else { return nil }
         level.refresh()
         guard let now = reading(level), now.id == id else {
             drag = .lost
             return nil
         }
-        drag = .held(id: id, pointer: value)
-        if let pointer { return move(level, by: value - pointer, upTo: maximum) }
-        // It went down there, on the knob or on the track: that is what the hand asks for.
+        // For a step that comes after the drag.
         follow(id, now.volume)
         return ask(level, for: value, upTo: maximum)
     }
