@@ -177,15 +177,14 @@ final class CombinedItemTests {
         #expect(hotkeys.names == ["dropdown.alpha", "dropdown.combined"])
         let key = Hotkey(carbonKeyCode: 40, carbonModifiers: 2048)
         store.setHotkey(key, named: "dropdown.alpha")
-        let combined = hotkeys.combinedEditModel()
-        combined.record(key)
-        #expect(combined.conflictingName == "dropdown.alpha")
-        #expect(!combined.canSave)
-        combined.record(Hotkey(carbonKeyCode: 41, carbonModifiers: 2048))
-        combined.save()
-        #expect(hotkeys.combinedHotkey == Hotkey(carbonKeyCode: 41, carbonModifiers: 2048))
-        let module = hotkeys.editModel(for: AlphaID.id)
-        module.record(Hotkey(carbonKeyCode: 41, carbonModifiers: 2048))
-        #expect(module.conflictingName == "dropdown.combined")
+        let combined = hotkeys.editModel(name: DropdownHotkeys.combinedName) { "\($0.displayText): \($1)" }
+        combined.recordAndSave(key)
+        #expect(combined.refusal == "\(key.displayText): dropdown.alpha" && hotkeys.combinedHotkey == nil)
+        let other = Hotkey(carbonKeyCode: 41, carbonModifiers: 2048)
+        combined.recordAndSave(other)
+        #expect(combined.refusal == nil && hotkeys.combinedHotkey == other)
+        let module = hotkeys.editModel(name: "dropdown.alpha") { "\($0.displayText): \($1)" }
+        module.recordAndSave(other)
+        #expect(module.refusal == "\(other.displayText): dropdown.combined")
     }
 }

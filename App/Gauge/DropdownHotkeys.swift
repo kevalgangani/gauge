@@ -98,35 +98,14 @@ final class DropdownHotkeys {
         setActions(actions)
     }
 
-    /// The Edit Hotkey sheet's draft for `featureID`. When the sheet ends, the list is
-    /// refreshed; the package registers a saved hotkey itself.
-    func editModel(for featureID: FeatureID) -> HotkeyEditModel {
-        editModel(name: Self.name(for: featureID))
-    }
-
-    /// The Edit Hotkey sheet's draft for the Combined dropdown.
-    func combinedEditModel() -> HotkeyEditModel {
-        editModel(name: Self.combinedName)
-    }
-
-    func editModel(forShortcut shortcut: FeatureShortcut) -> HotkeyEditModel {
-        editModel(name: shortcut.id)
-    }
-
     /// The shortcut `name` for a row that saves it as soon as it is recorded; `refusalText` says
     /// that another name uses a shortcut.
     func editModel(
         name: String, refusalText: @escaping @MainActor (_ hotkey: Hotkey, _ owner: String) -> String
     ) -> HotkeyEditModel {
         HotkeyEditModel(
-            name: name, otherNames: names, store: store, onFinish: { [weak self] in self?.refresh() },
+            name: name, otherNames: names, store: store, onSave: { [weak self] in self?.refresh() },
             refusalText: refusalText)
-    }
-
-    private func editModel(name: String) -> HotkeyEditModel {
-        HotkeyEditModel(name: name, otherNames: names, store: store) { [weak self] in
-            self?.refresh()
-        }
     }
 
     private func refresh() {
