@@ -198,6 +198,9 @@ public final class SensorsMonitor: SamplingFeature {
         subscription = nil
     }
 
+    /// Has nothing to compare with: only the count of failed reads starts anew.
+    public func resetBaseline() { model.resetFailures() }
+
     /// Reads every sensor while a dropdown is open, starting with a sample right away.
     /// Opens are counted: the picture of it in Settings can be open as well.
     public func detailDidOpen() {

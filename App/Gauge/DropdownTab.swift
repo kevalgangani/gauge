@@ -122,17 +122,7 @@ struct DropdownTab: View {
     private var colors: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Colours")
-            FlowLayout(spacing: 14, lineSpacing: 10) {
-                ForEach(customization.colorWells) { well in
-                    VStack(spacing: 3) {
-                        ColorWell(well.title, color: colorBinding(well), standard: well.defaultColor)
-                        Text(well.title)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                            .accessibilityHidden(true)
-                    }
-                }
-            }
+            ColorWells(customization.colorWells, color: colorBinding)
         }
     }
 

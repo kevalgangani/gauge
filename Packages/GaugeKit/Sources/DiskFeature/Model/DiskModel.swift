@@ -1,7 +1,6 @@
 import GaugeCore
 import Observation
 import SystemKit
-import os
 
 /// Observable disk state shared by the menu bar label and the detail view.
 ///
@@ -154,6 +153,7 @@ public final class DiskModel {
     /// rates shown stay until the one after.
     public func resetBaseline() {
         previousActivity = nil
+        activityFailures.reset()
     }
 
     /// Re-reads volumes on the next sample.

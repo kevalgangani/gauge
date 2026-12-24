@@ -1,7 +1,6 @@
 import GaugeCore
 import Observation
 import SystemKit
-import os
 
 /// Observable sensor state shared by the menu bar items and the dropdown.
 ///
@@ -69,6 +68,9 @@ public final class SensorsModel {
     /// data counts, so a Mac with no CPU, GPU or SoC sensor shows "—" rather than a spinner.
     var loadState: LoadState { LoadState(status: status, hasData: !sensors.isEmpty || !fans.isEmpty) }
 
+    /// Counts failed reads anew when sampling resumes after a pause. The last values stay.
+    func resetFailures() { failures.reset() }
+
     /// Takes one sample and updates the published state.
     public func sample() async {
         guard gate.enter() else { return }
@@ -80,7 +82,7 @@ public final class SensorsModel {
         case .success(let snapshot):
             record(snapshot)
         case .failure(let error):
-            // The last values stay for a while, and are shown as stale.
+            // The last values stay for two failed reads, drawn as before.
             status = failures.failure(error, hasValue: lastTimestamp != nil)
         }
     }

@@ -1,7 +1,6 @@
 import GaugeCore
 import Observation
 import SystemKit
-import os
 
 /// Observable memory state shared by the menu bar label and the detail view.
 ///
@@ -104,7 +103,7 @@ public final class MemoryModel {
         case .success(let snapshot):
             record(snapshot, withProcesses: withProcesses)
         case .failure(let error):
-            // The last values stay for a while, and are shown as stale.
+            // The last values stay for two failed reads, drawn as before.
             status = failures.failure(error, hasValue: usage != nil)
         }
     }

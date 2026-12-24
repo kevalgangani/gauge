@@ -209,8 +209,7 @@ import os
     @Test func beforeTheFirstReadingEverythingIsLoading() async throws {
         let all = try await spoken(SampleCPU().dropdown())
         #expect(all.contains("CPU load, Loading") && all.contains("1 min load, Loading"))
-        // An empty graph has no data, but no value is missing.
-        #expect(!all.contains { $0.contains("No data") && !$0.contains("history") }, "\(all)")
+        #expect(!all.contains { $0.contains("No data") }, "\(all)")
     }
 
     @Test func afterAFailedReadTheValuesAreMissing() async throws {

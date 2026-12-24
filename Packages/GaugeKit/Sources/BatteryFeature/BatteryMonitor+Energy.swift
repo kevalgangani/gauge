@@ -26,5 +26,6 @@ extension BatteryMonitor {
     /// Measures the next readings from the next one, not from the one before a pause.
     public func resetBaseline() {
         energy.resetBaseline()
+        model.resetFailures()
     }
 }

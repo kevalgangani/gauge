@@ -4,7 +4,8 @@ import os
 /// changes, not on every failing tick.
 ///
 /// The first failure without a value to fall back on is `.unavailable`. With one it is `.stale`, so the
-/// last value stays, until the limit is reached in a row.
+/// last value stays, until the limit is reached in a row. It is drawn as before: that lasts seconds, and
+/// dimming it would flicker. `.unavailable` stays until a read succeeds.
 public struct FailureCounter: Sendable {
     /// Failed reads in a row after which data is unavailable, for a model that reads with the sampler.
     public static let usualLimit = 3
@@ -38,7 +39,9 @@ public struct FailureCounter: Sendable {
     /// Records a failed read; `hasValue` says whether an earlier value is still there to show.
     public mutating func failure(_ error: any Error, hasValue: Bool) -> SampleStatus {
         failures += 1
-        let new: SampleStatus = !hasValue || failures >= limit ? .unavailable : .stale
+        // Once it was unavailable only a good read brings a value back, whatever was reset meanwhile.
+        let isGone = status == .unavailable || !hasValue || failures >= limit
+        let new: SampleStatus = isGone ? .unavailable : .stale
         if new != status, let log {
             log.logger.error(
                 """
@@ -51,6 +54,6 @@ public struct FailureCounter: Sendable {
         return status
     }
 
-    /// Counts anew, as when sampling resumes after a pause.
+    /// Counts anew, as when sampling resumes after a pause. What is unavailable stays so.
     public mutating func reset() { failures = 0 }
 }

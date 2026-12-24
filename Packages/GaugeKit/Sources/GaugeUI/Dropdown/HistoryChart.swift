@@ -95,11 +95,11 @@ public struct HistoryChart: View {
         }
     }
 
-    /// What VoiceOver reads as a chart's value: the phrases of its series, or why there are none.
+    /// What VoiceOver reads as a chart's value: the phrases of its series, or why there are none. Samples
+    /// from before a module was stopped are drawn while it loads, but aren't read out as if they were now's.
     static func spoken(_ summary: [String], _ loadState: LoadState = .ready) -> Text {
         let value =
-            loadState == .unavailable || summary.isEmpty
-            ? nil : summary.formatted(.list(type: .and, width: .narrow))
+            loadState == .ready && !summary.isEmpty ? summary.formatted(.list(type: .and, width: .narrow)) : nil
         return Text(verbatim: ValueRow.spokenText(loadState.text(value)))
     }
 

@@ -89,6 +89,21 @@ private func repeating(_ snapshot: BatterySnapshot, count: Int = 1_000, hasBatte
                     reservedValueTexts: [Formatters.percent(1)]))
     }
 
+    /// As in every module: two failed reads before a pause and two after it aren't four in a row.
+    @Test func aPauseStartsTheCountOfFailedReadsAgain() async {
+        let monitor = BatteryMonitor(reader: repeating(batterySnapshot(), count: 1))
+        await monitor.model.sample()
+        for _ in 0..<2 {
+            for _ in 0..<2 {
+                await monitor.model.sample()
+                #expect(monitor.model.status == .stale)
+            }
+            monitor.resetBaseline()
+        }
+        for _ in 0..<3 { await monitor.model.sample() }
+        #expect(monitor.model.status == .unavailable)
+    }
+
     @Test func openBatterySettingsItem() {
         let monitor = BatteryMonitor(reader: FakeBatteryReader([]))
         #expect(monitor.menuItems.map(\.id) == ["batterySettings"])
