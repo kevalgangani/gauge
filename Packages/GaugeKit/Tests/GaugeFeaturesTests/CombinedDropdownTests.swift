@@ -46,13 +46,7 @@ import Testing
                     "Fastest fan, 1,994 rpm",
                 ]
             ),
-            (
-                "network",
-                [
-                    "Download, 8.4 MB/s", "Network, Collapsed", "Connection, Wi-Fi (en0)", "Upload, 1.2 MB/s",
-                    "VPN, Not connected",
-                ]
-            ),
+            ("network", ["Network, Collapsed", "Download, 8.4 MB/s", "Upload, 1.2 MB/s"]),
             ("battery", ["Battery, 80%", "Battery, Collapsed", "Charging, Full in 38 min", "Maximum capacity, 91%"]),
         ]
         for (id, lines) in blocks {
@@ -61,6 +55,21 @@ import Testing
         }
         #expect(try await spoken(modules["bluetooth"]).first == "Bluetooth, 2 devices")
         #expect(try await spoken(modules["keepAwake"]).first == "Keep Awake, Off")
+    }
+
+    /// Beside a ring, a clock face or Network's symbol: the column before them is as wide for each.
+    @Test func theNamesStandUnderEachOther() async throws {
+        let modules = await MadeUpModules(.fine)
+        let named = modules.all.filter(\.hasNameInSummary)
+        let names = Set(named.map { String(localized: type(of: $0).displayName) })
+        // Kept: the places are those in its window.
+        let view = HostedView(dropdown(modules))
+        let elements = try await view.elements().filter {
+            names.contains($0.label) && $0.spoken.hasSuffix("Collapsed")
+        }
+        #expect(elements.count == named.count && named.count > 5)
+        let places = elements.map { ($0.frame.minX - view.window.frame.minX).rounded() }
+        #expect(Set(places).count == 1 && places.allSatisfy { $0 > 50 }, "\(places)")
     }
 
     /// Past the height of the screen the blocks scroll under the title bar.

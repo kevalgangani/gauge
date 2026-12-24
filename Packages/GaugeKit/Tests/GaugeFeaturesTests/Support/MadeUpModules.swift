@@ -26,6 +26,8 @@ struct MadeUpModules {
         case fine
         /// Memory is short, it is hot and the battery is low.
         case strained
+        /// No network adapter is connected.
+        case offline
         /// Nothing was read yet.
         case starting
         /// Every read fails.
@@ -87,7 +89,7 @@ private struct Maker {
         self.mac = mac
         defaults.set(["Europe/London", "Asia/Tokyo"], forKey: "clock.cities")
         settings = SettingsStore(defaults: defaults)
-        readings = MadeUpReadings(isStrained: mac == .strained, count: samples)
+        readings = MadeUpReadings(isStrained: mac == .strained, isOffline: mac == .offline, count: samples)
     }
 
     /// `values`, or none on a Mac that can't be read.
