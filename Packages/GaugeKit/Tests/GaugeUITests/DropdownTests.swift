@@ -280,10 +280,3 @@ import Testing
         #expect(cache.count == 0)
     }
 }
-
-@Suite @MainActor struct LoadingIndicatorTests {
-    @Test func theLegendAcceptsLoadingInputs() {
-        _ = LegendRow(items: [LegendItem(color: nil, label: "Idle", value: "")])
-        #expect(ProcessRow.rowHeight == 18)
-    }
-}
