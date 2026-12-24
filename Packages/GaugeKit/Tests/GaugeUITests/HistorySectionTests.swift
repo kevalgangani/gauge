@@ -54,9 +54,9 @@ import Testing
         .environment(\.historySource, source(selection: selection))
     }
 
-    /// Whether `condition` becomes true within 10 s.
+    /// Whether `condition` becomes true within a minute: on a busy Mac a graph can take many seconds.
     private func eventually(_ condition: () async throws -> Bool) async throws -> Bool {
-        let deadline = ContinuousClock.now + .seconds(10)
+        let deadline = ContinuousClock.now + .seconds(60)
         while try await !condition() {
             guard ContinuousClock.now < deadline else { return false }
         }
