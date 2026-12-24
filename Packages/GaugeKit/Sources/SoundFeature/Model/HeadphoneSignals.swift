@@ -17,8 +17,8 @@ enum BluetoothAudioKind: Sendable, Equatable {
     /// aren't translated. These three were seen there for paired headsets, earbuds and speakers.
     init(minorType: String?) {
         switch minorType {
-        case "Headphones", "Headset": self = .headphones
-        case "Speaker": self = .speaker
+        case "Headphones", "Headset": self = .headphones  // not a text: the report's word.
+        case "Speaker": self = .speaker  // not a text: the report's word.
         default: self = .unknown
         }
     }
@@ -83,17 +83,21 @@ enum HeadphoneSignals {
             // What macOS calls headphones in its other languages, from the tables of its own audio
             // driver (MacAudio.driver, "External Headphones") and Sound settings ("Headphone
             // port"), cut to the part that stays the same in both.
+            // not a text: looked for in names.
             "kopfhörer", "écouteurs", "casque d’écoute", "auricular", "audífono", "cuffie",
+            // not a text: looked for in names.
             "fones? de ouvido", "auscultador", "koptelefoon", "hörlur", "hovedtelefon", "hodetelefon",
             "kuulok", "słuchaw", "sluchát", "slúchad", "slušal", "fejhallgató", "căști", "kulaklık",
+            // not a text: looked for in names.
             "наушник", "навушник", "ακουστικ", "אוזניות", "سماعات رأس", "سماعة الرأس", "हेडफ़ोन",
-            "หูฟัง", "tai nghe", "fon kepala", "헤드폰", "ヘッドフォン", "耳机", "耳機", "耳筒",
+            "หูฟัง", "tai nghe", "fon kepala", "헤드폰", "ヘッドフォン", "耳机", "耳機", "耳筒",  // not a text: looked for in names.
         ]
 
     /// Names of headphones that don't say so, at the start of a word. Each family was checked
     /// against its maker's pages, or Wikipedia for Beats, to have no speakers in it.
     private static let models = [
         // Apple's AirPods and EarPods. Beats, without the Pill speakers.
+        // not a text: looked for in names.
         "airpods", "earpods", "powerbeats", "beatsx", "urbeats", "beats (studio|solo|fit|flex)",
         // Sony's wireless (WH-1000XM6, WF-C510) and wired (MDR-ZX110) model numbers; its speakers
         // are SRS-. The neckbands' WI- is left out, because Wi-Fi starts with it too.
@@ -101,6 +105,6 @@ enum HeadphoneSignals {
         // Bose, whose speakers are SoundLink; Sennheiser; Audio-Technica (ATH-M50x).
         "quietcomfort", "momentum", "accentum", "ath-",
         // Office and gaming headsets: Jabra (its speakerphones are Speak), Poly, SteelSeries.
-        "jabra evolve", "poly voyager", "blackwire", "arctis",
+        "jabra evolve", "poly voyager", "blackwire", "arctis",  // not a text: looked for in names.
     ]
 }

@@ -71,12 +71,7 @@ struct LookingChangesNothingTests {
                     at: page(tab, of: module, in: modules), "its \(tab.rawValue) tab", modules)
             }
             differences += try await looking(at: preview(of: module, in: modules), "its preview", modules)
-            // Sound acts while it is only previewed, until its redesign is merged. This fails then: take it out.
-            withKnownIssue {
-                #expect(differences.isEmpty, "\(id.rawValue), on: \(isOn), from 1.7.0: \(comesFrom170)")
-            } when: {
-                id == "sound" && isOn && comesFrom170
-            }
+            #expect(differences.isEmpty, "\(id.rawValue), on: \(isOn), from 1.7.0: \(comesFrom170)")
         }
     }
 

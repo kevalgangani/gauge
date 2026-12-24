@@ -1,8 +1,8 @@
 import AppKit
 import SwiftUI
 
-/// A brief on-screen notice, like the volume one macOS shows: a symbol and a line, low in the
-/// middle of the screen with the pointer, gone after a moment. It never takes focus or clicks.
+/// Shows a notice of Mic Mute, like the volume one macOS shows: low in the middle of the screen with the
+/// pointer, gone after a moment. It never takes focus or clicks.
 @MainActor
 final class SoundHUD {
     /// How long a notice stays before fading.
@@ -11,11 +11,11 @@ final class SoundHUD {
     private var panel: NSPanel?
     private var hideWork: DispatchWorkItem?
 
-    /// Shows `text` with `symbol`, replacing any notice showing.
-    func show(symbol: String, text: String) {
-        let panel = panel ?? makePanel()
+    /// Shows `notice`, replacing any that shows.
+    func show(_ notice: MicMuteNotice) {
+        let panel = panel ?? Self.makePanel()
         self.panel = panel
-        let host = NSHostingView(rootView: SoundHUDView(symbol: symbol, text: text))
+        let host = NSHostingView(rootView: MicMuteNoticeView(notice: notice))
         panel.contentView = host
         panel.setContentSize(host.fittingSize)
         let screen = NSScreen.screens.first { NSMouseInRect(NSEvent.mouseLocation, $0.frame, false) } ?? NSScreen.main
@@ -36,7 +36,8 @@ final class SoundHUD {
         DispatchQueue.main.asyncAfter(deadline: .now() + Self.duration, execute: work)
     }
 
-    private func makePanel() -> NSPanel {
+    /// An empty panel that floats above everything and lets clicks through.
+    static func makePanel() -> NSPanel {
         let panel = NSPanel(
             contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
         panel.isOpaque = false
@@ -46,25 +47,5 @@ final class SoundHUD {
         panel.hasShadow = false
         panel.collectionBehavior = [.canJoinAllSpaces, .transient, .ignoresCycle]
         return panel
-    }
-}
-
-private struct SoundHUDView: View {
-    let symbol: String
-    let text: String
-
-    var body: some View {
-        VStack(spacing: 10) {
-            Image(systemName: symbol)
-                .font(.system(size: 44, weight: .regular))
-                .symbolRenderingMode(.hierarchical)
-            Text(verbatim: text)
-                .font(.system(size: 14, weight: .medium))
-        }
-        .foregroundStyle(.primary)
-        .frame(minWidth: 160, minHeight: 130)
-        .padding(.horizontal, 18)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .padding(1)
     }
 }

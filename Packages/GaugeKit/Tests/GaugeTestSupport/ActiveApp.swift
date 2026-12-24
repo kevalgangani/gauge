@@ -10,13 +10,24 @@ public enum ActiveApp {
         override public var canBecomeKey: Bool { true }
     }
 
-    /// Runs `body` while the app says it is the active one.
+    /// How many tests pretend at the moment, and the real answer to put back after the last one.
+    private static var pretenders = 0
+    private static var real: IMP?
+
+    /// Runs `body` while the app says it is the active one. Suites run at the same time, so it goes on
+    /// saying so until the last of them is done.
     public static func pretending<Result>(_ body: () async throws -> Result) async rethrows -> Result {
         let isActive = #selector(getter: NSApplication.isActive)
         guard let method = class_getInstanceMethod(NSApplication.self, isActive) else { return try await body() }
-        let yes: @convention(block) (NSApplication) -> Bool = { _ in true }
-        let real = method_setImplementation(method, imp_implementationWithBlock(yes))
-        defer { method_setImplementation(method, real) }
+        if pretenders == 0 {
+            let yes: @convention(block) (NSApplication) -> Bool = { _ in true }
+            real = method_setImplementation(method, imp_implementationWithBlock(yes))
+        }
+        pretenders += 1
+        defer {
+            pretenders -= 1
+            if pretenders == 0, let real { method_setImplementation(method, real) }
+        }
         return try await body()
     }
 
@@ -38,6 +49,12 @@ public enum ActiveApp {
             try await Task.sleep(for: .milliseconds(50))
         }
         try await Task.sleep(for: .milliseconds(200))
+    }
+
+    /// Clicks at `point` until `tookEffect`, five times at most. When the window of another suite came to
+    /// the front meanwhile, a click only brings this one back.
+    public static func click(_ point: CGPoint, in window: NSWindow, until tookEffect: () -> Bool) async throws {
+        for _ in 0..<5 where !tookEffect() { try await click(point, in: window) }
     }
 
     /// Presses a key in `window`: its characters and its key code.

@@ -69,12 +69,35 @@ import Testing
         (start: 1, offset: 500.0, expected: 6),
     ])
     func dropIndexFollowsTheDraggedDistance(start: Int, offset: Double, expected: Int) {
-        let index = MenuBarOrder.dropIndex(from: start, offset: offset, rowHeight: 36, count: 7)
+        let index = MenuBarOrder.dropIndex(
+            from: start, offset: offset, heights: Array(repeating: 36, count: 7))
         #expect(index == expected)
     }
 
     @Test func dropIndexOfAnEmptyListIsZero() {
-        #expect(MenuBarOrder.dropIndex(from: 0, offset: 50, rowHeight: 36, count: 0) == 0)
+        #expect(MenuBarOrder.dropIndex(from: 0, offset: 50, heights: []) == 0)
+    }
+
+    /// It is half of the row it passes that counts, not half of its own.
+    @Test(arguments: [
+        (start: 0, offset: 29.0, expected: 0),
+        (start: 0, offset: 31.0, expected: 1),
+        (start: 0, offset: 69.0, expected: 1),
+        (start: 0, offset: 71.0, expected: 2),
+        (start: 1, offset: 9.0, expected: 1),
+        (start: 1, offset: 11.0, expected: 2),
+        (start: 2, offset: -29.0, expected: 2),
+        (start: 2, offset: -31.0, expected: 1),
+        (start: 2, offset: -71.0, expected: 0),
+    ])
+    func rowsOfDifferentHeightsArePassedAtTheirMiddle(start: Int, offset: Double, expected: Int) {
+        #expect(MenuBarOrder.dropIndex(from: start, offset: offset, heights: [20, 60, 20]) == expected)
+    }
+
+    /// An app that quits while its row is dragged leaves a place that isn't there.
+    @Test func aPlaceOutsideTheListIsTheNearestInIt() {
+        #expect(MenuBarOrder.dropIndex(from: 5, offset: 0, heights: [20, 20]) == 1)
+        #expect(MenuBarOrder.dropIndex(from: 0, offset: 0, heights: [0, 0, 20]) == 0)
     }
 
     @Test func movingToAnIndexPlacesTheItemThere() {

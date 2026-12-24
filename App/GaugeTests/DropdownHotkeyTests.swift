@@ -1,4 +1,5 @@
 import AppKit
+import Carbon.HIToolbox
 import Foundation
 import GaugeCore
 import GaugeFeatures
@@ -45,6 +46,27 @@ final class DropdownHotkeyTests {
             store: MemoryHotkeyStore(), setActions: { _ in })
         #expect(saved.count == 11)
         #expect(saved.filter { !hotkeys.names.contains(String($0)) }.isEmpty)
+    }
+
+    /// A module may say which keys to press, as Sound does after Mic Mute. It asks each time, so a
+    /// shortcut recorded anew or cleared is right at once.
+    @Test func aModuleKnowsTheKeysOfItsShortcutsAsTheyAreNow() throws {
+        let feature = HotkeyFeatureA()
+        let store = MemoryHotkeyStore()
+        let old = Hotkey(carbonKeyCode: 46, carbonModifiers: controlKey | optionKey)
+        store.setHotkey(old, named: "a.mute")
+        let shortcut = FeatureShortcut(id: "a.mute", title: "Mute") {}
+        let hotkeys = DropdownHotkeys(
+            featureIDs: [HotkeyFeatureA.id], shortcuts: [shortcut], store: store, setActions: { _ in })
+        hotkeys.answerShortcutTexts(of: [feature, HotkeyFeatureB()])
+        let text = try #require(feature.shortcutText)
+        #expect(text("a.mute") == "⌃⌥M")
+        #expect(text("a.other") == nil)
+        let edit = hotkeys.editModel(name: shortcut.id) { _, _ in "" }
+        edit.recordAndSave(Hotkey(carbonKeyCode: 96, carbonModifiers: 0))
+        #expect(text("a.mute") == "F5")
+        edit.recordAndSave(nil)
+        #expect(text("a.mute") == nil)
     }
 
     @Test func targetsTheModulesFirstShownInstanceInMenuBarOrder() {
@@ -240,6 +262,11 @@ private final class HotkeyFeatureA: Feature {
     static let symbolName = "circle"
 
     let isAvailable = true
+
+    /// What the app answers for the keys of a shortcut.
+    private(set) var shortcutText: ((String) -> String?)?
+
+    func setShortcutTexts(_ text: @escaping @MainActor (_ shortcutID: String) -> String?) { shortcutText = text }
 
     var menuBarItems: [MenuBarItem] { ["a1", "a2"].map(makeItem) }
     var detailView: AnyView { AnyView(Color.clear.frame(width: 100, height: 40)) }

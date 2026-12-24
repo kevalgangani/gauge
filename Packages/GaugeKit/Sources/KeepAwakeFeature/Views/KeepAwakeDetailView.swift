@@ -57,17 +57,8 @@ struct KeepAwakeDetailView: View {
         }
     }
 
-    /// The name at one edge and the switch at the other. The switch keeps the name for VoiceOver.
     private var displaySwitch: some View {
-        let title = Text("Keep the display on too", bundle: .module)
-        return HStack(spacing: 8) {
-            title.accessibilityHidden(true)
-            Spacer(minLength: 0)
-            Toggle(isOn: $preferences.keepsDisplayOn) { title }
-                .toggleStyle(.switch)
-                .controlSize(.small)
-                .labelsHidden()
-        }
+        SwitchRow(Text("Keep the display on too", bundle: .module), isOn: $preferences.keepsDisplayOn)
     }
 
     private var controls: some View {

@@ -90,6 +90,8 @@ final class AppAudioModel {
     @ObservationIgnored var now: () -> Date = { .now }
     @ObservationIgnored private var isListening = false
     @ObservationIgnored private var isDetailOpen = false
+    /// Whether it only lists the apps, for a look in Settings, until somebody changes one.
+    @ObservationIgnored private var isReadOnly = false
     @ObservationIgnored private var lastRefresh = Date.distantPast
     @ObservationIgnored private var refreshPending = false
     @ObservationIgnored private var wakeObserver: (any NSObjectProtocol)?
@@ -116,6 +118,12 @@ final class AppAudioModel {
     /// whether or not a Sound item is shown.
     func startIfNeeded() {
         if settings.values.contains(where: AppAudioRules.needsRoute) { refresh() }
+    }
+
+    /// Whether only the list is wanted, for a look in Settings. What is already routed since launch
+    /// stays so: letting go of it would be a change too.
+    func setReadOnly(_ readOnly: Bool) {
+        isReadOnly = readOnly && !isListening
     }
 
     /// The dropdown opened or closed: the list is kept current while it shows.
@@ -158,9 +166,11 @@ final class AppAudioModel {
                 return hiddenApps[id] != nil
                     || !Self.isControllable(AppAudioRules.kind(id: id, name: name), allowed: isCallAppAllowed(id))
             })
-        let outputs = outputs()
-        retryFailed(ifChanged: outputs)
-        updateRoutes(groups, devices: outputs, skipping: untouchable)
+        if !isReadOnly {
+            let outputs = outputs()
+            retryFailed(ifChanged: outputs)
+            updateRoutes(groups, devices: outputs, skipping: untouchable)
+        }
         apps = AppAudioRules.ordered(
             listed, id: \.id, name: \.name, pinned: Set(pinned), arrangement: arrangement)
         updateListening()
@@ -249,6 +259,7 @@ final class AppAudioModel {
 
     /// Lists `app` again, with its saved settings.
     func show(app id: String) {
+        isReadOnly = false
         hiddenApps[id] = nil
         defaults.set(hiddenApps, forKey: Self.hiddenKey)
         refresh()
@@ -276,6 +287,7 @@ final class AppAudioModel {
     func setting(_ id: String) -> AppAudioSetting { settings[id] ?? .standard }
 
     private func change(_ id: String, _ update: (inout AppAudioSetting) -> Void) {
+        isReadOnly = false
         var setting = setting(id)
         update(&setting)
         settings[id] = setting == .standard ? nil : setting
@@ -289,7 +301,8 @@ final class AppAudioModel {
     /// Follows Core Audio while the dropdown shows, any app is routed, or any listed app has a
     /// saved setting that needs a route: it may be quiet, or not running yet.
     private func updateListening() {
-        let isWaiting = settings.contains { hiddenApps[$0.key] == nil && AppAudioRules.needsRoute($0.value) }
+        let isWaiting =
+            !isReadOnly && settings.contains { hiddenApps[$0.key] == nil && AppAudioRules.needsRoute($0.value) }
         let active = isDetailOpen || !routes.isEmpty || isWaiting
         if active, !isListening {
             isListening = true

@@ -110,13 +110,8 @@ struct WelcomeOnRealModulesTests {
         #expect(modules.controller.startedFeatures == running)
         let after = saved(modules)
         let differences = Set(before.keys).union(after.keys).filter { before[$0] != after[$0] }.sorted()
-        // Sound's fault again; see `LookingChangesNothingTests`.
-        withKnownIssue {
-            #expect(differences.isEmpty)
-            #expect(modules.changes.all.isEmpty)
-        } when: {
-            comesFrom170
-        }
+        #expect(differences.isEmpty)
+        #expect(modules.changes.all.isEmpty)
     }
 
     private func seen(_ comesFrom170: Bool) throws -> [String: Any] {

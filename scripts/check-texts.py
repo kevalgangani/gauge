@@ -18,7 +18,7 @@ SOURCES = ROOT / "Packages/GaugeKit/Sources"
 APP = ROOT / "App/Gauge"
 
 # Modules whose texts are not ready for translation yet. Take a module out once it passes; new ones are checked.
-NOT_READY = {"SoundFeature"}
+NOT_READY = set()
 
 # Files other work still changes, by folder: their texts count as used and aren't checked yet.
 LATER = {
