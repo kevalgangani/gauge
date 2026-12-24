@@ -5,8 +5,10 @@ struct MonthNavigation: Equatable, Sendable {
     /// The first day of the stepped-to month; `nil` follows today.
     private var browsed: Date?
 
-    /// Whether the calendar follows today's month.
-    var isCurrent: Bool { browsed == nil }
+    /// Whether the month shown is today's, also when it was stepped to before it was.
+    func isCurrent(today: Date, calendar: Calendar) -> Bool {
+        calendar.isDate(month(today: today), equalTo: today, toGranularity: .month)
+    }
 
     /// A day of the month to show.
     func month(today: Date) -> Date { browsed ?? today }

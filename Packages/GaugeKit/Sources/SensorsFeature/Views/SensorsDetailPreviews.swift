@@ -52,6 +52,7 @@ private final class PreviewSensorReader: SensorReading {
 /// The Sensors dropdown fed by a ``PreviewSensorReader`` until it has some history.
 private struct SensorsDetailPreview: View {
     let model: SensorsModel
+    private let inventory: SensorInventory
     private let sampleCount: Int
     /// A throwaway suite, so previews never read or write the real settings.
     let preferences = SensorsPreferences(
@@ -60,16 +61,20 @@ private struct SensorsDetailPreview: View {
     init(reader: PreviewSensorReader, sampleCount: Int = 60) {
         self.sampleCount = sampleCount
         model = SensorsModel(reader: reader)
+        inventory = reader.inventory()
         model.includeAll = true
     }
 
     var body: some View {
-        SensorsDetailView(model: model, preferences: preferences, temperatureUnit: { .celsius })
-            .task {
-                for _ in 0..<sampleCount {
-                    await model.sample()
-                }
+        SensorsDetailView(
+            model: model, preferences: preferences, temperatureUnit: { .celsius }, inventory: inventory,
+            customization: nil
+        )
+        .task {
+            for _ in 0..<sampleCount {
+                await model.sample()
             }
+        }
     }
 }
 

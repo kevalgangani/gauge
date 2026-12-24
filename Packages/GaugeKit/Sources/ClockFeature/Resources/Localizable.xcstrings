@@ -1,38 +1,163 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "%@ of the day passed" : {},
-    "%@%lld hr" : {},
-    "%@%lld hr %lld min" : {},
-    "%@%lld min" : {},
-    "%@, %@" : {},
-    "%@, today" : {},
-    "%@, week %lld" : {},
-    "2 days ago" : {},
-    "Calendar" : {},
-    "Cities" : {},
-    "City" : {},
-    "Clock" : {},
-    "Clock Face" : {},
-    "Clock Faces" : {},
-    "Day Ring" : {},
-    "Day and Night Bars" : {},
-    "Format" : {},
-    "Local time" : {},
-    "Next month" : {},
-    "Previous month" : {},
-    "Show seconds" : {},
-    "The time, a calendar and world clocks." : {},
-    "Time" : {},
-    "Today" : {},
-    "Top" : {},
-    "Week %lld" : {},
-    "World clocks" : {},
-    "day" : {},
-    "in 2 days" : {},
-    "night" : {},
-    "tomorrow" : {},
-    "yesterday" : {}
+    "%@ ahead" : {
+      "comment" : "Said by VoiceOver for a world clock; the placeholder is a length of time, such as \"3 hours ahead\" of local time."
+    },
+    "%@ behind" : {
+      "comment" : "Said by VoiceOver for a world clock; the placeholder is a length of time, such as \"3 hours behind\" local time."
+    },
+    "%@ hr" : {
+      "comment" : "World clocks: how far a city's time is from local time, for example '+3 hr' or '-10:30 hr'. The placeholder is the signed amount in hours, or hours and minutes. 'hr' is the short form of hours; use your language's short form. Room for about 10 characters."
+    },
+    "%@ of the day passed" : {
+      "comment" : "Beside the ring in the dropdown; the placeholder is a percentage, such as \"40% of the day passed\"."
+    },
+    "%@, %@" : {
+      "comment" : "Read by VoiceOver: two facts one after the other, such as a city and its country (\"Tokyo, Japan\"), or a world clock's city and time, then each further fact."
+    },
+    "%@, today" : {
+      "comment" : "Said by VoiceOver for today in the calendar; the placeholder is the date."
+    },
+    "%@, week %lld" : {
+      "comment" : "Under the weekday in the dropdown: the date, then the week of the year."
+    },
+    "2 days ago" : {
+      "comment" : "A world clock's day compared with the local day, after its difference in hours."
+    },
+    "Add City" : {
+      "comment" : "Button in Settings under the list of world clock cities; opens the city search."
+    },
+    "Added" : {
+      "comment" : "Said by VoiceOver for a city search result that is already in the list."
+    },
+    "Calendar" : {
+      "comment" : "Name of the calendar in Clock's dropdown, and heading of its option in Settings."
+    },
+    "Change City" : {
+      "comment" : "Help tag of a city's name in the list of world clocks; a click opens the city search."
+    },
+    "Choose cities and time zones in [Options](tab:options)." : {
+      "comment" : "Under \"World clocks\" in the dropdown's sections in Settings. Keep the link in brackets around the name of the Options tab."
+    },
+    "Cities" : {
+      "comment" : "Label of the choice in Settings of how world clocks look: bars or faces."
+    },
+    "City" : {
+      "comment" : "Said by VoiceOver for the city line of a world clock's menu bar item."
+    },
+    "Click a city to change it. Drag to change their order in the dropdown." : {
+      "comment" : "Under the list of world clock cities in Settings."
+    },
+    "Clock" : {
+      "comment" : "Name of the Clock module."
+    },
+    "Clock Face" : {
+      "comment" : "Choice of look for the top of the dropdown: an analogue clock."
+    },
+    "Clock Faces" : {
+      "comment" : "Choice of look for world clocks: small analogue clocks."
+    },
+    "Day Ring" : {
+      "comment" : "Choice of look for the top of the dropdown: a ring showing how much of the day has passed."
+    },
+    "Day and Night" : {
+      "comment" : "Choice of look for world clocks: a bar per city coloured by day and night."
+    },
+    "First day of the week" : {
+      "comment" : "Settings picker: the weekday the calendar's weeks start on."
+    },
+    "Format" : {
+      "comment" : "Settings picker: what the menu bar shows of the time, with or without the day or date."
+    },
+    "Local time" : {
+      "comment" : "Name of the menu bar item that shows the time where the Mac is."
+    },
+    "Look" : {
+      "comment" : "Heading in Settings over the pictures that choose how Clock's dropdown looks."
+    },
+    "More cities" : {
+      "comment" : "Heading in the city search results, over a country's other cities."
+    },
+    "Next month" : {
+      "comment" : "Clock dropdown, calendar: VoiceOver name and help tag of the arrow button that shows the next month."
+    },
+    "No city found. Try the country or a time zone name." : {
+      "comment" : "Under the search field for world clock cities, when nothing matches."
+    },
+    "Previous month" : {
+      "comment" : "Clock dropdown, calendar: VoiceOver name and help tag of the arrow button that shows the month before."
+    },
+    "Same time" : {
+      "comment" : "Beside a world clock city whose time equals the local time, in place of \"+3 hr\". Room for about 12 characters."
+    },
+    "Search Cities" : {
+      "comment" : "Placeholder and VoiceOver name of the search field for world clock cities."
+    },
+    "Show seconds" : {
+      "comment" : "Settings, Clock, menu bar: title of a switch: the time in the menu bar includes seconds."
+    },
+    "The time, a calendar and world clocks." : {
+      "comment" : "Settings: sentence under the Clock module's name that says what the module shows."
+    },
+    "Time" : {
+      "comment" : "Said by VoiceOver before the time of day."
+    },
+    "Today" : {
+      "comment" : "Button over the calendar that returns to the current month."
+    },
+    "Top" : {
+      "comment" : "Label of the choice in Settings of what stands at the top of the dropdown: clock face or ring."
+    },
+    "Week %lld" : {
+      "comment" : "The week of the year, beside the ring in the dropdown."
+    },
+    "World clocks" : {
+      "comment" : "Heading of the list of other cities' times, in the dropdown and in Settings."
+    },
+    "Your own time" : {
+      "comment" : "Under \"Top\" in Settings: the top of the dropdown shows the time where the Mac is."
+    },
+    "clock.offsetAndDay" : {
+      "comment" : "A world clock's difference from local time, then its day when that differs: \"+17 hr, tomorrow\".",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$@"
+          }
+        }
+      }
+    },
+    "day" : {
+      "comment" : "Said by VoiceOver last for a world clock city where it is daytime."
+    },
+    "in 2 days" : {
+      "comment" : "A world clock's day compared with the local day, after its difference in hours."
+    },
+    "night" : {
+      "comment" : "Said by VoiceOver last for a world clock city where it is night."
+    },
+    "same time" : {
+      "comment" : "Said by VoiceOver for a world clock city whose time equals the local time."
+    },
+    "search.countryAndZone" : {
+      "comment" : "Under a city in the search: its country, then the name of its time zone: \"United States, Eastern Time\".",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$@"
+          }
+        }
+      }
+    },
+    "tomorrow" : {
+      "comment" : "A world clock's day compared with the local day. Also shown capitalised on a line of its own."
+    },
+    "yesterday" : {
+      "comment" : "A world clock's day compared with the local day. Also shown capitalised on a line of its own."
+    }
   },
   "version" : "1.0"
 }

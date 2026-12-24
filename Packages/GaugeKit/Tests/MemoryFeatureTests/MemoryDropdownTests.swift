@@ -54,6 +54,18 @@ import Testing
         spoken.filter(Self.titles.contains)
     }
 
+    /// Usage history hidden and Top processes set to None: nothing is left to open its Combined block for.
+    @Test func withoutItsGraphAndProcessesItsBlockDoesNotOpen() async throws {
+        defer { store.cleanUp() }
+        let monitor = await monitor()
+        monitor.dropdownCustomization?.setShown(false, sectionID: "pressure")
+        #expect(try await spoken(#require(monitor.combinedDetail)).first?.hasPrefix("Alpha") == true)
+        let preferences = MemoryPreferences(defaults: store.defaults)
+        preferences.processes.topProcessCount = 0
+        let withNone = MemoryMonitor(reader: FakeMemoryReader([]), preferences: preferences, settings: settings)
+        #expect(withNone.combinedDetail == nil)
+    }
+
     @Test func theSectionsAreListedUnderTheirSavedIDs() {
         let ids = MemoryDropdown.sections.map(\.id)
         #expect(ids == ["overview", "pressure", "breakdown", "pages", "processes", "apps"])

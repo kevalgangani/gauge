@@ -10,7 +10,7 @@ import Testing
 /// Pins what Keep Awake adds to its Settings page: its groups on Options, read as VoiceOver reads them.
 @Suite(.serialized, .survivesRunLoopStops) @MainActor struct KeepAwakeSettingsTests {
     private static let display = "Keep the display on too"
-    private static let limit = "Stop when the battery reaches"
+    private static let limit = "Stop at battery level"
     private static let lid = "Closing the lid still puts the Mac to sleep."
 
     private func page(_ test: Harness) -> HostedView {
@@ -41,7 +41,7 @@ import Testing
             #expect(spoken.contains { $0.contains(text) }, "\(text) in \(spoken)")
         }
         let choices = [10, 20, 30].map { Formatters.percent(Double($0) / 100) }
-        let explanation = "\(choices[0]), \(choices[1]), \(choices[2]) or never."
+        let explanation = (choices + ["never"]).formatted(.list(type: .or, width: .narrow)) + "."
         #expect(spoken.contains { $0.contains(explanation) }, "\(spoken)")
     }
 

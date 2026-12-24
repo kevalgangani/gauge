@@ -5,8 +5,8 @@ import SwiftUI
 import SystemKit
 
 /// Temperatures and fan speeds: the Temperature item (the hottest CPU, GPU or SoC sensor)
-/// and the Fans item (the fastest fan). Each item opens its own dropdown, both fed by one
-/// reader and one sampling loop.
+/// and the Fans item (the fastest fan). Both open one dropdown, fed by one reader and one
+/// sampling loop.
 public final class SensorsMonitor: Feature {
     /// Stable identifier, `"sensors"`.
     public static let id: FeatureID = "sensors"
@@ -19,14 +19,6 @@ public final class SensorsMonitor: Feature {
     /// The line under its name in Settings.
     public static let summary = LocalizedStringResource(
         "Temperatures, fan speeds and when they turn red.", bundle: .sensorsFeature)
-
-    /// The dropdown a menu bar item opens.
-    enum Dropdown: Equatable {
-        /// The hottest-temperature graph and the temperatures.
-        case temperature
-        /// The fan-speed graph and the fans.
-        case fans
-    }
 
     /// The Temperature item's id.
     static let temperatureItemID = "temperature"
@@ -52,7 +44,7 @@ public final class SensorsMonitor: Feature {
     let model: SensorsModel
     /// The dropdown's options, shared by the detail and settings views.
     let preferences: SensorsPreferences
-    /// The dropdowns' sections, colours and apps row, edited in Edit Dropdown.
+    /// The dropdown's sections, colours and apps row.
     public let dropdownCustomization: DropdownCustomization?
     private let reader: any SensorReading
     private let temperatureUnit: @Sendable () -> TemperatureUnit
@@ -60,7 +52,7 @@ public final class SensorsMonitor: Feature {
     private var subscription: SamplerSubscription?
     /// Lets history take each sample once.
     private var historyFreshness = HistoryFreshness()
-    /// The open dropdowns, Temperature's and Fans'; the full read runs while there is one.
+    /// The open dropdowns, one per item; the full read runs while there is one.
     private var openDetails = DetailOpenCount()
 
     /// Creates the feature. Pass a custom `reader` only in tests or previews.
@@ -146,75 +138,26 @@ public final class SensorsMonitor: Feature {
     }
 
     /// The speeds the menu bar's fan graph spans: from 0 to the highest maximum speed of any
-    /// fan, so it shows each speed as a share of what the fans can do. The dropdown's graph
-    /// scales to recent speeds instead (``SensorsFansDetailView/graphRange(series:)``).
+    /// fan, so it shows each speed as a share of what the fans can do.
     static func fanGraphRange(_ fans: [FanReading]) -> ClosedRange<Double> {
         0...(fans.map(\.maximumRPM).filter { $0.isFinite && $0 > 0 }.max() ?? 1)
     }
 
-    /// The dropdown the item `itemID` opens: the fans for the Fans item, the temperatures
-    /// for every other id.
-    static func dropdown(for itemID: String) -> Dropdown {
-        itemID == fansItemID ? .fans : .temperature
-    }
-
-    /// The Temperature item's dropdown. It reads the temperature unit on every render.
+    /// The one dropdown both items open. It reads the temperature unit on every render.
     public var detailView: AnyView {
         AnyView(
             SensorsDetailView(
-                model: model, preferences: preferences, temperatureUnit: temperatureUnit,
+                model: model, preferences: preferences, temperatureUnit: temperatureUnit, inventory: inventory,
                 customization: dropdownCustomization))
     }
 
-    /// The Fans dropdown for the Fans item; the temperatures for the Temperature item.
-    public func detailView(for itemID: String) -> AnyView {
-        switch Self.dropdown(for: itemID) {
-        case .temperature: detailView
-        case .fans: AnyView(SensorsFansDetailView(model: model, customization: dropdownCustomization))
-        }
-    }
-
-    /// The Temperature chart, then the Fans chart on Macs with fans.
+    /// The Temperature chart on Macs with temperature sensors, then the Fans chart on Macs with fans.
     public var historyCharts: [HistoryChartSpec] {
-        [temperatureChart] + (inventory.fanCount > 0 ? [fansChart] : [])
-    }
-
-    /// Only the chart of the item's own dropdown: Temperature for the Temperature item,
-    /// Fans for the Fans item (none on a fanless Mac).
-    public func historyCharts(for itemID: String) -> [HistoryChartSpec] {
-        switch Self.dropdown(for: itemID) {
-        case .temperature: [temperatureChart]
-        case .fans: inventory.fanCount > 0 ? [fansChart] : []
-        }
-    }
-
-    /// The hottest sensor and each CPU, GPU and SoC group this Mac has and the user shows,
-    /// in °C, formatted in the unit chosen when the chart draws.
-    private var temperatureChart: HistoryChartSpec {
-        let hottest = HistoryLine(
-            seriesKey: "temperature.hottest", label: Self.resource("Hottest"), color: GaugeColor.temperature)
-        let groups = Self.historyGroups(model.sensors, hidden: preferences.hiddenGroups).map { group in
-            HistoryLine(
-                seriesKey: Self.temperatureKey(group.category), label: group.category.displayName,
-                color: Self.historyColor(group.category))
-        }
-        return HistoryChartSpec(
-            id: Self.temperatureItemID, title: Self.resource("Temperature"), layout: .lines([hottest] + groups),
-            scale: .peak(floor: 50),
-            format: { [temperatureUnit] in Formatters.temperature(celsius: $0, unit: temperatureUnit()) })
-    }
-
-    /// One line per fan, in rpm.
-    private var fansChart: HistoryChartSpec {
-        let lines = (0..<inventory.fanCount).map { index in
-            HistoryLine(
-                seriesKey: Self.fanKey(index),
-                label: LocalizedStringResource("Fan \(index + 1)", bundle: .sensorsFeature),
-                color: SensorsFansDetailView.color(index))
-        }
-        return HistoryChartSpec(
-            id: "fans", title: Self.resource("Fans"), layout: .lines(lines),
-            scale: .peak(floor: Self.fanScaleFloor), format: { SensorFormat.rpm($0) })
+        let temperature = SensorsDropdown.temperatureChart(
+            sensors: model.sensors, hidden: preferences.hiddenGroups, unit: temperatureUnit)
+        let fans =
+            inventory.fanCount > 0 ? [SensorsDropdown.fansChart(count: inventory.fanCount, fans: model.fans)] : []
+        return (inventory.hasTemperatures ? [temperature] : []) + fans
     }
 
     /// The latest sample's values, once each, while the feature runs and its data is current.
@@ -231,43 +174,22 @@ public final class SensorsMonitor: Feature {
     static func historyValues(
         hottest: Sensor?, sensors: [Sensor], fans: [FanReading], hidden: Set<SensorCategory>
     ) -> [HistoryValue] {
-        let hottestValue = hottest.map { [HistoryValue("temperature.hottest", $0.celsius)] } ?? []
-        let groupValues = historyGroups(sensors, hidden: hidden).map {
-            HistoryValue(temperatureKey($0.category), $0.averageCelsius)
+        let hottestValue = hottest.map { [HistoryValue(SensorsSeries.hottest, $0.celsius)] } ?? []
+        let groupValues = SensorsSeries.groups(sensors, hidden: hidden).map {
+            HistoryValue(SensorsSeries.temperature($0.category), $0.averageCelsius)
         }
-        let fanValues = fans.map { HistoryValue(fanKey($0.index), $0.rpm) }
+        let fanValues = fans.map { HistoryValue(SensorsSeries.fan($0.index), $0.rpm) }
         return (hottestValue + groupValues + fanValues).filter { $0.value.isFinite }
     }
 
-    /// The shown groups among the CPU, GPU and SoC categories, in display order.
-    private static func historyGroups(_ sensors: [Sensor], hidden: Set<SensorCategory>) -> [SensorGroup] {
-        sensorGroups(sensors, hidden: hidden).filter { SensorCategory.hottestCategories.contains($0.category) }
+    /// The groups to show are rows of the Dropdown tab's Contents.
+    public func settingsRows(in group: SettingsRowGroup) -> AnyView? {
+        guard group == .dropdownContents else { return nil }
+        return AnyView(SensorsSettingsRows(preferences: preferences))
     }
 
-    private static func temperatureKey(_ category: SensorCategory) -> String { "temperature.\(category.rawValue)" }
-
-    private static func fanKey(_ index: Int) -> String { "fans.\(index)" }
-
-    /// The history line colour of a temperature group.
-    private static func historyColor(_ category: SensorCategory) -> Color {
-        switch category {
-        case .cpu: GaugeColor.temperatureCPU
-        case .gpu: GaugeColor.temperatureGPU
-        case .soc: GaugeColor.temperatureSoC
-        default: GaugeColor.temperature
-        }
-    }
-
-    /// The dropdown options: which temperature groups appear.
-    public var settingsView: AnyView? { AnyView(SensorsSettingsView(preferences: preferences)) }
-
-    /// The temperature groups on the Temperature item's page; the Fans dropdown has no options.
-    public func settingsView(for itemID: String) -> AnyView? {
-        switch Self.dropdown(for: itemID) {
-        case .temperature: settingsView
-        case .fans: nil
-        }
-    }
+    /// No view of its own.
+    public var settingsView: AnyView? { nil }
 
     /// Samples on every tick of `sampler`, starting right away. Calling it again replaces
     /// the previous subscription.
@@ -291,6 +213,17 @@ public final class SensorsMonitor: Feature {
         model.includeAll = true
         sampleNow()
     }
+
+    /// A Mac with fans alone has no temperature history, the one section an open block shows.
+    public func hasContent(inSection id: String) -> Bool {
+        id != SensorsDropdown.historyID || inventory.hasTemperatures
+    }
+
+    /// Samples at once without reading every sensor: the overview needs no more than the menu bar.
+    public func summaryDidOpen() { sampleNow() }
+
+    /// Nothing went on for it.
+    public func summaryDidClose() {}
 
     /// Goes back to reading only the sensors the menu bar needs once no dropdown is open.
     public func detailDidClose() {

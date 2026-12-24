@@ -9,29 +9,24 @@ struct ClockOverviewTile: View {
     let style: ClockOverviewStyle
 
     @Environment(\.isDropdownSummary) private var isSummary
-    @Environment(\.overviewTitle) private var title
     @Environment(\.dropdownPalette) private var palette
 
-    /// The diameters of ``RingView``, so the two tops are the same size.
-    private var diameter: CGFloat { isSummary ? 50 : 92 }
-
     var body: some View {
-        Tile(title: nil) {
-            HStack(spacing: isSummary ? 14 : 18) {
-                leading
-                VStack(alignment: .leading, spacing: isSummary ? 2 : 3) {
-                    if isSummary, let title { title }
-                    if isSummary {
-                        Text(verbatim: today.time).monospacedDigit()
-                        Text(verbatim: today.weekday).foregroundStyle(.secondary)
-                    } else if style == .face {
-                        faceTexts
-                    } else {
-                        ringTexts
-                    }
+        OverviewSection {
+            leading
+        } texts: {
+            VStack(alignment: .leading, spacing: isSummary ? 2 : 3) {
+                if isSummary {
+                    // The face or ring beside it already reads the time.
+                    Text(verbatim: today.time).monospacedDigit().accessibilityHidden(true)
+                    Text(verbatim: today.weekday).foregroundStyle(.secondary)
+                } else if style == .face {
+                    faceTexts
+                } else {
+                    ringTexts
                 }
-                .lineLimit(1)
             }
+            .lineLimit(1)
         }
     }
 
@@ -41,16 +36,21 @@ struct ClockOverviewTile: View {
             let parts = today.calendar.dateComponents([.hour, .minute, .second], from: today.date)
             ClockFaceView(
                 hour: parts.hour ?? 0, minute: parts.minute ?? 0, second: isSummary ? nil : parts.second,
-                isDay: ClockDaylight.isDay(today.date, in: today.calendar.timeZone), diameter: diameter,
-                showsNumerals: !isSummary
+                isDay: ClockDaylight.isDay(today.date, in: today.calendar.timeZone),
+                // The ring's size, so the two tops are the same.
+                diameter: RingView.diameter(isSummary: isSummary), showsNumerals: !isSummary, locale: today.locale
             )
             .accessibilityElement()
+            .accessibilityAddTraits(.isImage)
             .accessibilityLabel(Text("Time", bundle: .module))
             .accessibilityValue(Text(verbatim: today.time))
         case .ring:
             RingView(
                 parts: [RingPart(fraction: today.dayShare, color: palette.color(ClockDropdown.today))],
-                valueText: today.shortTime, label: LocalizedStringResource("Time", bundle: .clockFeature))
+                valueText: today.shortTime, label: LocalizedStringResource("Time", bundle: .clockFeature)
+            )
+            // The ring has no room for "AM" or "PM"; VoiceOver has.
+            .accessibilityValue(Text(verbatim: today.time))
         }
     }
 

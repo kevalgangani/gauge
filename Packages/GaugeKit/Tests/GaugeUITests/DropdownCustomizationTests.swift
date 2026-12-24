@@ -148,6 +148,19 @@ import Testing
         #expect(make(d).isShown("cores") == false)
     }
 
+    /// For a feature that reads something only while its section shows. A colour is no reason to.
+    @Test func itSaysWhenTheSectionsChange() throws {
+        let customization = make(try testDefaults().0)
+        var shown: [[String]] = []
+        customization.onSectionsChange = { shown.append(customization.visibleSectionIDs) }
+        customization.setShown(false, sectionID: "cores")
+        customization.setShown(false, sectionID: "cores")
+        customization.setOrder(["cores", "graph"])
+        customization.setColor(RGBAColor(hex: "#FF00FFFF"), wellID: "user")
+        customization.resetToStandard()
+        #expect(shown == [["graph", "apps"], ["graph", "apps"], ["graph", "cores", "apps"]])
+    }
+
     @Test func appsRowListsOnlyInstalledAppsInOrder() {
         let fake = FakeApplications(installed: ["com.b": "Bee", "com.a": "Ay"])
         let apps = fake.applications(["com.a", "com.missing", "com.b"])

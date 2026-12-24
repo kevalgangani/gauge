@@ -25,9 +25,8 @@ import Testing
     @Test(arguments: UserOf170.allCases)
     func theMenuBarStaysAsItWas(user: UserOf170) async throws {
         defer { store.cleanUp() }
-        for (key, value) in user.settings(from: try SavedSettings.from170()) {
-            store.defaults.set(value, forKey: key)
-        }
+        let saved = user.settings(from: try SavedSettings.from170())
+        for (key, value) in saved { store.defaults.set(value, forKey: key) }
         let settings = SettingsStore(defaults: store.defaults)
         let mac = await PretendedMac(defaults: store.defaults)
         let features = FeatureRegistry.makeAll(migrating: store.defaults) { mac.features() }
@@ -36,7 +35,12 @@ import Testing
         var lines = MenuBarDescription.lines(features: features, settings: settings, ignoring: ["overview"])
         // The Clock is new. It has a place, but nobody sees it until they turn it on.
         #expect(lines.firstIndex(of: "(clock) text").map { lines.remove(at: $0) } != nil)
-        #expect(lines == Self.menuBar[user])
+        var expected = Self.menuBar[user]
+        if saved["dropdown.cpu.sections"] == nil {
+            // The redesign has the cores above the load average until someone moves them.
+            expected = expected?.map { $0.replacing("loadAverage cores", with: "cores loadAverage") }
+        }
+        #expect(lines == expected)
     }
 
     /// The one known difference: settings brought along from a Mac with fans to one without. 1.7.0 knew
@@ -152,6 +156,15 @@ import Testing
             "network value",
             "battery value red at 0.2",
             "cpu lists graph gpu loadAverage processes apps",
+            "disk lists activity volumes networkDisks removable apps",
+        ],
+        .arrangedTheSections: [
+            "cpu value",
+            "memory value red at 1.0",
+            "temperature value red at 95.0",
+            "network value",
+            "battery value red at 0.2",
+            "cpu lists processes loadAverage cores graph gpu apps",
             "disk lists activity volumes networkDisks removable apps",
         ],
         .hasBrokenSettings: [

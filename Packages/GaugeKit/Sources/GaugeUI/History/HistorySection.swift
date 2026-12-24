@@ -24,7 +24,8 @@ public enum LiveGraph {
     ///
     /// The chart is the one description of its lines for every range: their order, side, name and
     /// colour, and the scale. The live side adds only samples and texts, so the two can't differ.
-    case recorded(HistoryChartSpec, [LiveLine])
+    /// `showsLegend: false` leaves out the live legend, where its one value stands beside the graph.
+    case recorded(HistoryChartSpec, [LiveLine], showsLegend: Bool = true)
     /// Lines that aren't recorded one by one, such as CPU's user and system load, with their legend.
     /// They lie on top of each other when `stacked`. `recordedAs` is the chart of what is recorded of
     /// them, such as the total, for the longer ranges; `nil` when nothing is. It also says whether the
@@ -37,7 +38,7 @@ public enum LiveGraph {
     /// The chart for the recorded ranges.
     var chart: HistoryChartSpec? {
         switch self {
-        case .recorded(let chart, _): chart
+        case .recorded(let chart, _, _): chart
         case .parts(_, _, _, _, _, let chart): chart
         }
     }
@@ -49,11 +50,19 @@ public enum LiveGraph {
 /// Every module's main graph is one of these. Its lines have the user's colours in every range. When
 /// the `\.historySource` doesn't have the graph's chart, or there is none because history is off, the
 /// menu has only the last ten minutes.
+///
+/// A section can open at a longer range than the live one. It does while the user has picked none and
+/// something of that range is recorded. Until the user picks, the live graph has the longer range's
+/// height, so the dropdown doesn't move when one gives way to the other.
 public struct HistorySection: View {
     private let title: LocalizedStringResource
     private let graph: LiveGraph
     private let label: LocalizedStringResource
     private let isAvailable: Bool
+    private let keepsLegendInCombined: Bool
+    private let opensAt: GraphRange
+    /// Whether something is recorded to draw at ``opensAt``.
+    @State private var hasRecorded = false
     @Environment(\.historySource) private var source
     @Environment(\.samplingInterval) private var samplingInterval
     @Environment(\.dropdownPalette) private var palette
@@ -67,11 +76,19 @@ public struct HistorySection: View {
     ///   - graph: The lines, live and recorded.
     ///   - label: What VoiceOver calls the live graph, for example "CPU history".
     ///   - isAvailable: `false` dims the live graph and reads "No data".
-    public init(title: LocalizedStringResource, graph: LiveGraph, label: LocalizedStringResource, isAvailable: Bool) {
+    ///   - keepsLegendInCombined: Whether the legend stays in an open block of the Combined dropdown. Only
+    ///     for a graph whose colours mean something else in the ring above it.
+    ///   - opensAt: The range drawn until the user picks one, if something of it is recorded.
+    public init(
+        title: LocalizedStringResource, graph: LiveGraph, label: LocalizedStringResource, isAvailable: Bool,
+        keepsLegendInCombined: Bool = false, opensAt: GraphRange = .live
+    ) {
         self.title = title
         self.graph = graph
         self.label = label
         self.isAvailable = isAvailable
+        self.keepsLegendInCombined = keepsLegendInCombined
+        self.opensAt = opensAt
     }
 
     /// The graph's chart if `source` has its history.
@@ -84,10 +101,20 @@ public struct HistorySection: View {
         chart(in: source) == nil ? [.live] : GraphRange.allCases
     }
 
-    /// The range drawn with `source`: the one the user picked, as long as it can be shown.
+    /// The range drawn with `source`: the one the user picked, as long as it can be shown. Without a
+    /// pick, ``opensAt`` once the section has found something of it, and live until then.
     func range(in source: DropdownHistorySource?) -> GraphRange {
         guard let source, let chart = chart(in: source) else { return .live }
-        return source.selection.range(of: chart.id)
+        return source.selection.pickedRange(of: chart.id) ?? (hasRecorded ? opensAt : .live)
+    }
+
+    /// Looks whether something of ``opensAt`` is recorded, while the user has picked no range.
+    private func lookForRecorded() async {
+        guard let stored = opensAt.stored, let source, let chart = chart(in: source),
+            source.selection.pickedRange(of: chart.id) == nil,
+            case .points(let points) = await source.load(chart.seriesKeys, stored)
+        else { return }
+        hasRecorded = points.values.contains { !$0.isEmpty }
     }
 
     /// The lines of `chart` with the last `count` samples of `live`, in the order and the colours the
@@ -118,10 +145,15 @@ public struct HistorySection: View {
             } content: {
                 if let source, let chart = chart(in: source), let stored = range(in: source).stored {
                     StoredGraph(chart: chart, range: stored, load: source.load)
+                } else if let source, let chart = chart(in: source), let stored = opensAt.stored,
+                    source.selection.pickedRange(of: chart.id) == nil
+                {
+                    liveGraph(inRoomOf: chart, stored)
                 } else {
                     liveGraph
                 }
             }
+            .task(id: chart(in: source)?.id) { await lookForRecorded() }
         }
     }
 
@@ -179,10 +211,22 @@ public struct HistorySection: View {
         source.openWindow()
     }
 
+    /// The live graph at the height `range` of `chart` takes.
+    private func liveGraph(inRoomOf chart: HistoryChartSpec, _ range: HistoryRange) -> some View {
+        ZStack(alignment: .top) {
+            HistoryChartView(
+                model: HistoryChartModel(spec: chart.colored(by: palette), range: range, points: [:]), now: .now,
+                isCompact: true
+            )
+            .hidden()
+            VStack(alignment: .leading, spacing: Tile<EmptyView, EmptyView>.spacing) { liveGraph }
+        }
+    }
+
     @ViewBuilder private var liveGraph: some View {
         let count = GraphRange.liveSampleCount(interval: samplingInterval)
         switch graph {
-        case .recorded(let chart, let live):
+        case .recorded(let chart, let live, let showsLegend):
             let series = Self.series(of: chart, with: live, palette: palette, count: count)
             let domain = HistoryChartMath.domain(
                 chart.scale, isMirrored: chart.isMirrored, values: series.flatMap(\.values))
@@ -197,12 +241,14 @@ public struct HistorySection: View {
                     format: chart.format,
                     isAvailable: isAvailable)
             }
-            legend(
-                zip(chart.lines, series).map { line, series in
-                    LegendItem(
-                        color: series.color, label: line.label,
-                        value: live.first { $0.seriesKey == line.seriesKey }?.text ?? "")
-                })
+            if showsLegend {
+                legend(
+                    zip(chart.lines, series).map { line, series in
+                        LegendItem(
+                            color: series.color, label: line.label,
+                            value: live.first { $0.seriesKey == line.seriesKey }?.text ?? "")
+                    })
+            }
         case .parts(let series, let legend, let range, let stacked, let format, let chart):
             HistoryChart(
                 series: series.map {
@@ -214,9 +260,9 @@ public struct HistorySection: View {
         }
     }
 
-    /// What the colours are. The ring above an open block's graph has the same ones.
+    /// What the colours are. The ring above an open block's graph mostly has the same ones.
     @ViewBuilder private func legend(_ items: [LegendItem]) -> some View {
-        if !isDetail { LegendRow(items: items) }
+        if !isDetail || keepsLegendInCombined { LegendRow(items: items) }
     }
 }
 

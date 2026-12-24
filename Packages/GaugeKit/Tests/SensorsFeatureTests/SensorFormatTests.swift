@@ -1,5 +1,6 @@
 import Foundation
 import GaugeCore
+import SystemKit
 import Testing
 
 @testable import SensorsFeature
@@ -7,21 +8,21 @@ import Testing
 @Suite struct SensorFormatTests {
     private let locale = Locale(identifier: "en_US")
 
-    @Test func temperaturePartsSplitValueAndUnit() {
-        let celsius = SensorFormat.temperatureParts(celsius: 52.4, unit: .celsius, locale: locale)
-        #expect(celsius.value == "52")
-        #expect(celsius.unit == "°C")
-        let fahrenheit = SensorFormat.temperatureParts(celsius: 100, unit: .fahrenheit, locale: locale)
-        #expect(fahrenheit.value == "212")
-        #expect(fahrenheit.unit == "°F")
+    /// The ring's text has no unit letter, and rounds as the menu bar and the rows do.
+    @Test func degreesAreTheWholeNumberOfTheChosenUnit() {
+        #expect(SensorFormat.degrees(celsius: 62.4, unit: .celsius, locale: locale) == "62°")
+        #expect(SensorFormat.degrees(celsius: 62.4, unit: .fahrenheit, locale: locale) == "144°")
+        #expect(SensorFormat.degrees(celsius: .nan, unit: .celsius, locale: locale) == "—")
     }
 
-    @Test(arguments: [-3.0, 0, 37.5, 49.6, 100, 104.9])
-    func temperaturePartsAgreeWithTheMenuBarText(_ celsius: Double) {
-        for unit in TemperatureUnit.allCases {
-            let parts = SensorFormat.temperatureParts(celsius: celsius, unit: unit, locale: locale)
-            #expect(parts.value + parts.unit == Formatters.temperature(celsius: celsius, unit: unit, locale: locale))
-        }
+    /// One range when the fans share it, so it stands once beside the section's title.
+    @Test func theFansRangeIsSaidOnceWhenTheyShareIt() {
+        #expect(
+            SensorFormat.sharedRange([fan(0, rpm: 1400), fan(1, rpm: 2000)], locale: locale) == "1,350 to 5,777 rpm")
+        let other = FanReading(index: 1, rpm: 2000, minimumRPM: 1200, maximumRPM: 6000)
+        #expect(SensorFormat.sharedRange([fan(0, rpm: 1400), other], locale: locale) == nil)
+        #expect(SensorFormat.range(other, locale: locale) == "1,200 to 6,000 rpm")
+        #expect(SensorFormat.sharedRange([], locale: locale) == nil)
     }
 
     @Test func rpmFormatsWholeNumbers() {

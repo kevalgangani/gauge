@@ -43,6 +43,9 @@ public final class MemoryMonitor: Feature {
         preferences.onChange = { [weak self] in
             self?.preferencesDidChange()
         }
+        dropdownCustomization?.onSectionsChange = { [weak self] in
+            self?.preferencesDidChange()
+        }
     }
 
     /// VM statistics exist on every supported Mac.
@@ -169,6 +172,11 @@ public final class MemoryMonitor: Feature {
         AnyView(MemoryDetailView(model: model, preferences: preferences, customization: dropdownCustomization))
     }
 
+    /// The list of processes can be set to None.
+    public func hasContent(inSection id: String) -> Bool {
+        id != MemoryDropdown.processesID || preferences.processes.topProcessCount > 0
+    }
+
     /// Nil: the options are in ``settingsRows(in:)``.
     public var settingsView: AnyView? { nil }
 
@@ -222,12 +230,18 @@ public final class MemoryMonitor: Feature {
     }
 
     /// Starts collecting per-process footprints while the detail view is visible, unless the
-    /// process list is turned off.
+    /// process list is turned off or its section hidden.
     public func detailDidOpen() {
         openDetails.open()
         applyPreferences()
         sampleNow()
     }
+
+    /// Samples at once, without processes: the summary has no list of them.
+    public func summaryDidOpen() { sampleNow() }
+
+    /// Nothing went on for it.
+    public func summaryDidClose() {}
 
     /// Stops collecting per-process footprints, which are only shown in the detail view.
     public func detailDidClose() {
@@ -236,13 +250,15 @@ public final class MemoryMonitor: Feature {
     }
 
     /// Copies the options into the model: sample processes only while the detail view is open and
-    /// the list has at least one row.
+    /// shows a list with at least one row.
     private func applyPreferences() {
         let processes = preferences.processes
         model.processLimit = processes.topProcessCount
         model.groupsProcesses = processes.groupsProcesses
         model.countsInactiveAsFree = preferences.countsInactiveAsFree
-        model.includeProcesses = openDetails.isOpen && processes.topProcessCount > 0
+        model.includeProcesses =
+            openDetails.isOpen && processes.topProcessCount > 0
+            && dropdownCustomization?.isShown(MemoryDropdown.processesID) != false
     }
 
     /// Applies changed options; samples right away when used memory is now counted

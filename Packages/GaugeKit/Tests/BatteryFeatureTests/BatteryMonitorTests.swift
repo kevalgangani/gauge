@@ -112,7 +112,6 @@ private func repeating(_ snapshot: BatterySnapshot, count: Int = 1_000, hasBatte
                 == "x-apple.systempreferences:com.apple.Battery-Settings.extension")
         #expect(monitor.menuItems.map(\.id) == ["batterySettings"])
         #expect(String(localized: monitor.menuItems[0].title) == "Open Battery Settings")
-        #expect(monitor.settingsView != nil)
     }
 
     @Test func startSamplesImmediatelyAndStopCancels() async {

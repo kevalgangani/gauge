@@ -55,16 +55,26 @@ private typealias Fixture = BluetoothReportFixture
         #expect(try await texts(page(.menuBar)).contains(Self.hint))
     }
 
-    /// Neither the menu bar nor a dropdown reads the devices here.
+    /// Neither the menu bar nor a dropdown reads the devices here, and Add Item has to list them.
     @Test func thePageLooksForDevicesWhileItIsOpen() async throws {
         defer { store.cleanUp() }
         reader.reportData = Fixture.report(connected: [Fixture.buds()])
-        let elements = try await page(.menuBar).elements { found in
-            found.contains { $0.spoken.contains(Fixture.budsName) }
+        _ = try await page(.menuBar).elements { found in
+            !found.contains { $0.spoken.contains(Self.hint) }
         }
-        let shown = elements.flatMap { [$0.label, $0.text] }
-        #expect(shown.contains { $0.contains(Fixture.budsName) })
-        #expect(!shown.contains(Self.hint))
+        #expect(monitor.menuBarItems.map(\.id) == ["battery.device.\(Fixture.budsAddress)"])
+        #expect(try await !texts(page(.menuBar)).contains(Self.hint))
+    }
+
+    /// A device is added with Add Item, so the tab has no switch of its own for any.
+    @Test func theOnlySwitchOfTheMenuBarTabIsForAirPods() async throws {
+        defer { store.cleanUp() }
+        settings.knownDevices = [Fixture.budsAddress: KnownDevice(name: Fixture.budsName, kind: "headphones")]
+        settings.setEnabled(true, itemID: "battery.device.\(Fixture.budsAddress)")
+        let page = page(.menuBar)
+        #expect(try await switches(page).count == 1)
+        #expect(try await !texts(page).contains { $0.contains(Fixture.budsName) })
+        #expect(monitor.settingsRows(in: .itemOptions(itemID: "battery.device.\(Fixture.budsAddress)")) == nil)
     }
 
     @Test func airPodsAsOneItemIsWithTheMenuBarItems() async throws {

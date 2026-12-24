@@ -35,6 +35,8 @@ final class KeepAwakeModel {
     var isOn: Bool { duration != nil }
 
     @ObservationIgnored private let preferences: KeepAwakePreferences
+    /// The battery limit last seen, to tell which option changed.
+    @ObservationIgnored private var batteryLimit: KeepAwakeBatteryLimit
     @ObservationIgnored private let sleep: any SleepPreventing
     @ObservationIgnored private let power: any KeepAwakePower
     @ObservationIgnored private let clock: any KeepAwakeClock
@@ -60,6 +62,7 @@ final class KeepAwakeModel {
         self.power = power
         self.clock = clock
         hasBattery = power.battery() != nil
+        batteryLimit = preferences.batteryLimit
         preferences.onChange = { [weak self] in self?.optionsChanged() }
     }
 
@@ -175,9 +178,11 @@ final class KeepAwakeModel {
     }
 
     private func optionsChanged() {
+        let isNewLimit = batteryLimit != preferences.batteryLimit
+        batteryLimit = preferences.batteryLimit
         guard isOn else {
             // The notice may be about the limit just changed.
-            clearNotice()
+            if isNewLimit { clearNotice() }
             return
         }
         update()

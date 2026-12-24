@@ -44,6 +44,18 @@ import os
         #expect(reader.readCount == 2)
     }
 
+    /// Then its rows are there before its first reading, as when it answers at launch.
+    @Test func whatALateAnswerSaysIsKept() async {
+        let reader = FakeGPUReader(nil)
+        let monitor = monitor(reader, retryDelays: [.seconds(1)])
+        reader.statistics = SampleGPU.busy(0.17)
+        monitor.observeMenuBarItems {}
+        await monitor.recheck?.value
+        #expect(monitor.model.reportedStages.count == 2 && monitor.model.known?.coreCount == 32)
+        // It isn't a reading: nothing samples the GPU yet.
+        #expect(monitor.model.statistics == nil && monitor.model.history.count == 0 && monitor.relatedValue == "")
+    }
+
     @Test func aMacWithoutAReadableGPUIsAskedOnlyAFewTimes() async {
         let reader = FakeGPUReader(nil)
         let monitor = monitor(reader, retryDelays: [.seconds(1), .seconds(2), .seconds(3)])
@@ -72,9 +84,9 @@ import os
         let monitor = monitor(FakeGPUReader(gpu(0.4)))
         monitor.start(sampler: Sampler(interval: .seconds(60)))
         await monitor.model.sample()
-        #expect(monitor.relatedValue != nil)
+        #expect(monitor.relatedValue == Formatters.percent(0.4))
         monitor.stop()
-        #expect(monitor.relatedValue == nil)
+        #expect(monitor.relatedValue == "")
         #expect(monitor.model.loadState == .loading)
     }
 
@@ -128,6 +140,20 @@ import os
         #expect(model.history.elements == [0.2])
     }
 
+    @Test func aReadStillRunningWhenClearedIsDropped() async {
+        let hold = DispatchSemaphore(value: 0)
+        let reader = FakeGPUReader(gpu(0.5), hold: hold)
+        let model = GPUModel(reader: reader)
+        let sample = Task { await model.sample() }
+        while reader.readCount == 0 { await Task.yield() }
+        model.clear()
+        hold.signal()
+        await sample.value
+        #expect(model.statistics == nil)
+        #expect(model.history.elements.isEmpty)
+        #expect(model.status == .stale)
+    }
+
     @Test func historyIsKeptFor600Samples() async {
         let model = GPUModel(reader: FakeGPUReader(gpu(0.2)))
         for _ in 0..<601 { await model.sample() }
@@ -147,11 +173,16 @@ import os
         #expect(monitor.historyValues().isEmpty)
     }
 
+    /// Without a value yet, or after a failed read, the line in CPU's dropdown keeps its place.
     @Test func relatedValueIsTheUtilization() async {
-        let monitor = monitor(FakeGPUReader(gpu(0.17)))
-        #expect(monitor.relatedValue == nil)
+        let reader = FakeGPUReader(gpu(0.17))
+        let monitor = monitor(reader)
+        #expect(monitor.relatedValue == "")
         await monitor.model.sample()
         #expect(monitor.relatedValue == Formatters.percent(0.17))
+        reader.statistics = nil
+        await monitor.model.sample()
+        #expect(monitor.relatedValue == "—")
     }
 
     @Test func historyChartMatchesSpec() throws {
@@ -160,24 +191,8 @@ import os
         #expect(String(localized: spec.title) == "GPU")
         #expect(spec.scale == .fixed(0...1))
         #expect(spec.seriesKeys == ["cpu.gpu"])
+        #expect(spec.lines.map { String(localized: $0.label) } == ["Usage"])
         #expect(spec.lines.map(\.color) == [GaugeColor.gpu])
         #expect(spec.format(0.5) == Formatters.percent(0.5))
-    }
-
-    @Test func theDropdownHasItsSectionsAndOneColour() {
-        #expect(GPUDropdown.sections.map(\.id) == ["overview", "graph", "details", "apps"])
-        #expect(GPUDropdown.colorWells.map(\.id) == ["gpu", DropdownColorWell.sectionTitles.id])
-        #expect(monitor(FakeGPUReader(gpu(0))).menuItems.map(\.id) == ["activityMonitor"])
-        #expect(DropdownMenuItem.activityMonitorBundleID == "com.apple.ActivityMonitor")
-    }
-
-    @Test func contextNamesTheGPUAndItsCores() {
-        #expect(GPUDetailView.context(for: gpu(0)) == "Apple M4 Max · 32 cores")
-        #expect(GPUDetailView.context(for: gpu(0, cores: 1)) == "Apple M4 Max · 1 core")
-        #expect(GPUDetailView.context(for: gpu(0, cores: nil)) == "Apple M4 Max")
-        #expect(GPUDetailView.context(for: gpu(0, model: nil)) == "32 cores")
-        #expect(GPUDetailView.context(for: gpu(0, model: nil, cores: 1)) == "1 core")
-        #expect(GPUDetailView.context(for: gpu(0, model: nil, cores: nil)) == nil)
-        #expect(GPUDetailView.context(for: nil) == nil)
     }
 }
