@@ -37,10 +37,13 @@ extension EnvironmentValues {
 
 /// How a row opens and closes: as long as, and on the same curve as, the dropdown's own resize, so
 /// the two move together.
-enum DisclosureMotion {
+public enum DisclosureMotion {
+    /// How long it takes, in seconds. The app resizes the popover in the same time.
+    public static let duration = 0.25
+
     /// The animation; nil, so instant, with Reduce Motion.
     static func animation(reduceMotion: Bool) -> Animation? {
-        reduceMotion ? nil : .easeInOut(duration: 0.25)
+        reduceMotion ? nil : .easeInOut(duration: duration)
     }
 }
 

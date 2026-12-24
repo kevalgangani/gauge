@@ -30,7 +30,7 @@ public final class BluetoothMonitor: Feature {
     let devices: DeviceBatteryModel
     /// The Bluetooth options.
     let preferences: BluetoothPreferences
-    /// The dropdown's sections, colours and apps row, edited in Edit Dropdown.
+    /// The dropdown's sections, colours and apps row, changed on the Dropdown tab.
     public let dropdownCustomization: DropdownCustomization?
     private let customization: DropdownCustomization
     private let settings: SettingsStore

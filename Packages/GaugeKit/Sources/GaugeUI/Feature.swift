@@ -31,7 +31,7 @@ public protocol Feature: AnyObject, HistorySource {
     /// The app adds "Gauge Settings" to both itself, so don't include one.
     var menuItems: [DropdownMenuItem] { get }
     /// Keyboard shortcuts for the feature's own actions, listed under Shortcuts on the Options tab
-    /// and under Hotkeys in General.
+    /// and among all shortcuts, which General opens.
     var shortcuts: [FeatureShortcut] { get }
     /// Gives the feature a way to ask for the keys of one of its ``shortcuts`` as text, such as "⌃⌥M", for
     /// saying which to press. It answers with what is recorded at that moment, nil without keys. The app

@@ -1,4 +1,5 @@
 import AppKit
+import GaugeUI
 import QuartzCore
 import SwiftUI
 
@@ -165,10 +166,10 @@ private final class TopAnchoredView: NSView {
 }
 
 /// One resize of a dropdown: its size at any moment, on the same curve and over the same
-/// time as the dropdowns' SwiftUI expand and collapse animations (`.easeInOut(duration: 0.25)`).
+/// time as what opens and closes in the dropdowns (``GaugeUI/DisclosureMotion``).
 struct DropdownResize {
     /// How long a resize takes.
-    static let duration: CFTimeInterval = 0.25
+    static let duration: CFTimeInterval = DisclosureMotion.duration
 
     let start: NSSize
     let target: NSSize

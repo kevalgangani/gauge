@@ -2,7 +2,7 @@ import GaugeCore
 import SwiftUI
 
 /// A module's whole dropdown: its header, and its sections in the order, with the colours and the
-/// apps row the user chose in Edit Dropdown.
+/// apps row the user chose on the Dropdown tab.
 ///
 /// It draws the apps row itself and owns which ``DisclosureRow`` is open. That choice has to live
 /// here, above ``DropdownContainer``: the container lays the sections out twice, as they are and in

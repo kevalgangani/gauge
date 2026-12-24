@@ -209,7 +209,7 @@ Shared parts in `GaugeUI/Settings`: `SettingsPicker`, `SliderRow`, `LimitRow` (a
 
 History is optional. A feature opts in by implementing `historyValues()` and `historyCharts`; the default for both is empty, so a feature without them records nothing. See [ARCHITECTURE.md](ARCHITECTURE.md#history) for how it is stored. Feature modules never import `HistoryKit`.
 
-1. **Declare `historyCharts`.** One `HistoryChartSpec` per chart in the history popover. Each names the series keys it draws and how to scale and format them (for paired up/down series, use the mirrored layout).
+1. **Declare `historyCharts`.** One `HistoryChartSpec` per chart in the history window. Each names the series keys it draws and how to scale and format them (for paired up/down series, use the mirrored layout).
 2. **Implement `historyValues()`.** Return `HistoryValue`s only when the model has a fresh, OK sample since the last call. Use `sampleStamp` and `HistoryFreshness` to tell. A failed read must record nothing, not repeat the last value.
 3. **Choose stable series keys.** `<item>.<name>`, for example `network.upload`. Never change a key once shipped, as with settings keys.
 4. **Record only what the closed dropdown already reads.** History must add no system reads. Do not record values that need a permission or an open dropdown (the Wi-Fi name, the public address, process lists).

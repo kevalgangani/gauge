@@ -26,7 +26,7 @@ public final class ClockMonitor: Feature {
     let model: ClockModel
     let preferences: ClockPreferences
     let place: ClockPlace
-    /// The dropdown's sections, colours and apps row, edited in Edit Dropdown.
+    /// The dropdown's sections, colours and apps row, changed on the Dropdown tab.
     public let dropdownCustomization: DropdownCustomization?
     private let customization: DropdownCustomization
     private let ticker: ClockTicker

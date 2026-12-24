@@ -8,7 +8,7 @@ public struct DropdownSectionDefault: Sendable, Equatable {
     /// Whether the section is shown when the user hasn't chosen.
     public let isShownByDefault: Bool
     /// The `UserDefaults` key that already stored whether the section is shown, from an
-    /// option that existed before Edit Dropdown (Disk's "Show removable disks"…); `nil`
+    /// option that existed before the dropdown could be changed (Disk's "Show removable disks"…); `nil`
     /// for none. Such a section's shown flag lives only there, so both controls agree.
     public let visibilityKey: String?
 
