@@ -75,7 +75,7 @@ struct MenuBarStripItem: ViewModifier {
     var isHighlighted: Bool?
     @Environment(\.colorScheme) private var colorScheme
 
-    static let height: CGFloat = 24
+    nonisolated static let height: CGFloat = 24
 
     func body(content: Content) -> some View {
         content
