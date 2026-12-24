@@ -48,8 +48,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             isWaitingForWelcome: !settings.hasSeenWelcome && !Self.isRunningTests)
         self.sampler = sampler
         self.statusBarController = controller
-        self.dropdownHotkeys = DropdownHotkeys(
+        let hotkeys = DropdownHotkeys(
             featureIDs: features.map(\.featureID), shortcuts: features.flatMap(\.shortcuts))
+        hotkeys.answerShortcutTexts(of: features)
+        self.dropdownHotkeys = hotkeys
         self.historyRecorder = historyRecorder
         self.appSwitcher = FeatureRegistry.makeAppSwitcher()
         let settingsModel = SettingsModel(

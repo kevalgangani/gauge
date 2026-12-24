@@ -57,7 +57,10 @@ final class DevicePriorityModel {
     @ObservationIgnored private let select: @MainActor (String) throws -> Void
     @ObservationIgnored private let after: Scheduler
     @ObservationIgnored private var devices: [AudioDevice] = []
-    @ObservationIgnored private var hasRead = false
+    /// The uids that were connected at the last reading that wasn't only a look; nil before the first.
+    @ObservationIgnored private var known: Set<String>?
+    /// Whether the devices were last read only to be looked at, so nothing is switched.
+    @ObservationIgnored private var isOnlyLooking = false
     @ObservationIgnored private var settling: Set<String> = []
     @ObservationIgnored private var switchPending = false
     /// Whether the user picked the device in use since the last one came or went.
@@ -88,13 +91,16 @@ final class DevicePriorityModel {
     }
 
     /// The devices were read: notes what is connected and in use, makes room for new devices,
-    /// and switches if something connected or disconnected.
-    func devicesRead(_ devices: [AudioDevice], currentUID: String?) {
+    /// and switches if something connected or disconnected. With `onlyToLook` it notes what is
+    /// connected and in use, for the page in Settings, and nothing else.
+    func devicesRead(_ devices: [AudioDevice], currentUID: String?, onlyToLook: Bool = false) {
         self.devices = devices
         self.currentUID = currentUID
-        let before = hasRead ? connected : nil
-        hasRead = true
         connected = Set(devices.map(\.uid))
+        isOnlyLooking = onlyToLook
+        guard !onlyToLook else { return }
+        let before = known
+        known = connected
         startListIfNeeded()
         guard !list.entries.isEmpty else { return }
         list.rename(from: devices)
@@ -161,7 +167,7 @@ final class DevicePriorityModel {
 
     private func applyChoice() {
         let isSettling = currentUID.map(settling.contains) ?? false
-        guard isEnabled, !isSettling, !isPickedByHand, let choice = list.best(among: connected),
+        guard isEnabled, !isOnlyLooking, !isSettling, !isPickedByHand, let choice = list.best(among: connected),
             choice != currentUID
         else { return }
         do {

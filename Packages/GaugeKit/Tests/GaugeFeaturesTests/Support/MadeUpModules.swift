@@ -13,6 +13,7 @@ import SystemKit
 @testable import MemoryFeature
 @testable import NetworkFeature
 @testable import SensorsFeature
+@testable import SoundFeature
 
 /// The app's modules on a made-up Mac with the readings of the design's boards, for pictures and tests of
 /// what they show together.
@@ -54,7 +55,8 @@ struct MadeUpModules {
         let network = maker.network
         let battery = maker.battery
         let bluetooth = maker.bluetooth
-        all = [cpu, gpu, memory, sensors, network, battery, bluetooth, maker.keepAwake, maker.clock]
+        let sound = maker.sound
+        all = [cpu, gpu, memory, sensors, network, battery, bluetooth, sound, maker.keepAwake, maker.clock]
         guard mac != .starting else { return }
 
         for _ in 0..<max(samples, 3) {
@@ -68,6 +70,7 @@ struct MadeUpModules {
         battery.energy.open()
         for _ in 0..<4 { await battery.energy.sample() }
         await bluetooth.devices.refresh(forceReport: true)
+        sound.start(sampler: Sampler())
         network.localNetwork.start()
         network.processes.open()
         _ = await waitUntil(timeout: .seconds(20)) {
@@ -145,6 +148,12 @@ private struct Maker {
         BluetoothMonitor(
             reader: MadeUpDevices(hasDevices: mac != .unreadable), settings: settings,
             preferences: BluetoothPreferences(defaults: defaults))
+    }
+
+    var sound: SoundMonitor {
+        SoundMonitor(
+            hardware: MadeUpAudio(isReadable: mac != .unreadable), preferences: SoundPreferences(defaults: defaults),
+            settings: settings, defaults: defaults)
     }
 
     var keepAwake: KeepAwakeMonitor {

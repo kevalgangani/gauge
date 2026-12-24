@@ -65,7 +65,8 @@ extension OptionOf170 {
     private static let pictures: [String: any Sendable] = ["switcher.layout": "previews"]
 
     static let all =
-        app + cpuAndGPU + memory + keepAwakeAndBluetooth + switcher + batteryAndSensors + network + combined
+        app + cpuAndGPU + memory + keepAwakeAndBluetooth + switcher + batteryAndSensors + network + sound
+        + combined
 
     /// A reading in a text style: the one of the settings is a graph.
     private static let textReading: [String: any Sendable] = [
@@ -289,5 +290,28 @@ extension OptionOf170 {
         OptionOf170(
             "switcher.appRules", .switcher("apps"), .menu("Finder", shows: "Never listed", pick: "Always listed"),
             saves: "com.apple.finder = showWithoutWindows"),
+    ]
+
+    private static let sound = [
+        OptionOf170(
+            "sound.apps.hideInactive", .module("sound", .dropdown), .toggle("Hide apps that aren't playing"),
+            saves: "0"),
+        // Both lists have a switch of the same name, each after its heading.
+        OptionOf170(
+            "sound.priority.output.enabled", .module("sound", .options), .toggle("Output priority"), saves: "0",
+            alongWith: ["sound.priority.output.list"]),
+        OptionOf170(
+            "sound.priority.input.enabled", .module("sound", .options), .toggle("Microphone priority"), saves: "1",
+            alongWith: ["sound.priority.input.list"]),
+        OptionOf170(
+            "sound.finerVolumeSteps", .module("sound", .options), .toggle("Finer volume key steps"), saves: "0"),
+        OptionOf170(
+            "sound.lowerOnHeadphonesDisconnect", .module("sound", .options),
+            .toggle("Lower volume when headphones disconnect"), saves: "0"),
+        OptionOf170(
+            "sound.disconnectVolume", .module("sound", .options), .slider("Lower to", shows: 0.4), saves: "0.45"),
+        OptionOf170(
+            "sound.micMute.callAppsUnmute", .module("sound", .options), .toggle("Let call apps turn off Mic Mute"),
+            saves: "0"),
     ]
 }

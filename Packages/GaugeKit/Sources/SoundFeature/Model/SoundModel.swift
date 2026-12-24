@@ -42,6 +42,9 @@ final class SoundModel {
     /// Called when headphones are disconnected (see ``SoundRules/headphonesDisconnected``).
     @ObservationIgnored var onHeadphonesDisconnected: (@MainActor () -> Void)?
 
+    /// Whether it only reads, for a look in Settings: no volume is lowered or put back.
+    @ObservationIgnored var isReadOnly = false
+
     @ObservationIgnored private let hardware: any SoundHardware
     @ObservationIgnored private var observedOutput: AudioObjectID?
     @ObservationIgnored private var isObserving = false
@@ -90,7 +93,7 @@ final class SoundModel {
         }
         soundEffectsDevice = hardware.soundEffectsDevice().flatMap { id in outputs.first { $0.id == id } }
         hasRead = true
-        noteOutput(current)
+        if !isReadOnly { noteOutput(current) }
         onDevicesRead?(outputs, current?.uid)
         if isObserving, defaultID != observedOutput {
             observedOutput = defaultID
@@ -114,12 +117,14 @@ final class SoundModel {
 
     /// Plays through `device` from now on, as the user asked.
     func select(_ device: AudioDevice) {
+        // not a text: for the log.
         let isDone = perform("switch output") { try hardware.setDefaultDevice(device.id, scope: .output) }
         if isDone { onOutputPicked?() }
     }
 
     /// Plays alert sounds and sound effects through `device`.
     func selectSoundEffects(_ device: AudioDevice) {
+        // not a text: for the log.
         perform("switch sound effects output") { try hardware.setSoundEffectsDevice(device.id) }
     }
 
@@ -139,7 +144,7 @@ final class SoundModel {
             refresh()
             return
         }
-        perform("set volume") {
+        perform("set volume") {  // not a text: for the log.
             try hardware.setVolume(volume, current.id, scope: .output)
             let silent = volume < Self.silentVolume
             if silent != isMuted, hardware.canMute(current.id, scope: .output) {
@@ -153,7 +158,7 @@ final class SoundModel {
     func lowerVolume(to level: Float) {
         guard let current, let volume, volume > level || (level == 0 && !isMuted) else { return }
         let mutes = level == 0 && !isMuted && hardware.canMute(current.id, scope: .output)
-        perform("lower volume") {
+        perform("lower volume") {  // not a text: for the log.
             try hardware.setVolume(level, current.id, scope: .output)
             if mutes { try hardware.setMuted(true, current.id, scope: .output) }
         }
@@ -166,7 +171,7 @@ final class SoundModel {
         guard let lowered, let speaker = outputs.first(where: { $0.uid == lowered.uid }) else { return }
         self.lowered = nil
         let now = hardware.volume(speaker.id, scope: .output)
-        perform("restore volume") {
+        perform("restore volume") {  // not a text: for the log.
             if let now, abs(now - lowered.setTo) < Self.silentVolume {
                 try hardware.setVolume(lowered.previous, speaker.id, scope: .output)
             }

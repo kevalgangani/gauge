@@ -75,7 +75,8 @@ final class FakeAppAudio: AppAudioSystem {
     func report() { onChange?() }
 
     func add(
-        _ objectID: AudioObjectID, app id: String, name: String, playing: Bool = true, devices: [AudioObjectID] = []
+        _ objectID: AudioObjectID, app id: String, name: String, playing: Bool = true, devices: [AudioObjectID] = [],
+        bundleURL: URL? = nil
     ) {
         running.removeAll { $0.process.objectID == objectID }
         running.append(
@@ -83,7 +84,7 @@ final class FakeAppAudio: AppAudioSystem {
                 AudioProcess(
                     objectID: objectID, pid: pid_t(objectID), bundleID: id, isPlaying: playing,
                     outputDeviceIDs: devices),
-                AppIdentity(id: id, name: name, bundleURL: nil)
+                AppIdentity(id: id, name: name, bundleURL: bundleURL)
             ))
     }
 }
