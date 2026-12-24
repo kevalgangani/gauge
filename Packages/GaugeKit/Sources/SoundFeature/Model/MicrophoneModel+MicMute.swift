@@ -131,7 +131,9 @@ extension MicrophoneModel {
         let unreadable = hardware.lastListFailed
         let devices = all.filter { saved[$0.uid] != nil }
         let loud = loudInputs(devices)
-        confirmed.formUnion(devices.filter { isSilent(controls($0)) }.map(\.id))
+        // Silent by its level alone, with a switch that refuses, it could never be seen going on or off.
+        confirmed.formUnion(
+            devices.map { ($0, controls($0)) }.filter { isSilent($1) && $1.muted != false }.map(\.0.id))
         guard !loud.isEmpty || unreadable else {
             warning = nil
             return

@@ -167,6 +167,26 @@ import Testing
         #expect(!microphone.isMicMuted && hardware.inputVolumes == [10: 0.7, 13: 0.5])
     }
 
+    /// Its switch can be set and refuses: it reads off all the time, and only the level is at 0. That it is off
+    /// says nothing then, so no call may end Mic Mute by just beginning. The other one's switch still can.
+    @Test func aSwitchThatNeverWentOnIsNotOneThatWentOff() {
+        microphone.allowsCallAppsToUnmute = true
+        hardware.refusingSwitches = [13]
+        sound.monitor.toggleMicMute()
+        #expect(hardware.inputVolumes == [10: 0, 13: 0] && hardware.inputMutes == [10: true, 13: false])
+        hardware.recording = [10, 13]
+        hardware.report()
+        clock.advance(60)
+        hardware.report()
+        #expect(microphone.isMicMuted)
+        hardware.inputVolumes[13] = 0.4
+        hardware.report(13)
+        #expect(microphone.isMicMuted && hardware.inputVolumes[13] == 0)
+        hardware.inputMutes[10] = false
+        hardware.report(10)
+        #expect(!microphone.isMicMuted)
+    }
+
     /// One microphone refuses, so Mic Mute tries again by itself, and finds that a call app has opened the
     /// other one. It is off then, and what can't be read any more is no warning of Mic Mute.
     @Test func aRetryThatFindsItEndedWarnsOfNothing() {

@@ -90,8 +90,8 @@ final class MicrophoneModel {
     /// The time in seconds, and what waits for a while; tests bring their own.
     @ObservationIgnored var clock: @MainActor () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }
     @ObservationIgnored var after: DevicePriorityModel.Scheduler = DevicePriorityModel.afterInRealTime
-    /// Inputs Mic Mute has confirmed silent, so a reopened one is a change, not a slow driver. By id: one
-    /// that comes back has another, and hasn't been muted yet.
+    /// Inputs Mic Mute has confirmed silent, and whose mute switch, if any, is on, so a reopened one is a
+    /// change, not a slow driver. By id: one that comes back has another, and hasn't been muted yet.
     @ObservationIgnored var confirmed: Set<AudioObjectID> = []
     /// How many mutes in a row each input read live straight after, by uid.
     @ObservationIgnored var refusals: [String: Int] = [:]
