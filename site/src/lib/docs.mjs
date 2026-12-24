@@ -3,7 +3,7 @@
 
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { escapeHtml, extractSection, formatDate, splitChangelog, splitSections } from './content.mjs';
+import { escapeHtml, extractSection, formatDate, slugify, splitChangelog, splitSections } from './content.mjs';
 import { createRenderer } from './markdown.mjs';
 
 export const SITE_NAME = 'Gauge';
@@ -53,23 +53,27 @@ export const FAQ = [
   },
   {
     q: 'Can Gauge show CPU temperature and fan speed on an M-series Mac?',
-    a: "Yes. Gauge shows the hottest CPU, GPU or SoC temperature and the fastest fan's speed, and lists every sensor and fan in its Sensors dropdown.",
+    a: "Yes. Gauge shows the hottest CPU, GPU or SoC temperature and the fastest fan's speed, and lists the temperatures by part and every fan in its Sensors dropdown. Click a part to see each of its sensors.",
   },
   {
     q: 'Can I see network upload and download speed in the menu bar?',
-    a: 'Yes. The Network item shows download and upload rates, and its dropdown adds a history graph, each adapter, your addresses and the apps moving the most data.',
+    a: 'Yes. The Network item shows download and upload speeds, and its dropdown adds a history graph, each adapter, your addresses and the apps that move the most data.',
   },
   {
     q: 'Can Gauge control the volume of each app?',
-    a: "Yes. The Sound module sets each app's volume from 0% to 200%, can send an app to a different output, and mutes every microphone at once with Mic Mute.",
+    a: "Yes. The Sound module sets each app's volume from 0% to 200%, can send an app to a different output, and mutes every microphone at once with Mic Mute. App volumes need macOS 14.2 or later and hold while Gauge runs.",
   },
   {
     q: 'How long does Gauge keep history?',
-    a: 'Up to 30 days of readings for the items shown in the menu bar, in a file on your Mac only. You can clear it or turn history off in Settings.',
+    a: 'Up to 30 days of readings of the modules shown in the menu bar, in a file on your Mac only. You can clear it or turn history off in Settings.',
   },
   {
     q: 'How do I update Gauge?',
-    a: 'Gauge checks for updates with Sparkle once you allow it, on its second launch. You can change this, or check now, in Settings › General › Updates.',
+    a: 'Gauge checks for updates with Sparkle once you allow it, on its second launch. You can change this, or check now, in Settings › About.',
+  },
+  {
+    q: 'Which languages does Gauge speak?',
+    a: "English, German, French, Spanish, Brazilian Portuguese, Hindi, Japanese and Simplified Chinese. It follows your Mac's language. The translations were made with AI, and no native speaker has read them yet. If a word is wrong, please report it on GitHub.",
   },
   {
     q: 'Is Gauge signed and notarized?',
@@ -105,7 +109,7 @@ function renderDoc(md, markdown, skip = [], extra = []) {
   const { preamble, sections } = splitSections(markdown.replace(/^#\s+.*\n/, ''), 2);
   return [
     preamble ? md.render(preamble) : '',
-    ...sections.filter(({ title }) => !skip.includes(title)).map(({ title, body }) => section(md, title, undefined, body)),
+    ...sections.filter(({ title }) => !skip.includes(title)).map(({ title, body }) => section(md, title, slugify(title), body)),
     ...extra.map((build) => build(md)),
   ].join('\n');
 }
@@ -123,7 +127,7 @@ export function downloadPage() {
     [
       section(md, 'Install', 'install', requireSection(readme, 'Install', 'README.md')),
       section(md, 'Build from source', 'build-from-source', requireSection(readme, 'Build from source', 'README.md')),
-      section(md, 'Updates', 'updates', 'Gauge updates itself with [Sparkle](https://sparkle-project.org) once you allow it. See [what changed in each version](site:changelog/).'),
+      section(md, 'Updates', 'updates', 'Gauge checks for updates with [Sparkle](https://sparkle-project.org) once you allow it, and installs one when you say so. See [what changed in each version](site:changelog/).'),
     ].join('\n'),
   );
 }

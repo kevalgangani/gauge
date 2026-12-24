@@ -11,10 +11,10 @@ const GLYPH: Record<string, string> = {
 };
 
 const READINGS: [string, string, string][] = [
-  ['cpu', 'CPU', '14%'],
+  ['cpu', 'CPU', '24%'],
   ['memory', 'Memory', '79%'],
-  ['temperature', 'Temperature', '45°C'],
-  ['battery', 'Battery', '87%'],
+  ['temperature', 'Temperature', '62°C'],
+  ['battery', 'Battery', '80%'],
 ];
 
 function Glyph({ name }: { name: string }) {
@@ -31,13 +31,13 @@ export default function GlassMenuBar() {
       <span className="flex gap-5" aria-hidden="true">
         <span className="font-semibold">Finder</span><span>File</span><span className="hidden sm:inline">Edit</span><span className="hidden sm:inline">View</span><span className="hidden sm:inline">Window</span>
       </span>
-      <span className="flex items-center gap-3.5 tabular-nums" role="img" aria-label="Gauge in the menu bar: CPU 14%, memory 79%, temperature 45°C, network 2.4 MB/s down and 310 kB/s up, battery 87%">
+      <span className="flex items-center gap-3.5 tabular-nums" role="img" aria-label="Gauge in the menu bar: CPU 24%, memory 79%, temperature 62°C, network 8.4 MB/s down and 1.2 MB/s up, battery 80%">
         {READINGS.slice(0, 3).map(([glyph, , value]) => (
           <span key={glyph} className="flex items-center gap-1" aria-hidden="true"><Glyph name={glyph} />{value}</span>
         ))}
         <span className="hidden items-center gap-1 md:flex" aria-hidden="true">
           <Glyph name="network" />
-          <span className="flex flex-col text-[9.5px] leading-[1.05]"><span>↓ 2.4 MB/s</span><span>↑ 310 kB/s</span></span>
+          <span className="flex flex-col text-[9.5px] leading-[1.05]"><span>↓ 8.4 MB/s</span><span>↑ 1.2 MB/s</span></span>
         </span>
         <span className="hidden items-center gap-1 sm:flex" aria-hidden="true"><Glyph name="battery" />{READINGS[3][2]}</span>
       </span>

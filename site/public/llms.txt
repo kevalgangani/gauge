@@ -1,6 +1,6 @@
 # Gauge
 
-> Gauge is a free, open-source (MIT) menu bar system monitor for macOS, written in Swift 6 for Apple Silicon Macs running macOS 14 Sonoma or later. It shows CPU, memory, temperatures, fans, network, disk, battery and sound in the menu bar, with live graphs and up to 30 days of local history, plus per-app volume, Mic Mute and an optional App Switcher. It has no telemetry.
+> Gauge is a free, open-source (MIT) menu bar system monitor for macOS, written in Swift 6 for Apple Silicon Macs running macOS 14 Sonoma or later. It shows CPU, GPU, memory, disk, temperatures, fans, network, battery, Bluetooth device batteries, sound and world clocks in the menu bar, with live graphs and up to 30 days of local history, plus per-app volume, Mic Mute, Keep Awake and an optional App Switcher. It speaks English, German, French, Spanish, Brazilian Portuguese, Hindi, Japanese and Simplified Chinese. It has no telemetry.
 
 ## Pages
 
