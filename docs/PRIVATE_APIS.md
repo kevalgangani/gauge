@@ -65,13 +65,13 @@ The public `IOHIDEventSystemClientCreateSimpleClient` was tried as a replacement
 
 **Where.** `Packages/GaugeKit/Sources/SystemKit/Power/PowerReport.swift` runs it with `SystemCommand` (5 s timeout) when Battery starts and when its dropdown opens, at most once an hour, never on the main actor or the sampler's tick. The report also holds the battery's serial number, which Gauge doesn't read or log.
 
-**If it changes.** The Health tile shows the quotient above, rounded down, as before macOS's figure is first read. Nothing crashes.
+**If it changes.** The Health section shows the quotient above, rounded down, as before macOS's figure is first read. Nothing crashes.
 
 ## Whole-Mac power (undocumented SMC key and registry key)
 
 **What.** What the whole Mac draws, whether from the adapter or the battery. No private symbol and no permission are involved. Two sources, checked in December 2026 on macOS 27.3, M4 Max:
 
-- The SMC key `PSTR`, in watts (type `flt `, 4 bytes), read with every battery sample. The SMC gives a new figure about once a second and follows a change in load after 2 to 3 seconds. It is restless: under a steady load of four busy cores, single seconds ranged from 24 to 34 W. The Power tile therefore shows the average of the last 5 seconds (`BatteryModel.systemWattsWindow`, which says why). One read takes 0.2 ms, of which 0.02 ms is processor time.
+- The SMC key `PSTR`, in watts (type `flt `, 4 bytes), read with every battery sample. The SMC gives a new figure about once a second and follows a change in load after 2 to 3 seconds. It is restless: under a steady load of four busy cores, single seconds ranged from 24 to 34 W. The Power section therefore shows the average of the last 5 seconds (`BatteryModel.systemWattsWindow`, which says why). One read takes 0.2 ms, of which 0.02 ms is processor time.
 - `PowerTelemetryData` → `SystemLoad` in the `AppleSmartBattery` entry of the IOKit registry, in milliwatts, the fallback when `PSTR` is missing or implausible. It is read with the public `IORegistryEntryCreateCFProperties` along with the battery's other properties. It is one momentary reading that macOS replaces about once a minute, so it can be up to a minute old.
 
 The two are the same measurement: when the record changed, `SystemLoad` equalled `PSTR` at that second (13,430 mW against 13.4 W and 16,774 mW against 16.8 W). What it covers was worked out from the record:
@@ -81,7 +81,7 @@ The two are the same measurement: when the record changed, `SystemLoad` equalled
 
 **Why.** No public API reports the Mac's power use. The battery's own voltage and current give it only on battery power.
 
-**Where.** `Packages/GaugeKit/Sources/SystemKit/Power/SmartBattery.swift` (`SmartBattery.smcSystemWatts(_:)` and `SmartBatteryProperties.systemWatts`), shown as This Mac in the Battery dropdown's Power tile.
+**Where.** `Packages/GaugeKit/Sources/SystemKit/Power/SmartBattery.swift` (`SmartBattery.smcSystemWatts(_:)` and `SmartBatteryProperties.systemWatts`), shown as Whole Mac in the Battery dropdown's Power section.
 
 **If it changes.** A missing value, one that isn't a number, or one outside 0.5 to 300 W (`SmartBattery.plausibleSystemWatts`, which says why) counts as no reading. Without `PSTR` the row shows `SystemLoad`; without either it is hidden. Nothing crashes.
 
@@ -103,9 +103,9 @@ The two are the same measurement: when the record changed, `SystemLoad` equalled
 
 **Why.** No public API reports the energy a process uses in a documented unit.
 
-**Where.** `Packages/GaugeKit/Sources/SystemKit/Mach/ProcessEnergy.swift` (`Processes.energy()`), called by `SystemEnergyReader` in `BatteryFeature` while the Battery dropdown is open, never on the main actor. Without privileges it answers only for the user's own processes; the Energy Use tile says so, and that it covers the processor only.
+**Where.** `Packages/GaugeKit/Sources/SystemKit/Mach/ProcessEnergy.swift` (`Processes.energy()`), called by `SystemEnergyReader` in `BatteryFeature` while the Battery dropdown is open, never on the main actor. Without privileges it answers only for the user's own processes; the Energy use section says so, and that it covers the processor only.
 
-**If it changes.** If the call fails or every counter reads 0, as it may in a virtual machine, the tile shows "—". Nothing crashes.
+**If it changes.** If the call fails or every counter reads 0, as it may in a virtual machine, the section shows "—". Nothing crashes.
 
 ## GPU utilisation (undocumented registry keys)
 
@@ -113,9 +113,19 @@ The two are the same measurement: when the record changed, `SystemLoad` equalled
 
 **Why.** No public API reports how busy the GPU is. Metal exposes per-command-buffer timings of the app's own work, not system-wide utilisation.
 
-**Where.** `Packages/GaugeKit/Sources/SystemKit/GPU/GPUStatistics.swift` (`GPURegistry.read()`), called by `SystemGPUReader` in `CPUFeature`. Parsing is a pure function (`GPURegistry.statistics(from:)`) that ignores values of the wrong type, rejects non-finite numbers, clamps percentages to 0…100, and, if several accelerators report statistics, takes the busiest (the first of equally busy ones).
+**Where.** `Packages/GaugeKit/Sources/SystemKit/GPU/GPUStatistics.swift` (`GPURegistry.read()`), called by `SystemGPUReader` in `GPUFeature`. Parsing is a pure function (`GPURegistry.statistics(from:)`) that ignores values of the wrong type, rejects non-finite numbers, clamps percentages to 0…100, and, if several accelerators report statistics, takes the busiest (the first of equally busy ones).
 
-**If it changes.** If no accelerator has a numeric `Device Utilization %`, `GPURegistry.read()` returns `nil`: the GPU item, the CPU dropdown's GPU tile and the GPU history chart are not offered (the CPU feature asks once, when its items are first built). A missing model or core count only shortens the tile's context line. Nothing crashes.
+**If it changes.** If no accelerator has a numeric `Device Utilization %`, `GPURegistry.read()` returns `nil`: the GPU module and its line in CPU's dropdown aren't offered. `GPUMonitor` asks at launch and five times more in the 20 minutes or so after it, then not again. A missing model or core count is left out of the overview. Nothing crashes.
+
+## Which core is of which kind (undocumented registry keys)
+
+**What.** `logical-cpu-id` and `cluster-type` of each core under `IODeviceTree:/cpus` in the I/O Registry, read with the public `IORegistryEntryFromPath` and `IORegistryEntryCreateCFProperty`. The second is a letter such as `E` or `P`. No private symbol and no permission are involved.
+
+**Why.** The public `sysctl` values `hw.perflevel<n>.name` and `.logicalcpu` say which kinds of cores a chip has and how many of each, but not which core is of which kind. On most chips the slower ones come first. An Ultra is two chips, and there the kinds alternate.
+
+**Where.** `Packages/GaugeKit/Sources/SystemKit/Mach/CPUTopology.swift` (`CPUTopology.clusterTypes()`), read once at launch. Since Apple doesn't document the letters, a kind takes the letter that as many cores have as it has; only where two kinds have equally many does the letter have to be the first of the kind's name.
+
+**If it changes.** Without the letters, or if they don't settle it, the cores are taken in order, slowest kind first. If `sysctl`'s names and numbers don't add up either, as may happen in a virtual machine, the cores are one group without a name. Nothing crashes.
 
 ## Per-process network traffic (nettop output)
 
@@ -131,11 +141,11 @@ The two are the same measurement: when the record changed, `SystemLoad` equalled
 
 **What.** The `Role` property of an APFS volume's `IOMedia` entry in the IOKit registry, an array of strings such as `("System")`, `("Data")`, `("Preboot")`, `("Recovery")`, `("VM")`, `("Update")`, `("xART")` or `("Hardware")`, read with the public `DADiskCopyIOMedia` and `IORegistryEntryCreateCFProperty`. Volumes the user creates have none. No private symbol and no permission are involved (checked December 2026, macOS 27.2, M4 Max).
 
-**Why.** Disk Arbitration lists the system's own APFS volumes (the sealed System volume, Recovery, Update…) as mountable but unmounted. The Disk dropdown's Not Mounted section would otherwise list them; no public API says which volumes macOS keeps unmounted on purpose.
+**Why.** Disk Arbitration lists the system's own APFS volumes (the sealed System volume, Recovery, Update…) as mountable but unmounted. The Disk dropdown's Not mounted section would otherwise list them; no public API says which volumes macOS keeps unmounted on purpose.
 
 **Where.** `Packages/GaugeKit/Sources/SystemKit/Storage/DiskArbitrationInventory.swift` reads it in the Disk Arbitration callbacks into `DiskDescription.apfsRoles`; `VolumeList.unmounted(_:)` in `DiskFeature` leaves out volumes with any role.
 
-**If it changes.** A missing or unreadable property reads as no role, so system volumes would show under Not Mounted (off by default). Nothing crashes.
+**If it changes.** A missing or unreadable property reads as no role, so system volumes would show under Not mounted (off by default). Nothing crashes.
 
 ## Probing
 
@@ -149,7 +159,7 @@ The two are the same measurement: when the record changed, `SystemLoad` equalled
 
 The process lists in CPU, Memory, Network and Battery add an app's helpers to its row, and have the same problem with WebKit processes and macOS's other XPC services. They also use the answer the other way round: a tool inside an app's bundle that another app is responsible for, such as Xcode's compiler run from Terminal, isn't counted as that app.
 
-**Where.** `Packages/GaugeKit/Sources/SystemKit/Audio/ProcessOwner.swift` (`ProcessOwner.responsiblePID(for:)`) looks the symbol up with `dlsym` at first use. It has three callers: `SystemAppAudio.identity(of:)` in the Sound module; `DiskUser.find(_:)` in the Disk module, which names the app using a disk that couldn't be ejected; and `SystemProcessInspector` (`SystemKit/Processes`), which `ProcessDirectory` asks once per process, off the main thread and only while a dropdown with a process list is open. The process lists ask only about XPC services under `/System` and executables inside an app's bundle.
+**Where.** `Packages/GaugeKit/Sources/SystemKit/Processes/ProcessOwner.swift` (`ProcessOwner.responsiblePID(for:)`) looks the symbol up with `dlsym` at first use. It has three callers: `SystemAppAudio.identity(of:)` in the Sound module; `DiskUser.find(_:)` in the Disk module, which names the app using a disk that couldn't be ejected; and `SystemProcessInspector` (`SystemKit/Processes`), which `ProcessDirectory` asks once per process, off the main thread and only while a dropdown with a process list is open. The process lists ask only about XPC services under `/System` and executables inside an app's bundle.
 
 **If Apple removes or changes it.** `dlsym` finds nothing and `responsiblePID(for:)` returns nil, so the mixer finds an app only among a process's parents. Chrome's helpers still resolve that way; WebKit's processes, which `launchd` starts, are then counted under Other Audio. In the process lists, helpers inside an app's bundle are still added to it, WebKit processes get their own rows, and Xcode's tools always count as Xcode. The Disk dropdown would name some helpers by their own name instead of their app's.
 

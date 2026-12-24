@@ -70,12 +70,12 @@ Work through this list once, after the one-time setup above and before pushing t
       style, and check the °C/°F switch. Hardware-only items (sensors, battery) will be
       unavailable in a VM; check that they stay hidden and nothing crashes.
 - [ ] **VoiceOver on screen.** With VoiceOver on, move through every menu bar item (title
-      and live value), every dropdown (header, tiles, charts, rows) and every Settings
+      and live value), every dropdown (title bar, sections, charts, rows that open) and every Settings
       page, and check that each control is announced with a sensible label.
 - [ ] **Disabled dimming.** Check that disabled controls look dimmed and can't be changed:
       the two Updates controls on the About page in an unconfigured build, an
-      item's warning threshold slider while its warning is off, and dropdown tiles while
-      their data is unavailable.
+      item's warning threshold slider while its warning is off, and graphs in a dropdown
+      while their data is unavailable.
 - [ ] **Location prompt.** On a Mac that has never granted Gauge Location access, turn on
       Network → "Show Wi-Fi network name". macOS must show the Location prompt with the
       `NSLocationUsageDescription` text, the network name must appear once allowed, and
