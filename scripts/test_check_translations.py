@@ -1,0 +1,224 @@
+"""Each rule of check-translations.py on a wrong translation made up for it, and on a right one."""
+import contextlib
+import importlib.util
+import io
+import json
+import pathlib
+import plistlib
+import re
+import shutil
+import tempfile
+import unittest
+
+import translation_menus
+import translation_rules as rules
+import translations
+
+_SPEC = importlib.util.spec_from_file_location(
+    "check_translations", pathlib.Path(__file__).with_name("check-translations.py"))
+check = importlib.util.module_from_spec(_SPEC)
+_SPEC.loader.exec_module(check)
+
+N = "\u00a0"
+
+
+def line(english, translation, comment="", key=None, module="SomeFeature", **more):
+    plural = isinstance(english, dict)
+    return {
+        "catalog": "Packages/GaugeKit/Sources/%s/Resources/Localizable.xcstrings" % module,
+        "key": key or (english["other"] if plural else english), "english": english, "comment": comment,
+        "plural": plural, "room": translations._room(comment), "translation": translation,
+        "status": "translated", **more,
+    }
+
+
+FILES = {"one": "%lld file", "other": "%lld files"}
+
+
+class RuleTests(unittest.TestCase):
+    def found(self, rule, language, english, translation, **more):
+        return [(severity, name) for severity, name, _ in rule(line(english, translation, **more), language)]
+
+    def wrong(self, rule, name, *cases):
+        for language, english, translation in cases:
+            with self.subTest(language=language, translation=translation):
+                self.assertIn(("fail", name), self.found(rule, language, english, translation))
+
+    def right(self, *cases):
+        for language, english, translation in cases:
+            with self.subTest(language=language, translation=translation):
+                self.assertEqual(check.rules.check_line(line(english, translation), language), [])
+
+    def test_nothing_is_missing(self):
+        self.wrong(rules.shape, "missing", ("de", "Quit", ""), ("fr", FILES, {"one": "a", "many": "", "other": "b"}))
+
+    def test_plural_forms_are_those_of_the_language(self):
+        self.wrong(
+            rules.shape, "plural",
+            ("fr", FILES, {"one": "%lld a", "other": "%lld b"}),
+            ("ja", FILES, {"one": "%lld a", "other": "%lld a"}),
+            ("de", FILES, "%lld Dateien"),
+            ("de", "Quit", {"one": "a", "other": "b"}))
+        self.right(("ja", FILES, {"other": "%lld個"}), ("de", FILES, {"one": "%lld Datei", "other": "%lld Dateien"}))
+
+    def test_nothing_is_left_in_english(self):
+        self.wrong(rules.same, "same", ("de", "Quit Gauge", "Quit Gauge"), ("ja", FILES, {"other": "%lld files"}))
+        self.assertEqual(self.found(rules.same, "ja", "Quit Gauge", "Quit the Gauge"), [("warn", "same")])
+        self.assertEqual(self.found(rules.same, "de", "%@, %@", "%@, %@"), [])
+
+    def test_placeholders_stay(self):
+        self.wrong(
+            rules.placeholders, "placeholders",
+            ("de", "Back to %@", "Zurück"),
+            ("de", "%lld windows", "%d Fenster"),
+            ("de", "%@ of %@", "%@ von %@"),
+            ("de", "%@ of %lld", "%lld von %@"),
+            ("de", "%@ of %lld", "%1$@ von %lld"),
+            ("de", "Battery {n}", "Batterie n"),
+            ("de", "**%@** now", "%@ jetzt"),
+            ("de", "See [Options](tab:options).", "Siehe [Optionen](tab:other)."),
+            ("de", "%lld ms", "%lld ms, 5 % mehr"),
+            ("hi", FILES, {"one": "फ़ाइल", "other": "%lld फ़ाइलें"}))
+        for translation in ("%2$lld in %1$@", "%1$@: %2$lld"):
+            self.assertEqual(self.found(rules.placeholders, "de", "%@ of %lld", translation), [])
+        self.assertEqual(self.found(rules.placeholders, "de", "%@ of %@", "%2$@ von %1$@"), [])
+
+    def test_substitution_keeps_its_arg(self):
+        part = {"count": {"english": {"one": "%arg", "other": "%arg"}, "translation": {"one": "n", "other": "%arg"}}}
+        found = rules.placeholders(line("%1$@: %2$#@count@", "%1$@: %2$#@count@", substitutions=part), "de")
+        self.assertEqual(found[0][1], "placeholders")
+
+    def test_typography(self):
+        self.wrong(
+            rules.typography, "typography",
+            ("de", "Loading…", "Lädt..."),
+            ("de", "Loading…", "Lädt…"),
+            ("de", "Quit “%@”", "„%@” beenden"),
+            ("de", "%@ GB", "%@ GB"),
+            ("de", "A state", "Ein  Zustand"),
+            ("es", "Quit “%@”", "Salir de «%@»"),
+            ("es", "%lld%% used", "%lld%% usado"),
+            ("fr", "Time: %@", "Durée : %@"),
+            ("fr", "Quit?", "Quitter?"),
+            ("fr", "Quit “%@”", f"Quitter «%@»"),
+            ("fr", "An app", f"L'app"),
+            ("fr", "%@ W", "%@ W"),
+            ("pt-BR", "%lld%% used", "%lld %% usado"),
+            ("pt-BR", "%@ GB", "%@GB"),
+            ("hi", "It is on.", "यह चालू है."),
+            ("hi", "Turn off Wi-Fi.", "बंद करें Wi-Fi।"),
+            ("hi", "Time: %@", "समय: %@"),
+            ("ja", "It is on.", "オンです."),
+            ("ja", "Open Settings", "設定 open"),
+            ("ja", "Quit now?", "終了しますか？"),
+            ("zh-Hans", "On, off", "开,关"),
+            ("zh-Hans", "Open Gauge", "打开 Gauge"),
+            ('de', 'The "a" key', 'Die "a"-Taste'))
+        self.right(
+            ("de", "Loading…", f"Lädt{N}…"), ("de", "Quit “%@”", "„%@“ beenden"), ("de", "%@ GB", f"%@{N}GB"),
+            ("fr", "Time: %@", f"Durée{N}: %@"), ("fr", "Quit “%@”?", f"Quitter «{N}%@{N}»{N}?"),
+            ("fr", "%lld%% at 2:15", f"%lld{N}%% à 2:15"), ("es", "%lld%% used", f"%lld{N}%% usado"),
+            ("pt-BR", "%lld%% used", "%lld%% usado"), ("hi", "It is on.", "यह चालू है।"),
+            ("hi", "Time left: %@", "शेष समय : %@"), ("ja", "It is on.", "オンです。"),
+            ("zh-Hans", "Open Gauge", "打开Gauge"), ("zh-Hans", "On, off.", "开，关。"))
+
+    def test_a_translation_ends_like_the_english(self):
+        self.wrong(
+            rules.typography, "ending",
+            ("de", "Quit", "Beenden."), ("de", "It is on.", "Es ist an"), ("es", "Name:", "Nombre"),
+            ("ja", "Loading…", "読み込み中"), ("zh-Hans", "Quit?", "退出。"))
+        self.right(("de", "Hours", "Std."), ("ja", "Name:", "名前:"), ("zh-Hans", "It is on (all).", "开启（全部）。"))
+
+    def test_one_form_of_address(self):
+        self.wrong(
+            rules.address, "address",
+            ("de", "Your Mac", "Dein Mac, wenn Sie wollen"), ("de", "Open it", "Öffnen Sie es"),
+            ("es", "You can", "Usted puede"), ("fr", "You can", "Tu peux"), ("pt-BR", "You can", "Tu podes"),
+            ("hi", "You can", "तुम कर सकते हो"), ("zh-Hans", "You can", "您可以"))
+        self.assertEqual(self.found(rules.address, "de", "It is on.", "Sie ist an."), [("warn", "address")])
+        self.right(("hi", "Crores", "करोड़"), ("fr", "Total", "Totalité"), ("es", "You can", "Puedes"))
+
+    def test_a_text_fits_the_room_of_its_comment(self):
+        comment = "A label. Room for about 10 characters."
+        self.assertEqual(self.found(rules.room, "de", "Quit", "Beenden!!!!", comment=comment), [("warn", "room")])
+        self.assertEqual(self.found(rules.room, "de", "Quit", "Vollständig beenden", comment=comment),
+                         [("fail", "room")])
+        self.assertEqual(self.found(rules.room, "ja", "Quit", "終了終了終了終", comment=comment), [("fail", "room")])
+        self.assertEqual(self.found(rules.room, "hi", "Quit", "बंद करें", comment=comment), [])
+
+
+class AcrossTextsTests(unittest.TestCase):
+    def test_the_same_english_and_comment_is_said_one_way(self):
+        lines = [line("Quit", "Beenden", "A button."), line("Quit", "Verlassen", "A button.", module="Other"),
+                 line("Quit", "Ende", "A state.")]
+        self.assertEqual([found[1] for _, found in check.consistency(lines)], ["consistency"])
+
+    def test_two_choices_of_a_menu_have_two_names(self):
+        lines = [line("Never", "Nie", module="One"), line("Off", "nie", module="Two")]
+        menus = [("Limit", [("One", "Never"), ("Two", "Off")])]
+        self.assertEqual([found[:2] for _, found in check.same_name(lines, menus)], [("fail", "menu")])
+        together = [line("Never", "Nie"), line("Off", "Nie")]
+        self.assertEqual([found[:2] for _, found in check.same_name(together, [])], [("warn", "menu")])
+
+    def test_every_choice_of_a_menu_is_a_text_of_its_catalog(self):
+        have = {(translations.module(found["catalog"]), found["key"]) for found in translations.records("de")}
+        for name, items in translation_menus.MENUS:
+            self.assertEqual([item for item in items if item not in have], [], name)
+
+    def test_a_missing_glossary_word_is_reported_and_not_failed(self):
+        folder = pathlib.Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, folder)
+        path = folder / "glossary.csv"
+        path.write_text("term,de\nMemory,Speicher\nMemory pressure,Speicherdruck\nDisk (short),Disk\n",
+                        encoding="utf-8")
+        terms = check.read_glossary(path, "de")
+        self.assertEqual(check.glossary(line("Memory pressure", "Speicherdruck"), terms), [])
+        found = check.glossary(line("Disks and memory", "Platten und Arbeitsplatz"), terms)
+        self.assertEqual([finding[:2] for finding in found], [("warn", "glossary")] * 2)
+
+
+class ProjectTests(unittest.TestCase):
+    def test_the_app_and_the_project_name_every_language(self):
+        languages = ["en", *translations.LANGUAGES]
+        info = plistlib.loads((translations.ROOT / "App/Gauge/Info.plist").read_bytes())
+        self.assertEqual(info["CFBundleLocalizations"], languages)
+        project = (translations.ROOT / "App/Gauge.xcodeproj/project.pbxproj").read_text(encoding="utf-8")
+        regions = re.search(r"knownRegions = \((.*?)\);", project, re.S).group(1)
+        self.assertEqual([region.strip(' \t\n"') for region in regions.split(",") if region.strip()], ["Base", *languages])
+
+
+class CommandTests(unittest.TestCase):
+    def setUp(self):
+        self.root = pathlib.Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.root)
+        self.catalog = self.root / "Packages/GaugeKit/Sources/SomeFeature/Resources/Localizable.xcstrings"
+        self.catalog.parent.mkdir(parents=True)
+        (self.root / "scripts").mkdir()
+
+    def run_check(self, localizations, exceptions=""):
+        entry = {"comment": "A button.", "localizations": {
+            language: {"stringUnit": {"state": "translated", "value": value}}
+            for language, value in localizations.items()}}
+        self.catalog.write_text(json.dumps({"strings": {"Quit Gauge": entry}}), encoding="utf-8")
+        (self.root / check.EXCEPTIONS).write_text("language,rule,english,reason\n" + exceptions, encoding="utf-8")
+        with contextlib.redirect_stdout(io.StringIO()) as printed:
+            status = check.main([], self.root)
+        return status, printed.getvalue()
+
+    def test_nothing_to_check_while_nothing_is_translated(self):
+        self.assertEqual(self.run_check({})[0], 0)
+
+    def test_once_one_language_is_in_all_seven_must_be(self):
+        status, printed = self.run_check({"de": "Gauge beenden"})
+        self.assertEqual(status, 1)
+        self.assertEqual(printed.count("[missing]"), 6)
+
+    def test_an_exception_needs_a_reason_and_then_counts(self):
+        everywhere = dict.fromkeys(translations.LANGUAGES, "Quit Gauge")
+        self.assertEqual(self.run_check(everywhere, "*,same,Quit Gauge,A name\n*,ending,Quit Gauge,no\n")[0], 0)
+        with self.assertRaises(SystemExit):
+            self.run_check(everywhere, "*,same,Quit Gauge,\n")
+
+
+if __name__ == "__main__":
+    unittest.main()

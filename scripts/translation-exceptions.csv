@@ -1,0 +1,18 @@
+language,rule,english,reason
+*,same,Gauge,The app's name
+*,same,GPU,"Written so in all seven languages"
+*,same,IPv4,A protocol's name
+*,same,IPv6,A protocol's name
+*,same,VPN,An abbreviation used in all seven languages
+*,same,DNS,An abbreviation used in all seven languages
+*,same,2.4 GHz,A number and a unit's symbol
+*,same,5 GHz,A number and a unit's symbol
+*,same,6 GHz,A number and a unit's symbol
+*,same,%@ Mbps,A unit's symbol
+*,same,%@ dBm,A unit's symbol
+hi,same,CPU,Written so in the glossary
+es,same,CPU,Written so in the glossary
+de,same,CPU,Written so in the glossary
+pt-BR,same,CPU,Written so in the glossary
+ja,same,CPU,Written so in the glossary
+zh-Hans,same,CPU,Written so in the glossary
