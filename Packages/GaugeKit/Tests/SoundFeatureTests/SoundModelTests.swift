@@ -123,7 +123,11 @@ final class FakeSoundHardware: SoundHardware {
         self.defaultID = defaultID
     }
 
+    /// How often the devices were read.
+    private(set) var reads = 0
+
     func devices(_ scope: AudioScope) -> [AudioDevice] {
+        reads += 1
         guard !listFails else { return [] }
         return scope == .output ? outputs : inputs
     }

@@ -178,7 +178,7 @@ extension MicrophoneModel {
         noteDone(devices)
         save()
         observeInputsWhileMuted(devices)
-        if attempt == 0, !writes.isEmpty {
+        if !writes.isEmpty {
             // By then each is back or never will be, and nobody may say so.
             after(Self.slowestDriver) { [weak self] in
                 guard let self, !isMicMuted else { return }
@@ -200,13 +200,15 @@ extension MicrophoneModel {
         }
     }
 
-    /// While Mic Mute is off: inputs unplugged while it was on get their levels back when they return.
+    /// While Mic Mute is off: inputs unplugged while it was on get their levels back when they return. One
+    /// that isn't silent any more keeps what somebody has set since.
     func settleAfterMute(_ devices: [AudioDevice]) {
         noteDone(devices)
-        let back = owed.filter { uid, _ in devices.contains { $0.uid == uid } }
+        let back = devices.filter { owed[$0.uid] != nil }
         guard !back.isEmpty else { return }
-        for uid in back.keys { owed[uid] = nil }
-        restore(back, attempt: 0)
+        let silent = owed.filter { uid, _ in back.contains { $0.uid == uid && readsAsSilent($0) } }
+        for device in back { owed[device.uid] = nil }
+        restore(silent, attempt: 0)
     }
 
     // MARK: - Watching
@@ -232,10 +234,13 @@ extension MicrophoneModel {
     }
 
     /// Keeps Mic Mute in force from launch, whether or not anything of Sound shows, and gives inputs that are
-    /// owed their levels those back. The chosen microphone waits until Sound is needed, as ever.
-    func holdFromLaunch() {
-        guard isMicMuted || !owed.isEmpty else { return }
+    /// owed their levels those back. The chosen microphone waits until Sound is needed, as ever. Does nothing
+    /// while it holds already. Returns whether an input was open and had to be silenced.
+    func holdFromLaunch() -> Bool {
+        guard isMicMuted || !owed.isEmpty, mutedObservers.isEmpty else { return false }
+        let isOpen = hardware.devices(.input).contains { hasControls(controls($0)) && !readsAsSilent($0) }
         inputsChanged()
+        return isMicMuted && isOpen
     }
 
     /// Whether or not anything of Sound runs.
@@ -288,8 +293,10 @@ extension MicrophoneModel {
     }
 
     private func silence(_ device: AudioDevice, _ controls: Controls) {
-        let writesMute = controls.muted == false
-        let writesVolume = controls.volume.map { $0 != 0 } ?? false
+        // Also while its old level is still on its way: else it is open until the driver says so.
+        let isReturning = writes[device.uid].map { !$0.target.isSilent } ?? false
+        let writesMute = controls.muted.map { !$0 || isReturning } ?? false
+        let writesVolume = controls.volume.map { $0 != 0 || isReturning } ?? false
         guard writesMute || writesVolume else { return }
         do {
             if writesMute { try hardware.setMuted(true, device.id, scope: .input) }

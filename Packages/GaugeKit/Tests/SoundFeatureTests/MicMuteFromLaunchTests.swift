@@ -27,7 +27,10 @@ import Testing
         }
     }
 
+    private let clock = ManualClock()
+
     private func launch(_ sound: SampleSound) {
+        sound.goes(by: clock)
         sound.monitor.holdMicMute(settings: SettingsStore(defaults: sound.defaults), defaults: sound.defaults)
     }
 
@@ -38,7 +41,66 @@ import Testing
         #expect(sound.hardware.inputVolumes == [10: 0, 13: 0] && sound.hardware.inputMutes[13] == true)
         // The chosen microphone is only used once Sound is needed.
         #expect(sound.hardware.defaultInputID == 10)
-        #expect(sound.monitor.microphone.isEverythingSilent && sound.notices.isEmpty)
+        #expect(sound.monitor.microphone.isEverythingSilent)
+    }
+
+    /// Who forgot that Mic Mute is on must learn why nobody hears them, and which keys end it. Once, and only
+    /// if there was something to silence.
+    @Test(arguments: [true, false]) func itSaysSoWhenItHadToSilenceSomething(isOpen: Bool) throws {
+        let sound = try afterRestart()
+        if isOpen { (sound.hardware.inputVolumes[13], sound.hardware.inputMutes[13]) = (0.4, false) }
+        launch(sound)
+        // Gauge knows its shortcuts only once it is up.
+        #expect(sound.notices.isEmpty)
+        sound.monitor.setShortcutTexts { $0 == "sound.micMute" ? "⌃⌥M" : nil }
+        launch(sound)
+        clock.advance(60)
+        #expect(sound.notices == (isOpen ? [MicMuteNotice(state: .muted, shortcut: "⌃⌥M")] : []))
+    }
+
+    /// Turned off again in that moment, there is nothing to say but that.
+    @Test func itSaysNothingOldAfterItWasTurnedOff() throws {
+        let sound = try afterRestart()
+        (sound.hardware.inputVolumes[13], sound.hardware.inputMutes[13]) = (0.4, false)
+        launch(sound)
+        sound.monitor.toggleMicMute()
+        clock.advance(60)
+        #expect(sound.notices.map(\.state) == [.off])
+    }
+
+    /// Nobody could end it at launch, so it waited. Now the module is turned on, or the shortcut set.
+    @Test(arguments: [WayToEnd.module, .shortcut]) func itHoldsAsSoonAsSomebodyCanEndIt(way: WayToEnd) throws {
+        let sound = try afterRestart()
+        let settings = SettingsStore(defaults: sound.defaults)
+        settings.setModuleEnabled(false, sound.monitor.featureID)
+        (sound.hardware.inputVolumes[13], sound.hardware.inputMutes[13]) = (0.4, false)
+        sound.goes(by: clock)
+        let center = NotificationCenter()
+        sound.monitor.keepHoldingMicMute(settings: settings, defaults: sound.defaults, center: center)
+        center.post(name: UserDefaults.didChangeNotification, object: sound.defaults)
+        #expect(sound.hardware.writes == 0)
+        if way == .module {
+            settings.setModuleEnabled(true, sound.monitor.featureID)
+        } else {
+            sound.defaults.set(#"{"carbonKeyCode":46,"carbonModifiers":6144}"#, forKey: Self.shortcutKey)
+        }
+        for _ in 0..<3 { center.post(name: UserDefaults.didChangeNotification, object: sound.defaults) }
+        clock.advance(60)
+        #expect(sound.hardware.inputVolumes == [10: 0, 13: 0] && sound.notices.count == 1)
+        // Settings change all the time. While it holds, that costs nothing.
+        let reads = sound.hardware.reads
+        center.post(name: UserDefaults.didChangeNotification, object: sound.defaults)
+        #expect(sound.hardware.reads == reads)
+    }
+
+    /// Owed since an old session, but somebody has set a level since. That one stays.
+    @Test func aLevelOwedSinceLongAgoOpensNothing() throws {
+        let owed = ["in-13": SavedInputState(wasMuted: false, volume: 0.9)]
+        let sound = try afterRestart(["sound.micMute.owed": try JSONEncoder().encode(owed)], isOn: false)
+        (sound.hardware.inputVolumes[13], sound.hardware.inputMutes[13]) = (0.2, false)
+        launch(sound)
+        #expect(sound.hardware.inputVolumes == [10: 0.7, 13: 0.2] && sound.hardware.inputWrites == 0)
+        #expect(sound.monitor.microphone.owed.isEmpty && sound.hardware.watched.isEmpty)
     }
 
     @Test func onesThatAreOpenedOrConnectLaterAreMuted() throws {

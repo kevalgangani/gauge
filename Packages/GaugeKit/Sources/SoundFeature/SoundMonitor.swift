@@ -36,6 +36,8 @@ public final class SoundMonitor: Feature {
     var showNotice: @MainActor (MicMuteNotice) -> Void
     /// The keys of a shortcut as text, from the app.
     private var shortcutText: @MainActor (String) -> String? = { _ in nil }
+    /// Hears of settings that change while Gauge runs.
+    private var settingsObservation: NotificationObservation?
     private let volumeKeys = VolumeKeySteps()
     private var openDetails = DetailOpenCount()
     private var isRunning = false
@@ -47,7 +49,7 @@ public final class SoundMonitor: Feature {
         self.init(hardware: SystemSoundHardware(), appSystem: SystemAppAudio(), preferences: SoundPreferences())
         appAudio.startIfNeeded()
         if Self.isGauge(Bundle.main.bundleURL, environment: ProcessInfo.processInfo.environment) {
-            holdMicMute(settings: SettingsStore(), defaults: .standard)
+            keepHoldingMicMute(settings: SettingsStore(), defaults: .standard)
         }
         updateVolumeKeys(prompting: false)
     }
@@ -63,7 +65,21 @@ public final class SoundMonitor: Feature {
         // KeyboardShortcuts saves a shortcut as text, and false for one that was taken away.
         let shortcut = defaults.string(forKey: "KeyboardShortcuts_\(Self.micMuteShortcutID)")
         guard settings.isModuleEnabled(featureID) || shortcut?.contains("{") == true else { return }
-        microphone.holdFromLaunch()
+        guard microphone.holdFromLaunch() else { return }
+        // Who forgot it must learn why nobody hears them. By then Gauge is up and knows its shortcuts.
+        microphone.after(1) { [weak self] in
+            guard let self, microphone.isMicMuted else { return }
+            microphone.onMicMuteChanged?(true)
+        }
+    }
+
+    /// The same whenever the module is turned on or the shortcut is set while Gauge runs.
+    func keepHoldingMicMute(settings: SettingsStore, defaults: UserDefaults, center: NotificationCenter = .default) {
+        holdMicMute(settings: settings, defaults: defaults)
+        let name = UserDefaults.didChangeNotification
+        settingsObservation = NotificationObservation(name, center: center) { [weak self] in
+            self?.holdMicMute(settings: settings, defaults: defaults)
+        }
     }
 
     init(

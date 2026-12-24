@@ -47,6 +47,8 @@ extension MicrophoneModel {
     /// One doubt is left: somebody who mutes it by hand in the two seconds that a slow driver has looks just
     /// like Mic Mute's own silence, arriving late. It then gets the level back that it had before.
     func stateBefore(_ device: AudioDevice, _ controls: Controls) -> SavedInputState {
+        // It was away when Mic Mute went off, and is silent since.
+        if let state = owed.removeValue(forKey: device.uid), readsAsSilent(device) { return state }
         if let write = writes[device.uid],
             write.target.isSilent || !write.isOnly || SavedInputState(controls) == write.before
                 || isPart(controls, of: write.target)
