@@ -62,6 +62,8 @@ final class StandInModules {
         _ defaults: UserDefaults, _ settings: SettingsStore, _ changes: MacChanges
     ) -> [any Feature] {
         let network = StandInNetwork()
+        let networkOptions = NetworkPreferences(defaults: defaults)
+        let publicAddress = StandInPublicAddress(changes: changes) { networkOptions.showPublicAddress }
         let audio = StandInAudio(changes)
         let wakefulness = StandInWakefulness(changes)
         return [
@@ -73,8 +75,8 @@ final class StandInModules {
                 reader: StandInSensors(), preferences: SensorsPreferences(defaults: defaults),
                 temperatureUnit: { .celsius }, settings: settings),
             NetworkMonitor(
-                reader: network, preferences: NetworkPreferences(defaults: defaults),
-                locationAccess: StandInLocation(changes), publicAddress: nil, changeWatcher: network,
+                reader: network, preferences: networkOptions,
+                locationAccess: StandInLocation(changes), publicAddress: publicAddress, changeWatcher: network,
                 configurationReader: network, processReader: network, settings: settings),
             DiskMonitor(
                 reader: StandInDisks(), volumeActions: StandInVolumes(changes: changes),

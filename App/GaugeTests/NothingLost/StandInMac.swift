@@ -110,6 +110,17 @@ struct StandInNetwork: NetworkReading, NetworkProcessReading, NetworkChangeWatch
     func requestAccess() { changes.add("asks for the location") }
 }
 
+/// In place of the service on the internet. Asking it is fine while the option is on.
+struct StandInPublicAddress: PublicAddressProviding {
+    let changes: MacChanges
+    let isWanted: @MainActor @Sendable () -> Bool
+
+    func lookUp(_ family: IPFamily) async throws -> PublicAddressInfo {
+        if await !isWanted() { changes.add("asks for the public address") }
+        throw NothingToRead()
+    }
+}
+
 struct StandInVolumes: VolumeActing {
     let changes: MacChanges
     func unmount(mountPoint: String, ejectingDisk: Bool) async throws(VolumeActionError) {
