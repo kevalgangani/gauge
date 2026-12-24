@@ -7,6 +7,9 @@
     "%@ to %@" : {
       "comment" : "Beside the title \"App volume\": what the sliders reach, for example \"0 to 200%\"."
     },
+    "%@ to unmute" : {
+      "comment" : "Second line of the notice on the screen after Mic Mute was turned on. %@ is the shortcut that turns it off again, for example \"⌃⌥M\"."
+    },
     "%@ volume" : {
       "comment" : "VoiceOver: name of an app's volume slider. %@ is the app's name."
     },
@@ -107,13 +110,16 @@
       "comment" : "Notice on the screen for a moment after Mic Mute was turned off."
     },
     "Mic Mute On" : {
-      "comment" : "Notice on the screen for a moment after Mic Mute was turned on, and beside the title \"Microphone\" while it is."
+      "comment" : "Beside the title \"Microphone\" while Mic Mute is on. Also the notice on the screen after it was turned on, when not every microphone is known to be silent."
     },
     "Microphone" : {
       "comment" : "Sound dropdown: title of the section with the microphones, also in the list of sections in Settings. Name of the menu bar item that shows Mic Mute."
     },
     "Microphone priority" : {
       "comment" : "Settings, Sound, Options: heading of the list of microphones in the order they are used."
+    },
+    "Microphones muted" : {
+      "comment" : "Notice on the screen for a moment after Mic Mute was turned on, once every microphone is known to be silent."
     },
     "Move Down" : {
       "comment" : "VoiceOver action of an app in the dropdown's list, as dragging it down does."

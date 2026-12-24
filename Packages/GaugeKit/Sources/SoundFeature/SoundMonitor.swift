@@ -35,7 +35,10 @@ public final class SoundMonitor: Feature {
     /// Device priority for outputs and for microphones.
     let outputPriority: DevicePriorityModel
     let inputPriority: DevicePriorityModel
-    private let hud = SoundHUD()
+    /// Shows a notice of Mic Mute on the screen; tests keep it off.
+    var showNotice: @MainActor (MicMuteNotice) -> Void
+    /// The keys of a shortcut as text, from the app.
+    private var shortcutText: @MainActor (String) -> String? = { _ in nil }
     private let volumeKeys = VolumeKeySteps()
     private var openDetails = DetailOpenCount()
     private var isRunning = false
@@ -65,6 +68,8 @@ public final class SoundMonitor: Feature {
                 transports: Dictionary(outputs.map { ($0.id, $0.transport) }, uniquingKeysWith: { first, _ in first }))
         }
         self.preferences = preferences
+        let hud = SoundHUD()
+        showNotice = { hud.show($0) }
         self.dropdownCustomization = SoundDropdown.customization(settings: settings)
         outputPriority = DevicePriorityModel(scope: .output, defaults: defaults) { [weak hardware] uid in
             try Self.select(uid, scope: .output, on: hardware)
@@ -86,9 +91,9 @@ public final class SoundMonitor: Feature {
         preferences.onFinerVolumeStepsChanged = { [weak self] in self?.updateVolumeKeys(prompting: true) }
         microphone.priorityDecides = { [weak self] in self?.inputPriority.isEnabled ?? false }
         microphone.onMicMuteChanged = { [weak self] muted in
-            self?.hud.show(
-                symbol: muted ? "mic.slash.fill" : "mic.fill",
-                text: String(localized: muted ? "Mic Mute On" : "Mic Mute Off", bundle: .module))
+            guard let self else { return }
+            let state: MicMuteNotice.State = muted ? microphone.areAllSilent ? .muted : .on : .off
+            showNotice(MicMuteNotice(state: state, shortcut: muted ? shortcutText(Self.micMuteShortcutID) : nil))
         }
     }
 
@@ -185,6 +190,11 @@ public final class SoundMonitor: Feature {
             id: Self.micMuteShortcutID, title: LocalizedStringResource("Mic Mute", bundle: .soundFeature)
         ) { [weak self] in self?.toggleMicMute() }
         return [nextOutput, micMute]
+    }
+
+    /// The notice of Mic Mute names the keys that end it.
+    public func setShortcutTexts(_ text: @escaping @MainActor (_ shortcutID: String) -> String?) {
+        shortcutText = text
     }
 
     /// The Mic Mute shortcut's saved name.

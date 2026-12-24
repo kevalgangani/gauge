@@ -78,6 +78,19 @@ import Testing
         try write(SampleSound(saved: ["sound.mic.preferred": "in-99"]), "sound-microphone-away")
     }
 
+    @Test func notices() throws {
+        let notices: [(String, MicMuteNotice)] = [
+            ("on", .init(state: .muted, shortcut: "⌃⌥M")), ("on-without-shortcut", .init(state: .muted, shortcut: nil)),
+            ("on-not-confirmed", .init(state: .on, shortcut: "⌃⌥M")), ("off", .init(state: .off, shortcut: nil)),
+        ]
+        for (name, notice) in notices {
+            let view = MicMuteNoticeView(notice: notice).padding(20)
+                .background(Color(nsColor: .windowBackgroundColor))
+            #expect(try #require(ViewRenderer.image(of: view, width: 280, isDark: false)).size.height == 104)
+            try ViewRenderer.write(view, named: "sound-notice-\(name)", width: 280)
+        }
+    }
+
     @Test func combined() throws {
         let summary = SampleSound().monitor.combinedSummary.padding(14)
             .background(Color(nsColor: .windowBackgroundColor))

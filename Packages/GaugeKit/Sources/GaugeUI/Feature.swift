@@ -37,6 +37,10 @@ public protocol Feature: AnyObject, HistorySource {
     /// Keyboard shortcuts for the feature's own actions, listed under Shortcuts on the Options tab
     /// and under Hotkeys in General.
     var shortcuts: [FeatureShortcut] { get }
+    /// Gives the feature a way to ask for the keys of one of its ``shortcuts`` as text, such as "⌃⌥M", for
+    /// saying which to press. It answers with what is recorded at that moment, nil without keys. The app
+    /// calls it once, when it has made the features. The default ignores it.
+    func setShortcutTexts(_ text: @escaping @MainActor (_ shortcutID: String) -> String?)
     /// The charts of this feature's history window, top to bottom; empty for no history window.
     var historyCharts: [HistoryChartSpec] { get }
     /// The dropdown the menu bar item `itemID` opens. Defaults to ``detailView``; override it
@@ -158,6 +162,9 @@ extension Feature {
 
     /// Nothing runs in the background beyond the shared sampler.
     public func setPaused(_ paused: Bool) {}
+
+    /// The feature names none of its shortcuts.
+    public func setShortcutTexts(_ text: @escaping @MainActor (_ shortcutID: String) -> String?) {}
 
     /// The default reads only, looked at or not.
     public func setReadOnly(_ isReadOnly: Bool) {}

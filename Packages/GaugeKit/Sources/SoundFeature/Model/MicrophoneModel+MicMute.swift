@@ -233,6 +233,12 @@ extension MicrophoneModel {
         return controls.muted == true
     }
 
+    /// Whether every input reads as silent at this moment. One with no controls never does.
+    var areAllSilent: Bool {
+        let devices = hardware.devices(.input)
+        return !hardware.lastListFailed && !devices.isEmpty && devices.allSatisfy { isSilent(controls($0)) }
+    }
+
     private func isSilencedByUser(_ controls: Controls) -> Bool {
         guard hasControls(controls) else { return false }
         return controls.muted != false && (controls.volume ?? 0) == 0

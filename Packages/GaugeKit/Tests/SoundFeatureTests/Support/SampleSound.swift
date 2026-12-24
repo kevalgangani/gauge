@@ -24,6 +24,8 @@ final class SampleSound {
     let monitor: SoundMonitor
     let defaults: UserDefaults
     var customization: DropdownCustomization? { monitor.dropdownCustomization }
+    /// The notices of Mic Mute that would have been on the screen.
+    private(set) var notices: [MicMuteNotice] = []
     /// How often the switch for finer volume keys was used. The real one asks for a permission.
     private(set) var volumeKeyChanges = 0
     private let store = TestDefaults()
@@ -58,7 +60,7 @@ final class SampleSound {
             hardware: hardware, appSystem: apps, preferences: SoundPreferences(defaults: store.defaults),
             settings: SettingsStore(defaults: store.defaults), defaults: store.defaults)
         // These two reach the real Mac: a notice on its screen, and a question about a permission.
-        monitor.microphone.onMicMuteChanged = nil
+        monitor.showNotice = { [weak self] in self?.notices.append($0) }
         monitor.preferences.onFinerVolumeStepsChanged = { [weak self] in self?.volumeKeyChanges += 1 }
         monitor.microphone.retryWaits = []
         SoundPercentField.signalsMistake = {}
