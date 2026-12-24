@@ -92,8 +92,9 @@ extension CPUTopology {
 
     /// Builds a topology from what the system says.
     ///
-    /// The cores are one group when the levels don't tell them apart: without names, or when they
-    /// don't add up to all cores, as may happen in a virtual Mac. No name is better than a wrong one.
+    /// The cores are one group when the levels don't tell them apart: without a name and a number for
+    /// each, with the same name twice, or when they don't add up to all cores, as may happen in a
+    /// virtual Mac. No name is better than a wrong one.
     ///
     /// - Parameters:
     ///   - levels: The kinds of cores, fastest first.
@@ -106,7 +107,9 @@ extension CPUTopology {
         let slowestFirst = levels.reversed().filter { $0.coreCount != 0 }
         let names = slowestFirst.compactMap(\.name).filter { !$0.isEmpty }
         let counts = slowestFirst.compactMap(\.coreCount)
-        guard !counts.isEmpty, names.count == slowestFirst.count, counts.reduce(0, +) == logicalCores else {
+        guard !counts.isEmpty, counts.count == slowestFirst.count, Set(names).count == slowestFirst.count,
+            counts.reduce(0, +) == logicalCores
+        else {
             return CPUTopology(chipName: chipName, kinds: [(.unknown, max(logicalCores, 0))])
         }
         if let cores = cores(ofLevels: Array(zip(names, counts)), clusterTypes: clusterTypes) {

@@ -126,6 +126,22 @@ import Testing
             topology([("Performance", 8), ("Efficiency", 0)]).groups == [group(.performance, 0..<8)])
     }
 
+    /// The numbers that are left add up here, but one of the names belongs to none of them.
+    @Test func aLevelWithoutANumberLeavesTheCoresUnnamed() {
+        let levels: [(name: String?, count: Int?)] = [("Super", nil), ("Performance", 12), ("Efficiency", 4)]
+        #expect(topology(levels, logicalCores: 16).groups == [group(.unknown, 0..<16)])
+        #expect(topology(levels, types: "EEEEPPPPPPPPPPPP").groups == [group(.unknown, 0..<16)])
+    }
+
+    /// Nobody could tell two groups of one name apart, nor could the dropdown.
+    @Test func twoLevelsOfOneNameLeaveTheCoresUnnamed() {
+        let levels: [(name: String?, count: Int?)] = [("Performance", 4), ("Performance", 6)]
+        #expect(topology(levels).groups == [group(.unknown, 0..<10)])
+        #expect(topology(levels, types: "MMMMMMPPPP").groups == [group(.unknown, 0..<10)])
+        // A level without cores isn't one of them.
+        #expect(topology([("Performance", 0), ("Performance", 6)]).groups == [group(.performance, 0..<6)])
+    }
+
     @Test func aChipWithoutANameIsAppleSilicon() {
         for brand in [nil, ""] {
             #expect(
