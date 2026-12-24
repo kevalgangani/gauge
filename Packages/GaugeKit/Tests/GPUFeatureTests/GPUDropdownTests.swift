@@ -54,7 +54,7 @@ import os
                 "GPU", "Usage history", "Time range, Last 10 min", "GPU history, Usage: 17%", "Usage, 17%",
             ])
         gpu.reader.statistics = nil
-        await gpu.monitor.model.sample()
+        for _ in 0..<3 { await gpu.monitor.model.sample() }
         #expect(try await spoken(gpu).suffix(2) == ["GPU history, No data", "Usage, No data"])
     }
 
@@ -155,10 +155,10 @@ import os
             ])
     }
 
-    @Test func afterAFailedReadTheValuesAreMissing() async throws {
+    @Test func afterThreeFailedReadsTheValuesAreMissing() async throws {
         let gpu = await SampleGPU().sampled()
         gpu.reader.statistics = nil
-        await gpu.monitor.model.sample()
+        for _ in 0..<3 { await gpu.monitor.model.sample() }
         #expect(
             try await spoken(gpu).filter { $0.hasSuffix("No data") } == [
                 "GPU load, No data", "Renderer, No data", "Tiler, No data", "GPU history, No data",
@@ -217,7 +217,7 @@ import os
             "gpu-combined-open")
         try write(SampleGPU().monitor.detailView, "gpu-loading")
         gpu.reader.statistics = nil
-        await gpu.monitor.model.sample()
+        for _ in 0..<3 { await gpu.monitor.model.sample() }
         try write(gpu.monitor.detailView, "gpu-no-data")
     }
 }

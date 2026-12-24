@@ -210,10 +210,11 @@ public final class MemoryMonitor: SamplingFeature {
         sampleNow()
     }
 
-    /// Stops sampling.
+    /// Stops sampling and forgets the last readings.
     public func stop() {
         subscription?.cancel()
         subscription = nil
+        model.clear()
     }
 
     /// Measures the next page rates from the next sample, not from the one before a pause.

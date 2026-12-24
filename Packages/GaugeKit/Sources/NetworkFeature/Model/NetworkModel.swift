@@ -27,7 +27,13 @@ public final class NetworkModel {
     /// Bytes sent since the app launched, while sampling. Not persisted, and kept by `reset()`.
     public private(set) var sessionSent: UInt64 = 0
     /// The most recent successful snapshot, including the baseline.
-    public private(set) var latest: NetworkSnapshot?
+    public private(set) var latest: NetworkSnapshot? {
+        didSet {
+            if let latest, latest.ports != ports { ports = latest.ports }
+        }
+    }
+    /// The Mac's adapters, as last read. They stay while nothing is read, for Settings.
+    private(set) var ports: [HardwarePort] = []
     /// Health of the data: `.stale` before the first read and after a failed read,
     /// `.unavailable` after repeated failures or if the very first read fails.
     public private(set) var status: SampleStatus = .stale
@@ -71,6 +77,16 @@ public final class NetworkModel {
         failures.reset()
     }
 
+    /// Forgets the last readings, so they aren't shown once reading has stopped. The histories and the
+    /// session's totals stay.
+    func clear() {
+        gate.drop()
+        reset()
+        usage = nil
+        latest = nil
+        status = .stale
+    }
+
     /// Takes one sample and updates the published state.
     public func sample() async {
         guard gate.enter() else { return }
@@ -78,7 +94,10 @@ public final class NetworkModel {
     }
 
     private func sampleOnce() async {
-        switch await readInBackground({ [reader, includeWiFi] in try reader.read(includeWiFi: includeWiFi) }) {
+        let drops = gate.drops
+        let read = await readInBackground { [reader, includeWiFi] in try reader.read(includeWiFi: includeWiFi) }
+        guard drops == gate.drops else { return }
+        switch read {
         case .success(let snapshot):
             record(snapshot)
         case .failure(let error):

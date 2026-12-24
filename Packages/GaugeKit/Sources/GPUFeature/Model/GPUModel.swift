@@ -6,23 +6,22 @@ import SystemKit
 @MainActor
 @Observable
 public final class GPUModel {
-    /// The latest statistics; `nil` until one is read and after a failed read, so nothing
-    /// old shows as current.
+    /// The latest statistics; `nil` until one is read. They stay for two failed reads.
     public private(set) var statistics: GPUStatistics?
     /// The last statistics read, also while nothing is current. What the chip is called and which
     /// figures it reports don't change, so the dropdown has its rows before their values.
     private(set) var known: GPUStatistics?
     /// Recent utilisation fractions, oldest first.
     public private(set) var history: RingBuffer<Double>
-    /// `.stale` before the first read, `.unavailable` after a failed one.
+    /// Health of the data: `.stale` before the first read and after a failed read,
+    /// `.unavailable` after repeated failures or if the very first read fails.
     public private(set) var status: SampleStatus = .stale
     /// Counts stored readings, so history can report each one once.
     @ObservationIgnored private(set) var sampleStamp = 0
 
     /// Keeps a sample from starting while another is still reading.
     @ObservationIgnored private var gate = SampleGate()
-    /// Counts ``clear()``s, so a read started before one is dropped.
-    @ObservationIgnored private var generation = 0
+    @ObservationIgnored private var failures = FailureCounter(category: "gpu", subject: "GPU")
     @ObservationIgnored private let reader: any GPUReading
 
     /// Creates a model reading from `reader`, keeping `historyCapacity` samples for the graph.
@@ -33,7 +32,7 @@ public final class GPUModel {
         self.history = RingBuffer(capacity: historyCapacity)
     }
 
-    /// Loading until the first reading arrives; unavailable after a failed one.
+    /// Loading until the first reading arrives; unavailable only after a failed one.
     var loadState: LoadState { LoadState(status: status, hasData: statistics != nil) }
 
     /// Keeps what a GPU says of itself, asked before it is sampled. It isn't a reading.
@@ -43,10 +42,14 @@ public final class GPUModel {
 
     /// Forgets the last reading, so it isn't shown once reading has stopped. The history stays.
     func clear() {
-        generation += 1
+        gate.drop()
+        failures.reset()
         statistics = nil
         status = .stale
     }
+
+    /// Counts failed reads anew, when sampling resumes after a pause.
+    func resetFailures() { failures.reset() }
 
     /// Takes one reading off the main actor, as it may block briefly.
     public func sample() async {
@@ -56,15 +59,18 @@ public final class GPUModel {
 
     private func sampleOnce() async {
         let reader = self.reader
-        let started = generation
+        let drops = gate.drops
         let read = await Task.detached(priority: .utility) { reader.read() }.value
-        guard started == generation else { return }
-        statistics = read
-        if let statistics {
-            known = statistics
-            history.append(statistics.deviceUtilization)
+        guard drops == gate.drops else { return }
+        if let read {
+            statistics = read
+            known = read
+            history.append(read.deviceUtilization)
             sampleStamp += 1
+            status = failures.success()
+        } else {
+            status = failures.failure(SystemKitError.valueMissing("GPU statistics"), hasValue: statistics != nil)
+            if status == .unavailable { statistics = nil }
         }
-        status = statistics == nil ? .unavailable : .ok
     }
 }

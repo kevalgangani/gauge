@@ -127,16 +127,37 @@ import os
         #expect(reading.warningValue == 0.23)
     }
 
-    /// A failed read doesn't leave the last utilisation showing as if current.
-    @Test func aFailedReadClearsTheLastValue() async {
+    /// The last utilisation stays for two failed reads and then doesn't show as if current.
+    @Test func threeFailedReadsClearTheLastValue() async {
         let reader = FakeGPUReader(gpu(0.2))
         let model = GPUModel(reader: reader)
         await model.sample()
         reader.statistics = nil
+        for _ in 0..<2 {
+            await model.sample()
+            #expect(model.statistics?.deviceUtilization == 0.2)
+            #expect(model.status == .stale)
+        }
         await model.sample()
         #expect(model.statistics == nil)
         #expect(model.status == .unavailable)
         #expect(model.history.elements == [0.2])
+        reader.statistics = gpu(0.3)
+        await model.sample()
+        #expect(model.status == .ok)
+        #expect(model.history.elements == [0.2, 0.3])
+    }
+
+    /// Two before a pause and one after it are no three in a row.
+    @Test func aPauseStartsTheCountAnew() async {
+        let reader = FakeGPUReader(gpu(0.2))
+        let monitor = monitor(reader)
+        await monitor.model.sample()
+        reader.statistics = nil
+        for _ in 0..<2 { await monitor.model.sample() }
+        monitor.resetBaseline()
+        for _ in 0..<2 { await monitor.model.sample() }
+        #expect(monitor.model.statistics != nil && monitor.model.status == .stale)
     }
 
     @Test func aReadStillRunningWhenClearedIsDropped() async {
@@ -172,7 +193,7 @@ import os
         #expect(monitor.historyValues().isEmpty)
     }
 
-    /// Without a value yet, or after a failed read, the line in CPU's dropdown keeps its place.
+    /// Without a value yet, or after failed reads, the line in CPU's dropdown keeps its place.
     @Test func relatedValueIsTheUtilization() async {
         let reader = FakeGPUReader(gpu(0.17))
         let monitor = monitor(reader)
@@ -180,7 +201,7 @@ import os
         await monitor.model.sample()
         #expect(monitor.relatedValue == Formatters.percent(0.17))
         reader.statistics = nil
-        await monitor.model.sample()
+        for _ in 0..<3 { await monitor.model.sample() }
         #expect(monitor.relatedValue == "—")
     }
 
