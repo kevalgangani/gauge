@@ -41,27 +41,19 @@ final class MenuBarOrderSettingsTests {
         #expect(makeModel().entries.map(\.id) == ["network", "cpu", "memory"])
     }
 
-    @Test func movingAnItemSavesTheOrderAndUpdatesTheMenuBar() throws {
-        let model = makeModel()
-        model.moveItem("network", onto: "cpu")
-        #expect(model.entries.map(\.id) == ["network", "cpu", "memory"])
-        #expect(settings.menuBarOrder == ["network", "cpu", "memory"])
-        #expect(try #require(controller).displayedItemIDs == ["network", "cpu", "memory"])
-    }
-
     /// Items of a module that is off keep their place in the list, so turning it on shows
     /// them where they were put.
     @Test func itemsOfAModuleThatIsOffKeepTheirPlace() throws {
         let model = makeModel([OrderItemsFeature(itemIDs: ["cpu", "memory"]), OtherOrderFeature()])
         model.setModuleEnabled(false, OtherOrderFeature.id)
-        model.moveItem("network", onto: "cpu")
+        model.moveItem("network", to: 0)
         #expect(model.instances.map(\.id) == ["network", "cpu", "memory"])
         #expect(try #require(controller).displayedItemIDs == ["cpu", "memory"])
         model.setModuleEnabled(true, OtherOrderFeature.id)
         #expect(try #require(controller).displayedItemIDs == ["network", "cpu", "memory"])
     }
 
-    @Test func movingAnItemToAnIndexSavesTheOrder() throws {
+    @Test func movingAnItemSavesTheOrderAndUpdatesTheMenuBar() throws {
         let model = makeModel()
         model.moveItem("cpu", to: 2)
         #expect(model.entries.map(\.id) == ["memory", "network", "cpu"])
@@ -71,7 +63,7 @@ final class MenuBarOrderSettingsTests {
 
     @Test func movingAnUnknownItemChangesNothing() {
         let model = makeModel()
-        model.moveItem("battery", onto: "cpu")
+        model.moveItem("battery", to: 0)
         #expect(model.entries.map(\.id) == ["cpu", "memory", "network"])
         #expect(settings.menuBarOrder.isEmpty)
     }

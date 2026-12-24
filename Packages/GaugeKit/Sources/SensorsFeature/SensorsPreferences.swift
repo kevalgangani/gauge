@@ -16,14 +16,8 @@ final class SensorsPreferences {
 
     /// The categories the Temperatures tile leaves out.
     var hiddenGroups: Set<SensorCategory> {
-        didSet {
-            defaults.set(hiddenGroups.map(\.rawValue).sorted(), forKey: Key.hiddenGroups)
-            onChange?()
-        }
+        didSet { defaults.set(hiddenGroups.map(\.rawValue).sorted(), forKey: Key.hiddenGroups) }
     }
-
-    /// Called after every stored change, once the new value is readable.
-    @ObservationIgnored var onChange: (@MainActor () -> Void)?
 
     @ObservationIgnored private let defaults: UserDefaults
 

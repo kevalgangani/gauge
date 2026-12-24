@@ -76,16 +76,6 @@ public struct DiskDescription: Sendable, Equatable {
     /// Whether the volume is mounted.
     public var isMounted: Bool { mountPoint != nil }
 
-    /// The whole disk this lies on, such as `"disk4"` for `"disk4s1"`; `nil` without a BSD name.
-    public var wholeDiskBSDName: String? { bsdName.flatMap(Self.wholeDiskName(of:)) }
-
-    /// `"disk3"` for `"disk3s1s1"`; `nil` for a name that isn't `disk<number>…`.
-    static func wholeDiskName(of bsdName: String) -> String? {
-        guard bsdName.hasPrefix("disk") else { return nil }
-        let digits = bsdName.dropFirst(4).prefix(while: \.isNumber)
-        return digits.isEmpty ? nil : "disk" + digits
-    }
-
     /// The text of a `CFUUID`; `nil` for anything else.
     private static func uuidString(_ value: Any?) -> String? {
         guard let value else { return nil }

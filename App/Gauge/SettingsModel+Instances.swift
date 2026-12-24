@@ -109,15 +109,9 @@ extension SettingsModel {
         apply()
     }
 
-    /// Moves the instance `id` to where `target` is in the menu bar, as when its row is
-    /// dragged onto that row, saves the new order and redraws the menu bar. Instances of
-    /// modules that are off keep their place in the order. Unknown ids are ignored.
-    func moveItem(_ id: String, onto target: String) {
-        reorder(MenuBarOrder.moving(id, onto: target, in: instances.map(\.id)))
-    }
-
     /// Moves the instance `id` to `index` in the menu bar order, saves it and redraws the
-    /// menu bar. An unknown id is ignored.
+    /// menu bar. Instances of modules that are off keep their place in the order. An unknown id is
+    /// ignored.
     func moveItem(_ id: String, to index: Int) {
         reorder(MenuBarOrder.moving(id, to: index, in: instances.map(\.id)))
     }

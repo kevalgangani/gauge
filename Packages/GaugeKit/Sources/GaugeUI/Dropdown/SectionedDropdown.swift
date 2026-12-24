@@ -42,7 +42,7 @@ public struct SectionedDropdown<Header: View, Section: View>: View {
         let overview = DropdownSection.overview.id
         if isSummary, present.contains(overview) { return [overview] }
         let shown = order.filter { $0 == DropdownSection.appsID ? hasApps : present.contains($0) }
-        return DropdownSummary.tiles(shown, isSummary: isSummary)
+        return isSummary ? Array(shown.prefix(1)) : shown
     }
 
     private var apps: [String] { customization?.apps ?? [] }

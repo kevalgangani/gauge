@@ -173,7 +173,7 @@ extension Feature {
     /// No rows of the feature's own in the app's groups.
     public func settingsRows(in group: SettingsRowGroup) -> AnyView? { nil }
 
-    /// The detail view's overview or first shown section; see ``DropdownSummary``.
+    /// The detail view's overview or first shown section; see `\.isDropdownSummary`.
     public var combinedSummary: AnyView {
         AnyView(
             detailView.environment(\.isDropdownSummary, true).environment(\.keepsHeaderInSummary, !hasNameInSummary))

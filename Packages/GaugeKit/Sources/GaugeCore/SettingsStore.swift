@@ -116,17 +116,6 @@ public final class SettingsStore {
         set { defaults.set(newValue.seconds, forKey: Self.intervalKey) }
     }
 
-    /// Sampling interval: ``updateFrequency``'s. Assigning an interval that is not one of
-    /// the speeds is ignored: nothing is stored and the current value is kept.
-    public var interval: Duration {
-        get { updateFrequency.interval }
-        set {
-            let seconds = Int(newValue.components.seconds)
-            guard newValue == .seconds(seconds), let frequency = UpdateFrequency(rawValue: seconds) else { return }
-            updateFrequency = frequency
-        }
-    }
-
     /// The menu bar items' ids, left to right, as arranged in Settings. Empty until the
     /// user moves an item, or when the stored value isn't a list of strings; see
     /// ``MenuBarOrder`` for how it applies.
@@ -135,17 +124,10 @@ public final class SettingsStore {
         set { defaults.set(newValue, forKey: Self.menuBarOrderKey) }
     }
 
-    /// The instances of the menu bar item `templateID` (see ``MenuBarInstanceID``), in the
-    /// order they were added: none while the item is off (``isEnabled(itemID:default:)``),
-    /// otherwise the saved list, or just the template's own id when none is saved, as for
-    /// settings saved before instances existed. Saved ids of other templates and repeats
-    /// are ignored.
-    public func instanceIDs(templateID: String, default fallback: Bool) -> [String] {
-        isEnabled(itemID: templateID, default: fallback) ? savedInstanceIDs(templateID: templateID) : []
-    }
-
-    /// The instances the item has while it is shown, also when it is hidden now: those saved, or its
-    /// own.
+    /// The instances of the menu bar item `templateID` (see ``MenuBarInstanceID``) while it is shown, also
+    /// when it is off now, in the order they were added: the saved list, or just the template's own id
+    /// when none is saved, as for settings saved before instances existed. Saved ids of other templates
+    /// and repeats are ignored.
     public func savedInstanceIDs(templateID: String) -> [String] {
         var seen: Set<String> = []
         let stored = (defaults.stringArray(forKey: Self.instancesKey(templateID)) ?? []).filter {
