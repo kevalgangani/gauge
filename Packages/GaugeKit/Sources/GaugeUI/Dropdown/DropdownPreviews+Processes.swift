@@ -25,7 +25,7 @@ enum ProcessPreviewData {
 
     private static func dropdown(@ViewBuilder _ section: () -> some View) -> some View {
         DropdownContainer(maxHeight: 900) {
-            DropdownHeader(title: "Processes")
+            DropdownHeader(title: .verbatim("Processes"))
         } content: {
             section()
         }
@@ -44,13 +44,15 @@ enum ProcessPreviewData {
             otherCount: 6, otherValue: 0.083)
         return dropdown {
             ProcessSection(
-                title: "Top processes",
+                title: .verbatim("Top processes"),
                 rows: zip(apps, values).map {
                     ProcessListRow(subject: $0, value: $1, breakdown: $0 == apps[0] ? breakdown : ProcessBreakdown())
                 },
-                columns: [ProcessColumn(title: "CPU") { $0.formatted(.percent.precision(.fractionLength(1))) }],
-                loadState: .ready, emptyText: "No processes to show",
-                note: "Processes of other users and the system aren't shown.")
+                columns: [
+                    ProcessColumn(title: .verbatim("CPU")) { $0.formatted(.percent.precision(.fractionLength(1))) }
+                ],
+                loadState: .ready, emptyText: .verbatim("No processes to show"),
+                note: .verbatim("Processes of other users and the system aren't shown."))
         }
     }
 
@@ -65,14 +67,15 @@ enum ProcessPreviewData {
         ])
         return dropdown {
             ProcessSection(
-                title: "Top processes",
+                title: .verbatim("Top processes"),
                 rows: zip(apps, rates).map {
                     ProcessListRow(subject: $0, value: $1, breakdown: $0 == apps[0] ? breakdown : ProcessBreakdown())
                 },
                 columns: [
-                    ProcessColumn(title: "Down") { text($0.download) }, ProcessColumn(title: "Up") { text($0.upload) },
+                    ProcessColumn(title: .verbatim("Down")) { text($0.download) },
+                    ProcessColumn(title: .verbatim("Up")) { text($0.upload) },
                 ],
-                loadState: .ready, emptyText: "No network activity")
+                loadState: .ready, emptyText: .verbatim("No network activity"))
         }
     }
 

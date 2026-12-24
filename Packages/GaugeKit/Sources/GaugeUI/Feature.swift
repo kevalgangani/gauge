@@ -144,7 +144,7 @@ extension Feature {
     public static var tint: Color { .gray }
 
     /// No description.
-    public static var summary: LocalizedStringResource { "" }
+    public static var summary: LocalizedStringResource { .blank }
 
     /// A module is on until switched off.
     public static var isOnByDefault: Bool { true }

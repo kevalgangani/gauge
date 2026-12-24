@@ -13,7 +13,9 @@ struct SoundOutputsSection: View {
         Tile(title: nil) {
             VStack(alignment: .leading, spacing: 4) {
                 volume
-                if model.hasRead, model.outputs.isEmpty {
+                if model.isUnreadable {
+                    SoundNoData()
+                } else if model.hasRead, model.outputs.isEmpty {
                     SoundNote(Text("No output devices.", bundle: .module))
                 }
                 ForEach(model.outputs) { device in
@@ -54,7 +56,7 @@ extension SoundModel {
     /// The volume of the output in use.
     var level: SoundLevel {
         SoundLevel(
-            id: { self.current?.uid }, volume: { Double(self.volume ?? 0) }, refresh: { self.refresh() },
+            id: { self.current?.uid }, volume: { self.volume.map(Double.init) }, refresh: { self.refresh() },
             set: { self.setVolume(Float($0)) })
     }
 

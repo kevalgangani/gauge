@@ -6,16 +6,19 @@ import SwiftUI
 enum HistoryPreviewData {
     static let charts: [HistoryChartSpec] = [
         HistoryChartSpec(
-            id: "cpu", title: "CPU",
-            layout: .lines([HistoryLine(seriesKey: "cpu.total", label: "Total", color: GaugeColor.userLoad)]),
+            id: "cpu", title: .verbatim("CPU"),
+            layout: .lines([HistoryLine(seriesKey: "cpu.total", label: .verbatim("Total"), color: GaugeColor.userLoad)]
+            ),
             scale: .fixed(0...1), format: { $0.formatted(.percent.precision(.fractionLength(0))) }),
         HistoryChartSpec(
-            id: "network", title: "Network",
+            id: "network", title: .verbatim("Network"),
             layout: .mirrored(
                 up: HistoryLine(
-                    seriesKey: "network.download", label: "Download", color: GaugeColor.download, wellID: "download"),
+                    seriesKey: "network.download", label: .verbatim("Download"), color: GaugeColor.download,
+                    wellID: "download"),
                 down: HistoryLine(
-                    seriesKey: "network.upload", label: "Upload", color: GaugeColor.upload, wellID: "upload")),
+                    seriesKey: "network.upload", label: .verbatim("Upload"), color: GaugeColor.upload, wellID: "upload")
+            ),
             scale: .peak(floor: 1e6),
             format: { "\(($0 / 1e6).formatted(.number.precision(.fractionLength(1)))) MB/s" }),
     ]
