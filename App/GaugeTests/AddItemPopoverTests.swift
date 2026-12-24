@@ -46,4 +46,14 @@ struct AddItemPopoverTests {
         #expect(found.contains { $0.spoken.contains("Turn on the thing") }, "\(found.map(\.spoken))")
         #expect(!found.contains { $0.spoken.contains("Not connected") })
     }
+
+    /// Such as a disk that hasn't been read for a while.
+    @Test func somethingWithoutAValueShowsADash() async throws {
+        let unread = MenuBarItem(
+            id: "made.up.unread", title: .verbatim("Unread"), caption: .verbatim("Unread"), symbolName: "circle",
+            tint: .gray, defaultEnabled: false,
+            reading: { MenuBarReading(valueText: nil, fraction: nil, warningValue: nil) })
+        let found = try await view([unread]).elements()
+        #expect(found.contains { $0.spoken.contains("—") }, "\(found.map(\.spoken))")
+    }
 }

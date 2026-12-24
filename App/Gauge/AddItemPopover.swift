@@ -58,7 +58,7 @@ struct AddItemList: View {
 
     private func row(_ item: MenuBarItem) -> some View {
         let isShown = isShown(item)
-        let value = item.isPresent ? item.reading().valueText : String(localized: item.absentText)
+        let value = item.isPresent ? item.reading().valueText ?? "—" : String(localized: item.absentText)
         return Button {
             add(item)
             dismiss()

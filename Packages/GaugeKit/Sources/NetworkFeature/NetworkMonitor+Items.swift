@@ -9,7 +9,7 @@ extension NetworkMonitor {
         [ratesItem, vpnItem, countryItem]
     }
 
-    /// Reports the Country item appearing or going away.
+    /// Reports the Country item appearing, going away or waiting for something else.
     public func observeMenuBarItems(_ onChange: @escaping @MainActor () -> Void) {
         refresher.onCountryPresenceChange = onChange
     }
