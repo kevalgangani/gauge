@@ -42,6 +42,8 @@ public struct RowHighlight: View {
 public enum RowOutset {
     /// Past the text at each side.
     public static let horizontal: CGFloat = 8
+    /// The same inside an open row, whose own background reaches that far: a rim of 2 stays around it.
+    public static let insideOpenRow: CGFloat = 6
     /// Past the text above and below.
     public static let vertical: CGFloat = 3
 }

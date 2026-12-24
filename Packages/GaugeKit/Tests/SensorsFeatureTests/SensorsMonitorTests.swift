@@ -57,6 +57,26 @@ import os
         #expect(monitor.menuBarItems.map(\.id) == ["temperature"])
     }
 
+    /// As in every module: two failed reads before a pause and two after it aren't four in a row.
+    @Test func aPauseStartsTheCountOfFailedReadsAgain() async {
+        let store = TestDefaults()
+        defer { store.cleanUp() }
+        let monitor = SensorsMonitor(
+            reader: FakeSensorReader([.success(snapshot(sensors: [cpuSensor(52)], at: 0))]),
+            preferences: SensorsPreferences(defaults: store.defaults), temperatureUnit: { .celsius },
+            settings: SettingsStore(defaults: store.defaults))
+        await monitor.model.sample()
+        for _ in 0..<2 {
+            for _ in 0..<2 {
+                await monitor.model.sample()
+                #expect(monitor.model.status == .stale)
+            }
+            monitor.resetBaseline()
+        }
+        for _ in 0..<3 { await monitor.model.sample() }
+        #expect(monitor.model.status == .unavailable)
+    }
+
     @Test func unavailableWithoutAnySensors() throws {
         let monitor = try makeMonitor(FakeSensorReader(inventory: SensorInventory(hasTemperatures: false, fanCount: 0)))
         #expect(!monitor.isAvailable)

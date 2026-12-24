@@ -30,14 +30,14 @@ struct CopyableAddressRow: View {
     var body: some View {
         row
             .foregroundStyle(isHighlighted ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
-            .padding(.horizontal, RowOutset.horizontal)
+            .padding(.horizontal, RowOutset.insideOpenRow)
             .padding(.vertical, 2)
             .background {
                 if isHighlighted {
                     RoundedRectangle(cornerRadius: 5, style: .continuous).fill(Color.accentColor)
                 }
             }
-            .padding(.horizontal, -RowOutset.horizontal)
+            .padding(.horizontal, -RowOutset.insideOpenRow)
             .padding(.vertical, -2)
             .background {
                 HoverTracker { hovering, view in

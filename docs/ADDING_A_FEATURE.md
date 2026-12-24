@@ -229,7 +229,7 @@ Every item with a `warningRule` also gets "Notify Me" in Settings: a notificatio
   ```swift
   switch await readInBackground({ [reader] in try reader.read(...) }) {
   case .success(let snapshot): record(snapshot)
-  case .failure(let error): status = failures.failure(error, hasValue: load != nil)
+  case .failure(let error): status = failures.failure(error, hasValue: previous != nil || load != nil)
   }
   ```
 

@@ -16,7 +16,7 @@ public enum NetworkProcessReport {
     /// The time the second sample covers, in seconds (`-s 1`).
     public static let sampleSeconds = 1.0
 
-    /// Runs nettop, off the caller's actor, with BluetoothReport's runner: it gives up after
+    /// Runs nettop, off the caller's actor, with ``SystemCommand``: it gives up after
     /// `timeout`, asking nettop to stop and killing it a second later if it hasn't.
     /// - Throws: ``SystemKitError/commandFailed(_:)`` if it fails or runs past `timeout`.
     public static func read(timeout: Duration = .seconds(5)) async throws -> Data {

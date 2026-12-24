@@ -29,4 +29,14 @@ import Testing
         #expect(counter.failure(Failure(), hasValue: true) == .stale)
         #expect(counter.failure(Failure(), hasValue: true) == .unavailable)
     }
+
+    /// An old number must not come back after a dash, whatever happened meanwhile.
+    @Test func onlyAGoodReadEndsUnavailable() {
+        var counter = FailureCounter()
+        for _ in 0..<3 { _ = counter.failure(Failure(), hasValue: true) }
+        counter.reset()
+        #expect(counter.failure(Failure(), hasValue: true) == .unavailable)
+        #expect(counter.success() == .ok)
+        #expect(counter.failure(Failure(), hasValue: true) == .stale)
+    }
 }

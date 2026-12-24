@@ -1,7 +1,6 @@
 import GaugeCore
 import Observation
 import SystemKit
-import os
 
 /// Observable battery state shared by the menu bar label and the detail view.
 ///
@@ -67,6 +66,9 @@ public final class BatteryModel {
         self.history = RingBuffer(capacity: historyCapacity)
     }
 
+    /// Counts failed reads anew when sampling resumes after a pause. The last values stay.
+    func resetFailures() { failures.reset() }
+
     /// Takes one sample and updates the published state.
     public func sample() async {
         guard gate.enter() else { return }
@@ -86,7 +88,7 @@ public final class BatteryModel {
         case .success(let snapshot):
             record(snapshot)
         case .failure(let error):
-            // The last values stay for a while, and are shown as stale.
+            // The last values stay for two failed reads, drawn as before.
             status = failures.failure(error, hasValue: snapshot != nil)
         }
     }
