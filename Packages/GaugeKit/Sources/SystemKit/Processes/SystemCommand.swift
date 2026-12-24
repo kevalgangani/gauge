@@ -1,4 +1,5 @@
 import Foundation
+import os
 
 /// Runs macOS's own command-line tools, for what no API tells.
 enum SystemCommand {
@@ -9,113 +10,119 @@ enum SystemCommand {
     /// the calling task is cancelled (throwing `CancellationError`): the process is asked to
     /// stop, killed a second later if it hasn't, and not waited for.
     static func run(executable: String, arguments: [String], timeout: Duration) async throws -> Data {
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: executable)
-        process.arguments = arguments
-        let output = Pipe()
-        process.standardOutput = output
-        process.standardError = FileHandle.nullDevice
-
-        let result = ResumeOnce()
+        let command = RunningCommand(executable: executable, arguments: arguments)
         return try await withTaskCancellationHandler {
-            try await withCheckedThrowingContinuation { continuation in
-                result.set(continuation)
-                guard !Task.isCancelled else {
-                    result.resume(throwing: CancellationError())
-                    return
-                }
-                launch(process, executable: executable, output: output, timeout: timeout, result: result)
-            }
+            try await withCheckedThrowingContinuation { command.start(timeout: timeout, answering: $0) }
         } onCancel: {
-            result.resume(throwing: CancellationError())
-            stop(process)
-        }
-    }
-
-    /// Starts `process` and resumes `result` with its output, or with an error when it fails
-    /// or runs past `timeout`.
-    private static func launch(
-        _ process: Process, executable: String, output: Pipe, timeout: Duration, result: ResumeOnce
-    ) {
-        do {
-            try process.run()
-        } catch {
-            result.resume(throwing: SystemKitError.commandFailed(executable))
-            return
-        }
-        // Cancelled while it was being launched: the cancellation handler found nothing to stop.
-        if result.isResumed { stop(process) }
-        DispatchQueue.global().asyncAfter(deadline: .now() + timeout.timeInterval) {
-            guard process.isRunning else { return }
-            result.resume(throwing: SystemKitError.commandFailed(executable))
-            stop(process)
-        }
-        // Read while it runs: output larger than the pipe's buffer would otherwise
-        // block the process before it exits. The read ends when the process does.
-        DispatchQueue.global().async {
-            let data = output.fileHandleForReading.readDataToEndOfFile()
-            process.waitUntilExit()
-            guard process.terminationStatus == 0 else {
-                result.resume(throwing: SystemKitError.commandFailed(executable))
-                return
-            }
-            result.resume(returning: data)
-        }
-    }
-
-    /// Asks `process` to stop, if it is running, and kills it a second later if it hasn't.
-    private static func stop(_ process: Process) {
-        guard process.isRunning else { return }
-        process.terminate()
-        DispatchQueue.global().asyncAfter(deadline: .now() + 1) {
-            if process.isRunning { kill(process.processIdentifier, SIGKILL) }
+            command.finish(.failure(CancellationError()))
         }
     }
 }
 
-/// Resumes a continuation once: the first of the timeout, a cancellation and the process's
-/// end wins. An outcome that comes before the continuation is set is kept and delivered then.
-private final class ResumeOnce: @unchecked Sendable {
-    private let lock = NSLock()
-    private var continuation: CheckedContinuation<Data, any Error>?
-    private var early: Result<Data, any Error>?
-    private var resumed = false
+/// One run of a command, which answers exactly once: with the output, or with an error when it can't be
+/// started, fails, takes too long or is cancelled.
+///
+/// Nothing here waits on a thread. Foundation's `waitUntilExit()` misses the end of about one command in
+/// 700 and then never returns, and a program the command left behind can hold its output open for as long
+/// as it likes. So the end and the output report themselves, and the time limit answers whatever became
+/// of either.
+private final class RunningCommand: @unchecked Sendable {
+    private struct State {
+        /// Whoever waits for the answer; nil before the start and once they have it.
+        var continuation: CheckedContinuation<Data, any Error>?
+        var isLaunched = false
+        var output = Data()
+        var hasOutputEnded = false
+        /// What the process ended with; nil until it has.
+        var status: Int32?
+        /// The answer, which can come before anybody waits: a task may be cancelled from the start.
+        var outcome: Result<Data, any Error>?
+    }
 
-    /// Whether an outcome has been delivered or kept.
-    var isResumed: Bool { lock.withLock { resumed } }
+    private let state = OSAllocatedUnfairLock(uncheckedState: State())
+    private let process = Process()
+    private let output: DispatchIO
+    private let failure: SystemKitError
 
-    /// Takes the continuation, resuming it at once if an outcome came first.
-    func set(_ continuation: CheckedContinuation<Data, any Error>) {
-        let outcome: Result<Data, any Error>? = lock.withLock {
-            guard let early else {
-                self.continuation = continuation
-                return nil
-            }
-            return early
+    init(executable: String, arguments: [String]) {
+        failure = .commandFailed(executable)
+        let pipe = Pipe()
+        // The pipe closes with its last user.
+        output = DispatchIO(
+            type: .stream, fileDescriptor: pipe.fileHandleForReading.fileDescriptor, queue: .global()
+        ) { _ in withExtendedLifetime(pipe) {} }
+        process.executableURL = URL(fileURLWithPath: executable)
+        process.arguments = arguments
+        process.standardOutput = pipe
+        process.standardError = FileHandle.nullDevice
+    }
+
+    /// Starts the process, unless it was cancelled already, and answers `continuation`.
+    func start(timeout: Duration, answering continuation: CheckedContinuation<Data, any Error>) {
+        let early = state.withLockUnchecked { state in
+            if state.outcome == nil { state.continuation = continuation }
+            return state.outcome
         }
-        if let outcome { continuation.resume(with: outcome) }
-    }
-
-    func resume(returning data: Data) {
-        deliver(.success(data))
-    }
-
-    func resume(throwing error: any Error) {
-        deliver(.failure(error))
-    }
-
-    private func deliver(_ outcome: Result<Data, any Error>) {
-        let taken: CheckedContinuation<Data, any Error>? = lock.withLock {
-            guard !resumed else { return nil }
-            resumed = true
-            guard let continuation else {
-                early = outcome
-                return nil
-            }
-            self.continuation = nil
-            return continuation
+        if let early { return continuation.resume(with: early) }
+        // Set before the start: the process can end at once.
+        process.terminationHandler = { [weak self] process in
+            let status = process.terminationStatus
+            self?.note { $0.status = status }
         }
-        taken?.resume(with: outcome)
+        do { try process.run() } catch { return finish(.failure(failure)) }
+        let isOver = state.withLockUnchecked { state in
+            state.isLaunched = true
+            return state.outcome != nil
+        }
+        // Cancelled while it was being started, when there was nothing to stop yet.
+        if isOver { return stop() }
+        // Read while it runs: a process whose output fills the pipe waits until somebody does.
+        output.read(offset: 0, length: .max, queue: .global()) { [weak self] isDone, data, error in
+            guard let self else { return }
+            // What came until then may not be all.
+            guard error == 0 else { return finish(.failure(failure)) }
+            note {
+                if let data { $0.output.append(contentsOf: data) }
+                $0.hasOutputEnded = isDone
+            }
+        }
+        DispatchQueue.global().asyncAfter(deadline: .now() + timeout.timeInterval) { [weak self] in
+            guard let self else { return }
+            finish(.failure(failure))
+        }
+    }
+
+    /// Takes down what became of the process or its output, and answers once both have ended.
+    private func note(_ change: (inout State) -> Void) {
+        let ended: (status: Int32, output: Data)? = state.withLockUnchecked { state in
+            change(&state)
+            guard state.hasOutputEnded, let status = state.status else { return nil }
+            return (status, state.output)
+        }
+        if let ended { finish(ended.status == 0 ? .success(ended.output) : .failure(failure)) }
+    }
+
+    /// Answers with `outcome` and stops the process if it still runs. Only the first answer counts.
+    func finish(_ outcome: Result<Data, any Error>) {
+        let (isFirst, isLaunched, continuation) = state.withLockUnchecked { state in
+            guard state.outcome == nil else { return (false, false, CheckedContinuation<Data, any Error>?.none) }
+            state.outcome = outcome
+            defer { state.continuation = nil }
+            return (true, state.isLaunched, state.continuation)
+        }
+        guard isFirst else { return }
+        continuation?.resume(with: outcome)
+        if isLaunched { stop() }
+    }
+
+    /// Reads no more, asks the process to stop if it is running, and kills it a second later if it hasn't.
+    private func stop() {
+        output.close(flags: .stop)
+        guard process.isRunning else { return }
+        process.terminate()
+        DispatchQueue.global().asyncAfter(deadline: .now() + 1) { [process] in
+            if process.isRunning { kill(process.processIdentifier, SIGKILL) }
+        }
     }
 }
 

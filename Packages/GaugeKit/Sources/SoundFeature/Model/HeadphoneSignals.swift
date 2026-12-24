@@ -13,8 +13,9 @@ enum BluetoothAudioKind: Sendable, Equatable {
     /// The answer isn't in yet.
     case lookingUp
 
-    /// The kind for `device_minorType` in System Information's Bluetooth report, whose words
-    /// aren't translated. These three were seen there for paired headsets, earbuds and speakers.
+    /// The kind for `device_minorType` in System Information's Bluetooth report, in English:
+    /// `BluetoothReport` puts a translated word back, should macOS ever give one. These three were seen
+    /// there for paired headsets, earbuds and speakers.
     init(minorType: String?) {
         switch minorType {
         case "Headphones", "Headset": self = .headphones  // not a text: the report's word.

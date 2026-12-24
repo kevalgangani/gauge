@@ -19,8 +19,8 @@ extension DiskModel {
         return volumes.first { $0.uuid == uuid }
     }
 
-    /// ``volume(uuid:)`` while its figures are fresh: measured by the last list, which is no
-    /// older than two of its intervals. Figures kept from before are not.
+    /// ``volume(uuid:)`` while its figures are fresh: measured by the last list, which is no older than
+    /// three of its intervals, so that one may fail. Figures kept from before are not.
     func freshVolume(uuid: String) -> Volume? { freshVolume(uuid: uuid, at: now()) }
 
     /// ``freshVolume(uuid:)`` at the last sample, for a volume that is read all the time: `nil` once a disk
@@ -29,7 +29,7 @@ extension DiskModel {
 
     private func freshVolume(uuid: String, at moment: ContinuousClock.Instant?) -> Volume? {
         guard let volume = volume(uuid: uuid), measuredIDs.contains(volume.id), let listRecordedAt,
-            (moment ?? listRecordedAt) - listRecordedAt <= Self.volumeRefreshInterval * 2
+            (moment ?? listRecordedAt) - listRecordedAt <= Self.volumeRefreshInterval * 3
         else { return nil }
         return volume
     }

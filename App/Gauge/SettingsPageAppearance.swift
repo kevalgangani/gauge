@@ -35,7 +35,7 @@ struct SettingsPageAppearance {
     static func module(_ feature: any Feature) -> SettingsPageAppearance {
         let module = type(of: feature)
         return SettingsPageAppearance(
-            title: Text(module.displayName), symbolName: module.pageSymbolName, tint: module.tint,
+            title: Text(module.displayName), symbolName: module.symbolName, tint: module.tint,
             description: Text(module.summary))
     }
 }

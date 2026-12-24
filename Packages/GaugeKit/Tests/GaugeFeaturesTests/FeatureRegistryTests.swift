@@ -1,10 +1,10 @@
 import GaugeCore
 import GaugeTestSupport
-import GaugeUI
 import SwiftUI
 import Testing
 
 @testable import GaugeFeatures
+@testable import GaugeUI
 
 @Suite @MainActor struct FeatureRegistryTests {
     /// With a limit the switch says on which side of it the reading turns red; a title of the item's own
@@ -89,12 +89,19 @@ import Testing
         }
     }
 
-    /// The tiles of Settings' sidebar read as one set: none of them has a filled symbol. A menu bar item may.
-    @Test func everyPageHasAnOutlinedSymbol() {
-        let symbols = Dictionary(
-            uniqueKeysWithValues: FeatureRegistry.makeAll().map { ($0.featureID, type(of: $0).pageSymbolName) })
-        #expect(symbols["sound"] == "speaker.wave.2" && symbols["keepAwake"] == "cup.and.saucer")
-        #expect(!symbols.values.contains { $0.hasSuffix(".fill") }, "\(symbols)")
+    /// The coloured tiles in Settings read as one set, also where a tile stands for a menu bar item: the menu bar
+    /// has some of these symbols filled.
+    @Test func everyTileHasAnOutlinedSymbol() {
+        let features = FeatureRegistry.makeAll()
+        let symbols = Set(features.flatMap { [type(of: $0).symbolName] + $0.menuBarItems.map(\.symbolName) })
+        #expect(symbols.isSuperset(of: ["speaker.wave.2.fill", "mic.fill", "cup.and.saucer.fill"]), "\(symbols)")
+        for symbol in symbols {
+            let outline = SidebarIcon.outline(of: symbol)
+            #expect(!outline.hasSuffix(".fill"))
+            #expect(
+                GaugeIcon.isGaugeIcon(outline)
+                    || NSImage(systemSymbolName: outline, accessibilityDescription: nil) != nil, "\(outline)")
+        }
     }
 
     /// The main items have their module's colour, so Settings reads as one set.

@@ -157,13 +157,47 @@ private let mouseItemID = "battery.device.\(Fixture.mouseAddress)"
         // One report when it starts, and then at most every 30 seconds.
         #expect(harness.reader.reportCount == 1)
         monitor.stop()
-        #expect(monitor.relatedValue == nil)
         sampler.stop()
+        #expect(monitor.devices.connected.isEmpty)
         // Stopped before the first reading had its turn.
         monitor.start(sampler: sampler)
         monitor.stop()
         for _ in 0..<20 { await Task.yield() }
-        #expect(harness.reader.reportCount == 1 && monitor.relatedValue == nil)
+        #expect(harness.reader.reportCount == 1 && monitor.devices.connected.isEmpty)
+    }
+
+    /// The line in Battery's dropdown stands there from the start when there were devices the last time, so
+    /// that nothing below it moves, but without how many there were. The mouse is known at once and the
+    /// AirPods only with the report, and the line never counts the mouse alone.
+    @Test func theCountComesWithTheFirstReport() async {
+        let harness = Harness()
+        defer { harness.store.cleanUp() }
+        harness.reader.hid = [Fixture.mouseHID()]
+        harness.reader.reportData = Fixture.report(connected: [Fixture.mouse, Fixture.buds()])
+        let monitor = harness.monitor()
+        // Nil is no line, and an empty value one that is loading.
+        for before in [nil, ""] {
+            var said = [monitor.relatedValue]
+            let watching = Task {
+                while !Task.isCancelled {
+                    if said.last != monitor.relatedValue { said.append(monitor.relatedValue) }
+                    await Task.yield()
+                }
+            }
+            monitor.start(sampler: Sampler())
+            #expect(await waitUntil { said.last == "2 devices" })
+            watching.cancel()
+            #expect(said == [before, "2 devices"])
+            monitor.stop()
+        }
+        #expect(monitor.relatedValue == "")
+        // Settings read them meanwhile, and that isn't the first report after the start either.
+        await monitor.devices.refresh(forceReport: true)
+        #expect(monitor.relatedValue == "2 devices")
+        monitor.start(sampler: Sampler())
+        #expect(monitor.relatedValue == "")
+        #expect(await waitUntil { monitor.relatedValue == "2 devices" })
+        monitor.stop()
     }
 
     /// A line that opens again much later must not say how many there were.
@@ -177,9 +211,11 @@ private let mouseItemID = "battery.device.\(Fixture.mouseAddress)"
         monitor.stop()
         harness.reader.reportData = Fixture.report(connected: [])
         monitor.start(sampler: Sampler())
-        #expect(await waitUntil { harness.reader.reportCount == 2 })
-        #expect(monitor.relatedValue == nil)
+        #expect(await waitUntil { monitor.relatedValue == nil })
+        #expect(harness.reader.reportCount == 2)
         monitor.stop()
+        // None the last time, so no line until there is one again.
+        #expect(monitor.relatedValue == nil)
     }
 
     @Test func aDeviceInTheMenuBarIsSampled() async {

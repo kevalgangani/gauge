@@ -168,7 +168,7 @@ import os
         let model = DiskModel(reader: reader, now: { clock.now })
         await model.refreshVolumeList()
         #expect(DiskMonitor.volumeReading(model, uuid: "U-STICK").valueText != nil)
-        clock.advance(by: .seconds(61))
+        clock.advance(by: .seconds(91))
         #expect(DiskMonitor.volumeReading(model, uuid: "U-STICK").valueText == nil)
         #expect(DiskMonitor.volumeReading(model, uuid: "U-STICK", isWatched: true).valueText != nil)
     }
@@ -193,9 +193,11 @@ import os
         let value = { DiskMonitor.volumeReading(model, uuid: "U-STICK", isWatched: true).valueText }
         await model.sample()
         #expect(value() != nil)
-        clock.advance(by: .seconds(31))
-        await model.sample()
-        #expect(value() != nil)
+        for _ in 0..<2 {
+            clock.advance(by: .seconds(31))
+            await model.sample()
+            #expect(value() != nil)
+        }
         clock.advance(by: .seconds(31))
         await model.sample()
         #expect(value() == nil)
@@ -203,6 +205,36 @@ import os
         for _ in 0..<4 { release.signal() }
         #expect(await waitUntil { !model.isReadingVolumes })
         #expect(value() != nil)
+    }
+
+    /// The second list fails and the third takes its time.
+    @Test func oneFailedListLeavesAWatchedVolumeItsValue() async {
+        let release = DispatchSemaphore(value: 0)
+        let calls = OSAllocatedUnfairLock(initialState: 0)
+        let clock = TestClock()
+        let stick = volume("Stick", kind: .external, total: 1000, free: 250, uuid: "U-STICK")
+        let reader = FakeDiskReader(
+            volumes: [
+                .success(volumes([boardStartup, stick], at: 0)), .failure(ReadFailure()),
+                .success(volumes([boardStartup, stick], at: 62)),
+            ],
+            listGate: {
+                let call = calls.withLock {
+                    $0 += 1
+                    return $0
+                }
+                if call > 2 { release.wait() }
+            })
+        let model = DiskModel(reader: reader, now: { clock.now }, patience: .milliseconds(20))
+        model.trackedVolumeIDs = ["U-STICK"]
+        for _ in 0..<3 {
+            await model.sample()
+            #expect(DiskMonitor.volumeReading(model, uuid: "U-STICK", isWatched: true).valueText != nil)
+            clock.advance(by: .seconds(31))
+        }
+        #expect(calls.withLock { $0 } == 3)
+        release.signal()
+        #expect(await waitUntil { !model.isReadingVolumes })
     }
 
     @Test func aVolumeJustChosenGetsNoOldSample() async {
