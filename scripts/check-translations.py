@@ -7,6 +7,7 @@
 
 Failures make it exit 1; warnings are for a person or a second translator to look at. A failure that is
 right as it is goes into scripts/translation-exceptions.csv: language ("*" for all), rule, English, reason.
+A translation in a catalog also fails when it isn't "translated" or was made from other English.
 While no catalog has a translation, there is nothing to check.
 """
 import argparse
@@ -178,6 +179,11 @@ def main(arguments, root=translations.ROOT):
         failed, warned = report(language, check_language(lines, language, terms), exceptions)
         print_longest(lines, language)
         failures, warnings = failures + failed, warnings + warned
+    # Exceptions don't reach these: a translation of other English is never right as it is.
+    for found in [] if parsed.work else translations.stale(root):
+        if not parsed.language or found.startswith(parsed.language + ":"):
+            print("FAIL " + found)
+            failures += 1
     print("Translations: %d failures and %d warnings in %d languages." % (failures, warnings, len(checked)))
     return 1 if failures else 0
 

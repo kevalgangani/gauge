@@ -197,11 +197,14 @@ class CommandTests(unittest.TestCase):
         self.catalog.parent.mkdir(parents=True)
         (self.root / "scripts").mkdir()
 
-    def run_check(self, localizations, exceptions=""):
+    def run_check(self, localizations, exceptions="", recorded="Quit Gauge"):
         entry = {"comment": "A button.", "localizations": {
             language: {"stringUnit": {"state": "translated", "value": value}}
             for language, value in localizations.items()}}
         self.catalog.write_text(json.dumps({"strings": {"Quit Gauge": entry}}), encoding="utf-8")
+        catalog = self.catalog.relative_to(self.root).as_posix()
+        translations.write_sources(
+            self.root, {(catalog, "Quit Gauge", language): recorded for language in localizations})
         (self.root / check.EXCEPTIONS).write_text("language,rule,english,reason\n" + exceptions, encoding="utf-8")
         with contextlib.redirect_stdout(io.StringIO()) as printed:
             status = check.main([], self.root)
@@ -214,6 +217,12 @@ class CommandTests(unittest.TestCase):
         status, printed = self.run_check({"de": "Gauge beenden"})
         self.assertEqual(status, 1)
         self.assertEqual(printed.count("[missing]"), 6)
+
+    def test_a_translation_of_other_english_fails_whatever_the_exceptions_say(self):
+        everywhere = dict.fromkeys(translations.LANGUAGES, "Quit Gauge")
+        status, printed = self.run_check(everywhere, "*,same,Quit Gauge,A name\n*,ending,Quit Gauge,no\n", "Quit")
+        self.assertEqual(status, 1)
+        self.assertEqual(printed.count("the English changed"), 7)
 
     def test_an_exception_needs_a_reason_and_then_counts(self):
         everywhere = dict.fromkeys(translations.LANGUAGES, "Quit Gauge")
