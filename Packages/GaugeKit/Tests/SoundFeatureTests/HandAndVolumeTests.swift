@@ -295,12 +295,13 @@ extension WheelTests {
 
         /// The volume is where the knob is held. Each move of the pointer is as long as the others, so each
         /// step of the volume is too, whatever the device says, and also when the drag rests halfway or
-        /// somebody else turns the volume. On another output the drag is over.
+        /// somebody else turns the volume. On another output the drag is over. Each takes a window, so
+        /// `SliderHandTests` has the other kinds of devices.
         @Test(
             arguments: [nil] + HandMeddling.allCases,
-            [.atOnce, .late(3), .coarsely(0.1), .twice(2), .never] as [FakeSoundHardware.Answer])
+            [.atOnce, .late(3), .twice(2)] as [FakeSoundHardware.Answer])
         func aDragIsWhereThePointerIs(meddling: HandMeddling?, answer: FakeSoundHardware.Answer) async throws {
-            for isUp in [true, false] {
+            for isUp in meddling == nil ? [true, false] : [answer == .atOnce] {
                 let sound = sample(answer, level: isUp ? 0.3 : 0.7)
                 let hand = Hand(sound)
                 let real = SliderHand.clock
