@@ -70,8 +70,6 @@ public final class <Name>Monitor: Feature {
     public var isAvailable: Bool { true }
     public var menuBarItems: [MenuBarItem] { [] }
     public var detailView: AnyView { AnyView(EmptyView()) }
-    /// Nil: settings go into the tabs (step 6).
-    public var settingsView: AnyView? { nil }
     public func start(sampler: Sampler) {}
     public func stop() {}
     public func detailDidOpen() {}
@@ -83,13 +81,15 @@ Then:
 
 1. **`Sources/GaugeFeatures/FeatureRegistry.swift`**: import the module and add it to `makeAll()`. The order there is the menu bar's order for a new user.
 2. **`App/Gauge/SettingsDestination.swift`**: add the id to `sidebarOrder`. A module that isn't named there comes last.
-3. A module that should be **off until switched on** says `public static let isOnByDefault = false`, as Clock does.
+3. **`App/Gauge/Welcome/WelcomeItem.swift`**: a card in `WelcomeItem.all`, at the same place as in `sidebarOrder`, such as `WelcomeItem(id: "<id>", subtitle: "What it shows", shows: .item("<id>"))`. The subtitle goes in the app's `Localizable.xcstrings`.
+4. A module that should be **off until switched on** says `public static let isOnByDefault = false`, as Clock does.
 
 Some tests list every module, and fail until yours is in them. That is on purpose:
 
 - `GaugeFeaturesTests/FeatureRegistryTests`: the order, and each module's summary and colour.
 - `GaugeFeaturesTests/CombinedBlocksTests`: which sections an open block of Combined shows.
 - `App/GaugeTests/ModuleTabsTests`: the sidebar's order, and which modules are its last.
+- `App/GaugeTests/Welcome/WelcomeModelTests`: a card for every module.
 
 A new module with an item that is on by default also changes what 1.7.0 users see after updating. `MenuBarOf170Tests` guards that, so keep new items off (`defaultEnabled: false`) unless that is the point.
 
@@ -296,6 +296,8 @@ enum <Name>Dropdown {
     static let details = DropdownSection(
         id: "details", title: LocalizedStringResource("Details", bundle: .<name>Feature))
     static let sections = [DropdownSection.overview, graph, details, .apps]
+    /// The sections with something in them on this Mac now.
+    static let present: Set = [DropdownSection.overview.id, graph.id, details.id]
 
     static let usage = DropdownColorWell(
         id: "usage", title: LocalizedStringResource("Usage", bundle: .<name>Feature),
@@ -304,7 +306,7 @@ enum <Name>Dropdown {
     @MainActor static func customization(settings: SettingsStore) -> DropdownCustomization {
         DropdownCustomization(
             featureID: <Name>Monitor.id, sections: sections, colorWells: [usage, .sectionTitles],
-            settings: settings)
+            settings: settings, present: { present })
     }
 }
 ```
@@ -321,13 +323,8 @@ struct <Name>DetailView: View {
     let customization: DropdownCustomization?
 
     var body: some View {
-        SectionedDropdown(
-            customization: customization, sections: <Name>Dropdown.sections,
-            present: ["overview", "graph", "details"]
-        ) {
-            DropdownHeader(
-                title: <Name>Monitor.displayName, context: nil,
-                value: model.displayed.map { Formatters.percent($0) }, unit: nil)
+        SectionedDropdown(customization: customization, sections: <Name>Dropdown.sections) {
+            DropdownHeader(title: <Name>Monitor.displayName)
         } section: { id in
             switch id {
             case DropdownSection.overview.id: <Name>Overview(model: model)
@@ -355,7 +352,9 @@ struct <Name>Details: View {
 }
 ```
 
-`present` names the sections that have something to show on this Mac now. The header's value isn't drawn here: Combined shows it beside the module's name.
+`present:` says which sections have something to show on this Mac now; the dropdown leaves the others out, and so does Combined. It is called while drawing, so read only what views can observe: Network leaves out its public address until that is allowed.
+
+`DropdownHeader(title:value:)` draws the name and two buttons. `value` isn't drawn there: it is for a module without an overview, and Combined shows it beside the name ("2 devices"). Leave it out where a ring says it already.
 
 Colours come from `GaugeColor` and, where the user can change them, from the palette: `@Environment(\.dropdownPalette) private var palette`, then `palette.color(<Name>Dropdown.usage)`. A new meaning gets a new name in `GaugeColor`, a system colour.
 
@@ -419,6 +418,12 @@ struct <Name>History: View {
 }
 ```
 
+A section has a few options:
+
+- `opensAt: .day` draws that range until the user picks one, once something of it is recorded. Battery opens at a day, since ten minutes of charge say little.
+- `.recorded(chart, lines, showsLegend: false)` leaves out the live legend, where the one value already stands beside the graph.
+- `.footer { ... }` adds lines under the graph, inside the section, such as Battery's time on battery. An open block of Combined leaves them out.
+
 Use `scale: .fixed` when the values have a natural maximum, the same one the ring and the menu bar item use. `.peak(floor:)` follows the values; then an ordinary reading can look like the top.
 
 ### Rows
@@ -430,6 +435,7 @@ Sections are `Tile(title:)`s, except the overview and history. Use the shared ro
 | `ValueRow` | A name and its value. |
 | `BarRow` | A name, a bar and a value. |
 | `DisclosureRow` | A row that opens to show more. Leave out `trailing` when it has no value. |
+| `SwitchRow` | A name and its switch. |
 | `ProcessSection` | The busiest apps or processes, with their actions (CPU, Memory). Rows come from `ProcessOwners.rows(...)`. |
 | `LegendRow`, `LoadStateView`, `WarningLabel`, `RelatedModuleRow`, `PairRow`, `CapacityBar` | What their names say. |
 
@@ -439,9 +445,9 @@ Sections are `Tile(title:)`s, except the overview and history. Use the shared ro
 
 A module's block in the Combined dropdown is its name, its header's value and its overview, with nothing to add. Opened, it adds the sections marked `isInCombined` that the user hasn't hidden: the main graph and the busiest processes, which draw themselves in short.
 
-- If a marked section can be there with nothing in it (no temperature sensor, a process list set to None), say so in `hasContent(inSection:)`, so the block doesn't open to nothing.
-- An open block draws the graph without a legend. Draw only what reads without one, or pass `keepsLegendInCombined:`.
-- A dropdown without an overview shows its first section, and says `hasNameInSummary` is `false`.
+- A marked section can have nothing in it (no temperature sensor, a process list set to None). Leave its id out of `present:` then, so the block doesn't open to nothing.
+- An open block draws the live graph without its title, menu, footer or legend. Where the graph's colours mean something else in the ring above it, pass `keepsLegendInCombined: true`.
+- A dropdown without an overview shows its first section in the block, under the name. One whose overview isn't an `OverviewSection` says `hasNameInSummary` is `false`, so the name is put above it.
 
 ### A command
 
@@ -485,8 +491,10 @@ struct <Name>SettingsView: View {
 
 - Which tabs have something is asked when the modules are listed, not at each reading. Whether you return rows must not depend on a reading; what is in them may.
 - Use the system's controls: `Toggle`, `SettingsPicker` (not a bare `Picker`), `SliderRow`, `LabeledContent`. Shared parts are in `GaugeUI/Settings`; `ShortcutRow` is in `HotkeyKit`.
+- A switch in a row that draws the name itself is a `BareSwitch`, not a `Toggle` with `labelsHidden()`, which VoiceOver can read but not press.
+- A list the user reorders is a `ReorderableList` in Settings, which can stand in columns, or `DraggableRows` elsewhere. Give a dragged list actions too, such as Move Up and Move Down; `ReorderableList` does.
 - A section's `note` is a line under its name on the Dropdown tab. It can link to another tab: `"Choose cities in [Options](tab:options)."`
-- The preview draws your real `detailView` as a picture (`\.isPicture`) and calls `detailDidOpen()` and `detailDidClose()`. It starts your module first if nothing else runs it, so a module that acts rather than reads must not change anything just by being looked at.
+- The preview draws your real `detailView` as a picture (`\.isPicture`) and calls `detailDidOpen()` and `detailDidClose()`. It starts your module first if nothing else runs it, and Welcome runs modules too, to show their readings. A module that acts rather than reads must not change anything just by being looked at: the app then calls `setReadOnly(true)` before `start`, and `setReadOnly(false)` once it is needed for real. Sound applies no saved volume or device until then. A module that only reads ignores it.
 
 ### Saved options
 
@@ -511,7 +519,7 @@ Keys start with the feature's id and never change. A missing or unknown value re
 
 ## 7. Shortcuts
 
-Actions of the module (not "open the dropdown", which every module has) go in `shortcuts`, as `FeatureShortcut`s. The app lists them on Options and under General.
+Actions of the module (not "open the dropdown", which every module has) go in `shortcuts`, as `FeatureShortcut`s. The app lists them on Options and under General > Keyboard shortcuts. To name the keys in your own text, as Sound's Mic Mute notice does, implement `setShortcutTexts(_:)`.
 
 ## 8. History
 
@@ -548,7 +556,7 @@ An entry in `Localizable.xcstrings`, under `"strings"`:
 "Usage history" : { "comment" : "Title of the graph in the dropdown." }
 ```
 
-`scripts/lint.sh` compares each module's code with its catalog (`scripts/check-texts.py`) and fails on a text that is missing or no longer used, an entry without a comment, and a number without plural forms.
+`scripts/lint.sh` compares each module's code with its catalog (`scripts/check-texts.py`) and fails on a text that is missing or no longer used, an entry without a comment, a number without plural forms, and an English value that differs from the code's. A string that reads like words and is none, such as a key of another program's report, says so with a `// not a text: why` comment.
 
 Every label, row and graph needs to read well aloud: see [ACCESSIBILITY.md](../ACCESSIBILITY.md).
 

@@ -40,7 +40,9 @@ The app's tests read and press views, but never see the real menu bar. Before a 
 - [ ] Each enabled item appears in the menu bar and updates at the chosen interval; clicking it opens its popover, which shows data at once.
 - [ ] Changing an item's style in Settings updates the menu bar immediately.
 - [ ] **No lockout:** turn off every item in Settings. A single Gauge icon (a gauge symbol) appears instead; its menu has **Gauge Settings…** (⌘,) and **Quit Gauge** (⌘Q), and Settings opens in front. Turning an item back on removes the icon.
-- [ ] **First launch:** with fresh settings the menu bar stays empty and Welcome opens; Continue puts the chosen items there.
+- [ ] **First launch:** with fresh settings the menu bar stays empty and Welcome opens. Its strip follows the switches with live values, nothing is saved until Continue, and Continue puts the chosen items there.
+- [ ] **Welcome again** (General › Welcome window › Show): switches start as the current settings; turning a module off and on again brings back the items it had.
+- [ ] **General:** launch at login, update frequency, temperature unit, pause, menu bar order and gaps, history and Clear History, and Edit Shortcuts, where a shortcut that is taken is refused.
 - [ ] **Update:** with settings saved by the last release, everything is where it was.
 - [ ] **Reopen:** with Gauge running, open it again from Finder or Spotlight. The Settings window opens in front.
 - [ ] **Menu bar styles:** for each item, try every style it offers. Everything is template-coloured; the item's width does not change as the value moves (for example 5% to 100%) or shows "—".

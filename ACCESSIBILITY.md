@@ -18,17 +18,28 @@ supports today, what it doesn't yet, and how to tell us about a barrier.
   and its value, and each reading beside it as its name and value. A row that opens says
   whether it is expanded or collapsed. A process row is read in one piece, with its context
   menu's commands as actions.
+- **Disks.** A volume row is read with its name, free space and use. Its button says which disk
+  it ejects, disconnects or mounts, and a question before other disks are ejected too, or a
+  failure, is announced.
+- **Sound.** An app's row is read with its name, whether it is playing and why it has no slider
+  or which output it uses, and pinning, hiding and moving it are actions. Its slider is read in
+  percent, and the percent is a button that lets you type a value.
+- **Combined.** A module's name is a button that says expanded or collapsed, or, where there
+  is nothing to add, that it opens the module's dropdown.
 - **Graphs.** A live graph says its latest values. The time range is a control of its own, and
   a recorded graph or the history window carries an Audio Graph description, so VoiceOver can
   play it as sound and read its range and values.
-- **Settings.** Switches, pop-up buttons and sliders are the system's own. The pictures you
-  choose a style from act as one group of radio buttons.
-- **Alternatives to dragging.** Anything you can drag also has VoiceOver actions: Move Left
-  and Move Right in Menu Bar Order; Move Up, Move Down and Remove in lists such as a module's
-  items and dropdown sections.
-- **Keyboard.** Each module's dropdown can have its own hotkey (Settings › General › Hotkeys),
-  so you can open it without the pointer. In a module's Menu Bar Items, the arrow keys choose
-  an item and the Delete key removes it.
+- **Settings.** Switches, pop-up buttons and sliders are the system's own. A switch beside a
+  name in a row is read with that name. The pictures you choose a style from act as one group
+  of radio buttons.
+- **Alternatives to dragging.** Anything you can drag also has VoiceOver actions: Move Up,
+  Move Down and, where a row can be removed, Remove in Menu Bar Order and lists such as a
+  module's items and dropdown sections; Move Up and Move Down on Sound's apps.
+- **Keyboard.** Each module's dropdown can have its own hotkey (Settings › General ›
+  Keyboard shortcuts › Edit Shortcuts), so you can open it without the pointer. With macOS's
+  Keyboard Navigation on, Tab stops at the handle of a row that can be moved, and the arrow
+  keys move it. In a module's list of menu bar items, the arrow keys choose an item and the
+  Delete key removes it.
 - **Reduce Motion.** With Reduce Motion on, rows open, lists change, graph ranges switch and
   dropdowns and the Settings window resize without animation.
 - **System appearance.** Gauge uses standard SwiftUI and AppKit controls, system fonts and
@@ -59,6 +70,8 @@ supports today, what it doesn't yet, and how to tell us about a barrier.
 - **Menu bar warnings use colour.** When a reading crosses its warning level, the menu bar
   item turns red. The value itself stays visible, and VoiceOver reads it, but the item has no
   second visual cue besides the colour yet.
+- **Mic Mute's notice isn't spoken.** Turning Mic Mute on or off shows a notice on screen
+  that VoiceOver doesn't announce. The Sound dropdown's switch says whether it is on.
 - **Differentiate Without Colour.** Graphs tell their lines apart by colour; Gauge doesn't
   yet change them when Differentiate Without Colour is on.
 - **Text size.** The menu bar uses the system's menu bar font, and dropdowns use fixed system
