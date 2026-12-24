@@ -11,6 +11,8 @@ protocol LoginItemControlling {
     var needsApproval: Bool { get }
     /// Registers or unregisters Gauge as a login item.
     func setEnabled(_ isOn: Bool) throws
+    /// Opens the place in System Settings where the user approves it.
+    func openSystemSettings()
 }
 
 /// The app's own login item, through `SMAppService.mainApp`.
@@ -29,4 +31,6 @@ struct SystemLoginItem: LoginItemControlling {
             try SMAppService.mainApp.unregister()
         }
     }
+
+    func openSystemSettings() { SMAppService.openSystemSettingsLoginItems() }
 }

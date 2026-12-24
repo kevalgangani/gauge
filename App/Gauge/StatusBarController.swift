@@ -49,7 +49,10 @@ final class StatusBarController: NSObject {
     /// something holds them running.
     var featuresRunningUnseen: Set<FeatureID> = []
     /// The modules each ``ModuleHold`` keeps running.
-    var heldModules: [ObjectIdentifier: Set<FeatureID>] = [:]
+    var heldModules: [ObjectIdentifier: ModuleHold.Modules] = [:]
+    /// Whether the menu bar has been filled. On first launch that is only once Welcome has finished:
+    /// until then the modules' own defaults must not show, or run, what nobody chose.
+    private(set) var hasFilledMenuBar = false
     /// The holds of the open dropdowns, by popover.
     var dropdownHolds: [ObjectIdentifier: ModuleHold] = [:]
     /// The related module that an item's open dropdown shows instead of its own, by item.
@@ -116,7 +119,7 @@ final class StatusBarController: NSObject {
         for feature in features {
             feature.observeMenuBarItems { [weak self] in
                 guard let self else { return }
-                self.reload()
+                if self.hasFilledMenuBar { self.reload() }
                 self.onItemsChange?()
             }
         }
@@ -140,6 +143,7 @@ final class StatusBarController: NSObject {
     /// An item turned on later then lands in its place instead of at the far left.
     func reload() {
         guard !hasLeftMenuBar else { return }
+        hasFilledMenuBar = true
         #if DEBUG
             defer { openDemoDropdownIfAsked() }
         #endif

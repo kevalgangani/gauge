@@ -13,6 +13,9 @@ final class FakeLoginItem: LoginItemControlling {
     var needsApproval = false
     var error: Failure?
     private(set) var changes: [Bool] = []
+    private(set) var settingsOpened = 0
+
+    func openSystemSettings() { settingsOpened += 1 }
 
     func setEnabled(_ isOn: Bool) throws {
         changes.append(isOn)

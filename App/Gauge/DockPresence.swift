@@ -50,7 +50,8 @@ final class DockPresence: NSObject {
         if !isOneOpen { setPolicy(.accessory) }
     }
 
-    private static func activateAndOrderFront(_ window: NSWindow) {
+    /// Shows `window` in front of other apps without giving Gauge a Dock icon.
+    static func activateAndOrderFront(_ window: NSWindow) {
         NSApp.activate()
         window.makeKeyAndOrderFront(nil)
         // An app that just got its Dock icon isn't always given the front; show the window anyway.

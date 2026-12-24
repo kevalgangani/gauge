@@ -20,6 +20,8 @@ struct WelcomeItem: Identifiable {
     let shows: Shows
     /// Whether it is on when the Welcome window first opens.
     var isOnByDefault = false
+    /// What to say instead on a Mac without the item with an id.
+    var subtitleWithout: (itemID: String, subtitle: LocalizedStringResource)?
 
     /// Battery, which is left out, not greyed out, on a Mac without a battery.
     static let batteryID: FeatureID = "battery"
@@ -30,7 +32,8 @@ struct WelcomeItem: Identifiable {
         WelcomeItem(id: "memory", subtitle: "Usage and pressure", shows: .item("memory"), isOnByDefault: true),
         WelcomeItem(id: "disk", subtitle: "Space and activity", shows: .item("disk")),
         WelcomeItem(
-            id: "sensors", subtitle: "Hottest sensor and fans", shows: .item("temperature"), isOnByDefault: true),
+            id: "sensors", subtitle: "Hottest sensor and fans", shows: .item("temperature"), isOnByDefault: true,
+            subtitleWithout: ("fans", "Hottest sensor")),
         WelcomeItem(id: "network", subtitle: "Upload and download", shows: .item("network")),
         WelcomeItem(id: batteryID, subtitle: "Charge and health", shows: .item("battery")),
         WelcomeItem(id: "bluetooth", subtitle: "AirPods, mouse, keyboard", shows: .devices),

@@ -54,12 +54,18 @@ public enum MenuBarLayout {
     /// while it is on, the Combined item (shown when it has a reading to draw), in
     /// the saved menu bar order. Without a saved order they follow feature order, each
     /// item's instances in the order they were added.
-    public static func instances(features: [any Feature], settings: SettingsStore) -> [MenuBarInstance] {
+    ///
+    /// `choices` are applied to the saved settings, without saving them.
+    public static func instances(
+        features: [any Feature], settings: SettingsStore, choosing choices: MenuBarChoices = MenuBarChoices()
+    ) -> [MenuBarInstance] {
         var instances: [MenuBarInstance] = []
         for feature in features where feature.isAvailable {
-            let isModuleOn = settings.isModuleEnabled(feature.featureID)
+            let isModuleOn = choices.modules[feature.featureID] ?? settings.isModuleEnabled(feature.featureID)
             for item in feature.menuBarItems {
-                for id in settings.instanceIDs(templateID: item.id, default: item.defaultEnabled) {
+                let isItemOn =
+                    choices.items[item.id] ?? settings.isEnabled(itemID: item.id, default: item.defaultEnabled)
+                for id in isItemOn ? settings.savedInstanceIDs(templateID: item.id) : [] {
                     instances.append(
                         MenuBarInstance(
                             id: id, content: .item(item, feature: feature), isShown: isModuleOn && item.isPresent))
@@ -67,8 +73,9 @@ public enum MenuBarLayout {
             }
         }
         instances += settings.spacerIDs.map { MenuBarInstance(id: $0, content: .spacer, isShown: true) }
-        if settings.isCombinedEnabled {
-            let hasReadings = !CombinedLayout.labelEntries(features: features, settings: settings).isEmpty
+        if choices.isCombinedOn ?? settings.isCombinedEnabled {
+            let readings = CombinedLayout.labelEntries(features: features, settings: settings, choosing: choices)
+            let hasReadings = !readings.isEmpty
             instances.append(
                 MenuBarInstance(id: MenuBarInstanceID.combinedID, content: .combined, isShown: hasReadings))
         }

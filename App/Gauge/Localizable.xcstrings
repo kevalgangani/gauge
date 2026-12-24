@@ -232,6 +232,9 @@
     "Hotkey" : {
 
     },
+    "Hottest sensor" : {
+      "comment" : "Welcome window. What the Sensors card shows on a Mac without fans."
+    },
     "Hottest sensor and fans" : {
       "comment" : "Welcome window. What the Sensors card shows."
     },

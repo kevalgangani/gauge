@@ -1,6 +1,5 @@
 import GaugeCore
 import GaugeUI
-import OSLog
 import Observation
 import SwiftUI
 
@@ -24,14 +23,23 @@ final class WelcomeModel {
 
     /// Whether Gauge should start at login. Applied by `finish()`.
     var launchAtLogin: Bool {
-        didSet { launchAtLoginError = nil }
+        get { wantsLaunchAtLogin }
+        set {
+            wantsLaunchAtLogin = newValue
+            isLaunchAtLoginTouched = true
+            login.dismissError()
+        }
     }
 
-    /// Why the login item couldn't be changed, shown under the Launch at Login row.
-    private(set) var launchAtLoginError: String?
+    /// Why the login item couldn't be changed, shown under the cards.
+    var launchAtLoginError: String? { login.error }
 
+    /// Changes the login item, and says why macOS refused.
+    private let login: LaunchAtLogin
+    private var wantsLaunchAtLogin: Bool
+    private var isLaunchAtLoginTouched = false
     /// The switches the user has changed.
-    private var choices: [FeatureID: Bool] = [:]
+    private var switches: [FeatureID: Bool] = [:]
     /// Runs what is chosen, so the strip shows its readings.
     @ObservationIgnored private var hold: ModuleHold?
     /// Lets Bluetooth look for devices: until it has found one it has nothing to choose.
@@ -40,12 +48,9 @@ final class WelcomeModel {
     /// The first time, an item starts as Welcome's own default, unless a choice for it is already
     /// saved, and Launch at Login starts on. Shown again, the switches start as the current settings.
     @ObservationIgnored private let isFirstShowing: Bool
-    @ObservationIgnored private let settingsModel: SettingsModel
+    @ObservationIgnored let settingsModel: SettingsModel
     @ObservationIgnored private let settings: SettingsStore
-    @ObservationIgnored private let loginItem: any LoginItemControlling
     @ObservationIgnored private let unavailableItemIDs: Set<String>
-
-    private static let logger = Log.logger(category: "app")
 
     /// Creates the state for one showing of the window.
     ///
@@ -56,10 +61,11 @@ final class WelcomeModel {
     ) {
         self.settingsModel = settingsModel
         self.settings = settings
-        self.loginItem = loginItem
         self.unavailableItemIDs = unavailableItemIDs
+        let login = LaunchAtLogin(item: loginItem)
+        self.login = login
         self.isFirstShowing = !settings.hasSeenWelcome
-        self.launchAtLogin = !settings.hasSeenWelcome || loginItem.isEnabled
+        self.wantsLaunchAtLogin = !settings.hasSeenWelcome || login.isOn
     }
 
     // MARK: - Cards
@@ -74,16 +80,23 @@ final class WelcomeModel {
             return Row(id: item.id, appearance: .combined, subtitle: item.subtitle, isAvailable: true, item: item)
         }
         guard let feature = feature(item) else { return nil }
-        let isAvailable = !entries(item).isEmpty
+        // One that has nothing to turn on has no switch, such as Bluetooth without a device.
+        let isAvailable = !chosen(item).isEmpty
         guard isAvailable || item.id != WelcomeItem.batteryID else { return nil }
-        let subtitle: LocalizedStringResource =
-            switch item.shows {
-            case _ where isAvailable: item.subtitle
-            case .devices: "No device connected yet"
-            case .item, .combined: "Not available on this Mac"
-            }
         return Row(
-            id: item.id, appearance: .module(feature), subtitle: subtitle, isAvailable: isAvailable, item: item)
+            id: item.id, appearance: .module(feature), subtitle: subtitle(item, isAvailable: isAvailable),
+            isAvailable: isAvailable, item: item)
+    }
+
+    private func subtitle(_ item: WelcomeItem, isAvailable: Bool) -> LocalizedStringResource {
+        guard isAvailable else {
+            if case .devices = item.shows { return "No device connected yet" }
+            return "Not available on this Mac"
+        }
+        guard let without = item.subtitleWithout, !entries(item).contains(where: { $0.id == without.itemID }) else {
+            return item.subtitle
+        }
+        return without.subtitle
     }
 
     private func feature(_ item: WelcomeItem) -> (any Feature)? {
@@ -97,13 +110,13 @@ final class WelcomeModel {
 
     /// Whether `row`'s switch is on. Always off for an unavailable one.
     func isOn(_ row: Row) -> Bool {
-        row.isAvailable && (choices[row.id] ?? startsOn(row.item))
+        row.isAvailable && (switches[row.id] ?? startsOn(row.item))
     }
 
     /// Turns `row`'s switch on or off. Ignored for an unavailable one.
     func setOn(_ isOn: Bool, _ row: Row) {
         guard row.isAvailable else { return }
-        choices[row.id] = isOn
+        switches[row.id] = isOn
         if hold != nil { holdChosen() }
     }
 
@@ -127,33 +140,72 @@ final class WelcomeModel {
         }
     }
 
-    /// The items a switch that is on stands for.
+    /// The items a switch that is on stands for: those shown now, else those Welcome hid when it was
+    /// turned off, else the module's main one. Never a device that isn't connected, unless it is in the
+    /// menu bar already.
     private func chosen(_ item: WelcomeItem) -> [SettingsModel.Entry] {
         let shown = shown(item)
         guard shown.isEmpty else { return shown }
-        let entries = entries(item)
-        switch item.shows {
-        case .item(let id): return entries.filter { $0.id == id }
-        case .devices:
-            let connected = entries.filter(\.item.isPresent)
-            return connected.isEmpty ? entries : connected
-        case .combined: return []
+        let present = entries(item).filter(\.item.isPresent)
+        let hidden = settings.itemsHiddenByWelcome(item.id)
+        let hadBefore = present.filter { hidden.contains($0.id) }
+        guard hadBefore.isEmpty else { return hadBefore }
+        return switch item.shows {
+        // A Mac can lack the main one, such as a temperature sensor, and have another.
+        case .item(let id): entries(item).first { $0.id == id }.map { [$0] } ?? Array(present.prefix(1))
+        case .devices: present
+        case .combined: []
         }
     }
 
-    // MARK: - The strip
+    // MARK: - What Continue saves
 
-    /// What the choices put in the menu bar, in its order, Combined last.
-    var previews: [WelcomePreview] {
-        let chosenRows = rows.filter(isOn)
-        let ids = Set(chosenRows.flatMap { chosen($0.item) }.map(\.id))
-        let items = settingsModel.entries.filter { ids.contains($0.id) }
-            .map { WelcomePreview(id: $0.id, content: .item($0.item, $0.item.options(in: settings))) }
-        guard chosenRows.contains(where: { $0.id.rawValue == MenuBarInstanceID.combinedID }) else { return items }
-        return items + [
-            WelcomePreview(id: MenuBarInstanceID.combinedID, content: .combined(settingsModel.combined.labelEntries))
-        ]
+    /// What the switches change. The strip shows the menu bar with it, and ``finish()`` saves it.
+    var choices: MenuBarChoices {
+        var choices = MenuBarChoices()
+        // They have no card, so their own default would put them in the menu bar unasked.
+        if isFirstShowing { for id in unavailableItemIDs { choices.items[id] = false } }
+        for row in rows where row.isAvailable {
+            let isOn = isOn(row)
+            // Shown again, a switch nobody touched leaves everything as it is. The first time all are
+            // written, so later changes to an item's default don't move it.
+            guard isFirstShowing || isOn != startsOn(row.item) else { continue }
+            if case .combined = row.item.shows {
+                if isOn != settingsModel.combined.isEnabled { choices.isCombinedOn = isOn }
+            } else if isOn {
+                if !settings.isModuleEnabled(row.id) { choices.modules[row.id] = true }
+                for entry in chosen(row.item) { choices.items[entry.id] = true }
+            } else {
+                hide(row.item, in: &choices)
+            }
+        }
+        return choices
     }
+
+    private func hide(_ item: WelcomeItem, in choices: inout MenuBarChoices) {
+        // One that is off until it is wanted, such as Clock, goes off as a whole. The others stay on:
+        // Combined, shortcuts and other modules' dropdowns can show them without an item.
+        guard feature(item).map({ type(of: $0).isOnByDefault }) ?? true else {
+            choices.modules[item.id] = false
+            return
+        }
+        for entry in shown(item) { choices.items[entry.id] = false }
+        if isFirstShowing, case .item(let id) = item.shows { choices.items[id] = false }
+    }
+
+    /// The menu bar as Continue makes it, left to right.
+    var instances: [MenuBarInstance] {
+        // Reading the entries makes the strip follow a device that comes or goes.
+        _ = settingsModel.entries.count
+        return MenuBarLayout.instances(features: settingsModel.features, settings: settings, choosing: choices)
+    }
+
+    /// What Combined shows then.
+    var combinedEntries: [CombinedLabelEntry] {
+        CombinedLayout.labelEntries(features: settingsModel.features, settings: settings, choosing: choices)
+    }
+
+    // MARK: - While the window is open
 
     /// Takes readings for the strip and looks for Bluetooth devices, until ``stop()``.
     func start() {
@@ -161,7 +213,8 @@ final class WelcomeModel {
         for item in WelcomeItem.all {
             guard case .devices = item.shows, let feature = feature(item), feature.isAvailable else { continue }
             let detail = PreviewedDetail(feature: feature, controller: settingsModel.controller)
-            detail.isOn = settingsModel.isModuleEnabled(item.id)
+            // Also with the module off: a device that is there is what it can be turned on for.
+            detail.isOn = true
             detail.isRead = !settingsModel.isPaused
             detail.isInWindow = true
             devices = detail
@@ -177,7 +230,7 @@ final class WelcomeModel {
 
     private func holdChosen() {
         // The new hold comes before the old one goes, so nothing is stopped in between.
-        hold = settingsModel.controller.holdRunning(Set(rows.filter(isOn).map(\.id)))
+        hold = settingsModel.controller.holdRunning(Set(rows.filter(isOn).map(\.id)), evenIfOff: true)
     }
 
     // MARK: - Continue
@@ -189,64 +242,35 @@ final class WelcomeModel {
     ///   what macOS has, the error is shown, nothing is saved and the window should stay open.
     func finish() -> Bool {
         guard applyLaunchAtLogin() else { return false }
-        var items: [String: Bool] = [:]
-        var combined: Bool?
-        for row in rows where row.isAvailable {
-            let isOn = isOn(row)
-            // Shown again, a switch nobody touched leaves everything as it is. The first time all are
-            // written, so later changes to an item's default don't move it.
-            guard isFirstShowing || isOn != startsOn(row.item) else { continue }
-            if case .combined = row.item.shows {
-                combined = isOn
-            } else {
-                items.merge(save(isOn, row.item)) { $1 }
-            }
-        }
-        settingsModel.setEnabled(items)
-        if let combined, combined != settingsModel.combined.isEnabled { settingsModel.combined.setEnabled(combined) }
+        let choices = choices
+        rememberHidden(choices)
+        for (id, isOn) in choices.modules { settings.setModuleEnabled(isOn, id) }
+        settingsModel.setEnabled(choices.items)
+        if let isCombinedOn = choices.isCombinedOn { settingsModel.combined.setEnabled(isCombinedOn) }
         settings.hasSeenWelcome = true
         return true
     }
 
-    /// Switches the module of `item` where that is needed, and returns which of its items to show or
-    /// hide.
-    private func save(_ isOn: Bool, _ item: WelcomeItem) -> [String: Bool] {
-        if isOn {
-            if !settings.isModuleEnabled(item.id) { settings.setModuleEnabled(true, item.id) }
-            return Dictionary(uniqueKeysWithValues: chosen(item).map { ($0.id, true) })
+    /// Notes what is hidden with a whole card, to bring it back with the card.
+    private func rememberHidden(_ choices: MenuBarChoices) {
+        guard !isFirstShowing else { return }
+        for item in WelcomeItem.all {
+            let ids = shown(item).map(\.id)
+            if !ids.isEmpty, ids.allSatisfy({ choices.items[$0] == false }) {
+                settings.setItemsHiddenByWelcome(ids, item.id)
+            } else if choices.items.contains(where: { id, isOn in isOn && entries(item).contains { $0.id == id } }) {
+                settings.setItemsHiddenByWelcome([], item.id)
+            }
         }
-        // One that is off until it is wanted, such as Clock, goes off as a whole. The others stay on:
-        // Combined, shortcuts and other modules' dropdowns can show them without an item.
-        guard feature(item).map({ type(of: $0).isOnByDefault }) ?? true else {
-            settings.setModuleEnabled(false, item.id)
-            return [:]
-        }
-        var hidden = Dictionary(uniqueKeysWithValues: shown(item).map { ($0.id, false) })
-        if isFirstShowing, case .item(let id) = item.shows { hidden[id] = false }
-        return hidden
     }
 
     private func applyLaunchAtLogin() -> Bool {
-        guard launchAtLogin != loginItem.isEnabled else { return true }
-        do {
-            try loginItem.setEnabled(launchAtLogin)
-            return true
-        } catch {
-            Self.logger.error("Launch at login change failed: \(error.localizedDescription, privacy: .public)")
-            launchAtLogin = loginItem.isEnabled
-            launchAtLoginError = error.localizedDescription
-            return false
-        }
+        // Shown again and not touched, it stays what the user may have made of it in System Settings.
+        guard isFirstShowing || isLaunchAtLoginTouched else { return true }
+        login.refresh()
+        guard wantsLaunchAtLogin != login.isOn else { return true }
+        let isDone = login.set(wantsLaunchAtLogin)
+        if !isDone { wantsLaunchAtLogin = login.isOn }
+        return isDone
     }
-}
-
-/// Something in the menu bar as Welcome's choices make it.
-struct WelcomePreview: Identifiable {
-    enum Content {
-        case item(MenuBarItem, MenuBarOptions)
-        case combined([CombinedLabelEntry])
-    }
-
-    let id: String
-    let content: Content
 }
