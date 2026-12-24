@@ -51,6 +51,17 @@ import Testing
         }
     }
 
+    /// Every icon has the same room around it: 4 points at least, a little less than a fifth of the tile. One
+    /// that is wider looks squeezed in beside the others.
+    @Test(arguments: [1, 2] as [CGFloat])
+    func everyIconHasRoomOnItsTile(scale: CGFloat) throws {
+        for symbol in Self.symbols {
+            let space = try margins(symbol, scale: scale)
+            let least = min(space.left, space.right, space.top, space.bottom)
+            #expect(CGFloat(least) >= 4 * scale, "\(symbol) at \(scale)x: \(space)")
+        }
+    }
+
     /// In the menu bar every icon, macOS's too, has the digits' middle line and the same space to them.
     @Test func everyIconInTheMenuBarStandsOnTheLineOfTheDigits() throws {
         // The microphone stands there alone, without a text.

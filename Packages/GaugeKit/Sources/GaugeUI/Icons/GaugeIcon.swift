@@ -33,13 +33,13 @@ struct GaugeIcon: Equatable, Sendable {
     /// Whether `name` is one of Gauge's own icons rather than an SF Symbol.
     static func isGaugeIcon(_ name: String) -> Bool { drawings[name] != nil }
 
-    /// The icon `name` without a value, as a sign for a module or an item: at most 17 points wide, and an odd
-    /// number of points on both sides, so that it stands in the exact middle of a ``SidebarIcon``. All of it
-    /// is solid; the dial's needle is a little short of its end, where it looks like one. SF Symbols with a
-    /// sign of their own have it for both their outlined and their filled name.
+    /// The icon `name` without a value, as a sign for a module or an item: at most 13 points wide, so that it
+    /// has the same room around it on a ``SidebarIcon`` as every other, and an odd number of points on both
+    /// sides, so that it stands in the exact middle. All of it is solid. SF Symbols with a sign of their own
+    /// have it for both their outlined and their filled name.
     static func sign(_ name: String) -> GaugeIcon? {
         if let sign = signs[name.hasSuffix(".fill") ? String(name.dropLast(5)) : name] { return sign() }
-        return named(name, level: name == "gauge.load" ? 0.7 : 1, secondLevel: 1)
+        return named(name, level: 1, secondLevel: 1)
     }
 
     /// How to draw an icon, and which levels look different.

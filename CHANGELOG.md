@@ -10,6 +10,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - In Settings, the mark of the open tab was drawn too thin and in the wrong place for a moment at every change of tab or page, and stopped on the way while the window changed its height. It now moves from tab to tab.
 - Changing tabs in Settings no longer lags. A page used to be built again at every change, and the window waited before it took its new height. Pages are kept now while Settings is open.
+- The icons in Settings, the dropdowns and the Welcome window all have the same room around them. Sound, Keep Awake, Disk, GPU, App Switcher, Memory, Battery and a few others were too wide for their tile or not in the middle of it, and are drawn again. The menu bar's icons are as they were.
 
 ## [2.0.0] - 2026-12-24
 

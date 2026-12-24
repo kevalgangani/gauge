@@ -5,7 +5,7 @@ import SwiftUI
 /// bar item.
 ///
 /// The symbol stands in the exact middle, on displays without Retina too: the tile is 21 points wide, and
-/// Gauge's symbols (``GaugeSymbol``) are 11, 13, 15 or 17, so the space on both sides is whole points.
+/// Gauge's symbols (``GaugeSymbol``) are 11 or 13, so there are 4 or 5 whole points of room on every side.
 public struct SidebarIcon: View {
     static let side: CGFloat = 21
 

@@ -189,12 +189,12 @@ struct GaugeIconTests {
         #expect(try icon(name, 0).faded.isEmpty)
     }
 
-    /// As a sign for a module or an item, on a tile or in a row, an icon is solid; the dial's
-    /// needle stands where a needle can be seen.
+    /// As a sign for a module or an item, on a tile or in a row, an icon is solid and no wider than any other.
     @Test(arguments: all)
     func asASignTheIconIsSolid(name: String) throws {
         let sign = try #require(GaugeIcon.sign(name))
-        #expect(sign.faded.isEmpty == (name != "gauge.load"))
+        #expect(sign.faded.isEmpty)
+        #expect(sign.size.width <= 13)
     }
 
     /// "A closed lock while a VPN is connected, an open one, dimmed, while not", says the item.
