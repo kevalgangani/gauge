@@ -35,18 +35,41 @@ struct BatteryHealth: View {
         .dimmedWhenUnavailable(loadState == .unavailable)
     }
 
+    /// How full the capacity bar is: the maximum capacity macOS shows under it, else what the two
+    /// numbers give; never beyond full, which a new battery's "now" can be.
+    static func fill(maximumCapacity: Double?, current: Int, new: Int) -> Double {
+        min(maximumCapacity ?? Double(current) / Double(new), 1)
+    }
+
+    /// `sentence` with its figure, marked bold in it, in the text's colour and the words grey.
+    private func captioned(_ sentence: AttributedString) -> Text {
+        var sentence = sentence
+        for run in sentence.runs where run.inlinePresentationIntent?.contains(.stronglyEmphasized) != true {
+            sentence[run.range].foregroundColor = .secondary
+        }
+        return Text(sentence)
+    }
+
     private func capacities(current: Int, new: Int) -> some View {
         VStack(spacing: 4) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text("**\(BatteryText.capacity(milliampHours: current))** now", bundle: .module)
+                captioned(
+                    AttributedString(
+                        localized: "**\(BatteryText.capacity(milliampHours: current))** now", bundle: .module))
                 Spacer(minLength: 0)
-                Text("**\(BatteryText.capacity(milliampHours: new))** when new", bundle: .module)
-                    .multilineTextAlignment(.trailing)
+                captioned(
+                    AttributedString(
+                        localized: "**\(BatteryText.capacity(milliampHours: new))** when new", bundle: .module)
+                )
+                .multilineTextAlignment(.trailing)
             }
             .monospacedDigit()
             // The texts say both; macOS's Maximum capacity below is the share to read out.
-            CapacityBar(fraction: Double(current) / Double(new), color: palette.color(BatteryDropdown.charge))
-                .accessibilityHidden(true)
+            CapacityBar(
+                fraction: Self.fill(maximumCapacity: maximumCapacity, current: current, new: new),
+                color: palette.color(BatteryDropdown.charge)
+            )
+            .accessibilityHidden(true)
         }
     }
 }

@@ -67,7 +67,7 @@ public final class BluetoothMonitor: Feature {
         return count == 0 ? nil : String(localized: "\(count) devices", bundle: .module)
     }
 
-    /// Reports devices connecting, going away, or being chosen.
+    /// Reports devices connecting, going away, or a setting of theirs changing.
     public func observeMenuBarItems(_ onChange: @escaping @MainActor () -> Void) {
         devices.onChange = onChange
     }

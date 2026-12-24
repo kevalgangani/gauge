@@ -127,11 +127,11 @@ private func boardSnapshot(
         #expect(BatteryDropdown.chargeChart.lines.map(\.wellID) == ["charge"])
     }
 
-    @Test func theGraphShowsTheRecordedHistory() async throws {
+    /// With nothing picked yet, the last 24 hours.
+    @Test func theGraphOpensAtTheLastDayOfRecordedHistory() async throws {
         defer { store.cleanUp() }
         let monitor = await monitor()
         let selection = HistoryRangeSelection()
-        selection.setRange(.day, of: "battery.charge")
         let now = Int64(Date.now.timeIntervalSince1970)
         let points = (0..<24).map { hour in
             HistoryPoint(time: now + Int64(hour - 24) * 3600, min: 0.4, average: 0.5, max: 0.6, count: 1)
@@ -141,19 +141,144 @@ private func boardSnapshot(
             load: { _, _ in .points(["battery.charge": points]) }, openWindow: {},
             openSettings: {})
         let said = try await HostedView(monitor.detailView.environment(\.historySource, source))
-            .elements { $0.contains { $0.spoken.contains("average") } }.map(\.spoken)
+            .elements { $0.contains { $0.spoken.contains("Charge: average") } }.map(\.spoken)
         #expect(said.contains { $0.hasPrefix("Charge history, last 24 hours, Charge: average") }, "\(said)")
         #expect(said.contains("Time range, Last 24 hours"), "\(said)")
     }
 
-    /// Red as in the menu bar: below the limit, on battery power, with the warning on.
+    /// Red exactly where the menu bar item is: at the limit too, on battery power, with the warning on.
     @Test func aLowChargeIsAWarningOnlyWhereTheMenuBarsIs() {
-        let low = boardSnapshot(charge: 0.14, state: .discharging)
-        #expect(BatteryOverview.isLow(low, limit: 0.2))
-        #expect(!BatteryOverview.isLow(low, limit: 0.1))
-        #expect(!BatteryOverview.isLow(low, limit: nil))
-        #expect(!BatteryOverview.isLow(boardSnapshot(charge: 0.14), limit: 0.2))
-        #expect(!BatteryOverview.isLow(nil, limit: 0.2))
+        func isLow(_ snapshot: BatterySnapshot?, _ limit: Double?, wasLow: Bool = false) -> Bool {
+            BatteryOverview.isLow(snapshot, limit: limit, wasLow: wasLow)
+        }
+        func running(_ charge: Double) -> BatterySnapshot { boardSnapshot(charge: charge, state: .discharging) }
+        #expect(isLow(running(0.14), 0.2))
+        #expect(isLow(running(0.2), 0.2))
+        #expect(!isLow(running(0.21), 0.2))
+        #expect(isLow(running(0.21), 0.2, wasLow: true))
+        #expect(!isLow(running(0.22), 0.2, wasLow: true))
+        #expect(!isLow(running(0.14), 0.1))
+        #expect(!isLow(running(0.14), nil))
+        #expect(!isLow(boardSnapshot(charge: 0.14), 0.2))
+        #expect(!isLow(nil, 0.2))
+    }
+
+    /// The word, not only the colour; the whole way from the item's limit to the dropdown.
+    @Test func aLowBatteryIsSaidInWords() async throws {
+        defer { store.cleanUp() }
+        // The view asks its monitor for the limit, so the monitor has to outlive it.
+        let atTheLimit = await monitor(boardSnapshot(charge: 0.2, state: .discharging))
+        let low = try await said(atTheLimit.detailView)
+        #expect(low.contains("20%") && low.contains("Low battery"), "\(low)")
+        SettingsStore(defaults: store.defaults).setWarningEnabled(false, itemID: "battery")
+        let off = try await said(atTheLimit.detailView)
+        #expect(!off.contains("Low battery") && off.contains("On battery"), "\(off)")
+    }
+
+    /// The item stays red until the charge is 2 points clear; the dropdown reads the same memory.
+    @Test func theDropdownStaysLowAsLongAsTheItemDoes() async throws {
+        defer { store.cleanUp() }
+        let monitor = await monitor(boardSnapshot(charge: 0.21, state: .discharging))
+        let item = try #require(monitor.menuBarItems.first)
+        let warnings = WarningStates()
+        let view = monitor.detailView.environment(\.warningStates, warnings)
+        #expect(try await !said(view).contains("Low battery"))
+        var low = item.reading()
+        low.warningValue = 0.2
+        warnings.record(low, of: item, limit: 0.2)
+        #expect(try await said(view).contains("Low battery"))
+    }
+
+    @Test(arguments: [
+        (ChargingState.notCharging, "Not charging", "Plugged in"), (.charged, "Fully charged", "Plugged in"),
+    ])
+    func aPluggedInBatterySaysWhatItDoes(state: ChargingState, name: String, detail: String) async throws {
+        defer { store.cleanUp() }
+        let said = try await said(await monitor(boardSnapshot(state: state, minutes: nil)).detailView)
+        #expect(said.contains(name) && said.contains(detail), "\(said)")
+    }
+
+    @Test func beforeTheFirstReadingItIsLoadingAndAfterAFailureThereIsNoData() async throws {
+        defer { store.cleanUp() }
+        let monitor = BatteryMonitor(
+            reader: FakeBatteryReader([]), energyReader: FakeEnergyReader(),
+            settings: SettingsStore(defaults: store.defaults),
+            preferences: BatteryPreferences(defaults: store.defaults))
+        let loading = try await said(monitor.detailView)
+        #expect(loading.contains("Loading") && !loading.components(separatedBy: "|").contains("No data"), "\(loading)")
+        await monitor.model.sample()
+        let failed = try await HostedView(monitor.detailView).elements().map(\.spoken)
+        #expect(failed.contains("No data"), "the overview says it alone, without a dash: \(failed)")
+        #expect(!failed.contains { $0.contains("—, No data") || $0.contains("—\nNo data") }, "\(failed)")
+        #expect(failed.contains { $0.hasPrefix("Battery charge history, No data") }, "\(failed)")
+    }
+
+    @Test func theGraphsLegendReadsTheCharge() async throws {
+        defer { store.cleanUp() }
+        let said = try await HostedView(await monitor().detailView).elements().map(\.spoken)
+        #expect(said.contains("Charge, 80%"), "\(said)")
+    }
+
+    @Test func theLineAboutBluetoothSaysWhatTheAppGivesIt() async throws {
+        defer { store.cleanUp() }
+        let modules = RelatedModulesAction(
+            summary: { id in
+                guard id == "bluetooth" else { return nil }
+                return RelatedSummary(title: "Bluetooth", symbolName: "headphones", value: "2 devices")
+            }, open: { _ in })
+        let said = try await said(await monitor().detailView.environment(\.relatedModules, modules))
+        #expect(said.contains("Bluetooth") && said.contains("2 devices"), "\(said)")
+    }
+
+    /// The part of the overview that holds the battery's picture, drawn for `state`.
+    private func picture(_ state: ChargingState, charge: Double) async throws -> Data {
+        let overview = BatteryOverview(
+            snapshot: boardSnapshot(charge: charge, state: state), loadState: .ready, lowChargeLimit: nil)
+        let image = try #require(try await HostedView(overview.frame(width: 320)).picture())
+        let scale = CGFloat(image.pixelsWide) / 320
+        let area = CGRect(x: 0, y: 0, width: 130 * scale, height: CGFloat(image.pixelsHigh))
+        let cropped = try #require(image.cgImage?.cropping(to: area))
+        return try #require(NSBitmapImageRep(cgImage: cropped).representation(using: .png, properties: [:]))
+    }
+
+    @Test func aBoltAndAPlugAreDrawnOnExternalPower() async throws {
+        let charging = try await picture(.charging, charge: 0.5)
+        let plugged = try await picture(.notCharging, charge: 0.5)
+        let unplugged = try await picture(.discharging, charge: 0.5)
+        #expect(charging != unplugged, "the bolt")
+        #expect(plugged != unplugged, "the plug")
+        #expect(charging != plugged)
+        store.cleanUp()
+    }
+
+    /// Nearly empty, the bolt stands on the light background: it has to be dark there.
+    @Test func theBoltIsReadableOverAnEmptyBattery() async throws {
+        let data = try await picture(.charging, charge: 0.05)
+        let image = try #require(NSBitmapImageRep(data: data))
+        // The middle of the battery's body, where only the bolt is.
+        let columns = (image.pixelsWide * 3 / 10)..<(image.pixelsWide * 5 / 10)
+        let rows = (image.pixelsHigh * 3 / 10)..<(image.pixelsHigh * 7 / 10)
+        let darkest = columns.flatMap { x in
+            rows.compactMap { y -> CGFloat? in
+                guard let color = image.colorAt(x: x, y: y)?.usingColorSpace(.sRGB), color.alphaComponent > 0.9
+                else { return nil }
+                return color.brightnessComponent
+            }
+        }.min()
+        #expect((darkest ?? 1) < 0.3, "\(String(describing: darkest))")
+        store.cleanUp()
+    }
+
+    @Test func theCapacityBarAgreesWithTheMaximumCapacityUnderIt() {
+        #expect(BatteryHealth.fill(maximumCapacity: 0.91, current: 7_000, new: 8_694) == 0.91)
+        #expect(BatteryHealth.fill(maximumCapacity: 1.02, current: 8_800, new: 8_694) == 1)
+        #expect(BatteryHealth.fill(maximumCapacity: nil, current: 8_800, new: 8_694) == 1)
+        #expect(BatteryHealth.fill(maximumCapacity: nil, current: 4_347, new: 8_694) == 0.5)
+    }
+
+    @Test func theSettingsCommandHasTheBolt() async {
+        #expect(await monitor().menuItems.map(\.symbolName) == ["bolt"])
+        store.cleanUp()
     }
 
     @Test func theWarningsLimitIsTheItemsAndGoesWithItsSwitch() async {

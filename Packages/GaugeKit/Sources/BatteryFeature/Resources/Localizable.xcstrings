@@ -141,6 +141,9 @@
     },
     "Without a time estimate, the menu bar shows the charge." : {
       "comment" : "Under \"Menu bar shows\"."
+    },
+    "Low battery" : {
+      "comment" : "Battery dropdown: said under the charge, in place of what the battery is doing, while the charge is under the warning level."
     }
   },
   "version" : "1.0"

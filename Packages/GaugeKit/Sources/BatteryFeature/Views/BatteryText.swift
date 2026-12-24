@@ -25,6 +25,9 @@ enum BatteryText {
         }
     }
 
+    /// What stands for the state while the charge is low.
+    static var lowBattery: String { String(localized: "Low battery", bundle: .module) }
+
     /// The line under ``stateName(_:)``: the time until full or empty, or that it is plugged in.
     static func stateDetail(_ state: ChargingState, minutes: Int?) -> String {
         switch state {
@@ -83,7 +86,7 @@ enum BatteryText {
     }
 
     /// The rate row's label: "Charging" into the battery, "Discharging" out of it,
-    /// "Battery Power" when idle or unknown.
+    /// "Battery power" when idle or unknown.
     static func rateLabel(watts: Double?) -> LocalizedStringResource {
         guard let watts, abs(watts) >= idleWatts else {
             return LocalizedStringResource("Battery power", bundle: .batteryFeature)
@@ -114,7 +117,7 @@ enum BatteryText {
     /// Watts with at most one decimal, for example "12.3 W".
     static func power(_ watts: Double) -> String { power(watts, decimals: 0...1) }
 
-    /// An app's or process's power in the Energy Use tile, for example "12.3 W" or "0.07 W":
+    /// An app's or process's power in the Energy use section, for example "12.3 W" or "0.07 W":
     /// two decimals below 10 W, where most apps are. Too little to show reads "< 0.01 W", as
     /// every row listed uses some.
     static func energyUse(watts: Double) -> String {
@@ -124,7 +127,7 @@ enum BatteryText {
         return power(watts, decimals: watts < 9.995 ? 2...2 : 1...1)
     }
 
-    /// The least power the Energy Use tile tells apart, in watts.
+    /// The least power the Energy use section tells apart, in watts.
     private static let leastEnergyUse = 0.01
 
     private static func power(_ watts: Double, decimals: ClosedRange<Int>) -> String {

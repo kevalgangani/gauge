@@ -44,11 +44,6 @@ final class DeviceBatteryModel {
     /// The menu bar item id of the device with `id`.
     static func itemID(_ id: String) -> String { "battery.device.\(id)" }
 
-    /// Addresses of the chosen devices macOS has reported, sorted by name.
-    var chosenIDs: [String] {
-        knownByName.map(\.id).filter(isChosen)
-    }
-
     /// Every remembered device, sorted by name, and by address for devices with the same name,
     /// so a list of them never moves on its own.
     var knownByName: [(id: String, device: KnownDevice)] {

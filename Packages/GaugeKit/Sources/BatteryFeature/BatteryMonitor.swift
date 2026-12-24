@@ -84,7 +84,7 @@ public final class BatteryMonitor: Feature {
 
     /// When the charge is low. On battery power it can only fall, unless macOS corrects its
     /// estimate by a point: off 2 points above. Plugging in ends the warning at once.
-    private static let warningRule = WarningRule(
+    static let warningRule = WarningRule(
         comparison: .below, range: 0.05...0.5, step: 0.05, defaultThreshold: 0.2, defaultEnabled: true,
         margin: 0.02)
 
@@ -136,7 +136,7 @@ public final class BatteryMonitor: Feature {
         return (snapshot.isOnACPower, snapshot.state == .charging)
     }
 
-    /// The style chosen for the current power state, while "Different look per power state"
+    /// The style chosen for the current power state, while "Different style for each power state"
     /// is on; `nil` keeps each instance's own style.
     static func powerStateStyle(_ model: BatteryModel, _ preferences: BatteryPreferences) -> MenuBarStyle? {
         guard preferences.looksPerPowerState else { return nil }
@@ -209,7 +209,7 @@ public final class BatteryMonitor: Feature {
     public var menuItems: [DropdownMenuItem] {
         let openSettings = DropdownMenuItem(
             id: "batterySettings",
-            title: LocalizedStringResource("Open Battery Settings", bundle: .batteryFeature)
+            title: LocalizedStringResource("Open Battery Settings", bundle: .batteryFeature), symbolName: "bolt"
         ) {
             if !NSWorkspace.shared.open(Self.batterySettingsURL) {
                 Self.logger.error("Couldn't open Battery Settings")

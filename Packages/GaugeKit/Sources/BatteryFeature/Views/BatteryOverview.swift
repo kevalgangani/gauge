@@ -11,14 +11,22 @@ struct BatteryOverview: View {
     let lowChargeLimit: Double?
     @Environment(\.dropdownPalette) private var palette
     @Environment(\.isDropdownSummary) private var isSummary
+    /// What the menu bar item said last, so the two turn back together.
+    @Environment(\.warningStates) private var warnings
 
-    /// Whether the charge is low by the menu bar item's rule: below `limit` on battery power.
-    static func isLow(_ snapshot: BatterySnapshot?, limit: Double?) -> Bool {
-        guard let snapshot, let limit else { return false }
-        return !snapshot.isOnACPower && snapshot.charge < limit
+    /// Whether the charge is low by the menu bar item's rule: at or below `limit` on battery power,
+    /// and a little above it while it `wasLow`.
+    static func isLow(_ snapshot: BatterySnapshot?, limit: Double?, wasLow: Bool) -> Bool {
+        guard let limit else { return false }
+        let charge = snapshot?.isOnACPower == false ? snapshot?.charge : nil
+        return BatteryMonitor.warningRule.isTriggered(
+            value: charge, threshold: limit, enabled: true, wasTriggered: wasLow)
     }
 
-    private var isLow: Bool { Self.isLow(snapshot, limit: lowChargeLimit) }
+    private var isLow: Bool {
+        let wasLow = lowChargeLimit.map { warnings?.isPast($0, itemID: BatteryMonitor.id.rawValue) == true }
+        return Self.isLow(snapshot, limit: lowChargeLimit, wasLow: wasLow ?? false)
+    }
 
     var body: some View {
         OverviewSection {
@@ -45,9 +53,11 @@ struct BatteryOverview: View {
                 Text(verbatim: snapshot.map { Formatters.percent($0.charge) } ?? "—")
                     .font(isSummary ? .body.weight(.semibold) : .title.weight(.bold))
                     .monospacedDigit()
-                    .foregroundStyle(isLow ? AnyShapeStyle(.red) : AnyShapeStyle(.primary))
+                    // Without a reading the line below says it; the dash is for the eye.
+                    .accessibilityHidden(snapshot == nil)
                 if let snapshot {
-                    Text(verbatim: BatteryText.stateName(snapshot.state))
+                    // The red picture alone would say it by colour only.
+                    Text(verbatim: isLow ? BatteryText.lowBattery : BatteryText.stateName(snapshot.state))
                     Text(verbatim: BatteryText.stateDetail(snapshot.state, minutes: snapshot.minutesRemaining))
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
@@ -84,16 +94,33 @@ private struct BatteryPicture: View {
             .frame(width: body.width, height: body.height)
             .overlay {
                 if let symbol = overlay.symbolName {
-                    Image(systemName: symbol)
-                        .font(.system(size: 22 * scale, weight: .semibold))
-                        .foregroundStyle(.white)
-                        // Stays readable over the empty part.
-                        .shadow(color: .black.opacity(0.55), radius: 1.5)
+                    OutlinedSymbol(name: symbol, size: 22 * scale, outline: 1.5 * scale)
                 }
             }
             Capsule().fill(.secondary).frame(width: 5 * scale, height: 16 * scale)
         }
         .dimmedWhenUnavailable(charge == nil)
         .accessibilityHidden(true)
+    }
+}
+
+/// A symbol in the text's colour with an outline in the background's, so it reads over the fill and
+/// over the empty part, in light and dark.
+private struct OutlinedSymbol: View {
+    let name: String
+    let size: CGFloat
+    let outline: CGFloat
+
+    var body: some View {
+        let symbol = Image(systemName: name).font(.system(size: size, weight: .semibold))
+        ZStack {
+            ForEach(0..<8, id: \.self) { step in
+                let angle = Double(step) * .pi / 4
+                symbol
+                    .foregroundStyle(Color(nsColor: .windowBackgroundColor))
+                    .offset(x: outline * cos(angle), y: outline * sin(angle))
+            }
+            symbol.foregroundStyle(.primary)
+        }
     }
 }

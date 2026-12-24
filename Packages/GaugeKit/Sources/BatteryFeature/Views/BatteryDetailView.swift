@@ -18,7 +18,7 @@ struct BatteryDetailView: View {
     init(
         model: BatteryModel, energy: EnergyModel? = nil,
         temperatureUnit: @escaping @MainActor () -> TemperatureUnit,
-        lowChargeLimit: @escaping @MainActor () -> Double? = { nil }, customization: DropdownCustomization? = nil
+        lowChargeLimit: @escaping @MainActor () -> Double?, customization: DropdownCustomization? = nil
     ) {
         self.model = model
         self.energy = energy
@@ -82,7 +82,9 @@ struct BatteryDetailView: View {
                 BatteryDropdown.chargeChart,
                 [LiveLine(seriesKey: BatteryDropdown.chargeSeriesKey, samples: model.history.elements, text: text)]),
             label: LocalizedStringResource("Battery charge history", bundle: .batteryFeature),
-            isAvailable: loadState != .unavailable)
+            isAvailable: loadState != .unavailable,
+            // Ten minutes of a charge say little.
+            opensAt: .day)
     }
 
     private var powerColumn: ProcessColumn<Double> {

@@ -62,7 +62,7 @@ final class DeviceBatteryModelTests {
         let ids = ["zz", "aa", "bb", "cc", "dd", "ee"]
         #expect(model.knownByName.map(\.id) == ids)
         for id in ids { settings.setEnabled(true, itemID: DeviceBatteryModel.itemID(id)) }
-        #expect(model.chosenIDs == ids)
+        #expect(model.knownByName.map(\.id).filter(model.isChosen) == ids)
     }
 
     @Test func chosenButDisconnectedDeviceIsNamedButNotPresent() async throws {
@@ -70,7 +70,7 @@ final class DeviceBatteryModelTests {
         let model = makeModel()
         settings.setEnabled(true, itemID: DeviceBatteryModel.itemID(Fixture.mouseAddress))
         await model.refresh(forceReport: false)
-        #expect(model.chosenIDs == [Fixture.mouseAddress])
+        #expect(model.knownByName.map(\.id).filter(model.isChosen) == [Fixture.mouseAddress])
         let item = try #require(DeviceMenuBarItems.items(model: model).first)
         #expect(String(localized: item.title) == Fixture.mouseName)
         #expect(item.isPresent == false)

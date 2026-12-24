@@ -76,7 +76,8 @@ import Testing
     @Test func noneHidesTheTileAndStopsReading() throws {
         let (defaults, _) = try testDefaults()
         let monitor = monitor(defaults)
-        let view = BatteryDetailView(model: monitor.model, energy: monitor.energy, temperatureUnit: { .celsius })
+        let view = BatteryDetailView(
+            model: monitor.model, energy: monitor.energy, temperatureUnit: { .celsius }, lowChargeLimit: { nil })
         monitor.detailDidOpen()
         #expect(monitor.energy.isOpen && view.showsEnergy)
         monitor.preferences.processes.topProcessCount = 0
