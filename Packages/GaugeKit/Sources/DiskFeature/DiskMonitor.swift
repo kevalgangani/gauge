@@ -75,7 +75,7 @@ public final class DiskMonitor: Feature {
         self.actions = DiskActions(model: model, system: volumeActions)
         self.notificationCenter = notificationCenter
         self.settings = settings
-        let dropdown = DiskDropdown.customization(settings: settings)
+        let dropdown = DiskDropdown.customization(settings: settings, model: model)
         self.dropdown = dropdown
         self.dropdownCustomization = dropdown
         self.preferences = preferences
@@ -146,15 +146,6 @@ public final class DiskMonitor: Feature {
     private func hasOptions(_ itemID: String) -> Bool {
         itemID == Self.startupItemID
             || (VolumeChoices.uuid(fromItemID: itemID) != nil && settings.isEnabled(itemID: itemID, default: false))
-    }
-
-    /// The Removable and Network sections of Combined's open block list nothing without such a disk.
-    public func hasContent(inSection id: String) -> Bool {
-        let sections = DiskSections(volumes: model.volumes)
-        return switch id {
-        case DiskDropdown.removableID, DiskDropdown.networkID: !sections.volumes(in: id).isEmpty
-        default: true
-        }
     }
 
     /// "Open Disk Utility".

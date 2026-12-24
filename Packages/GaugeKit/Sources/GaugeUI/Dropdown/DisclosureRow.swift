@@ -191,3 +191,19 @@ extension DisclosureRow where Trailing == RowValue {
             detail: detail)
     }
 }
+
+/// What stands at the right edge of a ``DisclosureRow`` without a value: nothing, to see or to hear.
+public struct NoRowValue: View {
+    /// Takes no room.
+    public var body: some View { Color.clear.frame(width: 0, height: 0) }
+}
+
+extension DisclosureRow where Trailing == NoRowValue {
+    /// Creates a row without a value, such as one that lists more of something.
+    ///
+    /// The other parameters are those of
+    /// ``init(id:canOpen:trailingHasControls:wraps:label:trailing:detail:)``.
+    public init(id: String, canOpen: Bool = true, @ViewBuilder label: () -> Label, @ViewBuilder detail: () -> Detail) {
+        self.init(id: id, canOpen: canOpen, label: label, trailing: { NoRowValue() }, detail: detail)
+    }
+}

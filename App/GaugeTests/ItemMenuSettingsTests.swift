@@ -23,7 +23,7 @@ final class ItemMenuSettingsTests {
         alpha.presentedUnder = ["two": "one"]
         alpha.dropdownCustomization = DropdownCustomization(
             featureID: AlphaID.id, sections: [DropdownSection(id: "graph", title: "Graph")], colorWells: [],
-            settings: settings)
+            settings: settings, present: { [] })
         let features: [any Feature] = [alpha, CombinedTestFeature<BetaID>(itemIDs: ["three"])]
         let sampler = Sampler()
         controller = StatusBarController(

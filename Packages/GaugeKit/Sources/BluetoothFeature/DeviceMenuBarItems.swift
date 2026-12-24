@@ -77,6 +77,7 @@ enum DeviceMenuBarItems {
         case .mouse: "magicmouse"
         case .keyboard: "keyboard"
         case .trackpad: "rectangle.and.hand.point.up.left"
+        // not a text: a product's name, as devices report it.
         case .headphones where name.localizedCaseInsensitiveContains("AirPods Pro"): "airpodspro"
         case .headphones where name.localizedCaseInsensitiveContains("AirPods"): "airpods"
         case .headphones: "headphones"

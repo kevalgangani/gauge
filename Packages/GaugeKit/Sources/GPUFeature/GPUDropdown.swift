@@ -31,9 +31,10 @@ enum GPUDropdown {
     static let colorWells = [usage, .sectionTitles]
 
     /// The user's choices, read from `settings`, with Activity Monitor in the apps row.
-    @MainActor static func customization(settings: SettingsStore) -> DropdownCustomization {
+    @MainActor static func customization(settings: SettingsStore, model: GPUModel) -> DropdownCustomization {
         DropdownCustomization(
             featureID: GPUMonitor.id, sections: sections, colorWells: colorWells,
-            defaultApps: [DropdownMenuItem.activityMonitorBundleID], settings: settings)
+            defaultApps: [DropdownMenuItem.activityMonitorBundleID], settings: settings,
+            present: { present(hasDetails: !model.reportedStages.isEmpty) })
     }
 }

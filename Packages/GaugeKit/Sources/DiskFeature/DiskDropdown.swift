@@ -47,10 +47,15 @@ enum DiskDropdown {
     static let colorWells = [read, write, used, .sectionTitles]
 
     /// The Disk dropdown's customization, read from `settings`, with Disk Utility in the apps row.
-    @MainActor static func customization(settings: SettingsStore = SettingsStore()) -> DropdownCustomization {
-        DropdownCustomization(
+    /// What its sections have in them follows `model`.
+    @MainActor static func customization(settings: SettingsStore, model: DiskModel) -> DropdownCustomization {
+        weak var made: DropdownCustomization?
+        let customization = DropdownCustomization(
             featureID: DiskMonitor.id, sections: sections, colorWells: colorWells,
-            defaultApps: [DiskMonitor.diskUtilityBundleID], settings: settings)
+            defaultApps: [DiskMonitor.diskUtilityBundleID], settings: settings,
+            present: { made.map { DiskSections.present(model: model, customization: $0) } ?? [] })
+        made = customization
+        return customization
     }
 
     private static func resource(_ key: String.LocalizationValue) -> LocalizedStringResource {

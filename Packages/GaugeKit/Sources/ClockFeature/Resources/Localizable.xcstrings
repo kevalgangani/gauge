@@ -7,14 +7,11 @@
     "%@ behind" : {
       "comment" : "Said by VoiceOver for a world clock; the placeholder is a length of time, such as \"3 hours behind\" local time."
     },
+    "%@ hr" : {
+      "comment" : "World clocks: how far a city's time is from local time, for example '+3 hr' or '-10:30 hr'. The placeholder is the signed amount in hours, or hours and minutes. 'hr' is the short form of hours; use your language's short form. Room for about 10 characters."
+    },
     "%@ of the day passed" : {
       "comment" : "Beside the ring in the dropdown; the placeholder is a percentage, such as \"40% of the day passed\"."
-    },
-    "%@%@ hr" : {
-      "comment" : "How far a city is from local time with minutes: the first placeholder is + or -, the second hours and minutes, such as \"-10:30 hr\"."
-    },
-    "%@%lld hr" : {
-      "comment" : "How far a city is from local time in whole hours: the placeholder is + or -, then the number, such as \"+3 hr\"."
     },
     "%@, %@" : {
       "comment" : "Read by VoiceOver: two facts one after the other, such as a city and its country (\"Tokyo, Japan\"), or a world clock's city and time, then each further fact."
@@ -82,19 +79,27 @@
     "More cities" : {
       "comment" : "Heading in the city search results, over a country's other cities."
     },
-    "Next month" : {},
+    "Next month" : {
+      "comment" : "Clock dropdown, calendar: VoiceOver name and help tag of the arrow button that shows the next month."
+    },
     "No city found. Try the country or a time zone name." : {
       "comment" : "Under the search field for world clock cities, when nothing matches."
     },
-    "Previous month" : {},
+    "Previous month" : {
+      "comment" : "Clock dropdown, calendar: VoiceOver name and help tag of the arrow button that shows the month before."
+    },
     "Same time" : {
-      "comment" : "Beside a world clock city whose time equals the local time, in place of \"+3 hr\"."
+      "comment" : "Beside a world clock city whose time equals the local time, in place of \"+3 hr\". Room for about 12 characters."
     },
     "Search Cities" : {
       "comment" : "Placeholder and VoiceOver name of the search field for world clock cities."
     },
-    "Show seconds" : {},
-    "The time, a calendar and world clocks." : {},
+    "Show seconds" : {
+      "comment" : "Settings, Clock, menu bar: title of a switch: the time in the menu bar includes seconds."
+    },
+    "The time, a calendar and world clocks." : {
+      "comment" : "Settings: sentence under the Clock module's name that says what the module shows."
+    },
     "Time" : {
       "comment" : "Said by VoiceOver before the time of day."
     },

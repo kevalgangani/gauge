@@ -79,7 +79,8 @@ final class ModuleTabsTests: ModulePageTests {
         let feature = PageFeature<AlphaID>()
         let customization = DropdownCustomization(
             featureID: AlphaID.id, sections: [DropdownSection(id: "graph", title: "Graph")],
-            colorWells: [DropdownColorWell(id: "user", title: "User", defaultColor: .blue)], settings: settings)
+            colorWells: [DropdownColorWell(id: "user", title: "User", defaultColor: .blue)], settings: settings,
+            present: { [] })
         feature.dropdownCustomization = customization
         let model = makeModel([feature])
         try onPage(.dropdown, of: model) { view in

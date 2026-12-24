@@ -9,8 +9,7 @@ import Testing
 /// Pins what every module puts into its block of the Combined dropdown.
 @Suite(.serialized) @MainActor struct CombinedBlocksTests {
     /// The main graph and the busiest processes, for the modules that have them, Clock's cities and
-    /// Disk's disks. The
-    /// others have nothing to open, and their name leads straight to their dropdown.
+    /// Disk's disks. The others have nothing to open, and their name leads straight to their dropdown.
     @Test func anOpenBlockShowsTheMainGraphAndTheProcesses() {
         let marked = FeatureRegistry.makeAll().reduce(into: [String: [String]]()) { result, feature in
             let ids = feature.dropdownCustomization?.sections.filter(\.isInCombined).map(\.id) ?? []
@@ -19,7 +18,8 @@ import Testing
         #expect(
             marked == [
                 "cpu": ["graph", "processes"], "gpu": ["graph"], "memory": ["pressure", "processes"],
-                "clock": ["worldClocks"], "disk": ["volumes", "networkDisks", "removable"],
+                "sensors": ["graph"], "battery": ["graph", "energy"], "clock": ["worldClocks"],
+                "network": ["traffic", "processes"], "disk": ["volumes", "networkDisks", "removable"],
             ])
     }
 

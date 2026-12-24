@@ -7,7 +7,7 @@ final class FallbackStatusItem: NSObject {
     /// The status item's button, which can host helper views.
     var button: NSStatusBarButton? { statusItem.button }
 
-    private let statusItem: NSStatusItem
+    let statusItem: NSStatusItem
 
     /// Adds the item to the menu bar. `openSettings` runs for "Gauge Settings".
     init(openSettings: @escaping @MainActor () -> Void) {

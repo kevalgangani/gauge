@@ -124,12 +124,24 @@ public final class DropdownCustomization {
     @ObservationIgnored public var onSectionsChange: (@MainActor () -> Void)?
 
     @ObservationIgnored private let settings: SettingsStore
+    @ObservationIgnored private let present: @MainActor () -> Set<String>
 
     /// Reads the feature's choices from `settings`.
+    ///
+    /// - Parameters:
+    ///   - featureID: The feature this belongs to.
+    ///   - sections: Its sections in their default order.
+    ///   - colorWells: The colours the user can change.
+    ///   - defaultApps: The apps row until the user saves one.
+    ///   - settings: Where the choices are saved.
+    ///   - present: The ids of the sections with something in them now; see ``presentSections``. Called
+    ///     while drawing, so it reads only what views can observe. The apps row needs no entry.
     public init(
         featureID: FeatureID, sections: [DropdownSection], colorWells: [DropdownColorWell],
-        defaultApps: [String] = [], settings: SettingsStore = SettingsStore()
+        defaultApps: [String] = [], settings: SettingsStore = SettingsStore(),
+        present: @escaping @MainActor () -> Set<String>
     ) {
+        self.present = present
         self.featureID = featureID
         self.sections = sections
         self.colorWells = colorWells
@@ -156,6 +168,13 @@ public final class DropdownCustomization {
         if self.apps != apps { self.apps = apps }
         if sectionsChanged { onSectionsChange?() }
     }
+
+    /// The ids of the sections that have something in them on this Mac now, whether the user shows them or
+    /// not: a list of processes set to None hasn't, nor have the fans of a Mac without any.
+    ///
+    /// The feature says it here once. Its dropdown leaves the others out, and its block of the Combined
+    /// dropdown doesn't open to nothing.
+    public var presentSections: Set<String> { present() }
 
     /// The ids of the shown sections, in order.
     public var visibleSectionIDs: [String] { DropdownLayout.visibleIDs(sectionStates) }

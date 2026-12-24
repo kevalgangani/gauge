@@ -18,6 +18,8 @@ struct PopoverContent: View {
     var samplingInterval = 2.0
     /// Pause Monitoring, which the title bar names while it is on.
     var pause: MonitoringPause?
+    /// Which menu bar items are past their limit; see ``DropdownEnvironment/warnings``.
+    var warnings: WarningStates?
     /// How the dropdown shows and opens other modules.
     var related = RelatedModulesAction(summary: { _ in nil }, open: { _ in })
     /// Opens Settings, on the module's page if it has one: the gear in the title bar, and ⌘,.
@@ -52,7 +54,7 @@ struct PopoverContent: View {
             .modifier(
                 DropdownEnvironment(
                     command: closingCommand, history: history, samplingInterval: samplingInterval, related: related,
-                    isPaused: pause?.isPaused ?? false, openSettings: showSettings)
+                    isPaused: pause?.isPaused ?? false, warnings: warnings, openSettings: showSettings)
             )
             .background {
                 shortcut("q") { NSApp.terminate(nil) }

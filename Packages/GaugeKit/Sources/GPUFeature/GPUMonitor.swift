@@ -57,7 +57,7 @@ public final class GPUMonitor: Feature {
         self.found = first != nil
         self.retryDelays = retryDelays
         self.wait = wait
-        let customization = GPUDropdown.customization(settings: settings)
+        let customization = GPUDropdown.customization(settings: settings, model: model)
         self.customization = customization
         self.dropdownCustomization = customization
     }

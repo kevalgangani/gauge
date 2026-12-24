@@ -14,6 +14,7 @@ enum BluetoothDropdown {
     @MainActor static func customization(settings: SettingsStore) -> DropdownCustomization {
         DropdownCustomization(
             featureID: BluetoothMonitor.id, sections: sections, colorWells: [.sectionTitles], defaultApps: [],
-            settings: settings)
+            settings: settings,
+            present: { [DropdownSection.overview.id] })
     }
 }

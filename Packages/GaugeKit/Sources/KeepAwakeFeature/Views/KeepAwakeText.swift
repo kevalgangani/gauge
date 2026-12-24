@@ -18,7 +18,8 @@ enum KeepAwakeText {
     /// The menu bar item's value: the time left, "On" or "Off".
     @MainActor static func value(_ model: KeepAwakeModel) -> String {
         if let left = model.timeLeft { return time(left) }
-        return String(localized: model.isOn ? "On" : "Off", bundle: .module)
+        // Two calls: the compiler extracts no text from a choice between two literals.
+        return model.isOn ? String(localized: "On", bundle: .module) : String(localized: "Off", bundle: .module)
     }
 
     /// The choice's row in the dropdown.
@@ -62,11 +63,12 @@ enum KeepAwakeText {
     /// Said wherever it matters: in the dropdown and in Settings of a Mac with a lid.
     static var lidNote: Text { Text("Closing the lid still puts the Mac to sleep.", bundle: .module) }
 
-    /// The line below the battery limit's name, for example "10%, 20%, 30% or never.".
+    /// The line below the battery limit's name, for example "10%, 20%, 30%, or never.".
     static var batteryLimitChoices: String {
         let percents = KeepAwakeBatteryLimit.allCases.filter { $0 != .never }.map { percentText($0.rawValue) }
-        let listed = percents.formatted(.list(type: .and, width: .narrow))
-        return String(localized: "\(listed) or never.", bundle: .module)
+        let never = String(localized: "never", bundle: .module)
+        let listed = (percents + [never]).formatted(.list(type: .or, width: .narrow))
+        return String(localized: "\(listed).", bundle: .module)
     }
 
     /// The limit's choice in Settings.

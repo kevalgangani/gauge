@@ -12,16 +12,8 @@ struct DiskDetailView: View {
 
     var body: some View {
         let sections = DiskSections(volumes: model.volumes)
-        let present = present(sections)
-        let groups = DiskSections.groups(
-            customization.visibleSectionIDs.filter {
-                $0 == DropdownSection.appsID ? !customization.apps.isEmpty : present.contains($0)
-            })
-        // The sections of a group are drawn by its first.
-        let followers = groups.values.flatMap { $0.dropFirst() }
-        SectionedDropdown(
-            customization: customization, sections: DiskDropdown.sections, present: present.subtracting(followers)
-        ) {
+        let groups = DiskSections.groups(model: model, customization: customization)
+        SectionedDropdown(customization: customization, sections: DiskDropdown.sections) {
             let startup = model.displayedStartupVolume
             DropdownHeader(
                 title: DiskMonitor.displayName, context: nil,
@@ -35,17 +27,6 @@ struct DiskDetailView: View {
         .background {
             DropdownClosing { actions.detailDidClose() }.accessibilityHidden(true)
         }
-    }
-
-    /// The overview, activity and Disks always; the others once loaded and only when they list
-    /// something.
-    private func present(_ sections: DiskSections) -> Set<String> {
-        var present: Set = [DropdownSection.overview.id, DiskDropdown.activityID, DiskDropdown.volumesID]
-        guard model.volumesLoadState != .loading else { return present }
-        if !sections.removable.isEmpty { present.insert(DiskDropdown.removableID) }
-        if !sections.network.isEmpty { present.insert(DiskDropdown.networkID) }
-        if !model.unmountedVolumes.isEmpty { present.insert(DiskDropdown.notMountedID) }
-        return present
     }
 
     @ViewBuilder private func section(_ id: String, sections: DiskSections, group: [String]) -> some View {

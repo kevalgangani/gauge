@@ -7,7 +7,7 @@ import Testing
 @testable import GaugeUI
 
 @Suite @MainActor struct HistorySectionTests {
-    private func source(
+    func source(
         _ result: HistoryLoadResult? = nil, selection: HistoryRangeSelection = HistoryRangeSelection(),
         log: LoadLog? = nil, openWindow: @escaping @MainActor () -> Void = {}
     ) -> DropdownHistorySource {
@@ -22,7 +22,9 @@ import Testing
     }
 
     /// CPU's graph: its parts live, recorded only as a total.
-    private func section(chartID: String? = "cpu", values: [Double] = [0.1, 0.24]) -> HistorySection {
+    func section(
+        chartID: String? = "cpu", values: [Double] = [0.1, 0.24], opensAt: GraphRange = .live
+    ) -> HistorySection {
         let chart = HistoryPreviewData.charts[0]
         let recorded = chartID.map {
             HistoryChartSpec(id: $0, title: chart.title, layout: chart.layout, scale: chart.scale, format: chart.format)
@@ -33,7 +35,7 @@ import Testing
                 [ChartSeries(id: "user", color: .blue, label: "User", values: values)],
                 legend: [LegendItem(color: .blue, label: "User", value: "24%")], range: 0...1, stacked: true,
                 format: HistoryChart.percentText, recordedAs: recorded),
-            label: "CPU history", isAvailable: true)
+            label: "CPU history", isAvailable: true, opensAt: opensAt)
     }
 
     /// Network's graph, which records the lines it draws.
@@ -55,7 +57,7 @@ import Testing
     }
 
     /// Whether `condition` becomes true within a minute: on a busy Mac a graph can take many seconds.
-    private func eventually(_ condition: () async throws -> Bool) async throws -> Bool {
+    func eventually(_ condition: () async throws -> Bool) async throws -> Bool {
         let deadline = ContinuousClock.now + .seconds(60)
         while try await !condition() {
             guard ContinuousClock.now < deadline else { return false }
@@ -329,7 +331,7 @@ extension HistorySectionTests {
 }
 
 /// The ranges a graph loaded, and whether a load was cancelled.
-@MainActor private final class LoadLog {
+@MainActor final class LoadLog {
     private(set) var ranges: [HistoryRange] = []
     private(set) var hasStopped = false
     func add(_ range: HistoryRange) { ranges.append(range) }

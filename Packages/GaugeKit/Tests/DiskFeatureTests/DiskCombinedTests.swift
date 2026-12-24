@@ -22,9 +22,9 @@ import Testing
     @Test func aSectionWithoutADiskKeepsNoBlockOpen() async throws {
         let fixture = DiskFixture([boardStartup])
         await fixture.read()
-        #expect(!fixture.monitor.hasContent(inSection: "removable"))
-        #expect(!fixture.monitor.hasContent(inSection: "networkDisks"))
-        #expect(fixture.monitor.hasContent(inSection: "volumes"))
+        let present = fixture.customization.presentSections
+        #expect(!present.contains("removable") && !present.contains("networkDisks"), "\(present)")
+        #expect(present.contains("volumes"))
         fixture.customization.setShown(false, sectionID: "volumes")
         #expect(fixture.monitor.combinedDetail == nil)
     }

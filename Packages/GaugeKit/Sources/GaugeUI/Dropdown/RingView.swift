@@ -46,6 +46,7 @@ public struct RingView: View {
     private let unitText: String?
     private let label: LocalizedStringResource
     private let isAvailable: Bool
+    private let spokenValue: String?
     @Environment(\.isDropdownSummary) private var isSummary
 
     /// Creates a ring.
@@ -58,15 +59,18 @@ public struct RingView: View {
     ///   - label: What VoiceOver calls the ring, for example "CPU load". It reads the value in the
     ///     middle; the dropdown lists the parts.
     ///   - isAvailable: `false` dims the ring, shows "—" and reads "No data".
+    ///   - spokenValue: What VoiceOver reads instead of the value and unit, where the middle is too small
+    ///     to say it whole, such as "66°C" for "66°".
     public init(
         parts: [RingPart], valueText: String?, unitText: String? = nil, label: LocalizedStringResource,
-        isAvailable: Bool = true
+        isAvailable: Bool = true, spokenValue: String? = nil
     ) {
         self.parts = parts
         self.valueText = valueText
         self.unitText = unitText
         self.label = label
         self.isAvailable = isAvailable
+        self.spokenValue = spokenValue
     }
 
     /// The ring's width and height, for something drawn in its place at the same size.
@@ -93,7 +97,8 @@ public struct RingView: View {
     }
 
     private var spokenText: String {
-        [ValueRow.spokenText(shownText), shownUnit].compactMap(\.self).joined(separator: " ")
+        if let spokenValue, shownText?.isEmpty == false { return spokenValue }
+        return [ValueRow.spokenText(shownText), shownUnit].compactMap(\.self).joined(separator: " ")
     }
 
     /// The value, over its unit when it has one.

@@ -25,9 +25,8 @@ enum CPUDropdown {
     static let sections = [DropdownSection.overview, graph, gpu, cores, loadAverage, processes, .apps]
 
     /// The ids of the sections with something to show.
-    static func present(hasGPU: Bool, listsProcesses: Bool) -> Set<String> {
-        var ids: Set = [DropdownSection.overview.id, graph.id, cores.id, loadAverage.id]
-        if hasGPU { ids.insert(gpu.id) }
+    static func present(listsProcesses: Bool) -> Set<String> {
+        var ids: Set = [DropdownSection.overview.id, graph.id, gpu.id, cores.id, loadAverage.id]
         if listsProcesses { ids.insert(processes.id) }
         return ids
     }
@@ -59,9 +58,12 @@ enum CPUDropdown {
     static let colorWells = [system, user] + loadAverages + [.sectionTitles]
 
     /// The user's choices, read from `settings`, with Activity Monitor in the apps row.
-    @MainActor static func customization(settings: SettingsStore) -> DropdownCustomization {
+    @MainActor static func customization(
+        settings: SettingsStore, preferences: CPUPreferences
+    ) -> DropdownCustomization {
         DropdownCustomization(
             featureID: CPUMonitor.id, sections: sections, colorWells: colorWells,
-            defaultApps: [DropdownMenuItem.activityMonitorBundleID], settings: settings)
+            defaultApps: [DropdownMenuItem.activityMonitorBundleID], settings: settings,
+            present: { present(listsProcesses: preferences.processes.topProcessCount > 0) })
     }
 }

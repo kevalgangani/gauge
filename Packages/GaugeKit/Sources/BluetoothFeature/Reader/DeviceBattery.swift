@@ -7,10 +7,10 @@ public enum DeviceKind: String, Sendable, Codable, Equatable {
     /// The kind for the report's `device_minorType`, such as `Mouse` or `Headphones`.
     init(minorType: String?) {
         switch minorType {
-        case "Mouse": self = .mouse
-        case "Keyboard": self = .keyboard
-        case "Trackpad": self = .trackpad
-        case "Headphones", "Headset": self = .headphones
+        case "Mouse": self = .mouse  // not a text: the report's word.
+        case "Keyboard": self = .keyboard  // not a text: the report's word.
+        case "Trackpad": self = .trackpad  // not a text: the report's word.
+        case "Headphones", "Headset": self = .headphones  // not a text: the report's word.
         default: self = .other
         }
     }

@@ -76,14 +76,14 @@ import Testing
     @Test func noneHidesTheTileAndStopsReading() throws {
         let (defaults, _) = try testDefaults()
         let monitor = monitor(defaults)
-        let view = BatteryDetailView(model: monitor.model, energy: monitor.energy, temperatureUnit: { .celsius })
+        let showsEnergy = { monitor.dropdownCustomization?.presentSections.contains("energy") }
         monitor.detailDidOpen()
-        #expect(monitor.energy.isOpen && view.showsEnergy)
-        monitor.preferences.topProcessCount = 0
-        #expect(!monitor.energy.isOpen && !view.showsEnergy)
-        monitor.preferences.topProcessCount = 10
+        #expect(monitor.energy.isOpen && showsEnergy() == true)
+        monitor.preferences.processes.topProcessCount = 0
+        #expect(!monitor.energy.isOpen && showsEnergy() == false)
+        monitor.preferences.processes.topProcessCount = 10
         #expect(monitor.energy.isOpen && monitor.energy.limit == 10)
-        monitor.preferences.groupsProcesses = false
+        monitor.preferences.processes.groupsProcesses = false
         #expect(!monitor.energy.groupsProcesses)
         monitor.detailDidClose()
     }
@@ -106,27 +106,21 @@ import Testing
         let (defaults, _) = try testDefaults()
         defaults.set(["power", "graph", "health", "devices", "apps"], forKey: "dropdown.battery.sections")
         defaults.set(["health"], forKey: "dropdown.battery.hidden")
-        let customization = BatteryDropdown.customization(settings: SettingsStore(defaults: defaults))
-        #expect(customization.visibleSectionIDs == ["power", "energy", "graph", "devices", "apps"])
+        let customization = BatteryDropdown.customization(
+            settings: SettingsStore(defaults: defaults), preferences: BatteryPreferences(defaults: defaults))
+        #expect(customization.visibleSectionIDs == ["overview", "power", "energy", "graph", "devices", "apps"])
     }
 
-    @Test func optionsHaveCPUsDefaultsAndChoices() throws {
+    /// The keys and defaults 1.7.0 had, now through the list options every module shares.
+    @Test func theOptionsKeepTheirKeysAndDefaults() throws {
         let (defaults, _) = try testDefaults()
-        let preferences = BatteryPreferences(defaults: defaults)
-        #expect(BatteryPreferences.topProcessCountChoices == [0, 3, 5, 10])
-        #expect(preferences.topProcessCount == 5 && preferences.groupsProcesses)
-        var changes = 0
-        preferences.onChange = { changes += 1 }
-        preferences.topProcessCount = 4
-        #expect(preferences.topProcessCount == 5 && changes == 0)
-        preferences.topProcessCount = 3
-        preferences.groupsProcesses = false
-        #expect(changes == 2)
+        let processes = BatteryPreferences(defaults: defaults).processes
+        #expect(processes.topProcessCount == 5 && processes.groupsProcesses)
+        processes.topProcessCount = 3
+        processes.groupsProcesses = false
         #expect(defaults.object(forKey: "battery.topProcessCount") as? Int == 3)
         #expect(defaults.object(forKey: "battery.groupsProcesses") as? Bool == false)
-        let reloaded = BatteryPreferences(defaults: defaults)
+        let reloaded = BatteryPreferences(defaults: defaults).processes
         #expect(reloaded.topProcessCount == 3 && !reloaded.groupsProcesses)
-        defaults.set(7, forKey: "battery.topProcessCount")
-        #expect(BatteryPreferences(defaults: defaults).topProcessCount == 5)
     }
 }
