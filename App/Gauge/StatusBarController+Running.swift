@@ -39,6 +39,7 @@ extension StatusBarController {
         featuresWithAlerts = []
         featuresRunningUnseen = []
         let held = heldModules.values.reduce(into: Set()) { $0.formUnion($1) }
+        let inUse = heldModules.filter { !holdsToLook.contains($0.key) }.values.reduce(into: Set()) { $0.formUnion($1) }
         for feature in features where feature.isAvailable {
             let id = feature.featureID
             let isShown = instances.contains { $0.feature === feature } || forCombined.contains(id)
@@ -47,8 +48,21 @@ extension StatusBarController {
             let isNeededUnseen = hasAlert || (isOn && held.contains(id))
             if hasAlert { featuresWithAlerts.insert(id) }
             if isNeededUnseen && !isShown { featuresRunningUnseen.insert(id) }
-            setRunning(isOn && (isShown || isNeededUnseen), feature)
+            let isRunning = isOn && (isShown || isNeededUnseen)
+            let isOnlyLookedAt = isRunning && !isShown && !hasAlert && !inUse.contains(id)
+            // Told before it starts, and only after it stopped that this is over.
+            if isRunning { setReadOnly(isOnlyLookedAt, feature) }
+            setRunning(isRunning, feature)
+            if !isRunning { setReadOnly(false, feature) }
         }
+    }
+
+    /// Tells `feature` whether it runs only to be looked at, when that changes.
+    private func setReadOnly(_ isReadOnly: Bool, _ feature: any Feature) {
+        let id = feature.featureID
+        guard isReadOnly != readOnlyFeatures.contains(id) else { return }
+        if isReadOnly { readOnlyFeatures.insert(id) } else { readOnlyFeatures.remove(id) }
+        feature.setReadOnly(isReadOnly)
     }
 
     /// Starts or stops `feature`. While monitoring is paused a feature isn't started, so it

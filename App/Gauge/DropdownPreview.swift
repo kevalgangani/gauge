@@ -110,7 +110,7 @@ final class PreviewedDetail {
     private func update() {
         let isShown = isInWindow && isOn
         // It runs before it hears of its detail, and until after it heard that it is gone.
-        if isShown, hold == nil { hold = controller.holdDropdown(of: feature) }
+        if isShown, hold == nil { hold = controller.holdDropdown(of: feature, onlyToLook: true) }
         let shouldBeOpen = isShown && isRead
         if shouldBeOpen != isOpen {
             isOpen = shouldBeOpen

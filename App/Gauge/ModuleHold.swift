@@ -24,15 +24,20 @@ extension StatusBarController {
     /// Runs the modules `featureIDs` until the returned hold is let go. Several can hold the same
     /// module. One that is off or not on this Mac isn't started, and while monitoring is paused one
     /// waits for resume, as always.
-    func holdRunning(_ featureIDs: Set<FeatureID>) -> ModuleHold {
+    ///
+    /// With `onlyToLook`, for a preview, a module that nothing else needs is told to read only
+    /// (``Feature/setReadOnly(_:)``).
+    func holdRunning(_ featureIDs: Set<FeatureID>, onlyToLook: Bool = false) -> ModuleHold {
         let hold = ModuleHold(featureIDs, controller: self)
         heldModules[ObjectIdentifier(hold)] = featureIDs
+        if onlyToLook { holdsToLook.insert(ObjectIdentifier(hold)) }
         updateRunningFeatures()
         return hold
     }
 
     fileprivate func releaseHold(_ id: ObjectIdentifier) {
         heldModules[id] = nil
+        holdsToLook.remove(id)
         updateRunningFeatures()
     }
 }

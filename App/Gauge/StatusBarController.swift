@@ -50,6 +50,10 @@ final class StatusBarController: NSObject {
     var featuresRunningUnseen: Set<FeatureID> = []
     /// The modules each ``ModuleHold`` keeps running.
     var heldModules: [ObjectIdentifier: Set<FeatureID>] = [:]
+    /// The holds that are only for a look, those of the previews in Settings.
+    var holdsToLook: Set<ObjectIdentifier> = []
+    /// The features told to read only, because nothing but a preview shows them.
+    var readOnlyFeatures: Set<FeatureID> = []
     /// The holds of the open dropdowns, by popover.
     var dropdownHolds: [ObjectIdentifier: ModuleHold] = [:]
     /// The related module that an item's open dropdown shows instead of its own, by item.

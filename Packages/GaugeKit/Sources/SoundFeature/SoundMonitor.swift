@@ -38,6 +38,7 @@ public final class SoundMonitor: Feature {
     private let hud = SoundHUD()
     private let volumeKeys = VolumeKeySteps()
     private var openDetails = DetailOpenCount()
+    private var isRunning = false
     /// The dropdown's sections and apps row, changed on the Dropdown tab of Settings.
     public let dropdownCustomization: DropdownCustomization?
 
@@ -73,11 +74,13 @@ public final class SoundMonitor: Feature {
         }
         model.onHeadphonesDisconnected = { [weak self] in self?.headphonesDisconnected() }
         model.onDevicesRead = { [weak self] devices, current in
-            self?.outputPriority.devicesRead(devices, currentUID: current)
+            guard let self else { return }
+            outputPriority.devicesRead(devices, currentUID: current, onlyToLook: model.isReadOnly)
         }
         model.onOutputPicked = { [weak self] in self?.outputPriority.pickedByHand() }
         microphone.onDevicesRead = { [weak self] devices, current in
-            self?.inputPriority.devicesRead(devices, currentUID: current)
+            guard let self else { return }
+            inputPriority.devicesRead(devices, currentUID: current, onlyToLook: microphone.isReadOnly)
         }
         microphone.onInputPicked = { [weak self] in self?.inputPriority.pickedByHand() }
         preferences.onFinerVolumeStepsChanged = { [weak self] in self?.updateVolumeKeys(prompting: true) }
@@ -144,8 +147,8 @@ public final class SoundMonitor: Feature {
         guard tab == .options else { return nil }
         return AnyView(
             SoundOptions(
-                model: model, microphone: microphone, preferences: preferences, outputPriority: outputPriority,
-                inputPriority: inputPriority))
+                model: model, preferences: preferences, outputPriority: outputPriority, inputPriority: inputPriority
+            ) { [weak self] in self?.readForSettings() })
     }
 
     /// Which apps the dropdown lists, and what belongs to the two shortcuts.
@@ -195,11 +198,36 @@ public final class SoundMonitor: Feature {
 
     /// Starts following the audio system; the shared timer isn't used.
     public func start(sampler: Sampler) {
+        isRunning = true
         model.start()
         microphone.start()
     }
 
+    /// Only looked at, Sound changes no device and no app: no chosen microphone, no Mic Mute, no
+    /// priority list and no app volume is applied. All of them are once it is needed for real.
+    public func setReadOnly(_ isReadOnly: Bool) {
+        let wasReadOnly = model.isReadOnly
+        model.isReadOnly = isReadOnly
+        microphone.isReadOnly = isReadOnly
+        appAudio.setReadOnly(isReadOnly)
+        guard wasReadOnly, !isReadOnly, isRunning else { return }
+        model.refresh()
+        microphone.refresh()
+        appAudio.refresh()
+    }
+
+    /// Reads the devices once for the page in Settings. Without an item in the menu bar the module
+    /// doesn't run, and nothing has read them yet.
+    private func readForSettings() {
+        guard !isRunning else { return }
+        setReadOnly(true)
+        model.refresh()
+        microphone.refresh()
+        setReadOnly(false)
+    }
+
     public func stop() {
+        isRunning = false
         model.stop()
         microphone.stop()
     }

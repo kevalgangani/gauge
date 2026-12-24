@@ -42,6 +42,9 @@ final class SoundModel {
     /// Called when headphones are disconnected (see ``SoundRules/headphonesDisconnected``).
     @ObservationIgnored var onHeadphonesDisconnected: (@MainActor () -> Void)?
 
+    /// Whether it only reads, for a look in Settings: no volume is lowered or put back.
+    @ObservationIgnored var isReadOnly = false
+
     @ObservationIgnored private let hardware: any SoundHardware
     @ObservationIgnored private var observedOutput: AudioObjectID?
     @ObservationIgnored private var isObserving = false
@@ -90,7 +93,7 @@ final class SoundModel {
         }
         soundEffectsDevice = hardware.soundEffectsDevice().flatMap { id in outputs.first { $0.id == id } }
         hasRead = true
-        noteOutput(current)
+        if !isReadOnly { noteOutput(current) }
         onDevicesRead?(outputs, current?.uid)
         if isObserving, defaultID != observedOutput {
             observedOutput = defaultID

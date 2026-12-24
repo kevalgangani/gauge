@@ -35,6 +35,7 @@ extension MicrophoneModel {
 
     /// Turns Mic Mute on or off.
     func toggleMicMute() {
+        isReadOnly = false
         if isMicMuted { unmute() } else { mute() }
         refresh()
     }

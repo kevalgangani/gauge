@@ -26,6 +26,8 @@ final class FakeSoundHardware: SoundHardware {
     var refusingInputs: Set<AudioObjectID> = []
     /// How many input mute and level writes were made.
     private(set) var inputWrites = 0
+    /// How many changes of any kind were asked for.
+    private(set) var writes = 0
     private(set) var observedOutputs: [AudioObjectID?] = []
     private var observers: [String: @MainActor () -> Void] = [:]
 
@@ -41,6 +43,7 @@ final class FakeSoundHardware: SoundHardware {
     func defaultDevice(_ scope: AudioScope) -> AudioObjectID? { scope == .output ? defaultID : defaultInputID }
 
     func setDefaultDevice(_ id: AudioObjectID, scope: AudioScope) throws {
+        writes += 1
         if scope == .output { defaultID = id } else { defaultInputID = id }
     }
 
@@ -49,6 +52,7 @@ final class FakeSoundHardware: SoundHardware {
     }
 
     func setVolume(_ volume: Float, _ id: AudioObjectID, scope: AudioScope) throws {
+        writes += 1
         if scope == .output {
             volumes[id] = volume
         } else {
@@ -62,6 +66,7 @@ final class FakeSoundHardware: SoundHardware {
     }
 
     func setMuted(_ muted: Bool, _ id: AudioObjectID, scope: AudioScope) throws {
+        writes += 1
         if scope == .output {
             mutes[id] = muted
         } else {
@@ -78,13 +83,17 @@ final class FakeSoundHardware: SoundHardware {
     var displayVolumes: [String: Float] = [:]
     func displayVolume(_ device: AudioDevice) -> Float? { displayVolumes[device.uid] }
     func setDisplayVolume(_ volume: Float, _ device: AudioDevice) -> Bool {
+        writes += 1
         guard displayVolumes[device.uid] != nil else { return false }
         displayVolumes[device.uid] = volume
         return true
     }
     func recordingDevices() -> Set<AudioObjectID> { recording }
     func soundEffectsDevice() -> AudioObjectID? { effectsID }
-    func setSoundEffectsDevice(_ id: AudioObjectID) throws { effectsID = id }
+    func setSoundEffectsDevice(_ id: AudioObjectID) throws {
+        writes += 1
+        effectsID = id
+    }
 
     func observe(key: String, device: AudioObjectID?, scope: AudioScope, onChange: @escaping @MainActor () -> Void) {
         if scope == .output { observedOutputs.append(device) }

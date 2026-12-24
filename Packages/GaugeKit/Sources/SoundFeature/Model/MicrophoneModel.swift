@@ -63,6 +63,9 @@ final class MicrophoneModel {
     /// Called when Mic Mute turns on (true) or off, to show it on screen.
     @ObservationIgnored var onMicMuteChanged: (@MainActor (Bool) -> Void)?
 
+    /// Whether it only reads, for a look in Settings, until somebody turns Mic Mute on or off.
+    @ObservationIgnored var isReadOnly = false
+
     @ObservationIgnored let hardware: any SoundHardware
     @ObservationIgnored let defaults: UserDefaults
     @ObservationIgnored private var observedInput: AudioObjectID?
@@ -113,12 +116,14 @@ final class MicrophoneModel {
     }
 
     /// Reads everything again: keeps Mic Mute in force, puts back inputs owed a restore, and
-    /// switches back to the preferred microphone.
+    /// switches back to the preferred microphone. While ``isReadOnly`` it only reads.
     func refresh() {
         let inputs = hardware.devices(.input)
         self.inputs = inputs
-        if isMicMuted { enforceMute(inputs) } else { restoreOwed(inputs) }
-        applyPreferred(inputs)
+        if !isReadOnly {
+            if isMicMuted { enforceMute(inputs) } else { restoreOwed(inputs) }
+            applyPreferred(inputs)
+        }
         let defaultID = hardware.defaultDevice(.input)
         let current = defaultID.flatMap { id in inputs.first { $0.id == id } }
         self.current = current
@@ -131,6 +136,7 @@ final class MicrophoneModel {
                 self?.refresh()
             }
         }
+        guard !isReadOnly else { return }
         observeInputsWhileMuted(inputs)
         verifyMuteIfInputsChanged(inputs)
     }

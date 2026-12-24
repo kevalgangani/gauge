@@ -7,18 +7,15 @@ import SystemKit
 /// happens to the volume.
 struct SoundOptions: View {
     let model: SoundModel
-    let microphone: MicrophoneModel
     @Bindable var preferences: SoundPreferences
     let outputPriority: DevicePriorityModel
     let inputPriority: DevicePriorityModel
+    /// Reads the devices, and changes nothing, when nothing has read them yet.
+    let read: () -> Void
 
     var body: some View {
         SoundPrioritySection(priority: outputPriority)
-            // Without an item in the menu bar the module isn't running, and nothing has read them yet.
-            .onAppear {
-                if !model.hasRead { model.refresh() }
-                if microphone.inputs.isEmpty { microphone.refresh() }
-            }
+            .onAppear(perform: read)
         SoundPrioritySection(priority: inputPriority)
         Section {
             volumeKeys
