@@ -11,10 +11,7 @@ struct GPUDetailView: View {
 
     var body: some View {
         SectionedDropdown(customization: customization, sections: GPUDropdown.sections) {
-            // The value isn't drawn here: Combined shows it beside the module's name.
-            DropdownHeader(
-                title: GPUMonitor.displayName, context: nil,
-                value: model.statistics.map { Formatters.percent($0.deviceUtilization) }, unit: nil)
+            DropdownHeader(title: GPUMonitor.displayName)
         } section: { id in
             switch id {
             case DropdownSection.overview.id: GPUOverview(model: model)

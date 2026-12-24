@@ -3,9 +3,12 @@ import GaugeUI
 import SwiftUI
 
 /// The first section: a picture of the battery, its charge, what it is doing and how long that
-/// takes.
+/// takes. In a Combined summary a ring with the charge, as the other modules have, and the maximum
+/// capacity, for which its block has no other place.
 struct BatteryOverview: View {
     let snapshot: BatterySnapshot?
+    /// The maximum capacity to show, as macOS shows it.
+    let maximumCapacity: Double?
     let loadState: LoadState
     /// The charge below which it is red; nil while the warning is off.
     let lowChargeLimit: Double?
@@ -28,14 +31,48 @@ struct BatteryOverview: View {
         return Self.isLow(snapshot, limit: lowChargeLimit, wasLow: wasLow ?? false)
     }
 
+    private var color: Color { isLow ? .red : palette.color(BatteryDropdown.charge) }
+
     var body: some View {
-        OverviewSection {
-            BatteryPicture(
-                charge: snapshot?.charge, overlay: overlay,
-                color: isLow ? .red : palette.color(BatteryDropdown.charge), isSmall: isSummary)
-        } texts: {
-            readings
+        if isSummary {
+            OverviewSection(rows: [state, capacity]) { ring }
+        } else {
+            OverviewSection {
+                BatteryPicture(charge: snapshot?.charge, overlay: overlay, color: color)
+            } texts: {
+                readings
+            }
         }
+    }
+
+    private var ring: some View {
+        RingView(
+            parts: snapshot.map { [RingPart(fraction: $0.charge, color: color)] } ?? [],
+            valueText: loadState.text(snapshot.map { Formatters.percent($0.charge) }),
+            label: BatteryMonitor.displayName, isAvailable: loadState != .unavailable)
+    }
+
+    /// What it is doing, with how long that takes at the other edge.
+    private var state: OverviewRow {
+        OverviewRow(
+            id: "state", symbolName: BatteryMonitor.symbolName,
+            value: loadState.text(
+                snapshot.map { BatteryText.stateDetail($0.state, minutes: $0.minutesRemaining) }),
+            label: snapshot.map { .verbatim(stateName($0)) }
+                ?? LocalizedStringResource("Status", bundle: .batteryFeature),
+            warning: isLow ? .red : nil)
+    }
+
+    private var capacity: OverviewRow {
+        OverviewRow(
+            id: "maximumCapacity", symbolName: BatteryMonitor.symbolName,
+            value: loadState.text(maximumCapacity.map { Formatters.percent($0) }),
+            label: LocalizedStringResource("Maximum capacity", bundle: .batteryFeature))
+    }
+
+    /// The red picture alone would say a low charge by colour only.
+    private func stateName(_ snapshot: BatterySnapshot) -> String {
+        isLow ? BatteryText.lowBattery : BatteryText.stateName(snapshot.state)
     }
 
     private var overlay: BatteryGlyph.Overlay {
@@ -51,13 +88,12 @@ struct BatteryOverview: View {
         } else {
             VStack(alignment: .leading, spacing: 1) {
                 Text(verbatim: snapshot.map { Formatters.percent($0.charge) } ?? "—")
-                    .font(isSummary ? .body.weight(.semibold) : .title.weight(.bold))
+                    .font(.title.weight(.bold))
                     .monospacedDigit()
                     // Without a reading the line below says it; the dash is for the eye.
                     .accessibilityHidden(snapshot == nil)
                 if let snapshot {
-                    // The red picture alone would say it by colour only.
-                    Text(verbatim: isLow ? BatteryText.lowBattery : BatteryText.stateName(snapshot.state))
+                    Text(verbatim: stateName(snapshot))
                     Text(verbatim: BatteryText.stateDetail(snapshot.state, minutes: snapshot.minutesRemaining))
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
@@ -76,28 +112,23 @@ private struct BatteryPicture: View {
     let charge: Double?
     let overlay: BatteryGlyph.Overlay
     let color: Color
-    let isSmall: Bool
 
     var body: some View {
-        let scale: CGFloat = isSmall ? 0.5 : 1
-        let body = CGSize(width: 96 * scale, height: 48 * scale)
-        let inset = 5 * scale
-        HStack(spacing: 2 * scale) {
+        let body = CGSize(width: 96, height: 48)
+        let inset: CGFloat = 5
+        HStack(spacing: 2) {
             ZStack(alignment: .leading) {
-                RoundedRectangle(cornerRadius: 12 * scale, style: .continuous)
-                    .strokeBorder(.secondary, lineWidth: 3 * scale)
-                RoundedRectangle(cornerRadius: 8 * scale, style: .continuous)
+                RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(.secondary, lineWidth: 3)
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
                     .fill(color)
                     .frame(width: (body.width - 2 * inset) * min(max(charge ?? 0, 0), 1))
                     .padding(inset)
             }
             .frame(width: body.width, height: body.height)
             .overlay {
-                if let symbol = overlay.symbolName {
-                    OutlinedSymbol(name: symbol, size: 22 * scale, outline: 1.5 * scale)
-                }
+                if let symbol = overlay.symbolName { OutlinedSymbol(name: symbol, size: 22, outline: 1.5) }
             }
-            Capsule().fill(.secondary).frame(width: 5 * scale, height: 16 * scale)
+            Capsule().fill(.secondary).frame(width: 5, height: 16)
         }
         .dimmedWhenUnavailable(charge == nil)
         .accessibilityHidden(true)

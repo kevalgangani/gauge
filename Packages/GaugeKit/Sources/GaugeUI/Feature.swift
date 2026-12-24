@@ -208,7 +208,8 @@ extension Feature {
 
     /// The detail view's overview or first shown section; see ``DropdownSummary``.
     public var combinedSummary: AnyView {
-        AnyView(detailView.environment(\.isDropdownSummary, true))
+        AnyView(
+            detailView.environment(\.isDropdownSummary, true).environment(\.keepsHeaderInSummary, !hasNameInSummary))
     }
 
     /// The sections marked ``DropdownSection/isInCombined`` that the user hasn't hidden, in short, or nil

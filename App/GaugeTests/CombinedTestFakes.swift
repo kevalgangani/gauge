@@ -33,8 +33,15 @@ final class CombinedTestFeature<ID: CombinedTestID>: Feature {
     var dropdownCustomization: DropdownCustomization?
     private(set) var startCount = 0
     private(set) var stopCount = 0
+    var isRunning: Bool { startCount > stopCount }
     private(set) var openCount = 0
     private(set) var closeCount = 0
+    /// How often its summary was opened and closed, in the Combined dropdown.
+    private(set) var summaryOpenCount = 0
+    private(set) var summaryCloseCount = 0
+    /// Whether its summary and its whole dropdown are on screen, as far as it was told.
+    var isSummaryOpen: Bool { summaryOpenCount > summaryCloseCount }
+    var isDetailOpen: Bool { openCount > closeCount }
 
     init(itemIDs: [String]) {
         self.itemIDs = itemIDs
@@ -45,12 +52,31 @@ final class CombinedTestFeature<ID: CombinedTestID>: Feature {
     var menuBarItems: [MenuBarItem] {
         itemIDs.map { id in
             MenuBarItem(
-                id: id, title: "Item", caption: "Item", symbolName: "circle", tint: .gray, defaultEnabled: true,
+                id: id, title: LocalizedStringResource(stringLiteral: id), caption: "Item", symbolName: "circle",
+                tint: .gray, defaultEnabled: true,
                 supportedStyles: [.value, .graph], presentedUnder: presentedUnder[id],
                 isPresent: isPresent, reading: { MenuBarReading(valueText: "1", fraction: 0.1, warningValue: nil) })
         }
     }
-    var detailView: AnyView { AnyView(Color.clear.frame(width: 100, height: 40)) }
+    var detailView: AnyView {
+        AnyView(
+            DropdownContainer {
+                DropdownHeader(title: Self.displayName)
+            } content: {
+                Tile(title: nil) { Text(verbatim: "All of \(ID.id.rawValue)") }
+                ForEach(relatedModules, id: \.featureID.rawValue) { RelatedModuleRow($0.featureID) }
+            })
+    }
+    var combinedSummary: AnyView { AnyView(Text(verbatim: "Summary of \(ID.id.rawValue)")) }
+    /// What its open block shows; nil for a module that has nothing to add.
+    var detail: String?
+    var combinedDetail: AnyView? { detail.map { AnyView(Text(verbatim: $0)) } }
+    /// What other modules' lines about it say.
+    var relatedValue: String?
+    /// The modules its dropdown has a line of.
+    var relatedModules: [RelatedModule] = []
+    func summaryDidOpen() { summaryOpenCount += 1 }
+    func summaryDidClose() { summaryCloseCount += 1 }
     var settingsView: AnyView? { nil }
     func start(sampler: Sampler) { startCount += 1 }
     func stop() { stopCount += 1 }
@@ -74,9 +100,12 @@ final class CombinedQuietActivator: DropdownActivating {
     func returnFocus() {}
 }
 
-// MARK: - Colour wells
+// MARK: - Finding AppKit's controls
 
 extension NSView {
+    /// The first table or list, this view or below it.
+    var firstTable: NSTableView? { self as? NSTableView ?? subviews.lazy.compactMap(\.firstTable).first }
+
     /// The first colour well below this view.
     var firstColorWell: NSColorWell? {
         for view in subviews {

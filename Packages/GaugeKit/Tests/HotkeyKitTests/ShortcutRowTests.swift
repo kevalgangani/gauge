@@ -13,10 +13,10 @@ import Testing
     private let optionM = Hotkey(carbonKeyCode: 46, carbonModifiers: 2048)
     private let store = FakeHotkeyStore()
 
-    private func model(onFinish: @escaping @MainActor () -> Void = {}) -> HotkeyEditModel {
+    private func model(onSave: @escaping @MainActor () -> Void = {}) -> HotkeyEditModel {
         HotkeyEditModel(
             name: "dropdown.cpu", otherNames: ["dropdown.cpu", "dropdown.memory"], store: store,
-            onFinish: onFinish, refusalText: { "\($0.displayText) belongs to \($1)" })
+            onSave: onSave, refusalText: { "\($0.displayText) belongs to \($1)" })
     }
 
     @Test func eachFreeShortcutIsSavedAtOnce() {
@@ -26,7 +26,7 @@ import Testing
         #expect(store.hotkeys["dropdown.cpu"] == commandK)
         model.recordAndSave(optionM)
         #expect(store.hotkeys["dropdown.cpu"] == optionM)
-        #expect(model.draft == optionM && !model.hasChanges && !model.isFinished)
+        #expect(model.hotkey == optionM)
         // Clearing the field removes the shortcut.
         model.recordAndSave(nil)
         #expect(store.hotkeys["dropdown.cpu"] == nil)
@@ -48,13 +48,20 @@ import Testing
         #expect(store.writes.isEmpty && refreshes == 0)
         #expect(store.hotkeys["dropdown.cpu"] == commandK)
         // The field goes back to the shortcut in use, so it never shows one that does nothing.
-        #expect(model.draft == commandK)
+        #expect(model.hotkey == commandK)
         #expect(model.refusal == "\(optionM.displayText) belongs to dropdown.memory")
 
         let control = Hotkey(carbonKeyCode: 46, carbonModifiers: 4096)
         model.recordAndSave(control)
         #expect(model.refusal == nil)
         #expect(store.hotkeys["dropdown.cpu"] == control)
+    }
+
+    @Test func duplicateLookupFindsTheFirstOtherOwner() {
+        let hotkeys = ["a": commandK, "b": optionM, "c": optionM]
+        #expect(Hotkey.owner(of: optionM, among: ["a", "b", "c"], except: "a") { hotkeys[$0] } == "b")
+        #expect(Hotkey.owner(of: optionM, among: ["a", "b", "c"], except: "b") { hotkeys[$0] } == "c")
+        #expect(Hotkey.owner(of: commandK, among: ["a", "b", "c"], except: "a") { hotkeys[$0] } == nil)
     }
 
     /// The recorder keeps what was typed in itself, so the row must put the old one back.
@@ -94,6 +101,21 @@ import Testing
             try? await Task.sleep(for: .milliseconds(10))
         }
         return true
+    }
+}
+
+/// Keeps hotkeys in memory and logs every write.
+@MainActor final class FakeHotkeyStore: HotkeyStoring {
+    var hotkeys: [String: Hotkey] = [:]
+    private(set) var writes: [String] = []
+
+    func hotkey(named name: String) -> Hotkey? {
+        hotkeys[name]
+    }
+
+    func setHotkey(_ hotkey: Hotkey?, named name: String) {
+        hotkeys[name] = hotkey
+        writes += [name]
     }
 }
 

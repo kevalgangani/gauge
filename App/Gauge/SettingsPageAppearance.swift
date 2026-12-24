@@ -1,8 +1,7 @@
 import GaugeUI
 import SwiftUI
 
-/// How a Settings page is shown: its icon in the sidebar and in the page's header card,
-/// its name and a one-line description.
+/// How a Settings page is shown in the sidebar: its icon, its name and a line that says what it is for.
 @MainActor
 struct SettingsPageAppearance {
     let title: Text
@@ -38,32 +37,5 @@ struct SettingsPageAppearance {
         return SettingsPageAppearance(
             title: Text(module.displayName), symbolName: module.symbolName, tint: module.tint,
             description: Text(module.summary))
-    }
-}
-
-/// The first section of every Settings page, like the header of System Settings'
-/// General page: the page's icon, name and one line of description, centred.
-struct SettingsPageHeader: View {
-    /// Space between the icon, the name and the description.
-    private static let lineSpacing: CGFloat = 6
-    /// Space above and below the header inside its section.
-    private static let verticalPadding: CGFloat = 8
-
-    let appearance: SettingsPageAppearance
-
-    var body: some View {
-        VStack(spacing: Self.lineSpacing) {
-            SidebarIcon(symbolName: appearance.symbolName, tint: appearance.tint, size: .header)
-            appearance.title
-                .font(.title2.bold())
-                .accessibilityAddTraits(.isHeader)
-            appearance.description
-                .font(.callout)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, Self.verticalPadding)
-        .accessibilityElement(children: .combine)
     }
 }

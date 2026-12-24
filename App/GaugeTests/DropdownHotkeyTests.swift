@@ -62,7 +62,7 @@ final class DropdownHotkeyTests {
         let text = try #require(feature.shortcutText)
         #expect(text("a.mute") == "⌃⌥M")
         #expect(text("a.other") == nil)
-        let edit = hotkeys.editModel(forShortcut: shortcut)
+        let edit = hotkeys.editModel(name: shortcut.id) { _, _ in "" }
         edit.recordAndSave(Hotkey(carbonKeyCode: 96, carbonModifiers: 0))
         #expect(text("a.mute") == "F5")
         edit.recordAndSave(nil)
@@ -218,9 +218,7 @@ final class DropdownHotkeyTests {
         let hotkeys = DropdownHotkeys(featureIDs: [MainFeature.id, SideFeature.id], store: store, setActions: { _ in })
         let model = settingsModel([MainFeature(itemIDs: ["main"], isAvailable: false), SideFeature(itemIDs: ["side"])])
         #expect(model.modulesWithHotkeyRow(hotkeys).map(\.id) == [MainFeature.id, SideFeature.id])
-        let edit = hotkeys.editModel(for: MainFeature.id)
-        edit.clear()
-        edit.save()
+        hotkeys.editModel(name: "dropdown.main", refusalText: model.shortcutIsTaken).recordAndSave(nil)
         #expect(model.modulesWithHotkeyRow(hotkeys).map(\.id) == [SideFeature.id])
     }
 
@@ -230,16 +228,12 @@ final class DropdownHotkeyTests {
         store.setHotkey(key, named: "dropdown.main")
         let hotkeys = DropdownHotkeys(featureIDs: [MainFeature.id, SideFeature.id], store: store, setActions: { _ in })
         let model = settingsModel([MainFeature(itemIDs: ["main"], isAvailable: false), SideFeature(itemIDs: ["side"])])
-        let taken = hotkeys.editModel(for: SideFeature.id)
-        taken.record(key)
-        #expect(!taken.canSave)
-        #expect(taken.conflictingName.flatMap(model.moduleName(forHotkey:)) == "Main")
-        let main = hotkeys.editModel(for: MainFeature.id)
-        main.clear()
-        main.save()
-        let free = hotkeys.editModel(for: SideFeature.id)
-        free.record(key)
-        #expect(free.canSave)
+        let side = hotkeys.editModel(name: "dropdown.side", refusalText: model.shortcutIsTaken)
+        side.recordAndSave(key)
+        #expect(side.refusal == "\(key.displayText) already opens the Main dropdown.")
+        hotkeys.editModel(name: "dropdown.main", refusalText: model.shortcutIsTaken).recordAndSave(nil)
+        side.recordAndSave(key)
+        #expect(side.refusal == nil && store.hotkey(named: "dropdown.side") == key)
     }
 
     /// The menu bar reports which modules have a shown instance after every reload.

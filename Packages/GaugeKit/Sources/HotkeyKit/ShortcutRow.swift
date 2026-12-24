@@ -21,7 +21,7 @@ public struct ShortcutRow: View {
     /// The row.
     public var body: some View {
         LabeledContent {
-            HotkeyRecorder(model: model, onRecord: model.recordAndSave)
+            HotkeyRecorder(model: model)
                 .accessibilityLabel(Text(title))
         } label: {
             // The recorder reads the title to VoiceOver; don't read it twice.

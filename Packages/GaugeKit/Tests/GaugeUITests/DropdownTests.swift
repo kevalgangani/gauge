@@ -121,27 +121,10 @@ import Testing
 }
 
 @Suite(.survivesRunLoopStops) @MainActor struct DropdownHeaderTests {
-    private let header = DropdownHeader(title: "CPU", context: "Apple M4 Max · 14 cores", value: "24", unit: "%")
+    private let header = DropdownHeader(title: "CPU")
 
     private func fittingHeight(_ view: some View) -> CGFloat {
         NSHostingView(rootView: view.frame(width: 292)).fittingSize.height
-    }
-
-    @Test(arguments: [false, true])
-    func stillPublishesItsReading(isSummary: Bool) {
-        final class Box { var value: DropdownHeadline? }
-        let box = Box()
-        let view = DropdownContainer {
-            header
-        } content: {
-            Tile(title: "Usage history") { Text(verbatim: "Graph") }
-        }
-        .environment(\.isDropdownSummary, isSummary)
-        .onPreferenceChange(DropdownHeadlineKey.self) { box.value = $0 }
-        let host = NSHostingView(rootView: view)
-        host.frame = CGRect(x: 0, y: 0, width: 320, height: 200)
-        host.layoutSubtreeIfNeeded()
-        #expect(box.value?.spokenText == "24%")
     }
 
     @Test func namesThePauseUnderTheTitle() {
@@ -299,8 +282,7 @@ import Testing
 }
 
 @Suite @MainActor struct LoadingIndicatorTests {
-    @Test func headerAndLegendAcceptLoadingInputs() {
-        _ = DropdownHeader(title: "CPU", context: nil, value: nil, unit: "%", isLoading: true)
+    @Test func theLegendAcceptsLoadingInputs() {
         _ = LegendRow(items: [LegendItem(color: nil, label: "Idle", value: "")])
         #expect(ProcessRow.rowHeight == 18)
     }

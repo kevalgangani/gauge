@@ -19,6 +19,10 @@ final class DeviceBatteryModel {
 
     /// The connected devices that report a level, sorted by name.
     private(set) var connected: [DeviceBattery] = []
+    /// How many there are, in words; `nil` for none.
+    var countText: String? {
+        connected.isEmpty ? nil : String(localized: "\(connected.count) devices", bundle: .module)
+    }
     /// Called when a device connects or goes away, or the shared warning changes; not when a
     /// level changes.
     @ObservationIgnored var onChange: (@MainActor () -> Void)?

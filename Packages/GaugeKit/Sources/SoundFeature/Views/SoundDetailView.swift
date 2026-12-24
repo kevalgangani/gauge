@@ -16,7 +16,7 @@ struct SoundDetailView: View {
         SectionedDropdown(customization: customization, sections: SoundDropdown.sections) {
             // The value isn't drawn here: Combined shows it beside the module's name.
             VStack(spacing: 6) {
-                DropdownHeader(title: SoundMonitor.displayName, context: nil, value: headline, unit: nil)
+                DropdownHeader(title: SoundMonitor.displayName, value: headline)
                 if let output = model.current, customization?.isShown(SoundDropdown.outputs.id) == false {
                     hiddenOutput(output)
                 }

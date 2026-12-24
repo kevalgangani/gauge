@@ -144,7 +144,8 @@ let package = Package(
             name: "GaugeFeaturesTests",
             dependencies: [
                 "GaugeFeatures", "GaugeUI", "SystemKit", "GaugeTestSupport", "CPUFeature", "GPUFeature",
-                "MemoryFeature", "SensorsFeature", "DiskFeature", "BatteryFeature", "BluetoothFeature",
+                "MemoryFeature", "SensorsFeature", "NetworkFeature", "DiskFeature", "BatteryFeature",
+                "BluetoothFeature", "KeepAwakeFeature", "ClockFeature",
             ],
             // Compiled against the code of 1.7.0 by the script beside it.
             exclude: ["Answers170"]),

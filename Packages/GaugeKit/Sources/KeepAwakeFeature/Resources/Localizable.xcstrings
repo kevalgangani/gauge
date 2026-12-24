@@ -2,7 +2,7 @@
   "sourceLanguage" : "en",
   "strings" : {
     "%@ left" : {
-      "comment" : "Time left of Keep Awake, shown beside its name and said by VoiceOver; the placeholder is the time, such as \"4:40\"."
+      "comment" : "VoiceOver only, on the menu bar item: the time left of Keep Awake; the placeholder is the time in words, such as \"4 hours, 40 minutes\"."
     },
     "1 Hour" : {
       "comment" : "Choice in the dropdown: keep the Mac awake for this long."

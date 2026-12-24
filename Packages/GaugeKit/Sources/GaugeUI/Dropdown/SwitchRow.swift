@@ -17,10 +17,7 @@ public struct SwitchRow: View {
         HStack(spacing: 8) {
             title.fixedSize(horizontal: false, vertical: true).accessibilityHidden(true)
             Spacer(minLength: 0)
-            Toggle(isOn: $isOn) { title }
-                .toggleStyle(.switch)
-                .controlSize(.small)
-                .labelsHidden()
+            BareSwitch(title, isOn: $isOn).controlSize(.small)
         }
     }
 }

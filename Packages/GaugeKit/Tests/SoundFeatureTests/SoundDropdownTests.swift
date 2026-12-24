@@ -165,7 +165,7 @@ import Testing
 
     /// Combined shows the first section, and the headline beside the module's name.
     @Test func combinedShowsTheOutputs() async throws {
-        final class Box { var headline: DropdownHeadline? }
+        final class Box { var headline: String? }
         let box = Box()
         let sound = SampleSound()
         let summary = HostedView(
@@ -175,9 +175,9 @@ import Testing
         let all = try await summary.spoken()
         #expect(all.contains("Output volume, 45%") && all.contains("AirPods Pro, Bluetooth"))
         #expect(!all.contains("App volume") && !all.contains("Sound"))
-        #expect(box.headline?.spokenText == "45%")
+        #expect(box.headline == "45%")
         sound.monitor.model.toggleMute()
         _ = try await summary.elements()
-        #expect(box.headline?.spokenText == "Muted")
+        #expect(box.headline == "Muted")
     }
 }
