@@ -16,3 +16,6 @@ xcuserdata/
 .env
 .env.*
 /site/node_modules
+
+# Python
+__pycache__/
