@@ -13,6 +13,11 @@ final class HistoryFeed {
         let now: Date
 
         var range: HistoryRange { key.range }
+        /// Whether anything recorded came back.
+        var hasPoints: Bool {
+            guard case .points(let points) = result else { return false }
+            return points.values.contains { !$0.isEmpty }
+        }
     }
 
     /// The latest load. Read it with ``current(for:)``, which knows whether it still applies.
