@@ -13,10 +13,7 @@ struct SoundDetailView: View {
     @State private var scrolls = SliderScrolls()
 
     var body: some View {
-        SectionedDropdown(
-            customization: customization, sections: SoundDropdown.sections,
-            present: [SoundDropdown.outputs.id, SoundDropdown.mixer.id, SoundDropdown.input.id]
-        ) {
+        SectionedDropdown(customization: customization, sections: SoundDropdown.sections) {
             // The value isn't drawn here: Combined shows it beside the module's name.
             VStack(spacing: 6) {
                 DropdownHeader(title: SoundMonitor.displayName, context: nil, value: headline, unit: nil)

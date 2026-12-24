@@ -62,7 +62,7 @@ public final class BatteryMonitor: Feature {
         self.energy = EnergyModel(reader: energyReader)
         self.settings = settings
         self.preferences = preferences
-        self.dropdownCustomization = BatteryDropdown.customization(settings: settings)
+        self.dropdownCustomization = BatteryDropdown.customization(settings: settings, preferences: preferences)
         self.isAvailable = reader.hasBattery()
         updateEnergySampling()
         preferences.processes.onChange = { [weak self] in self?.updateEnergySampling() }
@@ -180,11 +180,6 @@ public final class BatteryMonitor: Feature {
     static func historyValues(_ snapshot: BatterySnapshot) -> [HistoryValue] {
         let power = snapshot.batteryWatts.map { [HistoryValue("battery.power", $0)] } ?? []
         return ([HistoryValue("battery.charge", snapshot.charge)] + power).filter { $0.value.isFinite }
-    }
-
-    /// The energy list can be set to None.
-    public func hasContent(inSection id: String) -> Bool {
-        id != BatteryDropdown.energyID || preferences.processes.topProcessCount > 0
     }
 
     /// Nil: the options are in ``settingsSections(in:)`` and ``settingsRows(in:)``.

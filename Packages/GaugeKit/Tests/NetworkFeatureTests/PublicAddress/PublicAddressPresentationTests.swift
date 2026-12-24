@@ -113,12 +113,12 @@ import Testing
     private let locale = Locale(identifier: "en_US")
 
     @Test func namesTheServiceBeforeTheFirstAnswer() {
-        #expect(NetworkPublicAddressTile.sourceLine(updatedAt: nil, locale: locale) == "From geojs.io")
+        #expect(NetworkPublicAddress.sourceLine(updatedAt: nil, locale: locale) == "From geojs.io")
     }
 
     @Test func saysHowLongAgoItAnswered() {
         let now = Date(timeIntervalSince1970: 1_000_000)
-        let line = NetworkPublicAddressTile.sourceLine(
+        let line = NetworkPublicAddress.sourceLine(
             updatedAt: now.addingTimeInterval(-120), now: now, locale: locale)
         #expect(line.hasPrefix("From geojs.io · "))
         #expect(line.contains("2"))

@@ -13,15 +13,9 @@ struct CPUDetailView: View {
     let preferences: CPUPreferences
     /// The user's section order, colours and apps row; nil for the defaults and no apps.
     var customization: DropdownCustomization?
-    @Environment(\.relatedModules) private var relatedModules
 
     var body: some View {
-        SectionedDropdown(
-            customization: customization, sections: CPUDropdown.sections,
-            present: CPUDropdown.present(
-                hasGPU: relatedModules.summary(CPUDropdown.gpuModule.featureID) != nil,
-                listsProcesses: preferences.processes.topProcessCount > 0)
-        ) {
+        SectionedDropdown(customization: customization, sections: CPUDropdown.sections) {
             // The value isn't drawn here: Combined shows it beside the module's name.
             DropdownHeader(
                 title: CPUMonitor.displayName, context: nil,

@@ -41,10 +41,11 @@ import Testing
 
     @Test func anEnergyListSetToNoneIsNothingToOpen() {
         defer { store.cleanUp() }
-        #expect(monitor().hasContent(inSection: BatteryDropdown.energyID))
+        let sections = { (monitor: BatteryMonitor) in monitor.dropdownCustomization?.presentSections ?? [] }
+        #expect(sections(monitor()).contains(BatteryDropdown.energyID))
         let none = monitor(saved: ["battery.topProcessCount": 0])
-        #expect(!none.hasContent(inSection: BatteryDropdown.energyID))
-        #expect(none.hasContent(inSection: BatteryDropdown.historyID))
+        #expect(!sections(none).contains(BatteryDropdown.energyID))
+        #expect(sections(none).contains(BatteryDropdown.historyID))
         // With the graph hidden too there is nothing to open the block to.
         none.dropdownCustomization?.setShown(false, sectionID: BatteryDropdown.historyID)
         #expect(none.combinedDetail == nil)

@@ -22,6 +22,8 @@ enum SoundDropdown {
     @MainActor static func customization(settings: SettingsStore) -> DropdownCustomization {
         DropdownCustomization(
             featureID: SoundMonitor.id, sections: sections, colorWells: [.sectionTitles],
-            defaultApps: [SoundMonitor.audioMIDISetupBundleID], settings: settings)
+            defaultApps: [SoundMonitor.audioMIDISetupBundleID], settings: settings,
+            // Always: without a device, an app or a new enough macOS each says so.
+            present: { [outputs.id, mixer.id, input.id] })
     }
 }

@@ -61,7 +61,7 @@ final class StatusBarController: NSObject {
     /// Whether the shown items changed while a dropdown was open, to rebuild once it closes.
     var isRebuildPending = false
     /// Shown only while no feature item is, so Settings and Quit stay reachable.
-    private var fallback: FallbackStatusItem?
+    private(set) var fallback: FallbackStatusItem?
     /// Whether Gauge is quitting and has taken its items out (``leaveMenuBar()``).
     private var hasLeftMenuBar = false
     private let settingsOpener = SettingsOpener()
@@ -124,6 +124,15 @@ final class StatusBarController: NSObject {
                 self.onItemsChange?()
             }
         }
+    }
+
+    /// Takes its items out of the menu bar before it lets go of them. macOS lists a process's items without
+    /// keeping them alive, and one that is let go of on another thread leaves that list only later: shown on
+    /// a second display in between, it crashes the app. The app's controller never goes; a test's does, on
+    /// any thread.
+    isolated deinit {
+        let others = [combined?.statusItem, fallback?.statusItem].compactMap(\.self)
+        (entries.values.map(\.statusItem) + spacers.values + others).forEach(NSStatusBar.system.removeStatusItem)
     }
 
     /// Opens Settings in front of other apps, from AppKit code, at `page` if given.

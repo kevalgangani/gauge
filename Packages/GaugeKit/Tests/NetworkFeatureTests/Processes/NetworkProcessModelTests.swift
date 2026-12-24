@@ -116,20 +116,4 @@ private func traffic(_ pid: Int32, _ download: Double) -> ProcessTraffic {
         model.close()
         #expect(reader.mostActive == 1)
     }
-
-    @Test func theRowShowsBothRates() {
-        let rates = TrafficRates(download: 52_000, upload: 4_100)
-        let en = Locale(identifier: "en_US")
-        #expect(
-            NetworkProcessesTile.value(rates)
-                == "↓ \(RateFormat.rate(52_000, locale: en))  ↑ \(RateFormat.rate(4_100, locale: en))")
-    }
-
-    @Test(arguments: [SampleStatus.ok, .stale, .unavailable])
-    func theTileRenders(status: SampleStatus) {
-        let row = ProcessListRow(
-            subject: ProcessSubject(pid: 1, name: "p1"), value: TrafficRates(download: 10, upload: 0))
-        let tile = NetworkProcessesTile(processes: [row], status: status).frame(width: 300)
-        #expect(NSHostingView(rootView: tile).fittingSize.height > 0)
-    }
 }
