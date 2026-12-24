@@ -170,8 +170,8 @@ final class SliderScrolls {
         }
         guard case .slider(let target) = owner, scroll.isSwipe || hovered === target, target.isEnabled else {
             owner = .page
-            // Fingers that only touch the trackpad scroll nothing.
-            if scroll.upward != 0 { pagePlace = scroll.place }
+            // Fingers that are only laid down, and lifted again, scroll nothing.
+            if ![.mayBegin, .cancelled].contains(scroll.phase) { pagePlace = scroll.place }
             return false
         }
         // The momentum after a swipe is taken too, or it would fling the page.

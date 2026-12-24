@@ -14,10 +14,9 @@ struct SoundDetailView: View {
 
     var body: some View {
         SectionedDropdown(customization: customization, sections: SoundDropdown.sections) {
-            // The value isn't drawn here: Combined shows it beside the module's name.
             VStack(spacing: 6) {
-                DropdownHeader(title: SoundMonitor.displayName, value: headline)
-                if let output = model.current, customization?.isShown(SoundDropdown.outputs.id) == false {
+                DropdownHeader(title: SoundMonitor.displayName, value: isOutputFirst ? nil : headline)
+                if customization?.isShown(SoundDropdown.outputs.id) == false, let output = model.current {
                     hiddenOutput(output)
                 }
             }
@@ -30,6 +29,12 @@ struct SoundDetailView: View {
             }
         }
         .environment(\.sliderScrolls, scrolls)
+    }
+
+    /// Whether the slider says the volume in Combined, which shows the first section. Else the volume
+    /// stands beside the module's name there.
+    private var isOutputFirst: Bool {
+        (customization?.visibleSectionIDs.first ?? SoundDropdown.outputs.id) == SoundDropdown.outputs.id
     }
 
     private var headline: String? {

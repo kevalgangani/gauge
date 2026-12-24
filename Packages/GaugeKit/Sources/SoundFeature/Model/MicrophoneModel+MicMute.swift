@@ -6,8 +6,9 @@ import SystemKit
 ///
 /// - **Muting.** Each input's mute switch goes on and its level to 0: on many Macs the switch
 ///   alone doesn't stop capture. What each was before is saved first, once, so another app
-///   raising a level meanwhile doesn't change what comes back. An input the user had already
-///   silenced is left alone, so turning Mic Mute off never opens it.
+///   raising a level meanwhile doesn't change what comes back. An input that is already silent,
+///   such as a headset muted by its own button, needs nothing yet, but is muted like the others
+///   when it is opened later: every microphone means every one.
 /// - **Checking.** Every input is read back. One that isn't silent (a slow or stubborn driver)
 ///   is named in a warning and tried again after 0.25, 1, 3 and 8 seconds. A level raised by
 ///   another app while Mic Mute is on is put back to 0, and new inputs are muted as they come.
@@ -16,10 +17,11 @@ import SystemKit
 ///   every write makes it report another change, so it would never settle. An input with no
 ///   controls at all is only warned about while something records from it or it is the default.
 /// - **Restoring.** Each input gets its saved mute and level back, read back and retried after
-///   0.25 and 1 second. An input unplugged meanwhile gets its levels back when it returns.
+///   0.25 and 1 second. An input unplugged meanwhile gets its levels back when it returns. One
+///   that was silent before is left as it is, which is silent: turning Mic Mute off never opens it.
 /// - **Relaunch.** Mic Mute stays on across a relaunch, with what it saved.
 /// - **Call apps.** Optionally, a call app unmuting a microphone it is recording from (its own
-///   mute button) turns Mic Mute off everywhere.
+///   mute button) turns Mic Mute off everywhere, and that microphone stays open.
 extension MicrophoneModel {
     /// The waits before each retry of muting.
     static let muteRetries: [TimeInterval] = [0.25, 1, 3, 8]
@@ -43,7 +45,6 @@ extension MicrophoneModel {
     private func mute() {
         generation += 1
         saved = [:]
-        userSilenced = []
         confirmed = []
         refusals = [:]
         warning = nil
@@ -56,10 +57,10 @@ extension MicrophoneModel {
     private func unmute() {
         generation += 1
         let present = Set(hardware.devices(.input).map(\.uid))
-        for (uid, state) in saved where !present.contains(uid) { owed[uid] = state }
-        let restoring = saved.filter { present.contains($0.key) }
+        let changed = saved.filter { !$0.value.isSilent }
+        for (uid, state) in changed where !present.contains(uid) { owed[uid] = state }
+        let restoring = changed.filter { present.contains($0.key) }
         saved = [:]
-        userSilenced = []
         confirmed = []
         refusals = [:]
         warning = nil
@@ -69,17 +70,13 @@ extension MicrophoneModel {
         onMicMuteChanged?(false)
     }
 
-    /// Silences every input in `devices` it owns or newly takes, saving each one's state first.
+    /// Silences every input in `devices`, saving each one's state first.
     /// An input that keeps refusing is skipped unless `retrying` (a timed retry, which is bounded).
     func enforceMute(_ devices: [AudioDevice], retrying: Bool = false) {
         let recording = allowsCallAppsToUnmute ? hardware.recordingDevices() : []
-        for device in devices where !userSilenced.contains(device.uid) {
+        for device in devices {
             let controls = controls(device)
             if saved[device.uid] == nil {
-                guard !isSilencedByUser(controls) else {
-                    userSilenced.insert(device.uid)
-                    continue
-                }
                 saved[device.uid] = SavedInputState(wasMuted: controls.muted, volume: controls.volume)
             }
             if confirmed.contains(device.uid), isReopened(controls), recording.contains(device.id) {
@@ -248,11 +245,6 @@ extension MicrophoneModel {
     var areAllSilent: Bool {
         let devices = hardware.devices(.input)
         return !hardware.lastListFailed && !devices.isEmpty && devices.allSatisfy(readsAsSilent)
-    }
-
-    private func isSilencedByUser(_ controls: Controls) -> Bool {
-        guard hasControls(controls) else { return false }
-        return controls.muted != false && (controls.volume ?? 0) == 0
     }
 
     private func isReopened(_ controls: Controls) -> Bool {

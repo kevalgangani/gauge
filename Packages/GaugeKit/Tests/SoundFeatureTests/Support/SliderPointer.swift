@@ -29,15 +29,25 @@ final class SliderPointer {
         return all(content)
     }
 
-    /// The slider called `label`, as VoiceOver has it.
-    func slider(_ label: String) throws -> AccessibilityElement {
-        let root = AccessibilityElement(of: try #require(window.contentView))
-        return try #require(
-            root.all.first { $0.role == NSAccessibility.Role.slider.rawValue && $0.label.hasPrefix(label) }, "\(label)")
+    /// The slider called `label`, as VoiceOver has it; nil while there is none.
+    func found(_ label: String) -> AccessibilityElement? {
+        window.contentView.flatMap { content in
+            AccessibilityElement(of: content).all.first {
+                $0.role == NSAccessibility.Role.slider.rawValue && $0.label.hasPrefix(label)
+            }
+        }
     }
+
+    /// The same where there has to be one.
+    func slider(_ label: String) throws -> AccessibilityElement { try #require(found(label), "\(label)") }
 
     /// Where the knob is.
     func knob(_ label: String) throws -> Double { try #require(Double(try slider(label).text)) }
+
+    /// Whether the knob gets to `value`, once SwiftUI has drawn it anew.
+    func knob(_ label: String, comesTo value: Double) async -> Bool {
+        await waitUntil { self.found(label).flatMap { Double($0.text) }.map { abs($0 - value) < 0.002 } ?? false }
+    }
 
     private func tracker(of label: String) throws -> HoverTracker.TrackingView {
         let frame = try slider(label).frame
@@ -126,11 +136,10 @@ final class SliderPointer {
     /// Gives the slider the keyboard, as Tab does with Keyboard Navigation on. The window has to be on
     /// screen, invisible: SwiftUI has a place for the keyboard only then.
     func focus(_ label: String) async throws {
-        window.alphaValue = 0
-        window.orderFrontRegardless()
+        ActiveApp.show(window)
         var stop: NSView?
         await waitUntil {
-            stop = (try? self.slider(label).frame).flatMap { frame in
+            stop = (self.found(label)?.frame).flatMap { frame in
                 (try? self.views())?.first { view in
                     guard "\(type(of: view))".contains("KeyViewProxy") else { return false }
                     let area = self.window.convertToScreen(view.convert(view.bounds, to: nil))
@@ -141,10 +150,8 @@ final class SliderPointer {
         }
         window.makeFirstResponder(try #require(stop, "\(label)"))
         // SwiftUI moves its own focus there in the next update.
-        try await Task.sleep(for: .milliseconds(150))
+        #expect(await waitUntil { self.found(label)?.isFocused == true })
     }
-
-    func pressRight() async throws { try await ActiveApp.press("\u{F703}", code: 124, in: window) }
 
     /// Presses an arrow key at once, before anything is drawn anew.
     func arrow(isRight: Bool) throws {
