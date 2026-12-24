@@ -117,22 +117,13 @@ public final class CPUModel {
 
     private func sampleOnce() async {
         let withProcesses = samplesProcesses
-        switch await Self.read(from: reader, includeProcesses: withProcesses) {
+        switch await readInBackground({ [reader] in try reader.read(includeProcesses: withProcesses) }) {
         case .success(let snapshot):
             record(snapshot, withProcesses: withProcesses)
         case .failure(let error):
             // The last values stay for a while, and are shown as stale.
             status = failures.failure(error, hasValue: previous != nil || load != nil)
         }
-    }
-
-    /// Runs the (blocking) read on a background thread so the main actor stays responsive.
-    private nonisolated static func read(
-        from reader: any CPUReading, includeProcesses: Bool
-    ) async -> Result<CPUSnapshot, any Error> {
-        await Task.detached(priority: .utility) {
-            Result { try reader.read(includeProcesses: includeProcesses) }
-        }.value
     }
 
     private func record(_ snapshot: CPUSnapshot, withProcesses: Bool) {

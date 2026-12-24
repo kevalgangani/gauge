@@ -76,22 +76,13 @@ public final class SensorsModel {
     }
 
     private func sampleOnce() async {
-        switch await Self.read(from: reader, includeAll: includeAll) {
+        switch await readInBackground({ [reader, includeAll] in try reader.read(includeAll: includeAll) }) {
         case .success(let snapshot):
             record(snapshot)
         case .failure(let error):
             // The last values stay for a while, and are shown as stale.
             status = failures.failure(error, hasValue: lastTimestamp != nil)
         }
-    }
-
-    /// Runs the (blocking) read on a background thread so the main actor stays responsive.
-    private nonisolated static func read(
-        from reader: any SensorReading, includeAll: Bool
-    ) async -> Result<SensorSnapshot, any Error> {
-        await Task.detached(priority: .utility) {
-            Result { try reader.read(includeAll: includeAll) }
-        }.value
     }
 
     private func record(_ snapshot: SensorSnapshot) {

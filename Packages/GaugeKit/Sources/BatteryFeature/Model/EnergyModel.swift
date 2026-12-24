@@ -111,19 +111,12 @@ final class EnergyModel {
 
     private func sampleOnce() async {
         guard isOpen else { return }
-        let result = await Self.read(from: reader)
+        let result = await readInBackground { [reader] in try reader.read() }
         guard isOpen else { return }
         switch result {
         case .success(let snapshot): record(snapshot)
         case .failure(let error): recordFailure(error)
         }
-    }
-
-    /// Runs the (blocking) reading on a background thread so the main actor stays responsive.
-    private nonisolated static func read(from reader: any EnergyReading) async -> Result<EnergySnapshot, any Error> {
-        await Task.detached(priority: .utility) {
-            Result { try reader.read() }
-        }.value
     }
 
     private func record(_ snapshot: EnergySnapshot) {

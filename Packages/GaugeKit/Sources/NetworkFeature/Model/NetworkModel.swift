@@ -79,22 +79,13 @@ public final class NetworkModel {
     }
 
     private func sampleOnce() async {
-        switch await Self.read(from: reader, includeWiFi: includeWiFi) {
+        switch await readInBackground({ [reader, includeWiFi] in try reader.read(includeWiFi: includeWiFi) }) {
         case .success(let snapshot):
             record(snapshot)
         case .failure(let error):
             // The last values stay for a while, and are shown as stale.
             status = failures.failure(error, hasValue: previous != nil || usage != nil)
         }
-    }
-
-    /// Runs the (blocking) read on a background thread so the main actor stays responsive.
-    private nonisolated static func read(
-        from reader: any NetworkReading, includeWiFi: Bool
-    ) async -> Result<NetworkSnapshot, any Error> {
-        await Task.detached(priority: .utility) {
-            Result { try reader.read(includeWiFi: includeWiFi) }
-        }.value
     }
 
     private func record(_ snapshot: NetworkSnapshot) {

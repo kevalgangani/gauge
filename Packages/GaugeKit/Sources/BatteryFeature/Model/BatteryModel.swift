@@ -82,20 +82,13 @@ public final class BatteryModel {
     }
 
     private func sampleOnce() async {
-        switch await Self.read(from: reader) {
+        switch await readInBackground({ [reader] in try reader.read() }) {
         case .success(let snapshot):
             record(snapshot)
         case .failure(let error):
             // The last values stay for a while, and are shown as stale.
             status = failures.failure(error, hasValue: snapshot != nil)
         }
-    }
-
-    /// Runs the (blocking) read on a background thread so the main actor stays responsive.
-    private nonisolated static func read(from reader: any BatteryReading) async -> Result<BatterySnapshot, any Error> {
-        await Task.detached(priority: .utility) {
-            Result { try reader.read() }
-        }.value
     }
 
     private func record(_ snapshot: BatterySnapshot) {

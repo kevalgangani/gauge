@@ -197,13 +197,6 @@ public final class DiskModel {
         }
     }
 
-    /// Runs the (blocking) counter read on a background thread.
-    nonisolated static func readActivity(from reader: any DiskReading) async
-        -> Result<DiskActivitySnapshot, any Error>
-    {
-        await Task.detached(priority: .utility) { Result { try reader.readActivity() } }.value
-    }
-
     func recordActivity(_ result: Result<DiskActivitySnapshot, any Error>) {
         switch result {
         case .success(let snapshot):
