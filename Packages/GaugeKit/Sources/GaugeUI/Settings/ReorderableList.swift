@@ -3,7 +3,8 @@ import SwiftUI
 
 /// A list in a settings form whose rows are dragged to reorder them: each has a drag handle, its
 /// content and, where it can be removed, a trash button. VoiceOver gets Move Up, Move Down and
-/// Remove instead.
+/// Remove instead. With Keyboard Navigation on, Tab stops at the handles, and the arrow keys move the
+/// row of the one that has the keyboard.
 ///
 /// With ``onSelect(selected:perform:)`` one row is selected, as in a table: a click, the arrow keys
 /// and VoiceOver choose it, and Delete removes it.
@@ -100,6 +101,8 @@ public struct ReorderableList<Row: View>: View {
         let isSelected = id == selectedID
         return HStack(spacing: 8) {
             DragHandle()
+                .focusable(interactions: .activate)
+                .onMoveCommand { direction in move(id, towards: direction) }
             row(id)
                 .frame(maxWidth: .infinity, alignment: .leading)
             if let remove = removal(of: id) {
@@ -131,6 +134,13 @@ public struct ReorderableList<Row: View>: View {
             default: index
             }
         return ids.indices.contains(next) ? ids[next] : nil
+    }
+
+    /// Moves the row with `id` one place up or down, if there is one.
+    private func move(_ id: String, towards direction: MoveCommandDirection) {
+        guard direction == .up || direction == .down, let index = ids.firstIndex(of: id) else { return }
+        let next = index + (direction == .up ? -1 : 1)
+        if ids.indices.contains(next) { onMove(id, next) }
     }
 
     /// What removes the row with `id`, or nil when it stays.
