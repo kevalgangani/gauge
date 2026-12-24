@@ -75,10 +75,7 @@ struct KeepAwakeDetailView: View {
                 WarningLabel(Text(verbatim: KeepAwakeText.notice(notice)))
             }
             if model.hasBattery {
-                KeepAwakeText.lidNote
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
+                DropdownNote(KeepAwakeText.lidNote).font(.subheadline)
             }
         }
     }

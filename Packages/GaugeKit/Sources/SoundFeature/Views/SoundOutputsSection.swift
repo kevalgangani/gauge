@@ -17,7 +17,7 @@ struct SoundOutputsSection: View {
                     // Nobody knows then whether there are any.
                     SpokenValue(nil).foregroundStyle(.secondary)
                 } else if model.hasRead, model.outputs.isEmpty {
-                    SoundNote(Text("No output devices.", bundle: .module))
+                    DropdownNote(Text("No output devices.", bundle: .module))
                 }
                 ForEach(model.outputs) { device in
                     SoundDeviceRow(
@@ -43,7 +43,7 @@ struct SoundOutputsSection: View {
             }
         } else if model.current != nil {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                SoundNote(Text("This device's volume is set on the device itself.", bundle: .module))
+                DropdownNote(Text("This device's volume is set on the device itself.", bundle: .module))
                 if model.isMuted {
                     Spacer(minLength: 0)
                     Text(verbatim: SoundText.muted).soundVolumeColumn()
