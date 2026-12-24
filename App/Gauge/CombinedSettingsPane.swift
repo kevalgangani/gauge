@@ -89,10 +89,7 @@ struct CombinedSettingsPane: View {
             SidebarIcon(symbolName: appearance.symbolName, tint: appearance.tint)
             appearance.title.lineLimit(1).accessibilityHidden(true)
             Spacer(minLength: 8)
-            Toggle(isOn: isIncluded) { appearance.title }
-                .toggleStyle(.switch)
-                .controlSize(.mini)
-                .labelsHidden()
+            BareSwitch(appearance.title, isOn: isIncluded).controlSize(.mini)
         }
     }
 }

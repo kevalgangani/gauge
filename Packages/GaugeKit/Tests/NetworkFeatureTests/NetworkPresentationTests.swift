@@ -143,7 +143,7 @@ private let homeWiFi = WiFiState(
         let unassociated = WiFiState(
             interfaceName: "en0", isPoweredOn: true, ssid: nil, rssi: nil, transmitRateMbps: nil, channel: nil,
             band: nil)
-        #expect(NetworkPresentation.wifiDetail(unassociated, showName: true) == "Not Connected")
+        #expect(NetworkPresentation.wifiDetail(unassociated, showName: true) == "Not connected")
     }
 
     @Test func wifiDetailNamesEveryBand() {

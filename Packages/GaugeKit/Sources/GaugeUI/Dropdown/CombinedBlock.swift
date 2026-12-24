@@ -110,7 +110,9 @@ private struct CombinedBlockName: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text(type(of: feature).displayName))
-        .accessibilityValue(Text(verbatim: [value, state].compactMap(\.self).joined(separator: ", ")))
+        .accessibilityValue(
+            Text(verbatim: [value, state].compactMap(\.self).formatted(.list(type: .and, width: .narrow)))
+        )
         .accessibilityHint(isOpen == nil ? Text("Opens its dropdown.", bundle: .module) : Text(verbatim: ""))
     }
 

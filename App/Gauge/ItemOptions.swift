@@ -23,7 +23,7 @@ struct ItemOptions: View {
         case textSize = "Text size"
         case weight = "Weight"
         case width = "Width"
-        case showsValue = "Show value"
+        case showsValue = "Show value"  // not a text: the row's id.
 
         var id: Self { self }
 

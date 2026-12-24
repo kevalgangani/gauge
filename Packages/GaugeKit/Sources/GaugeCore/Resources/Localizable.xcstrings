@@ -2,16 +2,16 @@
   "sourceLanguage" : "en",
   "strings" : {
     "1 Hour" : {
-
+      "comment" : "History window: one of four segments that choose how far back the graphs go. Room for about 10 characters."
     },
     "24 Hours" : {
-
+      "comment" : "History window: one of four segments that choose how far back the graphs go. Room for about 10 characters."
     },
     "30 Days" : {
-
+      "comment" : "History window: one of four segments that choose how far back the graphs go. Room for about 10 characters."
     },
     "7 Days" : {
-
+      "comment" : "History window: one of four segments that choose how far back the graphs go. Room for about 10 characters."
     }
   },
   "version" : "1.0"

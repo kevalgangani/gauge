@@ -2,39 +2,37 @@
   "sourceLanguage" : "en",
   "strings" : {
     "%@ %@" : {
-
+      "comment" : "Read by VoiceOver only: a name, then its value, such as 'CPU 38%'."
     },
     "%@ %@, %@ %@" : {
-
+      "comment" : "Read by VoiceOver only, for a menu bar item of two lines: name and value, twice, such as 'Download 1.2 MB/s, Upload 80 kB/s'."
     },
     "%@ (%@–%@)" : {
-
+      "comment" : "History graph, beside the pointer: the average, then the lowest and highest, such as '36% (12%–80%)'."
     },
     "%@ history" : {
-
+      "comment" : "Title of the history window and above its graphs. The placeholder is a module's name, such as CPU or Network. If your language needs an article or another case here, write it as 'History: %@'."
     },
     "%@ history, last 24 hours" : {
-
+      "comment" : "Read by VoiceOver only: name of a history graph. The placeholder is the graph's title. If the title can't be put into a sentence, write 'History: %@, last 24 hours'."
     },
     "%@ history, last 30 days" : {
-
+      "comment" : "Read by VoiceOver only: name of a history graph. The placeholder is the graph's title. If the title can't be put into a sentence, write 'History: %@, last 30 days'."
     },
     "%@ history, last 7 days" : {
-
+      "comment" : "Read by VoiceOver only: name of a history graph. The placeholder is the graph's title. If the title can't be put into a sentence, write 'History: %@, last 7 days'."
     },
     "%@ history, last hour" : {
-
+      "comment" : "Read by VoiceOver only: name of a history graph. The placeholder is the graph's title, such as 'Load average'. If the title can't be put into a sentence, write 'History: %@, last hour'."
     },
     "%@, %@" : {
-
+      "comment" : "Read by VoiceOver only: a value of a menu bar item, then its state, such as '80%, charging'. Use your language's comma."
     },
     "%@: %@" : {
-
-    },
-    "%@: average %@, peak %@" : {
-
+      "comment" : "Read by VoiceOver only, in a history graph: the name of a line, then its value. Use your language's colon."
     },
     "%lld others" : {
+      "comment" : "Dropdown: row that stands for the processes beyond those listed, such as '3 others'. The number counts processes.",
       "localizations" : {
         "en" : {
           "variations" : {
@@ -57,193 +55,208 @@
       }
     },
     "Add" : {
-
+      "comment" : "Button (action) of the panel that picks apps: adds the chosen apps."
     },
     "Allow" : {
-
+      "comment" : "Settings, Alerts: button that lets macOS ask the user to allow notifications. A verb."
     },
     "App shortcuts" : {
       "comment" : "Title of a dropdown's last section: icons of apps that open with a click. Also its name in Settings."
     },
     "Average" : {
-
+      "comment" : "History window: label before the average over the chosen time."
     },
     "Back to %@" : {
       "comment" : "Button at the left of a dropdown's title bar, for VoiceOver and as a tooltip. It leads from a module's dropdown back to the one it was opened from. The placeholder is that one's name, such as Combined."
     },
     "Bar" : {
-
+      "comment" : "Settings, Menu Bar: name of a style of a menu bar item: a horizontal level bar. Not a toolbar. Room for about 14 characters."
     },
     "Cancel" : {
-
+      "comment" : "Button that closes the question whether to quit an app, without quitting."
     },
     "Collapsed" : {
-
+      "comment" : "Read by VoiceOver only: state of a row or block of a dropdown that opens to show more, while it is closed."
     },
     "Do you want to force “%@” to quit?" : {
-
+      "comment" : "Question in an alert before an app is force quit. The placeholder is the app's name."
     },
     "Do you want to quit “%@”?" : {
-
+      "comment" : "Question in an alert before an app is quit. The placeholder is the app's name."
     },
     "Expanded" : {
-
+      "comment" : "Read by VoiceOver only: state of a row or block of a dropdown that opens to show more, while it is open."
     },
     "Force Quit" : {
-
+      "comment" : "Button (action) in the alert, and right-click menu item: ends an app at once. Use macOS's words for Force Quit."
     },
     "Force Quit…" : {
-
-    },
-    "Gauge isn’t allowed to send notifications yet." : {
-
+      "comment" : "Right-click menu item of a process: asks first, then ends it at once. Use macOS's words for Force Quit."
     },
     "Gauge Settings" : {
-
+      "comment" : "Button with a gear in the title bar of a dropdown, for VoiceOver and as a tooltip: opens Gauge's Settings at the page of that module. Gauge is the app's name."
     },
     "Graph" : {
-
+      "comment" : "Settings, Menu Bar: name of a style of a menu bar item: a line graph. Room for about 14 characters."
     },
     "Group by app" : {
-
+      "comment" : "Settings: title of a switch about a list of processes."
     },
     "Highest" : {
-
+      "comment" : "History window: label before the highest value of the chosen time."
     },
     "Histogram" : {
-
+      "comment" : "Settings, Menu Bar: name of a style of a menu bar item: a row of small bars. Room for about 14 characters."
     },
     "History Is Off" : {
-
+      "comment" : "History window and dropdown graphs: title shown while history is switched off."
     },
     "History Isn't Available" : {
-
+      "comment" : "History window and dropdown graphs: title shown when the recorded history can't be read."
     },
     "Label & Value" : {
-
+      "comment" : "Settings, Menu Bar: name of a style of a menu bar item: a short name over the value. Room for about 14 characters."
     },
     "Last 10 min" : {
-
+      "comment" : "Choice of the time a dropdown's graph shows. 'min' is minutes. Room for about 14 characters."
     },
     "Last 24 hours" : {
-
+      "comment" : "Choice of the time a dropdown's graph shows."
     },
     "Last 30 days" : {
-
+      "comment" : "Choice of the time a dropdown's graph shows."
     },
     "Last 7 days" : {
-
+      "comment" : "Choice of the time a dropdown's graph shows."
     },
     "Last hour" : {
-
+      "comment" : "Choice of the time a dropdown's graph shows."
     },
     "Limit" : {
-
+      "comment" : "Settings, Alerts: label of the slider that sets the value above or below which the item turns red. A noun."
     },
     "Lists each app once, with its helpers added in." : {
-
+      "comment" : "Settings: sentence under the switch 'Group by app'. Helpers are an app's extra processes."
     },
     "Loading" : {
-
+      "comment" : "Read by VoiceOver only, for a value that has not arrived yet."
     },
     "Lowest" : {
-
+      "comment" : "History window: label before the lowest value of the chosen time."
     },
     "Move Down" : {
-
+      "comment" : "Right-click menu item and VoiceOver action of a row in a list: moves it one place down."
     },
     "Move Up" : {
-
+      "comment" : "Right-click menu item and VoiceOver action of a row in a list: moves it one place up."
     },
     "No History Yet" : {
-
+      "comment" : "History window: title shown while nothing has been recorded."
     },
     "No data" : {
-
+      "comment" : "In place of a value or a graph that could not be read."
     },
     "None" : {
-
+      "comment" : "Settings: choice of how many processes a dropdown lists: no processes at all."
     },
     "Notifications are turned off for Gauge." : {
-
+      "comment" : "Settings, Alerts: note beside the button 'Open System Settings'."
     },
     "Notify Me" : {
-
+      "comment" : "Settings, Alerts: title of a switch that sends a notification."
     },
     "Open" : {
-
+      "comment" : "Read by VoiceOver only: the action of an app's icon in a dropdown. A verb."
     },
     "Open %@" : {
       "comment" : "Button in an open block of the Combined dropdown. It leads to the module's whole dropdown. The placeholder is the module's name, such as CPU or Memory."
     },
     "Open Activity Monitor" : {
-
+      "comment" : "Dropdown: button that opens Apple's Activity Monitor app; use its name in macOS."
     },
-    "Open in Window" : {
-
-    },
+    "Open in Window" : {},
     "Open Settings" : {
-
+      "comment" : "History window: button that opens Gauge's own Settings."
     },
     "Open System Settings" : {
-
+      "comment" : "Settings, Alerts: button that opens macOS's System Settings; use its name in macOS."
     },
     "Opens its dropdown." : {
-
+      "comment" : "Read by VoiceOver only: what pressing a row that leads to another module does."
     },
     "Overview" : {
-
+      "comment" : "Name of the top section of a dropdown, with the ring or the main figures."
     },
     "Paused" : {
-
+      "comment" : "Under the title of a dropdown, while the user has paused monitoring (Pause Monitoring): state, the values aren't updated."
     },
     "Process" : {
-
+      "comment" : "Dropdown: heading of the first column of a list of processes."
     },
     "Quit" : {
-
+      "comment" : "Button (action) in the alert, and right-click menu item: quits an app."
     },
     "Quit…" : {
-
+      "comment" : "Right-click menu item of a process: asks first, then quits it."
     },
     "Remove" : {
-
+      "comment" : "Button, right-click menu item and VoiceOver action that takes an entry out of a list."
     },
     "Remove %@" : {
-
+      "comment" : "Read by VoiceOver only: the button that takes an entry out of a list. The placeholder is the entry's name."
     },
     "Ring" : {
-
+      "comment" : "Settings, Menu Bar: name of a style of a menu bar item: a ring that fills. Room for about 14 characters."
     },
     "Section titles" : {
-
+      "comment" : "Settings, Dropdown, Colours: name of the colour of the titles of a dropdown's sections."
     },
     "Show" : {
-
+      "comment" : "Right-click menu item of a process: brings its app to the front."
     },
     "Show in Finder" : {
-
+      "comment" : "Right-click menu item of a process: shows the app's file in Finder."
     },
     "Stack" : {
-
+      "comment" : "Settings, Menu Bar: name of a style of a menu bar item: two values, one over the other. Room for about 14 characters."
     },
     "Symbol & Value" : {
-
+      "comment" : "Settings, Menu Bar: name of a style of a menu bar item: a symbol beside the value. Room for about 14 characters."
     },
     "Text" : {
-
+      "comment" : "Settings, Menu Bar: name of a style of a menu bar item: the value as text alone. Room for about 14 characters."
     },
     "This ends %lld separate processes." : {
-
+      "comment" : "Small print of the question whether to quit an app that runs as several processes. The number is at least 2.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "This ends %lld process."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "This ends %lld separate processes."
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "Time" : {
-
+      "comment" : "Read by VoiceOver only: name of the horizontal axis of a history graph. Not the time of day."
     },
     "Time range" : {
-
+      "comment" : "History window and dropdown graphs: name of the choice of how far back the graph goes."
     },
     "Trend" : {
-
+      "comment" : "Read by VoiceOver only: name of the small graph in the menu bar."
     },
     "Turn red" : {
       "comment" : "Settings, Alerts: switch for an item without a limit. The menu bar item turns red when something is wrong."
@@ -255,19 +268,48 @@
       "comment" : "Settings, Alerts: switch above a slider with the limit. The menu bar item turns red when its value rises above it, such as CPU load."
     },
     "Use Standard Colour" : {
-
+      "comment" : "Button that gives a colour its standard value again."
     },
     "Value" : {
-
+      "comment" : "Read by VoiceOver only: name of the vertical axis of a history graph."
     },
     "When it lasts for 30 seconds." : {
-
+      "comment" : "Settings, Alerts: sentence under the switch 'Notify Me', for an item without a limit."
     },
     "When it stays past this limit for 30 seconds." : {
-
+      "comment" : "Settings, Alerts: sentence under the switch 'Notify Me', for an item with a limit. 'Past' means beyond, above or below."
     },
     "You will lose any unsaved changes." : {
-
+      "comment" : "Small print of the question whether to quit an app."
+    },
+    "%@: average %@, peak %@." : {
+      "comment" : "Read by VoiceOver only: one full sentence for each line of a history graph, such as 'CPU: average 25%, peak 90%.'. End it as your language ends a sentence."
+    },
+    "Gauge isn't allowed to send notifications yet." : {
+      "comment" : "Settings, Alerts: note beside the button 'Allow'."
+    },
+    "This ends %lld separate processes. You will lose any unsaved changes." : {
+      "comment" : "Small print of the question whether to force quit an app that runs as several processes. The number is at least 2.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "This ends %lld process. You will lose any unsaved changes."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "This ends %lld separate processes. You will lose any unsaved changes."
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

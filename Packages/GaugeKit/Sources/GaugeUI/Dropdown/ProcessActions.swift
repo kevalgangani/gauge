@@ -171,9 +171,12 @@ struct SystemProcessControl: ProcessControlling {
 
     /// What quitting `count` processes does, for the question's small print.
     static func consequence(count: Int, force: Bool) -> String {
-        let loss = String(localized: "You will lose any unsaved changes.", bundle: .module)
-        guard count > 1 else { return loss }
-        let several = String(localized: "This ends \(count) separate processes.", bundle: .module)
-        return force ? several + " " + loss : several
+        guard count > 1 else { return String(localized: "You will lose any unsaved changes.", bundle: .module) }
+        // Both sentences in one text: not every language puts a space between two.
+        return force
+            ? String(
+                localized: "This ends \(count) separate processes. You will lose any unsaved changes.",
+                bundle: .module)
+            : String(localized: "This ends \(count) separate processes.", bundle: .module)
     }
 }
