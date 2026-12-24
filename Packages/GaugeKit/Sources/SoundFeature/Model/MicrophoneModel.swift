@@ -4,12 +4,15 @@ import GaugeCore
 import Observation
 import SystemKit
 
-/// What Mic Mute changed on one input device, so turning it off puts it back exactly.
+/// What one input device was before Mic Mute, so turning it off puts it back exactly.
 struct SavedInputState: Codable, Equatable, Sendable {
     /// The device's mute before; nil when it has no mute control.
     var wasMuted: Bool?
     /// The device's input level before; nil when it has no level control.
     var volume: Float?
+
+    /// Whether it was silent already, by everything it has: there is nothing to put back.
+    var isSilent: Bool { (wasMuted != nil || volume != nil) && wasMuted != false && (volume ?? 0) == 0 }
 }
 
 /// Why Mic Mute shows a warning.
@@ -76,12 +79,10 @@ final class MicrophoneModel {
     @ObservationIgnored let defaults: UserDefaults
     @ObservationIgnored private var observedInput: AudioObjectID?
     @ObservationIgnored private var isObserving = false
-    /// What Mic Mute changed, by device uid, while it is on.
+    /// What each input was before Mic Mute, by device uid, while it is on.
     @ObservationIgnored var saved: [String: SavedInputState]
     /// What still has to be put back on inputs unplugged while Mic Mute was on.
     @ObservationIgnored var owed: [String: SavedInputState]
-    /// Inputs the user had silenced themselves before Mic Mute: left alone.
-    @ObservationIgnored var userSilenced: Set<String> = []
     /// Inputs Mic Mute has confirmed silent, so a reopened one is a change, not a slow driver.
     @ObservationIgnored var confirmed: Set<String> = []
     /// How many mutes in a row each input read live straight after, by uid.
