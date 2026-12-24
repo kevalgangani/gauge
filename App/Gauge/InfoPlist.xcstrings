@@ -31,10 +31,52 @@
       "comment" : "macOS shows this when it asks whether Gauge may record the Mac's sound, which it needs to change one app's volume. 'Sound dropdown' is Gauge's Sound window.",
       "extractionState" : "manual",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gauge ändert die Lautstärke der Apps, die du im Einblendmenü „Ton“ anpasst, und gibt ihren Ton über das von dir gewählte Ausgabegerät wieder."
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Gauge changes the volume of the apps you adjust in the Sound dropdown, and plays them through the output you choose."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gauge cambia el volumen de las apps que ajustes en el desplegable “Sonido” y reproduce su audio por la salida que elijas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gauge modifie le volume des apps que vous réglez dans le menu déroulant « Son » et diffuse leur audio via la sortie que vous choisissez."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gauge उन ऐप्स का वॉल्यूम बदलता है जिन्हें आप “ध्वनि” ड्रॉप डाउन में ऐडजस्ट करते हैं और उन्हें आपके चुने हुए आउटपुट से चलाता है।"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“サウンド”のドロップダウンで調整したアプリの音量を変更し、選択した出力で再生するために使用されます。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Gauge altera o volume dos apps que você ajusta no menu suspenso “Som” e reproduz o áudio deles na saída que você escolhe."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gauge会更改你在“声音”下拉菜单中所调整App的音量，并通过你选取的输出播放其声音。"
           }
         }
       }
@@ -43,10 +85,52 @@
       "comment" : "The copyright line macOS shows for the app. 'Gauge' is the app's name; 'MIT License' is the licence's name and stays in English.",
       "extractionState" : "extracted_with_value",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copyright © 2026 Gauge-Mitwirkende. MIT License."
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "new",
             "value" : "Copyright © 2026 Gauge contributors. MIT License."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copyright © 2026 colaboradores de Gauge. MIT License."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copyright © 2026 les contributeurs de Gauge. MIT License."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कॉपीराइट © 2026 Gauge के योगदानकर्ता। MIT License."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copyright © 2026 Gauge contributors. MIT License."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copyright © 2026 colaboradores do Gauge. MIT License."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copyright © 2026 Gauge贡献者。MIT License。"
           }
         }
       }
@@ -55,10 +139,52 @@
       "comment" : "macOS shows this when it asks whether Gauge may use the location. 'Location' is macOS's permission; Wi-Fi is the network.",
       "extractionState" : "manual",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gauge benötigt diese Berechtigung nur, um den Namen deines WLANs anzuzeigen. Dein Standort wird niemals abgefragt oder gespeichert."
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Gauge needs this permission only to show the name of your Wi-Fi network. It never reads or stores where you are."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gauge necesita este permiso solo para mostrar el nombre de la red Wi‑Fi. Nunca consulta ni guarda dónde estás."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gauge a besoin de cette autorisation uniquement pour afficher le nom de votre réseau Wi-Fi. L’app ne consulte et n’enregistre jamais votre position."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gauge को केवल आपके वाई-फ़ाई नेटवर्क का नाम दिखाने के लिए इस अनुमति की आवश्यकता है। Gauge न तो कभी यह पता लगाता है कि आप कहाँ हैं और न ही इसे संग्रहित करता है।"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "位置情報へのアクセス権は、Wi‑Fiネットワークの名前を表示するためにのみ必要です。現在地が読み取られたり保存されたりすることはありません。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Gauge precisa da permissão de localização somente para mostrar o nome da rede Wi-Fi. Ele nunca lê nem armazena sua localização."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此权限仅用于显示你的Wi-Fi网络名称。Gauge绝不会读取或储存你的位置信息。"
           }
         }
       }
@@ -67,10 +193,52 @@
       "comment" : "macOS shows this when it asks whether Gauge may use the location. 'Location' is macOS's permission; Wi-Fi is the network.",
       "extractionState" : "manual",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gauge benötigt diese Berechtigung nur, um den Namen deines WLANs anzuzeigen. Dein Standort wird niemals abgefragt oder gespeichert."
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Gauge needs this permission only to show the name of your Wi-Fi network. It never reads or stores where you are."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gauge necesita este permiso solo para mostrar el nombre de la red Wi‑Fi. Nunca consulta ni guarda dónde estás."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gauge a besoin de cette autorisation uniquement pour afficher le nom de votre réseau Wi-Fi. L’app ne consulte et n’enregistre jamais votre position."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gauge को केवल आपके वाई-फ़ाई नेटवर्क का नाम दिखाने के लिए इस अनुमति की आवश्यकता है। Gauge न तो कभी यह पता लगाता है कि आप कहाँ हैं और न ही इसे संग्रहित करता है।"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "位置情報へのアクセス権は、Wi‑Fiネットワークの名前を表示するためにのみ必要です。現在地が読み取られたり保存されたりすることはありません。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Gauge precisa da permissão de localização somente para mostrar o nome da rede Wi-Fi. Ele nunca lê nem armazena sua localização."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此权限仅用于显示你的Wi-Fi网络名称。Gauge绝不会读取或储存你的位置信息。"
           }
         }
       }

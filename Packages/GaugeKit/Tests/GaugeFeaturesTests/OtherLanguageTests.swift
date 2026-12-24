@@ -127,8 +127,10 @@ struct OtherLanguageTests {
         // A bundle whose English is all in the keys has no folder for it yet.
         let resources = copy.appending(path: "Contents/Resources")
         try FileManager.default.createDirectory(at: resources, withIntermediateDirectories: true)
-        try FileManager.default.copyItem(
-            at: compiled.appending(path: "de.lproj"), to: resources.appending(path: "de.lproj"))
+        // The made-up German takes the place of the real one, which the built bundle has.
+        let german = resources.appending(path: "de.lproj")
+        if FileManager.default.fileExists(atPath: german.path()) { try FileManager.default.removeItem(at: german) }
+        try FileManager.default.copyItem(at: compiled.appending(path: "de.lproj"), to: german)
         return (copy, try #require(plain.min()))
     }
 
