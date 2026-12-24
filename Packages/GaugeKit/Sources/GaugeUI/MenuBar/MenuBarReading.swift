@@ -44,8 +44,8 @@ public struct MenuBarReading: Sendable, Equatable {
     /// Already localized.
     public var spokenValue: String?
     /// Texts as wide as the widest value this item shows, for example "100%". The value
-    /// text keeps the width of the widest of these and itself, right-aligned, so the item
-    /// doesn't change width as the value changes.
+    /// text keeps the width of the widest of these and itself, with the room left over behind
+    /// it, so the item doesn't change width as the value changes.
     public var reservedValueTexts: [String]
 
     /// How many samples ``history`` holds. The live buffers keep more, for the dropdown's graphs.

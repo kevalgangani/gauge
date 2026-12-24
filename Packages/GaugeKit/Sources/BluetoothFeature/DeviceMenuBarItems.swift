@@ -71,7 +71,7 @@ enum DeviceMenuBarItems {
         "airpodspro": "airpodspro.chargingcase.wireless", "airpods": "airpods.chargingcase.wireless",
     ]
 
-    /// The SF Symbol for a device of `kind` named `name`.
+    /// The symbol for a device of `kind` named `name`.
     static func symbolName(kind: DeviceKind, name: String) -> String {
         switch kind {
         case .mouse: "magicmouse"
@@ -81,7 +81,7 @@ enum DeviceMenuBarItems {
         case .headphones where name.localizedCaseInsensitiveContains("AirPods Pro"): "airpodspro"
         case .headphones where name.localizedCaseInsensitiveContains("AirPods"): "airpods"
         case .headphones: "headphones"
-        case .other: "battery.100percent"
+        case .other: "gauge.battery.full"
         }
     }
 }

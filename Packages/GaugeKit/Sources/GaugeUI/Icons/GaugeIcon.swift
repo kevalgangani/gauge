@@ -33,10 +33,13 @@ struct GaugeIcon: Equatable, Sendable {
     /// Whether `name` is one of Gauge's own icons rather than an SF Symbol.
     static func isGaugeIcon(_ name: String) -> Bool { drawings[name] != nil }
 
-    /// The icon `name` without a value, all of it solid; the dial's needle is a little short of
-    /// its end, where it looks like one.
+    /// The icon `name` without a value, as a sign for a module or an item: at most 17 points wide, and an odd
+    /// number of points on both sides, so that it stands in the exact middle of a ``SidebarIcon``. All of it
+    /// is solid; the dial's needle is a little short of its end, where it looks like one. SF Symbols with a
+    /// sign of their own have it for both their outlined and their filled name.
     static func sign(_ name: String) -> GaugeIcon? {
-        named(name, level: name == "gauge.load" ? 0.7 : 1, secondLevel: 1)
+        if let sign = signs[name.hasSuffix(".fill") ? String(name.dropLast(5)) : name] { return sign() }
+        return named(name, level: name == "gauge.load" ? 0.7 : 1, secondLevel: 1)
     }
 
     /// How to draw an icon, and which levels look different.
@@ -85,37 +88,28 @@ struct GaugeIcon: Equatable, Sendable {
     private static let drawn = OSAllocatedUnfairLock<[Key: GaugeIcon]>(initialState: [:])
 }
 
-/// A symbol by name in its frame: one of Gauge's own icons as a sign, or else the SF Symbol of
-/// that name, filled where it can be.
+/// A symbol by name as a sign, on a tile or in a row: one of Gauge's own in its own size, never scaled to
+/// fit, or else the SF Symbol of that name, filled where it can be and as high as Gauge's.
+///
+/// Its frame is the drawing's, without any space of its own, so a container that centres it centres what
+/// one sees.
 public struct GaugeSymbol: View {
     let name: String
-    @Environment(\.displayScale) private var displayScale
+    let scale: CGFloat
 
-    /// Creates the symbol `name`.
-    public init(_ name: String) {
+    /// Creates the symbol `name`, `scale` times its size.
+    public init(_ name: String, scale: CGFloat = 1) {
         self.name = name
+        self.scale = scale
     }
 
     public var body: some View {
         if let icon = GaugeIcon.sign(name) {
-            GeometryReader { proxy in
-                let scale = Self.scale(of: icon, in: proxy.size)
-                // In the middle, but from a whole pixel, so the edges stay sharp.
-                GaugeIconView(icon: icon, scale: scale)
-                    .offset(
-                        x: ((proxy.size.width - icon.size.width * scale) / 2 * displayScale).rounded() / displayScale,
-                        y: ((proxy.size.height - icon.size.height * scale) / 2 * displayScale).rounded() / displayScale)
-            }
-        } else {
-            Image(systemName: name).resizable().symbolVariant(.fill).scaledToFit()
+            let ink = CGSize(width: icon.size.width * scale, height: icon.size.height * scale)
+            GaugeIconView(icon: icon, scale: scale).frame(width: ink.width, height: ink.height)
+        } else if let symbol = SystemSymbol.named(name) {
+            symbol.view(fitting: CGSize(width: 17 * scale, height: GaugeIcon.height * scale))
         }
-    }
-
-    /// As large as fits, but above its own size only in steps of a half, which stay sharp on
-    /// Retina displays.
-    static func scale(of icon: GaugeIcon, in size: CGSize) -> CGFloat {
-        let fit = min(size.width / icon.size.width, size.height / icon.size.height)
-        return fit > 1 ? (fit * 2).rounded(.down) / 2 : fit
     }
 }
 

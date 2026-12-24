@@ -82,7 +82,11 @@ Then:
 1. **`Sources/GaugeFeatures/FeatureRegistry.swift`**: import the module and add it to `makeAll()`. The order there is the menu bar's order for a new user.
 2. **`App/Gauge/SettingsDestination.swift`**: add the id to `sidebarOrder`. A module that isn't named there comes last.
 3. **`App/Gauge/Welcome/WelcomeItem.swift`**: a card in `WelcomeItem.all`, at the same place as in `sidebarOrder`, such as `WelcomeItem(id: "<id>", subtitle: "What it shows", shows: .item("<id>"))`. The subtitle goes in the app's `Localizable.xcstrings`.
-4. The symbol is an SF Symbol, which tiles and rows draw filled, or one of Gauge's own: then draw it in `GaugeIcon.drawings`. It is solid and stands on a canvas 13 points high, its body from 1 to 12, one point over the digits of the menu bar above and below. Where its item has a value, let it fill up with the reading's `fraction`. `FeatureRegistryTests` fails for a name without a drawing.
+4. The symbol is an SF Symbol, which tiles and rows draw filled, or one of Gauge's own: then draw it in `GaugeIcon.drawings`. Every icon keeps to one standard, and `GaugeIconTests`, `MenuBarIconLayoutTests` and `IconStandardTests` measure it:
+   - It is solid and stands on a canvas 13 points high: a wide one 17 points wide and from 1 to 12, a square or round one 13 by 13, a tall one 11 wide. Only the menu bar's battery is wider, and has a sign of its own in `GaugeIcon.signs`.
+   - It is never scaled. Its sizes are odd, as a tile's 21 points are, so it stands in the exact middle without Retina too. Straight edges lie on whole points.
+   - In the menu bar it is one point higher than the digits above and below, or two, and the value starts 4 to 5 points after it.
+   - Where its item has a value, let it fill up with the reading's `fraction`.
 5. A module that should be **off until switched on** says `public static let isOnByDefault = false`, as Clock does.
 
 Some tests list every module, and fail until yours is in them. That is on purpose:

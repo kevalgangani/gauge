@@ -104,6 +104,23 @@ import Testing
         #expect((4...5).contains(gap), "\(gap)")
     }
 
+    /// An item keeps room for its longest value. The room is behind a shorter one, never between it and the
+    /// icon or the meter, or under one end of its caption.
+    @Test(arguments: [MenuBarStyle.value, .labelValue, .ring, .bar, .graph, .histogram], ["5%", "62%"])
+    func theRoomForALongerValueIsBehindTheText(style: MenuBarStyle, value: String) throws {
+        let plain = reading("gauge.battery.full", value)
+        var roomy = plain
+        roomy.reservedValueTexts = ["100%"]
+        let short = try ink(label(plain, style: style))
+        let withRoom = try ink(label(roomy, style: style))
+        let shortWidth = try #require(short.first).count
+        let width = try #require(withRoom.first).count
+        #expect(width > shortWidth)
+        let start = { (ink: [[CGFloat]]) in ink.map { row in row.prefix(shortWidth - 1).map { $0 > 0.5 } } }
+        #expect(start(withRoom) == start(short))
+        #expect(withRoom.allSatisfy { $0.suffix(width - shortWidth - 1).allSatisfy { $0 < 0.02 } })
+    }
+
     @Test func theHistogramKeepsTheSameSpace() throws {
         let ink = try ink(label(reading("gauge.battery.full"), style: .histogram))
         let gap = try #require(firstInk(ink, from: 25)) - 25

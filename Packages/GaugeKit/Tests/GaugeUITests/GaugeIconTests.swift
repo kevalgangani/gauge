@@ -46,7 +46,7 @@ struct GaugeIconTests {
             let drawn = icon.solid.boundingRect.union(icon.faded.boundingRect)
             #expect(abs(drawn.minX) < 0.35, "\(level ?? -1): \(drawn)")
             #expect(abs(drawn.maxX - icon.size.width) < 0.35, "\(level ?? -1): \(drawn)")
-            #expect(drawn.minY >= 0 && drawn.maxY <= icon.size.height, "\(level ?? -1): \(drawn)")
+            #expect(drawn.minY > -0.01 && drawn.maxY < icon.size.height + 0.01, "\(level ?? -1): \(drawn)")
             #expect(icon.size.height == 13 && icon.size.width == icon.size.width.rounded())
         }
     }

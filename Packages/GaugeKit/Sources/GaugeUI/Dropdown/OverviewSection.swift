@@ -124,10 +124,9 @@ public struct OverviewSection<Leading: View>: View {
     }
 
     private func row(_ row: OverviewRow) -> some View {
-        HStack(spacing: 9) {
+        HStack(spacing: 10) {
             DropdownSymbol(name: row.symbolName)
                 .foregroundStyle(row.warning.map { AnyShapeStyle($0) } ?? AnyShapeStyle(.secondary))
-                .frame(width: 18)
             VStack(alignment: .leading, spacing: 0) {
                 Text(verbatim: ValueRow.displayText(row.value)).font(.body.weight(.semibold)).monospacedDigit()
                 // A name longer than its place in some languages, such as "Fan 2, fastest", gets a

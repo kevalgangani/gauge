@@ -12,7 +12,7 @@ public final class BatteryMonitor: Feature {
     public static let id: FeatureID = "battery"
     /// User-visible name.
     public static let displayName = LocalizedStringResource("Battery", bundle: .batteryFeature)
-    /// SF Symbol shown in Settings, `"battery.100percent"`.
+    /// The symbol shown in Settings.
     public static let symbolName = "gauge.battery.full"
     /// Colour of its tile in Settings.
     public static let tint = Color.green

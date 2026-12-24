@@ -222,10 +222,11 @@ public struct MenuBarLabel: View {
             .fixedSize()
     }
 
-    /// The reading's value, right-aligned in a column as wide as the widest of it and the
-    /// reading's reserved texts, so the item keeps its width as the value changes.
+    /// The reading's value at the start of a column as wide as the widest of it and the reading's
+    /// reserved texts, so the item keeps its width as the value changes. The room left over is
+    /// behind the text: its distance to the icon is the same for every value and every item.
     var steadyValueText: some View {
-        ZStack(alignment: .trailing) {
+        ZStack(alignment: .leading) {
             ForEach(Array(reading.reservedValueTexts.enumerated()), id: \.offset) { _, text in
                 Text(verbatim: text).monospacedDigit().lineLimit(1).fixedSize().hidden()
             }

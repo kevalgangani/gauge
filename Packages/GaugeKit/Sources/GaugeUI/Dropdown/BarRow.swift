@@ -101,11 +101,11 @@ public struct BarRow<Accessory: View>: View {
     private var nameText: some View { Text(verbatim: name).lineLimit(1).truncationMode(.middle) }
 
     private var nameLine: some View {
-        HStack(spacing: 7) {
+        HStack(spacing: 8) {
             if let symbolName {
                 DropdownSymbol(name: symbolName)
                     .foregroundStyle(.secondary)
-                    .frame(width: 18, height: 18)
+                    .frame(height: 18)
             }
             nameText.fontWeight(.medium)
         }

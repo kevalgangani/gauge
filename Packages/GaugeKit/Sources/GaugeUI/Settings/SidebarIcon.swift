@@ -3,12 +3,11 @@ import SwiftUI
 /// A white symbol on a rounded square filled with a system colour, like the icons in the System Settings
 /// sidebar. It is always solid, so the tiles read as one set, whether they stand for a page or for a menu
 /// bar item.
+///
+/// The symbol stands in the exact middle, on displays without Retina too: the tile is 21 points wide, and
+/// Gauge's symbols (``GaugeSymbol``) are 11, 13, 15 or 17, so the space on both sides is whole points.
 public struct SidebarIcon: View {
-    private static let side: CGFloat = 20
-    /// The space every symbol is fitted into, so wide symbols (a memory module, a battery) and narrow ones
-    /// (a thermometer) sit centred at about the same visual size. The margins are whole points, so the symbol
-    /// doesn't round half a pixel off centre on 1x displays.
-    private static let symbolBox = CGSize(width: 16, height: 14)
+    static let side: CGFloat = 21
 
     let symbolName: String
     let tint: Color
@@ -24,10 +23,7 @@ public struct SidebarIcon: View {
             .fill(tint.gradient)
             .frame(width: Self.side, height: Self.side)
             .overlay {
-                GaugeSymbol(symbolName)
-                    .fontWeight(.medium)
-                    .frame(width: Self.symbolBox.width, height: Self.symbolBox.height)
-                    .foregroundStyle(.white)
+                GaugeSymbol(symbolName).foregroundStyle(.white)
             }
             .accessibilityHidden(true)
     }

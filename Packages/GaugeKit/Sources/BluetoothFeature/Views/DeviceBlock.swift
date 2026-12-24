@@ -7,7 +7,8 @@ struct DeviceBlock: View {
     let device: DeviceBattery
     @Environment(\.warningStates) private var warnings
 
-    private static let symbolSide: CGFloat = 28
+    /// An odd number of points, as a symbol has, so that it stands in the exact middle.
+    private static let symbolSide: CGFloat = 29
     private static let symbolSpacing: CGFloat = 10
 
     /// "Low battery" when any of its bars is red, else "Connected".
@@ -22,8 +23,7 @@ struct DeviceBlock: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: Self.symbolSpacing) {
-                Image(systemName: DeviceMenuBarItems.symbolName(kind: device.kind, name: device.name))
-                    .font(.system(size: 14))
+                GaugeSymbol(DeviceMenuBarItems.symbolName(kind: device.kind, name: device.name))
                     .frame(width: Self.symbolSide, height: Self.symbolSide)
                     .background(.quaternary, in: .circle)
                     .accessibilityHidden(true)
