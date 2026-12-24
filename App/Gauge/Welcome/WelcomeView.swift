@@ -131,10 +131,8 @@ private struct LabelledSwitchStyle: ToggleStyle {
     func makeBody(configuration: Configuration) -> some View {
         HStack(spacing: 8) {
             if !isSwitchFirst { label(configuration) }
-            Toggle(isOn: configuration.$isOn) { configuration.label }
-                .toggleStyle(.switch)
+            BareSwitch(isOn: configuration.$isOn) { configuration.label }
                 .controlSize(.small)
-                .labelsHidden()
             if isSwitchFirst { label(configuration) }
         }
     }
