@@ -1,3 +1,4 @@
+import GaugeTestSupport
 import SystemKit
 import os
 

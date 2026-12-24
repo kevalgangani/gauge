@@ -1,19 +1,15 @@
 import CPUFeature
+import GaugeTestSupport
 import SystemKit
 import os
 
-/// The error a `FakeCPUReader` throws for a scripted failure or once its script runs out.
-struct ReadFailure: Error {}
-
-/// A reader that returns scripted results in order, then fails once exhausted.
-///
-/// Thread-safe without `@unchecked Sendable`: all mutable state sits behind locks.
+/// A reader that returns scripted results in order, then fails.
 final class FakeCPUReader: CPUReading {
-    private let script: OSAllocatedUnfairLock<[Result<CPUSnapshot, any Error>]>
+    private let script: ReadScript<CPUSnapshot>
     private let includeProcessesLog = OSAllocatedUnfairLock<[Bool]>(initialState: [])
 
     init(_ results: [Result<CPUSnapshot, any Error>]) {
-        script = OSAllocatedUnfairLock(initialState: results)
+        script = ReadScript(results)
     }
 
     /// The `includeProcesses` argument of every read so far.
@@ -24,9 +20,7 @@ final class FakeCPUReader: CPUReading {
 
     func read(includeProcesses: Bool) throws -> CPUSnapshot {
         includeProcessesLog.withLock { $0.append(includeProcesses) }
-        let next = script.withLock { $0.isEmpty ? nil : $0.removeFirst() }
-        guard let next else { throw ReadFailure() }
-        return try next.get()
+        return try script.next()
     }
 }
 
