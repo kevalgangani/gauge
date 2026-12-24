@@ -114,10 +114,32 @@ import Testing
         }
     }
 
-    /// No release offered a device in Combined, so none is taken out: the migration only adds.
-    @Test func combinedReadingsAreKeptAsTheyAre() {
-        let entries = ["cpu:graph", "battery.device.gone:value", "disk.volume.GONE:bar"]
-        withStore(["combined.enabled": false, "combined.entries": entries]) { _, defaults in
+    /// Every volume seen is an item now, so a reading left from one the user had removed would
+    /// come back. 1.7.0 showed nothing for it, with Combined on or off.
+    @Test(arguments: [true, false])
+    func readingsOfRemovedVolumesAreTakenOut(isEnabled: Bool) {
+        let entries = [
+            "cpu:graph", "disk.volume.GONE:bar", "disk.volume.NEVER:value", "disk.volume.KEPT:value", "nonsense",
+            "disk:ring",
+        ]
+        let saved: [String: Any] = [
+            "combined.enabled": isEnabled, "combined.entries": entries,
+            "item.disk.volume.GONE.enabled": false, "item.disk.volume.KEPT.enabled": true,
+            "disk.knownVolumes": ["GONE": "Old", "KEPT": "Backup"],
+        ]
+        withStore(saved) { _, defaults in
+            SettingsMigration.run(defaults)
+            #expect(
+                defaults.stringArray(forKey: "combined.entries")
+                    == ["cpu:graph", "disk.volume.KEPT:value", "nonsense", "disk:ring"])
+        }
+    }
+
+    /// No release offered a device in Combined, so there is no reading of one to take out.
+    @Test func devicesReadingsAreKeptAsTheyAre() {
+        let entries = ["cpu:graph", "battery.device.gone:value"]
+        let saved: [String: Any] = ["combined.enabled": true, "combined.entries": entries]
+        withStore(saved) { _, defaults in
             SettingsMigration.run(defaults)
             #expect(defaults.stringArray(forKey: "combined.entries") == entries)
         }

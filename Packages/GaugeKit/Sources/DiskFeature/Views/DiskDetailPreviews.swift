@@ -53,7 +53,7 @@ private final class PreviewDiskReader: DiskReading {
         return DiskActivitySnapshot(drives: [drive], timestamp: Self.origin + .seconds(tick))
     }
 
-    func readVolumes() throws -> VolumesSnapshot {
+    func readVolumes(measuring uuids: Set<String>?) throws -> VolumesSnapshot {
         guard !fails else { throw PreviewError() }
         let spare = UnmountedVolume(id: "disk6s1", name: "Spare", sizeBytes: 128_000_000_000, fileSystemKind: "exfat")
         return VolumesSnapshot(volumes: volumes, unmounted: [spare], timestamp: Self.origin)

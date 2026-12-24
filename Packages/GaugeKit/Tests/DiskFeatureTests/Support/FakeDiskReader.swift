@@ -15,6 +15,8 @@ final class FakeDiskReader: DiskReading {
     private let startupScript: OSAllocatedUnfairLock<[Result<VolumesSnapshot, any Error>]>
     private let counts = OSAllocatedUnfairLock(initialState: (activity: 0, volumes: 0, startup: 0))
     private let volumeGate: (@Sendable () -> Void)?
+    private let listGate: (@Sendable () -> Void)?
+    private let asked = OSAllocatedUnfairLock<[Set<String>?]>(initialState: [])
 
     /// - Parameter volumeGate: Called inside every volume and startup read before it
     ///   returns, so a test can hold a read in flight.
@@ -22,12 +24,13 @@ final class FakeDiskReader: DiskReading {
         activity: [Result<DiskActivitySnapshot, any Error>] = [],
         volumes: [Result<VolumesSnapshot, any Error>] = [],
         startup: [Result<VolumesSnapshot, any Error>] = [],
-        volumeGate: (@Sendable () -> Void)? = nil
+        volumeGate: (@Sendable () -> Void)? = nil, listGate: (@Sendable () -> Void)? = nil
     ) {
         activityScript = OSAllocatedUnfairLock(initialState: activity)
         volumesScript = OSAllocatedUnfairLock(initialState: volumes)
         startupScript = OSAllocatedUnfairLock(initialState: startup)
         self.volumeGate = volumeGate
+        self.listGate = listGate
     }
 
     /// How many activity reads have been attempted.
@@ -42,9 +45,14 @@ final class FakeDiskReader: DiskReading {
         return try Self.next(from: activityScript)
     }
 
-    func readVolumes() throws -> VolumesSnapshot {
+    /// The UUIDs each list was asked to measure.
+    var measured: [Set<String>?] { asked.withLock { $0 } }
+
+    func readVolumes(measuring uuids: Set<String>?) throws -> VolumesSnapshot {
+        asked.withLock { $0.append(uuids) }
         counts.withLock { $0.volumes += 1 }
         volumeGate?()
+        listGate?()
         return try Self.next(from: volumesScript)
     }
 
@@ -112,4 +120,9 @@ final class TestClock: Sendable {
     func advance(by duration: Duration) {
         instant.withLock { $0 += duration }
     }
+}
+
+extension SystemDiskReader {
+    /// Every volume, measured.
+    func readVolumes() throws -> VolumesSnapshot { try readVolumes(measuring: nil) }
 }

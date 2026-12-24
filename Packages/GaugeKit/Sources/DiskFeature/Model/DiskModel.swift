@@ -5,16 +5,18 @@ import os
 
 /// Observable disk state shared by the menu bar label and the detail view.
 ///
-/// Each `sample()` reads the I/O counters and, when due, volumes, both off the main actor
-/// and concurrently, so a slow volume read never delays the rates. The first activity
-/// sample is only a baseline, so `rates` stays `nil` until the second.
+/// Each `sample()` reads the I/O counters and, when due, volumes, both off the main actor, so
+/// a slow volume read never delays the rates. The first activity sample is only a baseline, so
+/// `rates` stays `nil` until the second.
 ///
-/// Volumes follow the dropdown: while it is closed only the startup volume is read (the
-/// menu bar shows it, and the feature runs only while its item is shown); the full list
-/// is read only while it is open. Either read happens at most every
-/// ``volumeRefreshInterval``, never while another is still running, and a failed read
-/// waits a whole interval before retrying. Activity and volumes keep separate statuses:
-/// one failing doesn't hide the other.
+/// The startup volume is read by itself, or with the list of every volume while that is
+/// wanted: the dropdown is open, another volume is watched for the menu bar or Combined, or
+/// names are to be learned. A list measures only the volumes that are watched or looked at;
+/// the others are listed by name, which touches no disk. A list that doesn't come back, as
+/// with a disk that stopped answering, leaves the startup volume read by itself. Either read
+/// happens at most every ``volumeRefreshInterval``, never two of a kind at once, and a failed
+/// one waits a whole interval. Activity and volumes keep separate statuses: one failing
+/// doesn't hide the other.
 @MainActor
 @Observable
 public final class DiskModel {
@@ -30,8 +32,8 @@ public final class DiskModel {
     public private(set) var rateHistory: RingBuffer<DiskRates>
     /// Counts stored rates, so history can report each one once.
     @ObservationIgnored public private(set) var sampleStamp = 0
-    /// The full volume list, startup first, as read (purgeable space counted as free); read
-    /// only while the dropdown is open or a volume other than the startup one is tracked.
+    /// The last volume list, startup first, as read (purgeable space counted as free). A volume
+    /// that wasn't measured has a total of 0.
     private(set) var readVolumes: [Volume] = []
     /// The startup volume as read, from whichever volume read came last.
     private(set) var readStartupVolume: Volume?
@@ -46,10 +48,10 @@ public final class DiskModel {
     /// fraction is kept in ``volumeHistory(uuid:)``.
     public var trackedVolumeIDs: Set<String> = [] {
         didSet {
-            if !trackedVolumeIDs.isSubset(of: oldValue) { volumesInvalidated = true }
+            if !trackedVolumeIDs.isSubset(of: oldValue) { listIsInvalidated = true }
         }
     }
-    /// Called after every full volume list is recorded, with the list.
+    /// Called after every volume list is recorded, with the list.
     @ObservationIgnored public var onVolumeList: (@MainActor ([Volume]) -> Void)?
     /// Recent used fractions of each tracked volume, by UUID, oldest first.
     private(set) var volumeHistories: [String: RingBuffer<Double>] = [:]
@@ -60,20 +62,31 @@ public final class DiskModel {
     public private(set) var activityStatus: SampleStatus = .stale
     /// Health of the volume reads, by the same rule as ``activityStatus``.
     public private(set) var volumesStatus: SampleStatus = .stale
-    /// Whether the dropdown is open. Opening it reads the full volume list on the next sample.
+    /// Whether the dropdown is open. Opening it reads and measures every volume on the next
+    /// sample.
     public var isDetailOpen = false {
         didSet {
-            if isDetailOpen && !oldValue { volumesInvalidated = true }
+            if isDetailOpen && !oldValue { listIsInvalidated = true }
         }
     }
-    /// Whether the next read should list every volume, though none is shown or looked at.
-    private(set) var wantsVolumeList = false
-    /// Whether a volume read is running; no other starts until it finishes.
-    private(set) var isReadingVolumes = false
+    /// Whether a volume list is asked for, though none is shown or looked at. Cleared when a
+    /// read takes it up, so one that comes during a read gets a read of its own.
+    @ObservationIgnored var wantsVolumeList = false
+    /// Whether the list asked for is to measure every volume.
+    @ObservationIgnored var wantsEveryCapacity = false
+    /// The list read running now.
+    @ObservationIgnored var listing: Task<Void, Never>?
+    @ObservationIgnored var isReadingStartup = false
+    @ObservationIgnored var lastListRead: ContinuousClock.Instant?
+    @ObservationIgnored var lastStartupRead: ContinuousClock.Instant?
+    @ObservationIgnored var listIsInvalidated = false
+    @ObservationIgnored var startupIsInvalidated = false
+    /// How long a sample waits for the list before it reads the startup volume by itself.
+    @ObservationIgnored let patience: Duration
     /// How many samples each volume history keeps.
     @ObservationIgnored let historyCapacity: Int
-    /// Whether a mount, unmount or rename happened while the dropdown was closed, so the
-    /// list in ``volumes`` may be out of date until the next full read.
+    /// Whether the list in ``volumes`` may not be shown as it is: a mount, unmount or rename
+    /// happened while the dropdown was closed, or not every volume in it was measured.
     private(set) var volumeListIsStale = false
 
     /// The rates views should display: `nil` when activity is unavailable, so they show "—".
@@ -89,22 +102,23 @@ public final class DiskModel {
         LoadState(status: volumesStatus, hasData: !volumes.isEmpty && !volumeListIsStale)
     }
 
-    @ObservationIgnored private let reader: any DiskReading
-    @ObservationIgnored private let now: @Sendable () -> ContinuousClock.Instant
+    @ObservationIgnored let reader: any DiskReading
+    @ObservationIgnored let now: @Sendable () -> ContinuousClock.Instant
     @ObservationIgnored private var previousActivity: DiskActivitySnapshot?
-    @ObservationIgnored private var volumesTimestamp: ContinuousClock.Instant?
-    @ObservationIgnored private var lastVolumesRead: ContinuousClock.Instant?
-    @ObservationIgnored private var volumesInvalidated = false
+    @ObservationIgnored private var listTimestamp: ContinuousClock.Instant?
+    @ObservationIgnored private var startupTimestamp: ContinuousClock.Instant?
     @ObservationIgnored private var activityFailures = FailureCounter()
     @ObservationIgnored private var volumesFailures = FailureCounter()
     @ObservationIgnored private let logger = Log.logger(category: "disk")
 
     /// Creates a model reading from `reader`, keeping `historyCapacity` samples for the
-    /// graphs. `now` decides when volumes are due; replace it only in tests.
+    /// graphs. `now` decides when volumes are due and `patience` how long a sample waits for
+    /// the list; replace them only in tests.
     public init(
         reader: any DiskReading, historyCapacity: Int = 600,
-        now: @escaping @Sendable () -> ContinuousClock.Instant = { .now }
+        now: @escaping @Sendable () -> ContinuousClock.Instant = { .now }, patience: Duration = .seconds(1)
     ) {
+        self.patience = patience
         self.reader = reader
         self.now = now
         self.historyCapacity = historyCapacity
@@ -128,7 +142,7 @@ public final class DiskModel {
         rates = nil
         driveRates = []
         activityFailures = FailureCounter()
-        volumesInvalidated = true
+        invalidateVolumes()
     }
 
     /// Forgets the previous activity read, so the next one is only a new baseline. The
@@ -139,13 +153,14 @@ public final class DiskModel {
 
     /// Re-reads volumes on the next sample.
     public func invalidateVolumes() {
-        volumesInvalidated = true
+        listIsInvalidated = true
+        startupIsInvalidated = true
     }
 
     /// Lists every volume on the next sample, and again until that works.
     func listVolumesOnNextSample() {
         wantsVolumeList = true
-        volumesInvalidated = true
+        listIsInvalidated = true
     }
 
     /// Records that a volume mounted, unmounted or was renamed: re-read the list on the
@@ -153,38 +168,18 @@ public final class DiskModel {
     /// open shows it loading rather than out of date.
     public func volumesDidChange() {
         if readsFullList {
-            volumesInvalidated = true
+            listIsInvalidated = true
         } else {
             volumeListIsStale = true
         }
     }
 
-    /// Takes one sample and updates the published state.
-    public func sample() async {
-        let volumeRead = startVolumeReadIfDue()
-        async let activityResult = Self.readActivity(from: reader)
-        async let volumesResult = Self.readVolumes(from: reader, fullList: volumeRead)
-        recordActivity(await activityResult)
-        if let fullList = volumeRead, let result = await volumesResult {
-            isReadingVolumes = false
-            recordVolumes(result, fullList: fullList)
-        }
+    /// Keeps how full the volumes are now.
+    func recordHistories() {
         if let used = displayedStartupVolume?.usedFraction {
             usedHistory.append(used)
         }
         recordTrackedHistory()
-    }
-
-    /// Reads the full volume list now, unless a read is running, for the Settings page
-    /// (the feature may not be running). It counts as the latest volume read.
-    public func refreshVolumeList() async {
-        guard !isReadingVolumes else { return }
-        isReadingVolumes = true
-        lastVolumesRead = now()
-        volumesInvalidated = false
-        let result = await Self.readVolumes(from: reader, fullList: true)
-        isReadingVolumes = false
-        if let result { recordVolumes(result, fullList: true) }
     }
 
     /// Appends the used fraction of each tracked volume that is listed to its history, and
@@ -197,38 +192,14 @@ public final class DiskModel {
         }
     }
 
-    /// Claims the next volume read when one is due and none is running. Returns whether
-    /// to read the full list (`true`) or the startup volume (`false`), or `nil` for no read.
-    private func startVolumeReadIfDue() -> Bool? {
-        let time = now()
-        guard !isReadingVolumes,
-            Self.volumesAreDue(lastRead: lastVolumesRead, now: time, invalidated: volumesInvalidated)
-        else { return nil }
-        isReadingVolumes = true
-        lastVolumesRead = time
-        volumesInvalidated = false
-        return readsFullList
-    }
-
     /// Runs the (blocking) counter read on a background thread.
-    private nonisolated static func readActivity(from reader: any DiskReading) async
+    nonisolated static func readActivity(from reader: any DiskReading) async
         -> Result<DiskActivitySnapshot, any Error>
     {
         await Task.detached(priority: .utility) { Result { try reader.readActivity() } }.value
     }
 
-    /// Runs the (possibly slow) volume read on a background thread: the full list, the
-    /// startup volume, or nothing when `fullList` is `nil`.
-    private nonisolated static func readVolumes(from reader: any DiskReading, fullList: Bool?) async
-        -> Result<VolumesSnapshot, any Error>?
-    {
-        guard let fullList else { return nil }
-        return await Task.detached(priority: .utility) {
-            Result { try fullList ? reader.readVolumes() : reader.readStartupVolume() }
-        }.value
-    }
-
-    private func recordActivity(_ result: Result<DiskActivitySnapshot, any Error>) {
+    func recordActivity(_ result: Result<DiskActivitySnapshot, any Error>) {
         switch result {
         case .success(let snapshot):
             setActivityStatus(activityFailures.success(), error: nil)
@@ -248,25 +219,44 @@ public final class DiskModel {
         }
     }
 
-    func recordVolumes(_ result: Result<VolumesSnapshot, any Error>, fullList: Bool) {
+    /// Records a list, measured in full when `isComplete`, or says why there is none.
+    func recordList(_ result: Result<VolumesSnapshot, any Error>, isComplete: Bool) {
         switch result {
         case .success(let snapshot):
             setVolumesStatus(volumesFailures.success(), error: nil)
             // A read that finished after a newer one must not overwrite it.
-            if let volumesTimestamp, snapshot.timestamp < volumesTimestamp { return }
-            volumesTimestamp = snapshot.timestamp
-            readStartupVolume = snapshot.volumes.first(where: \.isStartup)
-            if fullList {
-                readVolumes = snapshot.volumes
-                unmountedVolumes = snapshot.unmounted
-                volumeListIsStale = false
-                wantsVolumeList = false
-                onVolumeList?(snapshot.volumes)
-            }
+            if let listTimestamp, snapshot.timestamp < listTimestamp { return }
+            listTimestamp = snapshot.timestamp
+            record(startup: snapshot)
+            readVolumes = snapshot.volumes
+            unmountedVolumes = snapshot.unmounted
+            volumeListIsStale = !isComplete && snapshot.volumes.contains { !$0.isStartup && $0.totalBytes == 0 }
+            onVolumeList?(snapshot.volumes)
         case .failure(let error):
-            // No retry until the next interval: `lastVolumesRead` already marks this attempt.
-            setVolumesStatus(volumesFailures.failure(hasValue: volumesTimestamp != nil), error: error)
+            recordVolumesFailure(error)
         }
+    }
+
+    /// Records a read of the startup volume alone.
+    func recordStartup(_ result: Result<VolumesSnapshot, any Error>) {
+        switch result {
+        case .success(let snapshot):
+            setVolumesStatus(volumesFailures.success(), error: nil)
+            record(startup: snapshot)
+        case .failure(let error):
+            recordVolumesFailure(error)
+        }
+    }
+
+    private func record(startup snapshot: VolumesSnapshot) {
+        if let startupTimestamp, snapshot.timestamp < startupTimestamp { return }
+        startupTimestamp = snapshot.timestamp
+        readStartupVolume = snapshot.volumes.first(where: \.isStartup)
+    }
+
+    /// No retry until the next interval: the read already counts as this one's attempt.
+    private func recordVolumesFailure(_ error: any Error) {
+        setVolumesStatus(volumesFailures.failure(hasValue: startupTimestamp != nil), error: error)
     }
 
     /// Updates the activity status, logging only when it changes.

@@ -223,7 +223,7 @@ public final class DiskMonitor: Feature {
         model.volumesDidChange()
         model.listVolumesOnNextSample()
         Task { [weak self, model] in
-            if model.isDetailOpen { await self?.sample() } else { await model.refreshVolumeList() }
+            if model.isDetailOpen { await self?.sample() } else { await model.listVolumes(measuringAll: false) }
         }
     }
 

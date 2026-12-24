@@ -52,6 +52,15 @@ public final class DiskArbitrationInventory: DiskInventory {
         state.withLock { Array($0.values) }
     }
 
+    /// The disk with `bsdName` as Disk Arbitration describes it now, without waiting to be told
+    /// of it. It asks Disk Arbitration's daemon, not the disk. Without APFS roles.
+    public func disk(bsdName: String) -> DiskDescription? {
+        guard let session, let disk = DADiskCreateFromBSDName(kCFAllocatorDefault, session, bsdName),
+            let raw = DADiskCopyDescription(disk) as? [String: Any]
+        else { return nil }
+        return DiskDescription(description: raw)
+    }
+
     private static func inventory(_ context: UnsafeMutableRawPointer?) -> DiskArbitrationInventory? {
         context.map { Unmanaged<DiskArbitrationInventory>.fromOpaque($0).takeUnretainedValue() }
     }
