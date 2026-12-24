@@ -34,6 +34,38 @@ struct StatusItemImageMirrorTests {
         #expect(button.image === image)
     }
 
+    /// A label is drawn again for each reading, also when that shows the same.
+    @Test func theSamePictureIsNotSetAgain() async throws {
+        let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+        defer { NSStatusBar.system.removeStatusItem(item) }
+        let button = try #require(item.button)
+        let mirror = StatusItemImageMirror(label: AnyView(Text(verbatim: "42%")), button: button)
+        defer { mirror.stop() }
+        await Self.drainMainQueue()
+        let image = try #require(button.image)
+        mirror.setLabel(AnyView(Text(verbatim: "42%")))
+        await Self.drainMainQueue()
+        #expect(button.image === image)
+        mirror.setLabel(AnyView(Text(verbatim: "43%")))
+        await Self.drainMainQueue()
+        #expect(button.image !== image)
+    }
+
+    /// The view that holds the label is invisible, so it has nothing to do for another display's menu bar.
+    @Test func theInvisibleViewDoesNotFollowTheAppearance() async throws {
+        let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+        defer { NSStatusBar.system.removeStatusItem(item) }
+        let button = try #require(item.button)
+        let host = StatusItemHostingView(rootView: AnyView(Text(verbatim: "42%")))
+        host.show(in: button)
+        defer { host.removeFromSuperview() }
+        let before = host.effectiveAppearance.name
+        for name in [NSAppearance.Name.darkAqua, .aqua] {
+            button.appearance = NSAppearance(named: name)
+            #expect(host.effectiveAppearance.name == before)
+        }
+    }
+
     @Test func lastingAppearanceChangeDrawsANewImage() async throws {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         defer { NSStatusBar.system.removeStatusItem(item) }

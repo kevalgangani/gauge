@@ -54,24 +54,37 @@ struct SettingsOpenerView: View {
 /// brings it to the front and returns the app to `.accessory` once no window is open.
 struct SettingsWindowTracker: NSViewRepresentable {
     let sizer: SettingsWindowSizer
+    let content: SettingsWindowContent
     /// What the sidebar's names need now.
     let sidebarWidth: CGFloat
 
-    func makeNSView(context: Context) -> SettingsWindowTrackerView { SettingsWindowTrackerView(sizer: sizer) }
+    func makeNSView(context: Context) -> SettingsWindowTrackerView {
+        SettingsWindowTrackerView(sizer: sizer, content: content)
+    }
 
-    func updateNSView(_ nsView: SettingsWindowTrackerView, context: Context) { nsView.sidebarWidth = sidebarWidth }
+    func updateNSView(_ nsView: SettingsWindowTrackerView, context: Context) {
+        nsView.sidebarWidth = sidebarWidth
+        nsView.isContentHeld = content.isHeld
+    }
 }
 
 /// The AppKit side of `SettingsWindowTracker`.
 final class SettingsWindowTrackerView: NSView {
     private let sizer: SettingsWindowSizer
+    private let content: SettingsWindowContent
     private var styleObservation: NSKeyValueObservation?
     var sidebarWidth = SettingsSidebarWidth.standard {
         didSet { holdSidebar() }
     }
 
-    init(sizer: SettingsWindowSizer) {
+    /// The sidebar is a new one each time the window gets its views back.
+    var isContentHeld = true {
+        didSet { if isContentHeld, !oldValue { holdSidebar() } }
+    }
+
+    init(sizer: SettingsWindowSizer, content: SettingsWindowContent) {
         self.sizer = sizer
+        self.content = content
         super.init(frame: .zero)
     }
 
@@ -94,6 +107,7 @@ final class SettingsWindowTrackerView: NSView {
         super.viewDidMoveToWindow()
         styleObservation = nil
         sizer.follow(window)
+        content.follow(window)
         guard let window else { return }
         // The toolbar strip with the page's name and the window buttons inside the sidebar, as in
         // System Settings. `SettingsView` puts the toolbar itself there.

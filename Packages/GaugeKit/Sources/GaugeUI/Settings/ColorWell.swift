@@ -67,8 +67,11 @@ private struct MinimalColorWell: NSViewRepresentable {
 
     /// The Colours window stays open when a page goes; what is picked there must not change a colour
     /// that nobody sees. macOS sees to it when a window closes.
+    ///
+    /// Only for a well in use: for any other, macOS would make the Colours window first, whose wheel takes
+    /// 400 MB for a while.
     static func dismantleNSView(_ well: NSColorWell, coordinator: Coordinator) {
-        well.deactivate()
+        if well.isActive { well.deactivate() }
     }
 
     /// `color` as it looks on the page: macOS's text colours are partly see-through, and a well

@@ -79,24 +79,27 @@ struct DayNightBar: View {
         let isIncreased = contrast == .increased
         let day = isIncreased ? GaugeColor.cityDayIncreased : GaugeColor.cityDay
         let night = isIncreased ? GaugeColor.cityNightIncreased : GaugeColor.cityNight
-        return Canvas { context, size in
-            for segment in segments {
-                // Half the gap between segments on each inner edge, so the mark stays true.
-                let left = segment.start * size.width + (segment.start > 0 ? 1 : 0)
-                let right = segment.end * size.width - (segment.end < 1 ? 1 : 0)
-                let height = segment.isDay ? Self.barHeight : Self.nightHeight
-                let rect = CGRect(
-                    x: left, y: (size.height - height) / 2, width: max(right - left, 1), height: height)
-                context.fill(
-                    Path(roundedRect: rect, cornerRadius: height / 2),
-                    with: .color(segment.isDay ? day : night))
+        // Shapes and not a `Canvas`, like the clock face.
+        return GeometryReader { geometry in
+            let size = geometry.size
+            ForEach(segments.indices, id: \.self) { index in
+                shape(of: segments[index], in: size).fill(segments[index].isDay ? day : night)
             }
             let now = min(max(dayShare * size.width, 1.5), size.width - 1.5)
-            let mark = CGRect(x: now - 1.5, y: 0, width: 3, height: size.height)
-            context.fill(Path(roundedRect: mark, cornerRadius: 1.5), with: .color(.primary))
+            Path(roundedRect: CGRect(x: now - 1.5, y: 0, width: 3, height: size.height), cornerRadius: 1.5)
+                .fill(.primary)
         }
         // The day runs the way text does.
         .flipsForRightToLeftLayoutDirection(true)
         .frame(height: Self.barHeight + Self.markOverhang * 2)
+    }
+
+    private func shape(of segment: DaySegment, in size: CGSize) -> Path {
+        // Half the gap between segments on each inner edge, so the mark stays true.
+        let left = segment.start * size.width + (segment.start > 0 ? 1 : 0)
+        let right = segment.end * size.width - (segment.end < 1 ? 1 : 0)
+        let height = segment.isDay ? Self.barHeight : Self.nightHeight
+        let rect = CGRect(x: left, y: (size.height - height) / 2, width: max(right - left, 1), height: height)
+        return Path(roundedRect: rect, cornerRadius: height / 2)
     }
 }

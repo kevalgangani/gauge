@@ -23,10 +23,25 @@ struct SettingsView: View {
     /// The open tab of the App Switcher's page.
     @State private var toolTabID: String?
     @State private var sizer = SettingsWindowSizer()
+    @State private var content = SettingsWindowContent()
     /// How wide each name that stands beside a switch is, in the font its row has.
     @State private var nameWidths: [String: CGFloat] = [:]
 
     var body: some View {
+        ZStack {
+            if content.isHeld { pages }
+        }
+        .overlay(alignment: .topLeading) {
+            SettingsWindowTracker(sizer: sizer, content: content, sidebarWidth: sidebarWidth)
+                .frame(width: 0, height: 0)
+        }
+        .frame(width: Self.windowSize.width + sidebarWidth - SettingsSidebarWidth.standard)
+        // A window without its views keeps its size.
+        .frame(minHeight: Self.windowSize.height, idealHeight: Self.windowSize.height, maxHeight: .infinity)
+        .environment(\.settingsWindowSizer, sizer)
+    }
+
+    private var pages: some View {
         NavigationSplitView {
             SettingsSidebar(model: model, appSwitcher: appSwitcher, nameWidths: $nameWidths)
                 // The column width alone leaves the sidebar narrower on recent macOS, which
@@ -46,13 +61,6 @@ struct SettingsView: View {
                 // its side margins.
                 .overlay(alignment: .top) { Divider() }
         }
-        .overlay(alignment: .topLeading) {
-            SettingsWindowTracker(sizer: sizer, sidebarWidth: sidebarWidth)
-                .frame(width: 0, height: 0)
-        }
-        .frame(width: Self.windowSize.width + sidebarWidth - SettingsSidebarWidth.standard)
-        .frame(minHeight: Self.windowSize.height, idealHeight: Self.windowSize.height, maxHeight: .infinity)
-        .environment(\.settingsWindowSizer, sizer)
     }
 
     private var sidebarWidth: CGFloat { SettingsSidebarWidth.fitting(name: nameWidths.values.max() ?? 0) }

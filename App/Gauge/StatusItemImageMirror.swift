@@ -18,6 +18,8 @@ final class StatusItemImageMirror {
     private var isRenderScheduled = false
     private var isAppearanceCheckScheduled = false
     private var isDark: Bool?
+    /// The pixels of the button's image.
+    private var shown: (pixels: Data, scale: CGFloat)?
 
     init(label: AnyView, button: NSStatusBarButton) {
         self.label = label
@@ -92,6 +94,11 @@ final class StatusItemImageMirror {
         guard let button else { return }
         let scale = button.window?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 2
         guard let image = drawImage(scale: scale) else { return }
+        // A label is also drawn when a reading changed but not what it shows of it. Each new image has
+        // macOS draw the item again for every other display.
+        let pixels = image.cgImage(forProposedRect: nil, context: nil, hints: nil)?.dataProvider?.data as Data?
+        if let pixels, let shown, shown == (pixels, scale), button.image?.size == image.size { return }
+        shown = pixels.map { ($0, scale) }
         image.isTemplate = false
         button.image = image
     }
@@ -135,6 +142,9 @@ final class StatusItemHostingView: NSHostingView<AnyView> {
         frame = button.bounds
         autoresizingMask = [.width, .height]
         alphaValue = 0
+        // macOS switches the button's appearance and back to draw it for another display. The view, of
+        // which nothing is seen, would be laid out again for both, which took half of Gauge's processor time.
+        appearance = NSAppearance(named: .aqua)
         button.addSubview(self)
         mirror = StatusItemImageMirror(label: rootView, button: button)
     }

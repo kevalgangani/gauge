@@ -61,6 +61,33 @@ struct SettingsWindowTests {
         }
     }
 
+    /// macOS keeps the closed window until Gauge quits; what it showed must not stay with it.
+    @Test func aClosedWindowLetsGoOfItsViews() async throws {
+        let model = try #require(HostApp.delegate).settingsModel
+        let (before, hold) = (model.destination, SettingsWindowContent.holdAfterClosing)
+        SettingsWindowContent.holdAfterClosing = .milliseconds(100)
+        defer {
+            model.destination = before
+            SettingsWindowContent.holdAfterClosing = hold
+        }
+        model.destination = .module("cpu", .alerts)
+        let window = try await HostApp.openSettings()
+        defer { window.close() }
+        window.alphaValue = 0
+        try await Task.sleep(for: .milliseconds(300))
+        let size = window.frame.size
+        weak var sidebar = window.contentView.flatMap(outline(in:))
+        #expect(sidebar != nil)
+        window.close()
+        #expect(await waitUntil { sidebar == nil })
+
+        let again = try await HostApp.openSettings()
+        #expect(again === window)
+        #expect(await waitUntil { window.contentView.flatMap(outline(in:)) != nil && tabBar(of: window) != nil })
+        #expect(tabBar(of: window)?.selectedSegment == 2)
+        #expect(window.frame.size == size)
+    }
+
     private func tabBar(of window: NSWindow) -> NSSegmentedControl? {
         func first(in view: NSView) -> NSSegmentedControl? {
             view as? NSSegmentedControl ?? view.subviews.lazy.compactMap(first).first
