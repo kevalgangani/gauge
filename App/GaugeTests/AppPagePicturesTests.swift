@@ -143,6 +143,27 @@ final class AppPagePicturesTests {
         try await write(.about, named: "about-not-set-up", isConfigured: false)
     }
 
+    /// The sheet itself, whose bar with Done only a window has.
+    @Test func openSourcePackages() async throws {
+        for name in ["packages", "packages-licence"] {
+            for isDark in [false, true] {
+                let page = HostedView(environment(AboutPane()), width: 686, isDark: isDark)
+                page.window.setFrameOrigin(CGPoint(x: -6000, y: 200))
+                page.window.orderFrontRegardless()
+                try #require(try await page.element("Show Open-Source Packages"))
+                    .press { page.window.attachedSheet != nil }
+                let sheet = try #require(page.window.attachedSheet)
+                if name == "packages-licence" {
+                    let controls = AccessibilityElement(of: sheet).all
+                    try #require(controls.first { $0.label == "Show the licence of KeyboardShortcuts" }).press()
+                }
+                try await WindowRenderer.write(sheet, named: name, isDark: isDark)
+                page.window.endSheet(sheet)
+                page.window.close()
+            }
+        }
+    }
+
     // MARK: - Other languages
 
     /// The pages in less room by as much as texts are longer in some languages, and from right to left.
@@ -162,6 +183,12 @@ final class AppPagePicturesTests {
             try await write(AboutPane().frame(height: 600), direction, named: "about-\(name)", width: page)
             try await write(
                 ShortcutsSheet(model: model, width: sheet), direction, named: "shortcuts-\(name)", width: sheet)
+            let packages = Form {
+                ForEach(OpenSourcePackage.all) { package in Section { OpenSourcePackageRows(package: package) } }
+            }
+            try await write(
+                packages.formStyle(.grouped).frame(height: 480), direction, named: "packages-\(name)",
+                width: (560 / factor).rounded())
             try await write(
                 WelcomeView(model: welcome, width: window) {}, direction, named: "welcome-\(name)", width: window)
         }
