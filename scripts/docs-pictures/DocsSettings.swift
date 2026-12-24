@@ -12,7 +12,7 @@ import Testing
 
 /// The Settings pages in the README and on the website: the app's own window, with the modules on a made-up
 /// Mac and settings in memory. See scripts/draw-docs-pictures.py.
-@Suite(.serialized) @MainActor struct SettingsPictures {
+@Suite(.serialized) @MainActor struct DocsSettings {
     private struct Page {
         let destination: SettingsDestination
         let title: String

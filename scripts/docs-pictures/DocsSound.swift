@@ -7,7 +7,7 @@ import Testing
 @testable import SoundFeature
 
 /// Sound's dropdown in the README and on the website, on a made-up Mac. See scripts/draw-docs-pictures.py.
-@Suite(.serialized) @MainActor struct SoundPicture {
+@Suite(.serialized) @MainActor struct DocsSound {
     @Test func dropdown() throws {
         let sound = SampleSound()
         let view = sound.dropdown

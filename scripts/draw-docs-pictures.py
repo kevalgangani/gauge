@@ -8,7 +8,8 @@ They are the app's own views and windows on a made-up Mac, drawn by the tests in
 script runs those in a copy of the repository in DIR, which it keeps, so the next time is quick. Then it puts
 each picture where one of that name is: docs/images has both looks, site/src/assets the light one. For a new
 picture, put any file of its name there first. The Settings pages start the test copy of Gauge.
-Look at each picture before you commit it.
+Look at each picture before you commit it: in a window that isn't on a screen, macOS sometimes cuts the highlight
+of the first or the last tab. Then draw again.
 """
 import argparse
 import os
@@ -23,8 +24,8 @@ SUPPORT = "Packages/GaugeKit/Tests/GaugeFeaturesTests/Support"
 
 # Which test target each file joins, in the copy.
 DROPDOWN_FILES = {
-    "DropdownPictures.swift": "Packages/GaugeKit/Tests/GaugeFeaturesTests",
-    "SoundPicture.swift": "Packages/GaugeKit/Tests/SoundFeatureTests",
+    "DocsDropdowns.swift": "Packages/GaugeKit/Tests/GaugeFeaturesTests",
+    "DocsSound.swift": "Packages/GaugeKit/Tests/SoundFeatureTests",
 }
 # The app's tests don't have the made-up Mac of the package's.
 MADE_UP = ("MadeUpAudio.swift", "MadeUpModules.swift", "MadeUpReaders.swift", "MadeUpReadings.swift")
@@ -45,7 +46,7 @@ def copy_repository(copy):
     for name, folder in DROPDOWN_FILES.items():
         wanted[copy / folder / name] = TEMPLATES / name
         wanted[copy / folder / "PictureFrame.swift"] = TEMPLATES / "PictureFrame.swift"
-    for name in ("SettingsPictures.swift", "PictureFrame.swift"):
+    for name in ("DocsSettings.swift", "PictureFrame.swift"):
         wanted[copy / "App/GaugeTests/DocsPictures" / name] = TEMPLATES / name
     for name in MADE_UP:
         wanted[copy / "App/GaugeTests/DocsPictures" / name] = ROOT / SUPPORT / name
@@ -60,14 +61,14 @@ def copy_repository(copy):
 def draw_dropdowns(copy, pictures):
     subprocess.run(
         ["swift", "test", "--package-path", "Packages/GaugeKit", "--jobs", "4",
-         "--filter", "DropdownPictures|SoundPicture"],
+         "--filter", "DocsDropdowns|DocsSound"],
         cwd=copy, check=True, env={**os.environ, "GAUGE_RENDER_DIR": str(pictures), "GAUGE_SKIP_HARDWARE": "1"})
 
 
 def draw_settings(copy, pictures):
     subprocess.run(
         ["xcodebuild", "test", "-project", "App/Gauge.xcodeproj", "-scheme", "Gauge", "-jobs", "4", "-quiet",
-         "-derivedDataPath", str(copy.parent / "derived"), "-only-testing:GaugeTests/SettingsPictures",
+         "-derivedDataPath", str(copy.parent / "derived"), "-only-testing:GaugeTests/DocsSettings",
          "CODE_SIGNING_ALLOWED=NO"],
         cwd=copy, check=True, env={**os.environ, "TEST_RUNNER_GAUGE_RENDER_DIR": str(pictures)})
 

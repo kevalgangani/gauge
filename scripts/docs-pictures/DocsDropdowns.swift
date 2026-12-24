@@ -9,7 +9,7 @@ import Testing
 @testable import GaugeFeatures
 
 /// The dropdowns in the README and on the website, with made-up readings. See scripts/draw-docs-pictures.py.
-@Suite(.serialized) @MainActor struct DropdownPictures {
+@Suite(.serialized) @MainActor struct DocsDropdowns {
     private func write(_ dropdown: some View, _ name: String, command: DropdownMenuItem?, _ modules: MadeUpModules)
         throws
     {

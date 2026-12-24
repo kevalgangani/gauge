@@ -98,7 +98,7 @@ If you change an English text, its translations have to be made again: the check
 
 **Add a language.** Open an issue first. It takes all of the roughly 900 texts, since a release fails on a missing one, and somebody who reads the language well.
 
-1. Name it in `LANGUAGES` in `scripts/translations.py`, with its [plural categories](https://www.unicode.org/cldr/charts/latest/supplemental/language_plural_rules.html); in `WRONG_QUOTES` in `scripts/translation_rules.py`; in `REGIONS` in `scripts/draw-translations.py`; and in Xcode, in the project's Localizations and in `CFBundleLocalizations` in `App/Gauge/Info.plist`. `python3 scripts/test_check_translations.py` says what is missing; two of its tests count the languages.
+1. Name it in `LANGUAGES` in `scripts/translations.py`, with its [plural categories](https://www.unicode.org/cldr/charts/latest/supplemental/language_plural_rules.html); in `WRONG_QUOTES` in `scripts/translation_rules.py`; in `REGIONS` in `scripts/draw-translations.py`; and in Xcode, in the project's Localizations and in `CFBundleLocalizations` in `App/Gauge/Info.plist`. `python3 scripts/test_check_translations.py` says what is missing; three of its tests count the languages.
 2. Export, translate, check and import, as above.
 3. Look at it. This draws the dropdowns in that language, without the app; with `--app` it prepares the Settings pages instead. `--work` draws files that aren't imported yet.
 
