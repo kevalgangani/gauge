@@ -111,4 +111,18 @@ private func en0(in bytesIn: UInt32, out bytesOut: UInt32, at seconds: Int) -> R
         await model.sample()
         #expect(reader.includeWiFiRequests == [false, true])
     }
+
+    /// As in every module. The pause only takes away what the next reading is compared with.
+    @Test func afterAPauseTheLastRatesStayForTwoFailedReads() async {
+        let model = NetworkModel(reader: FakeNetworkReader([en0(in: 0, out: 0, at: 0), en0(in: 2_000, out: 0, at: 1)]))
+        for _ in 0..<2 { await model.sample() }
+        model.reset()
+        // The reader has nothing more: every read fails.
+        for _ in 0..<2 {
+            await model.sample()
+            #expect(model.status == .stale && model.displayedUsage?.download == 2_000)
+        }
+        await model.sample()
+        #expect(model.status == .unavailable && model.displayedUsage == nil)
+    }
 }

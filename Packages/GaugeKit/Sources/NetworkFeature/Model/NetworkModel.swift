@@ -84,7 +84,7 @@ public final class NetworkModel {
             record(snapshot)
         case .failure(let error):
             // The last values stay for a while, and are shown as stale.
-            status = failures.failure(error, hasValue: previous != nil)
+            status = failures.failure(error, hasValue: previous != nil || usage != nil)
         }
     }
 

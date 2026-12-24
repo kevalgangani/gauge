@@ -220,7 +220,7 @@ public final class DiskModel {
             }
             previousActivity = snapshot
         case .failure(let error):
-            activityStatus = activityFailures.failure(error, hasValue: previousActivity != nil)
+            activityStatus = activityFailures.failure(error, hasValue: previousActivity != nil || rates != nil)
         }
     }
 

@@ -122,7 +122,7 @@ public final class CPUModel {
             record(snapshot, withProcesses: withProcesses)
         case .failure(let error):
             // The last values stay for a while, and are shown as stale.
-            status = failures.failure(error, hasValue: previous != nil)
+            status = failures.failure(error, hasValue: previous != nil || load != nil)
         }
     }
 
