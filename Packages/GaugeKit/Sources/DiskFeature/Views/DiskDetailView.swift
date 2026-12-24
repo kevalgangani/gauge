@@ -9,7 +9,6 @@ struct DiskDetailView: View {
     let actions: DiskActions
     let preferences: DiskPreferences
     let customization: DropdownCustomization
-    @Environment(\.isDropdownSummary) private var isSummary
 
     var body: some View {
         let sections = DiskSections(volumes: model.volumes)
@@ -31,11 +30,10 @@ struct DiskDetailView: View {
         } section: { id in
             section(id, sections: sections, group: groups[id] ?? [id])
         }
+        // In Combined the open block has rows too, and can't be told apart here: every view
+        // forgets when its window goes.
         .background {
-            // A summary has no rows, so nothing to forget.
-            if !isSummary {
-                DropdownClosing { actions.detailDidClose() }.accessibilityHidden(true)
-            }
+            DropdownClosing { actions.detailDidClose() }.accessibilityHidden(true)
         }
     }
 

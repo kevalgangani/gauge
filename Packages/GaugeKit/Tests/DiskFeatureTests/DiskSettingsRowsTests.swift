@@ -16,42 +16,17 @@ import Testing
         try await view.elements().flatMap { [$0.label, $0.text] }
     }
 
-    /// Opens the pop-up button called `name` and picks `title` from its menu, which is there for
-    /// a moment. Returns every title the menu offered.
-    private func choose(
-        _ title: String, from name: String, in view: HostedView, until tookEffect: () -> Bool
-    ) async throws -> [String] {
-        _ = try await view.elements()
-        let button = try #require(AccessibilityElement(of: view.window).first(.popUpButton, label: name))
-        let offered = OfferedTitles()
-        let observer = NotificationCenter.default.addObserver(
-            forName: NSMenu.didBeginTrackingNotification, object: nil, queue: nil
-        ) { note in
-            nonisolated(unsafe) let note = note
-            MainActor.assumeIsolated { Self.pick(title, in: note.object as? NSMenu, offered: offered) }
-        }
-        defer { NotificationCenter.default.removeObserver(observer) }
-        button.press(until: tookEffect)
-        return offered.titles
+    /// The titles of the segments of the control in `view`, in order.
+    private func segments(in view: HostedView) async throws -> [String] {
+        try await view.elements().filter { $0.role == NSAccessibility.Role.radioButton.rawValue }.map(\.label)
     }
 
-    @MainActor private final class OfferedTitles {
-        var titles: [String] = []
-    }
-
-    /// A menu that has just begun tracking takes a choice only once it is up.
-    private static func pick(_ title: String, in menu: NSMenu?, offered: OfferedTitles) {
-        guard let found = menu else { return }
-        nonisolated(unsafe) let menu = found
-        let timer = Timer(timeInterval: 0.1, repeats: false) { _ in
-            MainActor.assumeIsolated {
-                offered.titles = menu.items.map(\.title)
-                menu.cancelTrackingWithoutAnimation()
-                let index = menu.indexOfItem(withTitle: title)
-                if index >= 0 { menu.performActionForItem(at: index) }
-            }
-        }
-        RunLoop.main.add(timer, forMode: .common)
+    private func choose(_ title: String, in view: HostedView, until tookEffect: () -> Bool) async throws {
+        let found = try await view.elements()
+        let segment = try #require(
+            found.first { $0.role == NSAccessibility.Role.radioButton.rawValue && $0.label == title },
+            "\(found.map(\.spoken))")
+        inOwnRunLoop({ segment.press() }, until: tookEffect)
     }
 
     /// Everything is sorted into the tabs, so nothing shows twice and there is no Options tab.
@@ -76,12 +51,12 @@ import Testing
         let rows = form(fixture.monitor.settingsRows(in: .itemOptions(itemID: "disk")))
         #expect(try await texts(rows).contains("Disks show"))
         let defaults = fixture.store.defaults
-        let offered = try await choose("Free Space", from: "Disks show", in: rows) {
+        #expect(try await segments(in: rows) == ["Used", "Free Space"])
+        try await choose("Free Space", in: rows) {
             defaults.string(forKey: "disk.menuBarValue") != nil
         }
-        #expect(offered == ["Used", "Free Space"])
         #expect(defaults.string(forKey: "disk.menuBarValue") == "free")
-        _ = try await choose("Used", from: "Disks show", in: rows) {
+        try await choose("Used", in: rows) {
             defaults.string(forKey: "disk.menuBarValue") == "used"
         }
         #expect(defaults.string(forKey: "disk.menuBarValue") == "used")
@@ -112,14 +87,28 @@ import Testing
         let rows = form(fixture.monitor.settingsRows(in: .dropdownContents))
         #expect(try await texts(rows).contains("Activity"))
         let defaults = fixture.store.defaults
-        let offered = try await choose("Per Disk", from: "Activity", in: rows) {
+        #expect(try await segments(in: rows) == ["Total", "Per Disk"])
+        try await choose("Per Disk", in: rows) {
             defaults.string(forKey: "disk.activityMode") != nil
         }
-        #expect(offered == ["Total", "Per Disk"])
         #expect(defaults.string(forKey: "disk.activityMode") == "perDisk")
-        _ = try await choose("Total", from: "Activity", in: rows) {
+        try await choose("Total", in: rows) {
             defaults.string(forKey: "disk.activityMode") == "total"
         }
         #expect(defaults.string(forKey: "disk.activityMode") == "total")
+    }
+
+    /// They hold for every disk, so a volume in the menu bar offers them too; one that isn't would
+    /// get a group of its own in Settings.
+    @Test func aVolumeInTheMenuBarOffersTheSameOptions() async throws {
+        let fixture = DiskFixture()
+        await fixture.read()
+        let itemID = "disk.volume.U-BACKUP"
+        #expect(fixture.monitor.settingsRows(in: .itemOptions(itemID: itemID)) == nil)
+        fixture.settings.setEnabled(true, itemID: itemID)
+        let rows = form(fixture.monitor.settingsRows(in: .itemOptions(itemID: itemID)))
+        let shown = try await texts(rows)
+        #expect(shown.contains("Disks show") && shown.contains("Count purgeable space as free"))
+        #expect(fixture.monitor.settingsRows(in: .itemOptions(itemID: "disk.activity")) == nil)
     }
 }

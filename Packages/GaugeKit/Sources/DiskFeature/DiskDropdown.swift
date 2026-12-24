@@ -13,9 +13,12 @@ enum DiskDropdown {
     static let sections = [
         DropdownSection.overview,
         DropdownSection(id: activityID, title: resource("Activity")),
-        DropdownSection(id: volumesID, title: resource("Disks")),
-        DropdownSection(id: networkID, title: resource("Network disks"), visibilityKey: "disk.showNetwork"),
-        DropdownSection(id: removableID, title: resource("Removable disks"), visibilityKey: "disk.showRemovable"),
+        DropdownSection(id: volumesID, title: resource("Disks"), isInCombined: true),
+        DropdownSection(
+            id: networkID, title: resource("Network disks"), visibilityKey: "disk.showNetwork", isInCombined: true),
+        DropdownSection(
+            id: removableID, title: resource("Removable disks"), visibilityKey: "disk.showRemovable",
+            isInCombined: true),
         DropdownSection(
             id: notMountedID, title: resource("Not mounted"), isShownByDefault: false,
             visibilityKey: "disk.showNotMounted"),

@@ -129,13 +129,31 @@ public final class DiskMonitor: Feature {
     /// Every option has its place in ``settingsRows(in:)``.
     public var settingsView: AnyView? { nil }
 
-    /// What disks show and purgeable space in the Disk item's options, and how activity is shown
-    /// among the dropdown's contents.
+    /// What disks show and purgeable space in the options of the Disk item and of each volume in
+    /// the menu bar, since they hold for every disk, and how activity is shown among the
+    /// dropdown's contents.
     public func settingsRows(in group: SettingsRowGroup) -> AnyView? {
         switch group {
-        case .itemOptions(Self.startupItemID): AnyView(DiskItemOptions(preferences: preferences, model: model))
+        case .itemOptions(let itemID) where hasOptions(itemID):
+            AnyView(DiskItemOptions(preferences: preferences, model: model))
         case .dropdownContents: AnyView(DiskActivityOptions(preferences: preferences))
         default: nil
+        }
+    }
+
+    /// A volume that isn't in the menu bar has none, or Settings would show a group of the same
+    /// options for every volume known.
+    private func hasOptions(_ itemID: String) -> Bool {
+        itemID == Self.startupItemID
+            || (VolumeChoices.uuid(fromItemID: itemID) != nil && settings.isEnabled(itemID: itemID, default: false))
+    }
+
+    /// The Removable and Network sections of Combined's open block list nothing without such a disk.
+    public func hasContent(inSection id: String) -> Bool {
+        let sections = DiskSections(volumes: model.volumes)
+        return switch id {
+        case DiskDropdown.removableID, DiskDropdown.networkID: !sections.volumes(in: id).isEmpty
+        default: true
         }
     }
 
