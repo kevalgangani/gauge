@@ -15,14 +15,13 @@ struct CopyableAddressRow: View {
     /// Looks the address up again; `nil` for a row without Refresh.
     var onRefresh: (() -> Void)?
 
-    @State private var showsCopied = false
+    @State private var feedback = CopyFeedback()
+    @Environment(\.copyAddress) private var copyAddress
     @State private var isHovering = false
     @State private var isMenuVisible = false
-    @State private var resetTask: Task<Void, Never>?
     @State private var sideMenu = SideMenuController()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private static let copiedDuration: Duration = .milliseconds(1_200)
     private static let fadeDuration = 0.1
     /// How far the highlight reaches into the tile's padding.
     private static let highlightOutset: CGFloat = 6
@@ -66,7 +65,7 @@ struct CopyableAddressRow: View {
             } label: {
                 ValueRow(
                     label: label,
-                    value: showsCopied
+                    value: feedback.isShown
                         ? String(localized: "Copied", bundle: .module) : PublicAddressSection.wrappable(address),
                     wraps: true
                 )
@@ -121,15 +120,7 @@ struct CopyableAddressRow: View {
     }
 
     private func copy(_ address: String) {
-        let pasteboard = NSPasteboard.general
-        pasteboard.clearContents()
-        pasteboard.setString(address, forType: .string)
-        showsCopied = true
-        resetTask?.cancel()
-        resetTask = Task {
-            try? await Task.sleep(for: Self.copiedDuration)
-            guard !Task.isCancelled else { return }
-            showsCopied = false
-        }
+        copyAddress(address)
+        feedback.show()
     }
 }

@@ -23,7 +23,7 @@
       "comment" : "Two parts of a line, such as country and region, or a service and how long ago it answered."
     },
     "%@, %@" : {
-      "comment" : "A label and its value, or an adapter name and its short system name."
+      "comment" : "An adapter name and its short system name, such as \"Wi-Fi, en0\", under the network name."
     },
     "%@, peak %@" : {
       "comment" : "Network graph legend: the speed now, then the highest of the last ten minutes."
@@ -40,6 +40,17 @@
     },
     "Addresses" : {
       "comment" : "Network dropdown section, and the Settings group of the public address and Wi-Fi name."
+    },
+    "addressRow.spoken" : {
+      "comment" : "Said by VoiceOver for an address row: its label, such as \"Router\", then the address.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$@"
+          }
+        }
+      }
     },
     "All adapters" : {
       "comment" : "Choice of \"Count speed on\": every Wi-Fi and Ethernet adapter added up."
@@ -91,15 +102,21 @@
     "Every Wi-Fi and Ethernet adapter, the main one, or one you choose." : {
       "comment" : "Under \"Count speed on\"."
     },
-    "Flag" : {},
-    "From %@" : {},
+    "Flag" : {
+      "comment" : "Name of the Country menu bar style: the flag of a country."
+    },
+    "From %@" : {
+      "comment" : "Network dropdown, under the public address: the service that answered; the placeholder is its domain name."
+    },
     "Graph" : {
       "comment" : "Settings: how the traffic graph is drawn."
     },
     "In bytes or bits, such as Mbps." : {
       "comment" : "Under \"Units\"."
     },
-    "Interface" : {},
+    "Interface" : {
+      "comment" : "Address row: the network adapter in use, such as \"Wi-Fi (en0)\"."
+    },
     "Interfaces" : {
       "comment" : "Network dropdown section: one row for each adapter."
     },
@@ -112,7 +129,9 @@
     "Local IP" : {
       "comment" : "Label of this Mac's address on the local network."
     },
-    "Location" : {},
+    "Location" : {
+      "comment" : "Public address row: the country and region where the address is. Not a permission or a file location."
+    },
     "Location access is off for Gauge. Turn it on in System Settings › Privacy & Security › Location Services." : {},
     "Looks up the public addresses again" : {},
     "Needs Location permission. Gauge never uses or stores your location." : {
@@ -142,7 +161,9 @@
     "peak %@" : {
       "comment" : "Network graph legend: the highest speed of the last ten minutes."
     },
-    "Provider" : {},
+    "Provider" : {
+      "comment" : "Public address row: the company providing the internet connection."
+    },
     "Public address" : {
       "comment" : "Network dropdown section."
     },
@@ -156,11 +177,15 @@
     "Show adapters that aren't connected" : {},
     "Show public IP address" : {},
     "Show Wi-Fi network name" : {},
-    "Speed" : {},
+    "Speed" : {
+      "comment" : "Name of the Network menu bar style: the download and upload rates."
+    },
     "Speeds" : {
       "comment" : "Settings group: what the speeds count and how they are written."
     },
-    "Symbol" : {},
+    "Symbol" : {
+      "comment" : "Name of the VPN menu bar style: a lock symbol alone."
+    },
     "The flag of the country your public IP address is in. Needs \"Show public IP address\"." : {},
     "This session" : {
       "comment" : "Network dropdown section: bytes moved since Gauge started."
@@ -168,7 +193,9 @@
     "Top processes" : {
       "comment" : "Network dropdown section and Settings."
     },
-    "unavailable" : {},
+    "unavailable" : {
+      "comment" : "Said by VoiceOver in place of a public address that could not be found."
+    },
     "Units" : {},
     "Up" : {
       "comment" : "Upload, in the graph legend, the history window and the process list column."

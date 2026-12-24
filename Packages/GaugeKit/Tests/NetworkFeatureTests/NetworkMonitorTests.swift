@@ -143,7 +143,6 @@ private func twoSamples() -> [Result<NetworkSnapshot, any Error>] {
         let model = NetworkModel(reader: FakeNetworkReader(reads))
         for _ in reads { await model.sample() }
         #expect(model.downloadHistory.count == 600 && model.uploadHistory.count == 600)
-        #expect(model.chartPeak == 50_000_000)
         let reading = NetworkMonitor.menuBarReading(model)
         #expect(reading.history == Array(repeating: 1_000, count: 300))
         #expect(reading.historyRange == 0...NetworkModel.chartFloor)

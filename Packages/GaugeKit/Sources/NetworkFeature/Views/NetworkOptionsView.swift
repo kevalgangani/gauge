@@ -11,6 +11,8 @@ struct NetworkOptionsView: View {
     let locationAccess: any LocationAccess
     /// The adapters known now, for "Count speed on".
     let ports: [HardwarePort]
+    /// Opens a System Settings pane; tests replace it.
+    var openPane: @MainActor (URL) -> Bool = { NSWorkspace.shared.open($0) }
 
     /// System Settings › Privacy & Security › Location Services.
     static let locationPrivacyURL = URL(
@@ -111,16 +113,16 @@ struct NetworkOptionsView: View {
             if showsLocationOffNote {
                 PermissionRow(
                     Text(Self.locationOffNote), button: Text("Open Privacy Settings", bundle: .module)
-                ) { Self.openLocationPrivacySettings() }
+                ) { openLocationPrivacySettings() }
             }
         } header: {
             Text("Addresses", bundle: .module)
         }
     }
 
-    private static func openLocationPrivacySettings() {
-        guard !NSWorkspace.shared.open(locationPrivacyURL) else { return }
-        logger.error("Couldn't open the Location Services privacy pane")
+    private func openLocationPrivacySettings() {
+        guard !openPane(Self.locationPrivacyURL) else { return }
+        Self.logger.error("Couldn't open the Location Services privacy pane")
     }
 }
 

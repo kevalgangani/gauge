@@ -45,7 +45,8 @@ struct AddressEntry: Equatable, Identifiable {
 
     /// What VoiceOver reads, for example "Router, 192.168.1.1".
     var spokenLabel: String {
-        String(localized: "\(String(localized: label)), \(value)", bundle: .module)
+        String(
+            localized: "addressRow.spoken", defaultValue: "\(String(localized: label)), \(value)", bundle: .module)
     }
 }
 
@@ -76,7 +77,7 @@ enum AddressesPresentation {
     /// The primary service's first IPv4 address, else its first IPv6 one that isn't link-local.
     static func localAddress(_ configuration: NetworkConfiguration) -> String? {
         let primary = configuration.primaryServiceState
-        return primary?.ipv4.first ?? primary?.ipv6.first { !NetworkConfiguration.isLinkLocal($0) }
+        return primary.flatMap { NetworkPresentation.preferredAddress(ipv4: $0.ipv4, ipv6: $0.ipv6) }
     }
 
     /// The addresses of the services on `interface`, such as a VPN's tunnel.
@@ -97,9 +98,16 @@ enum AddressesPresentation {
         return String(localized: "\(port.displayName) (\(bsdName))", bundle: .module)
     }
 
+    /// "Connected" or "Not connected".
+    static func vpnState(isConnected: Bool) -> String {
+        isConnected
+            ? String(localized: "Connected", bundle: .module)
+            : String(localized: "Not connected", bundle: .module)
+    }
+
     /// "Connected (utun3)" or "Not connected".
     static func vpnText(_ interface: String?) -> String {
-        guard let interface else { return String(localized: "Not connected", bundle: .module) }
+        guard let interface else { return vpnState(isConnected: false) }
         return String(localized: "Connected (\(interface))", bundle: .module)
     }
 }

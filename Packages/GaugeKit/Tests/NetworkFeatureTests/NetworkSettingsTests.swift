@@ -162,4 +162,65 @@ import Testing
         network.preferences.showWiFiName = true
         #expect(texts(try await elements(AnyView(view))).contains("Open Privacy Settings"))
     }
+
+    /// Opens the pop-up button reading `current` and picks `title` from its menu, which is there
+    /// for a moment.
+    private func choose(_ title: String, insteadOf current: String, until tookEffect: () -> Bool) async throws {
+        let found = try await options()
+        let button = try #require(
+            found.first { $0.role == NSAccessibility.Role.popUpButton.rawValue && $0.text == current },
+            "\(texts(found))")
+        let observer = NotificationCenter.default.addObserver(
+            forName: NSMenu.didBeginTrackingNotification, object: nil, queue: nil
+        ) { note in
+            nonisolated(unsafe) let note = note
+            MainActor.assumeIsolated { Self.pick(title, in: note.object as? NSMenu) }
+        }
+        defer { NotificationCenter.default.removeObserver(observer) }
+        button.press(until: tookEffect)
+    }
+
+    /// A menu that has just begun tracking takes a choice only once it is up.
+    private static func pick(_ title: String, in menu: NSMenu?) {
+        guard let found = menu else { return }
+        nonisolated(unsafe) let menu = found
+        let timer = Timer(timeInterval: 0.1, repeats: false) { _ in
+            MainActor.assumeIsolated {
+                menu.cancelTrackingWithoutAnimation()
+                let index = menu.indexOfItem(withTitle: title)
+                if index >= 0 { menu.performActionForItem(at: index) }
+            }
+        }
+        RunLoop.main.add(timer, forMode: .common)
+    }
+
+    @Test func countSpeedOnAndUnitsWriteWhatIsChosen() async throws {
+        defer { network.store.cleanUp() }
+        let defaults = network.store.defaults
+        try await choose("Automatic", insteadOf: "All adapters") {
+            defaults.object(forKey: "network.rateAllInterfaces") != nil
+        }
+        #expect(defaults.object(forKey: "network.rateAllInterfaces") as? Bool == false)
+        #expect(defaults.string(forKey: "network.rateInterface") == "")
+        network.preferences.speedScope = .all
+        try await choose("Mbps", insteadOf: "Automatic") { defaults.string(forKey: "network.rateUnit") != nil }
+        #expect(defaults.string(forKey: "network.rateUnit") == "megabits")
+    }
+
+    private func segment(_ name: String, in elements: [AccessibilityElement]) throws -> AccessibilityElement {
+        try #require(
+            elements.first { $0.role == NSAccessibility.Role.radioButton.rawValue && $0.label == name },
+            "\(texts(elements))")
+    }
+
+    @Test func decimalPlacesAndTheGraphWriteWhatIsChosen() async throws {
+        defer { network.store.cleanUp() }
+        let defaults = network.store.defaults
+        let two = try segment("2", in: try await options())
+        inOwnRunLoop({ two.press() }, until: { defaults.object(forKey: "network.rateDecimals") != nil })
+        #expect(defaults.object(forKey: "network.rateDecimals") as? Int == 2)
+        let overlaid = try segment("Overlaid", in: try await contents())
+        inOwnRunLoop({ overlaid.press() }, until: { defaults.string(forKey: "network.graphLayout") != nil })
+        #expect(defaults.string(forKey: "network.graphLayout") == "overlaid")
+    }
 }

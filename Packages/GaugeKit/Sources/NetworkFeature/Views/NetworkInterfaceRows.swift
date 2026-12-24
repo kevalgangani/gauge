@@ -14,12 +14,13 @@ struct NetworkInterfaceRows: View {
 
     var body: some View {
         Tile(title: LocalizedStringResource("Interfaces", bundle: .networkFeature)) {
-            LoadStateView(loadState) {
-                if rows.isEmpty {
+            // Adapters read before repeated failures stay listed, their speeds as "—".
+            if rows.isEmpty {
+                LoadStateView(loadState) {
                     Text("No network adapters", bundle: .module).foregroundStyle(.secondary)
-                } else {
-                    ForEach(rows) { adapter($0) }
                 }
+            } else {
+                ForEach(rows) { adapter($0) }
             }
             if let configuration { vpn(configuration) }
         }
@@ -40,7 +41,7 @@ struct NetworkInterfaceRows: View {
         let wifiDetail = row.isConnected ? row.wifiDetail : nil
         return DisclosureRow(
             id: "network.interface.\(row.id)", canOpen: address != nil || wifiDetail != nil,
-            trailing: state(of: row)
+            wraps: true, trailing: state(of: row)
         ) {
             name(Text(verbatim: row.displayName), bsdName: row.displayName == row.id ? nil : row.id)
         } detail: {
@@ -72,10 +73,8 @@ struct NetworkInterfaceRows: View {
     private func vpn(_ configuration: NetworkConfiguration) -> some View {
         let tunnel = configuration.vpnInterface
         let addresses = tunnel.map { AddressesPresentation.addresses(of: $0, in: configuration) } ?? []
-        let state =
-            tunnel == nil
-            ? String(localized: "Not connected", bundle: .module) : String(localized: "Connected", bundle: .module)
-        return DisclosureRow(id: "network.vpn", canOpen: !addresses.isEmpty, trailing: state) {
+        let state = AddressesPresentation.vpnState(isConnected: tunnel != nil)
+        return DisclosureRow(id: "network.vpn", canOpen: !addresses.isEmpty, wraps: true, trailing: state) {
             name(Text("VPN", bundle: .module), bsdName: tunnel)
         } detail: {
             VStack(alignment: .leading, spacing: 4) {

@@ -65,7 +65,8 @@ private func twoSamples() -> [Result<NetworkSnapshot, any Error>] {
         #expect(await waitUntil { monitor.refresher.countryCode != nil })
         monitor.stop()
         #expect(!monitor.refresher.isActive)
-        #expect(monitor.refresher.countryCode == nil)
+        // Kept, so that starting again soon asks nothing.
+        #expect(monitor.refresher.countryCode == "IN")
     }
 
     @Test func theCountryItemIsOffByDefaultAndAwayUntilACountryIsKnown() throws {
@@ -93,7 +94,10 @@ private func twoSamples() -> [Result<NetworkSnapshot, any Error>] {
         preferences.showPublicAddress = true
         monitor.start(sampler: Sampler(interval: .seconds(60)))
         #expect(await waitUntil { changes == 1 })
+        // Stopping keeps the country; turning the option off forgets it.
         monitor.stop()
+        #expect(changes == 1)
+        preferences.showPublicAddress = false
         #expect(changes == 2)
     }
 

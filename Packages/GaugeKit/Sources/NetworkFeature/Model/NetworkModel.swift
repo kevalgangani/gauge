@@ -42,12 +42,6 @@ public final class NetworkModel {
     /// The usage views should display: `nil` when data is unavailable, so they show "—".
     public var displayedUsage: NetworkUsage? { status == .unavailable ? nil : usage }
 
-    /// The scale for the history chart and meters: the largest rate in the history in
-    /// either direction, but never below ``chartFloor``.
-    public var chartPeak: Double {
-        max(Self.chartFloor, downloadHistory.elements.max() ?? 0, uploadHistory.elements.max() ?? 0)
-    }
-
     /// The adapter the totals count, by BSD name, or `nil` to add up every Wi-Fi and Ethernet
     /// adapter (the default). Asked at each sample; see ``scopedUsage(_:to:)``.
     @ObservationIgnored var countedInterface: @MainActor () -> String? = { nil }

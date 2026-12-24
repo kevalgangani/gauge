@@ -11,11 +11,13 @@ struct NetworkAddresses: View {
     var body: some View {
         Tile(title: LocalizedStringResource("Addresses", bundle: .networkFeature)) {
             if let configuration {
-                DisclosureRow(
-                    id: "network.localAddress",
-                    trailing: AddressesPresentation.localAddress(configuration) ?? "—"
-                ) {
+                let address = AddressesPresentation.localAddress(configuration)
+                DisclosureRow(id: "network.localAddress", wraps: true) {
                     Text("Local IP", bundle: .module)
+                } trailing: {
+                    // An IPv6 address may break after a colon; VoiceOver reads it whole.
+                    Text(verbatim: PublicAddressSection.wrappable(address ?? "—"))
+                        .accessibilityLabel(address.map { Text(verbatim: $0) } ?? Text("No data", bundle: .module))
                 } detail: {
                     details(AddressesPresentation.entries(configuration: configuration, ports: ports))
                 }

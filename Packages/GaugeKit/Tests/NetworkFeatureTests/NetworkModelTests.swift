@@ -103,23 +103,6 @@ private func en0(in bytesIn: UInt32, out bytesOut: UInt32, at seconds: Int) -> R
         #expect(model.sessionSent == 500_000)
     }
 
-    @Test func chartPeakHasOneMegabyteFloor() async {
-        let idle = NetworkModel(
-            reader: FakeNetworkReader([
-                en0(in: 0, out: 0, at: 0), en0(in: 0, out: 0, at: 1), en0(in: 2_000, out: 0, at: 2),
-                en0(in: 2_500, out: 0, at: 3),
-            ]))
-        for _ in 0..<4 { await idle.sample() }
-        #expect(idle.downloadHistory.elements == [0, 2_000, 500])
-        #expect(idle.chartPeak == 1_000_000)
-
-        let busy = NetworkModel(
-            reader: FakeNetworkReader([en0(in: 0, out: 0, at: 0), en0(in: 4_000_000, out: 6_500_000, at: 1)]))
-        await busy.sample()
-        await busy.sample()
-        #expect(busy.chartPeak == 6_500_000)
-    }
-
     @Test func includeWiFiReachesTheReader() async {
         let reader = FakeNetworkReader([en0(in: 0, out: 0, at: 0), en0(in: 0, out: 0, at: 1)])
         let model = NetworkModel(reader: reader)

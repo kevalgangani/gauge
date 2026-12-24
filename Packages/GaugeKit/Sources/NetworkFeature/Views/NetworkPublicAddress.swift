@@ -1,4 +1,3 @@
-import AppKit
 import GaugeUI
 import SwiftUI
 
@@ -11,6 +10,9 @@ struct NetworkPublicAddress: View {
     let updatedAt: Date?
     /// Looks both families up again.
     let onRefresh: () -> Void
+
+    @State private var feedback = CopyFeedback()
+    @Environment(\.copyAddress) private var copyAddress
 
     /// How often the footnote's relative time is brought up to date.
     private static let footnoteRefresh: TimeInterval = 30
@@ -36,13 +38,15 @@ struct NetworkPublicAddress: View {
 
     var body: some View {
         Tile(title: LocalizedStringResource("Public address", bundle: .networkFeature)) {
-            DisclosureRow(id: "network.publicAddress") {
+            DisclosureRow(id: "network.publicAddress", wraps: true) {
                 Text("Public IP", bundle: .module)
             } trailing: {
                 if isLoading {
                     LoadingIndicator().frame(height: 8)
                 } else if let address {
-                    Text(verbatim: address).minimumScaleFactor(0.7)
+                    Text(verbatim: PublicAddressSection.wrappable(address))
+                        .minimumScaleFactor(0.7)
+                        .accessibilityLabel(Text(verbatim: address))
                 } else {
                     Text(verbatim: "—").accessibilityLabel(Text("No data", bundle: .module))
                 }
@@ -75,9 +79,13 @@ struct NetworkPublicAddress: View {
     private var buttons: some View {
         HStack(spacing: 6) {
             Button {
-                if let address { Self.copy(address) }
+                if let address {
+                    copyAddress(address)
+                    feedback.show()
+                }
             } label: {
-                Text("Copy Address", bundle: .module).frame(maxWidth: .infinity)
+                (feedback.isShown ? Text("Copied", bundle: .module) : Text("Copy Address", bundle: .module))
+                    .frame(maxWidth: .infinity)
             }
             .disabled(!PublicAddressSection.canCopy(address))
             Button(action: onRefresh) {
@@ -87,11 +95,6 @@ struct NetworkPublicAddress: View {
         }
         .controlSize(.small)
         .padding(.top, 4)
-    }
-
-    private static func copy(_ address: String) {
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(address, forType: .string)
     }
 
     private func addressRow(_ family: IPFamily) -> some View {

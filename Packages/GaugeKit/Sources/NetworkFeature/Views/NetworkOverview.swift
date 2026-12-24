@@ -13,9 +13,11 @@ struct NetworkOverview: View {
     @Environment(\.isDropdownSummary) private var isSummary
 
     private var usage: NetworkUsage? { model.displayedUsage }
+    /// The overview's leading column.
+    private static let ratesWidth: CGFloat = 120
 
     var body: some View {
-        OverviewSection(rows: [connection, vpn, localAddress]) {
+        OverviewSection(rows: [connection, vpn, localAddress], leadingAlignment: .leading) {
             VStack(alignment: .leading, spacing: isSummary ? 4 : 10) {
                 rate(
                     usage?.download, symbol: "arrow.down", well: NetworkDropdown.download,
@@ -24,9 +26,8 @@ struct NetworkOverview: View {
                     usage?.upload, symbol: "arrow.up", well: NetworkDropdown.upload,
                     label: LocalizedStringResource("Upload", bundle: .networkFeature))
             }
-            // Beside short rows the rates were squeezed, shrinking one label and not the other.
-            // Combined's summary gives them a fixed width, so there they may shrink.
-            .fixedSize(horizontal: !isSummary, vertical: true)
+            // A fixed width, so nothing beside them moves as the digits change. A long speed shrinks.
+            .frame(width: Self.ratesWidth, alignment: .leading)
         }
     }
 
@@ -90,10 +91,8 @@ struct NetworkOverview: View {
     }
 
     private var vpn: OverviewRow {
-        let value = localNetwork.configuration.map { configuration in
-            configuration.vpnInterface == nil
-                ? String(localized: "Not connected", bundle: .module)
-                : String(localized: "Connected", bundle: .module)
+        let value = localNetwork.configuration.map {
+            AddressesPresentation.vpnState(isConnected: $0.vpnInterface != nil)
         }
         return OverviewRow(
             id: "vpn", symbolName: localNetwork.vpnInterface == nil ? "lock.open" : "lock", value: value ?? "",
