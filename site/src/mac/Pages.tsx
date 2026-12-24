@@ -50,7 +50,7 @@ export function Rows({ groups, at, mac }: { groups: Group[]; at: string; mac: Ma
     }
     if ('choose' in c) return <Segments label={name} value={(value ?? c.at ?? 0) as number} set={(v) => option(key, v)} options={c.choose.map((n, i) => [i, n])} />;
     if ('pick' in c) return <Popup label={name} value={`${value ?? c.at ?? 0}`} set={(v) => option(key, +v)} options={c.pick.map((n, i) => [`${i}`, n])} />;
-    if ('limit' in c) { const v = (value ?? c.limit) as number; return <span className="m-limit"><Slider label={name} value={v} max={c.max} set={(n) => { option(key, n); if (at === 'cpu alerts' && group === 0 && mac.items.cpu.limit !== null) setItem('cpu', { limit: Math.max(5, n) }); }} /><b>{v}{c.unit}</b></span>; }
+    if ('limit' in c) { const v = (value ?? c.limit) as number; return <span className={`m-limit ${c.unit === ' ms' ? 'm-ticks' : ''}`}><Slider label={name} value={v} max={c.max} set={(n) => { option(key, n); if (at === 'cpu alerts' && group === 0 && mac.items.cpu.limit !== null) setItem('cpu', { limit: Math.max(5, n) }); }} /><b>{v}{c.unit}</b></span>; }
     if ('keys' in c) return <span className="m-keys"><span className="m-record"><i>{c.keys}</i></span>{c.on && <Switch small label={name} on={(value ?? true) as boolean} set={(on) => option(key, on)} />}</span>;
     return <em>{'say' in c ? c.say : c.button}</em>;
   };

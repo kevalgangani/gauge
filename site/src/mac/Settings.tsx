@@ -1,6 +1,7 @@
 // Gauge's Settings window, page by page as in the app. What is changed here changes the menu bar above.
 import { useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
-import Dropdown from './Dropdown';
+import icons from '../data/icons.json';
+import Dropdown, { App as AppIcon, apps } from './Dropdown';
 import { COLORS as CHARTS, EXTRA, IDS, INFO, TINT, colorKey, parts } from './info';
 import { Reading, S, Second, Segments, Switch, Symbol, Tile } from './parts';
 import { ALERTS, Card, Line, OPTIONS, Popup, Rows, SWITCHER } from './Pages';
@@ -8,9 +9,7 @@ import { go, option, set, setItem, shortcut, turn, type Id, type Look, type Mac,
 
 const LOOKS: [Look, string][] = [['value', 'Symbol & Value'], ['label', 'Label & Value'], ['graph', 'Graph'], ['ring', 'Ring'], ['bar', 'Bar'], ['histogram', 'Histogram']];
 const COLORS: [string, string][] = [['', 'Automatic'], ['#0088ff', 'Blue'], ['#cb30e0', 'Purple'], ['#ff383c', 'Red'], ['#ff8d28', 'Orange'], ['#34c759', 'Green']];
-const GEAR = { w: 13, d: 'M6.5 0 7.600 1.900 9.800 1.400 9.900 3.600 12 4.500 10.900 6.500 12 8.500 9.900 9.400 9.800 11.600 7.600 11.100 6.500 13 5.400 11.100 3.200 11.600 3.100 9.400 1 8.500 2.100 6.500 1 4.500 3.100 3.600 3.200 1.400 5.400 1.900ZM6.500 4.300A2.200 2.200 0 1 0 6.500 8.700 2.200 2.200 0 1 0 6.500 4.300Z' };
-const WINDOWS = { w: 13, d: 'M1.800 1H8.200A1.800 1.800 0 0 1 10 2.800V3.500H5.800A3.300 3.300 0 0 0 2.500 6.800V9H1.800A1.800 1.800 0 0 1 0 7.200V2.800A1.800 1.800 0 0 1 1.800 1ZM5.800 5H11.200A1.800 1.800 0 0 1 13 6.800V10.200A1.800 1.800 0 0 1 11.200 12H5.800A1.800 1.800 0 0 1 4 10.200V6.800A1.800 1.800 0 0 1 5.800 5Z' };
-const ABOUT = { w: 13, d: 'M6.500 0A6.500 6.500 0 1 0 6.500 13 6.500 6.500 0 1 0 6.500 0ZM6.500 2.600A1.100 1.100 0 1 1 6.500 4.800 1.100 1.100 0 1 1 6.500 2.600ZM5.600 5.800H7.400V10.300H5.600Z' };
+const sign = (name: 'general' | 'switcher' | 'about') => icons.signs[name] as { w: number; d: string };
 
 const Grip = <svg width="13" height="8" viewBox="0 0 13 8" aria-hidden="true" className="m-grip"><path d="M0 .500h13M0 4h13M0 7.500h13" stroke="currentColor" /></svg>;
 
@@ -62,7 +61,10 @@ function DropdownTab({ id, mac }: { id: Id; mac: Mac }) {
       <Card title="Sections" note={<>Drag to reorder. The preview follows.<button type="button" className="m-button" disabled={!off.length && !mac.parts[id]} onClick={() => set({ hidden: { ...mac.hidden, [id]: [] }, parts: { ...mac.parts, [id]: undefined } })}>Reset to Standard</button></>}>{list.map((p, i) => <div key={p} className="m-form" {...order(i)}><span>{Grip}{p}</span><Switch small label={p} on={!off.includes(p)} set={(on) => change(p, on)} /></div>)}</Card>
       <Card title="Contents">
         {list.includes('Top processes') && <Line name="Top processes"><Popup label="Top processes" value={`${mac.rows}`} set={(v) => set({ rows: +v })} options={['1', '2', '3', '5'].map((n) => [n, n])} /></Line>}
+        {list.includes('Top processes') && <Line name="Group by app"><Switch small label="Group by app" on={mac.options.grouped !== false} set={(on) => option('grouped', on)} /></Line>}
+        {id === 'cpu' && <Line name="Group cores by type"><Switch small label="Group cores by type" on={mac.options.cores === true} set={(on) => option('cores', on)} /></Line>}
         <div className="m-form m-colors"><span>Colours</span><div>{charts.map(([name, usual]) => { const key = name === 'Section titles' ? '--c-titles' : colorKey(id, name); return <label key={name}><input type="color" value={mac.colors[key] ?? usual} onChange={(e) => set({ colors: { ...mac.colors, [key]: e.target.value } })} />{name}</label>; })}</div></div>
+        {list.includes('App shortcuts') && <Line name="App shortcuts"><span className="m-apps">{apps(id, mac).map((a) => <AppIcon key={a} name={a} size={24} />)}<button type="button" className="m-button" disabled={apps(id, mac).length > 4} onClick={() => option(`${id} apps`, apps(id, mac).length)}>Add App</button></span></Line>}
       </Card>
       <Card><Shortcut id={id} mac={mac} /></Card>
     </div>
@@ -132,7 +134,7 @@ export default function Settings({ mac, version, links, drag, lights }: { mac: M
   return (
     <div className="m-settings">
       <aside><div className="m-lights-row" {...drag}>{lights}</div>
-        <ul>{row('general', 'General', TINT.gray, GEAR)}<h4>Modules</h4>{IDS.map((i) => row(i, INFO[i].name, INFO[i].tint, INFO[i].icon, i))}<h4>Tools</h4>{row('switcher', 'App Switcher', TINT.purple, WINDOWS, undefined, <Switch small label="App Switcher on or off" on={mac.switcher} set={(switcher) => set({ switcher })} />)}<h4>Gauge</h4>{row('about', 'About', TINT.gray, ABOUT)}</ul>
+        <ul>{row('general', 'General', TINT.gray, sign('general'))}<h4>Modules</h4>{IDS.map((i) => row(i, INFO[i].name, INFO[i].tint, INFO[i].icon, i))}<h4>Tools</h4>{row('switcher', 'App Switcher', TINT.purple, sign('switcher'), undefined, <Switch small label="App Switcher on or off" on={mac.switcher} set={(switcher) => set({ switcher })} />)}<h4>Gauge</h4>{row('about', 'About', TINT.gray, sign('about'))}</ul>
       </aside>
       <div className="m-page"><header {...drag}><b>{id ? INFO[id].name : { general: 'General', switcher: 'App Switcher', about: 'About' }[mac.page as 'general']}</b>
         {tabs.length > 0 && <div className="m-tabs" role="tablist">{tabs.map((t, i) => <button key={t} type="button" role="tab" aria-selected={mac.tab === i} onClick={() => set({ tab: i })}>{t}</button>)}<i style={{ '--at': mac.tab, '--tabs': tabs.length } as CSSProperties} /></div>}</header>

@@ -4,8 +4,8 @@ import type { Id, Mac } from './store';
 
 const T = { blue: ['#33a1ff', '#0070f0'], purple: ['#e04bf0', '#b020d8'], green: ['#4cd964', '#22b14c'], gray: ['#a6a6ab', '#7d7d83'], orange: ['#ffae42', '#f57f17'], indigo: ['#7d7aff', '#4f46e0'], red: ['#ff5a50', '#e8241a'], pink: ['#ff4f70', '#ea0f3c'], brown: ['#c39a78', '#94684a'], teal: ['#4fd0d8', '#1ba0b0'] };
 type Info = { name: string; tint: string; icon: { w: number; d: string }; third: 'Alerts' | 'Options'; parts: [string, string][]; about: string };
-const info = (name: string, tint: keyof typeof T, id: keyof typeof icons, third: Info['third'], parts: string[], about: string): Info => ({
-  name, tint: `linear-gradient(${T[tint][0]}, ${T[tint][1]})`, icon: icons[id], third, about, parts: parts.map((p) => [p, p]),
+const info = (name: string, tint: keyof typeof T, id: string, third: Info['third'], parts: string[], about: string): Info => ({
+  name, tint: `linear-gradient(${T[tint][0]}, ${T[tint][1]})`, icon: (icons.signs as Record<string, { w: number; d: string }>)[id], third, about, parts: parts.map((p) => [p, p]),
 });
 
 export const INFO: Record<Id, Info> = {

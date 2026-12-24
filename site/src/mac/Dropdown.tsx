@@ -1,162 +1,151 @@
-// Gauge's dropdowns, part by part as in the app: the same widths, lines, colours and words, with live readings.
+// Gauge's dropdowns, section by section as in the app: its spacings, text sizes, colours and words, with live readings.
 import type { CSSProperties, ReactNode } from 'react';
-import Glyph from '../components/Glyph';
 import { COLORS, INFO, colorKey, parts } from './info';
-import { S, Slider, Switch, Symbol } from './parts';
+import { Slider, Switch } from './parts';
 import { degrees, go, set, show, turn, type Id, type Mac, type Readings } from './store';
+import { Arrow, Bars, Bolt, Check, Cube, Display, Down, Eject, Gear, Globe, Grid, Icon, Laptop, Lock, Mic, Mouse, Pods, Rack, Right, Ring, Round, Speaker, Up, Wifi } from './symbols';
 
-const C = { blue: 'var(--m-accent)', red: 'var(--m-red)', orange: '#ff8d28', purple: 'var(--m-purple)', green: '#34c759', cyan: '#00c0e8' };
+const C = { blue: 'var(--m-blue)', red: 'var(--m-red)', orange: 'var(--m-orange)', purple: 'var(--m-purple)', green: 'var(--m-green)', cyan: 'var(--m-cyan)' };
 /** A chart colour: the one chosen in Settings, or its usual one. */
 const k = (id: Id, name: string) => `var(${colorKey(id, name)}, ${COLORS[id]!.find(([n]) => n === name)![1]})`;
 const asset = `${import.meta.env.BASE_URL.replace(/\/?$/, '/')}assets/apps/`;
+const gb = (n: number) => `${n.toFixed(2)} GB`;
+const speed = (n: number) => (n < 1 ? `${Math.round(n * 1000)} kB/s` : `${n.toFixed(1)} MB/s`);
+const past = (m: Mac, key: keyof Readings, by = 1, plus = 0) => m.past.map((p) => p[key] * by + plus);
 
-const App = ({ name, size = 16 }: { name: string; size?: number }) => <img src={`${asset}${name.toLowerCase()}.png`} width={size} height={size} alt="" />;
-const Dot = ({ c }: { c: string }) => <i className="m-dot" style={{ background: c }} />;
-const Head = ({ children, right }: { children: ReactNode; right?: ReactNode }) => <p className="m-head"><b>{children}</b>{right && <span>{right}</span>}</p>;
-const Last = <>Last 10 min <Symbol d={S.down} size={9} /></>;
-const Row = ({ name, value, strong = true }: { name: ReactNode; value: ReactNode; strong?: boolean }) => <p className="m-row"><span>{name}</span><span className={strong ? 'm-strong' : 'm-soft'}>{value}</span></p>;
-const Legend = ({ parts }: { parts: [string | null, string, string][] }) => <p className="m-legend">{parts.map(([c, name, value]) => <span key={name}>{c && <Dot c={c} />}<span className={c ? '' : 'm-soft'}>{name}</span> <span className="m-soft">{value}</span></span>)}</p>;
-const More = () => <Symbol d={S.down} size={10} />;
+export const App = ({ name, size = 20 }: { name: string; size?: number }) => <span className="m-icon"><img src={`${asset}${name.toLowerCase()}.png`} width={size} height={size} alt="" /></span>;
+const Title = ({ children, right }: { children: ReactNode; right?: ReactNode }) => <p className="m-head"><b>{children}</b>{right && <span>{right}</span>}</p>;
+const Last = <>Last 10 min <Down /></>;
+const Row = ({ name, value, soft, tall }: { name: ReactNode; value: ReactNode; soft?: boolean; tall?: number }) => <p className="m-row" style={tall ? { height: tall } : undefined}><span>{name}</span><span className={soft ? 'm-soft' : 'm-strong'}>{value}</span></p>;
+const Legend = ({ of }: { of: [string | null, string, string][] }) => <p className="m-legend">{of.map(([c, name, value]) => <span key={name}>{c && <i className="m-dot" style={{ background: c }} />}<span className={c ? '' : 'm-soft'}>{name}</span><span className="m-soft">{value}</span></span>)}</p>;
 const Bar = ({ part, c = C.blue }: { part: number; c?: string }) => <span className="m-bar"><i style={{ width: `${part}%`, background: c }} /></span>;
+const Overview = ({ lead, facts }: { lead: ReactNode; facts: [ReactNode, string, string][] }) => (
+  <div className="m-top"><div>{lead}</div><ul className="m-facts">{facts.map(([icon, value, name]) => <li key={name}><i>{icon}</i><span><b>{value}</b><small>{name}</small></span></li>)}</ul></div>
+);
 
-function Ring({ track, parts, children }: { track: string; parts: { from: number; to: number; c: string; r?: number; w?: number; o?: number }[]; children: ReactNode }) {
+type Curve = { v: number[]; c: string; fill?: boolean };
+/** A graph of 292 by 60 points. A mirrored one has its zero in the middle, any other two dashed lines above it. */
+function Plot({ lines, top, mirrored }: { lines: Curve[]; top: number; mirrored?: boolean }) {
+  const zero = mirrored ? 30 : 60;
+  const curve = (v: number[]) => v.map((n, i) => `${i ? 'L' : 'M'}${((i / (v.length - 1)) * 292).toFixed(1)} ${(zero - Math.min(1, Math.max(-1, n / top)) * zero).toFixed(1)}`).join('');
   return (
-    <span className="m-ring"><svg viewBox="0 0 92 92" aria-hidden="true"><g fill="none" transform="rotate(-90 46 46)">
-      <circle cx="46" cy="46" r="36.5" strokeWidth="19" stroke={track} opacity={track === 'currentColor' ? 0.1 : 0.27} />
-      {parts.map((p, i) => <circle key={i} cx="46" cy="46" r={p.r ?? 36.5} strokeWidth={p.w ?? 19} stroke={p.c} opacity={p.o} pathLength="100" strokeDasharray={`${Math.max(0, p.to - p.from - 1.2)} 100`} strokeDashoffset={-p.from - 0.6} />)}
-    </g></svg><b>{children}</b></span>
-  );
-}
-const Facts = ({ facts }: { facts: [ReactNode, string, string][] }) => <ul className="m-facts">{facts.map(([icon, value, name]) => <li key={name}>{icon}<span><b>{value}</b><small>{name}</small></span></li>)}</ul>;
-const I = ({ id }: { id: Id }) => <Glyph icon={INFO[id].icon} size={12} />;
-const G = ({ d, fill }: { d: string; fill?: boolean }) => <Symbol d={d} size={14} fill={fill} />;
-const Filled = ({ d }: { d: string }) => <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="currentColor" /><path d={d} fill="none" stroke="var(--m-back)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>;
-const GAUGE = 'M2.500 11.500a6 6 0 1 1 11 0M8 10l2.500-4', CLOCK = 'M8 4v4.3l2.4 1.3';
-
-function Plot({ lines, top, height = 60, zero = height - 1, base = true, dash = [0, 30] }: { lines: { v: number[]; c: string; fill?: boolean }[]; top: number; height?: number; zero?: number; base?: boolean; dash?: number[] }) {
-  const curve = (v: number[]) => v.map((n, i) => {
-    const at = (k: number): [number, number] => [(k / (v.length - 1)) * 292, zero - Math.min(1, Math.max(-1, v[k] / top)) * (zero - 3)];
-    const [x, y] = at(i); if (!i) return `M${x} ${y.toFixed(1)}`;
-    const [ax, ay] = at(i - 1), [bx, by] = at(Math.max(0, i - 2)), [cx, cy] = at(Math.min(v.length - 1, i + 1));
-    return `C${(ax + (x - bx) / 6).toFixed(1)} ${(ay + (y - by) / 6).toFixed(1)} ${(x - (cx - ax) / 6).toFixed(1)} ${(y - (cy - ay) / 6).toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)}`;
-  }).join('');
-  return (
-    <svg className="m-plot" viewBox={`0 0 292 ${height}`} height={height} aria-hidden="true">
-      {dash.map((y) => <line key={y} x1="0" x2="292" y1={y + 0.5} y2={y + 0.5} stroke="currentColor" opacity=".16" strokeDasharray="2 2" />)}
-      {lines.map((l, i) => { const d = curve(l.v); return <g key={i}>
-        {l.fill !== false && <path d={`${d}L292 ${zero}L0 ${zero}Z`} fill={`color-mix(in srgb, ${l.c} 30%, var(--m-back))`} />}<path d={d} fill="none" stroke={l.c} strokeWidth="1.5" /></g>; })}
-      {base && <line x1="0" x2="292" y1={height - 0.5} y2={height - 0.5} stroke="currentColor" opacity=".16" />}
+    <svg className="m-plot" viewBox="0 0 292 60" width="292" height="60" aria-hidden="true">
+      {lines.map((l, i) => { const d = curve(l.v); return <g key={i}>{l.fill !== false && <path d={`${d}L292 ${zero}L0 ${zero}Z`} fill={`color-mix(in srgb, ${l.c} 30%, var(--m-back))`} />}<path d={d} fill="none" stroke={l.c} strokeWidth="1.5" strokeLinejoin="round" /></g>; })}
+      {!mirrored && [0.5, 30].map((y) => <line key={y} x2="292" y1={y} y2={y} stroke="var(--m-line)" strokeDasharray="2 3" />)}
+      <line x2="292" y1={mirrored ? 30 : 59.5} y2={mirrored ? 30 : 59.5} stroke="var(--m-line)" />
     </svg>
   );
 }
 
-const Processes = ({ unit, values, rows = 9 }: { unit: string; values: [string, string][]; rows?: number }) => <><p className="m-columns"><span>Process</span><span>{unit}</span></p>{values.slice(0, rows).map(([name, value]) => <p key={name} className="m-row m-app"><span><App name={name} />{name} <More /></span><span className="m-strong">{value}</span></p>)}</>;
-const shortcuts = (app: string) => <><Head>App shortcuts</Head><div className="m-shortcuts"><App name={app} size={24} /></div></>;
+const Processes = ({ columns, rows, note }: { columns: string[]; rows: [string, ...string[]][]; note?: string }) => <>
+  <div className={`m-processes ${columns.length > 1 ? 'm-both' : ''}`}><p><span>Process</span>{columns.map((c) => <span key={c}>{c}</span>)}</p>
+    {rows.map(([name, ...values]) => <p key={name}><span>{name === 'Mail' ? <span className="m-icon"><i className="m-mail" /></span> : <App name={name} />}{name}{columns.length < 2 && <Down />}</span>{values.map((v) => <b key={v}>{v}</b>)}</p>)}</div>
+  {note && <p className="m-note">{note}</p>}
+</>;
+const OTHERS = "Processes of other users and the system aren't shown.";
+/** The apps of a dropdown's last section: its usual one, and those added in Settings. */
+export const apps = (id: Id, m: Mac) => [id === 'disk' ? 'disk' : 'activity', 'safari', 'xcode', 'photos', 'music'].slice(0, 1 + ((m.options[`${id} apps`] as number) ?? 0));
+const shortcuts = (id: Id, m: Mac) => <><Title>App shortcuts</Title><div className="m-shortcuts">{apps(id, m).map((a) => <App key={a} name={a} size={28} />)}</div></>;
+const Related = ({ icon, name, value }: { icon: string; name: string; value: string }) => <p className="m-row m-related"><span><i><Icon name={icon} /></i>{name}<Right /></span><span className="m-strong">{value}</span></p>;
 
-const PHONES = 'M2.500 10V8a5.500 5.500 0 0 1 11 0v2M2.500 9.500h2.200v4H3.500a1 1 0 0 1-1-1ZM13.500 9.500h-2.200v4h1.200a1 1 0 0 0 1-1Z';
+const cpuRing = (r: Readings, size?: number) => <Ring size={size} parts={[{ share: 0.286, c: C.cyan, fill: Math.min(1, r.cpu * 0.0175) }, { share: 0.714, c: C.blue, fill: Math.min(1, r.cpu * 0.007) }]}>{Math.round(r.cpu)}%</Ring>;
+const memoryRing = (r: Readings, size?: number) => <Ring size={size} parts={[{ share: r.memory / 100 - 0.35, c: k('memory', 'App') }, { share: 0.11, c: k('memory', 'Wired') }, { share: 0.24, c: k('memory', 'Compressed') }]}>{Math.round(r.memory)}%</Ring>;
+const simple = (part: number, c: string, text: ReactNode, size?: number) => <Ring size={size} parts={[{ share: part / 100, c }]} rest={c}>{text}</Ring>;
+const Devices = ({ of, chosen, choose }: { of: [string, ReactNode][]; chosen: number; choose: (i: number) => void }) => <div className="m-devices">{of.map(([n, icon], i) => <button key={n} type="button" onClick={() => choose(i)}><span className={`m-round ${chosen === i ? 'm-chosen' : ''}`}>{icon}</span>{n}{chosen === i && <Check />}</button>)}</div>;
 
 type Part = (m: Mac, r: Readings) => ReactNode;
-const past = (m: Mac, key: keyof Readings, by = 1, plus = 0) => m.past.map((p) => p[key] * by + plus);
-const gb = (n: number) => `${n.toFixed(2)} GB`;
-
-const cpuRing = (r: Readings) => <Ring track={C.blue} parts={[{ from: 0, to: 28, c: 'var(--m-back)' }, { from: 0, to: 28, c: C.cyan, o: 0.3 }, { from: 0, to: Math.min(28, r.cpu * 0.95), c: C.cyan, r: 34, w: 9 }, { from: 28, to: Math.min(100, 28 + r.cpu * 2.6), c: C.blue, r: 29.5, w: 3 }]}>{Math.round(r.cpu)}%</Ring>;
-const memoryRing = (r: Readings) => <Ring track="currentColor" parts={[{ from: 0, to: r.memory * 0.56, c: k('memory', 'App') }, { from: r.memory * 0.56, to: r.memory * 0.7, c: k('memory', 'Wired') }, { from: r.memory * 0.7, to: r.memory, c: k('memory', 'Compressed') }]}>{Math.round(r.memory)}%</Ring>;
-
 const VIEWS: Record<Id, Record<string, Part>> = {
   cpu: {
-    Overview: (_, r) => <div className="m-top">{cpuRing(r)}
-      <Facts facts={[[<G d={GAUGE} />, (r.cpu / 11.6).toFixed(2), '1 min load'], [<Filled d={CLOCK} />, '4 days, 18 hr', 'Uptime'], [<I id="cpu" />, '14 cores', 'Apple M4 Max']]} /></div>,
-    'Usage history': (m, r) => <><Head right={Last}>Usage history</Head><Plot top={75} lines={[{ v: past(m, 'cpu'), c: k('cpu', 'System') }, { v: past(m, 'cpu', 0.67), c: k('cpu', 'User') }]} /><Legend parts={[[k('cpu', 'System'), 'System', `${Math.round(r.cpu * 0.33)}%`], [k('cpu', 'User'), 'User', `${Math.round(r.cpu * 0.67)}%`], [null, 'Idle', `${100 - Math.round(r.cpu)}%`]]} /></>,
-    GPU: (_, r) => <p className="m-row m-line"><span><I id="gpu" /> GPU <Symbol d={S.right} size={10} /></span><span className="m-strong">{Math.round(r.gpu)}%</span></p>,
-    Cores: (_, r) => <><Head>Cores</Head><div className="m-cores">{[2.35, 1.85, 1.5, 1.15, 1.6, 1.25, 1, 0.8, 0.6, 0.52, 0.42, 0.32, 0.18, 0.18].map((k, i) => <span key={i} className={i === 4 ? 'm-apart' : ''}><i style={{ height: `${Math.min(100, r.cpu * k)}%`, background: i < 4 ? C.cyan : C.blue }} /></span>)}</div><Legend parts={[[C.cyan, '4 Efficiency', `${Math.round(r.cpu * 1.7)}%`], [C.blue, '10 Performance', `${Math.round(r.cpu * 0.7)}%`]]} /></>,
-    'Load average': (m, r) => <><Head right={Last}>Load average</Head><Plot top={6} lines={[{ v: past(m, 'cpu', 0.075, -1), c: k('cpu', '1 min'), fill: false }, { v: past(m, 'cpu', 0.02, 0.55), c: k('cpu', '5 min'), fill: false }, { v: past(m, 'cpu', 0.006, 0.95), c: k('cpu', '15 min'), fill: false }]} /><Legend parts={[[k('cpu', '1 min'), '1 min', (r.cpu / 11.6).toFixed(2)], [k('cpu', '5 min'), '5 min', '2.56'], [k('cpu', '15 min'), '15 min', '2.81']]} /></>,
-    'Top processes': (m, r) => <><Head>Top processes</Head><Processes rows={m.rows} unit="CPU" values={[['Xcode', `${(r.cpu * 5.9).toFixed(1)}%`], ['Safari', `${(r.cpu * 1.6).toFixed(1)}%`], ['Photos', `${(r.cpu * 0.89).toFixed(1)}%`], ['Music', `${(r.cpu * 0.27).toFixed(1)}%`]]} /><p className="m-note">Processes of other users and the system aren't shown.</p></>,
-    'App shortcuts': () => shortcuts('activity'),
+    Overview: (_, r) => <Overview lead={cpuRing(r)} facts={[[<Icon name="load" />, r.load.toFixed(2), '1 min load'], [<Round kind="clock" />, '4 days, 18 hr', 'Uptime'], [<Icon name="cpu" />, '14 cores', 'Apple M4 Max']]} />,
+    'Usage history': (m, r) => <><Title right={Last}>Usage history</Title><Plot top={100} lines={[{ v: past(m, 'cpu'), c: k('cpu', 'System') }, { v: past(m, 'cpu', 0.69), c: k('cpu', 'User') }]} /><Legend of={[[k('cpu', 'System'), 'System', `${Math.round(r.cpu / 3)}%`], [k('cpu', 'User'), 'User', `${Math.round((r.cpu * 2) / 3)}%`], [null, 'Idle', `${100 - Math.round(r.cpu)}%`]]} /></>,
+    GPU: (_, r) => <Related icon="gpu" name="GPU" value={`${Math.round(r.gpu)}%`} />,
+    Cores: (m, r) => <><Title>Cores</Title><div className={`m-cores ${m.options.cores ? 'm-grouped' : ''}`}>{[2.4, 1.9, 1.5, 1.2, 1.6, 1.3, 1, 0.8, 0.7, 0.5, 0.4, 0.3, 0.2, 0.2].map((own, i) => <span key={i} className={i === 4 ? 'm-apart' : ''}><i style={{ height: `${Math.min(100, r.cpu * own)}%`, background: i < 4 ? C.cyan : C.blue }} /></span>)}</div><Legend of={[[C.cyan, '4 Efficiency', `${Math.round(r.cpu * 1.75)}%`], [C.blue, '10 Performance', `${Math.round(r.cpu * 0.7)}%`]]} /></>,
+    'Load average': (m, r) => <><Title right={Last}>Load average</Title><Plot top={14} lines={[{ v: past(m, 'load'), c: k('cpu', '1 min'), fill: false }, { v: m.past.map((_, i) => 2.56 + 1.9 * Math.exp(-(((1 - i / 149 - 0.36) / 0.14) ** 2))), c: k('cpu', '5 min'), fill: false }, { v: m.past.map((_, i) => 2.81 + 0.5 * Math.exp(-(((1 - i / 149 - 0.4) / 0.16) ** 2))), c: k('cpu', '15 min'), fill: false }]} /><Legend of={[[k('cpu', '1 min'), '1 min', r.load.toFixed(2)], [k('cpu', '5 min'), '5 min', '2.56'], [k('cpu', '15 min'), '15 min', '2.81']]} /></>,
+    'Top processes': (m, r) => <><Title>Top processes</Title><Processes columns={['CPU']} rows={([['Xcode', `${(r.cpu * 5.917).toFixed(1)}%`], ['Safari', `${(r.cpu * 1.608).toFixed(1)}%`], ['Photos', `${(r.cpu * 0.8875).toFixed(1)}%`], ['Music', `${(r.cpu * 0.2667).toFixed(1)}%`]] as [string, string][]).slice(0, m.rows)} note={OTHERS} /></>,
+    'App shortcuts': (m) => shortcuts('cpu', m),
   },
   gpu: {
-    Overview: (_, r) => <div className="m-top"><Ring track={C.purple} parts={[{ from: 0, to: r.gpu, c: C.purple }]}>{Math.round(r.gpu)}%</Ring><Facts facts={[[<G d="M8 1.500 14 5v6l-6 3.500L2 11V5ZM2 5l6 3.300L14 5M8 8.3v6" />, `${Math.round(r.gpu * 0.94)}%`, 'Renderer'], [<G d="M2 2h5v5H2ZM9 2h5v5H9ZM2 9h5v5H2ZM9 9h5v5H9Z" />, `${Math.round(r.gpu * 0.53)}%`, 'Tiler'], [<I id="gpu" />, '32 cores', 'Apple M4 Max']]} /></div>,
-    'Usage history': (m) => <><Head right={Last}>Usage history</Head><Plot top={85} lines={[{ v: past(m, 'gpu'), c: k('gpu', 'Usage') }]} /></>,
-    'App shortcuts': () => shortcuts('activity'),
+    Overview: (_, r) => <Overview lead={simple(r.gpu, C.purple, `${Math.round(r.gpu)}%`)} facts={[[<Cube />, `${Math.round(r.gpu * 0.94)}%`, 'Renderer'], [<Grid />, `${Math.round(r.gpu * 0.53)}%`, 'Tiler'], [<Icon name="gpu" />, '32 cores', 'Apple M4 Max']]} />,
+    'Usage history': (m) => <><Title right={Last}>Usage history</Title><Plot top={100} lines={[{ v: past(m, 'gpu'), c: k('gpu', 'Usage') }]} /></>,
+    'App shortcuts': (m) => shortcuts('gpu', m),
   },
   memory: {
-    Overview: (_, r) => <div className="m-top">{memoryRing(r)}<Facts facts={[[<I id="memory" />, gb(r.memory * 0.36), 'Used of 36 GB'], [<G d={GAUGE} />, 'Normal', 'Pressure'], [<Filled d="M5 6.5h5.8L9 4.6M11 9.5H5.2L7 11.4" />, '0 bytes', 'Swap used']]} /></div>,
-    'Usage history': (m) => <><Head right={Last}>Usage history</Head><Plot top={100} lines={[{ v: past(m, 'memory'), c: k('memory', 'Compressed') }, { v: past(m, 'memory', 0.7), c: k('memory', 'Wired') }, { v: past(m, 'memory', 0.56), c: k('memory', 'App') }]} /></>,
-    Breakdown: (_, r) => <><Head>Breakdown</Head><span className="m-parts">{([[0.557, k('memory', 'App')], [0.139, k('memory', 'Wired')], [0.304, k('memory', 'Compressed')]] as const).map(([k, c]) => <i key={c} style={{ width: `${r.memory * k}%`, background: c }} />)}</span>
-      {([['App', k('memory', 'App'), r.memory * 0.557], ['Wired', k('memory', 'Wired'), r.memory * 0.139], ['Compressed', k('memory', 'Compressed'), r.memory * 0.304], ['Free', '#808080', 100 - r.memory]] as const).map(([n, c, v]) => <Row key={n} name={<><Dot c={c} /> {n}</>} value={gb(v * 0.36)} />)}</>,
-    Pages: () => <><Head>Pages</Head><p className="m-row m-pair"><span>Page-ins</span><b>0/s</b><span>Page-outs</span><b>0/s</b></p></>,
-    'Top processes': (m) => <><Head>Top processes</Head><Processes rows={m.rows} unit="Memory" values={[['Xcode', '6.42 GB'], ['Safari', '3.18 GB'], ['Photos', '1.94 GB'], ['Music', '419.8 MB']]} /><p className="m-note">Processes of other users and the system aren't shown.</p></>,
-    'App shortcuts': () => shortcuts('activity'),
+    Overview: (_, r) => <Overview lead={memoryRing(r)} facts={[[<Icon name="memory" />, gb(r.memory * 0.36), 'Used of 36 GB'], [<Icon name="load" />, 'Normal', 'Pressure'], [<Round kind="swap" />, '0 bytes', 'Swap used']]} />,
+    'Usage history': (m) => <><Title right={Last}>Usage history</Title><Plot top={100} lines={[{ v: past(m, 'memory'), c: k('memory', 'Compressed') }, { v: past(m, 'memory', 1, -24), c: k('memory', 'Wired') }, { v: past(m, 'memory', 1, -35), c: k('memory', 'App') }]} /></>,
+    Breakdown: (_, r) => { const all = [['App', k('memory', 'App'), r.memory - 35], ['Wired', k('memory', 'Wired'), 11], ['Compressed', k('memory', 'Compressed'), 24], ['Free', '#808080', 100 - r.memory]] as const; return <><Title>Breakdown</Title><span className="m-parts">{all.slice(0, 3).map(([n, c, v]) => <i key={n} style={{ width: `${v}%`, background: c }} />)}</span>{all.map(([n, c, v]) => <Row key={n} name={<><i className="m-dot" style={{ background: c, marginRight: 3 }} />{n}</>} value={gb(v * 0.36)} />)}</>; },
+    Pages: () => <><Title>Pages</Title><p className="m-row m-pair"><span>Page-ins</span><b>0/s</b><span>Page-outs</span><b>0/s</b></p></>,
+    'Top processes': (m) => <><Title>Top processes</Title><Processes columns={['Memory']} rows={([['Xcode', '6.42 GB'], ['Safari', '3.18 GB'], ['Photos', '1.94 GB'], ['Music', '419.8 MB']] as [string, string][]).slice(0, m.rows)} note={OTHERS} /></>,
+    'App shortcuts': (m) => shortcuts('memory', m),
   },
   disk: {
-    Overview: (_, r) => <div className="m-top"><Ring track={C.blue} parts={[{ from: 0, to: 62, c: C.blue }]}>62%</Ring><Facts facts={[[<I id="disk" />, '382 GB', 'Free of 995 GB'], [<Filled d="M8 4.5v6.6M5.5 8.7 8 11.2l2.5-2.5" />, `${r.read.toFixed(1)} MB/s`, 'Read'], [<Filled d="M8 11.5V5M5.5 7.3 8 4.8l2.5 2.5" />, `${r.write.toFixed(1)} MB/s`, 'Write']]} /></div>,
-    Activity: (m) => <><Head right={Last}>Activity</Head><Plot top={19.5} height={62} zero={31} base={false} dash={[0]} lines={[{ v: past(m, 'read'), c: k('disk', 'Read') }, { v: past(m, 'write', -1), c: k('disk', 'Write') }]} /><Legend parts={[[k('disk', 'Read'), 'Read', 'peak 19.4 MB/s'], [k('disk', 'Write'), 'Write', 'peak 5.4 MB/s']]} /></>,
-    Disks: () => <><Head>Disks</Head>{([['Macintosh HD', '382 GB free', 62, 'Internal', '613 GB of 995 GB used', C.blue], ['Backup', '140 GB free', 93, 'External', '1.86 TB of 2 TB used', C.red], ['Studio NAS', '2.9 TB free', 64, 'Network', '5.1 TB of 8 TB used', C.blue]] as const).map(([n, free, p, kind, used, c], i) => <div key={n} className="m-disk"><Row name={<>{kind === 'Network' ? <G d="M1.5 2.5h13v11h-13ZM1.5 6.2h13M1.5 9.8h13M11.5 4.4h1M11.5 8h1M11.5 11.6h1" /> : <I id="disk" />} {n} {i > 0 && <Symbol d={S.eject} size={11} />}</>} value={free} /><Bar part={p} c={c} /><p className="m-legend m-ends"><span>{kind}</span><span>{used}</span></p></div>)}</>,
-    'App shortcuts': () => shortcuts('disk'),
+    Overview: (_, r) => <Overview lead={simple(62, C.blue, '62%')} facts={[[<Icon name="disk" />, '382 GB', 'Free of 995 GB'], [<Round kind="down" />, speed(r.read), 'Read'], [<Round kind="up" />, speed(r.write), 'Write']]} />,
+    Activity: (m) => <><Title right={Last}>Activity</Title><Plot mirrored top={19.4} lines={[{ v: past(m, 'read'), c: k('disk', 'Read') }, { v: past(m, 'write', -1), c: k('disk', 'Write') }]} /><Legend of={[[k('disk', 'Read'), 'Read', 'peak 19.4 MB/s'], [k('disk', 'Write'), 'Write', 'peak 5.4 MB/s']]} /></>,
+    Disks: () => <><Title>Disks</Title><div className="m-disks">{([['Macintosh HD', '382 GB free', 61.6, 'Internal', '613 GB of 995 GB used', C.blue], ['Backup', '140 GB free', 93, 'External', '1.86 TB of 2 TB used', C.red], ['Studio NAS', '2.9 TB free', 63.8, 'Network', '5.1 TB of 8 TB used', C.blue]] as const).map(([n, free, p, kind, used, c], i) => <div key={n}><p className="m-row"><span><i>{i === 2 ? <Rack /> : <Icon name="disk" />}</i>{n}{i > 0 && <Eject />}</span><span className="m-strong">{free}</span></p><Bar part={p} c={c} /><p className="m-ends"><span>{kind}</span><span>{used}</span></p></div>)}</div></>,
+    'App shortcuts': (m) => shortcuts('disk', m),
   },
   sensors: {
-    Overview: (m, r) => <div className="m-top"><Ring track={C.orange} parts={[{ from: 0, to: r.sensors - 12, c: C.orange }]}>{degrees(r.sensors, m).slice(0, -1)}</Ring><Facts facts={[[<I id="sensors" />, 'CPU die', 'Hottest sensor'], [<G d="M8 8c-4-1-4-6-.500-6S9 5 8 8c1-4 6-4 6-.500S11 9 8 8c4 1 4 6 .500 6S7 11 8 8c-1 4-6 4-6 .500S5 7 8 8Z" />, `${Math.round(1994 + (r.sensors - 62) * 48).toLocaleString('en')} rpm`, 'Fastest fan'], [<I id="gpu" />, degrees(r.sensors - 10, m), 'GPU average']]} /></div>,
-    'Temperature history': (m, r) => <><Head right={Last}>Temperature history</Head><Plot top={122} lines={[{ v: past(m, 'sensors'), c: k('sensors', 'Hottest'), fill: false }, { v: past(m, 'sensors', 1, -3), c: k('sensors', 'CPU'), fill: false }, { v: past(m, 'sensors', 1, -11), c: k('sensors', 'GPU'), fill: false }]} /><Legend parts={[[k('sensors', 'Hottest'), 'Hottest', degrees(r.sensors, m)], [k('sensors', 'CPU'), 'CPU', degrees(r.sensors - 3, m)], [k('sensors', 'GPU'), 'GPU', degrees(r.sensors - 10, m)]]} /></>,
-    'Fan history': (m) => <><Head right={Last}>Fan history</Head><Plot top={122} lines={[{ v: past(m, 'sensors', 1.3, -40), c: C.blue, fill: false }, { v: past(m, 'sensors', 1.3, -38), c: C.orange, fill: false }]} /><Legend parts={[[C.blue, 'Fan 1', '1,860 rpm'], [C.orange, 'Fan 2', '1,994 rpm']]} /></>,
-    Fans: () => <><Head right="1,350 to 5,777 rpm">Fans</Head>{([['Fan 1', 12, '1,860 rpm'], ['Fan 2', 15, '1,994 rpm']] as const).map(([n, p, v]) => <p key={n} className="m-row m-fan"><span>{n}</span><Bar part={p} /><span className="m-strong">{v}</span></p>)}</>,
-    Temperatures: (m, r) => <><Head>Temperatures</Head><Row name={<>CPU, average of 3 sensors <More /></>} value={degrees(r.sensors - 3, m)} /><Row name={<>GPU, average of 2 sensors <More /></>} value={degrees(r.sensors - 10, m)} /><Row name="Memory" value={degrees(47, m)} /><Row name="Storage" value={degrees(38, m)} /><Row name="Battery" value={degrees(31, m)} /></>,
+    Overview: (m, r) => <Overview lead={simple(r.sensors - 12, C.orange, degrees(r.sensors, m).slice(0, -1))} facts={[[<Icon name="sensors" />, 'CPU die', 'Hottest sensor'], [<Icon name="fans" />, `${Math.round(1994 + Math.max(0, r.sensors - 62) * 95).toLocaleString('en')} rpm`, 'Fastest fan'], [<Icon name="gpu" />, degrees(r.sensors - 10, m), 'GPU average']]} />,
+    'Temperature history': (m, r) => <><Title right={Last}>Temperature history</Title><Plot top={86} lines={[{ v: past(m, 'sensors', 1, -20), c: k('sensors', 'Hottest'), fill: false }, { v: past(m, 'sensors', 1, -23), c: k('sensors', 'CPU'), fill: false }, { v: past(m, 'sensors', 1, -30), c: k('sensors', 'GPU'), fill: false }]} /><Legend of={[[k('sensors', 'Hottest'), 'Hottest', degrees(r.sensors, m)], [k('sensors', 'CPU'), 'CPU', degrees(r.sensors - 3, m)], [k('sensors', 'GPU'), 'GPU', degrees(r.sensors - 10, m)]]} /></>,
+    'Fan history': (m) => { const rpm = (base: number) => m.past.map((p) => base + Math.max(0, p.sensors - 62) * 95); return <><Title right={Last}>Fan history</Title><Plot top={5777} lines={[{ v: rpm(1860), c: C.blue, fill: false }, { v: rpm(1994), c: C.orange, fill: false }]} /><Legend of={[[C.blue, 'Fan 1', '1,860 rpm'], [C.orange, 'Fan 2', '1,994 rpm']]} /></>; },
+    Fans: () => <><Title right="1,350 to 5,777 rpm">Fans</Title>{([['Fan 1', 12, '1,860 rpm'], ['Fan 2', 15, '1,994 rpm']] as const).map(([n, p, v]) => <p key={n} className="m-row m-fan"><span>{n}</span><Bar part={p} /><span className="m-strong">{v}</span></p>)}</>,
+    Temperatures: (m, r) => <><Title>Temperatures</Title><Row name={<><span style={{ letterSpacing: '-.28px' }}>CPU, average of 3 sensors</span><Down /></>} value={degrees(r.sensors - 3, m)} /><Row name={<><span style={{ letterSpacing: '-.28px' }}>GPU, average of 2 sensors</span><Down /></>} value={degrees(r.sensors - 10, m)} /><Row name="Memory" value={degrees(47, m)} /><Row name="Storage" value={degrees(38, m)} /><Row name="Battery" value={degrees(31, m)} /></>,
   },
   network: {
-    Overview: (_, r) => <div className="m-top m-net"><div>{([['down', r.down, 'Download', C.blue, 'M8 3v10M4 9l4 4 4-4'], ['up', r.up, 'Upload', C.red, 'M8 13V3M4 7l4-4 4 4']] as const).map(([k, v, n, c, d]) => <p key={k}><span style={{ color: c }}><Symbol d={d} size={16} /></span><span><b>{v.toFixed(1)} MB/s</b><small>{n}</small></span></p>)}</div><Facts facts={[[<G d={S.wifi} />, 'Wi-Fi (en0)', 'Connection'], [<G d="M3.500 7.500h9v6h-9ZM5.500 7.500V5a2.300 2.300 0 0 1 4.500-.600" />, 'Not connected', 'VPN'], [<G d="M8 2a6 6 0 1 0 0 12A6 6 0 0 0 8 2M2 8h12M8 2c-4 4-4 8 0 12 4-4 4-8 0-12" />, '192.168.1.42', 'Local IP']]} /></div>,
-    'Usage history': (m) => <><Head right={Last}>Usage history</Head><Plot top={17} height={62} zero={37} base={false} dash={[]} lines={[{ v: past(m, 'down'), c: k('network', 'Down') }, { v: past(m, 'up', -1), c: k('network', 'Up') }]} /><Legend parts={[[k('network', 'Down'), 'Down', 'peak 16.6 MB/s'], [k('network', 'Up'), 'Up', 'peak 1.8 MB/s']]} /></>,
-    Interfaces: (_, r) => <><Head>Interfaces</Head><Row name={<>Wi-Fi <span className="m-soft">(en0)</span> <More /></>} value={`${r.down.toFixed(1)} MB/s down, ${r.up.toFixed(1)} MB/s up`} /><Row name="VPN" value="Not connected" strong={false} /></>,
-    Addresses: () => <><Head>Addresses</Head><Row name={<>Local IP <More /></>} value="192.168.1.42" /></>,
-    'This session': () => <><Head>This session</Head><p className="m-row m-pair"><span>Downloaded</span><b>6.18 GB</b><span>Uploaded</span><b>800.4 MB</b></p></>,
-    'Top processes': (m, r) => <><Head>Top processes</Head><p className="m-columns m-three-columns"><span>Process</span><span>Down</span><span>Up</span></p>{([['Safari', r.down * 0.82, '310 kB/s'], ['Photos', r.down * 0.13, '840 kB/s'], ['Mail', 0.38, '50 kB/s'], ['Music', 0.09, '0 kB/s']] as const).slice(0, m.rows).map(([n, down, up]) => <p key={n} className="m-row m-app m-three-columns"><span>{n === 'Mail' ? <i className="m-mail" /> : <App name={n} />}{n}</span><span className="m-strong">{down < 1 ? `${Math.round(down * 1000)} kB/s` : `${down.toFixed(1)} MB/s`}</span><span className="m-strong">{up}</span></p>)}</>,
+    Overview: (_, r) => <Overview lead={<div className="m-net">{([[r.down, 'Download', C.blue], [r.up, 'Upload', C.red]] as const).map(([v, n, c], i) => <p key={n}><i style={{ color: c }}><Arrow up={i === 1} /></i><span><b>{speed(v)}</b><small>{n}</small></span></p>)}</div>} facts={[[<Wifi />, 'Wi-Fi (en0)', 'Connection'], [<Lock />, 'Not connected', 'VPN'], [<Globe />, '192.168.1.42', 'Local IP']]} />,
+    'Usage history': (m) => <><Title right={Last}>Usage history</Title><Plot mirrored top={16.8} lines={[{ v: past(m, 'down'), c: k('network', 'Down') }, { v: past(m, 'up', -1), c: k('network', 'Up') }]} /><Legend of={[[k('network', 'Down'), 'Down', 'peak 16.6 MB/s'], [k('network', 'Up'), 'Up', 'peak 1.8 MB/s']]} /></>,
+    Interfaces: (_, r) => <><Title>Interfaces</Title><Row name={<>Wi-Fi <span className="m-soft">(en0)</span><Down /></>} value={<span style={{ letterSpacing: '-.45px' }}>{speed(r.down)} down, {speed(r.up)} up</span>} /><Row name="VPN" value="Not connected" soft /></>,
+    Addresses: () => <><Title>Addresses</Title><Row name={<>Local IP<Down /></>} value={<span style={{ fontVariantNumeric: 'normal' }}>192.168.1.42</span>} /></>,
+    'This session': () => <><Title>This session</Title><p className="m-row m-pair"><span>Downloaded</span><b>6.18 GB</b><span>Uploaded</span><b>800.4 MB</b></p></>,
+    'Top processes': (m, r) => <><Title>Top processes</Title><Processes columns={['Down', 'Up']} rows={([['Safari', speed(r.down * 0.8214), '310 kB/s'], ['Photos', speed(r.down * 0.131), '840 kB/s'], ['Mail', '380 kB/s', '50 kB/s'], ['Music', '90 kB/s', '0 kB/s']] as [string, string, string][]).slice(0, m.rows)} /></>,
   },
   battery: {
-    Overview: (_, r) => <div className="m-top m-batt"><svg width="106" height="50" viewBox="0 0 106 50" aria-hidden="true"><rect x="1.500" y="1.500" width="94" height="46" rx="12" fill="none" stroke="currentColor" strokeWidth="3" opacity=".5" /><path d="M99 18c5 1 5 13 0 14Z" fill="currentColor" opacity=".5" /><rect x="6" y="6" width={r.battery * 0.85} height="37" rx="7.500" fill={C.green} /><path d="M54 8 36 28h12l-5 15 19-21H50Z" fill="currentColor" stroke="var(--m-back)" strokeWidth="2.500" paintOrder="stroke" /></svg><p><b>{Math.floor(r.battery)}%</b><span>Charging</span><small>Full in 38 min</small></p></div>,
-    'Charge history': (m, r) => <><Head right={Last}>Charge history</Head><Plot top={100} lines={[{ v: past(m, 'battery'), c: k('battery', 'Charge') }]} /><Legend parts={[[k('battery', 'Charge'), 'Charge', `${Math.floor(r.battery)}%`]]} /></>,
-    Health: (m) => <><Head>Health</Head><Row name="Condition" value="Normal" /><Row name="Maximum capacity" value="91%" /><Row name="Cycle count" value="175" /><Row name="Temperature" value={degrees(31, m)} /></>,
-    Power: (_, r) => <><Head>Power</Head><Row name="Source" value="140 W adapter" /><Row name="Charging at" value="24.6 W" /><Row name="Whole Mac" value={`${(22 + r.cpu * 0.31).toFixed(1)} W`} /></>,
-    'Energy use': (_, r) => <><Head>Energy use</Head><Processes unit="Power" values={[['Xcode', `${(r.cpu * 0.39).toFixed(2)} W`], ['Safari', '2.26 W'], ['Photos', '0.84 W'], ['Music', '0.31 W']]} /><p className="m-note">Processor energy of your own processes. The display, graphics and system processes aren't counted, so this doesn't add up to what the whole Mac uses.</p></>,
-    Bluetooth: () => <p className="m-row m-line"><span><I id="bluetooth" /> Bluetooth <Symbol d={S.right} size={10} /></span><span className="m-strong">2 devices</span></p>,
+    Overview: (_, r) => <div className="m-batt"><svg width="104" height="48" viewBox="0 0 104 48" aria-hidden="true"><rect x="1.5" y="1.5" width="94" height="45" rx="10.500" fill="none" stroke="var(--m-soft)" strokeWidth="3" /><path d="M99 16.500H100.200A3.300 3.300 0 0 1 103.500 19.800V28.200A3.300 3.300 0 0 1 100.200 31.500H99Z" fill="var(--m-soft)" /><rect x="5.500" y="5.500" width={r.battery * 0.86} height="37" rx="7" fill={C.green} /><path d="M53.500 10.500 37.500 26.500H46.800L43.200 38.500 58.500 22H49.500Z" fill="currentColor" stroke="var(--m-back)" strokeWidth="3" strokeLinejoin="round" paintOrder="stroke" /></svg><p><b>{Math.floor(r.battery)}%</b><span>Charging</span><small>Full in 38 min</small></p></div>,
+    'Charge history': (m, r) => <><Title right={Last}>Charge history</Title><Plot top={100} lines={[{ v: past(m, 'battery'), c: k('battery', 'Charge') }]} /><Legend of={[[k('battery', 'Charge'), 'Charge', `${Math.floor(r.battery)}%`]]} /></>,
+    Health: (m) => <><Title>Health</Title><Row name="Condition" value="Normal" /><Row name="Maximum capacity" value="91%" /><Row name="Cycle count" value="175" /><Row name="Temperature" value={degrees(31, m)} /></>,
+    Power: (_, r) => <><Title>Power</Title><Row name="Source" value="140 W adapter" /><Row name="Charging at" value="24.6 W" /><Row name="Whole Mac" value={`${(22.06 + r.cpu * 0.31).toFixed(1)} W`} /></>,
+    'Energy use': (_, r) => <><Title>Energy use</Title><Processes columns={['Power']} rows={[['Xcode', `${(r.cpu * 0.3921).toFixed(2)} W`], ['Safari', '2.26 W'], ['Photos', '0.84 W'], ['Music', '0.31 W']]} note="Processor energy of your own processes. The display, graphics and system processes aren't counted, so this doesn't add up to what the whole Mac uses." /></>,
+    Bluetooth: () => <Related icon="bluetooth" name="Bluetooth" value="2 devices" />,
   },
-  bluetooth: { Devices: () => <>{([['AirPods Pro', [['Left', 68], ['Right', 67]]], ['Magic Mouse', [['Battery', 50]]]] as [string, [string, number][]][]).map(([n, rows]) => <div key={n} className="m-device"><p className="m-row"><span><span className="m-round">{n === 'Magic Mouse' ? <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><rect x="4.6" y="1.5" width="6.8" height="13" rx="3.4" fill="currentColor" /><rect x="7.4" y="4" width="1.2" height="3" rx=".6" fill="var(--m-fill)" /></svg> : <svg viewBox="0 0 18 16" width="18" height="16" aria-hidden="true" fill="currentColor"><path d="M5 2a3 3 0 0 0-3 3c0 1.5 1.2 2.6 2.7 2.6l.8-.1V13a1.1 1.1 0 0 0 2.3 0V4.7A2.8 2.8 0 0 0 5 2ZM13 2a3 3 0 0 1 3 3c0 1.5-1.2 2.6-2.7 2.6l-.8-.1V13a1.1 1.1 0 0 1-2.3 0V4.7A2.8 2.8 0 0 1 13 2Z" /></svg>}</span><b className="m-strong">{n}</b></span><span className="m-soft">Connected</span></p>{rows.map(([k, v]) => <p key={k} className="m-row m-fan"><span>{k}</span><Bar part={v} c={C.green} /><span className="m-strong">{v}%</span></p>)}</div>)}</> },
+  bluetooth: { Devices: () => <>{([['AirPods Pro', <Pods />, [['Left', 68], ['Right', 67]]], ['Magic Mouse', <Mouse />, [['Battery', 50]]]] as [string, ReactNode, [string, number][]][]).map(([n, icon, rows]) => <div key={n} className="m-device"><p><span className="m-round">{icon}</span><b>{n}</b><span className="m-soft">Connected</span></p>{rows.map(([name, v]) => <p key={name}><span>{name}</span><Bar part={v} c={C.green} /><b>{v}%</b></p>)}</div>)}</> },
   clock: {
-    Overview: () => <div className="m-top"><span className="m-ring"><Face h={9} m={41} s={24} size={86} numbers /></span><p className="m-time"><b>9:41 <small>AM</small></b><strong>Wednesday</strong><small>December 23, week 52</small></p></div>,
-    Calendar: () => <><p className="m-head m-month"><b>December 2026</b><span><Symbol d="M10 3.5 5.5 8l4.5 4.5" size={13} /><i>Today</i><Symbol d="M6 3.5 10.5 8 6 12.5" size={13} /></span></p><div className="m-calendar">{[...'SMTWTFS'].map((d, i) => <small key={i} className={i === 3 ? 'm-now' : ''}>{d}</small>)}{Array.from({ length: 35 }, (_, i) => i - 1).map((d, i) => <span key={d}><i className={d === 23 ? 'm-today' : d < 1 || d > 31 ? 'm-other' : i % 7 === 0 || i % 7 === 6 ? 'm-weekend' : ''}>{d < 1 ? 30 + d : d > 31 ? d - 31 : d}</i></span>)}</div></>,
-    'World clocks': () => <><Head>World clocks</Head>{([['New York', '+3 hr', '12:41 PM', [[17, 66]]], ['London', '+8 hr', '5:41 PM', [[0, 45], [96, 100]]], ['Tokyo', '+17 hr, tomorrow', '2:41 AM', [[0, 8], [59, 100]]]] as [string, string, string, [number, number][]][]).map(([c, o, t, days]) => <div key={c} className="m-city"><Row name={<><b>{c}</b> <small className="m-soft">{o}</small></>} value={t} /><span className="m-day">{days.map(([a, b]) => <i key={a} style={{ left: `${a}%`, width: `${b - a}%` }} />)}<em /></span></div>)}</>,
+    Overview: () => <div className="m-now-time"><Face h={9} m={41} s={24} /><p><b>9:41<small>AM</small></b><strong>Wednesday</strong><span>December 23, week 52</span></p></div>,
+    Calendar: () => <><p className="m-month"><b>December 2026</b><span><Right big left /><i>Today</i><Right big /></span></p><div className="m-calendar">{[...'SMTWTFS'].map((d, i) => <small key={i} className={i === 3 ? 'm-now' : ''}>{d}</small>)}{Array.from({ length: 35 }, (_, i) => i - 1).map((d, i) => <span key={d}><i className={d === 23 ? 'm-today' : d < 1 || d > 31 ? 'm-other' : i % 7 === 0 || i % 7 === 6 ? 'm-weekend' : ''}>{d < 1 ? 30 + d : d > 31 ? d - 31 : d}</i></span>)}</div></>,
+    'World clocks': () => <><Title>World clocks</Title><div className="m-cities">{([['New York', '+3 hr', '12:41\u202fPM', [[17, 66.3]]], ['London', '+8 hr', '5:41\u202fPM', [[0, 45.5], [96.2, 100]]], ['Tokyo', '+17 hr, tomorrow', '2:41\u202fAM', [[0, 8], [58.7, 100]]]] as [string, string, string, [number, number][]][]).map(([c, o, t, days]) => <div key={c}><p><b>{c}</b><small>{o}</small><b>{t}</b></p><span className="m-day">{days.map(([a, b]) => <i key={a} style={{ left: `${a}%`, width: `${b - a}%` }} />)}<em /></span></div>)}</div></>,
   },
   sound: {
-    Outputs: (m) => <><p className="m-row m-vol"><Symbol d={S.speaker} /><Slider label="Volume" value={m.volume} set={(volume) => set({ volume })} /><span className="m-strong">{m.volume}%</span></p>{([['AirPods Pro', PHONES], ['MacBook Pro Speakers', S.laptop], ['Studio Display', S.display]] as const).map(([n, d], i) => <button key={n} type="button" className="m-row m-output" onClick={() => set({ output: i })}><span><span className={`m-round ${m.output === i ? 'm-chosen' : ''}`}><Symbol d={d} /></span>{n}</span>{m.output === i && <Symbol d={S.check} size={12} />}</button>)}</>,
-    'App volume': (m) => <><Head right="0 to 200%">App volume</Head>{['Music', 'Safari', 'Podcasts'].map((n, i) => <p key={n} className="m-row m-mix"><span>{n === 'Podcasts' ? <i className="m-podcasts" /> : <span className="m-live"><App name={n} /></span>}{n} <More /></span><Slider label={`Volume of ${n}`} max={200} middle value={m.volumes[i]} color={m.volumes[i] > 100 ? C.orange : undefined} set={(v) => set({ volumes: m.volumes.map((o, k) => (k === i ? v : o)) })} /><span className="m-strong">{m.volumes[i]}%</span></p>)}</>,
-    Microphone: (m) => <><Head>Microphone</Head><p className="m-row m-vol"><Symbol d={S.mic} /><Slider label="Microphone level" value={m.muted ? 0 : m.mic} set={(mic) => set({ mic, muted: false })} /><span className="m-strong">{m.muted ? 0 : m.mic}%</span></p>{([['MacBook Pro Microphone', S.mic], ['AirPods Pro', PHONES]] as const).map(([n, d], i) => <button key={n} type="button" className="m-row m-output" onClick={() => set({ microphone: i })}><span><span className={`m-round ${m.microphone === i ? 'm-chosen' : ''}`}><Symbol d={d} /></span>{n}</span>{m.microphone === i && <Symbol d={S.check} size={12} />}</button>)}<p className="m-row m-last"><span>Mute every microphone</span><Switch label="Mute every microphone" on={m.muted} set={(muted) => set({ muted })} /></p></>,
+    Outputs: (m) => <div className="m-sound"><p className="m-vol"><i><Speaker solid /></i><Slider label="Volume" value={m.volume} set={(volume) => set({ volume })} /><b>{m.volume}%</b></p><Devices of={[['AirPods Pro', <Icon name="headphones" />], ['MacBook Pro Speakers', <Laptop />], ['Studio Display', <Display />]]} chosen={m.output} choose={(output) => set({ output })} /></div>,
+    'App volume': (m) => <><Title right="0 to 200%">App volume</Title><div className="m-mix">{['Music', 'Safari', 'Podcasts'].map((n, i) => <p key={n}><span>{n === 'Podcasts' ? <span className="m-icon"><i className="m-podcasts" /></span> : <span className="m-live"><App name={n} /></span>}{n}<Down /></span><Slider label={`Volume of ${n}`} max={200} middle value={m.volumes[i]} color={m.volumes[i] > 100 ? C.orange : undefined} set={(v) => set({ volumes: m.volumes.map((o, at) => (at === i ? v : o)) })} /><b>{m.volumes[i]}%</b></p>)}</div></>,
+    Microphone: (m) => <><Title>Microphone</Title><div className="m-sound"><p className="m-vol"><i><Mic /></i><Slider label="Microphone level" value={m.muted ? 0 : m.mic} set={(mic) => set({ mic, muted: false })} /><b>{m.muted ? 0 : m.mic}%</b></p><Devices of={[['MacBook Pro Microphone', <Icon name="mic" />], ['AirPods Pro', <Icon name="headphones" />]]} chosen={m.microphone} choose={(microphone) => set({ microphone })} /><p className="m-toggle"><span>Mute every microphone</span><Switch label="Mute every microphone" on={m.muted} set={(muted) => set({ muted })} /></p></div></>,
   },
   keepAwake: {
-    Overview: (m) => <div className="m-top m-one"><Ring track="currentColor" parts={m.awake === null ? [] : [{ from: 0, to: 100, c: C.orange }]}>{m.awake === null ? 'Off' : 'On'}</Ring></div>,
-    Durations: (m) => <div className="m-menu">{['30 Minutes', '1 Hour', '2 Hours', '5 Hours', 'Until I Turn It Off'].map((n, i) => <button key={n} type="button" onClick={() => set({ awake: i })}>{m.awake === i && <Symbol d={S.check} size={11} />}{n}</button>)}</div>,
-    Display: (m) => <><p className="m-row m-last"><span>Keep the display on too</span><Switch label="Keep the display on too" on={m.display} set={(display) => set({ display })} /></p><button type="button" className="m-wide" disabled={m.awake === null} onClick={() => set({ awake: null })}>Turn Off</button><p className="m-note">Closing the lid still puts the Mac to sleep.</p></>,
+    Overview: (m) => <div className="m-one"><Ring parts={m.awake === null ? [] : [{ share: 1, c: C.orange }]}>{m.awake === null ? 'Off' : 'On'}</Ring></div>,
+    Durations: (m) => <div className="m-menu">{['30 Minutes', '1 Hour', '2 Hours', '5 Hours', 'Until I Turn It Off'].map((n, i) => <button key={n} type="button" onClick={() => set({ awake: i })}>{m.awake === i && <Check />}{n}</button>)}</div>,
+    Display: (m) => <div className="m-stay"><p className="m-toggle"><span>Keep the display on too</span><Switch label="Keep the display on too" on={m.display} set={(display) => set({ display })} /></p><button type="button" className="m-wide" disabled={m.awake === null} onClick={() => set({ awake: null })}>Turn Off</button><p className="m-note">Closing the lid still puts the Mac to sleep.</p></div>,
   },
   combined: { Readings: (m, r) => <>{([
-    ['cpu', cpuRing(r), '1 min load', (r.cpu / 11.6).toFixed(2), 'Uptime', '4 days, 18 hr'], ['memory', memoryRing(r), 'Used of 36 GB', gb(r.memory * 0.36), 'Pressure', 'Normal'],
-    ['network', <span className="m-arrows"><Glyph icon={INFO.network.icon} size={21} /></span>, 'Download', `${r.down.toFixed(1)} MB/s`, 'Upload', `${r.up.toFixed(1)} MB/s`],
-    ['battery', <Ring track={C.green} parts={[{ from: 0, to: r.battery, c: C.green }]}>{Math.floor(r.battery)}%</Ring>, 'Charging', 'Full in 38 min', 'Maximum capacity', '91%'],
-  ] as [Id, ReactNode, string, string, string, string][]).filter(([id]) => m.options[`combined ${id}`] !== false).map(([id, ring, a, av, b, bv]) => {
+    ['cpu', cpuRing(r, 50), '1 min load', r.load.toFixed(2), 'Uptime', '4 days, 18 hr', [['Xcode', r.cpu * 5.917], ['Safari', r.cpu * 1.608], ['Photos', r.cpu * 0.8875]]], ['memory', memoryRing(r, 50), 'Used of 36 GB', gb(r.memory * 0.36), 'Pressure', 'Normal'],
+    ['network', <span className="m-arrows"><Icon name="network" /></span>, 'Download', speed(r.down), 'Upload', speed(r.up)], ['battery', simple(r.battery, C.green, `${Math.floor(r.battery)}%`, 50), 'Charging', 'Full in 38 min', 'Maximum capacity', '91%'],
+  ] as [Id, ReactNode, string, string, string, string, [string, number][]?][]).filter(([id]) => m.options[`combined ${id}`] !== false).map(([id, ring, a, av, b, bv, busy]) => {
     const isOpen = m.section === id;
-    return <div key={id} className={`m-block ${isOpen ? 'm-unfolded' : ''}`}><button type="button" aria-expanded={isOpen} onClick={() => set({ section: isOpen ? null : id })}>{ring}<span><b>{INFO[id].name} <Symbol d={isOpen ? 'M4 10 8 6l4 4' : S.down} size={11} /></b><span><small>{a}</small>{av}</span><span><small>{b}</small>{bv}</span></span></button>
-      {isOpen && <>{VIEWS[id][id === 'battery' ? 'Charge history' : 'Usage history'](m, r)}<button type="button" className="m-wide" onClick={(e) => { e.stopPropagation(); turn(id, true); window.setTimeout(() => set({ open: id })); }}>Open {INFO[id].name}</button></>}</div>;
+    return <div key={id} className={`m-block ${isOpen ? 'm-unfolded' : ''}`}><button type="button" aria-expanded={isOpen} onClick={() => set({ section: isOpen ? null : id })}>{ring}<span><b>{INFO[id].name}{isOpen ? <Up /> : <Down />}</b><span><small>{a}</small>{av}</span><span><small>{b}</small>{bv}</span></span></button>
+      {isOpen && <div className="m-more">{VIEWS[id][id === 'battery' ? 'Charge history' : 'Usage history'](m, r)}{busy && <div className="m-brief">{busy.map(([n, v]) => <p key={n}><span>{n}</span><b>{v.toFixed(1)}%</b></p>)}</div>}<button type="button" className="m-wide" onClick={(e) => { e.stopPropagation(); turn(id, true); window.setTimeout(() => set({ open: id })); }}>Open {INFO[id].name}</button></div>}</div>;
   })}</> },
 };
-const CORNER: Partial<Record<Id, string>> = { cpu: S.bars, gpu: S.bars, memory: S.bars, network: S.wifi, battery: S.bolt, sound: S.speaker, bluetooth: 'M5 5l6.5 6L8 14.5V1.5L11.5 5 5 11' };
+const CORNER: Partial<Record<Id, ReactNode>> = { cpu: <Bars />, gpu: <Bars />, memory: <Bars />, disk: <Icon name="disk" />, network: <Wifi size={15.5} />, battery: <Bolt />, bluetooth: <Icon name="bluetooth" />, sound: <Speaker /> };
 
-export function Face({ h, m, s, size, numbers }: { h: number; m: number; s: number; size: number; numbers?: boolean }) {
-  const hand = (turn: number, length: number, width: number, c = '#111') => <line x1="50" y1="50" x2="50" y2={50 - length} stroke={c} strokeWidth={width} strokeLinecap="round" transform={`rotate(${turn} 50 50)`} />;
-  return <svg viewBox="0 0 100 100" width={size} height={size} aria-hidden="true"><circle cx="50" cy="50" r="49.300" fill="#fff" stroke="rgb(0 0 0 / .18)" />
-    {[...Array(12)].map((_, i) => { const a = ((i + 1) * Math.PI) / 6; return numbers ? <text key={i} x={50 + 39 * Math.sin(a)} y={50 - 39 * Math.cos(a) + 4} textAnchor="middle" fontSize="11.500" fontWeight="600" fill="#111">{i + 1}</text> : <line key={i} x1="50" y1="7" x2="50" y2="12" stroke="#111" strokeWidth="2" transform={`rotate(${i * 30} 50 50)`} />; })}
-    {hand((h % 12) * 30 + m / 2, 24, 4.600)}{hand(m * 6, 35, 3.600)}{hand(s * 6, 38, 1.400, '#ff9500')}<circle cx="50" cy="50" r="3.200" fill="#ff9500" /></svg>;
+export function Face({ h, m, s, size = 92 }: { h: number; m: number; s: number; size?: number }) {
+  const hand = (angle: number, length: number, width: number, c = '#000', back = 0) => <line x1="46" y1={46 + back} x2="46" y2={46 - length} stroke={c} strokeWidth={width} strokeLinecap="round" transform={`rotate(${angle} 46 46)`} />;
+  return <svg className="m-face" viewBox="0 0 92 92" width={size} height={size} aria-hidden="true"><circle cx="46" cy="46" r="45.500" fill="#fff" stroke="rgb(0 0 0 / .18)" />
+    {[...Array(12)].map((_, i) => { const a = ((i + 1) * Math.PI) / 6; return <text key={i} x={46 + 35.500 * Math.sin(a)} y={46 - 35.500 * Math.cos(a) + 3.900} textAnchor="middle" fontSize="11" fontWeight="600" fill="#1d1d1f">{i + 1}</text>; })}
+    {hand((h % 12) * 30 + m / 2, 21, 4)}{hand(m * 6, 32, 3)}{hand(s * 6, 36, 1.300, '#ff8d28', 7)}<circle cx="46" cy="46" r="3.200" fill="#ff8d28" /></svg>;
 }
 
 export default function Dropdown({ id, mac, picture }: { id: Id; mac: Mac; picture?: boolean }) {
-  const r = mac.past[mac.past.length - 1], off = mac.hidden[id] ?? [], corner = CORNER[id];
+  const r = mac.past[mac.past.length - 1], off = mac.hidden[id] ?? [];
   return (
     <div className="m-dropdown" inert={picture} style={mac.colors as CSSProperties}>
-      <header>{corner ? <Symbol d={corner} size={16} /> : <span>{id === 'disk' && <Glyph icon={INFO.disk.icon} size={13} />}</span>}<b>{INFO[id].name}</b><button type="button" aria-label={`${INFO[id].name} settings`} onClick={() => { go(id); set({ open: null }); show('settings'); }}><Symbol d={S.gear} size={16} /></button></header>
-      {parts(id, mac).filter((p) => !off.includes(p)).map((p) => <section key={p} className={p === 'Overview' ? 'm-first' : ''}>{VIEWS[id][p]?.(mac, r)}</section>)}
+      <header><span>{CORNER[id]}</span><b>{INFO[id].name}</b><button type="button" aria-label={`${INFO[id].name} settings`} onClick={() => { go(id); set({ open: null }); show('settings'); }}><Gear /></button></header>
+      {parts(id, mac).filter((p) => !off.includes(p)).map((p) => <section key={p} data-part={p}>{VIEWS[id][p]?.(mac, r)}</section>)}
     </div>
   );
 }
