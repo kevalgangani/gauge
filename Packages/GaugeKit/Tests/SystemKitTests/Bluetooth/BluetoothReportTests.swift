@@ -27,6 +27,29 @@ import Testing
             ])
     }
 
+    /// AirPods are headphones on a Mac in another language too. A word nobody knows stays as it is.
+    @Test func aKindInTheMacsLanguageIsGivenInEnglish() {
+        let words = BluetoothKindWords(table: [
+            "xx": ["Headphones": "Hörer", "Mouse": "Maus", "Tablet": "Tafel"], "yy": ["Headphones": "Écouteurs"],
+        ])
+        let said = ["Hörer", "Maus", "Écouteurs", "Headset", "Tafel"]
+        let list = said.map { #"{"\#($0)": {"device_minorType": "\#($0)"}}"# }.joined(separator: ",")
+        let report = Data(#"{"SPBluetoothDataType": [{"device_connected": [\#(list)]}]}"#.utf8)
+        #expect(
+            BluetoothReport.devices(in: report, kindWords: words).map(\.minorType) == [
+                "Headphones", "Mouse", "Headphones", "Headset", "Tafel",
+            ])
+    }
+
+    /// The table stands where Gauge looks for it, with a word for each kind.
+    @Test(.tags(.hardware), .enabled(if: !skipHardware)) func macOSHasTheWordsInEveryLanguage() {
+        let german = ["Maus", "Tastatur", "Trackpad", "Kopfhörer", "Headset", "Lautsprecher"]
+        #expect(
+            german.map(BluetoothKindWords.ofMacOS.english) == [
+                "Mouse", "Keyboard", "Trackpad", "Headphones", "Headset", "Speaker",
+            ])
+    }
+
     /// The percent sign stands where the Mac's language puts it: before the number in Turkish.
     @Test func aLevelIsReadWhereverThePercentSignStands() {
         let report = """
