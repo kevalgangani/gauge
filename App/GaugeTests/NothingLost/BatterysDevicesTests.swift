@@ -21,13 +21,14 @@ struct BatterysDevicesTests {
     private var controller: StatusBarController { modules.controller }
 
     /// Whether what `popover` shows has the line.
-    private func hasLine(_ popover: DropdownPopoverController) -> Bool {
-        AccessibilityElement(of: popover.content.view).all.contains { $0.isButton && $0.spoken == Self.line }
+    private func hasLine(_ popover: DropdownPopoverController, _ line: String = line) -> Bool {
+        AccessibilityElement(of: popover.content.view).all.contains { $0.isButton && $0.spoken == line }
     }
 
-    /// Nothing is read before anybody looks, nor afterwards.
+    /// Nothing is read before anybody looks, nor afterwards, and no old count is left.
     private func isAtRest() -> Bool {
-        !controller.startedFeatures.contains("bluetooth") && controller.relatedSummary(of: "bluetooth") == nil
+        !controller.startedFeatures.contains("bluetooth")
+            && controller.relatedSummary(of: "bluetooth")?.value?.isEmpty != false
     }
 
     @Test func itsDropdownSaysSo() async throws {
@@ -35,12 +36,20 @@ struct BatterysDevicesTests {
         await controller.waitForItems()
         #expect(isAtRest())
         let dropdown = try #require(controller.entries["battery"]?.popoverContent)
+        var reloads = 0
+        controller.onShownModulesChange = { _, _ in reloads += 1 }
+        var changes = 0
+        controller.onItemsChange = { changes += 1 }
         for _ in 0..<2 {
             controller.toggleDropdown(itemID: "battery")
             #expect(await waitUntil { hasLine(dropdown) })
             controller.closeAllDropdowns(nil)
             #expect(await waitUntil { !controller.isAnyDropdownOpen && isAtRest() })
+            // It keeps its place, so that nothing moves the next time.
+            #expect(await waitUntil { hasLine(dropdown, "Bluetooth, Loading") })
         }
+        // Settings hears of the mouse. The menu bar has nothing of it.
+        #expect(changes > 0 && reloads == 0)
     }
 
     @Test func soDoesTheOneInCombined() async throws {

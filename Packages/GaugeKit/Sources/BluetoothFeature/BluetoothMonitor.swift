@@ -53,7 +53,7 @@ public final class BluetoothMonitor: Feature {
 
     /// How many devices are connected, for the modules that show a line about Bluetooth;
     /// `nil` with none.
-    public var relatedValue: String? { devices.countText }
+    public var relatedValue: String? { devices.lineText }
 
     /// Reports devices connecting, going away, or a setting of theirs changing.
     public func observeMenuBarItems(_ onChange: @escaping @MainActor () -> Void) {
@@ -100,7 +100,9 @@ public final class BluetoothMonitor: Feature {
     /// replaces the previous subscription.
     public func start(sampler: Sampler) {
         subscription = sampler.subscribe { [weak self] in await self?.sample(forceReport: false) }
-        sampleNow()
+        devices.countAnew()
+        // Also when Settings, which reads them by itself, had a report a moment ago.
+        sampleNow(forceReport: true)
     }
 
     /// Stops sampling and forgets the devices.
@@ -125,7 +127,7 @@ public final class BluetoothMonitor: Feature {
         await devices.refresh(forceReport: forceReport, waitForReport: false)
     }
 
-    private func sampleNow(forceReport: Bool = false) {
+    private func sampleNow(forceReport: Bool) {
         Task { [weak self] in await self?.sample(forceReport: forceReport) }
     }
 }

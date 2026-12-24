@@ -19,10 +19,19 @@ final class DeviceBatteryModel {
 
     /// The connected devices that report a level, sorted by name.
     private(set) var connected: [DeviceBattery] = []
-    /// How many there are, in words; `nil` for none.
+    /// How many there are, in words; `nil` for none, and until ``isCounted``.
     var countText: String? {
-        connected.isEmpty ? nil : String(localized: "\(connected.count) devices", bundle: .module)
+        guard isCounted, !connected.isEmpty else { return nil }
+        return String(localized: "\(connected.count) devices", bundle: .module)
     }
+    /// ``countText`` for a line in another module's dropdown. Until ``isCounted`` it is empty, a value that
+    /// is loading, if there were devices the last time: a line that only came with the count would push
+    /// everything below it down each time the dropdown opens.
+    var lineText: String? { isCounted || !hadDevices ? countText : "" }
+    /// Whether the first report since the start is in. Some devices are known before it, others only with it.
+    private var isCounted = false
+    /// Whether there were devices the last time they were counted.
+    private var hadDevices = false
     /// Called when a device connects or goes away, or the shared warning changes; not when a
     /// level changes.
     @ObservationIgnored var onChange: (@MainActor () -> Void)?
@@ -129,8 +138,12 @@ final class DeviceBatteryModel {
         update()
     }
 
+    /// Has the next report count the devices anew.
+    func countAnew() { isCounted = false }
+
     /// Forgets the devices, once nobody reads them any more: how many there are later is another matter.
     func clear() {
+        countAnew()
         reportTask?.cancel()
         reportTask = nil
         reportTime = nil
@@ -142,6 +155,7 @@ final class DeviceBatteryModel {
     private func apply(report fresh: Data?) {
         if fresh != nil || hasReportFailed { report = fresh }
         hasReportFailed = fresh == nil
+        isCounted = true
         reportTask = nil
         update()
     }
@@ -155,6 +169,7 @@ final class DeviceBatteryModel {
         remember(devices, saved: saved)
         let changed = devices.map(Self.identity) != connected.map(Self.identity)
         connected = devices
+        if isCounted { hadDevices = !devices.isEmpty }
         if changed { onChange?() }
     }
 

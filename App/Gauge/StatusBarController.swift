@@ -130,11 +130,20 @@ final class StatusBarController: NSObject {
         ) { [weak self] in self?.resetBaselines() }
         historyRecorder?.isRecorded = { [weak self] in self?.keepsHistory(of: $0) ?? true }
         for feature in features {
-            feature.observeMenuBarItems { [weak self] in
-                self?.reload()
-                self?.onItemsChange?()
+            feature.observeMenuBarItems { [weak self, weak feature] in
+                guard let self, let feature else { return }
+                if isMenuBarConcerned(by: feature) { reload() }
+                onItemsChange?()
             }
         }
+    }
+
+    /// Whether a change of `feature`'s items is one for the menu bar. A mouse that connects and that nobody
+    /// chose is only something Settings can offer.
+    private func isMenuBarConcerned(by feature: any Feature) -> Bool {
+        let items = feature.menuBarItems
+        return items.isEmpty || items.contains(where: \.isWatched)
+            || entries.values.contains { $0.feature === feature }
     }
 
     /// Takes its items out of the menu bar before it lets go of them. macOS lists a process's items without
