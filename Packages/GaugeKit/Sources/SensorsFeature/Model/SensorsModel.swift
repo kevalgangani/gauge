@@ -63,6 +63,12 @@ public final class SensorsModel {
     /// The fastest fan views should show: `nil` when data is unavailable.
     var displayedFastestFan: FanReading? { status == .unavailable ? nil : fastestFan(fans) }
 
+    /// The groups of sensors views should show, none hidden: empty when data is unavailable.
+    var displayedGroups: [SensorGroup] { status == .unavailable ? [] : sensorGroups(sensors, hidden: []) }
+
+    /// The fans views should show: empty when data is unavailable.
+    var displayedFans: [FanReading] { status == .unavailable ? [] : fans }
+
     /// Loading until any sensor or fan arrives; unavailable only after failed reads. Any
     /// data counts, so a Mac with no CPU, GPU or SoC sensor shows "—" rather than a spinner.
     var loadState: LoadState { LoadState(status: status, hasData: !sensors.isEmpty || !fans.isEmpty) }

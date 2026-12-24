@@ -42,5 +42,9 @@ import Testing
             elements.first { $0.spoken.hasPrefix("GPU") && $0.role == NSAccessibility.Role.checkBox.rawValue })
         try await gpu.press { store.defaults.stringArray(forKey: "sensors.hiddenGroups") != nil }
         #expect(store.defaults.stringArray(forKey: "sensors.hiddenGroups") == ["gpu"])
+        // And shows it again.
+        let again = try #require(try await view.elements().first { $0.spoken.hasPrefix("GPU") })
+        try await again.press { store.defaults.stringArray(forKey: "sensors.hiddenGroups") == [] }
+        #expect(store.defaults.stringArray(forKey: "sensors.hiddenGroups") == [])
     }
 }

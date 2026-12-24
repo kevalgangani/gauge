@@ -55,7 +55,7 @@
       "comment" : "A temperature without its unit letter, in the middle of the ring. %@ is the number."
     },
     "%lld more sensors" : {
-      "comment" : "A row that opens to list the sensors of the groups the user hid.",
+      "comment" : "A row that opens to list the sensors the groups above don't show: those of hidden groups and those of no group.",
       "localizations" : {
         "en" : {
           "variations" : {
@@ -70,6 +70,29 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "%lld more sensors"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld sensors" : {
+      "comment" : "The same row when no group of sensors is shown above it. %lld counts all temperature sensors.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld sensor"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld sensors"
                 }
               }
             }
@@ -95,6 +118,9 @@
     "CPU" : {
       "comment" : "Group of temperature sensors: the processor."
     },
+    "CPU average" : {
+      "comment" : "Under the average temperature of the processor, beside the ring, on a Mac without sensors for its graphics processor."
+    },
     "CPU Die {n}" : {
       "comment" : "A temperature sensor's name; {n} is its number."
     },
@@ -102,13 +128,10 @@
       "comment" : "A fan's name, with its number."
     },
     "Fan history" : {
-      "comment" : "Title of the dropdown's graph of fan speeds, and its name in Settings."
+      "comment" : "Title of the dropdown's graph of fan speeds, its name in Settings and what VoiceOver calls it."
     },
     "Fans" : {
       "comment" : "The Fans item, the dropdown's list of fans and the history chart of fan speeds."
-    },
-    "Fans history" : {
-      "comment" : "What VoiceOver calls the graph of fan speeds."
     },
     "Fastest fan" : {
       "comment" : "Under the speed of the fastest fan, beside the ring and in the Combined dropdown."
@@ -131,14 +154,8 @@
     "Memory" : {
       "comment" : "Group of temperature sensors: the memory."
     },
-    "No data" : {
-      "comment" : "Said instead of a value that can't be read."
-    },
     "Other" : {
       "comment" : "Group of temperature sensors that belong to no other."
-    },
-    "SSD {n}" : {
-      "comment" : "A temperature sensor's name; {n} is its number."
     },
     "Sensors" : {
       "comment" : "The module's name."
@@ -147,6 +164,9 @@
       "comment" : "Group of temperature sensors: the rest of the chip (system on a chip)."
     },
     "SoC Sensor {n}" : {
+      "comment" : "A temperature sensor's name; {n} is its number."
+    },
+    "SSD {n}" : {
       "comment" : "A temperature sensor's name; {n} is its number."
     },
     "Storage" : {

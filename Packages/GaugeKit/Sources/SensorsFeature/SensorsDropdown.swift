@@ -1,6 +1,7 @@
 import GaugeCore
 import GaugeUI
 import SwiftUI
+import SystemKit
 
 /// What the Sensors dropdown holds: its sections, its colour and the descriptions of its two graphs.
 /// Both items open the same one.
@@ -68,25 +69,32 @@ import SwiftUI
             format: { Formatters.temperature(celsius: $0, unit: unit()) })
     }
 
-    /// One line per fan, in rpm. Only a fan that is alone has an area under it.
-    static func fansChart(count: Int) -> HistoryChartSpec {
+    /// One line per fan, in rpm. Only a fan that is alone has an area under it. The scale is the menu
+    /// bar item's, from 0 to what the fans can do; until a fan says that, it follows the speeds.
+    static func fansChart(count: Int, fans: [FanReading]) -> HistoryChartSpec {
         let lines = (0..<count).map { index in
             HistoryLine(seriesKey: SensorsSeries.fan(index), label: fanLabel(index), color: fanColor(index))
         }
+        let saysMaximum = fans.contains { $0.maximumRPM.isFinite && $0.maximumRPM > 0 }
         return HistoryChartSpec(
             id: SensorsMonitor.fansItemID, title: resource("Fans"), layout: .lines(lines),
-            scale: .peak(floor: SensorsMonitor.fanScaleFloor), isFilled: count <= 1, format: { SensorFormat.rpm($0) })
+            scale: saysMaximum
+                ? .fixed(SensorsMonitor.fanGraphRange(fans)) : .peak(floor: SensorsMonitor.fanScaleFloor),
+            isFilled: count <= 1, format: { SensorFormat.rpm($0) })
     }
 
     /// The live side of the lines of `chart`, a ``temperatureChart(sensors:hidden:unit:)``.
     static func temperatureLines(
         _ chart: HistoryChartSpec, model: SensorsModel, unit: TemperatureUnit
     ) -> [LiveLine] {
-        let groups = sensorGroups(model.sensors, hidden: [])
+        let groups = model.displayedGroups
         return chart.seriesKeys.map { key in
-            let group = groups.first { SensorsSeries.temperature($0.category) == key }
-            let samples = group.map { model.samples(of: $0.category) } ?? model.history.elements
-            let now = group?.averageCelsius ?? model.displayedHottest?.celsius
+            // By the key, so a line keeps its own history when there are no current readings.
+            let category = SensorCategory.groupedCases.first { SensorsSeries.temperature($0) == key }
+            let samples = category.map { model.samples(of: $0) } ?? model.history.elements
+            let now =
+                category.map { category in groups.first { $0.category == category }?.averageCelsius }
+                ?? model.displayedHottest?.celsius
             let text = now.map { Formatters.temperature(celsius: $0, unit: unit) }
             return LiveLine(seriesKey: key, samples: samples, text: model.loadState.text(text))
         }
@@ -95,8 +103,8 @@ import SwiftUI
     /// The live side of the lines of `chart`, a ``fansChart(count:)``.
     static func fanLines(_ chart: HistoryChartSpec, model: SensorsModel) -> [LiveLine] {
         chart.seriesKeys.enumerated().map { index, key in
-            let fan = model.fans.first { $0.index == index }
-            let text = model.loadState == .unavailable ? nil : fan.map { SensorFormat.rpm($0.rpm) }
+            let fan = model.displayedFans.first { $0.index == index }
+            let text = fan.map { SensorFormat.rpm($0.rpm) }
             return LiveLine(seriesKey: key, samples: model.fanSamples(index: index), text: model.loadState.text(text))
         }
     }

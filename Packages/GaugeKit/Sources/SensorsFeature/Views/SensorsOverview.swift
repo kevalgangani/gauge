@@ -2,7 +2,7 @@ import GaugeCore
 import GaugeUI
 import SwiftUI
 
-/// The ring of the hottest sensor, beside its name, the fastest fan and the GPU's average.
+/// The ring of the hottest sensor, beside its name, the fastest fan and the average of the GPU or CPU.
 struct SensorsOverview: View {
     let model: SensorsModel
     let preferences: SensorsPreferences
@@ -31,11 +31,12 @@ struct SensorsOverview: View {
             parts: parts ?? [],
             valueText: model.loadState.text(celsius.map { SensorFormat.degrees(celsius: $0, unit: unit) }),
             label: LocalizedStringResource("Hottest temperature", bundle: .sensorsFeature),
-            isAvailable: model.loadState != .unavailable)
+            isAvailable: model.loadState != .unavailable,
+            spokenValue: celsius.map { Formatters.temperature(celsius: $0, unit: unit) })
     }
 
-    /// The hottest sensor, the fastest fan on a Mac with fans, and the GPU's average where there
-    /// are GPU sensors the user shows.
+    /// The hottest sensor, the fastest fan on a Mac with fans, and the average of the GPU or CPU: as
+    /// many rows in every state, so the overview keeps its height.
     static func rows(
         model: SensorsModel, preferences: SensorsPreferences, unit: TemperatureUnit, fanCount: Int,
         namesFastestFan: Bool
@@ -45,7 +46,7 @@ struct SensorsOverview: View {
             value: model.loadState.text(model.displayedHottest?.label),
             label: LocalizedStringResource("Hottest sensor", bundle: .sensorsFeature))
         let fan = fanCount > 0 ? [fanRow(model, names: namesFastestFan)] : []
-        return [hottest] + fan + gpuRow(model, preferences: preferences, unit: unit)
+        return [hottest] + fan + [averageRow(model, preferences: preferences, unit: unit)]
     }
 
     private static func fanRow(_ model: SensorsModel, names: Bool) -> OverviewRow {
@@ -60,18 +61,20 @@ struct SensorsOverview: View {
                 ?? LocalizedStringResource("Fastest fan", bundle: .sensorsFeature))
     }
 
-    private static func gpuRow(
+    /// The GPU's average where this Mac has GPU sensors the user shows, else the CPU's.
+    private static func averageRow(
         _ model: SensorsModel, preferences: SensorsPreferences, unit: TemperatureUnit
-    ) -> [OverviewRow] {
-        let group = sensorGroups(model.sensors, hidden: []).first { $0.category == .gpu }
-        // Once there are readings it is known whether this Mac has GPU sensors.
-        let isMissing = model.loadState == .ready && group == nil
-        guard !preferences.hiddenGroups.contains(.gpu), !isMissing else { return [] }
+    ) -> OverviewRow {
+        // The sensors last read, not only current ones, so a failed read doesn't swap the row.
+        let hasGPU = model.sensors.contains { $0.category == .gpu } && !preferences.hiddenGroups.contains(.gpu)
+        let category: SensorCategory = hasGPU ? .gpu : .cpu
+        let group = model.displayedGroups.first { $0.category == category }
         let average = group.map { Formatters.temperature(celsius: $0.averageCelsius, unit: unit) }
-        let row = OverviewRow(
-            id: "gpu", symbolName: "gauge.gpu",
-            value: model.loadState.text(model.loadState == .unavailable ? nil : average),
-            label: LocalizedStringResource("GPU average", bundle: .sensorsFeature))
-        return [row]
+        return OverviewRow(
+            id: "average", symbolName: hasGPU ? "gauge.gpu" : "gauge.cpu",
+            value: model.loadState.text(average),
+            label: hasGPU
+                ? LocalizedStringResource("GPU average", bundle: .sensorsFeature)
+                : LocalizedStringResource("CPU average", bundle: .sensorsFeature))
     }
 }

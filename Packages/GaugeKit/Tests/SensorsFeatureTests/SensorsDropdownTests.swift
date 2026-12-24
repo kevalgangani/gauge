@@ -10,21 +10,21 @@ import os
 
 @testable import SensorsFeature
 
-private func sensor(_ label: String, _ category: SensorCategory, _ celsius: Double) -> Sensor {
+func sensor(_ label: String, _ category: SensorCategory, _ celsius: Double) -> Sensor {
     Sensor(id: "hid:\(label)", rawKey: label, source: .hid, label: label, category: category, celsius: celsius)
 }
 
 /// Two CPU and two GPU sensors and one each of memory and storage, as the board draws them.
-private let boardSensors = [
+let boardSensors = [
     sensor("CPU Die 1", .cpu, 62), sensor("CPU Die 2", .cpu, 54), sensor("GPU 1", .gpu, 53), sensor("GPU 2", .gpu, 51),
     sensor("Memory 1", .memory, 44), sensor("SSD 1", .storage, 35),
 ]
-private let boardFans = [fan(0, rpm: 1_860), fan(1, rpm: 1_994)]
+let boardFans = [fan(0, rpm: 1_860), fan(1, rpm: 1_994)]
 
 @Suite(.serialized, .survivesRunLoopStops) @MainActor struct SensorsDropdownTests {
-    private let store = TestDefaults()
+    let store = TestDefaults()
 
-    private func monitor(
+    func monitor(
         _ sensors: [Sensor] = boardSensors, fans: [FanReading] = boardFans, fanCount: Int = 2,
         saved: [String: Any] = [:], unit: @escaping @Sendable () -> TemperatureUnit = { .celsius },
         results: [Result<SensorSnapshot, any Error>]? = nil, sampled: Bool = true
@@ -40,14 +40,14 @@ private let boardFans = [fan(0, rpm: 1_860), fan(1, rpm: 1_994)]
         return monitor
     }
 
-    private func said(_ view: some View) async throws -> String {
+    func said(_ view: some View) async throws -> String {
         try await HostedView(view).elements().map(\.spoken).joined(separator: "|")
     }
 
-    private func overviewIDs(_ monitor: SensorsMonitor) -> [String] {
+    func overviewIDs(_ monitor: SensorsMonitor, fanCount: Int = 2) -> [String] {
         SensorsOverview.rows(
             model: monitor.model, preferences: monitor.preferences, unit: .celsius,
-            fanCount: monitor.fanCount, namesFastestFan: false
+            fanCount: fanCount, namesFastestFan: false
         ).map(\.id)
     }
 
@@ -96,24 +96,6 @@ private let boardFans = [fan(0, rpm: 1_860), fan(1, rpm: 1_994)]
     }
 
     // MARK: - The overview
-
-    @Test func aMacWithoutFansHasNoFanSectionsAndTwoRows() async throws {
-        defer { store.cleanUp() }
-        let monitor = await monitor(fans: [], fanCount: 0)
-        #expect(overviewIDs(monitor) == ["hottest", "gpu"])
-        let said = try await said(monitor.detailView)
-        #expect(!said.contains("Fan history") && !said.contains("rpm"), "\(said)")
-    }
-
-    @Test func theGPURowNeedsAGPUSensorTheUserShows() async {
-        defer { store.cleanUp() }
-        let cpuOnly = await monitor([sensor("CPU Die 1", .cpu, 62)])
-        #expect(overviewIDs(cpuOnly) == ["hottest", "fan"])
-        let loading = await monitor(sampled: false)
-        #expect(overviewIDs(loading) == ["hottest", "fan", "gpu"], "while loading it keeps its height")
-        let hidden = await monitor(saved: ["sensors.hiddenGroups": ["gpu"]])
-        #expect(overviewIDs(hidden) == ["hottest", "fan"])
-    }
 
     /// Who hid the Fans section still learns which fan is the fastest, as the old header said.
     @Test func withTheFansHiddenTheOverviewNamesTheFastest() async throws {
@@ -201,7 +183,7 @@ private let boardFans = [fan(0, rpm: 1_860), fan(1, rpm: 1_994)]
     @Test func theFanGraphHasALineForEachFan() async {
         defer { store.cleanUp() }
         let monitor = await monitor()
-        let chart = SensorsDropdown.fansChart(count: 2)
+        let chart = SensorsDropdown.fansChart(count: 2, fans: monitor.model.fans)
         #expect(chart.seriesKeys == ["fans.0", "fans.1"])
         let lines = SensorsDropdown.fanLines(chart, model: monitor.model)
         #expect(lines.map(\.samples) == [[1_860], [1_994]])
@@ -237,10 +219,10 @@ private let boardFans = [fan(0, rpm: 1_860), fan(1, rpm: 1_994)]
 
     /// Two areas would cover each other; lines in two colours don't. The first is the bars' blue.
     @Test func severalFansAreLinesInColoursOfTheirOwn() {
-        let chart = SensorsDropdown.fansChart(count: 2)
+        let chart = SensorsDropdown.fansChart(count: 2, fans: boardFans)
         #expect(!chart.isFilled)
         #expect(chart.lines.map(\.color) == [GaugeColor.capacity, .orange])
-        #expect(SensorsDropdown.fansChart(count: 1).isFilled)
+        #expect(SensorsDropdown.fansChart(count: 1, fans: boardFans).isFilled)
     }
 
     // MARK: - Combined
@@ -254,7 +236,7 @@ private let boardFans = [fan(0, rpm: 1_860), fan(1, rpm: 1_994)]
         #expect(said.contains("Temperature history"), "\(said)")
         // The graph has no legend there, so only the line of the ring above it.
         #expect(said.contains("Hottest") && !said.contains("CPU") && !said.contains("SoC"), "\(said)")
-        #expect(!said.contains("Fans history") && !said.contains("CPU, average of"), "\(said)")
+        #expect(!said.contains("Fan history") && !said.contains("CPU, average of"), "\(said)")
     }
 
     /// The overview needs the hottest sensor, the fans and the GPU, which the closed read has.

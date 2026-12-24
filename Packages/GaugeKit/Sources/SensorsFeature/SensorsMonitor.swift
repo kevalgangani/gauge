@@ -82,9 +82,6 @@ public final class SensorsMonitor: Feature {
         return inventory
     }
 
-    /// The fans this Mac has.
-    var fanCount: Int { inventory.fanCount }
-
     /// Available when the Mac has a temperature source or a fan.
     public var isAvailable: Bool { inventory.hasTemperatures || inventory.fanCount > 0 }
 
@@ -158,7 +155,8 @@ public final class SensorsMonitor: Feature {
     public var historyCharts: [HistoryChartSpec] {
         let temperature = SensorsDropdown.temperatureChart(
             sensors: model.sensors, hidden: preferences.hiddenGroups, unit: temperatureUnit)
-        let fans = inventory.fanCount > 0 ? [SensorsDropdown.fansChart(count: inventory.fanCount)] : []
+        let fans =
+            inventory.fanCount > 0 ? [SensorsDropdown.fansChart(count: inventory.fanCount, fans: model.fans)] : []
         return (inventory.hasTemperatures ? [temperature] : []) + fans
     }
 

@@ -55,7 +55,9 @@ struct SensorsDetailView: View {
         case SensorsDropdown.fansID: SensorFans(model: model, fanCount: inventory.fanCount)
         case SensorsDropdown.temperaturesID:
             SensorTemperatures(
-                sensors: model.sensors, hidden: preferences.hiddenGroups, unit: unit, loadState: model.loadState)
+                // After repeated failures the last readings are not current ones.
+                sensors: model.status == .unavailable ? [] : model.sensors, hidden: preferences.hiddenGroups,
+                unit: unit, loadState: model.loadState)
         default: EmptyView()
         }
     }
@@ -73,11 +75,11 @@ struct SensorsDetailView: View {
     }
 
     private var fanHistory: some View {
-        let chart = SensorsDropdown.fansChart(count: inventory.fanCount)
+        let chart = SensorsDropdown.fansChart(count: inventory.fanCount, fans: model.fans)
         return HistorySection(
             title: LocalizedStringResource("Fan history", bundle: .sensorsFeature),
             graph: .recorded(chart, SensorsDropdown.fanLines(chart, model: model)),
-            label: LocalizedStringResource("Fans history", bundle: .sensorsFeature),
+            label: LocalizedStringResource("Fan history", bundle: .sensorsFeature),
             isAvailable: model.loadState != .unavailable)
     }
 }

@@ -10,7 +10,7 @@ struct SensorFans: View {
     let fanCount: Int
 
     var body: some View {
-        let shared = SensorFormat.sharedRange(model.fans)
+        let shared = SensorFormat.sharedRange(model.displayedFans)
         Tile(title: LocalizedStringResource("Fans", bundle: .sensorsFeature), qualifier: shared) {
             if model.loadState == .loading {
                 LoadingIndicator().frame(maxWidth: .infinity)
@@ -23,17 +23,17 @@ struct SensorFans: View {
     }
 
     @ViewBuilder private func row(_ index: Int, saysRange: Bool) -> some View {
-        let fan = model.loadState == .unavailable ? nil : model.fans.first { $0.index == index }
+        let fan = model.displayedFans.first { $0.index == index }
         let name = String(localized: SensorsDropdown.fanLabel(index))
-        let value = fan.map { SensorFormat.rpm($0.rpm) }
+        let value = model.loadState.text(fan.map { SensorFormat.rpm($0.rpm) })
         let fraction = fan.flatMap(fanFraction)
         if saysRange, let fan {
             // Fans with ranges of their own say each under their bar.
             BarRow(
-                name: name, value: value ?? "—", fraction: fraction, color: GaugeColor.capacity,
+                name: name, value: value, fraction: fraction, color: GaugeColor.capacity,
                 trailing: SensorFormat.range(fan))
         } else {
-            BarRow(inline: name, value: value ?? "—", fraction: fraction, color: GaugeColor.capacity)
+            BarRow(inline: name, value: value, fraction: fraction, color: GaugeColor.capacity)
         }
     }
 }
