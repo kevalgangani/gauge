@@ -148,8 +148,9 @@ import Testing
         bench.loginItem.needsApproval = true
         let elements = try await bench.general.elements()
         #expect(elements.first(where: isSwitch)?.text == "1")
-        #expect(elements.contains { $0.spoken == "Approve Gauge in System Settings → General → Login Items." })
-        try #require(elements.first { $0.label == "Open Login Items" }).press { bench.loginItem.settingsOpened == 1 }
+        #expect(elements.contains { $0.spoken == "Approve Gauge in System Settings." })
+        let open = try #require(elements.first { $0.label == "Open System Settings" })
+        open.press { bench.loginItem.settingsOpened == 1 }
         #expect(bench.loginItem.settingsOpened == 1)
     }
 

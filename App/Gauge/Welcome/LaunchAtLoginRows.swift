@@ -23,9 +23,9 @@ struct LaunchAtLoginRows: View {
             LaunchAtLoginError(error: error)
         } else if login.needsApproval {
             LabeledContent {
-                Button("Open Login Items", action: loginItem.openSystemSettings)
+                Button("Open System Settings", action: loginItem.openSystemSettings)
             } label: {
-                Text("Approve Gauge in System Settings → General → Login Items.")
+                Text("Approve Gauge in System Settings.")
                     .foregroundStyle(.secondary)
                     .font(.callout)
             }

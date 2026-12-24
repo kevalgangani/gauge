@@ -1,0 +1,42 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "NSAudioCaptureUsageDescription" : {
+      "comment" : "macOS shows this when it asks whether Gauge may record the Mac's sound, which it needs to change one app's volume. 'Sound dropdown' is Gauge's Sound window.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gauge changes the volume of the apps you adjust in the Sound dropdown, and plays them through the output you choose."
+          }
+        }
+      }
+    },
+    "NSLocationUsageDescription" : {
+      "comment" : "macOS shows this when it asks whether Gauge may use the location. 'Location' is macOS's permission; Wi-Fi is the network.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gauge uses Location permission only to show the name of your Wi-Fi network. Your location is never used or stored."
+          }
+        }
+      }
+    },
+    "NSLocationWhenInUseUsageDescription" : {
+      "comment" : "macOS shows this when it asks whether Gauge may use the location. 'Location' is macOS's permission; Wi-Fi is the network.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gauge uses Location permission only to show the name of your Wi-Fi network. Your location is never used or stored."
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}
