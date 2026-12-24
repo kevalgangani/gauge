@@ -1,7 +1,7 @@
 import AppKit
-import GaugeTestSupport
 import Testing
 
+@testable import GaugeTestSupport
 @testable import SwitcherFeature
 
 /// Pins how the switcher closes Gauge's own windows: AppKit animates both, in a loop of its own that
@@ -40,6 +40,8 @@ private final class RecordingWindow: NSWindow {
     private(set) var calls: [String] = []
     private(set) var wasInATask = false
     var isFullscreen = false
+    /// How deep the main run loop is while a test's own code runs.
+    private let loops = MainLoopKeeper.innerLoops
 
     var number: CGWindowID { CGWindowID(windowNumber) }
 
@@ -63,6 +65,8 @@ private final class RecordingWindow: NSWindow {
 
     private func note(_ call: String) {
         calls.append(call)
+        // In a loop that another test runs to press something, the task is that test's.
+        guard MainLoopKeeper.innerLoops == loops else { return }
         if withUnsafeCurrentTask(body: { $0 != nil }) { wasInATask = true }
     }
 }
