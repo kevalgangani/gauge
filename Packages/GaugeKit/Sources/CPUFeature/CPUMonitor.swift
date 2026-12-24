@@ -53,11 +53,13 @@ public final class CPUMonitor: SamplingFeature {
         self.dropdownCustomization = CPUDropdown.customization(settings: settings, preferences: preferences)
         applyPreferences()
         // The monitor reacts to the changes that affect sampling; views observe the preferences.
+        // Only an option of the list asks for a new one; moving a section doesn't.
         preferences.processes.onChange = { [weak self] in
-            self?.processOptionsDidChange()
+            self?.model.processReading.readAgain()
+            self?.processChoicesDidChange()
         }
         dropdownCustomization?.onSectionsChange = { [weak self] in
-            self?.processOptionsDidChange()
+            self?.processChoicesDidChange()
         }
     }
 
@@ -208,6 +210,7 @@ public final class CPUMonitor: SamplingFeature {
         sampleNow()
     }
 
+    /// The picture in Settings is gone.
     public func previewDidClose() {
         guard model.processReading.closePreview() else { return }
         applyPreferences()
@@ -230,14 +233,14 @@ public final class CPUMonitor: SamplingFeature {
 
     /// Applies changed options; samples right away when the open dropdown now needs more or
     /// other process rows than the last sample gathered, so they fill without waiting a tick.
-    private func processOptionsDidChange() {
+    private func processChoicesDidChange() {
         let wasSampling = model.includeProcesses
         let oldLimit = model.processLimit
         let wasGrouping = model.groupsProcesses
-        model.processReading.readAgain()
         applyPreferences()
         let rowsChanged = model.processLimit > oldLimit || model.groupsProcesses != wasGrouping
-        if model.includeProcesses, !wasSampling || rowsChanged || model.processReading.readsOnce {
+        let awaitsOneList = model.processReading.readsOnce && !model.processReading.holdsList
+        if model.includeProcesses, !wasSampling || rowsChanged || awaitsOneList {
             sampleNow()
         }
     }

@@ -235,6 +235,7 @@ public final class MemoryMonitor: SamplingFeature {
         sampleNow()
     }
 
+    /// The picture in Settings is gone.
     public func previewDidClose() {
         guard model.processReading.closePreview() else { return }
         applyPreferences()

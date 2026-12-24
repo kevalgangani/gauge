@@ -51,6 +51,16 @@ import Testing
         #expect(reader.includeProcessesRequests.last == false)
     }
 
+    @Test func movingASectionReadsNothingAgain() async throws {
+        let (monitor, reader) = monitor()
+        monitor.previewDidOpen()
+        await samples(3, of: monitor, reader)
+        let customization = try #require(monitor.dropdownCustomization)
+        customization.setOrder(customization.visibleSectionIDs.reversed())
+        #expect(monitor.model.processReading.holdsList)
+        customization.resetToStandard()
+    }
+
     @Test func anOpenDropdownStaysLiveAndThePictureHoldsAgainAfterIt() async {
         let (monitor, reader) = monitor()
         monitor.previewDidOpen()

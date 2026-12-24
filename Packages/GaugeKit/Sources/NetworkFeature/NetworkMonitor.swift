@@ -234,6 +234,7 @@ public final class NetworkMonitor: SamplingFeature {
         closedDetail()
     }
 
+    /// The picture in Settings is gone.
     public func previewDidClose() {
         guard processes.reading.closePreview() else { return }
         closedDetail()

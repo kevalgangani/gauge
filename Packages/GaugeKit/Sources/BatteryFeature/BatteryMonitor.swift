@@ -266,6 +266,7 @@ public final class BatteryMonitor: Feature {
         refreshMaximumCapacity()
     }
 
+    /// The picture in Settings is gone.
     public func previewDidClose() {
         guard energy.reading.closePreview() else { return }
         updateEnergySampling()
