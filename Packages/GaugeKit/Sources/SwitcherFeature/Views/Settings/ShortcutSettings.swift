@@ -1,3 +1,4 @@
+import GaugeUI
 import SwiftUI
 
 /// The three shortcuts, and whether macOS's own give way to them.
@@ -35,12 +36,7 @@ struct ShortcutSettings: View {
         LabeledContent {
             HStack(alignment: .firstTextBaseline, spacing: 10) {
                 if slot != .allWindows || settings.isAllWindowsEnabled { keys(of: slot) }
-                if slot == .allWindows {
-                    // Not labelsHidden(): with it, VoiceOver's press doesn't reach the switch.
-                    Toggle(isOn: $settings.isAllWindowsEnabled) { Text(verbatim: "") }
-                        .toggleStyle(.switch)
-                        .accessibilityLabel(Text(slot.title))
-                }
+                if slot == .allWindows { BareSwitch(Text(slot.title), isOn: $settings.isAllWindowsEnabled) }
             }
         } label: {
             label(of: slot, detail)

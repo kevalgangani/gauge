@@ -1,3 +1,4 @@
+import GaugeUI
 import SwiftUI
 
 /// The tabs of the switcher's Settings page, in order. The raw values are their ids.
@@ -27,7 +28,9 @@ struct SwitcherSettingsView: View {
             switch tab {
             case .shortcuts:
                 // Also with the permissions, further down: here it is seen as the page opens.
-                if let reason = gate.reason { Section { StandingAsideWarning(reason: reason) } }
+                if let reason = gate.reason {
+                    Section { WarningLabel(Text(PermissionSettings.explanation(of: reason))) }
+                }
                 ShortcutSettings(settings: settings, recorder: recorder)
                 PermissionSettings(reason: gate.reason, permissions: permissions)
             case .appearance:

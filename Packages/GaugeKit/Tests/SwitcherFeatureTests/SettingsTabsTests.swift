@@ -301,3 +301,16 @@ struct SettingsTabsTests {
         }
     }
 }
+
+// MARK: - Pressing
+
+extension SettingsTabsTests {
+    /// By VoiceOver too, though the row shows the name and not the switch.
+    @Test func theThirdShortcutsSwitchCanBePressed() throws {
+        try on(.shortcuts) { rows in
+            let toggle = try #require(rows.root.first(.checkBox, label: "All windows"))
+            toggle.press { settings.isAllWindowsEnabled }
+            #expect(settings.isAllWindowsEnabled)
+        }
+    }
+}

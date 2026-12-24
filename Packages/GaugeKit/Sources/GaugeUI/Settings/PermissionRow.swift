@@ -19,11 +19,7 @@ public struct PermissionRow: View {
         LabeledContent {
             Button(action: action) { button }
         } label: {
-            Label {
-                text
-            } icon: {
-                Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.yellow)
-            }
+            WarningLabel(text)
         }
     }
 }

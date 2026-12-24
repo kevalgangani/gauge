@@ -69,17 +69,17 @@ struct ChosenApp: Identifiable {
     let name: String
     let icon: NSImage
 
+    /// The apps with `ids`, by name. One that is gone has its identifier for a name.
     @MainActor
-    init(id: String) {
-        self.id = id
-        let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id)
-        name = url.map { FileManager.default.displayName(atPath: $0.path) } ?? id
-        icon = url.map { NSWorkspace.shared.icon(forFile: $0.path) } ?? NSWorkspace.shared.icon(for: .applicationBundle)
-    }
-
-    @MainActor
-    static func sorted(_ ids: some Sequence<String>) -> [ChosenApp] {
-        ids.map(ChosenApp.init).sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+    static func sorted(
+        _ ids: some Sequence<String>, from applications: any ApplicationResolving = WorkspaceApplications()
+    ) -> [ChosenApp] {
+        ids.map { id in
+            let app = applications.application(bundleID: id)
+            return ChosenApp(
+                id: id, name: app?.name ?? id, icon: app?.icon ?? NSWorkspace.shared.icon(for: .applicationBundle))
+        }
+        .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }
 }
 
@@ -138,7 +138,7 @@ extension SwitcherSettings {
     }
 
     private static func bundleIdentifiers(at urls: [URL]) -> [String] {
-        urls.compactMap { Bundle(url: $0)?.bundleIdentifier }
+        urls.compactMap(WorkspaceApplications().bundleID(ofAppAt:))
             .reduce(into: []) { if !$0.contains($1) { $0.append($1) } }
     }
 }
