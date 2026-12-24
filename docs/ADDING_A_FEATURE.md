@@ -227,8 +227,9 @@ Every item with a `warningRule` also gets "Notify Me" in Settings: a notificatio
 - Do the blocking read off the main actor and assign the result back on it, as `CPUModel` does:
 
   ```swift
-  private nonisolated static func read(from reader: any CPUReading, ...) async -> Result<CPUSnapshot, any Error> {
-      await readInBackground { [reader] in try reader.read(...) }
+  switch await readInBackground({ [reader] in try reader.read(...) }) {
+  case .success(let snapshot): record(snapshot)
+  case .failure(let error): status = failures.failure(error, hasValue: load != nil)
   }
   ```
 
