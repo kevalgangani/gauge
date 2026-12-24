@@ -150,7 +150,7 @@ import os
         #expect(
             try await spoken(gpu) == [
                 "GPU", "GPU load, Loading", "Renderer, Loading", "Tiler, Loading", "Apple M4 Max, 32 cores",
-                "Usage history", "Time range, Last 10 min", "GPU history, No data",
+                "Usage history", "Time range, Last 10 min", "GPU history, Loading",
                 "Details", "Renderer, Loading", "Tiler, Loading",
             ])
     }

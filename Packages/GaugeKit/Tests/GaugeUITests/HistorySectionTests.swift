@@ -35,7 +35,7 @@ import Testing
                 [ChartSeries(id: "user", color: .blue, label: "User", values: values)],
                 legend: [LegendItem(color: .blue, label: "User", value: "24%")], range: 0...1, stacked: true,
                 format: { Formatters.percent($0) }, recordedAs: recorded),
-            label: "CPU history", isAvailable: true, opensAt: opensAt)
+            label: "CPU history", loadState: .ready, opensAt: opensAt)
     }
 
     /// Network's graph, which records the lines it draws.
@@ -51,7 +51,7 @@ import Testing
                     LiveLine(seriesKey: "network.upload", samples: Array(repeating: 5e5, count: 300), text: "0.5 MB/s"),
                     LiveLine(seriesKey: "network.download", samples: Array(repeating: 2e6, count: 300), text: "2 MB/s"),
                 ]),
-            label: "Network history", isAvailable: true
+            label: "Network history", loadState: .ready
         )
         .environment(\.historySource, source(selection: selection))
     }
@@ -75,7 +75,7 @@ import Testing
             let live = [LiveLine(seriesKey: "network.download", samples: [2e6], text: "2 MB/s")]
             return HistorySection(
                 title: "Traffic", graph: .recorded(HistoryPreviewData.charts[1], live, showsLegend: showsLegend),
-                label: "Network history", isAvailable: true)
+                label: "Network history", loadState: .ready)
         }
         #expect(try await spoken(view(showsLegend: true)).contains("Download, 2 MB/s"))
         #expect(try await spoken(view(showsLegend: false)).last?.hasPrefix("Network history") == true)
@@ -270,7 +270,7 @@ import Testing
             let live = LiveLine(seriesKey: "a", samples: Array(repeating: 5, count: 300), text: "5")
             return try await HostedView(
                 HistorySection(
-                    title: "Graph", graph: .recorded(spec, [live]), label: "Graph", isAvailable: true
+                    title: "Graph", graph: .recorded(spec, [live]), label: "Graph", loadState: .ready
                 ).background(.white)
             ).picture()?.tiffRepresentation
         }

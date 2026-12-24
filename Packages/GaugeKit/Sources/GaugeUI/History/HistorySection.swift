@@ -58,7 +58,7 @@ public struct HistorySection: View {
     private let title: LocalizedStringResource
     private let graph: LiveGraph
     private let label: LocalizedStringResource
-    private let isAvailable: Bool
+    private let loadState: LoadState
     private let keepsLegendInCombined: Bool
     private let opensAt: GraphRange
     private var footer: AnyView?
@@ -76,18 +76,19 @@ public struct HistorySection: View {
     ///   - title: The section's title, for example "Usage history".
     ///   - graph: The lines, live and recorded.
     ///   - label: What VoiceOver calls the live graph, for example "CPU history".
-    ///   - isAvailable: `false` dims the live graph and reads "No data".
+    ///   - loadState: Whether the live graph has a reading, as the module's ring takes it: while one is on
+    ///     its way VoiceOver reads "Loading", and a failed one dims the graph.
     ///   - keepsLegendInCombined: Whether the legend stays in an open block of the Combined dropdown. Only
     ///     for a graph whose colours mean something else in the ring above it.
     ///   - opensAt: The range drawn until the user picks one, if something of it is recorded.
     public init(
-        title: LocalizedStringResource, graph: LiveGraph, label: LocalizedStringResource, isAvailable: Bool,
+        title: LocalizedStringResource, graph: LiveGraph, label: LocalizedStringResource, loadState: LoadState,
         keepsLegendInCombined: Bool = false, opensAt: GraphRange = .live
     ) {
         self.title = title
         self.graph = graph
         self.label = label
-        self.isAvailable = isAvailable
+        self.loadState = loadState
         self.keepsLegendInCombined = keepsLegendInCombined
         self.opensAt = opensAt
     }
@@ -244,12 +245,12 @@ public struct HistorySection: View {
                 MirroredChart(
                     up: series[0], down: series[1], peak: domain.upperBound, isFilled: chart.isFilled, label: label,
                     format: chart.format,
-                    isAvailable: isAvailable)
+                    loadState: loadState)
             } else {
                 HistoryChart(
                     series: series, range: domain, stacked: false, isFilled: chart.isFilled, label: label,
                     format: chart.format,
-                    isAvailable: isAvailable)
+                    loadState: loadState)
             }
             if showsLegend {
                 legend(
@@ -265,7 +266,7 @@ public struct HistorySection: View {
                     ChartSeries(
                         id: $0.id, color: $0.color, label: $0.label, values: Self.recent($0.values, count: count))
                 }, range: range, stacked: stacked, isFilled: chart?.isFilled ?? true, label: label, format: format,
-                isAvailable: isAvailable)
+                loadState: loadState)
             self.legend(legend)
         }
     }

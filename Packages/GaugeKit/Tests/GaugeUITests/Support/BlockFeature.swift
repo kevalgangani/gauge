@@ -60,7 +60,7 @@ import SystemKit
                     [ChartSeries(id: "user", color: .blue, label: "User", values: [0.1, 0.24])],
                     legend: [LegendItem(color: .blue, label: "User", value: "24%")], range: 0...1, stacked: true,
                     format: { Formatters.percent($0) }, recordedAs: nil),
-                label: "CPU history", isAvailable: true, keepsLegendInCombined: keepsLegend)
+                label: "CPU history", loadState: .ready, keepsLegendInCombined: keepsLegend)
         case "cores": Tile(title: "Cores") { Text(verbatim: "14") }
         default: processes
         }

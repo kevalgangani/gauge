@@ -26,7 +26,7 @@ struct DiskActivity: View {
                     line("disk.read", history.map(\.readBytesPerSecond), rates?.readBytesPerSecond),
                     line("disk.write", history.map(\.writeBytesPerSecond), rates?.writeBytesPerSecond),
                 ]),
-            label: LocalizedStringResource("Disk Activity", bundle: .diskFeature), isAvailable: rates != nil
+            label: LocalizedStringResource("Disk Activity", bundle: .diskFeature), loadState: model.activityLoadState
         )
         .footer {
             if mode == .perDisk, model.activityStatus != .unavailable, !model.driveRates.isEmpty {

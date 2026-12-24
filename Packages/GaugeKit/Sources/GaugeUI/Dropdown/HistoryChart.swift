@@ -55,7 +55,7 @@ public struct HistoryChart: View {
     private let isFilled: Bool
     private let label: LocalizedStringResource
     private let format: @Sendable (Double) -> String
-    private let isAvailable: Bool
+    private let loadState: LoadState
 
     /// Creates a history chart.
     ///
@@ -67,11 +67,12 @@ public struct HistoryChart: View {
     ///     their areas nobody could tell that they add up.
     ///   - label: What VoiceOver calls the chart, for example "CPU history".
     ///   - format: Formats a raw sample for VoiceOver; defaults to a whole percentage of 1.
-    ///   - isAvailable: `false` dims the chart and reads "No data" (spec §5.1 "Unavailable").
+    ///   - loadState: Without samples VoiceOver reads "Loading", or "No data" once a read failed, which also
+    ///     dims the chart.
     public init(
         series: [ChartSeries], range: ClosedRange<Double>, stacked: Bool, isFilled: Bool = true,
         label: LocalizedStringResource,
-        format: @escaping @Sendable (Double) -> String = { Formatters.percent($0) }, isAvailable: Bool = true
+        format: @escaping @Sendable (Double) -> String = { Formatters.percent($0) }, loadState: LoadState = .ready
     ) {
         self.series = series
         self.range = range
@@ -79,7 +80,7 @@ public struct HistoryChart: View {
         self.isFilled = isFilled || stacked
         self.label = label
         self.format = format
-        self.isAvailable = isAvailable
+        self.loadState = loadState
     }
 
     /// One VoiceOver phrase per series with a finite sample: its label and latest raw value.
@@ -94,11 +95,12 @@ public struct HistoryChart: View {
         }
     }
 
-    /// What VoiceOver reads as a chart's value: the phrases of its series, or that there is nothing.
-    static func spoken(_ summary: [String]) -> Text {
-        summary.isEmpty
-            ? Text("No data", bundle: .module)
-            : Text(verbatim: summary.formatted(.list(type: .and, width: .narrow)))
+    /// What VoiceOver reads as a chart's value: the phrases of its series, or why there are none.
+    static func spoken(_ summary: [String], _ loadState: LoadState = .ready) -> Text {
+        let value =
+            loadState == .unavailable || summary.isEmpty
+            ? nil : summary.formatted(.list(type: .and, width: .narrow))
+        return Text(verbatim: ValueRow.spokenText(loadState.text(value)))
     }
 
     /// Cumulative bands per sample index, series in order, aligned on the newest sample.
@@ -147,7 +149,7 @@ public struct HistoryChart: View {
             showsCentreLine: false,
             isFilled: isFilled,
             label: label,
-            summary: isAvailable ? Self.accessibilitySummary(series, format: format) : [],
-            isAvailable: isAvailable)
+            summary: Self.accessibilitySummary(series, format: format),
+            loadState: loadState)
     }
 }
