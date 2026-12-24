@@ -4,7 +4,7 @@ import Foundation
 public struct KnownDevice: Codable, Sendable, Equatable {
     /// The device's name, as macOS showed it when last seen.
     public let name: String
-    /// Its kind, as the Battery feature names it (`mouse`, `headphones`…).
+    /// Its kind, as the Bluetooth feature names it (`mouse`, `headphones`…).
     public let kind: String
 
     /// Creates a remembered device.
@@ -45,9 +45,7 @@ public final class SettingsStore {
 
     /// Whether the item with `itemID` is enabled, or `default` if never set.
     public func isEnabled(itemID: String, default fallback: Bool) -> Bool {
-        let key = Self.enabledKey(itemID)
-        guard defaults.object(forKey: key) != nil else { return fallback }
-        return defaults.bool(forKey: key)
+        defaults.flag(forKey: Self.enabledKey(itemID), default: fallback)
     }
 
     /// Persists whether the item with `itemID` is enabled.
@@ -78,9 +76,7 @@ public final class SettingsStore {
 
     /// Whether the warning is enabled for `itemID`, or `default` if never set.
     public func warningEnabled(itemID: String, default fallback: Bool) -> Bool {
-        let key = Self.warningEnabledKey(itemID)
-        guard defaults.object(forKey: key) != nil else { return fallback }
-        return defaults.bool(forKey: key)
+        defaults.flag(forKey: Self.warningEnabledKey(itemID), default: fallback)
     }
 
     /// Persists whether the warning is enabled for `itemID`.
@@ -217,12 +213,10 @@ public final class SettingsStore {
     /// spacer width), after it was removed from the menu bar. Warning settings are the
     /// template's and stay.
     public func removeInstanceSettings(itemID: String) {
-        for key in [
-            Self.styleKey(itemID), Self.showValueKey(itemID), Self.colorKey(itemID), Self.graphWidthKey(itemID),
-            Self.textSizeKey(itemID), Self.textWeightKey(itemID), Self.spacerWidthKey(itemID),
-        ] {
+        for key in [Self.styleKey(itemID), Self.showValueKey(itemID), Self.spacerWidthKey(itemID)] {
             defaults.removeObject(forKey: key)
         }
+        setAppearance(.standard, keyPrefix: "item.\(itemID)")
     }
 
     private func store(_ value: String?, forKey key: String) {
@@ -253,10 +247,7 @@ public final class SettingsStore {
 
     /// Whether long-term history is recorded. Defaults to true.
     public var keepsHistory: Bool {
-        get {
-            guard defaults.object(forKey: Self.keepsHistoryKey) != nil else { return true }
-            return defaults.bool(forKey: Self.keepsHistoryKey)
-        }
+        get { defaults.flag(forKey: Self.keepsHistoryKey, default: true) }
         set { defaults.set(newValue, forKey: Self.keepsHistoryKey) }
     }
 
@@ -288,14 +279,6 @@ public final class SettingsStore {
     private static func moduleEnabledKey(_ id: FeatureID) -> String { "module.\(id.rawValue).enabled" }
 
     private static func spacerWidthKey(_ id: String) -> String { "item.\(id).spacerWidth" }
-
-    private static func colorKey(_ itemID: String) -> String { "item.\(itemID).color" }
-
-    private static func graphWidthKey(_ itemID: String) -> String { "item.\(itemID).graphWidth" }
-
-    private static func textSizeKey(_ itemID: String) -> String { "item.\(itemID).textSize" }
-
-    private static func textWeightKey(_ itemID: String) -> String { "item.\(itemID).textWeight" }
 
     private static func enabledKey(_ itemID: String) -> String { "item.\(itemID).enabled" }
 

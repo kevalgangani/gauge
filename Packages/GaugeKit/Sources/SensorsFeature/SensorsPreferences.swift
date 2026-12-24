@@ -2,11 +2,11 @@ import Foundation
 import GaugeCore
 import Observation
 
-/// The Temperature dropdown's options, stored in `UserDefaults`.
+/// The Sensors dropdown's options, stored in `UserDefaults`.
 ///
 /// Keys never change once shipped: `sensors.hiddenGroups` (an array of category raw
-/// values). `sensors.showFans` is retired, since the fans moved to their own dropdown;
-/// don't reuse it.
+/// values). `sensors.showFans` is retired, since the Dropdown tab shows and hides the
+/// fans; don't reuse it.
 @MainActor
 @Observable
 final class SensorsPreferences {

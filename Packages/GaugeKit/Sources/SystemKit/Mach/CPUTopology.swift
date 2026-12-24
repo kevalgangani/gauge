@@ -80,14 +80,14 @@ extension CPUTopology {
 
     /// Reads the topology of this Mac.
     public static func current() -> CPUTopology {
-        let levels = (0..<(sysctlInt("hw.nperflevels") ?? 0)).map { level in
+        let levels = (0..<(number("hw.nperflevels") ?? 0)).map { level in
             ReportedLevel(
-                name: sysctlString("hw.perflevel\(level).name"),
-                coreCount: sysctlInt("hw.perflevel\(level).logicalcpu"))
+                name: Sysctl.string("hw.perflevel\(level).name"),
+                coreCount: number("hw.perflevel\(level).logicalcpu"))
         }
         return make(
-            brand: sysctlString("machdep.cpu.brand_string"), levels: levels, clusterTypes: clusterTypes(),
-            logicalCores: sysctlInt("hw.logicalcpu") ?? 1)
+            brand: Sysctl.string("machdep.cpu.brand_string"), levels: levels, clusterTypes: clusterTypes(),
+            logicalCores: number("hw.logicalcpu") ?? 1)
     }
 
     /// Builds a topology from what the system says.
@@ -163,19 +163,7 @@ extension CPUTopology {
         return inOrder == Array(0..<inOrder.count) ? inOrder.compactMap { types[$0] } : []
     }
 
-    private static func sysctlInt(_ name: String) -> Int? {
-        var value: Int32 = 0
-        var size = MemoryLayout<Int32>.size
-        guard sysctlbyname(name, &value, &size, nil, 0) == 0 else { return nil }
-        return Int(value)
-    }
-
-    private static func sysctlString(_ name: String) -> String? {
-        var size = 0
-        guard sysctlbyname(name, nil, &size, nil, 0) == 0, size > 0 else { return nil }
-        var buffer = [CChar](repeating: 0, count: size)
-        guard sysctlbyname(name, &buffer, &size, nil, 0) == 0 else { return nil }
-        let bytes = buffer.prefix { $0 != 0 }.map { UInt8(bitPattern: $0) }
-        return String(bytes: bytes, encoding: .utf8)
+    private static func number(_ name: String) -> Int? {
+        (try? Sysctl.value(name, initial: Int32(0))).map(Int.init)
     }
 }
