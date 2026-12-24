@@ -16,7 +16,7 @@ public final class CPUMonitor: Feature {
     public static let id: FeatureID = "cpu"
     /// User-visible name.
     public static let displayName = LocalizedStringResource("CPU", bundle: .cpuFeature)
-    /// SF Symbol shown in Settings, `"cpu"`.
+    /// Symbol shown in Settings.
     public static let symbolName = "gauge.cpu"
     /// Colour of its tile in Settings.
     public static let tint = Color.blue
@@ -28,11 +28,12 @@ public final class CPUMonitor: Feature {
     let model: CPUModel
     /// The dropdown's options, shared by the detail and settings views.
     let preferences: CPUPreferences
-    /// The dropdown's sections, colours and apps row, edited in Edit Dropdown.
+    /// The dropdown's sections, colours and apps row, changed on the Dropdown tab of Settings.
     public let dropdownCustomization: DropdownCustomization?
     private var subscription: SamplerSubscription?
     private var openDetails = DetailOpenCount()
     private var freshness = HistoryFreshness()
+
     /// Creates the feature, reading the CPU from the system.
     public convenience init() {
         self.init(reader: SystemCPUReader())
@@ -44,15 +45,20 @@ public final class CPUMonitor: Feature {
     }
 
     /// Creates the feature with its options read from `preferences`.
-    init(reader: any CPUReading, preferences: CPUPreferences, settings: SettingsStore = SettingsStore()) {
-        self.model = CPUModel(reader: reader)
+    init(
+        reader: any CPUReading, topology: CPUTopology = .current(), preferences: CPUPreferences,
+        settings: SettingsStore = SettingsStore()
+    ) {
+        self.model = CPUModel(reader: reader, topology: topology)
         self.preferences = preferences
         self.dropdownCustomization = CPUDropdown.customization(settings: settings)
         applyPreferences()
-        // The pattern for Plan 2 features: the monitor owns the preferences and reacts to
-        // changes that affect sampling through `onChange`; views observe them directly.
-        preferences.onChange = { [weak self] in
-            self?.preferencesDidChange()
+        // The monitor reacts to the changes that affect sampling; views observe the preferences.
+        preferences.processes.onChange = { [weak self] in
+            self?.processOptionsDidChange()
+        }
+        dropdownCustomization?.onSectionsChange = { [weak self] in
+            self?.processOptionsDidChange()
         }
     }
 
@@ -64,11 +70,11 @@ public final class CPUMonitor: Feature {
     public var menuBarItems: [MenuBarItem] { [totalItem, loadItem] }
 
     /// The GPU module, where CPU's dropdown used to show the GPU.
-    public var relatedModules: [RelatedModule] { [RelatedModule(sectionID: "gpu", featureID: "gpu")] }
+    public var relatedModules: [RelatedModule] { [CPUDropdown.gpuModule] }
 
     /// The total-load item, shown by default.
     private var totalItem: MenuBarItem {
-        let item = MenuBarItem(
+        MenuBarItem(
             id: "cpu", title: Self.displayName, caption: Self.displayName,
             summary: LocalizedStringResource("Total processor load across all cores.", bundle: .cpuFeature),
             symbolName: Self.symbolName, tint: .blue, defaultEnabled: true,
@@ -78,14 +84,13 @@ public final class CPUMonitor: Feature {
                 margin: 0.05),
             formatThreshold: { Formatters.percent($0) },
             reading: { [model] in Self.menuBarReading(model) })
-        return item
     }
 
     /// The 1-minute load average item, off by default.
     private var loadItem: MenuBarItem {
-        let title = LocalizedStringResource("Load Average", bundle: .cpuFeature)
-        return MenuBarItem(
-            id: Self.loadItemID, title: title, caption: LocalizedStringResource("Load", bundle: .cpuFeature),
+        MenuBarItem(
+            id: Self.loadItemID, title: LocalizedStringResource("Load Average", bundle: .cpuFeature),
+            caption: LocalizedStringResource("Load", bundle: .cpuFeature),
             summary: LocalizedStringResource(
                 "Runnable threads averaged over the last minute; the CPU is full at its core count.",
                 bundle: .cpuFeature),
@@ -96,7 +101,7 @@ public final class CPUMonitor: Feature {
             reading: { [model] in Self.loadReading(model) })
     }
 
-    /// The Load Average item's id.
+    /// The Load Average item's id, also its history chart's.
     static let loadItemID = "cpu.load"
 
     /// Red above a load the user picks between 1 and twice the core count, 1.5 × the core
@@ -146,33 +151,28 @@ public final class CPUMonitor: Feature {
         AnyView(CPUDetailView(model: model, preferences: preferences, customization: dropdownCustomization))
     }
 
-    /// The dropdown options: whether to show cores and how many top processes.
-    public var settingsView: AnyView? { AnyView(CPUSettingsView(preferences: preferences)) }
-
-    /// The dropdown options appear once, under the total-load item.
-    public func settingsView(for itemID: String) -> AnyView? {
-        itemID == Self.loadItemID ? nil : settingsView
+    /// The graph and the first processes, or nil without either: the processes' section can be shown and
+    /// yet list none.
+    public var combinedDetail: AnyView? {
+        let hasGraph = dropdownCustomization?.isShown(CPUDropdown.graph.id) != false
+        return hasGraph || listsProcesses ? markedSections : nil
     }
+
+    /// The options of the process list and the cores, among the dropdown's contents.
+    public func settingsRows(in group: SettingsRowGroup) -> AnyView? {
+        guard group == .dropdownContents else { return nil }
+        return AnyView(CPUSettingsRows(preferences: preferences, customization: dropdownCustomization))
+    }
+
+    /// Every option has its place in ``settingsRows(in:)``.
+    public var settingsView: AnyView? { nil }
 
     /// "Open Activity Monitor".
     public var menuItems: [DropdownMenuItem] { [.openActivityMonitor] }
 
-    /// The CPU history chart: total load on a fixed 0 to 100% axis.
+    /// The total load, and the 1 minute load average.
     public var historyCharts: [HistoryChartSpec] {
-        let total = HistoryLine(
-            seriesKey: "cpu.total", label: LocalizedStringResource("Total", bundle: .cpuFeature),
-            color: GaugeColor.userLoad)
-        let chart = HistoryChartSpec(
-            id: "cpu", title: Self.displayName, layout: .lines([total]), scale: .fixed(0...1),
-            format: { Formatters.percent($0) })
-        let load = HistoryLine(
-            seriesKey: "cpu.load1", label: LocalizedStringResource("1 min", bundle: .cpuFeature),
-            color: GaugeColor.userLoad)
-        let loadChart = HistoryChartSpec(
-            id: Self.loadItemID, title: LocalizedStringResource("Load Average", bundle: .cpuFeature),
-            layout: .lines([load]), scale: .peak(floor: Double(max(model.topology.coreCount, 1))),
-            format: { Self.formatLoad($0) })
-        return [chart, loadChart]
+        [CPUHistoryCharts.usage, CPUHistoryCharts.loadAverage(coreCount: model.topology.coreCount)]
     }
 
     /// The total load and the 1-minute load average once per sample; nothing while stopped,
@@ -205,12 +205,18 @@ public final class CPUMonitor: Feature {
     }
 
     /// Starts collecting per-process times while the detail view is visible, unless the
-    /// Top Processes tile is turned off.
+    /// process list is turned off or its section hidden.
     public func detailDidOpen() {
         openDetails.open()
         applyPreferences()
         sampleNow()
     }
+
+    /// Samples at once, without processes: the summary has no list of them.
+    public func summaryDidOpen() { sampleNow() }
+
+    /// Nothing went on for it.
+    public func summaryDidClose() {}
 
     /// Stops collecting per-process times, which are only shown in the detail view.
     public func detailDidClose() {
@@ -219,16 +225,22 @@ public final class CPUMonitor: Feature {
     }
 
     /// Copies the process options into the model: sample processes only while the
-    /// detail view is open and the tile lists at least one.
+    /// detail view is open and shows a list with at least one.
     private func applyPreferences() {
-        model.processLimit = preferences.topProcessCount
-        model.groupsProcesses = preferences.groupsProcesses
-        model.includeProcesses = openDetails.isOpen && preferences.topProcessCount > 0
+        model.processLimit = preferences.processes.topProcessCount
+        model.groupsProcesses = preferences.processes.groupsProcesses
+        model.includeProcesses = openDetails.isOpen && listsProcesses
+    }
+
+    /// Whether the dropdown has a list of processes.
+    private var listsProcesses: Bool {
+        preferences.processes.topProcessCount > 0
+            && dropdownCustomization?.isShown(CPUDropdown.processes.id) != false
     }
 
     /// Applies changed options; samples right away when the open dropdown now needs more or
     /// other process rows than the last sample gathered, so they fill without waiting a tick.
-    private func preferencesDidChange() {
+    private func processOptionsDidChange() {
         let wasSampling = model.includeProcesses
         let oldLimit = model.processLimit
         let wasGrouping = model.groupsProcesses
