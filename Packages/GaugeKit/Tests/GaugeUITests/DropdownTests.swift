@@ -146,6 +146,26 @@ import Testing
         #expect((image.drawnColumns(in: 233...291) != nil) == hasSettings)
     }
 
+    /// In line with the sections below, 14 points from the dropdown's edge, however wide the symbol is.
+    /// Within a point: symbols of one size have slightly different margins of their own.
+    @Test(
+        arguments: ["chart.bar", "gauge.disk", "wifi", "bolt", "headphones", "speaker.wave.2", "chevron.backward"],
+        [LayoutDirection.leftToRight, .rightToLeft])
+    func theLeftSymbolStartsWhereTheSectionsDo(symbolName: String, direction: LayoutDirection) throws {
+        let command = DropdownMenuItem(id: "command", title: "Open", symbolName: symbolName) {}
+        let view = header.environment(\.dropdownCommand, command)
+            .padding(.horizontal, DropdownContainer<EmptyView, EmptyView>.inset)
+            .environment(\.layoutDirection, direction)
+        let image = try #require(ViewRenderer.image(of: view, width: 320, isDark: false))
+        if direction == .leftToRight {
+            let symbol = try #require(image.drawnColumns(in: 0...60, above: 0.2))
+            #expect((13...14).contains(symbol.lowerBound), "\(symbol)")
+        } else {
+            let symbol = try #require(image.drawnColumns(in: 260...319, above: 0.2))
+            #expect((305...306).contains(symbol.upperBound), "\(symbol)")
+        }
+    }
+
     /// A module opened from the Combined dropdown leads back to it, beside its own command.
     @Test(arguments: [false, true])
     func aWayBackLeavesTheTitleCentred(hasCommand: Bool) throws {

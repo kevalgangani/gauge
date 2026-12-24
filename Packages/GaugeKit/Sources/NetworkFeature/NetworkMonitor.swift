@@ -18,7 +18,7 @@ public final class NetworkMonitor: SamplingFeature {
     /// SF Symbol shown in Settings, `"network"`.
     public static let symbolName = "gauge.network"
     /// Colour of its tile in Settings.
-    public static let tint = Color.purple
+    public static let tint = Color.indigo
     /// The line under its name in Settings.
     public static let summary = LocalizedStringResource("Upload and download speeds.", bundle: .networkFeature)
 

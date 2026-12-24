@@ -25,6 +25,22 @@ import Testing
 }
 
 @Suite(.survivesRunLoopStops) @MainActor struct DisclosureRowTests {
+    /// As grey as a label's note, and not in the weight of a value.
+    @Test func aValueThatSaysSomethingIsAwayIsQuiet() throws {
+        func value(isAway: Bool) throws -> (strength: CGFloat, start: CGFloat) {
+            let row = DisclosureRow(id: "row", canOpen: false, trailing: "Not connected", isAway: isAway) {
+                Text(verbatim: "VPN")
+            } detail: {
+            }
+            let image = try #require(ViewRenderer.image(of: row.font(.callout), width: 292, isDark: false))
+            let strength = image.colors(columns: 150..<292).compactMap { $0?.alphaComponent }.max() ?? 0
+            return (strength, try #require(image.drawnColumns(in: 100...291)).lowerBound)
+        }
+        let (here, away) = (try value(isAway: false), try value(isAway: true))
+        #expect(away.strength < here.strength * 0.75, "\(away) \(here)")
+        #expect(away.start > here.start, "\(away) \(here)")
+    }
+
     private func row(_ id: String, canOpen: Bool = true) -> some View {
         DisclosureRow(id: id, canOpen: canOpen) {
             Text(verbatim: "Row \(id)")
