@@ -231,6 +231,28 @@ import Testing
         #expect(opened == [NetworkOptionsView.locationPrivacyURL])
     }
 
+    /// Opening beside the picture goes on reading, and the list stays on screen meanwhile.
+    @Test func aDropdownBesideThePictureKeepsItsList() async throws {
+        let processes = FakeProcessReader([.success([ProcessTraffic(pid: 7, name: "busy", download: 10, upload: 5)])])
+        let store = TestDefaults()
+        defer { store.cleanUp() }
+        let monitor = NetworkMonitor(
+            reader: FakeNetworkReader(MadeUpNetwork.snapshots),
+            preferences: NetworkPreferences(defaults: store.defaults), locationAccess: FakeLocationAccess(),
+            publicAddress: FakePublicAddress.both(), changeWatcher: FakeNetworkChangeWatcher(),
+            configurationReader: FakeConfigurationReader(MadeUpNetwork.configuration),
+            processReader: processes, settings: SettingsStore(defaults: store.defaults))
+        monitor.previewDidOpen()
+        #expect(await waitUntil { !monitor.processes.isSampling && monitor.processes.processes != nil })
+        let listed = monitor.processes.processes
+        monitor.detailDidOpen()
+        #expect(monitor.processes.processes == listed && monitor.processes.isSampling)
+        #expect(await waitUntil { processes.readCount >= 2 })
+        #expect(monitor.processes.processes?.isEmpty == false)
+        monitor.detailDidClose()
+        monitor.previewDidClose()
+    }
+
     @Test func aSummaryReadsNoProcesses() async throws {
         let processes = FakeProcessReader()
         let reader = FakeNetworkReader(MadeUpNetwork.snapshots)

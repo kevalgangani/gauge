@@ -162,7 +162,9 @@ public final class CPUModel {
             if let average = snapshot.loadAverage { loadAverageHistory.append(average) }
             sampleStamp += 1
             let isComplete = withProcesses && previousIncludedProcesses
-            if !processReading.readsOnce || (isComplete && !processReading.holdsList) { topProcesses = usage.processes }
+            // While the list is wanted only a complete one replaces it: a read without processes, or
+            // without an earlier one to compare with, lists nothing.
+            if isComplete || !includeProcesses { topProcesses = usage.processes }
             if isComplete {
                 hasProcessSample = true
                 processReading.received()

@@ -1,5 +1,6 @@
 import GaugeCore
 import GaugeTestSupport
+import SystemKit
 import Testing
 
 @testable import MemoryFeature
@@ -33,5 +34,26 @@ import Testing
         #expect(reader.includeProcessesRequests.last == false)
         monitor.previewDidClose()
         #expect(!monitor.model.includeProcesses)
+    }
+
+    /// A dropdown can open beside the picture while a read without processes is on its way. That read
+    /// must not empty the list the picture has.
+    @Test func aDropdownBesideThePictureKeepsItsListUntilItHasItsOwn() async {
+        let footprint = [ProcessMemoryFootprint(pid: 7, name: "busy", bytes: 1 << 30)]
+        let model = MemoryModel(
+            reader: FakeMemoryReader([
+                .success(memorySnapshot(processes: footprint, at: 1)), .success(memorySnapshot(at: 2)),
+                .success(memorySnapshot(processes: footprint, at: 3)),
+            ]))
+        model.processReading.openPreview()
+        model.includeProcesses = true
+        await model.sample()
+        #expect(!model.topProcesses.isEmpty)
+        let inFlight = Task { await model.sample() }
+        // It has asked for no processes and waits for its read.
+        await Task.yield()
+        model.processReading.openDetail()
+        await inFlight.value
+        #expect(model.hasProcessSample && !model.topProcesses.isEmpty)
     }
 }

@@ -1,5 +1,6 @@
 import GaugeCore
 import GaugeTestSupport
+import SystemKit
 import Testing
 
 @testable import CPUFeature
@@ -61,5 +62,31 @@ import Testing
         #expect(reader.includeProcessesRequests.last == false)
         monitor.previewDidClose()
         #expect(!monitor.model.includeProcesses)
+    }
+
+    /// A dropdown can open beside the picture, when the picture has its list and reads none. The first
+    /// read after that has no earlier one with processes to be compared with, and lists nothing: it must
+    /// not take the place of the list, or the dropdown says "No processes to show".
+    @Test func aDropdownBesideThePictureKeepsItsListUntilItHasItsOwn() async {
+        func reading(_ second: Int, processes: Bool) -> Result<CPUSnapshot, any Error> {
+            let busy = [ProcessCPUTime(pid: 7, name: "busy", cpuTimeNanos: UInt64(second) * 500_000_000)]
+            return .success(
+                snapshot(
+                    busy: UInt32(second), idle: UInt32(second), processes: processes ? busy : [], at: second))
+        }
+        let model = CPUModel(
+            reader: FakeCPUReader([
+                reading(1, processes: true), reading(2, processes: true), reading(3, processes: false),
+                reading(4, processes: true), reading(5, processes: true),
+            ]))
+        model.processReading.openPreview()
+        model.includeProcesses = true
+        for _ in 1...3 { await model.sample() }
+        #expect(!model.topProcesses.isEmpty)
+        model.processReading.openDetail()
+        await model.sample()
+        #expect(model.hasProcessSample && !model.topProcesses.isEmpty)
+        await model.sample()
+        #expect(model.topProcesses.map(\.value) == [0.5])
     }
 }

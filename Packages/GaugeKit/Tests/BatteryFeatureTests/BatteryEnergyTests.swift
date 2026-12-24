@@ -50,6 +50,24 @@ import Testing
         monitor.detailDidClose()
     }
 
+    /// Opening beside the picture reads afresh: a spinner shows, never an empty list.
+    @Test func aDropdownBesideThePictureNeverListsNothing() async throws {
+        let (defaults, _) = try testDefaults()
+        let reader = FakeEnergyReader([
+            energySnapshot(at: 0, [1: 0]), energySnapshot(at: 1, [1: 2]), energySnapshot(at: 2, [1: 4]),
+            energySnapshot(at: 3, [1: 6]),
+        ])
+        let monitor = monitor(defaults, reader: reader)
+        monitor.previewDidOpen()
+        #expect(await eventually { monitor.energy.hasSample && !monitor.energy.isOpen })
+        monitor.detailDidOpen()
+        #expect(!monitor.energy.rows.isEmpty && monitor.energy.loadState != .unavailable)
+        #expect(await eventually { monitor.energy.hasSample })
+        #expect(!monitor.energy.rows.isEmpty)
+        monitor.detailDidClose()
+        monitor.previewDidClose()
+    }
+
     /// Without a battery there is no Battery dropdown, only the devices' own.
     @Test func neverReadsOnAMacWithoutABattery() async throws {
         let (defaults, _) = try testDefaults()

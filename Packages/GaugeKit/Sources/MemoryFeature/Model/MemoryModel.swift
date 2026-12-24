@@ -139,7 +139,9 @@ public final class MemoryModel {
         history.append(current.usedFraction)
         usageHistory.append(current)
         sampleStamp += 1
-        if !processReading.readsOnce || (withProcesses && !processReading.holdsList) {
+        // While the list is wanted, a read without processes, such as one under way as a dropdown
+        // opened beside the picture, leaves it as it is.
+        if withProcesses || !includeProcesses {
             topProcesses = MemoryFeature.topProcesses(
                 snapshot.processes, owners: snapshot.owners, groupsByApp: groupsProcesses, limit: processLimit)
         }
