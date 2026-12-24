@@ -34,7 +34,7 @@ struct WelcomeItem: Identifiable {
         WelcomeItem(id: "memory", subtitle: "Usage and pressure", shows: .item("memory"), isOnByDefault: true),
         WelcomeItem(id: "disk", subtitle: "Space and activity", shows: .item("disk")),
         WelcomeItem(
-            id: "sensors", subtitle: "Hottest sensor and fans", shows: .item("temperature"), isOnByDefault: true,
+            id: "sensors", subtitle: "Fans and hottest sensor", shows: .item("temperature"), isOnByDefault: true,
             subtitleWithout: ("fans", "Hottest sensor")),
         WelcomeItem(id: "network", subtitle: "Upload and download", shows: .item("network")),
         WelcomeItem(id: batteryID, subtitle: "Charge and health", shows: .item("battery")),

@@ -82,7 +82,8 @@ public final class MemoryMonitor: Feature {
     private var pagesItem: MenuBarItem {
         MenuBarItem(
             id: Self.pagesItemID, title: LocalizedStringResource("Page Activity", bundle: .memoryFeature),
-            caption: LocalizedStringResource("Pages", bundle: .memoryFeature),
+            caption: LocalizedStringResource(
+                "memory.pages.menuBarLabel", defaultValue: "Pages", bundle: .memoryFeature),
             summary: LocalizedStringResource(
                 "Two dots: the top fills while memory is read in from disk, the bottom while it is written out.",
                 bundle: .memoryFeature),

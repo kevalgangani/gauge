@@ -15,7 +15,7 @@ struct ShortcutSettings: View {
             row(.allWindows, Text("Every app's windows, without apps that have none.", bundle: .module))
             Toggle(isOn: $settings.replacesSystemSwitcher) {
                 Text("Replace macOS's shortcuts on the same keys", bundle: .module)
-                Text("They work again as soon as the switcher is off or Gauge quits.", bundle: .module)
+                Text("macOS's shortcuts work again as soon as the switcher is off or Gauge quits.", bundle: .module)
             }
         } header: {
             Text("Shortcuts", bundle: .module)

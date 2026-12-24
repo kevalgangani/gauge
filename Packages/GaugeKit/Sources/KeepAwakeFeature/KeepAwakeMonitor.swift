@@ -68,7 +68,7 @@ public final class KeepAwakeMonitor: Feature {
     public var menuBarItems: [MenuBarItem] {
         let item = MenuBarItem(
             id: Self.itemID, title: Self.displayName, caption: Self.displayName,
-            summary: LocalizedStringResource("Shows when the Mac is kept awake.", bundle: .keepAwakeFeature),
+            summary: LocalizedStringResource("Shows whether the Mac is kept awake.", bundle: .keepAwakeFeature),
             symbolName: Self.symbolName, tint: .brown, defaultEnabled: false, supportedStyles: [.value],
             reading: { [model] in Self.menuBarReading(model) })
         return [item]

@@ -50,16 +50,13 @@
       "comment" : "Choice for \"Stop at battery level\": don't stop for the battery."
     },
     "Off" : {
-      "comment" : "Menu bar item and dropdown of Keep Awake: state, it is off. Room for about 5 characters in the menu bar and inside the ring."
+      "comment" : "Menu bar item and dropdown of Keep Awake: state, it is off. Room for about 10 characters: the menu bar item gets wider, and the ring makes its text smaller."
     },
     "On" : {
-      "comment" : "Menu bar item and dropdown of Keep Awake: state, it is on with no end time. Room for about 5 characters in the menu bar and inside the ring."
+      "comment" : "Menu bar item and dropdown of Keep Awake: state, it is on with no end time. Room for about 10 characters: the menu bar item gets wider, and the ring makes its text smaller."
     },
     "Otherwise the display turns off as usual while the Mac stays awake." : {
       "comment" : "Settings, under \"Keep the display on too\"."
-    },
-    "Shows when the Mac is kept awake." : {
-      "comment" : "Settings, Keep Awake: sentence that says what the menu bar item shows."
     },
     "The battery is at %@. Plug in the Mac, or change the limit in Settings." : {
       "comment" : "Keep Awake dropdown: warning sentence when it couldn't be turned on. The placeholder is the battery's charge, such as '12%'. 'The limit' is the setting 'Stop at battery level'."
@@ -90,6 +87,9 @@
     },
     "%@." : {
       "comment" : "Settings, Keep Awake: the sentence under 'Stop at battery level', which is only the list of choices, such as '10%, 20%, 30% or never.'. The placeholder is that list; end it as your language ends a sentence."
+    },
+    "Shows whether the Mac is kept awake." : {
+      "comment" : "Settings, Keep Awake: sentence that says what the menu bar item shows."
     }
   },
   "version" : "1.0"

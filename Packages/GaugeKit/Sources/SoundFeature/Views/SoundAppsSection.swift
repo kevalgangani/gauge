@@ -59,7 +59,7 @@ struct SoundAppsSection: View {
         VStack(alignment: .leading, spacing: 4) {
             let names = appAudio.failedApps.formatted(.list(type: .and))
             WarningLabel(
-                Text("Couldn't change \(names). Allow Gauge under System Audio Recording.", bundle: .module))
+                Text("Couldn't change the volume of \(names). Allow Gauge to record system audio.", bundle: .module))
             Button {
                 SoundSystemSettings.audioRecording.open()
             } label: {

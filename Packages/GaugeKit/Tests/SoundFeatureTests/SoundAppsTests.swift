@@ -237,7 +237,7 @@ import Testing
     @Test func withoutThePermissionItSaysWhereToAllowIt() async throws {
         let sound = SampleSound { _, apps in apps.refusesRoutes = true }
         let all = try await apps(sound)
-        #expect(all.contains("Couldn't change Music. Allow Gauge under System Audio Recording."), "\(all)")
+        #expect(all.contains("Couldn't change the volume of Music. Allow Gauge to record system audio."), "\(all)")
         #expect(all.last == "Open Privacy & Security")
     }
 }

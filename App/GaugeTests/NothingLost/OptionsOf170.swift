@@ -150,7 +150,7 @@ extension OptionOf170 {
             "item.cpu#2.textWeight", .module("cpu", .menuBar), .segment(shows: "Medium", pick: "Semibold"),
             saves: "semibold", given: textItem),
         OptionOf170(
-            "item.cpu.warning.enabled", .module("cpu", .alerts), .toggle("Turn red past a limit"), saves: "0"),
+            "item.cpu.warning.enabled", .module("cpu", .alerts), .toggle("Turn red above a limit"), saves: "0"),
         OptionOf170(
             "item.cpu.warning.threshold", .module("cpu", .alerts), .slider("Limit", shows: 0.85), saves: "0.9"),
         OptionOf170("item.cpu.alert.enabled", .module("cpu", .alerts), .toggle("Notify Me"), saves: "0"),
@@ -263,7 +263,7 @@ extension OptionOf170 {
             given: pictures),
         OptionOf170(
             "switcher.placement", .switcher("appearance"),
-            .menu("Open on the display", shows: "With the menu bar", pick: "With the window in use"),
+            .menu("Open on the display", shows: "Main display", pick: "With the window in use"),
             saves: "activeWindow"),
         OptionOf170(
             "switcher.appearanceDelay", .switcher("appearance"), .slider("Wait before opening", shows: 200),

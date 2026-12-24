@@ -272,7 +272,7 @@ final class CombinedPageTests {
 
     /// Saved for when the module is on again, but nowhere to be seen until then.
     @Test func itSaysThatReadingsOfModulesThatAreOffAreLeftOut() {
-        let note = "Readings of modules that are off are left out."
+        let note = "Readings of modules that are off are left out of the menu bar item."
         #expect(!texts(page).contains(note))
         settings.setModuleEnabled(false, BetaID.id)
         combined.reload()

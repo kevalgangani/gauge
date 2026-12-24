@@ -30,12 +30,6 @@
         }
       }
     },
-    "A game has taken over a display. Until you leave it, macOS's own switcher answers." : {
-      "comment" : "App Switcher settings: warning sentence that says why the switcher isn't working. 'macOS's own switcher' is the Command-Tab window that comes with macOS."
-    },
-    "A password field or an app keeps typing private. Until it stops, macOS's own switcher answers." : {
-      "comment" : "App Switcher settings: warning sentence that says why the switcher isn't working: macOS's secure keyboard entry is on. 'macOS's own switcher' is the Command-Tab window that comes with macOS."
-    },
     "A rule comes before the choices in Windows." : {
       "comment" : "App Switcher settings, Apps: note under the list 'Rules for single apps'. 'Windows' is the name of the settings tab; translate it the same way as the tab."
     },
@@ -50,9 +44,6 @@
     },
     "All apps and windows" : {
       "comment" : "App Switcher settings, Shortcuts: title of the first shortcut's row; it switches among all apps and their windows. Also quoted by name inside other sentences."
-    },
-    "All are listed while ⌘⇥ is Gauge's, so none is out of reach. Your own choice is kept." : {
-      "comment" : "App Switcher settings, Windows: sentence under 'Apps without a window' while that choice is locked. 'All' means all apps without a window. ⌘⇥ is the Command-Tab shortcut; keep the symbols."
     },
     "All windows" : {
       "comment" : "App Switcher settings, Shortcuts: title of the third shortcut's row, a switch; it lists every app's windows."
@@ -153,9 +144,6 @@
     "List fullscreen windows" : {
       "comment" : "App Switcher settings, Windows: title of a switch."
     },
-    "macOS isn't passing keys on, so its own switcher answers. Try turning Accessibility off and on again." : {
-      "comment" : "App Switcher settings: warning sentence that says why the switcher isn't working. 'Accessibility' is the macOS permission in System Settings; translate it the same way as the row title."
-    },
     "minimized" : {
       "comment" : "Read by VoiceOver after a window's title: state of the window, it is minimized into the Dock. Lower case, part of a list such as 'Notes, minimized, hidden'."
     },
@@ -255,14 +243,8 @@
     "Small" : {
       "comment" : "App Switcher settings, Appearance: one of four segments of 'Size' (Small, Normal, Large, Extra Large). Room for about 12 characters."
     },
-    "The switcher can't work without Accessibility. Until it is allowed, macOS's own switcher answers." : {
-      "comment" : "App Switcher settings: warning sentence that says why the switcher isn't working. 'Accessibility' is the macOS permission; translate it the same way as the row title."
-    },
     "They need ⌘, ⌥ or ⌃. Esc keeps the ones there are." : {
       "comment" : "App Switcher settings, Shortcuts: sentence under a shortcut while it waits for new keys. 'They' are the new keys; 'the ones there are' means the current shortcut. Keep the symbols."
-    },
-    "They work again as soon as the switcher is off or Gauge quits." : {
-      "comment" : "App Switcher settings, Shortcuts: sentence under the switch \"Replace macOS's shortcuts on the same keys\". 'They' are macOS's shortcuts."
     },
     "Those keys belong to “%@”." : {
       "comment" : "App Switcher settings, Shortcuts: warning under a shortcut after keys that another shortcut already has were pressed. The placeholder is the title of that other shortcut, for example 'All apps and windows'."
@@ -278,9 +260,6 @@
     },
     "Windows of the app in front" : {
       "comment" : "App Switcher settings, Shortcuts: title of the second shortcut's row; it switches among the windows of the frontmost app. Also quoted by name inside other sentences."
-    },
-    "With the menu bar" : {
-      "comment" : "App Switcher settings, Appearance: choice of 'Open on the display': the screen that has the menu bar."
     },
     "With the pointer" : {
       "comment" : "App Switcher settings, Appearance: choice of 'Open on the display': the screen where the mouse pointer is."
@@ -315,6 +294,27 @@
           }
         }
       }
+    },
+    "While ⌘⇥ opens Gauge's switcher, apps without a window are always listed. Your own choice is kept." : {
+      "comment" : "App Switcher settings, Windows: sentence under 'Apps without a window' while that choice is locked. ⌘⇥ is the Command-Tab shortcut; keep the symbols."
+    },
+    "macOS's shortcuts work again as soon as the switcher is off or Gauge quits." : {
+      "comment" : "App Switcher settings, Shortcuts: sentence under the switch \"Replace macOS's shortcuts on the same keys\"."
+    },
+    "A game has taken over a display. Until you leave it, macOS's own switcher takes over." : {
+      "comment" : "App Switcher settings: warning sentence that says why the switcher isn't working. 'macOS's own switcher' is the Command-Tab window that comes with macOS."
+    },
+    "A password field or an app keeps typing private. Until it stops, macOS's own switcher takes over." : {
+      "comment" : "App Switcher settings: warning sentence that says why the switcher isn't working: macOS's secure keyboard entry is on. 'macOS's own switcher' is the Command-Tab window that comes with macOS."
+    },
+    "The switcher can't work without Accessibility. Until it is allowed, macOS's own switcher takes over." : {
+      "comment" : "App Switcher settings: warning sentence that says why the switcher isn't working. 'Accessibility' is the macOS permission; translate it the same way as the row title."
+    },
+    "macOS isn't passing keys on, so its own switcher takes over. Try turning Accessibility off and on again." : {
+      "comment" : "App Switcher settings: warning sentence that says why the switcher isn't working. 'Accessibility' is the macOS permission in System Settings; translate it the same way as the row title."
+    },
+    "Main display" : {
+      "comment" : "App Switcher settings, Appearance: choice of 'Open on the display': the main display, as macOS calls the one chosen in System Settings > Displays."
     }
   },
   "version" : "1.0"

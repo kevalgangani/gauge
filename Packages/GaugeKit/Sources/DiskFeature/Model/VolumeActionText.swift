@@ -49,7 +49,8 @@ enum VolumeActionText {
         switch user {
         case .app(let app):
             String(
-                localized: "\(app) is using “\(name)”. Quit it or close its files, then try again.", bundle: .module)
+                localized: "\(app) is using “\(name)”. Quit the app or close the files on that disk, then try again.",
+                bundle: .module)
         case .diskImage:
             String(
                 localized: "A disk image stored on “\(name)” is open. Eject it first, then try again.",

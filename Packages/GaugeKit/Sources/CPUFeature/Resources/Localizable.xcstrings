@@ -283,6 +283,18 @@
     },
     "User" : {
       "comment" : "Legend under the graph or the ring, and colour, of the share of the processor's time spent on apps. Activity Monitor uses the same word."
+    },
+    "cpu.menuBarLabel" : {
+      "comment" : "Small label above the value of the CPU item in the menu bar. Room for about 5 characters; an abbreviation most languages keep.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "CPU"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

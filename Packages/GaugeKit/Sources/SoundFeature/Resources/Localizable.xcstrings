@@ -43,12 +43,6 @@
     "Click to type a volume" : {
       "comment" : "Sound dropdown: tooltip of the percentage of an app."
     },
-    "Couldn't change %@. Allow Gauge under System Audio Recording." : {
-      "comment" : "Sound dropdown: warning when macOS doesn't let Gauge change apps' volume. %@ is one or more apps' names, for example \"Music and Safari\". System Audio Recording is the list in System Settings, Privacy & Security."
-    },
-    "Couldn't confirm that %@ came back as before. Check the level here." : {
-      "comment" : "Sound dropdown: warning after Mic Mute was turned off. %@ is one or more microphones' names, for example \"Webcam and AirPods\"."
-    },
     "Couldn't confirm that %@ went silent." : {
       "comment" : "Sound dropdown: warning after Mic Mute was turned on. %@ is one or more microphones' names, for example \"Webcam and AirPods\"."
     },
@@ -84,9 +78,6 @@
     },
     "In use" : {
       "comment" : "Settings, Sound, Options: after the output or microphone the Mac uses now."
-    },
-    "Input level" : {
-      "comment" : "VoiceOver: name of the slider for the microphone's level."
     },
     "It moves between" : {
       "comment" : "Settings, Sound, Options, Shortcuts: below the shortcut \"Next Sound Output\". The outputs follow, each with a box to tick."
@@ -166,9 +157,6 @@
     "Open Sound Settings" : {
       "comment" : "Sound dropdown: button in the title bar, and in the right-click menu of the menu bar item. Opens the Sound page of System Settings."
     },
-    "Open an app in the dropdown to hide it. It plays as usual." : {
-      "comment" : "Settings, Sound, Dropdown: under \"Hidden apps\" while none is hidden. To open means to click the app's row there."
-    },
     "Other Audio" : {
       "comment" : "In the list of apps: sound that belongs to no app."
     },
@@ -208,9 +196,6 @@
     "Show %@" : {
       "comment" : "VoiceOver: the button \"Show\" after a hidden app. %@ is the app's name."
     },
-    "Shows when Mic Mute is on." : {
-      "comment" : "What the menu bar item \"Microphone\" shows, in Settings."
-    },
     "So the speakers don't play at the headphones' volume." : {
       "comment" : "Settings, Sound, Options: tooltip of \"Lower volume when headphones disconnect\"."
     },
@@ -219,12 +204,6 @@
     },
     "Symbol" : {
       "comment" : "Name of the only style of the menu bar item \"Microphone\": a symbol without a text."
-    },
-    "The first connected microphone is used." : {
-      "comment" : "Settings, Sound, Options: under the list of microphones."
-    },
-    "The first connected output is used." : {
-      "comment" : "Settings, Sound, Options: under the list of outputs."
     },
     "The output chosen for this app isn't connected. It plays through the default output until it's back." : {
       "comment" : "Sound dropdown, in an app's open row, under the outputs."
@@ -240,9 +219,6 @@
     },
     "This device's volume is set on the device itself." : {
       "comment" : "Sound dropdown: in place of the slider, for an output without a volume control."
-    },
-    "This input's level is set on the device itself." : {
-      "comment" : "Sound dropdown: in place of the slider, for a microphone without a level control."
     },
     "Turn Off Mic Mute" : {
       "comment" : "Sound dropdown: tooltip of the microphone button while Mic Mute is on."
@@ -277,12 +253,6 @@
     "Volume control is off to prevent echo." : {
       "comment" : "Sound dropdown: under the name of a call app."
     },
-    "When a microphone connects or disconnects, the first connected one below is used." : {
-      "comment" : "Settings, Sound, Options: tooltip of \"Choose by priority\" for microphones."
-    },
-    "When an output connects or disconnects, the first connected one below is used." : {
-      "comment" : "Settings, Sound, Options: tooltip of \"Choose by priority\" for outputs."
-    },
     "With none ticked, it moves between every output." : {
       "comment" : "Settings, Sound, Options, Shortcuts: under \"It moves between\"."
     },
@@ -291,6 +261,36 @@
     },
     "muted" : {
       "comment" : "VoiceOver: said after the volume in the menu bar, for example \"45%, muted\"."
+    },
+    "Shows whether Mic Mute is on." : {
+      "comment" : "What the menu bar item \"Microphone\" shows, in Settings."
+    },
+    "To hide an app, click it in the dropdown, then Hide. It plays as usual." : {
+      "comment" : "Settings, Sound, Dropdown: under \"Hidden apps\" while none is hidden. Clicking the app's row opens it; \"Hide\" is the button there, so translate it as that button."
+    },
+    "Couldn't change the volume of %@. Allow Gauge to record system audio." : {
+      "comment" : "Sound dropdown: warning when macOS doesn't let Gauge change apps' volume. %@ is one or more apps' names, for example \"Music and Safari\". The button \"Open Privacy & Security\" stands below it."
+    },
+    "The first microphone in the list that is connected is used." : {
+      "comment" : "Settings, Sound, Options: under the list of microphones."
+    },
+    "The first output in the list that is connected is used." : {
+      "comment" : "Settings, Sound, Options: under the list of outputs."
+    },
+    "When a microphone connects or disconnects, the first one below that is connected is used." : {
+      "comment" : "Settings, Sound, Options: tooltip of \"Choose by priority\" for microphones."
+    },
+    "When an output connects or disconnects, the first one below that is connected is used." : {
+      "comment" : "Settings, Sound, Options: tooltip of \"Choose by priority\" for outputs."
+    },
+    "Input volume" : {
+      "comment" : "VoiceOver: name of the slider for the microphone's input volume, as macOS calls it."
+    },
+    "This input's volume is set on the device itself." : {
+      "comment" : "Sound dropdown: in place of the slider, for a microphone without a volume control."
+    },
+    "Couldn't confirm that the input volume of %@ is back to what it was. Check it here." : {
+      "comment" : "Sound dropdown: warning after Mic Mute was turned off, when a microphone may still be muted or at another level than before. %@ is one or more microphones' names, for example \"Webcam and AirPods\"."
     }
   },
   "version" : "1.0"

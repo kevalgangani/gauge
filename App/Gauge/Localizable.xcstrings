@@ -160,9 +160,6 @@
     "Edit Shortcuts" : {
       "comment" : "General page. Button that opens the list of keyboard shortcuts."
     },
-    "Every 5, 3, 2 or 1 seconds." : {
-      "comment" : "General page. Under “Update frequency”: what Very Slow, Slow, Medium and Fast mean, in that order."
-    },
     "Fahrenheit" : {
       "comment" : "General page. Segment of “Temperature unit”."
     },
@@ -171,9 +168,6 @@
     },
     "Finds and installs updates." : {
       "comment" : "List of open-source packages, opened from the About page. What Gauge uses the package Sparkle for: updates of Gauge."
-    },
-    "For every dropdown, Next Sound Output, Mic Mute and Keep Awake." : {
-      "comment" : "General page. Under “Keyboard shortcuts”. The last three are names of things that have a shortcut of their own."
     },
     "frequency.medium" : {
       "comment" : "General page. Segment of “Update frequency”, between Slow and Fast.",
@@ -306,9 +300,6 @@
     "Hottest sensor" : {
       "comment" : "Welcome window. What the Sensors card shows on a Mac without fans."
     },
-    "Hottest sensor and fans" : {
-      "comment" : "Welcome window. What the Sensors card shows."
-    },
     "Icons in the menu bar and in Settings." : {
       "comment" : "List of open-source packages, opened from the About page. What Gauge uses the icons of Lucide for."
     },
@@ -438,14 +429,8 @@
     "Readings in the menu bar item" : {
       "comment" : "Settings, Combined: title of the list of readings, such as CPU load, that Combined shows side by side in the menu bar."
     },
-    "Readings of modules that are off are left out." : {
-      "comment" : "Settings, Combined: below the list of readings, while there are some of modules that are switched off."
-    },
     "Recorded so far" : {
       "comment" : "General page. The readings recorded for history; beside the button Clear History."
-    },
-    "Records keyboard shortcuts." : {
-      "comment" : "List of open-source packages, opened from the About page. What Gauge uses the package KeyboardShortcuts for."
     },
     "Remove" : {
       "comment" : "Right-click menu of a reading in Settings, Combined (action): takes the reading out of the menu bar item. Nothing is deleted."
@@ -522,14 +507,8 @@
     "Start Gauge when you log in" : {
       "comment" : "Welcome window. Help tag of the switch “Launch at login”."
     },
-    "Startup, refresh rate, units, menu bar order, history and shortcuts." : {
-      "comment" : "Settings sidebar. Help tag of General: what is on that page."
-    },
     "Stop your Mac sleeping" : {
       "comment" : "Welcome window. What the Keep Awake card does."
-    },
-    "Stops updates and history until you resume. Gauge always starts monitoring when it opens." : {
-      "comment" : "Settings, General: help tag of 'Pause monitoring'."
     },
     "Stored only on this Mac, for up to 30 days." : {
       "comment" : "Settings, General: sentence under the switch 'Keep history'."
@@ -644,6 +623,27 @@
     },
     "Open System Settings" : {
       "comment" : "Settings, General, and Welcome window: button that opens the Login Items page of macOS's System Settings; use its name in macOS."
+    },
+    "Every 5, 3 or 2 seconds, or every second." : {
+      "comment" : "General page. Under “Update frequency”: what Very Slow, Slow, Medium and Fast mean, in that order."
+    },
+    "Stops new readings and history until you resume. Gauge always starts monitoring when it opens." : {
+      "comment" : "Settings, General: help tag of 'Pause monitoring'."
+    },
+    "Fans and hottest sensor" : {
+      "comment" : "Welcome window. What the Sensors card shows."
+    },
+    "Startup, update frequency, units, menu bar order, history and shortcuts." : {
+      "comment" : "Settings sidebar. Help tag of General: what is on that page."
+    },
+    "Readings of modules that are off are left out of the menu bar item." : {
+      "comment" : "Settings, Combined: below the list of readings, while there are some of modules that are switched off."
+    },
+    "Set one for each dropdown, and for Next Sound Output, Mic Mute and Keep Awake." : {
+      "comment" : "General page. Under “Keyboard shortcuts”. The last three are names of things that have a shortcut of their own."
+    },
+    "Lets you set keyboard shortcuts." : {
+      "comment" : "List of open-source packages, opened from the About page. What Gauge uses the package KeyboardShortcuts for."
     }
   },
   "version" : "1.0"

@@ -13,10 +13,9 @@ import SwiftUI
 struct SettingsView: View {
     private typealias Page = SettingsDestination.Page
 
-    /// The sidebar's fixed width, as in System Settings.
-    private static let sidebarWidth: CGFloat = 214
     /// The content's size, below the toolbar, when the window opens: with the 52 pt unified
-    /// toolbar the window is 900 × 640. The width is fixed, as in System Settings; the
+    /// toolbar the window is 900 × 640. The width is fixed, as in System Settings, but for
+    /// a language whose page names need a wider sidebar, by which the window is wider then; the
     /// height is the smallest the window gets. It can be dragged taller, and grows by itself for a
     /// long dropdown (`SettingsWindowSizer`).
     private static let windowSize = CGSize(width: 900, height: 588)
@@ -29,6 +28,8 @@ struct SettingsView: View {
     @FocusState private var isSidebarFocused: Bool
     /// Whether the sidebar had keyboard focus when the app was last deactivated.
     @State private var sidebarHadFocus = true
+    /// The width of the longest name beside a switch.
+    @State private var longestName: CGFloat = 0
     @Environment(\.appearsActive) private var appearsActive
 
     var body: some View {
@@ -36,10 +37,9 @@ struct SettingsView: View {
             sidebar
                 // The column width alone leaves the sidebar narrower on recent macOS, which
                 // clips the module switches; the frame holds it at the intended width.
-                .frame(minWidth: Self.sidebarWidth)
-                .navigationSplitViewColumnWidth(
-                    min: Self.sidebarWidth, ideal: Self.sidebarWidth, max: Self.sidebarWidth
-                )
+                .frame(minWidth: sidebarWidth)
+                .navigationSplitViewColumnWidth(min: sidebarWidth, ideal: sidebarWidth, max: sidebarWidth)
+                .background { nameRuler }
                 // System Settings has no sidebar toggle; neither does this window.
                 .toolbar(removing: .sidebarToggle)
         } detail: {
@@ -55,9 +55,24 @@ struct SettingsView: View {
             SettingsWindowTracker(sizer: sizer)
                 .frame(width: 0, height: 0)
         }
-        .frame(width: Self.windowSize.width)
+        .frame(width: Self.windowSize.width + sidebarWidth - SettingsSidebarWidth.standard)
         .frame(minHeight: Self.windowSize.height, idealHeight: Self.windowSize.height, maxHeight: .infinity)
         .environment(\.settingsWindowSizer, sizer)
+    }
+
+    private var sidebarWidth: CGFloat { SettingsSidebarWidth.fitting(name: longestName) }
+
+    /// The names that stand beside a switch, unseen, to find how wide the longest is.
+    private var nameRuler: some View {
+        ZStack {
+            ForEach(model.sidebarModules) { SettingsPageAppearance.module($0.feature).title }
+            SettingsPageAppearance.combined.title
+            SettingsPageAppearance.appSwitcher.title
+        }
+        .fixedSize()
+        .onGeometryChange(for: CGFloat.self, of: \.size.width) { longestName = $0 }
+        .hidden()
+        .accessibilityHidden(true)
     }
 
     private var sidebar: some View {
@@ -112,8 +127,11 @@ struct SettingsView: View {
             // Takes its full width: in a sidebar row next to a switch, the label is otherwise
             // offered too little room and truncates short names such as "Memory".
             row(appearance)
-                .fixedSize(horizontal: true, vertical: false)
+                .lineLimit(1)
+                .fixedSize(horizontal: !SettingsSidebarWidth.cuts(name: longestName), vertical: false)
                 .layoutPriority(1)
+                // A cut name is read in the help tag, which otherwise says what the page is for.
+                .help(SettingsSidebarWidth.cuts(name: longestName) ? appearance.title : appearance.description)
             Spacer(minLength: 0)
             BareSwitch(appearance.title, isOn: isOn)
                 .controlSize(.mini)

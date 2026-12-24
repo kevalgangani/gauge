@@ -15,9 +15,6 @@
     "%@ free" : {
       "comment" : "Disk dropdown, right of a disk's name, and said for a menu bar item showing free space: the space left. The placeholder is a size, such as \"382 GB\"."
     },
-    "%@ is using “%@”. Quit it or close its files, then try again." : {
-      "comment" : "Under a disk that could not be ejected. First an app name, such as \"Preview\", then the disk's name, such as \"Backup\"."
-    },
     "%@ of %@ used" : {
       "comment" : "Disk dropdown, under a disk's bar. First the space used, then the disk's size, such as \"612 GB of 995 GB used\"."
     },
@@ -191,6 +188,9 @@
     },
     "“%@” is no longer connected." : {
       "comment" : "Under a disk that went away; the placeholder is its name, such as \"Backup\"."
+    },
+    "%@ is using “%@”. Quit the app or close the files on that disk, then try again." : {
+      "comment" : "Under a disk that could not be ejected. First an app name, such as \"Preview\", then the disk's name, such as \"Backup\"."
     }
   },
   "version" : "1.0"

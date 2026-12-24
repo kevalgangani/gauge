@@ -37,7 +37,7 @@ extension SettingsTabsTests {
         try on(.appearance) { rows in
             try choose("4", from: "Most windows in a row", in: rows) { settings.maximumColumns == 4 }
             #expect(store["switcher.maximumColumns"] as? Int == 4)
-            try choose("With the menu bar", from: "Open on the display", in: rows) { settings.placement == .menuBar }
+            try choose("Main display", from: "Open on the display", in: rows) { settings.placement == .menuBar }
             #expect(store["switcher.placement"] as? String == "menuBar")
         }
     }

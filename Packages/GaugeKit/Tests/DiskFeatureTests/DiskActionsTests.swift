@@ -127,7 +127,7 @@ import Testing
         actions.eject(photos.id)
         await actions.confirm(photos.id)?.value
         // The file in use is on the disk's other volume.
-        let reason = "Preview is using “Music”. Quit it or close its files, then try again."
+        let reason = "Preview is using “Music”. Quit the app or close the files on that disk, then try again."
         #expect(actions.states == [photos.id: .failed(reason)])
         #expect(spoken.texts.last == reason)
         #expect(!actions.isBusy(photos))

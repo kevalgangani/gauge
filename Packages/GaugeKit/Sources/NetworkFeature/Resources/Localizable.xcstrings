@@ -60,9 +60,6 @@
     "All adapters" : {
       "comment" : "Settings, Network: choice of 'Count speed on': every Wi-Fi and Ethernet adapter added up."
     },
-    "Asks %@ every 10 minutes and when your network changes. The IPv6 address is read from this Mac when possible. The Country item needs it." : {
-      "comment" : "Settings, Network: sentence under the switch 'Show public IP address'. The placeholder is the name of the web service asked. 'The Country item' is the menu bar item named 'Country'."
-    },
     "Automatic (bits)" : {
       "comment" : "Settings, Network: choice of the pop-up 'Units': kbps, Mbps or Gbps, whichever fits."
     },
@@ -76,7 +73,7 @@
       "comment" : "Network dropdown: the number of the Wi-Fi channel and its band, such as 'Channel 36 (5 GHz)'."
     },
     "Connected" : {
-      "comment" : "Network dropdown: state of the VPN, it is connected. Also used where no adapter name follows."
+      "comment" : "Network dropdown: state of the VPN, it is connected."
     },
     "Connected (%@)" : {
       "comment" : "Network dropdown: state of the VPN with the short system name of its connection, such as 'Connected (utun3)'."
@@ -129,9 +126,6 @@
     "Graph" : {
       "comment" : "Settings, Network: label of a segmented choice (Centred, Overlaid): how the traffic graph is drawn."
     },
-    "In bytes or bits, such as %@." : {
-      "comment" : "Settings, Network: sentence under 'Units'. %@ is the name of the unit megabits per second, such as Mbps."
-    },
     "Interface" : {
       "comment" : "Network dropdown: label of the network adapter in use; its value is such as 'Wi-Fi (en0)'."
     },
@@ -155,9 +149,6 @@
     },
     "Looks up the public addresses again" : {
       "comment" : "Read by VoiceOver only: what the button 'Refresh' does."
-    },
-    "Needs Location permission. Gauge never uses or stores your location." : {
-      "comment" : "Settings, Network: sentence under the switch 'Show Wi-Fi network name'."
     },
     "Network" : {
       "comment" : "Name of the Network module."
@@ -311,6 +302,15 @@
     },
     "Option is off" : {
       "comment" : "In the list behind Add Item and in Settings' lists of items: in place of the value of the Country item while the setting 'Show public IP address' is switched off. State, short."
+    },
+    "In bytes, or in bits such as %@." : {
+      "comment" : "Settings, Network: sentence under 'Units'. %@ is the name of the unit megabits per second, such as Mbps."
+    },
+    "Asks %@ every 10 minutes and when your network changes. The IPv6 address is read from this Mac when possible. The menu bar item “Country” needs this." : {
+      "comment" : "Settings, Network: sentence under the switch 'Show public IP address'. The placeholder is the name of the web service asked. 'The Country item' is the menu bar item named 'Country'."
+    },
+    "Needs Location permission, only to show this name. Gauge never reads or stores where you are." : {
+      "comment" : "Settings, Network: sentence under the switch 'Show Wi-Fi network name'."
     }
   },
   "version" : "1.0"

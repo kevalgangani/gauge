@@ -43,7 +43,7 @@ MENUS = [
     ("Minimized windows", _of("SwitcherFeature", "By Last Use", "At the End", "Not at All")),
     ("Apps without a window", _of("SwitcherFeature", "windowlessApps.none", "Finder", "All")),
     ("Open on the display", _of(
-        "SwitcherFeature", "With the pointer", "With the menu bar", "With the window in use")),
+        "SwitcherFeature", "With the pointer", "Main display", "With the window in use")),
     ("the switcher's Size", _of("SwitcherFeature", "Small", "Normal", "Large", "Extra Large")),
     ("a single app's rule", _of("SwitcherFeature", "Always listed", "Only with a window", "Never listed")),
     ("the switcher's Layout", _of(

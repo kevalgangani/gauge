@@ -31,7 +31,8 @@ struct CombinedReadingsSection: View {
             Text("Readings in the menu bar item")
         } footer: {
             if combined.hasReadingsOfModulesThatAreOff {
-                Text("Readings of modules that are off are left out.").font(.callout).foregroundStyle(.secondary)
+                Text("Readings of modules that are off are left out of the menu bar item.").font(.callout)
+                    .foregroundStyle(.secondary)
             }
         }
     }

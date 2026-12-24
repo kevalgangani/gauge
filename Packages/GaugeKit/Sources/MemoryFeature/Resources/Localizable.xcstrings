@@ -23,7 +23,7 @@
       "comment" : "Memory dropdown: state, the level of memory pressure, shown above the word 'Pressure'."
     },
     "Free" : {
-      "comment" : "Memory not in use: a row of the breakdown, and in the menu bar item \"Used and Free\". In the menu bar: room for about 5 characters."
+      "comment" : "Memory not in use: a row of the breakdown, and what VoiceOver reads for the menu bar item \"Used and Free\". It is not drawn in the menu bar."
     },
     "Memory" : {
       "comment" : "Name of the module, and the heading of the memory column of the process list."
@@ -65,7 +65,7 @@
       "comment" : "Memory dropdown, Pages: pages written out to disk per second."
     },
     "Pages" : {
-      "comment" : "Memory dropdown section, and the short label of the Page Activity menu bar item. The short label has room for about 6 characters."
+      "comment" : "Memory dropdown: title of the section about page-ins and page-outs."
     },
     "Paging in and out" : {
       "comment" : "Said by VoiceOver for the Page Activity menu bar item."
@@ -104,7 +104,7 @@
       "comment" : "Memory dropdown section: the graph of used memory over time."
     },
     "Used" : {
-      "comment" : "Memory in use: in the menu bar item \"Used and Free\", the recorded history, and under the amount while loading (also in Combined, on one line). In the menu bar: room for about 5 characters."
+      "comment" : "Memory in use: a row in the recorded history, the label under the amount while loading (also in Combined, on one line), and what VoiceOver reads for the menu bar item \"Used and Free\". It is not drawn in the menu bar."
     },
     "Used and Free" : {
       "comment" : "Name of a menu bar item."
@@ -120,6 +120,18 @@
     },
     "Wired" : {
       "comment" : "A part of used memory: wired memory, as in Activity Monitor."
+    },
+    "memory.pages.menuBarLabel" : {
+      "comment" : "Small label above the value of the Page Activity item in the menu bar. Room for about 6 characters; shorten the word of the dropdown section \"Pages\" if need be.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Pages"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

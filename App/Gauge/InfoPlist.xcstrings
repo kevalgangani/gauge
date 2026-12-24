@@ -58,7 +58,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gauge uses Location permission only to show the name of your Wi-Fi network. Your location is never used or stored."
+            "value" : "Gauge needs this permission only to show the name of your Wi-Fi network. It never reads or stores where you are."
           }
         }
       }
@@ -70,7 +70,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gauge uses Location permission only to show the name of your Wi-Fi network. Your location is never used or stored."
+            "value" : "Gauge needs this permission only to show the name of your Wi-Fi network. It never reads or stores where you are."
           }
         }
       }

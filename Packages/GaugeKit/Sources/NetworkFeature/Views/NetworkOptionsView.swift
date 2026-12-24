@@ -22,7 +22,7 @@ struct NetworkOptionsView: View {
     static let publicAddressFootnote = LocalizedStringResource(
         """
         Asks \(GeoJSClient.name) every 10 minutes and when your network changes. The IPv6 address is read \
-        from this Mac when possible. The Country item needs it.
+        from this Mac when possible. The menu bar item “Country” needs this.
         """,
         bundle: .networkFeature)
 
@@ -98,7 +98,7 @@ struct NetworkOptionsView: View {
             Text(verbatim: BitRateUnit.megabits.symbol()).tag(RateUnit.megabits)
         } label: {
             Text("Units", bundle: .module)
-            Text("In bytes or bits, such as \(BitRateUnit.megabits.symbol()).", bundle: .module)
+            Text("In bytes, or in bits such as \(BitRateUnit.megabits.symbol()).", bundle: .module)
         }
     }
 
@@ -110,7 +110,9 @@ struct NetworkOptionsView: View {
             }
             Toggle(isOn: $preferences.showWiFiName) {
                 Text("Show Wi-Fi network name", bundle: .module)
-                Text("Needs Location permission. Gauge never uses or stores your location.", bundle: .module)
+                Text(
+                    "Needs Location permission, only to show this name. Gauge never reads or stores where you are.",
+                    bundle: .module)
             }
             if showsLocationOffNote {
                 PermissionRow(

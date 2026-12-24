@@ -103,7 +103,7 @@ private struct RowHost: View {
     @Bindable var model: SwitchModel
 
     var body: some View {
-        VStack { NotifyMeRow(isOn: $model.isOn, hasLimit: true) }
+        VStack { NotifyMeRow(isOn: $model.isOn, limit: .above) }
             .toggleStyle(.switch)
     }
 }

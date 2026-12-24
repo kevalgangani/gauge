@@ -222,7 +222,7 @@ final class AlertRunningTests {
         view.layoutSubtreeIfNeeded()
         let showsAlerts = {
             view.layoutSubtreeIfNeeded()
-            return AccessibilityElement(of: view).all.contains { $0.text == "Turn red past a limit" }
+            return AccessibilityElement(of: view).all.contains { $0.text == "Turn red above a limit" }
         }
         if wasOpen {
             #expect(!showsAlerts())

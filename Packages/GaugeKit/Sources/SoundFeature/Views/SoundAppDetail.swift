@@ -26,7 +26,7 @@ struct SoundAppDetail: View {
     // MARK: Buttons
 
     private var buttons: some View {
-        HStack(spacing: 6) {
+        ButtonRowsLayout(spacing: 6) {
             if app.isControllable {
                 button(Text(app.setting.isMuted ? "Unmute" : "Mute", bundle: .module)) {
                     appAudio.toggleMute(app: app.id)

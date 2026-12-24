@@ -36,7 +36,7 @@ struct SoundMicrophoneSection: View {
     @ViewBuilder private var level: some View {
         if microphone.canSetVolume {
             SoundVolumeRow(
-                label: Text("Input level", bundle: .module),
+                label: Text("Input volume", bundle: .module),
                 level: level(of: microphone),
                 // Not every driver does what Mic Mute asks.
                 isMuted: microphone.isMicMuted && microphone.isCurrentSilent,
@@ -46,7 +46,7 @@ struct SoundMicrophoneSection: View {
         } else if microphone.current != nil {
             HStack(spacing: 8) {
                 muteButton
-                SoundNote(Text("This input's level is set on the device itself.", bundle: .module))
+                SoundNote(Text("This input's volume is set on the device itself.", bundle: .module))
             }
         }
     }
@@ -104,7 +104,8 @@ struct SoundMicrophoneSection: View {
             Text("Couldn't confirm that \(list(names)) went silent.", bundle: .module)
         case .notRestored(let names):
             Text(
-                "Couldn't confirm that \(list(names)) came back as before. Check the level here.", bundle: .module)
+                "Couldn't confirm that the input volume of \(list(names)) is back to what it was. Check it here.",
+                bundle: .module)
         case .unreadable:
             Text("Couldn't read the microphones to confirm they're muted.", bundle: .module)
         }

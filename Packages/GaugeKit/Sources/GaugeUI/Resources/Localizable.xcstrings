@@ -313,9 +313,6 @@
     "Turn red below a limit" : {
       "comment" : "Settings, Alerts: switch above a slider with the limit. The menu bar item turns red when its value falls below it, such as a battery's charge."
     },
-    "Turn red past a limit" : {
-      "comment" : "Settings, Alerts: switch above a slider with the limit. The menu bar item turns red when its value rises above it, such as CPU load."
-    },
     "Use Standard Colour" : {
       "comment" : "Button that gives a colour its standard value again."
     },
@@ -325,11 +322,33 @@
     "When it lasts for 30 seconds." : {
       "comment" : "Settings, Alerts: sentence under the switch 'Notify Me', for an item without a limit."
     },
-    "When it stays past this limit for 30 seconds." : {
-      "comment" : "Settings, Alerts: sentence under the switch 'Notify Me', for an item with a limit. 'Past' means beyond, above or below."
-    },
     "You will lose any unsaved changes." : {
       "comment" : "Small print of the question whether to quit an app."
+    },
+    "Turn red above a limit" : {
+      "comment" : "Settings, Alerts: switch above a slider with the limit. The menu bar item turns red when its value rises above it, such as CPU load."
+    },
+    "When it stays above this limit for 30 seconds." : {
+      "comment" : "Settings, Alerts: sentence under the switch 'Notify Me', for an item whose value warns when it is above the limit set above it.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When it stays above this limit for 30 seconds."
+          }
+        }
+      }
+    },
+    "When it stays below this limit for 30 seconds." : {
+      "comment" : "Settings, Alerts: sentence under the switch 'Notify Me', for an item whose value warns when it is below the limit set above it.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When it stays below this limit for 30 seconds."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
