@@ -13,33 +13,17 @@ import Testing
     private static let music = "com.apple.Music"
     private let sound = SampleSound()
 
-    /// The dropdown in a window that takes the mouse, and where the element called `label` is in it.
-    private func onScreen(
-        _ body: @MainActor (NSWindow, _ frame: @MainActor (String) throws -> CGRect) async throws -> Void
-    ) async throws {
-        try await ActiveApp.pretending {
-            let window = Mouse.window(for: sound.dropdown)
-            defer { window.close() }
-            try await ActiveApp.bringToFront(window)
-            let host = try #require(window.contentView)
-            try await body(window) { label in
-                let element = AccessibilityElement(of: host).all.first { $0.label.hasPrefix(label) }
-                return window.convertFromScreen(try #require(element, "\(label)").frame)
-            }
-        }
-    }
-
     // MARK: Buttons and sliders
 
     /// VoiceOver has the switch instead, so only a click reaches it.
     @Test func theRoundMicrophoneButtonTurnsMicMuteOnAndOff() async throws {
-        try await onScreen { window, frame in
+        try await sound.onScreen { window, frame in
             let slider = try frame("Input level")
             let button = CGPoint(x: slider.minX - 8 - SoundDeviceRow.iconSize / 2, y: slider.midY)
-            try await ActiveApp.click(button, in: window) { sound.monitor.microphone.isMicMuted }
-            #expect(sound.monitor.microphone.isMicMuted)
-            try await ActiveApp.click(button, in: window) { !sound.monitor.microphone.isMicMuted }
-            #expect(!sound.monitor.microphone.isMicMuted)
+            for isMuted in [true, false] {
+                ActiveApp.clickAtOnce(button, in: window)
+                #expect(sound.monitor.microphone.isMicMuted == isMuted)
+            }
         }
     }
 
@@ -53,10 +37,9 @@ import Testing
         }
         try await ActiveApp.pretending {
             let pointer = SliderPointer(sound.dropdown)
-            try await ActiveApp.bringToFront(pointer.window)
             try await pointer.focus("Output volume")
             let before = sound.hardware.writes
-            try await pointer.pressRight()
+            try pointer.arrow(isRight: true)
             #expect(sound.hardware.writes == before + 1)
         }
     }
@@ -106,14 +89,12 @@ import Testing
 
     /// Opens the field of Music's percentage, types `keys` and ends with `last`.
     private func type(_ keys: [(String, UInt16)], then last: (String, UInt16)) async throws {
-        try await onScreen { window, frame in
+        try await sound.onScreen { window, frame in
             let percent = try frame("Type a volume for Music")
-            try await ActiveApp.click(CGPoint(x: percent.midX, y: percent.midY), in: window) {
-                window.firstResponder is NSText
-            }
-            #expect(window.firstResponder is NSText)
-            for (key, code) in keys + [last] { try await ActiveApp.press(key, code: code, in: window) }
-            #expect(!(window.firstResponder is NSText))
+            ActiveApp.clickAtOnce(CGPoint(x: percent.midX, y: percent.midY), in: window)
+            #expect(await waitUntil { window.firstResponder is NSText })
+            for (key, code) in keys + [last] { ActiveApp.pressAtOnce(key, code: code, in: window) }
+            #expect(await waitUntil { !(window.firstResponder is NSText) })
         }
     }
 
@@ -136,15 +117,14 @@ import Testing
 
     /// Click "35%", and turn the app down with its slider: the old number must not come back.
     @Test func aVolumeChangedElsewhereClosesTheField() async throws {
-        try await onScreen { window, frame in
+        try await sound.onScreen { window, frame in
             let percent = try frame("Type a volume for Music")
-            try await ActiveApp.click(CGPoint(x: percent.midX, y: percent.midY), in: window) {
-                window.firstResponder is NSText
-            }
-            try await ActiveApp.press("9", code: 25, in: window)
+            ActiveApp.clickAtOnce(CGPoint(x: percent.midX, y: percent.midY), in: window)
+            #expect(await waitUntil { window.firstResponder is NSText })
+            ActiveApp.pressAtOnce("9", code: 25, in: window)
             sound.monitor.appAudio.setVolume(0.1, app: Self.music)
             #expect(await waitUntil { !(window.firstResponder is NSText) })
-            try await ActiveApp.press("\r", code: 36, in: window)
+            ActiveApp.pressAtOnce("\r", code: 36, in: window)
         }
         #expect(sound.setting(Self.music).volume == 0.1)
     }

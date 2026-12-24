@@ -58,7 +58,7 @@ struct AddItemList: View {
 
     private func row(_ item: MenuBarItem) -> some View {
         let isShown = isShown(item)
-        let value = item.isPresent ? item.reading().valueText : String(localized: item.absentText)
+        let value = item.isPresent ? item.reading().valueText ?? "—" : String(localized: item.absentText)
         return Button {
             add(item)
             dismiss()
@@ -70,9 +70,7 @@ struct AddItemList: View {
                     .frame(width: 16)
                 Text(item.title).foregroundStyle(.primary)
                 Spacer(minLength: 12)
-                if let value {
-                    Text(verbatim: value).monospacedDigit().foregroundStyle(.secondary)
-                }
+                Text(verbatim: value).monospacedDigit().foregroundStyle(.secondary)
             }
             .frame(maxWidth: .infinity, minHeight: 22)
             .contentShape(.rect)
@@ -81,7 +79,7 @@ struct AddItemList: View {
         .disabled(!canAdd(item))
         .help(item.awayHelp.map { Text($0) } ?? Text(verbatim: ""))
         .accessibilityLabel(Text(item.title))
-        .accessibilityValue(Text(verbatim: value ?? ""))
+        .accessibilityValue(Text(verbatim: value))
         .accessibilityAddTraits(isShown ? .isSelected : [])
     }
 }

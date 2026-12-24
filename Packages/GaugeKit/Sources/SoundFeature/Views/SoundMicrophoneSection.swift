@@ -14,7 +14,9 @@ struct SoundMicrophoneSection: View {
         ) {
             VStack(alignment: .leading, spacing: 4) {
                 level
-                if microphone.hasRead, microphone.inputs.isEmpty {
+                if microphone.isUnreadable {
+                    SoundNoData()
+                } else if microphone.hasRead, microphone.inputs.isEmpty {
                     SoundNote(Text("No input devices.", bundle: .module))
                 }
                 ForEach(microphone.inputs) { device in
@@ -50,7 +52,7 @@ struct SoundMicrophoneSection: View {
 
     private func level(of microphone: MicrophoneModel) -> SoundLevel {
         SoundLevel(
-            id: { microphone.current?.uid }, volume: { Double(microphone.volume ?? 0) },
+            id: { microphone.current?.uid }, volume: { microphone.volume.map(Double.init) },
             refresh: { microphone.refresh() }, set: { microphone.setVolume(Float($0)) })
     }
 

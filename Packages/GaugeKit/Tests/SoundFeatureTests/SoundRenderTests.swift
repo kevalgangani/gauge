@@ -38,6 +38,7 @@ import Testing
                 (hardware.inputs, hardware.defaultInputID) = ([], nil)
                 apps.running = []
             }, "sound-nothing-connected")
+        try write(SampleSound { hardware, _ in hardware.listFails = true }, "sound-not-readable")
         try write(
             SampleSound { hardware, _ in
                 hardware.outputs = [SampleSound.output(6, "Kitchen", .airPlay), SampleSound.speakers]

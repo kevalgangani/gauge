@@ -17,14 +17,14 @@ import Testing
     /// The field opens with the number selected, so what is typed replaces it.
     @Test func aVolumeCanBeTyped() async throws {
         let sound = SampleSound()
-        try await onScreen(sound) { window, frame in
+        try await sound.onScreen { window, frame in
             let percent = try frame("Type a volume for Music")
-            try await ActiveApp.click(CGPoint(x: percent.midX, y: percent.midY), in: window) {
-                window.firstResponder is NSText
-            }
+            ActiveApp.clickAtOnce(CGPoint(x: percent.midX, y: percent.midY), in: window)
+            #expect(await waitUntil { window.firstResponder is NSText })
             #expect((window.firstResponder as? NSText)?.string == "35")
+            // Without a pause, as real keys come once a busy Mac gets to them.
             for (key, code) in [("8", UInt16(28)), ("0", 29), ("\r", 36)] {
-                try await ActiveApp.press(key, code: code, in: window)
+                ActiveApp.pressAtOnce(key, code: code, in: window)
             }
         }
         #expect(sound.setting(Self.music).volume == 0.8)
@@ -45,30 +45,12 @@ import Testing
         #expect(sound.monitor.appAudio.apps.first?.isPinned == true)
     }
 
-    /// The dropdown in a window that takes the mouse, and where the element called `label` is in it.
-    private func onScreen(
-        _ sound: SampleSound, open: String? = nil,
-        _ body: @MainActor (NSWindow, _ frame: @MainActor (String) throws -> CGRect) async throws -> Void
-    ) async throws {
-        try await ActiveApp.pretending {
-            let selection = DisclosureSelection(openID: open.map(SoundAppRow.rowID))
-            let window = Mouse.window(for: sound.dropdown.environment(\.disclosureSelection, selection))
-            defer { window.close() }
-            try await ActiveApp.bringToFront(window)
-            let host = try #require(window.contentView)
-            try await body(window) { label in
-                let element = AccessibilityElement(of: host).all.first { $0.label.hasPrefix(label) }
-                return window.convertFromScreen(try #require(element, "\(label)").frame)
-            }
-        }
-    }
-
     /// Dragged by its name while all are closed. With one open, rows aren't equally high.
     @Test(arguments: [nil, "com.apple.podcasts"]) func rowsAreDraggedWhileNoneIsOpen(open: String?) async throws {
         let sound = SampleSound()
-        try await onScreen(sound, open: open) { window, frame in
+        try await sound.onScreen(open: open) { window, frame in
             let (start, end) = (try frame("Music, playing"), try frame("Safari, playing"))
-            try await Mouse.drag(
+            Mouse.dragAtOnce(
                 from: CGPoint(x: start.minX + 40, y: start.midY), to: CGPoint(x: start.minX + 40, y: end.midY - 6),
                 in: window)
         }
@@ -79,10 +61,10 @@ import Testing
     @Test func aDragThatEndsNearOneHundredPercentEndsThere() async throws {
         let sound = SampleSound()
         sound.monitor.appAudio.setVolume(0.9, app: Self.music)
-        try await onScreen(sound) { window, frame in
+        try await sound.onScreen { window, frame in
             let slider = try frame("Music volume")
             let knob = CGPoint(x: slider.minX + slider.width * 0.455, y: slider.midY)
-            try await Mouse.drag(from: knob, to: CGPoint(x: knob.x + 4, y: knob.y), in: window)
+            Mouse.dragAtOnce(from: knob, to: CGPoint(x: knob.x + 4, y: knob.y), in: window)
         }
         #expect(sound.setting(Self.music).volume == 1)
     }
@@ -90,9 +72,9 @@ import Testing
     /// The slider keeps its drags: none of them moves the row.
     @Test func draggingASliderMovesOnlyTheSlider() async throws {
         let sound = SampleSound()
-        try await onScreen(sound) { window, frame in
+        try await sound.onScreen { window, frame in
             let slider = try frame("Music volume")
-            try await Mouse.drag(
+            Mouse.dragAtOnce(
                 from: CGPoint(x: slider.minX + slider.width * 0.175, y: slider.midY),
                 to: CGPoint(x: slider.maxX - 2, y: slider.midY - 60), in: window)
         }
