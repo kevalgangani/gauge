@@ -157,6 +157,9 @@ def _new_or_changed(lines, before):
             if had.get((line["catalog"], line["key"])) != (source_english(line), line["comment"])]
 
 
+ENGLISH_CHANGED = "the English changed since it was translated"
+
+
 def _why_not_current(line, localization, recorded):
     """Why the translation a catalog has for `line` can't be trusted, or None."""
     states = sorted({str(state) for state in _states(localization)} - {"translated"})
@@ -164,7 +167,7 @@ def _why_not_current(line, localization, recorded):
         return "its state is %s" % ", ".join(states)
     if recorded is None:
         return "no record of the English it was made from; import it"
-    return None if recorded == source_english(line) else "the English changed since it was translated"
+    return None if recorded == source_english(line) else ENGLISH_CHANGED
 
 
 def _to_translate_again(line, strings, sources, language):
@@ -301,8 +304,14 @@ def _states(localization):
 
 
 def stale(root=ROOT):
-    """Why translations in the catalogs can't be trusted: not "translated", or made from other English."""
-    sources, found = read_sources(root), []
+    """`outdated`, each as one line to print."""
+    return ["%s: %s %r: %s" % (language, module(catalog), key, why) for language, catalog, key, why in outdated(root)]
+
+
+def outdated(root=ROOT):
+    """(language, catalog, key, why) of every translation in the catalogs that can't be trusted: not
+    "translated", or made from other English."""
+    sources = read_sources(root)
     for catalog in catalogs(root):
         strings = json.loads((root / catalog).read_text(encoding="utf-8"))["strings"]
         for key, entry in strings.items():
@@ -314,8 +323,7 @@ def stale(root=ROOT):
                 line = record(catalog, key, entry, language)
                 why = _why_not_current(line, localization, sources.get((catalog, key, language)))
                 if why:
-                    found.append("%s: %s %r: %s" % (language, module(catalog), key, why))
-    return found
+                    yield language, catalog, key, why
 
 
 def import_work(work, root=ROOT, partial=False, gone=None):

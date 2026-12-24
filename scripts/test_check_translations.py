@@ -197,9 +197,9 @@ class CommandTests(unittest.TestCase):
         self.catalog.parent.mkdir(parents=True)
         (self.root / "scripts").mkdir()
 
-    def run_check(self, localizations, exceptions="", recorded="Quit Gauge"):
+    def run_check(self, localizations, exceptions="", recorded="Quit Gauge", arguments=(), state="translated"):
         entry = {"comment": "A button.", "localizations": {
-            language: {"stringUnit": {"state": "translated", "value": value}}
+            language: {"stringUnit": {"state": state, "value": value}}
             for language, value in localizations.items()}}
         self.catalog.write_text(json.dumps({"strings": {"Quit Gauge": entry}}), encoding="utf-8")
         catalog = self.catalog.relative_to(self.root).as_posix()
@@ -208,7 +208,7 @@ class CommandTests(unittest.TestCase):
                 self.root, {(catalog, "Quit Gauge", language): recorded for language in localizations})
         (self.root / check.EXCEPTIONS).write_text("language,rule,english,reason\n" + exceptions, encoding="utf-8")
         with contextlib.redirect_stdout(io.StringIO()) as printed:
-            status = check.main([], self.root)
+            status = check.main(list(arguments), self.root)
         return status, printed.getvalue()
 
     def test_nothing_to_check_while_nothing_is_translated(self):
@@ -221,16 +221,49 @@ class CommandTests(unittest.TestCase):
         self.assertEqual(status, 1)
         self.assertIn("no catalog has a translation", printed)
 
-    def test_once_one_language_is_in_all_seven_must_be(self):
+    def test_a_missing_translation_fails_only_with_complete(self):
+        """Somebody who adds an English text can't write seven translations of it."""
         status, printed = self.run_check({"de": "Gauge beenden"})
+        self.assertEqual(status, 0)
+        self.assertEqual(printed.count("WARN"), printed.count("[missing]"))
+        self.assertEqual(printed.count("[missing]"), 6)
+        status, printed = self.run_check({"de": "Gauge beenden"}, arguments=["--complete"])
         self.assertEqual(status, 1)
         self.assertEqual(printed.count("[missing]"), 6)
 
-    def test_a_translation_of_other_english_fails_whatever_the_exceptions_say(self):
+    def test_changed_english_fails_only_with_complete_whatever_the_exceptions_say(self):
         everywhere = dict.fromkeys(translations.LANGUAGES, "Quit Gauge")
-        status, printed = self.run_check(everywhere, "*,same,Quit Gauge,A name\n*,ending,Quit Gauge,no\n", "Quit")
-        self.assertEqual(status, 1)
+        excepted = "*,same,Quit Gauge,A name\n*,ending,Quit Gauge,no\n"
+        status, printed = self.run_check(everywhere, excepted, "Quit")
+        self.assertEqual(status, 0)
         self.assertEqual(printed.count("the English changed"), 7)
+        status, printed = self.run_check(everywhere, excepted, "Quit", arguments=["--complete"])
+        self.assertEqual(status, 1)
+        self.assertEqual(printed.count("FAIL"), 7)
+
+    def test_rules_about_wording_wait_until_changed_english_is_translated_again(self):
+        """Left in English, or ending unlike the new English, which the old translation was not made from."""
+        everywhere = dict.fromkeys(translations.LANGUAGES, "Quit Gauge")
+        self.assertEqual(self.run_check(everywhere, recorded="Quit")[0], 0)
+
+    def test_placeholders_and_states_fail_without_complete(self):
+        everywhere = dict.fromkeys(translations.LANGUAGES, "Quit %@")
+        status, printed = self.run_check(everywhere, recorded="Quit")
+        self.assertEqual(status, 1)
+        self.assertIn("[placeholders]", printed)
+        everywhere = dict.fromkeys(translations.LANGUAGES, "Quit Gauge")
+        excepted = "*,same,Quit Gauge,A name\n*,ending,Quit Gauge,no\n"
+        status, printed = self.run_check(everywhere, excepted, state="needs_review")
+        self.assertEqual(status, 1)
+        self.assertEqual(printed.count("its state is needs_review"), 7)
+
+    def test_a_release_asks_for_every_translation(self):
+        command = "python3 scripts/check-translations.py --complete"
+        workflow = (translations.ROOT / ".github/workflows/release.yml").read_text(encoding="utf-8")
+        self.assertIn(command, workflow)
+        releasing = (translations.ROOT / "docs/RELEASING.md").read_text(encoding="utf-8")
+        steps = releasing.split("## 2. Making a release", 1)[1]
+        self.assertIn(command, steps.split("\n2. ", 1)[0])
 
     def test_an_exception_needs_a_reason_and_then_counts(self):
         everywhere = dict.fromkeys(translations.LANGUAGES, "Quit Gauge")
