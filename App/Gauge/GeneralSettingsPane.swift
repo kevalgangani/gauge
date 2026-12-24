@@ -53,11 +53,11 @@ struct GeneralSettingsPane: View {
     }
 
     /// The segment title of `frequency`.
-    private static func name(of frequency: UpdateFrequency) -> LocalizedStringKey {
+    private static func name(of frequency: UpdateFrequency) -> LocalizedStringResource {
         switch frequency {
         case .verySlow: "Very Slow"
         case .slow: "Slow"
-        case .medium: "Medium"
+        case .medium: LocalizedStringResource("frequency.medium", defaultValue: "Medium")
         case .fast: "Fast"
         }
     }

@@ -45,7 +45,7 @@ struct MenuBarOrderSection: View {
         if let instance = model.instance(id: id) {
             MenuBarOrderRow(
                 instance: instance, style: styleName(of: instance),
-                isModuleOn: instance.feature.map { model.isModuleEnabled($0.featureID) } ?? true,
+                state: Self.state(of: instance, isModuleOn: isModuleOn(instance)),
                 spacerWidth: Binding(
                     get: { model.spacerWidth(id: id) }, set: { model.setSpacerWidth($0, id: id) }))
         }
@@ -57,11 +57,26 @@ struct MenuBarOrderSection: View {
         return model.options(instanceID: instance.id)?.style.displayName
     }
 
-    /// "CPU, Graph" for VoiceOver.
+    /// "CPU, Graph, Off" for VoiceOver.
     private func name(_ id: String) -> Text {
         guard let instance = model.instance(id: id) else { return Text(verbatim: "") }
         let title = MenuBarOrderRow.title(of: instance)
-        return styleName(of: instance).map { Text("\(title), \(Text($0))") } ?? title
+        let state = Self.state(of: instance, isModuleOn: isModuleOn(instance))
+        return switch (styleName(of: instance), state) {
+        case (let style?, let state?): Text("\(title), \(Text(style)), \(Text(state))")
+        case (let word?, nil), (nil, let word?): Text("\(title), \(Text(word))")
+        case (nil, nil): title
+        }
+    }
+
+    private func isModuleOn(_ instance: MenuBarInstance) -> Bool {
+        instance.feature.map { model.isModuleEnabled($0.featureID) } ?? true
+    }
+
+    /// Why an item in the list isn't in the menu bar now; nil for one that is.
+    private static func state(of instance: MenuBarInstance, isModuleOn: Bool) -> LocalizedStringResource? {
+        if instance.item?.isPresent == false { return "Not Connected" }
+        return isModuleOn ? nil : "Off"
     }
 }
 
@@ -70,13 +85,12 @@ struct MenuBarOrderSection: View {
 private struct MenuBarOrderRow: View {
     let instance: MenuBarInstance
     let style: LocalizedStringResource?
-    let isModuleOn: Bool
+    /// Why it isn't in the menu bar now, such as a device that isn't connected.
+    let state: LocalizedStringResource?
     @Binding var spacerWidth: MenuBarSpacerWidth
 
     var body: some View {
-        let isPresent = instance.item?.isPresent ?? true
-        // A chosen device that isn't connected is dimmed like an item that is off.
-        let isActive = isModuleOn && isPresent
+        let isActive = state == nil
         HStack(spacing: 8) {
             Group {
                 icon
@@ -94,12 +108,10 @@ private struct MenuBarOrderRow: View {
             Spacer(minLength: 8)
             if instance.isSpacer {
                 widthPicker
-            } else if !isPresent {
-                Text("Not Connected")
+            } else if let state {
+                Text(state)
                     .foregroundStyle(.secondary)
-            } else if !isModuleOn {
-                Text("Off")
-                    .foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
             }
         }
         .opacity(isActive ? 1 : Self.offOpacity)
@@ -107,9 +119,9 @@ private struct MenuBarOrderRow: View {
 
     private var widthPicker: some View {
         Picker("Width", selection: $spacerWidth) {
-            Text("Narrow").tag(MenuBarSpacerWidth.narrow)
-            Text("Regular").tag(MenuBarSpacerWidth.regular)
-            Text("Wide").tag(MenuBarSpacerWidth.wide)
+            Text(LocalizedStringResource("gap.width.narrow", defaultValue: "Narrow")).tag(MenuBarSpacerWidth.narrow)
+            Text(LocalizedStringResource("gap.width.regular", defaultValue: "Regular")).tag(MenuBarSpacerWidth.regular)
+            Text(LocalizedStringResource("gap.width.wide", defaultValue: "Wide")).tag(MenuBarSpacerWidth.wide)
         }
         .pickerStyle(.segmented)
         .controlSize(.small)

@@ -73,7 +73,7 @@ Work through this list once, after the one-time setup above and before pushing t
       and live value), every dropdown (header, tiles, charts, rows) and every Settings
       page, and check that each control is announced with a sensible label.
 - [ ] **Disabled dimming.** Check that disabled controls look dimmed and can't be changed:
-      the Updates controls and About's "Check for Updates" in an unconfigured build, an
+      the two Updates controls on the About page in an unconfigured build, an
       item's warning threshold slider while its warning is off, and dropdown tiles while
       their data is unavailable.
 - [ ] **Location prompt.** On a Mac that has never granted Gauge Location access, turn on

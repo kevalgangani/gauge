@@ -82,6 +82,36 @@ import Testing
         #expect(elements.first { $0.label == "Clear History" }?.isEnabled == false)
     }
 
+    /// The question comes first; only its own button clears.
+    @Test func clearingHistoryAsksFirst() async throws {
+        let store = CountingHistoryStore()
+        let bench = AppPageBench([], history: store)
+        // The store is opened with the first change.
+        bench.model.keepsHistory = false
+        bench.model.keepsHistory = true
+        await bench.model.historyWork?.value
+        #expect(bench.model.isHistoryAvailable)
+        let page = bench.general
+        page.window.setFrameOrigin(CGPoint(x: -6000, y: 200))
+        page.window.orderFrontRegardless()
+        try #require(try await page.pageElement("Clear History")).press { page.window.attachedSheet != nil }
+        let question = try #require(page.window.attachedSheet)
+        let elements = { AccessibilityElement(of: question).all }
+        #expect(elements().contains { $0.spoken.contains("Clear all recorded history?") })
+        #expect(await store.clearCount == 0)
+        try #require(elements().first { $0.isButton && $0.label == "Clear History" })
+            .press { page.window.attachedSheet == nil }
+        await bench.model.historyWork?.value
+        #expect(await store.clearCount == 1)
+    }
+
+    @Test func theWelcomeWindowIsShownAgain() async throws {
+        #expect(!bench.welcome.isShowing)
+        try #require(try await bench.general.pageElement("Show Welcome Window")).press { bench.welcome.isShowing }
+        #expect(bench.welcome.isShowing)
+        bench.welcomeWindow?.close()
+    }
+
     // MARK: - Launch at login
 
     @Test func launchAtLoginRegistersAndUnregisters() async throws {
@@ -109,7 +139,22 @@ import Testing
         let elements = try await bench.general.pageElements()
         #expect(elements.first(where: isSwitch)?.text == "1")
         #expect(elements.contains { $0.spoken == "Approve Gauge in System Settings → General → Login Items." })
-        #expect(elements.contains { $0.isButton && $0.label == "Open Login Items" })
+        try #require(elements.first { $0.label == "Open Login Items" }).press { bench.loginItem.settingsOpened == 1 }
+        #expect(bench.loginItem.settingsOpened == 1)
+    }
+
+    /// The user comes back from System Settings, where they changed it.
+    @Test func theLoginItemIsReadAgainWhenTheWindowIsUsedAgain() async throws {
+        bench.loginItem.error = FakeLoginItem.Failure()
+        let page = bench.general
+        try #require(try await page.pageElements().first(where: isSwitch)).press { !bench.loginItem.changes.isEmpty }
+        #expect(try await page.pageElements().contains { $0.spoken.contains("Registration failed.") })
+        bench.loginItem.isEnabled = true
+        NotificationCenter.default.post(name: NSWindow.didBecomeKeyNotification, object: page.window)
+        let elements = try await page.pageElements()
+        #expect(elements.first(where: isSwitch)?.text == "1")
+        // What failed before is over.
+        #expect(!elements.contains { $0.spoken.contains("Registration failed.") })
     }
 
     // MARK: - Menu bar order
@@ -120,10 +165,9 @@ import Testing
         bench.model.setModuleEnabled(false, "memory")
         let elements = try await bench.general.pageElements()
         let rows = elements.filter { !$0.actionNames.isDisjoint(with: ["Move Up", "Move Down"]) }
-        #expect(rows.map(\.label) == ["cpu, Symbol & Value", "memory, Symbol & Value", "Gap", "Combined"])
+        // With why an item isn't in the menu bar, as the row says it.
+        #expect(rows.map(\.label) == ["cpu, Symbol & Value", "memory, Symbol & Value, Off", "Gap", "Combined"])
         #expect(rows.map { $0.actionNames.contains("Remove") } == [true, true, true, false])
-        #expect(rows[1].all.contains { $0.spoken == "Off" })
-        #expect(!rows[0].all.contains { $0.spoken == "Off" })
     }
 
     @Test func movingAndRemovingIsSaved() async throws {

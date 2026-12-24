@@ -12,7 +12,9 @@ import Testing
 
     @Test func aCheckEndsWithWhatItFound() {
         #expect(state(after: .checkStarted) == .checking)
-        #expect(state(after: .checkStarted, .foundNothing, .ended(.done)) == .upToDate)
+        #expect(state(after: .checkStarted, .foundNothing(.upToDate), .ended(.done)) == .upToDate)
+        #expect(
+            state(after: .checkStarted, .foundNothing(.noUpdate(reason: nil)), .ended(.done)) == .noUpdate(reason: nil))
         #expect(state(after: .checkStarted, .found(version: "2.0"), .ended(.done)) == .available(version: "2.0"))
         #expect(state(after: .checkStarted, .ended(.failed(reason: "Offline"))) == .checkFailed(reason: "Offline"))
     }
@@ -45,6 +47,24 @@ import Testing
         #expect(
             state(after: .found(version: "2.0"), .downloadStarted(version: "2.0"), .ended(.failed(reason: "Disk full")))
                 == .updateFailed(reason: "Disk full"))
+    }
+
+    /// Sparkle's own first text is "You're up to date!" for 0, which it doesn't know, 1, the latest
+    /// version, and 2, a newer one. A newer Gauge that this Mac can't run is not "up to date".
+    @Test(
+        arguments: [
+            (0, UpdateState.noUpdate(reason: nil)), (1, .upToDate), (2, .upToDate),
+            (3, .noUpdate(reason: "Needs macOS 30.")),
+            (4, .noUpdate(reason: "Needs macOS 30.")), (5, .noUpdate(reason: "Needs macOS 30.")),
+            (99, .noUpdate(reason: nil)), (nil, .noUpdate(reason: nil)),
+        ] as [(Int?, UpdateState)])
+    func upToDateIsSaidOnlyWhenItIsKnown(reason: Int?, expected: UpdateState) {
+        var info: [String: Any] = [
+            NSLocalizedDescriptionKey: "You’re up to date!", NSLocalizedRecoverySuggestionErrorKey: "Needs macOS 30.",
+        ]
+        info["SUNoUpdateFoundReason"] = reason
+        let error = NSError(domain: "SUSparkleErrorDomain", code: 1001, userInfo: info)
+        #expect(SparkleUpdater.nothingFound(error) == expected)
     }
 
     /// Sparkle ends a check that found nothing, and one that was called off, with an "error" too.

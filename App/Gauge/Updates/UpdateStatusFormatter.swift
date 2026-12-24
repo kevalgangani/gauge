@@ -22,10 +22,11 @@ enum UpdateStatusFormatter {
         {
             return String(localized: "Last checked yesterday at \(time)")
         }
-        var dayStyle = Date.FormatStyle(date: .abbreviated, time: .omitted)
-        dayStyle.calendar = calendar
-        dayStyle.locale = locale
-        dayStyle.timeZone = calendar.timeZone
-        return String(localized: "Last checked on \(date.formatted(dayStyle)) at \(time)")
+        var style = Date.FormatStyle(date: .abbreviated, time: .shortened)
+        style.calendar = calendar
+        style.locale = locale
+        style.timeZone = calendar.timeZone
+        // Languages join a date and a time in their own ways, which the system knows.
+        return String(localized: "Last checked \(date.formatted(style))")
     }
 }

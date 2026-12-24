@@ -76,6 +76,20 @@ final class SparkleUpdater: NSObject, UpdaterControlling, SPUUpdaterDelegate, SP
         }
     }
 
+    /// What it means that Sparkle found nothing. Its "error" says why, and calls the user up to date
+    /// even when it doesn't know.
+    nonisolated static func nothingFound(_ error: any Error) -> UpdateState {
+        let info = (error as NSError).userInfo
+        let reason = (info[SPUNoUpdateFoundReasonKey] as? NSNumber)
+            .flatMap { SPUNoUpdateFoundReason(rawValue: $0.int32Value) }
+        return switch reason {
+        case .onLatestVersion, .onNewerThanLatestVersion: .upToDate
+        case .systemIsTooOld, .systemIsTooNew, .hardwareDoesNotSupportARM64:
+            .noUpdate(reason: info[NSLocalizedRecoverySuggestionErrorKey] as? String ?? error.localizedDescription)
+        default: .noUpdate(reason: nil)
+        }
+    }
+
     // MARK: SPUUpdaterDelegate
 
     func feedURLString(for updater: SPUUpdater) -> String? {
@@ -91,7 +105,7 @@ final class SparkleUpdater: NSObject, UpdaterControlling, SPUUpdaterDelegate, SP
     }
 
     func updaterDidNotFindUpdate(_ updater: SPUUpdater, error: any Error) {
-        follow(.foundNothing)
+        follow(.foundNothing(Self.nothingFound(error)))
     }
 
     func updater(_ updater: SPUUpdater, willDownloadUpdate item: SUAppcastItem, with request: NSMutableURLRequest) {

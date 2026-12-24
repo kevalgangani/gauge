@@ -7,10 +7,11 @@ import SwiftUI
 /// and what the modules can do. Each is saved as soon as it is recorded.
 struct ShortcutsSheet: View {
     let model: SettingsModel
+    /// Less of it shows how longer texts of another language fit.
+    var width: CGFloat = 480
     @Environment(DropdownHotkeys.self) private var hotkeys
     @Environment(\.dismiss) private var dismiss
 
-    private static let width: CGFloat = 480
     /// The window behind it can be as low as 640 points; longer lists scroll.
     private static let height: CGFloat = 600
 
@@ -36,7 +37,7 @@ struct ShortcutsSheet: View {
             .formStyle(.grouped)
             footer
         }
-        .frame(width: Self.width, height: Self.height)
+        .frame(width: width, height: Self.height)
     }
 
     /// How far a line's middle is above its baseline.
@@ -106,13 +107,12 @@ extension SettingsModel {
     }
 
     /// The modules with a row in the list of hotkeys, in the sidebar's order: those on this Mac, and
-    /// those that aren't but
-    /// still have one, saved on another Mac or before a module was split. It keeps its keys taken
-    /// and may open a related module, so it has to be there to be cleared.
+    /// those that aren't but still have one, saved on another Mac or before a module was split. It
+    /// keeps its keys taken and may open a related module, so it has to be there to be cleared.
     func modulesWithHotkeyRow(_ hotkeys: DropdownHotkeys) -> [HotkeyModule] {
         let listed = features.filter { $0.isAvailable || hotkeys.hotkeys[$0.featureID] != nil }
             .map { HotkeyModule(id: $0.featureID, name: type(of: $0).displayName, appearance: .module($0)) }
-        return MenuBarOrder.arrange(listed, id: \.id.rawValue, savedOrder: Self.sidebarOrder.map(\.rawValue))
+        return Self.inSidebarOrder(listed, id: \.id)
     }
 
     /// The name of the module whose dropdown hotkey is called `name`, also of one that isn't on

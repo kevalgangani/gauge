@@ -7,6 +7,8 @@ enum UpdateState: Equatable {
     case unknown
     case checking
     case upToDate
+    /// There is a newer version, but not for this Mac; Sparkle says why, if it knows.
+    case noUpdate(reason: String?)
     case available(version: String)
     case downloading(version: String)
     /// Downloaded; it is installed when the user says so, or when Gauge quits.
@@ -18,7 +20,8 @@ enum UpdateState: Equatable {
     enum Event {
         case checkStarted
         case found(version: String)
-        case foundNothing
+        /// ``upToDate`` or ``noUpdate(reason:)``.
+        case foundNothing(UpdateState)
         case downloadStarted(version: String)
         case downloadCancelled
         case downloaded(version: String)
@@ -36,7 +39,7 @@ enum UpdateState: Equatable {
     var version: String? {
         switch self {
         case .available(let version), .downloading(let version), .readyToInstall(let version): version
-        case .unknown, .checking, .upToDate, .checkFailed, .updateFailed: nil
+        case .unknown, .checking, .upToDate, .noUpdate, .checkFailed, .updateFailed: nil
         }
     }
 
@@ -45,7 +48,7 @@ enum UpdateState: Equatable {
         switch event {
         case .checkStarted: self = .checking
         case .found(let version): self = .available(version: version)
-        case .foundNothing: self = .upToDate
+        case .foundNothing(let state): self = state
         case .downloadStarted(let version): self = .downloading(version: version)
         case .downloaded(let version): self = .readyToInstall(version: version)
         case .downloadCancelled: goBackToTheOffer()

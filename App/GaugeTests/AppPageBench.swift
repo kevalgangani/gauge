@@ -20,19 +20,23 @@ final class AppPageBench {
     private(set) lazy var hotkeys = DropdownHotkeys(
         featureIDs: model.features.map(\.featureID), shortcuts: model.features.flatMap(\.shortcuts),
         store: hotkeyStore, setActions: { _ in })
-    private(set) lazy var welcome = WelcomeWindowController { [model, settings, loginItem] in
-        WelcomeModel(settingsModel: model, settings: settings, loginItem: loginItem)
-    }
+    /// Shows its window on no screen.
+    private(set) lazy var welcome = WelcomeWindowController(
+        makeModel: { [model, settings, loginItem] in
+            WelcomeModel(settingsModel: model, settings: settings, loginItem: loginItem)
+        }, bringToFront: { [weak self] in self?.welcomeWindow = $0 })
+    private(set) var welcomeWindow: NSWindow?
     private let store = TestDefaults()
 
-    init(_ features: [any Feature]) {
+    /// With `history` it is recorded there; without, not at all.
+    init(_ features: [any Feature], history: (any HistoryStoring)? = nil) {
         settings = SettingsStore(defaults: store.defaults)
         let sampler = Sampler()
         let controller = StatusBarController(
             features: features, settings: settings, sampler: sampler, activator: CombinedQuietActivator())
         model = SettingsModel(
             features: features, settings: settings, sampler: sampler, controller: controller,
-            historyRecorder: HistoryRecorder(sources: [], isEnabled: false) { nil })
+            historyRecorder: HistoryRecorder(sources: [], isEnabled: history != nil) { history })
     }
 
     isolated deinit { store.cleanUp() }

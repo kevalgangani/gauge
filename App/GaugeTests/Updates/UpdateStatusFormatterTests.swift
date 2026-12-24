@@ -36,7 +36,7 @@ struct UpdateStatusFormatterTests {
     }
 
     @Test func checkedEarlier() {
-        #expect(line(lastChecked: "2026-12-01T09:12:00Z") == "Last checked on 1 Dec 2026 at 09:12")
+        #expect(line(lastChecked: "2026-12-01T09:12:00Z") == "Last checked 1 Dec 2026 at 9:12")
     }
 
     @Test func neverChecked() {

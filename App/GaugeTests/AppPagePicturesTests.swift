@@ -80,6 +80,8 @@ final class AppPagePicturesTests {
                 defer: false)
             window.alphaValue = 0
             window.contentViewController = content
+            // The content gives the window its own height.
+            window.setContentSize(NSSize(width: 900, height: height))
             window.setFrameOrigin(CGPoint(x: -6000, y: 200))
             window.alphaValue = 1
             // The app's own scene takes it from the page.
@@ -149,15 +151,27 @@ final class AppPagePicturesTests {
         model.addSpacer()
         for (name, direction) in [("long", LayoutDirection.leftToRight), ("rtl", .rightToLeft)] {
             let factor = name == "long" ? 1.4 : 1
-            for (page, view) in [
-                ("general", AnyView(GeneralSettingsPane(model: model, loginItem: loginItem))),
-                ("about", AnyView(AboutPane())),
-            ] {
-                try await WindowRenderer.write(
-                    environment(view).environment(\.layoutDirection, direction).frame(height: 960),
-                    named: "\(page)-\(name)", width: (686 / factor).rounded())
-            }
+            let page = (686 / factor).rounded()
+            let sheet = (480 / factor).rounded()
+            let window = (640 / factor).rounded()
+            let welcome = WelcomeModel(
+                settingsModel: model, settings: SettingsStore(defaults: TestDefaults().defaults), loginItem: loginItem)
+            try await write(
+                GeneralSettingsPane(model: model, loginItem: loginItem).frame(height: 1000), direction,
+                named: "general-\(name)", width: page)
+            try await write(AboutPane().frame(height: 600), direction, named: "about-\(name)", width: page)
+            try await write(
+                ShortcutsSheet(model: model, width: sheet), direction, named: "shortcuts-\(name)", width: sheet)
+            try await write(
+                WelcomeView(model: welcome, width: window) {}, direction, named: "welcome-\(name)", width: window)
         }
+    }
+
+    private func write(
+        _ view: some View, _ direction: LayoutDirection, named name: String, width: CGFloat
+    ) async throws {
+        try await WindowRenderer.write(
+            environment(view).environment(\.layoutDirection, direction), named: name, width: width)
     }
 
     // MARK: - Welcome

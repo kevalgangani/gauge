@@ -80,8 +80,30 @@ import Testing
         #expect(elements.first { $0.role == NSAccessibility.Role.checkBox.rawValue }?.isEnabled == false)
     }
 
-    @Test func theLinksLeadToTheProject() {
-        #expect(AboutPane.sourceURL?.absoluteString == "https://github.com/kevalgangani/gauge")
-        #expect(AboutPane.releasesURL?.absoluteString == "https://github.com/kevalgangani/gauge/releases")
+    @Test func eachLinkOpensItsOwnPage() async throws {
+        let opened = OpenedLinks()
+        let updates = UpdatesModel(updater: updater, isConfigured: true, appVersion: "1.7.0")
+        let page = HostedView(
+            AboutPane().environment(updates)
+                .environment(
+                    \.openURL,
+                    OpenURLAction { url in
+                        opened.urls.append(url.absoluteString)
+                        return .handled
+                    }),
+            width: 686)
+        for (button, url) in [
+            ("Open What's New", "https://github.com/kevalgangani/gauge/releases"),
+            ("Open GitHub", "https://github.com/kevalgangani/gauge"),
+        ] {
+            try #require(try await page.element(button)).press { opened.urls.last == url }
+            #expect(opened.urls.last == url)
+        }
+        #expect(opened.urls.count == 2)
     }
+}
+
+@MainActor
+private final class OpenedLinks {
+    var urls: [String] = []
 }

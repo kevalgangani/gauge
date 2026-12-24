@@ -71,6 +71,8 @@ final class UpdatesModel {
         case .unknown: String(localized: "Gauge \(appVersion)")
         case .checking: String(localized: "Checking for updates")
         case .upToDate: String(localized: "Gauge is up to date")
+        case .noUpdate(.some): String(localized: "The new version isn't for this Mac")
+        case .noUpdate(nil): String(localized: "No update found")
         case .available(let version): String(localized: "Gauge \(version) is available")
         case .downloading(let version): String(localized: "Downloading Gauge \(version)")
         case .readyToInstall(let version): String(localized: "Gauge \(version) is ready to install")
@@ -79,12 +81,13 @@ final class UpdatesModel {
         }
     }
 
-    /// What went wrong, else when updates were last checked for; nil in a build without updates.
+    /// What went wrong, or why there is nothing for this Mac, else when updates were last checked for;
+    /// nil in a build without updates.
     var detail: String? {
         guard isConfigured else { return nil }
         return switch state {
-        case .checkFailed(let reason), .updateFailed(let reason): reason
-        case .unknown, .checking, .upToDate, .available, .downloading, .readyToInstall:
+        case .checkFailed(let reason), .updateFailed(let reason), .noUpdate(.some(let reason)): reason
+        case .unknown, .noUpdate(nil), .checking, .upToDate, .available, .downloading, .readyToInstall:
             UpdateStatusFormatter.lastChecked(lastCheck, now: now(), calendar: .current, locale: .current)
         }
     }

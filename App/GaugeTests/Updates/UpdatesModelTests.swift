@@ -72,6 +72,8 @@ struct UpdatesModelTests {
         (.available(version: "2.0"), "Gauge 2.0 is available", true),
         (.downloading(version: "2.0"), "Downloading Gauge 2.0", true),
         (.readyToInstall(version: "2.0"), "Gauge 2.0 is ready to install", true),
+        (.noUpdate(reason: nil), "No update found", false),
+        (.noUpdate(reason: "Offline."), "The new version isn't for this Mac", false),
         (.checkFailed(reason: "Offline."), "Couldn't check for updates", false),
         (.updateFailed(reason: "Offline."), "Couldn't update Gauge", false),
     ])
@@ -81,7 +83,8 @@ struct UpdatesModelTests {
         fake.onStateChange?()
         #expect(model.title == title)
         #expect(model.hasUpdate == hasUpdate)
-        #expect(model.detail == (title.hasPrefix("Couldn't") ? "Offline." : "Never checked for updates"))
+        let hasReason = title.hasPrefix("Couldn't") || title.hasPrefix("The new version")
+        #expect(model.detail == (hasReason ? "Offline." : "Never checked for updates"))
     }
 
     @Test func stateChangeRefreshesCanCheckNow() {
