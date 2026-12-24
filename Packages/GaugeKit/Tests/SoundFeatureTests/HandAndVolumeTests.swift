@@ -284,6 +284,7 @@ extension WheelTests {
                 let start = CGPoint(x: frame.minX + frame.width * (isUp ? 0.3 : 0.7), y: frame.midY)
                 var moves = 0
                 let end = CGPoint(x: start.x + (isUp ? 60 : -60), y: start.y)
+                ActiveApp.keepInFront(pointer.window)
                 Mouse.dragAtOnce(from: start, to: end, in: pointer.window) {
                     moves += 1
                     onMove(moves)
@@ -302,15 +303,21 @@ extension WheelTests {
             [.atOnce, .late(3), .twice(2)] as [FakeSoundHardware.Answer])
         func aDragIsWhereThePointerIs(meddling: HandMeddling?, answer: FakeSoundHardware.Answer) async throws {
             for isUp in meddling == nil ? [true, false] : [answer == .atOnce] {
-                let sound = sample(answer, level: isUp ? 0.3 : 0.7)
-                let hand = Hand(sound)
                 let real = SliderHand.clock
-                SliderHand.clock = { hand.time }
                 defer { SliderHand.clock = real }
-                let asked = try await drag(sound, isUp: isUp) { move in
-                    if move == 6 { hand.rested() }
-                    if move == 6, let meddling { meddle(meddling, with: sound, hand) }
-                    sound.hardware.repeatOne()
+                var sound = sample(answer, level: isUp ? 0.3 : 0.7)
+                var asked: [Float] = []
+                // On a slow Mac with macOS 27.0 a slider once took the press and none of the moves, 1 time in 42.
+                // The volume stays where it was pressed then, so nobody is hurt, but there is nothing to see here.
+                for _ in 0..<3 where asked.count < 2 {
+                    sound = sample(answer, level: isUp ? 0.3 : 0.7)
+                    let (hand, current) = (Hand(sound), sound)
+                    SliderHand.clock = { hand.time }
+                    asked = try await drag(current, isUp: isUp) { move in
+                        if move == 6 { hand.rested() }
+                        if move == 6, let meddling { meddle(meddling, with: current, hand) }
+                        current.hardware.repeatOne()
+                    }
                 }
                 let isOver = [.otherOutput, .otherOutputNotReportedYet, .otherOutputAsLoud].contains(meddling)
                 // The sixth move is asked for before the output changes, or it never is: macOS 27.0 hands a

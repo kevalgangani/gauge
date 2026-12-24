@@ -52,6 +52,7 @@ final class SampleSound {
         apps.add(21, app: "com.apple.Music", name: "Music", bundleURL: Self.app("Music"))
         apps.add(22, app: "com.apple.Safari", name: "Safari", bundleURL: Self.safari)
         apps.add(23, app: "com.apple.podcasts", name: "Podcasts", playing: false, bundleURL: Self.app("Podcasts"))
+        apps.isHeard = true
         change(hardware, apps)
 
         store.defaults.set(["com.apple.Music", "com.apple.Safari", "com.apple.podcasts"], forKey: "sound.apps.order")

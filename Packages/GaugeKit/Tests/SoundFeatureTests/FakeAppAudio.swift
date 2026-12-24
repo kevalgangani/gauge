@@ -13,7 +13,16 @@ final class FakeRoute: AppAudioRoute {
     let onConfigurationChange: @MainActor () -> Void
     private(set) var gain: Float
     private(set) var isStopped = false
-    var renderedFrames: UInt64 = 0
+    /// Whether the app's sound comes through: then it has played more each time somebody looks.
+    var isHeard = false
+    private var frames: UInt64 = 0
+    var renderedFrames: UInt64 {
+        get {
+            if isHeard { frames += 512 }
+            return frames
+        }
+        set { frames = newValue }
+    }
 
     init(
         processObjectIDs: [AudioObjectID], appDevices: [AudioObjectID], outputUID: String, gain: Float,
@@ -36,6 +45,9 @@ final class FakeAppAudio: AppAudioSystem {
     var isSupported = true
     var running: [(process: AudioProcess, identity: AppIdentity)] = []
     var refusesRoutes = false
+    /// Whether the sound of new routes comes through. One that doesn't is given up after five seconds, which
+    /// a test can take on a slow Mac.
+    var isHeard = false
     /// How many routes were asked for, refused ones too.
     private(set) var attempts = 0
     private(set) var routes: [FakeRoute] = []
@@ -61,6 +73,7 @@ final class FakeAppAudio: AppAudioSystem {
         let route = FakeRoute(
             processObjectIDs: processObjectIDs, appDevices: appDevices, outputUID: outputUID, gain: gain,
             onConfigurationChange: onConfigurationChange)
+        route.isHeard = isHeard
         routes.append(route)
         return route
     }
