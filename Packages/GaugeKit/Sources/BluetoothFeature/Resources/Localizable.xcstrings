@@ -31,7 +31,7 @@
       "comment" : "Under the switch \"AirPods as one item\"."
     },
     "Battery" : {
-      "comment" : "Label before the battery bar of a device that reports one level."
+      "comment" : "Label before the battery bar of a device that reports one level. Room for about 8 characters."
     },
     "Bluetooth" : {
       "comment" : "The module's name."
@@ -43,10 +43,10 @@
       "comment" : "Under the module's name in Settings."
     },
     "Case" : {
-      "comment" : "The AirPods charging case: label before its battery bar."
+      "comment" : "The AirPods charging case: label before its battery bar. Room for about 8 characters."
     },
     "case" : {
-      "comment" : "The AirPods charging case, naming its line of the menu bar item under the earbuds' line."
+      "comment" : "The AirPods charging case, naming its line of the menu bar item under the earbuds' line. Menu bar: room for about 8 characters."
     },
     "Connected" : {
       "comment" : "State of a Bluetooth device, at the right of its name in the dropdown."
@@ -55,13 +55,13 @@
       "comment" : "Settings, Bluetooth, Menu Bar: shown while no device is known yet."
     },
     "Earbuds" : {
-      "comment" : "The two AirPods earbuds together, naming their line of the menu bar item. The case has the other line."
+      "comment" : "The two AirPods earbuds together, naming their line of the menu bar item. The case has the other line. Menu bar: room for about 8 characters."
     },
     "Every device" : {
       "comment" : "Settings, Bluetooth, Alerts: heading above the one battery limit that all Bluetooth devices share."
     },
     "Left" : {
-      "comment" : "The left earbud: label before its battery bar. Not \"remaining\"."
+      "comment" : "The left earbud: label before its battery bar. Not \"remaining\". Room for about 8 characters."
     },
     "Low" : {
       "comment" : "Said by VoiceOver after a battery level that is low, such as \"Left, 15%, Low\"."
@@ -73,10 +73,7 @@
       "comment" : "Button that opens the Bluetooth pane of System Settings."
     },
     "Right" : {
-      "comment" : "The right earbud: label before its battery bar. Not \"correct\"."
-    },
-    "Turn red below a limit" : {
-      "comment" : "Settings, Bluetooth, Alerts: switch. The device's menu bar item turns red when its battery is below the limit."
+      "comment" : "The right earbud: label before its battery bar. Not \"correct\". Room for about 8 characters."
     }
   },
   "version" : "1.0"
