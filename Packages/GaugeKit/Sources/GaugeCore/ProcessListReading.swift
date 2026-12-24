@@ -14,8 +14,6 @@ public struct ProcessListReading: Sendable {
 
     /// Whether a dropdown or a picture of it shows the list.
     public var isShown: Bool { details.isOpen || previews.isOpen }
-    /// Whether an open dropdown shows it.
-    public var isLive: Bool { details.isOpen }
     /// Whether one list is enough: nothing but the picture shows it.
     public var readsOnce: Bool { previews.isOpen && !details.isOpen }
     /// Whether to go on reading: false once the one list the picture needs is here.

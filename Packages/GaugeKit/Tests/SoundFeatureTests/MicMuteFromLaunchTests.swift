@@ -59,7 +59,8 @@ import Testing
         sound.monitor.setShortcutTexts { $0 == "sound.micMute" ? "⌃⌥M" : nil }
         launch(sound)
         clock.advance(60)
-        #expect(sound.notices == (isOpen ? [MicMuteNotice(state: .muted, shortcut: "⌃⌥M")] : []))
+        let notice = MicMuteNotice(state: .muted, shortcut: "⌃⌥M", isReminder: true)
+        #expect(sound.notices == (isOpen ? [notice] : []))
     }
 
     /// Turned off again in that moment, there is nothing to say but that.

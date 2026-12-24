@@ -112,6 +112,30 @@ final class HistorySourceTests {
         recorder.stop()
     }
 
+    /// It would draw the deleted history until its next load, a minute away for a day.
+    @Test func anOpenWindowStartsOverAfterTheHistoryWasCleared() async throws {
+        let log = WindowLoads()
+        let selection = HistoryRangeSelection()
+        selection.windowRange = .day
+        let feature = ChartFeature(chartCount: 1)
+        let source = DropdownHistorySource(
+            feature: ChartFeature.id, charts: feature.historyCharts, selection: selection,
+            load: { _, _ in
+                await log.note()
+                return .points([:])
+            },
+            openWindow: {}, openSettings: {})
+        let controller = HistoryWindowController(presence: .quiet { _ in })
+        controller.show(feature, source: source)
+        let window = try #require(controller.window)
+        defer { window.close() }
+        window.alphaValue = 0
+        window.orderFrontRegardless()
+        #expect(await waitUntil(each: window.layOut) { log.count == 1 })
+        selection.forgetRecorded()
+        #expect(await waitUntil(each: window.layOut) { log.count == 2 })
+    }
+
     @Test func theWindowGrowsWithItsCharts() {
         #expect(HistoryWindowController.size(chartCount: 1, visibleHeight: 1_000) == CGSize(width: 660, height: 330))
         #expect(HistoryWindowController.size(chartCount: 3, visibleHeight: 1_000).height == 730)
@@ -166,6 +190,13 @@ final class HistorySourceTests {
         #expect(points.isEmpty)
         recorder.stop()
     }
+}
+
+/// How often the window asked for history.
+@MainActor
+private final class WindowLoads {
+    private(set) var count = 0
+    func note() { count += 1 }
 }
 
 /// A feature with `chartCount` history charts.

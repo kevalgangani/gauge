@@ -148,7 +148,6 @@ import Testing
         #expect(make(d).isShown("cores") == false)
     }
 
-    /// For a feature that reads something only while its section shows. A colour is no reason to.
     @Test func aSectionHasContentWhileItIsShownAndHasSomethingInIt() throws {
         let (d, _) = try testDefaults()
         let customization = DropdownCustomization(
@@ -160,6 +159,7 @@ import Testing
         #expect(!customization.hasContent("graph"))
     }
 
+    /// For a feature that reads something only while its section shows. A colour is no reason to.
     @Test func itSaysWhenTheSectionsChange() throws {
         let customization = make(try testDefaults().0)
         var shown: [[String]] = []

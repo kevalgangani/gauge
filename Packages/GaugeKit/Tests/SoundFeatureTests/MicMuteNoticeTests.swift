@@ -61,6 +61,20 @@ import Testing
         #expect(try await texts(.off, nil) == ["Mic Mute Off"])
     }
 
+    /// At launch nobody has just pressed anything. So it stays longer, and without keys it says where.
+    @Test func atLaunchItSaysHowToEndIt() async throws {
+        func reminder(_ shortcut: String?) -> MicMuteNotice {
+            MicMuteNotice(state: .muted, shortcut: shortcut, isReminder: true)
+        }
+        func texts(_ notice: MicMuteNotice) async throws -> [String] {
+            try await HostedView(MicMuteNoticeView(notice: notice), width: 400).elements().map(\.spoken)
+        }
+        #expect(try await texts(reminder("⌃⌥M")) == ["Microphones muted", "⌃⌥M to unmute"])
+        #expect(try await texts(reminder(nil)) == ["Microphones muted", "Unmute in Gauge, under Sound"])
+        #expect(reminder(nil).duration == 4 && reminder("⌃⌥M").duration == 4)
+        #expect(MicMuteNotice(state: .muted, shortcut: nil).duration == 1.3)
+    }
+
     // MARK: How it looks
 
     private func size(_ notice: MicMuteNotice) -> CGSize {
@@ -104,5 +118,10 @@ import Testing
         #expect(!panel.canBecomeKey && !panel.canBecomeMain)
         #expect(panel.styleMask.contains(.nonactivatingPanel))
         #expect(!panel.isVisible)
+    }
+
+    /// In every space, and over an app that fills the screen, as in a call.
+    @Test func itShowsOverFullScreenApps() {
+        #expect(SoundHUD.makePanel().collectionBehavior.isSuperset(of: [.canJoinAllSpaces, .fullScreenAuxiliary]))
     }
 }
