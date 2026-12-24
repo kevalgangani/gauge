@@ -9,10 +9,9 @@ import SwiftUI
 
 /// A module counting its lifecycle calls; its items are off by default except the first.
 @MainActor
-final class CombinedTestFeature<ID: TestModuleID>: Feature {
+final class CombinedTestFeature<ID: TestModuleID>: PlainFeature {
     static var id: FeatureID { ID.id }
     static var displayName: LocalizedStringResource { LocalizedStringResource(stringLiteral: ID.id.rawValue) }
-    static var symbolName: String { "circle" }
 
     var itemIDs: [String]
     /// The items Settings shows as styles of another one, by id.
@@ -34,7 +33,6 @@ final class CombinedTestFeature<ID: TestModuleID>: Feature {
         self.itemIDs = itemIDs
     }
 
-    let isAvailable = true
     var isPresent = true
     var menuBarItems: [MenuBarItem] {
         itemIDs.map { id in

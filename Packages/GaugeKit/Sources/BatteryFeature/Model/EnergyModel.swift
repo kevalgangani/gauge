@@ -12,8 +12,6 @@ import SystemKit
 @MainActor
 @Observable
 final class EnergyModel {
-    /// Consecutive failed readings after which the list is unavailable.
-    static let failuresUntilUnavailable = 3
     /// Shortest time worth averaging over. A tick right after the dropdown opened is closer
     /// than this to the first reading, and is dropped.
     static let minimumInterval: Duration = .milliseconds(500)
@@ -49,13 +47,15 @@ final class EnergyModel {
     @ObservationIgnored private var gate = SampleGate()
     @ObservationIgnored private let reader: any EnergyReading
     @ObservationIgnored private let firstInterval: Duration
+    /// Who the apps are read for: whether the readings go on, or stop once there is a list.
+    @ObservationIgnored var reading = ProcessListReading()
     /// Takes the first two readings; kept until ``close()``.
     @ObservationIgnored private var opening: Task<Void, Never>?
     /// The reading the next one is compared with.
     @ObservationIgnored private var previous: EnergySnapshot?
     /// Every process's power as last measured, before grouping and cutting.
     @ObservationIgnored private var latest: (power: [ProcessSample<Double>], owners: ProcessOwners)?
-    @ObservationIgnored private var failures = 0
+    @ObservationIgnored private var failures = FailureCounter()
     @ObservationIgnored private let failureLog = FailureTransitionLog(category: "battery", subject: "Process energy")
 
     /// Creates a model reading from `reader`. `firstInterval` is what the first list is averaged
@@ -66,12 +66,14 @@ final class EnergyModel {
         self.firstInterval = firstInterval
     }
 
-    /// The dropdown opened: takes the first two readings, then waits for ``sample()``.
+    /// Takes the first two readings, then waits for ``sample()``. Nothing is read once the one list
+    /// that is enough for ``reading`` is here.
     func open() {
-        guard opening == nil else { return }
+        guard opening == nil, reading.needsList else { return }
         resetBaseline()
-        hasSample = false
-        failures = 0
+        // A list read again takes the place of the kept one, without a spinner between them.
+        if !reading.readsOnce || latest == nil { hasSample = false }
+        failures.reset()
         status = .stale
         opening = Task { [weak self, firstInterval] in
             await self?.sample()
@@ -89,6 +91,13 @@ final class EnergyModel {
         resetBaseline()
     }
 
+    /// Lets the next ``open()`` read a new list; with `keepingList` false the kept one is
+    /// forgotten, so a spinner shows until the new one is here.
+    func readAgain(keepingList: Bool = true) {
+        reading.readAgain()
+        if !keepingList { latest = nil }
+    }
+
     /// Forgets the reading to compare with, so the next one is only a new baseline.
     func resetBaseline() {
         previous = nil
@@ -102,7 +111,7 @@ final class EnergyModel {
 
     private func sampleOnce() async {
         guard isOpen else { return }
-        let result = await Self.read(from: reader)
+        let result = await readInBackground { [reader] in try reader.read() }
         guard isOpen else { return }
         switch result {
         case .success(let snapshot): record(snapshot)
@@ -110,17 +119,9 @@ final class EnergyModel {
         }
     }
 
-    /// Runs the (blocking) reading on a background thread so the main actor stays responsive.
-    private nonisolated static func read(from reader: any EnergyReading) async -> Result<EnergySnapshot, any Error> {
-        await Task.detached(priority: .utility) {
-            Result { try reader.read() }
-        }.value
-    }
-
     private func record(_ snapshot: EnergySnapshot) {
-        failures = 0
         failureLog.recordSuccess()
-        status = .ok
+        status = failures.success()
         guard let previous else {
             self.previous = snapshot
             return
@@ -133,14 +134,14 @@ final class EnergyModel {
         self.previous = snapshot
         list()
         hasSample = true
+        reading.received()
+        if reading.readsOnce { close() }
     }
 
     /// Keeps the last list, so a single failure doesn't blank it.
     private func recordFailure(_ error: any Error) {
-        failures += 1
         failureLog.recordFailure(error)
-        let hasNothing = previous == nil && !hasSample
-        status = hasNothing || failures >= Self.failuresUntilUnavailable ? .unavailable : .stale
+        status = failures.failure(error, hasValue: previous != nil || hasSample)
     }
 
     private func list() {

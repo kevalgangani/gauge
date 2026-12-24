@@ -142,6 +142,7 @@ struct HistoryHoverAnnotation: View {
             ForEach(hover.entries.indices, id: \.self) { index in
                 let entry = hover.entries[index]
                 HStack(spacing: 4) {
+                    // Smaller than a SeriesDot, beside smaller text.
                     Circle().fill(entry.line.color).frame(width: 6, height: 6)
                     Text(entry.line.label)
                     Text(verbatim: entry.text).monospacedDigit()

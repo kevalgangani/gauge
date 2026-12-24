@@ -71,7 +71,7 @@ struct SoundAppDetail: View {
     }
 
     private var missingOutput: some View {
-        SoundNote(
+        DropdownNote(
             Text(
                 "The output chosen for this app isn't connected. It plays through the default output until it's back.",
                 bundle: .module))
@@ -88,7 +88,7 @@ struct SoundAppDetail: View {
     /// Why the app's volume control is off, or a reminder while it is on, and the switch.
     private var callApp: some View {
         VStack(alignment: .leading, spacing: 6) {
-            SoundNote(
+            DropdownNote(
                 Text(
                     app.allowsControl
                         ? "Turn this off before sharing audio in a call, or others may hear an echo."

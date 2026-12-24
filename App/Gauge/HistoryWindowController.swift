@@ -76,6 +76,8 @@ private struct HistoryWindowContent: View {
             name: String(localized: type(of: feature).displayName), charts: source.charts,
             range: $selection.windowRange, load: source.load, openSettings: source.openSettings
         )
+        // Starts over after the history was deleted: an open window would draw it until its next load.
+        .id(selection.deletions)
         .environment(\.dropdownPalette, feature.dropdownCustomization?.palette ?? DropdownPalette())
     }
 }

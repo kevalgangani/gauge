@@ -69,7 +69,7 @@ struct PriorityList: Equatable, Sendable {
 
     /// Moves the device `uid` to `index`.
     mutating func move(_ uid: String, to index: Int) {
-        let order = MenuBarOrder.moving(uid, to: index, in: entries.map(\.uid))
+        let order = ListOrder.moving(uid, to: index, in: entries.map(\.uid))
         entries = order.compactMap { uid in entries.first { $0.uid == uid } }
     }
 

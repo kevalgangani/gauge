@@ -67,12 +67,10 @@ struct AlertListTests {
 
 /// Like a disk other than the startup one: it has a limit only while it is in the menu bar.
 @MainActor
-private final class ShownOnlyFeature: Feature {
+private final class ShownOnlyFeature: PlainFeature {
     static let id: FeatureID = "shownOnly"
     static let displayName: LocalizedStringResource = "Shown Only"
-    static let symbolName = "circle"
     private let settings: SettingsStore
-    let isAvailable = true
 
     init(settings: SettingsStore) {
         self.settings = settings
@@ -92,9 +90,4 @@ private final class ShownOnlyFeature: Feature {
                 reading: { MenuBarReading(valueText: "1", fraction: nil, warningValue: nil) })
         return [item]
     }
-    var detailView: AnyView { AnyView(EmptyView()) }
-    func start(sampler: Sampler) {}
-    func stop() {}
-    func detailDidOpen() {}
-    func detailDidClose() {}
 }

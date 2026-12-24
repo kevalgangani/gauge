@@ -176,6 +176,11 @@ public final class DropdownCustomization {
     /// dropdown doesn't open to nothing.
     public var presentSections: Set<String> { present() }
 
+    /// Whether the section `id` is shown and has something in it, so what it lists is worth reading.
+    public func hasContent(_ id: String) -> Bool {
+        isShown(id) && presentSections.contains(id)
+    }
+
     /// The ids of the shown sections, in order.
     public var visibleSectionIDs: [String] { DropdownLayout.visibleIDs(sectionStates) }
 
@@ -199,7 +204,7 @@ public final class DropdownCustomization {
     /// out follow in their present order.
     public func setOrder(_ ids: [String]) {
         settings.setDropdownSections(
-            MenuBarOrder.arrange(sectionStates, id: \.id, savedOrder: ids), featureID: featureID,
+            ListOrder.arrange(sectionStates, id: \.id, savedOrder: ids), featureID: featureID,
             sections: layoutDefaults)
         reload()
     }

@@ -1,4 +1,5 @@
 import GaugeCore
+import GaugeTestSupport
 import SystemKit
 import Testing
 
@@ -243,5 +244,22 @@ import Testing
         #expect(model.loadHistory.last?.system == 0)
         #expect(model.loadHistory.capacity == 5)
         #expect(model.topology.chipName == "Test")
+    }
+
+    /// As in every module. The pause only takes away what the next reading is compared with.
+    @Test func afterAPauseTheLastLoadStaysForTwoFailedReads() async {
+        let model = CPUModel(
+            reader: FakeCPUReader([
+                .success(snapshot(busy: 0, idle: 0, at: 0)), .success(snapshot(busy: 1, idle: 1, at: 2)),
+            ]))
+        for _ in 0..<2 { await model.sample() }
+        model.reset()
+        // The reader has nothing more: every read fails.
+        for _ in 0..<2 {
+            await model.sample()
+            #expect(model.status == .stale && model.displayedLoad?.total == 0.5)
+        }
+        await model.sample()
+        #expect(model.status == .unavailable && model.displayedLoad == nil)
     }
 }

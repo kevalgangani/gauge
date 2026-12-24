@@ -247,12 +247,10 @@ final class StatusBarControllerTests {
 
 /// An available feature showing the given items, all on by default.
 @MainActor
-private final class ItemsFeature: Feature {
+private final class ItemsFeature: PlainFeature {
     static let id: FeatureID = "items"
     static let displayName: LocalizedStringResource = "Items"
-    static let symbolName = "circle"
 
-    let isAvailable = true
     private let itemIDs: [String]
     /// Ids of the items that are present; nil means all of them.
     var present: Set<String>?
@@ -280,20 +278,13 @@ private final class ItemsFeature: Feature {
     func itemsChanged() {
         onItemsChange?()
     }
-
-    var detailView: AnyView { AnyView(EmptyView()) }
-    func start(sampler: Sampler) {}
-    func stop() {}
-    func detailDidOpen() {}
-    func detailDidClose() {}
 }
 
 /// A feature that counts `start` and `stop` calls.
 @MainActor
-private final class RecordingFeature: Feature {
+private final class RecordingFeature: PlainFeature {
     static let id: FeatureID = "recording"
     static let displayName: LocalizedStringResource = "Recording"
-    static let symbolName = "circle"
     static let itemID = "recording.item"
 
     let isAvailable: Bool
@@ -317,9 +308,6 @@ private final class RecordingFeature: Feature {
         return [item]
     }
 
-    var detailView: AnyView { AnyView(EmptyView()) }
     func start(sampler: Sampler) { startCount += 1 }
     func stop() { stopCount += 1 }
-    func detailDidOpen() {}
-    func detailDidClose() {}
 }

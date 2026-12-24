@@ -16,7 +16,7 @@ import Testing
                 graph: .parts(
                     [ChartSeries(id: "app", color: .blue, label: "App", values: [0.2, 0.4])], legend: legend,
                     range: 0...1, stacked: true, format: { Formatters.percent($0) }, recordedAs: nil),
-                label: "Memory history", isAvailable: true)
+                label: "Memory history", loadState: .ready)
             return NSHostingView(rootView: section.frame(width: 292)).fittingSize.height
         }
         let item = LegendItem(color: .blue, label: "App", value: "40%")
@@ -40,7 +40,7 @@ import Testing
                 graph: .parts(
                     [ChartSeries(id: "one", color: .blue, label: "1 min", values: Array(repeating: 0.8, count: 600))],
                     legend: [], range: 0...1, stacked: stacked, format: { Formatters.percent($0) }, recordedAs: chart),
-                label: "Load average", isAvailable: true)
+                label: "Load average", loadState: .ready)
             // The graph is the last 60 points of the section.
             return try bluePlaces(section, below: 26, upFrom: 40)
         }

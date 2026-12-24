@@ -77,12 +77,10 @@ class ModulePageTests {
 
 /// A module whose page is what a test makes it; its items are "one" unless told otherwise.
 @MainActor
-final class PageFeature<ID: TestModuleID>: Feature {
+final class PageFeature<ID: TestModuleID>: PlainFeature {
     static var id: FeatureID { ID.id }
     static var displayName: LocalizedStringResource { LocalizedStringResource(stringLiteral: ID.id.rawValue) }
-    static var symbolName: String { "circle" }
 
-    let isAvailable = true
     var itemIDs = ["one"]
     var rules: [String: WarningRule] = [:]
     /// The item whose limit an item uses.
@@ -123,8 +121,4 @@ final class PageFeature<ID: TestModuleID>: Feature {
     }
 
     var detailView = AnyView(Color.clear.frame(width: 320, height: 40))
-    func start(sampler: Sampler) {}
-    func stop() {}
-    func detailDidOpen() {}
-    func detailDidClose() {}
 }

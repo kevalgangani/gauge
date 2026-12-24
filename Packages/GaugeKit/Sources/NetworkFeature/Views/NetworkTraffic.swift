@@ -12,6 +12,8 @@ struct NetworkTraffic: View {
     /// Combined always shows the overview, whatever the dropdown hides.
     @Environment(\.isDropdownSummary) private var isInCombined
 
+    private var loadState: LoadState { LoadState(status: model.status, hasData: model.displayedUsage != nil) }
+
     var body: some View {
         let options = preferences.rateFormat
         let usage = model.displayedUsage
@@ -23,7 +25,7 @@ struct NetworkTraffic: View {
                     line(NetworkMonitor.downloadSeriesKey, model.downloadHistory.elements, usage?.download),
                     line(NetworkMonitor.uploadSeriesKey, model.uploadHistory.elements, usage?.upload),
                 ]),
-            label: LocalizedStringResource("Network history", bundle: .networkFeature), isAvailable: usage != nil,
+            label: LocalizedStringResource("Network history", bundle: .networkFeature), loadState: loadState,
             // Nothing in the block above it says what the two colours are.
             keepsLegendInCombined: true)
     }
@@ -36,7 +38,7 @@ struct NetworkTraffic: View {
     private func legend(_ samples: [Double], current: Double?) -> String {
         let shown = samples.suffix(GraphRange.liveSampleCount(interval: samplingInterval))
         guard let current, let highest = shown.max() else {
-            return LoadState(status: model.status, hasData: model.displayedUsage != nil).text(nil)
+            return loadState.text(nil)
         }
         let peak = RateFormat.rate(highest, options: preferences.rateFormat)
         guard showsRates, !isInCombined else { return String(localized: "peak \(peak)", bundle: .module) }

@@ -7,7 +7,7 @@ import SystemKit
 /// Temperatures and fan speeds: the Temperature item (the hottest CPU, GPU or SoC sensor)
 /// and the Fans item (the fastest fan). Both open one dropdown, fed by one reader and one
 /// sampling loop.
-public final class SensorsMonitor: Feature {
+public final class SensorsMonitor: SamplingFeature {
     /// Stable identifier, `"sensors"`.
     public static let id: FeatureID = "sensors"
     /// User-visible name.
@@ -36,9 +36,7 @@ public final class SensorsMonitor: Feature {
     static let fanScaleFloor: Double = 1_000
     /// Turns the Fans item red when the fastest fan passes a share of its range; off by default.
     /// A fan holding its speed still varies a little, so the warning ends 5 points below the limit.
-    static let fansWarningRule = WarningRule(
-        comparison: .above, range: 0.5...1, step: 0.05, defaultThreshold: 0.9, defaultEnabled: false,
-        margin: 0.05)
+    static let fansWarningRule = WarningRule.fullness(margin: 0.05)
 
     /// The feature's observable state.
     let model: SensorsModel
@@ -208,12 +206,6 @@ public final class SensorsMonitor: Feature {
         sampleNow()
     }
 
-    /// Samples at once without reading every sensor: the overview needs no more than the menu bar.
-    public func summaryDidOpen() { sampleNow() }
-
-    /// Nothing went on for it.
-    public func summaryDidClose() {}
-
     /// Goes back to reading only the sensors the menu bar needs once no dropdown is open.
     public func detailDidClose() {
         guard openDetails.close() else { return }
@@ -221,7 +213,7 @@ public final class SensorsMonitor: Feature {
     }
 
     /// Takes a sample now instead of waiting up to one interval for the next tick.
-    private func sampleNow() {
+    public func sampleNow() {
         Task { [model] in await model.sample() }
     }
 }

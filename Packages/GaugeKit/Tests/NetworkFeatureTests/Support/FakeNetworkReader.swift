@@ -1,18 +1,14 @@
+import GaugeTestSupport
 import NetworkFeature
 import os
 
-/// The error a `FakeNetworkReader` throws for a scripted failure or once its script runs out.
-struct ReadFailure: Error {}
-
-/// A reader that returns scripted results in order, then fails once exhausted.
-///
-/// Thread-safe without `@unchecked Sendable`: all mutable state sits behind locks.
+/// A reader that returns scripted results in order, then fails.
 final class FakeNetworkReader: NetworkReading {
-    private let script: OSAllocatedUnfairLock<[Result<NetworkSnapshot, any Error>]>
+    private let script: ReadScript<NetworkSnapshot>
     private let includeWiFiLog = OSAllocatedUnfairLock<[Bool]>(initialState: [])
 
     init(_ results: [Result<NetworkSnapshot, any Error>]) {
-        script = OSAllocatedUnfairLock(initialState: results)
+        script = ReadScript(results)
     }
 
     /// The `includeWiFi` argument of every read so far.
@@ -23,8 +19,6 @@ final class FakeNetworkReader: NetworkReading {
 
     func read(includeWiFi: Bool) throws -> NetworkSnapshot {
         includeWiFiLog.withLock { $0.append(includeWiFi) }
-        let next = script.withLock { $0.isEmpty ? nil : $0.removeFirst() }
-        guard let next else { throw ReadFailure() }
-        return try next.get()
+        return try script.next()
     }
 }

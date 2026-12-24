@@ -1,4 +1,3 @@
-import AppKit
 import GaugeCore
 import GaugeUI
 import SwiftUI
@@ -11,12 +10,6 @@ struct NetworkOptionsView: View {
     let locationAccess: any LocationAccess
     /// The adapters known now, for "Count speed on".
     let ports: [HardwarePort]
-    /// Opens a System Settings pane; tests replace it.
-    var openPane: @MainActor (URL) -> Bool = { NSWorkspace.shared.open($0) }
-
-    /// System Settings › Privacy & Security › Location Services.
-    static let locationPrivacyURL = URL(
-        string: "x-apple.systempreferences:com.apple.preference.security?Privacy_LocationServices")!
 
     /// The note under the public address switch, naming the service Gauge asks and when.
     static let publicAddressFootnote = LocalizedStringResource(
@@ -32,8 +25,6 @@ struct NetworkOptionsView: View {
         Location access is off for Gauge. Turn it on in System Settings.
         """,
         bundle: .networkFeature)
-
-    private static let logger = Log.logger(category: "network")
 
     /// Whether to show the "Location access is off" note. Location is asked about only
     /// while the Wi-Fi name is on, so turning it off never touches Core Location.
@@ -117,16 +108,11 @@ struct NetworkOptionsView: View {
             if showsLocationOffNote {
                 PermissionRow(
                     Text(Self.locationOffNote), button: Text("Open Privacy Settings", bundle: .module)
-                ) { openLocationPrivacySettings() }
+                ) { SystemSettingsPage.location.open() }
             }
         } header: {
             Text("Addresses", bundle: .module)
         }
-    }
-
-    private func openLocationPrivacySettings() {
-        guard !openPane(Self.locationPrivacyURL) else { return }
-        Self.logger.error("Couldn't open the Location Services privacy pane")
     }
 }
 

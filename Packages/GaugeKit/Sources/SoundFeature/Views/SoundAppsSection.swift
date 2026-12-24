@@ -13,9 +13,9 @@ struct SoundAppsSection: View {
     var body: some View {
         Tile(title: SoundDropdown.mixer.title, qualifier: scale) {
             if !appAudio.isSupported {
-                SoundNote(Text("Per-app volume needs macOS 14.2 or later.", bundle: .module))
+                DropdownNote(Text("Per-app volume needs macOS 14.2 or later.", bundle: .module))
             } else if appAudio.apps.isEmpty {
-                SoundNote(Text("No apps are playing audio.", bundle: .module))
+                DropdownNote(Text("No apps are playing audio.", bundle: .module))
             } else {
                 VStack(alignment: .leading, spacing: 0) {
                     rows(appAudio.apps.filter(\.isPinned))
@@ -61,7 +61,7 @@ struct SoundAppsSection: View {
             WarningLabel(
                 Text("Couldn't change the volume of \(names). Allow Gauge to record system audio.", bundle: .module))
             Button {
-                SoundSystemSettings.audioRecording.open()
+                SystemSettingsPage.audioRecording.open()
             } label: {
                 Text("Open Privacy & Security", bundle: .module)
             }

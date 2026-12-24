@@ -1,4 +1,5 @@
 import GaugeCore
+import GaugeTestSupport
 import SystemKit
 import Testing
 
@@ -37,7 +38,7 @@ import Testing
         #expect(model.displayedSwap == SwapUsage(totalBytes: 2 << 30, usedBytes: 1 << 30))
         #expect(model.displayedPressure == .normal)
 
-        for _ in 0..<MemoryModel.failuresUntilUnavailable { await model.sample() }
+        for _ in 0..<FailureCounter.usualLimit { await model.sample() }
         #expect(model.status == .unavailable)
         #expect(model.swap != nil)
         #expect(model.displayedSwap == nil)

@@ -70,7 +70,7 @@ struct BatteryDetailView: View {
                 BatteryDropdown.chargeChart,
                 [LiveLine(seriesKey: BatteryDropdown.chargeSeriesKey, samples: model.history.elements, text: text)]),
             label: LocalizedStringResource("Battery charge history", bundle: .batteryFeature),
-            isAvailable: loadState != .unavailable,
+            loadState: loadState,
             // Ten minutes of a charge say little.
             opensAt: .day)
     }

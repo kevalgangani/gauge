@@ -14,13 +14,8 @@ enum DiskUser: Equatable, Sendable {
     /// Finds who the process `pid` is: the Dock app it belongs to, such as Terminal for a
     /// command running in it, else the app it lies in, else its own name; nil when it is gone.
     @MainActor static func find(_ pid: pid_t) -> DiskUser? {
-        let owner = ProcessOwner.regularAppOwner(
-            of: pid, responsible: ProcessOwner.responsiblePID(for: pid),
-            isRegularApp: { NSRunningApplication(processIdentifier: $0)?.activationPolicy == .regular },
-            parent: ProcessOwner.parentPID)
-        return DiskUser(
-            executablePath: ProcessOwner.executablePath(pid),
-            appName: owner.flatMap { NSRunningApplication(processIdentifier: $0)?.localizedName })
+        DiskUser(
+            executablePath: ProcessOwner.executablePath(pid), appName: ProcessOwner.regularApp(of: pid)?.localizedName)
     }
 
     /// Names the process at `executablePath` that belongs to the app `appName`, if any. A disk

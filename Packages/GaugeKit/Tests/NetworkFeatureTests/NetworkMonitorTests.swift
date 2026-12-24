@@ -248,6 +248,5 @@ private func twoSamples() -> [Result<NetworkSnapshot, any Error>] {
     @Test func offersNetworkSettingsMenuItem() throws {
         let (monitor, _) = try makeMonitor()
         #expect(monitor.menuItems.map(\.id) == ["networkSettings"])
-        #expect(NetworkMonitor.networkSettingsURL.scheme == "x-apple.systempreferences")
     }
 }

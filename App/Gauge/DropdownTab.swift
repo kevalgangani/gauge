@@ -62,16 +62,14 @@ struct DropdownTab: View {
                 rowHeight: customization.sections.contains { $0.note != nil } ? 46 : 34,
                 onMove: { id, index in
                     customization.setOrder(
-                        MenuBarOrder.moving(id, to: index, in: customization.sectionStates.map(\.id)))
+                        ListOrder.moving(id, to: index, in: customization.sectionStates.map(\.id)))
                 },
                 name: title, row: sectionRow)
         } header: {
             Text("Sections")
         } footer: {
             HStack {
-                Text("Drag to reorder. The preview follows.")
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
+                Text("Drag to reorder. The preview follows.").foregroundStyle(.secondary)
                 Spacer()
                 Button("Reset to Standard") { asksToReset = true }
                     .disabled(customization.isStandard)

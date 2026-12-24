@@ -105,7 +105,7 @@ extension SettingsModel {
 
     /// Saves the menu bar order with `id` placed at `index` among `siblings`, and applies it.
     private func place(_ id: String, at index: Int, among siblings: [String]) {
-        settings.menuBarOrder = MenuBarOrder.placing(id, at: index, among: siblings, in: instances.map(\.id))
+        settings.menuBarOrder = ListOrder.placing(id, at: index, among: siblings, in: instances.map(\.id))
         apply()
     }
 
@@ -113,7 +113,7 @@ extension SettingsModel {
     /// menu bar. Instances of modules that are off keep their place in the order. An unknown id is
     /// ignored.
     func moveItem(_ id: String, to index: Int) {
-        reorder(MenuBarOrder.moving(id, to: index, in: instances.map(\.id)))
+        reorder(ListOrder.moving(id, to: index, in: instances.map(\.id)))
     }
 }
 

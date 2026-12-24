@@ -67,7 +67,7 @@ extension OptionOf170 {
     private static let pictures: [String: any Sendable] = ["switcher.layout": "previews"]
 
     static let all =
-        app + cpuAndGPU + memory + keepAwakeAndBluetooth + switcher + batteryAndSensors + network + sound
+        app + cpuAndGPU + memory + keepAwakeAndBluetooth + switcher + batteryAndSensors + network + disk + sound
         + combined
 
     /// A reading in a text style: the one of the settings is a graph.
@@ -300,6 +300,33 @@ extension OptionOf170 {
         [{"uid":"TV","name":"Living Room","isVirtual":false},
         {"uid":"BuiltInSpeakerDevice","name":"Speakers","isVirtual":false}]
         """#.utf8)
+
+    private static let disk = [
+        OptionOf170(
+            "disk.menuBarValue", .module("disk", .menuBar), .segment(shows: "Free Space", pick: "Used"), saves: "used"),
+        OptionOf170(
+            "disk.countsPurgeableAsFree", .module("disk", .menuBar), .toggle("Count purgeable space as free"),
+            saves: "1"),
+        // The dropdown and Combined follow it too, so it is there without a disk in the menu bar.
+        OptionOf170(
+            "disk.countsPurgeableAsFree", .module("disk", .menuBar), .toggle("Count purgeable space as free"),
+            saves: "1", given: ["item.disk.enabled": false, "item.disk.volume.1A2B3C4D.enabled": false]),
+        OptionOf170(
+            "item.disk.volume.1A2B3C4D.enabled", .module("disk", .menuBar), .press("Remove Backup"), saves: "0",
+            alongWith: ["item.disk.volume.1A2B3C4D.instances", "menuBar.order"]),
+        OptionOf170(
+            "disk.activityMode", .module("disk", .dropdown), .segment(shows: "Per Disk", pick: "Total"),
+            saves: "total"),
+        OptionOf170(
+            "disk.showNetwork", .module("disk", .dropdown), .toggle("Network disks"), saves: "1",
+            alongWith: ["dropdown.disk.sections"]),
+        OptionOf170(
+            "disk.showRemovable", .module("disk", .dropdown), .toggle("Removable disks"), saves: "1",
+            alongWith: ["dropdown.disk.sections"]),
+        OptionOf170(
+            "disk.showNotMounted", .module("disk", .dropdown), .toggle("Not mounted"), saves: "0",
+            alongWith: ["dropdown.disk.sections"]),
+    ]
 
     private static let sound = [
         OptionOf170(

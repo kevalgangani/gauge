@@ -232,7 +232,7 @@ import os
         }
         let before = try strength()
         #expect(try await spoken(cpu.dropdown()).contains("CPU history, User: 16%, System: 8%"))
-        _ = await cpu.sampled(CPUModel.failuresUntilUnavailable)
+        _ = await cpu.sampled(FailureCounter.usualLimit)
         #expect(try strength() < before * 0.6)
         let all = try await spoken(cpu.dropdown())
         #expect(

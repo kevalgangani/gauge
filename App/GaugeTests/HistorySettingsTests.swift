@@ -24,7 +24,7 @@ final class HistorySettingsTests {
     }
 
     /// A model whose recorder starts with history `isOn` and opens `store` when asked.
-    private func makeModel(historyOn isOn: Bool) -> SettingsModel {
+    private func makeModel(historyOn isOn: Bool, controller: StatusBarController? = nil) -> SettingsModel {
         settings.keepsHistory = isOn
         let sampler = Sampler()
         let store = store
@@ -35,8 +35,23 @@ final class HistorySettingsTests {
         }
         return SettingsModel(
             features: [], settings: settings, sampler: sampler,
-            controller: StatusBarController(features: [], settings: settings, sampler: sampler),
+            controller: controller ?? StatusBarController(features: [], settings: settings, sampler: sampler),
             historyRecorder: recorder)
+    }
+
+    /// The graphs would otherwise draw what they had loaded before it was deleted.
+    @Test func clearingOrTurningOffHistoryForgetsWhatTheGraphsDrew() async {
+        let controller = StatusBarController(features: [], settings: settings, sampler: Sampler())
+        let model = makeModel(historyOn: true, controller: controller)
+        model.clearHistory()
+        #expect(controller.historySelection.deletions == 1)
+        await model.historyWork?.value
+        #expect(controller.historySelection.deletions == 2)
+        model.keepsHistory = false
+        #expect(controller.historySelection.deletions == 3)
+        model.keepsHistory = true
+        #expect(controller.historySelection.deletions == 3)
+        await model.historyWork?.value
     }
 
     @Test func keepsHistoryStartsFromTheStore() {

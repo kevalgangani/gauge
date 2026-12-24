@@ -82,16 +82,10 @@ import Testing
 
 /// The Battery module on a Mac without a battery.
 @MainActor
-private final class AbsentPageFeature: Feature {
+private final class AbsentPageFeature: PlainFeature {
     static let id: FeatureID = "battery"
     static let displayName: LocalizedStringResource = "Battery"
-    static let symbolName = "circle"
 
     let isAvailable = false
     let menuBarItems: [MenuBarItem] = []
-    var detailView: AnyView { AnyView(EmptyView()) }
-    func start(sampler: Sampler) {}
-    func stop() {}
-    func detailDidOpen() {}
-    func detailDidClose() {}
 }

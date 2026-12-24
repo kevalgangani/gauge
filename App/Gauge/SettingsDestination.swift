@@ -55,7 +55,7 @@ extension SettingsModel {
 
     /// `modules` in the sidebar's order; one that ``sidebarOrder`` doesn't name comes last.
     static func inSidebarOrder<Element>(_ modules: [Element], id: (Element) -> FeatureID) -> [Element] {
-        MenuBarOrder.arrange(modules, id: { id($0).rawValue }, savedOrder: sidebarOrder.map(\.rawValue))
+        ListOrder.arrange(modules, id: { id($0).rawValue }, savedOrder: sidebarOrder.map(\.rawValue))
     }
 
     /// Opens the Settings window at `destination`, or turns to it there.

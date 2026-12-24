@@ -49,6 +49,7 @@ struct CPULoadSection: View {
                 },
                 range: 0...top, stacked: false, format: { CPUMonitor.formatLoad($0) },
                 recordedAs: CPUHistoryCharts.loadAverage(coreCount: model.topology.coreCount)),
-            label: LocalizedStringResource("Load average history", bundle: .cpuFeature), isAvailable: latest != nil)
+            label: LocalizedStringResource("Load average history", bundle: .cpuFeature),
+            loadState: model.loadAverageState)
     }
 }

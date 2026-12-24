@@ -126,7 +126,7 @@ private struct OrderHost: View {
         DraggableRows(ids: model.ids, rowHeight: rowHeight, hasLines: hasLines, isPaused: model.isPaused) { id in
             OrderRow(id: id, isLabelled: isLabelled)
         }
-        .onMoveRow { model.ids = MenuBarOrder.moving($0, to: $1, in: model.ids) }
+        .onMoveRow { model.ids = ListOrder.moving($0, to: $1, in: model.ids) }
     }
 }
 

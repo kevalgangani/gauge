@@ -31,8 +31,7 @@ struct CombinedReadingsSection: View {
             Text("Readings in the menu bar item")
         } footer: {
             if combined.hasReadingsOfModulesThatAreOff {
-                Text("Readings of modules that are off are left out of the menu bar item.").font(.callout)
-                    .foregroundStyle(.secondary)
+                Text("Readings of modules that are off are left out of the menu bar item.").foregroundStyle(.secondary)
             }
         }
     }
@@ -50,7 +49,7 @@ struct CombinedReadingsSection: View {
                     title: reading.item.title, style: reading.styleName, absentText: reading.item.awayText,
                     absentHelp: reading.item.awayHelp)
             }
-            .opacity(reading.isPresent ? 1 : Self.awayOpacity)
+            .dimmedWhileAway(!reading.isPresent)
             // The row has the same name.
             .accessibilityHidden(reading.isPresent)
             Spacer(minLength: 8)
@@ -64,8 +63,6 @@ struct CombinedReadingsSection: View {
             Button("Remove") { remove(reading.id) }
         }
     }
-
-    private static let awayOpacity = 0.6
 
     /// The reading as it is drawn. A click opens its styles and its look.
     private func control(_ reading: CombinedSettingsModel.Reading) -> some View {
@@ -90,14 +87,9 @@ struct CombinedReadingsSection: View {
     }
 
     private var addButton: some View {
-        Button {
-            isAdding = true
-        } label: {
-            Label("Add Reading", systemImage: "plus")
-        }
-        .buttonStyle(.link)
-        .disabled(combined.addable.isEmpty)
-        .popover(isPresented: $isAdding, arrowEdge: .bottom) { CombinedAddReading(combined: combined) }
+        AddButton(Text("Add Reading")) { isAdding = true }
+            .disabled(combined.addable.isEmpty)
+            .popover(isPresented: $isAdding, arrowEdge: .bottom) { CombinedAddReading(combined: combined) }
     }
 
     private func remove(_ id: String) {

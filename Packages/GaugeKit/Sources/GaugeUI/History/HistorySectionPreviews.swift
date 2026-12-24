@@ -44,7 +44,7 @@ enum HistorySectionPreviewData {
                         LegendItem(color: nil, label: .verbatim("Idle"), value: "76%"),
                     ], range: 0...1, stacked: true, format: { Formatters.percent($0) },
                     recordedAs: HistoryPreviewData.charts[0]),
-                label: .verbatim("CPU history"), isAvailable: true)
+                label: .verbatim("CPU history"), loadState: .ready)
             HistorySection(
                 title: .verbatim("Traffic"),
                 graph: .recorded(
@@ -53,7 +53,7 @@ enum HistorySectionPreviewData {
                         LiveLine(seriesKey: "network.download", samples: download, text: "8.4 MB/s"),
                         LiveLine(seriesKey: "network.upload", samples: upload, text: "1.2 MB/s"),
                     ]),
-                label: .verbatim("Network history"), isAvailable: true)
+                label: .verbatim("Network history"), loadState: .ready)
         }
         .environment(\.historySource, range.map(source))
         .background(Color(nsColor: .windowBackgroundColor))

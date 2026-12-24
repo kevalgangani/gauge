@@ -55,10 +55,7 @@ final class DeviceBatteryModel {
         _ = choiceStamp
         return settings.knownDevices
             .map { (id: $0.key, device: $0.value) }
-            .sorted {
-                let order = $0.device.name.localizedStandardCompare($1.device.name)
-                return order == .orderedSame ? $0.id < $1.id : order == .orderedAscending
-            }
+            .sortedByName(\.device.name, id: \.id)
     }
 
     /// Whether the device with `id` is shown in the menu bar.

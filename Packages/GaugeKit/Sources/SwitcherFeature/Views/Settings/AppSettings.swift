@@ -1,4 +1,5 @@
 import AppKit
+import GaugeCore
 import GaugeUI
 import SwiftUI
 
@@ -79,7 +80,7 @@ struct ChosenApp: Identifiable {
             return ChosenApp(
                 id: id, name: app?.name ?? id, icon: app?.icon ?? NSWorkspace.shared.icon(for: .applicationBundle))
         }
-        .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        .sortedByName(\.name, id: \.id)
     }
 }
 
@@ -110,18 +111,7 @@ private struct AddAppsButton: View {
     let add: ([URL]) -> Void
 
     var body: some View {
-        Button {
-            add(AppPicker.choose(allowsSeveral: true))
-        } label: {
-            Label {
-                Text("Add Apps", bundle: .module)
-            } icon: {
-                Image(systemName: "plus")
-            }
-        }
-        // Not the link style: VoiceOver would call it a link.
-        .buttonStyle(.borderless)
-        .foregroundStyle(Color.accentColor)
+        AddButton(Text("Add Apps", bundle: .module)) { add(AppPicker.choose(allowsSeveral: true)) }
     }
 }
 

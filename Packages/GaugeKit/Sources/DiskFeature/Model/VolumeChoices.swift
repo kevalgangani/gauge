@@ -32,12 +32,7 @@ final class VolumeChoices {
 
     /// UUIDs of the known volumes, sorted by name.
     var knownIDs: [String] {
-        preferences.knownVolumes
-            .sorted { lhs, rhs in
-                let order = lhs.value.localizedStandardCompare(rhs.value)
-                return order == .orderedSame ? lhs.key < rhs.key : order == .orderedAscending
-            }
-            .map(\.key)
+        preferences.knownVolumes.sortedByName(\.value, id: \.key).map(\.key)
     }
 
     /// UUIDs of the volumes shown in the menu bar or read in Combined, sorted by name: they are

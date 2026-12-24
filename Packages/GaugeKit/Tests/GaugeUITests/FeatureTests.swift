@@ -3,15 +3,10 @@ import GaugeUI
 import SwiftUI
 import Testing
 
-@MainActor private final class StubFeature: Feature {
+@MainActor private final class StubFeature: PlainFeature {
     static let id: FeatureID = "stub"
     static let displayName: LocalizedStringResource = "Stub"
     static let symbolName = "questionmark"
-    var isAvailable: Bool { true }
-    var menuBarItems: [MenuBarItem] { [] }
-    var detailView: AnyView { AnyView(EmptyView()) }
-    func start(sampler: Sampler) {}
-    func stop() {}
     private(set) var openings = 0
     func detailDidOpen() { openings += 1 }
     func detailDidClose() { openings -= 1 }

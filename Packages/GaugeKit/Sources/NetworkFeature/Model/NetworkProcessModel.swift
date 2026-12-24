@@ -14,8 +14,6 @@ import SystemKit
 final class NetworkProcessModel {
     /// How many rows the tile lists.
     static let limit = 5
-    /// Failed samples in a row after which the list is unavailable.
-    static let failuresUntilUnavailable = 2
 
     /// The busiest apps or processes, busiest first; `nil` until the first sample.
     private(set) var processes: [ProcessListRow<TrafficRates>]?
@@ -36,7 +34,8 @@ final class NetworkProcessModel {
     @ObservationIgnored private var run: Task<Result<ProcessTrafficSample, any Error>, Never>?
     /// The last sample that worked.
     @ObservationIgnored private var latest: ProcessTrafficSample?
-    @ObservationIgnored private var failures = 0
+    /// Two failed samples are enough: each takes a second.
+    @ObservationIgnored private var failures = FailureCounter(limit: 2)
     @ObservationIgnored private let failureLog = FailureTransitionLog(category: "network", subject: "Network processes")
 
     init(reader: any NetworkProcessReading, pause: Duration = .seconds(1)) {
@@ -44,12 +43,15 @@ final class NetworkProcessModel {
         self.pause = pause
     }
 
+    /// Who the processes are read for: whether the samples go on, or stop once there is a list.
+    @ObservationIgnored var reading = ProcessListReading()
+
     /// Whether samples are being taken.
     var isSampling: Bool { loop != nil }
 
-    /// Starts sampling until ``close()``.
+    /// Starts sampling until ``close()``, or until the one list that is enough for ``reading`` is here.
     func open() {
-        guard loop == nil else { return }
+        guard loop == nil, reading.needsList else { return }
         loop = Task { [weak self] in
             await self?.sampleUntilCancelled()
         }
@@ -78,6 +80,13 @@ final class NetworkProcessModel {
             if run == current { run = nil }
             guard !Task.isCancelled else { return }
             record(result)
+            if case .success = result {
+                reading.received()
+                if reading.readsOnce {
+                    loop = nil
+                    return
+                }
+            }
             try? await Task.sleep(for: pause)
         }
     }
@@ -95,15 +104,13 @@ final class NetworkProcessModel {
     private func record(_ result: Result<ProcessTrafficSample, any Error>) {
         switch result {
         case .success(let sample):
-            failures = 0
             failureLog.recordSuccess()
             latest = sample
             listTop()
-            status = .ok
+            status = failures.success()
         case .failure(let error):
-            failures += 1
             failureLog.recordFailure(error)
-            status = failures >= Self.failuresUntilUnavailable || processes == nil ? .unavailable : .stale
+            status = failures.failure(error, hasValue: processes != nil)
         }
     }
 }

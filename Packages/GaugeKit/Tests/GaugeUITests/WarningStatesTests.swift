@@ -174,15 +174,8 @@ private final class ReadingSource {
 
 /// A feature that shows and does nothing.
 @MainActor
-private final class StubFeature: Feature {
+private final class StubFeature: PlainFeature {
     static let id: FeatureID = "stub"
     static let displayName: LocalizedStringResource = "Stub"
-    static let symbolName = "circle"
-    let isAvailable = true
     let menuBarItems: [MenuBarItem] = []
-    var detailView: AnyView { AnyView(EmptyView()) }
-    func start(sampler: Sampler) {}
-    func stop() {}
-    func detailDidOpen() {}
-    func detailDidClose() {}
 }

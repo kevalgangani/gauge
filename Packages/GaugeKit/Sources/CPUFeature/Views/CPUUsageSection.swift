@@ -17,7 +17,7 @@ struct CPUUsageSection: View {
                 legend: Self.legend(of: model, palette: palette), range: 0...1, stacked: true,
                 format: { Formatters.percent($0) }, recordedAs: CPUHistoryCharts.usage),
             label: LocalizedStringResource("CPU history", bundle: .cpuFeature),
-            isAvailable: model.displayedLoad != nil,
+            loadState: model.loadState,
             // Its blue is the user's share, the ring's the performance cores.
             keepsLegendInCombined: true)
     }

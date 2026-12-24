@@ -71,11 +71,8 @@ final class SystemAppAudio: AppAudioSystem {
     /// for its audio helper), or the one macOS holds responsible for it (Safari or Mail for a
     /// WebKit process). Daemons and menu bar apps have none and are counted under Other Audio.
     func identity(of process: AudioProcess) -> AppIdentity? {
-        let owner = ProcessOwner.regularAppOwner(
-            of: process.pid, responsible: ProcessOwner.responsiblePID(for: process.pid),
-            isRegularApp: { NSRunningApplication(processIdentifier: $0)?.activationPolicy == .regular },
-            parent: ProcessOwner.parentPID)
-        guard let owner, let app = NSRunningApplication(processIdentifier: owner) else { return nil }
+        guard let app = ProcessOwner.regularApp(of: process.pid) else { return nil }
+        let owner = app.processIdentifier
         let name = app.localizedName ?? app.bundleIdentifier ?? "\(owner)"
         return AppIdentity(id: app.bundleIdentifier ?? "pid.\(owner)", name: name, bundleURL: app.bundleURL)
     }

@@ -266,14 +266,14 @@ final class DropdownPreviewTests {
 
 /// Counts its open details as the real modules do, and logs what it is told.
 @MainActor
-private final class PreviewedFeature: Feature {
+private final class PreviewedFeature: PlainFeature {
     static let id: FeatureID = "previewed"
     static let displayName: LocalizedStringResource = "Previewed"
-    static let symbolName = "circle"
-    let isAvailable = true
     let menuBarItems: [MenuBarItem] = []
     var startsWhilePaused = false
     private(set) var calls: [String] = []
+    /// What it was told as a picture in Settings.
+    private(set) var previewCalls: [String] = []
     private(set) var startCount = 0
     private(set) var isRunning = false
     /// Its starts and stops, and whether they were only for a look.
@@ -313,6 +313,14 @@ private final class PreviewedFeature: Feature {
         runs.append("stop")
     }
     func setReadOnly(_ isReadOnly: Bool) { runs.append(isReadOnly ? "read only" : "for real") }
+    func previewDidOpen() {
+        previewCalls.append("open")
+        detailDidOpen()
+    }
+    func previewDidClose() {
+        previewCalls.append("close")
+        detailDidClose()
+    }
     func detailDidOpen() {
         calls.append("open")
         wasRunningWhenOpened = isRunning

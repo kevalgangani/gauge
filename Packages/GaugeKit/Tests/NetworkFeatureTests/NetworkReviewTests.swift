@@ -1,10 +1,10 @@
 import AppKit
 import GaugeCore
 import GaugeTestSupport
-import GaugeUI
 import SwiftUI
 import Testing
 
+@testable import GaugeUI
 @testable import NetworkFeature
 @testable import SystemKit
 
@@ -217,15 +217,17 @@ import Testing
         network.preferences.showWiFiName = true
         let location = FakeLocationAccess()
         location.isDenied = true
+        let real = SystemSettingsPage.openURL
+        defer { SystemSettingsPage.openURL = real }
         var opened: [URL] = []
-        var options = NetworkOptionsView(preferences: network.preferences, locationAccess: location, ports: [])
-        options.openPane = {
+        SystemSettingsPage.openURL = {
             opened.append($0)
             return true
         }
+        let options = NetworkOptionsView(preferences: network.preferences, locationAccess: location, ports: [])
         let view = HostedView(form: AnyView(options))
         try await press("Open Privacy Settings", in: view)
-        #expect(opened == [NetworkOptionsView.locationPrivacyURL])
+        #expect(opened == [SystemSettingsPage.location.url])
     }
 
     @Test func aSummaryReadsNoProcesses() async throws {

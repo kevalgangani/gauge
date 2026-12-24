@@ -28,9 +28,4 @@ import Testing
         controller.onVisibilityChange = nil
         #expect(controller.onVisibilityChange == nil)
     }
-
-    /// Like a submenu, the side menu opens on the right of the dropdown when it fits.
-    @Test func opensOnTheRightLikeASubmenu() {
-        #expect(SideMenuController.side == .right)
-    }
 }
