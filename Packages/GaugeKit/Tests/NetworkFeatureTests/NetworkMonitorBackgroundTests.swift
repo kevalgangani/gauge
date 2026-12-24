@@ -65,7 +65,8 @@ private func twoSamples() -> [Result<NetworkSnapshot, any Error>] {
         #expect(await waitUntil { monitor.refresher.countryCode != nil })
         monitor.stop()
         #expect(!monitor.refresher.isActive)
-        #expect(monitor.refresher.countryCode == nil)
+        // Kept, so that starting again soon asks nothing.
+        #expect(monitor.refresher.countryCode == "IN")
     }
 
     @Test func theCountryItemIsOffByDefaultAndAwayUntilACountryIsKnown() throws {
@@ -74,6 +75,16 @@ private func twoSamples() -> [Result<NetworkSnapshot, any Error>] {
         #expect(!item.defaultEnabled)
         #expect(!item.isPresent)
         #expect(item.supportedStyles == [.value])
+    }
+
+    @Test func theCountryItemSaysWhatItWaitsFor() throws {
+        let (monitor, preferences) = try makeMonitor()
+        func words() -> String? {
+            monitor.menuBarItems.first { $0.id == "network.country" }.map { String(localized: $0.absentText) }
+        }
+        #expect(words() == "Turn on Show public IP address")
+        preferences.showPublicAddress = true
+        #expect(words() == "Not known yet")
     }
 
     @Test func theCountryReadingIsTheFlagReadAsTheCountry() {
@@ -93,7 +104,10 @@ private func twoSamples() -> [Result<NetworkSnapshot, any Error>] {
         preferences.showPublicAddress = true
         monitor.start(sampler: Sampler(interval: .seconds(60)))
         #expect(await waitUntil { changes == 1 })
+        // Stopping keeps the country; turning the option off forgets it.
         monitor.stop()
+        #expect(changes == 1)
+        preferences.showPublicAddress = false
         #expect(changes == 2)
     }
 
@@ -154,7 +168,7 @@ private func twoSamples() -> [Result<NetworkSnapshot, any Error>] {
     @Test func groupByAppReachesTheProcessList() throws {
         let (monitor, preferences) = try makeMonitor()
         #expect(monitor.processes.groupsProcesses)
-        preferences.groupsProcesses = false
+        preferences.processes.groupsProcesses = false
         #expect(!monitor.processes.groupsProcesses)
     }
 }

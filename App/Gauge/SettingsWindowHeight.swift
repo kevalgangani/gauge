@@ -8,6 +8,8 @@ struct SettingsWindowHeight {
     struct Page {
         let id: FeatureID
         var height: CGFloat
+        /// Whether it has just come and may still find that it needs less than it said.
+        var isSettling = false
     }
 
     /// The height without such a page: the one the window opened with, or the user gave it.
@@ -28,6 +30,14 @@ struct SettingsWindowHeight {
 
     /// Whether the window is as high as the user has it.
     var isUsersOwn: Bool { given == usual }
+
+    /// The frame to keep for the next launch, of a window that is at `frame`: none while a page has made it
+    /// higher. One that is lower only because its screen has no more room keeps the user's height.
+    func frameToKeep(of frame: CGRect) -> CGRect? {
+        if isUsersOwn { return frame }
+        guard page == nil else { return nil }
+        return CGRect(x: frame.minX, y: frame.maxY - lift - usual, width: frame.width, height: usual)
+    }
 
     /// The height for `page`, nil for one that takes what it gets. The window is `now` high, and
     /// `limit` is what its screen has room for.
@@ -53,9 +63,10 @@ struct SettingsWindowHeight {
         if let open, open.id == page.id {
             // It only grows while the page is open: it would jump with every section and process.
             let needsMore = page.height > open.height
-            page.height = max(page.height, open.height)
+            let isCorrected = page.isSettling && isFitted && page.height < open.height
+            if !isCorrected { page.height = max(page.height, open.height) }
             self.page = page
-            if !needsMore && (isSameScreen || !isFitted) {
+            if !needsMore && !isCorrected && (isSameScreen || !isFitted) {
                 given = now
                 return now
             }

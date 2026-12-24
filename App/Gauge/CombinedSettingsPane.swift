@@ -1,157 +1,101 @@
 import GaugeCore
 import GaugeUI
-import HotkeyKit
 import SwiftUI
 
-/// The Combined page: a live preview of the Combined item, the readings it shows
-/// (``CombinedReadingsSection``), the modules its dropdown stacks, and its hotkey.
+/// The Combined page: the item as it looks in the menu bar, the readings it shows
+/// (``CombinedReadingsSection``), the modules its dropdown stacks, and its shortcut.
 struct CombinedSettingsPane: View {
     let model: SettingsModel
-    @Environment(DropdownHotkeys.self) private var hotkeys
-    /// The Edit Hotkey sheet's draft while the sheet is open.
-    @State private var hotkeyEdit: HotkeyEditModel?
 
     private var combined: CombinedSettingsModel { model.combined }
 
     var body: some View {
         Form {
             Section {
-                SettingsPageHeader(appearance: .combined)
+                strip
+            } footer: {
+                if let note {
+                    Text(note).font(.callout).foregroundStyle(.secondary)
+                }
             }
-            preview
             CombinedReadingsSection(model: model)
             dropdownSection
-            hotkeySection
+            Section {
+                ModuleShortcutRow(
+                    model: model, title: "Shortcut", detail: "Opens this dropdown from any app.",
+                    name: DropdownHotkeys.combinedName)
+            }
         }
         .formStyle(.grouped)
     }
 
-    // MARK: - Preview
+    // MARK: - The strip
 
-    private var preview: some View {
-        Section {
+    /// The menu bar as it looks now or, while Combined isn't in it, how the item would look.
+    @ViewBuilder private var strip: some View {
+        if model.instances.contains(where: { $0.isCombined && $0.isShown }) {
+            MenuBarStrip(model: model) { $0.isCombined }
+        } else {
             let entries = combined.labelEntries
-            HStack {
-                Spacer()
+            MenuBarStripFrame {
                 if entries.isEmpty {
-                    Text("Add a reading below.")
-                        .foregroundStyle(.secondary)
+                    Text("Add a reading below.").foregroundStyle(.secondary)
                 } else {
                     CombinedMenuBarLabel(entries: entries)
-                        .fixedSize()
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 3)
-                        .menuBarSurface()
-                        .accessibilityElement(children: .ignore)
-                        .accessibilityLabel(Text("Combined"))
-                        .accessibilityValue(Text(verbatim: CombinedLayout.accessibilityValue(entries)))
+                        .modifier(MenuBarStripItem(isHighlighted: true))
+                        .accessibilityHidden(true)
                 }
-                Spacer()
-            }
-        } header: {
-            Text("Preview")
-        } footer: {
-            if !combined.isEnabled {
-                Text("Combined is off. Turn it on in the sidebar to show it in the menu bar.")
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-            } else if combined.isOnWithoutReadings {
-                Text("Combined has no readings to show, so it isn't in the menu bar. Add at least one below.")
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
             }
         }
     }
 
-    /// Every reading and module row is the same height, so a drag distance maps to a place.
-    static let rowHeight: CGFloat = 36
-
-    /// The `toOffset` a list's move takes for a row dragged from `source` to `index`: past
-    /// itself when moving down.
-    static func listOffset(from source: Int, to index: Int) -> Int {
-        index > source ? index + 1 : index
+    /// Why Combined isn't in the menu bar; nil when it is.
+    private var note: LocalizedStringResource? {
+        if !combined.isEnabled { return "Combined is off. Turn it on in the sidebar to show it in the menu bar." }
+        guard combined.isOnWithoutReadings else { return nil }
+        return "Combined has no readings to show, so it isn't in the menu bar. Add at least one below."
     }
 
-    // MARK: - In the Dropdown
+    // MARK: - The dropdown
 
     private var dropdownSection: some View {
         Section {
-            let ids = combined.dropdownRows.map(\.featureID.rawValue)
-            DraggableRows(ids: ids, rowHeight: Self.rowHeight) { id in
-                if let feature = combined.dropdownRows.first(where: { $0.featureID.rawValue == id }) {
-                    HStack(spacing: 8) {
-                        dropdownRow(feature)
-                        DragHandle()
-                    }
-                }
-            }
-            .onMoveRow { id, index in
-                guard let source = ids.firstIndex(of: id) else { return }
-                combined.moveDropdownRows(fromOffsets: [source], toOffset: Self.listOffset(from: source, to: index))
-            }
-            .formListRows()
+            ReorderableList(
+                ids: combined.dropdownRows.map(\.featureID.rawValue), columns: 3, rowHeight: 28,
+                onMove: { combined.moveDropdownModule(FeatureID(rawValue: $0), to: $1) },
+                canMove: { combined.dropdownIDs.contains(FeatureID(rawValue: $0)) },
+                name: { id in feature(id).map { Text(type(of: $0).displayName) } ?? Text(verbatim: "") },
+                row: { id in
+                    if let feature = feature(id) { dropdownRow(feature) }
+                })
         } header: {
-            Text("In the Dropdown")
+            Text("Modules in the dropdown")
         } footer: {
-            Text("Each module shows its first dropdown section. Click a module's name there for its full dropdown.")
-                .font(.callout)
-                .foregroundStyle(.secondary)
+            Text("Drag to change their order.").font(.callout).foregroundStyle(.secondary)
         }
     }
+
+    private func feature(_ id: String) -> (any Feature)? {
+        combined.dropdownRows.first { $0.featureID.rawValue == id }
+    }
+
+    /// How wide macOS 27 draws a mini switch.
+    private static let switchWidth: CGFloat = 36
 
     private func dropdownRow(_ feature: any Feature) -> some View {
+        let appearance = SettingsPageAppearance.module(feature)
         let id = feature.featureID
-        let isIncluded = combined.dropdownIDs.contains(id)
-        let binding = Binding(get: { isIncluded }, set: { combined.setDropdownIncluded($0, featureID: id) })
-        return Toggle(isOn: binding) {
-            Label {
-                Text(type(of: feature).displayName)
-            } icon: {
-                GaugeSymbol(type(of: feature).symbolName)
-                    .frame(width: 15, height: 15)
-            }
-        }
-        .toggleStyle(.switch)
-        .controlSize(.mini)
-        .accessibilityActions {
-            if isIncluded, let index = combined.dropdownIDs.firstIndex(of: id) {
-                if index > 0 {
-                    Button("Move Up") { combined.moveDropdownModule(id, by: -1) }
-                }
-                if index < combined.dropdownIDs.count - 1 {
-                    Button("Move Down") { combined.moveDropdownModule(id, by: 1) }
-                }
-            }
-        }
-    }
-
-    // MARK: - Hotkey
-
-    private var hotkeySection: some View {
-        Section("Hotkey") {
-            LabeledContent {
-                HStack {
-                    Group {
-                        if let shortcut = hotkeys.combinedHotkey {
-                            Text(verbatim: shortcut.displayText)
-                        } else {
-                            Text("None")
-                        }
-                    }
-                    .foregroundStyle(.secondary)
-                    Button("Edit") { hotkeyEdit = hotkeys.combinedEditModel() }
-                        .accessibilityLabel(Text("Edit Combined Hotkey"))
-                        .centeredInFormRow()
-                }
-            } label: {
-                Text("Shortcut")
-            }
-            .accessibilityElement(children: .contain)
-        }
-        .sheet(item: $hotkeyEdit) { edit in
-            EditHotkeySheet(
-                moduleName: HotkeysSettingsSection.combinedName, model: edit,
-                moduleNameForHotkey: model.moduleName(forHotkey:))
+        let isIncluded = Binding(
+            get: { combined.dropdownIDs.contains(id) },
+            set: { combined.setDropdownIncluded($0, featureID: id) })
+        return HStack(spacing: 8) {
+            SidebarIcon(symbolName: appearance.symbolName, tint: appearance.tint)
+            appearance.title.lineLimit(1).accessibilityHidden(true)
+            Spacer(minLength: 8)
+            BareSwitch(appearance.title, isOn: isIncluded)
+                .controlSize(.mini)
+                // Until it is drawn it says it is as wide as a regular one, which would cost a column.
+                .frame(idealWidth: Self.switchWidth)
         }
     }
 }

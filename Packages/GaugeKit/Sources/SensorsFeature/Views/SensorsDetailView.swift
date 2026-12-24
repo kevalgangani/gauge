@@ -16,29 +16,13 @@ struct SensorsDetailView: View {
     /// In Combined, where the only part below the overview is an open block's temperature graph.
     @Environment(\.isDropdownSummary) private var isSummary
 
-    private var present: Set<String> {
-        SensorsDropdown.present(hasTemperatures: inventory.hasTemperatures, fanCount: inventory.fanCount)
-    }
-
     var body: some View {
         let unit = temperatureUnit()
-        SectionedDropdown(customization: customization, sections: SensorsDropdown.sections, present: present) {
-            header(unit: unit)
+        SectionedDropdown(customization: customization, sections: SensorsDropdown.sections) {
+            DropdownHeader(title: SensorsMonitor.displayName)
         } section: { id in
             section(id, unit: unit)
         }
-    }
-
-    /// The hottest temperature beside the module's name in Combined; the fastest fan on a Mac that
-    /// only has fans.
-    private func header(unit: TemperatureUnit) -> DropdownHeader {
-        let value =
-            inventory.hasTemperatures
-            ? model.displayedHottest.map { Formatters.temperature(celsius: $0.celsius, unit: unit) }
-            : model.displayedFastestFan.map { SensorFormat.rpm($0.rpm) }
-        return DropdownHeader(
-            title: SensorsMonitor.displayName, context: nil, value: value, unit: nil,
-            isLoading: model.loadState == .loading)
     }
 
     /// Whether the Fans section is on screen, so the overview needn't say which fan is fastest.

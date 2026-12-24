@@ -1,99 +1,321 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "%lld ms" : {},
-    "%lld of %lld" : {},
-    "%lld windows" : {},
-    "1 window" : {},
-    "A game has taken over a display. Until you leave it, macOS's own switcher answers." : {},
-    "A password field or an app keeps typing private. Until it stops, macOS's own switcher answers." : {},
-    "A rule comes before the choices in Windows." : {},
-    "Accessibility" : {},
-    "Add Apps" : {},
-    "All" : {},
-    "All apps and windows" : {},
-    "All are listed while ⌘⇥ is Gauge's, so none is out of reach. Your own choice is kept." : {},
-    "All windows" : {},
-    "Allowed" : {},
-    "Always listed" : {},
-    "App Icons and Pictures" : {},
-    "App Icons and Titles" : {},
-    "Appearance" : {},
-    "Apps" : {},
-    "Apps without a window" : {},
-    "Apps without a window are left out too." : {},
-    "At the End" : {},
-    "Automatic" : {},
-    "By Last Use" : {},
-    "Cancel" : {},
-    "Close" : {},
-    "Every app's windows, without apps that have none." : {},
-    "Extra Large" : {},
-    "Finder" : {},
-    "For apps that need all of the Mac's power. While one is in front, no window is pictured." : {},
-    "fullscreen" : {},
-    "Fullscreen windows stay listed." : {},
-    "hidden" : {},
-    "Hold the modifier keys to keep it open and let go to choose. Add Shift to go backwards." : {},
-    "Ignore the pointer until it clicks" : {},
-    "Key %lld" : {},
-    "Large" : {},
-    "Launchpad" : {},
-    "Layout" : {},
-    "Leave out windows on other displays" : {},
-    "Leave out windows on other Spaces" : {},
-    "Leaves out titles, app names and icons." : {},
-    "Letting go sooner switches without showing anything." : {},
-    "List each app once" : {},
-    "List fullscreen windows" : {},
-    "macOS isn't passing keys on, so its own switcher answers. Try turning Accessibility off and on again." : {},
-    "minimized" : {},
-    "Minimized windows" : {},
-    "Mission Control" : {},
-    "Most windows in a row" : {},
-    "Moving it over an entry doesn't highlight that entry." : {},
-    "Needed to see the shortcuts and to list and bring forward windows." : {},
-    "Never listed" : {},
-    "Next window" : {},
-    "No matches" : {},
-    "No new pictures in these apps" : {},
-    "No open windows" : {},
-    "no window" : {},
-    "None" : {},
-    "Normal" : {},
-    "Not at All" : {},
-    "on another Space" : {},
-    "Only for pictures of windows. Without it, app icons take their place." : {},
-    "Only with a window" : {},
-    "Open on the display" : {},
-    "Open System Settings" : {},
-    "Opening" : {},
-    "Permissions" : {},
-    "Pictures of Windows" : {},
-    "Press New Keys" : {},
-    "Quit" : {},
-    "Replace macOS's shortcuts on the same keys" : {},
-    "Rules for single apps" : {},
-    "Screen Recording" : {},
-    "Shortcuts" : {},
-    "Show only the pictures" : {},
-    "Show which keys can be used" : {},
-    "Size" : {},
-    "Size and contents" : {},
-    "Small" : {},
-    "The switcher can't work without Accessibility. Until it is allowed, macOS's own switcher answers." : {},
-    "They need ⌘, ⌥ or ⌃. Esc keeps the ones there are." : {},
-    "They work again as soon as the switcher is off or Gauge quits." : {},
-    "Those keys belong to “%@”." : {},
-    "Treat hidden apps' windows the same" : {},
-    "Wait before opening" : {},
-    "Windows" : {},
-    "Windows of the app in front" : {},
-    "With the menu bar" : {},
-    "With the pointer" : {},
-    "With the window in use" : {},
-    "“%@” has the same keys. Give this one others to make it work." : {},
-    "“%@” then shows only an app's latest window." : {}
+    "%lld ms" : {
+      "comment" : "App Switcher settings, Appearance: value at the end of the slider 'Wait before opening'. The placeholder is a number of milliseconds, for example '150 ms'. Room for about 8 characters."
+    },
+    "%lld of %lld" : {
+      "comment" : "Switcher window, beside the text the user typed to search: how many entries match, out of all of them, for example '3 of 12'. No noun follows."
+    },
+    "%lld windows" : {
+      "comment" : "Under an app's icon in the switcher and read by VoiceOver: how many windows the app has open, for example '3 windows'.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld window"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld windows"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "A game has taken over a display. Until you leave it, macOS's own switcher answers." : {
+      "comment" : "App Switcher settings: warning sentence that says why the switcher isn't working. 'macOS's own switcher' is the Command-Tab window that comes with macOS."
+    },
+    "A password field or an app keeps typing private. Until it stops, macOS's own switcher answers." : {
+      "comment" : "App Switcher settings: warning sentence that says why the switcher isn't working: macOS's secure keyboard entry is on. 'macOS's own switcher' is the Command-Tab window that comes with macOS."
+    },
+    "A rule comes before the choices in Windows." : {
+      "comment" : "App Switcher settings, Apps: note under the list 'Rules for single apps'. 'Windows' is the name of the settings tab; translate it the same way as the tab."
+    },
+    "Accessibility" : {
+      "comment" : "App Switcher settings, Permissions: title of a row, the macOS permission. Use the name macOS shows for it in System Settings > Privacy & Security."
+    },
+    "Add Apps" : {
+      "comment" : "App Switcher settings, Apps: button (action) under a list of apps; opens a panel to pick apps."
+    },
+    "All" : {
+      "comment" : "App Switcher settings, Windows: one of three segments of 'Apps without a window' (None, Finder, All): all such apps are listed. Room for about 10 characters."
+    },
+    "All apps and windows" : {
+      "comment" : "App Switcher settings, Shortcuts: title of the first shortcut's row; it switches among all apps and their windows. Also quoted by name inside other sentences."
+    },
+    "All are listed while ⌘⇥ is Gauge's, so none is out of reach. Your own choice is kept." : {
+      "comment" : "App Switcher settings, Windows: sentence under 'Apps without a window' while that choice is locked. 'All' means all apps without a window. ⌘⇥ is the Command-Tab shortcut; keep the symbols."
+    },
+    "All windows" : {
+      "comment" : "App Switcher settings, Shortcuts: title of the third shortcut's row, a switch; it lists every app's windows."
+    },
+    "Allowed" : {
+      "comment" : "App Switcher settings, Permissions: state beside a permission that macOS has granted, with a checkmark."
+    },
+    "Always listed" : {
+      "comment" : "App Switcher settings, Apps: pop-up choice for one app, at the right of its name: the app is in the switcher even without a window."
+    },
+    "App Icons and Pictures" : {
+      "comment" : "App Switcher settings, Appearance: name under a picture of a layout choice: a row of app icons with pictures of the windows. Room for about 24 characters, may wrap onto two lines."
+    },
+    "App Icons and Titles" : {
+      "comment" : "App Switcher settings, Appearance: name under a picture of a layout choice: a list of app icons with window titles. Room for about 24 characters, may wrap onto two lines."
+    },
+    "Appearance" : {
+      "comment" : "App Switcher settings: title of a tab, how the switcher looks and opens. Room for about 14 characters."
+    },
+    "Apps" : {
+      "comment" : "App Switcher settings: title of a tab and heading of a group of settings about applications. Room for about 14 characters."
+    },
+    "Apps without a window" : {
+      "comment" : "App Switcher settings, Windows: label of a segmented choice (None, Finder, All): which running apps that have no open window are listed."
+    },
+    "Apps without a window are left out too." : {
+      "comment" : "App Switcher settings, Windows: sentence under the switch 'Leave out windows on other displays'."
+    },
+    "At the End" : {
+      "comment" : "App Switcher settings, Windows: one of three segments of 'Minimized windows' (By Last Use, At the End, Not at All): they are listed last. Room for about 14 characters."
+    },
+    "Automatic" : {
+      "comment" : "App Switcher settings, Appearance: pop-up choice for 'Most windows in a row': Gauge decides the number."
+    },
+    "By Last Use" : {
+      "comment" : "App Switcher settings, Windows: one of three segments of 'Minimized windows' (By Last Use, At the End, Not at All): sorted with the other windows, most recently used first. Room for about 14 characters."
+    },
+    "Cancel" : {
+      "comment" : "Switcher window, key hint below the icons: action of the Esc key. A verb. Room for about 10 characters."
+    },
+    "Close" : {
+      "comment" : "Switcher window, key hint below the icons: action of the W key, closes the marked window. A verb. Room for about 10 characters."
+    },
+    "Every app's windows, without apps that have none." : {
+      "comment" : "App Switcher settings, Shortcuts: sentence under the row 'All windows'. Apps that have no window are not listed."
+    },
+    "Extra Large" : {
+      "comment" : "App Switcher settings, Appearance: one of four segments of 'Size' (Small, Normal, Large, Extra Large). Room for about 12 characters."
+    },
+    "Finder" : {
+      "comment" : "App Switcher settings, Windows: one of three segments of 'Apps without a window' (None, Finder, All). The name of Apple's Finder app; use what macOS calls it."
+    },
+    "For apps that need all of the Mac's power. While one is in front, no window is pictured." : {
+      "comment" : "App Switcher settings, Apps: note under the list 'No new pictures in these apps'. 'Pictured' means a picture (thumbnail) of a window is taken."
+    },
+    "fullscreen" : {
+      "comment" : "Read by VoiceOver after a window's title: state of the window, it is full screen. Lower case, part of a list such as 'Notes, fullscreen, hidden'."
+    },
+    "Fullscreen windows stay listed." : {
+      "comment" : "App Switcher settings, Windows: sentence under the switch 'Leave out windows on other Spaces'."
+    },
+    "hidden" : {
+      "comment" : "Read by VoiceOver after a window's title: state, its app is hidden. Lower case, part of a list such as 'Notes, minimized, hidden'."
+    },
+    "Hold the modifier keys to keep it open and let go to choose. Add Shift to go backwards." : {
+      "comment" : "App Switcher settings, Shortcuts: note under the shortcuts. 'It' is the switcher. Modifier keys are Command, Option and Control; Shift is the key."
+    },
+    "Ignore the pointer until it clicks" : {
+      "comment" : "App Switcher settings, Appearance: title of a switch. The pointer is the mouse cursor."
+    },
+    "Key %lld" : {
+      "comment" : "Name of a keyboard key that has no other name, shown inside a shortcut, for example 'Key 179'. The number is the key's code, not a count."
+    },
+    "Large" : {
+      "comment" : "App Switcher settings, Appearance: one of four segments of 'Size' (Small, Normal, Large, Extra Large). Room for about 12 characters."
+    },
+    "Launchpad" : {
+      "comment" : "Name of the Launchpad key, shown inside a shortcut. Apple's name; use what macOS calls it."
+    },
+    "Layout" : {
+      "comment" : "App Switcher settings, Appearance: heading above three pictures to choose the switcher's layout."
+    },
+    "Leave out windows on other displays" : {
+      "comment" : "App Switcher settings, Windows: title of a switch. A display is a screen."
+    },
+    "Leave out windows on other Spaces" : {
+      "comment" : "App Switcher settings, Windows: title of a switch. Spaces are macOS's desktops; use Apple's name for them."
+    },
+    "Leaves out titles, app names and icons." : {
+      "comment" : "App Switcher settings, Appearance: sentence under the switch 'Show only the pictures'."
+    },
+    "Letting go sooner switches without showing anything." : {
+      "comment" : "App Switcher settings, Appearance: sentence under the slider 'Wait before opening'. 'Letting go' means releasing the shortcut's keys."
+    },
+    "List each app once" : {
+      "comment" : "App Switcher settings, Windows: title of a switch: one entry per app, not one per window."
+    },
+    "List fullscreen windows" : {
+      "comment" : "App Switcher settings, Windows: title of a switch."
+    },
+    "macOS isn't passing keys on, so its own switcher answers. Try turning Accessibility off and on again." : {
+      "comment" : "App Switcher settings: warning sentence that says why the switcher isn't working. 'Accessibility' is the macOS permission in System Settings; translate it the same way as the row title."
+    },
+    "minimized" : {
+      "comment" : "Read by VoiceOver after a window's title: state of the window, it is minimized into the Dock. Lower case, part of a list such as 'Notes, minimized, hidden'."
+    },
+    "Minimized windows" : {
+      "comment" : "App Switcher settings, Windows: label of a segmented choice (By Last Use, At the End, Not at All)."
+    },
+    "Mission Control" : {
+      "comment" : "Name of the Mission Control key, shown inside a shortcut. Apple's name; use what macOS calls it."
+    },
+    "Most windows in a row" : {
+      "comment" : "App Switcher settings, Appearance: label of a pop-up menu: the largest number of window pictures side by side."
+    },
+    "Moving it over an entry doesn't highlight that entry." : {
+      "comment" : "App Switcher settings, Appearance: sentence under the switch 'Ignore the pointer until it clicks'. 'It' is the pointer; an entry is one app or window in the switcher."
+    },
+    "Needed to see the shortcuts and to list and bring forward windows." : {
+      "comment" : "App Switcher settings, Permissions: sentence under the row 'Accessibility': what the permission is needed for."
+    },
+    "Never listed" : {
+      "comment" : "App Switcher settings, Apps: pop-up choice for one app, at the right of its name: the app is left out of the switcher."
+    },
+    "Next window" : {
+      "comment" : "Switcher window, key hint below the icons: action of the key that goes to the app's next window. Room for about 14 characters."
+    },
+    "No matches" : {
+      "comment" : "Switcher window, in place of the list when nothing matches the typed text. Also read by VoiceOver."
+    },
+    "No new pictures in these apps" : {
+      "comment" : "App Switcher settings, Apps: heading above a list of apps: while one of them is in front, no window pictures are taken."
+    },
+    "No open windows" : {
+      "comment" : "Switcher window, on the card and under the icon of an app that has no window. Room for about 20 characters."
+    },
+    "no window" : {
+      "comment" : "Read by VoiceOver after an app's name: the app has no open window. Lower case, part of a list such as 'Notes, no window, hidden'."
+    },
+    "Normal" : {
+      "comment" : "App Switcher settings, Appearance: one of four segments of 'Size' (Small, Normal, Large, Extra Large): the middle, standard size. Room for about 12 characters."
+    },
+    "Not at All" : {
+      "comment" : "App Switcher settings, Windows: one of three segments of 'Minimized windows' (By Last Use, At the End, Not at All): they are not listed. Room for about 14 characters."
+    },
+    "on another Space" : {
+      "comment" : "Read by VoiceOver after a window's title: the window is on another desktop (Space). Lower case, part of a list. Use Apple's name for Spaces."
+    },
+    "Only for pictures of windows. Without it, app icons take their place." : {
+      "comment" : "App Switcher settings, Permissions: sentence under the row 'Screen Recording': what the permission is needed for."
+    },
+    "Only with a window" : {
+      "comment" : "App Switcher settings, Apps: pop-up choice for one app, at the right of its name: the app is listed only while it has a window."
+    },
+    "Open on the display" : {
+      "comment" : "App Switcher settings, Appearance: label of a pop-up menu that says on which screen the switcher opens; the choices 'With the pointer', 'With the menu bar' and 'With the window in use' finish the meaning. Translate as a label that stands on its own, for example 'Screen to open on'."
+    },
+    "Open System Settings" : {
+      "comment" : "App Switcher settings, Permissions: button (action) that opens macOS's System Settings. Use macOS's name for System Settings."
+    },
+    "Opening" : {
+      "comment" : "App Switcher settings, Appearance: heading of the settings about how the switcher opens. A noun."
+    },
+    "Permissions" : {
+      "comment" : "App Switcher settings, Shortcuts: heading of the macOS permissions the switcher needs."
+    },
+    "Pictures of Windows" : {
+      "comment" : "App Switcher settings, Appearance: name under a picture of a layout choice: large pictures of the windows. Room for about 24 characters, may wrap onto two lines."
+    },
+    "Press New Keys" : {
+      "comment" : "App Switcher settings, Shortcuts: text on a shortcut's button while it waits for the user to press a new shortcut. Room for about 18 characters."
+    },
+    "Quit" : {
+      "comment" : "Switcher window, key hint below the icons: action of the Q key, quits the marked app. A verb. Room for about 10 characters."
+    },
+    "Replace macOS's shortcuts on the same keys" : {
+      "comment" : "App Switcher settings, Shortcuts: title of a switch. macOS's shortcuts, such as Command-Tab, give way to Gauge's."
+    },
+    "Rules for single apps" : {
+      "comment" : "App Switcher settings, Apps: heading above a list of apps that each have their own rule."
+    },
+    "Screen Recording" : {
+      "comment" : "App Switcher settings, Permissions: title of a row, the macOS permission. Use the name macOS shows for this list in System Settings > Privacy & Security (newer versions call it 'Screen & System Audio Recording')."
+    },
+    "Shortcuts" : {
+      "comment" : "App Switcher settings: title of a tab and heading of a group: keyboard shortcuts. Room for about 14 characters."
+    },
+    "Show only the pictures" : {
+      "comment" : "App Switcher settings, Appearance: title of a switch: the switcher shows window pictures without any words."
+    },
+    "Show which keys can be used" : {
+      "comment" : "App Switcher settings, Appearance: title of a switch: key hints under the icons in the switcher."
+    },
+    "Size" : {
+      "comment" : "App Switcher settings, Appearance: label of a segmented choice (Small, Normal, Large, Extra Large): how big the switcher is."
+    },
+    "Size and contents" : {
+      "comment" : "App Switcher settings, Appearance: heading of the settings for the switcher's size and what it shows."
+    },
+    "Small" : {
+      "comment" : "App Switcher settings, Appearance: one of four segments of 'Size' (Small, Normal, Large, Extra Large). Room for about 12 characters."
+    },
+    "The switcher can't work without Accessibility. Until it is allowed, macOS's own switcher answers." : {
+      "comment" : "App Switcher settings: warning sentence that says why the switcher isn't working. 'Accessibility' is the macOS permission; translate it the same way as the row title."
+    },
+    "They need ⌘, ⌥ or ⌃. Esc keeps the ones there are." : {
+      "comment" : "App Switcher settings, Shortcuts: sentence under a shortcut while it waits for new keys. 'They' are the new keys; 'the ones there are' means the current shortcut. Keep the symbols."
+    },
+    "They work again as soon as the switcher is off or Gauge quits." : {
+      "comment" : "App Switcher settings, Shortcuts: sentence under the switch \"Replace macOS's shortcuts on the same keys\". 'They' are macOS's shortcuts."
+    },
+    "Those keys belong to “%@”." : {
+      "comment" : "App Switcher settings, Shortcuts: warning under a shortcut after keys that another shortcut already has were pressed. The placeholder is the title of that other shortcut, for example 'All apps and windows'."
+    },
+    "Treat hidden apps' windows the same" : {
+      "comment" : "App Switcher settings, Windows: title of a switch under 'Minimized windows': windows of hidden apps are sorted or left out in the same way as minimized ones."
+    },
+    "Wait before opening" : {
+      "comment" : "App Switcher settings, Appearance: label of a slider: how long the shortcut is held before the switcher appears."
+    },
+    "Windows" : {
+      "comment" : "App Switcher settings: title of a tab and heading of the settings about which windows are listed. App windows, not the operating system. Room for about 14 characters."
+    },
+    "Windows of the app in front" : {
+      "comment" : "App Switcher settings, Shortcuts: title of the second shortcut's row; it switches among the windows of the frontmost app. Also quoted by name inside other sentences."
+    },
+    "With the menu bar" : {
+      "comment" : "App Switcher settings, Appearance: choice of 'Open on the display': the screen that has the menu bar."
+    },
+    "With the pointer" : {
+      "comment" : "App Switcher settings, Appearance: choice of 'Open on the display': the screen where the mouse pointer is."
+    },
+    "With the window in use" : {
+      "comment" : "App Switcher settings, Appearance: choice of 'Open on the display': the screen of the window being worked in."
+    },
+    "“%@” has the same keys. Give this one others to make it work." : {
+      "comment" : "App Switcher settings, Shortcuts: warning under the shortcut 'All windows'. The placeholder is the title of the other shortcut; 'this one' is the shortcut the warning is under, 'others' means other keys."
+    },
+    "“%@” then shows only an app's latest window." : {
+      "comment" : "App Switcher settings, Windows: sentence under the switch 'List each app once'. The placeholder is the title of a shortcut, 'All apps and windows'."
+    },
+    "windowlessApps.none" : {
+      "comment" : "App Switcher settings, Windows: one of three segments of 'Apps without a window' (None, Finder, All): no such app is listed. 'None' of the apps. Room for about 10 characters.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "None"
+          }
+        }
+      }
+    },
+    "delay.none" : {
+      "comment" : "App Switcher settings, Appearance: value at the end of the slider 'Wait before opening' when there is no wait at all. Room for about 8 characters.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "None"
+          }
+        }
+      }
+    }
   },
   "version" : "1.0"
 }

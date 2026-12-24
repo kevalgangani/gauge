@@ -3,9 +3,10 @@ import Foundation
 /// Carries settings saved by 1.7.0 over to the modules of the redesign. It runs once, before
 /// anything reads its settings.
 ///
-/// It only adds keys, so going back to 1.7.0 keeps working, apart from one it changes:
-/// `dropdown.cpu.hidden`. A key that already has a value is otherwise never replaced, and data
-/// that doesn't read is left as it is.
+/// It only adds keys, so going back to 1.7.0 keeps working, apart from two it changes:
+/// `dropdown.cpu.hidden`, and `combined.entries`, from which it takes the readings of volumes
+/// that were no longer in the menu bar. A key that already has a value is otherwise never
+/// replaced, and data that doesn't read is left as it is.
 ///
 /// The keys are written out here because they describe what 1.7.0 saved, which stays the same
 /// whatever the features become.
@@ -15,6 +16,7 @@ public enum SettingsMigration {
 
     private static let versionKey = "settings.version"
     private static let devicePrefix = "battery.device."
+    private static let volumePrefix = "disk.volume."
 
     /// The 1.7.0 module of each Combined reading whose item id doesn't start with its module's id.
     /// A `fans` reading on a Mac without fans still counts for Sensors: the settings don't say.
@@ -39,6 +41,22 @@ public enum SettingsMigration {
         copy("dropdown.cpu.color.gpu", to: "dropdown.gpu.color.gpu", in: defaults)
         hideCoresSection(in: defaults)
         saveCombinedDropdown(in: defaults)
+        removeReadingsOfRemovedVolumes(in: defaults)
+    }
+
+    /// 1.7.0 showed nothing for a reading of a volume taken out of the menu bar. Every volume is
+    /// an item now, so such a reading would come back.
+    private static func removeReadingsOfRemovedVolumes(in defaults: UserDefaults) {
+        let key = "combined.entries"
+        guard let entries = defaults.stringArray(forKey: key) else { return }
+        let kept = entries.filter { id in
+            guard let itemID = CombinedEntry(id: id)?.templateID, itemID.hasPrefix(volumePrefix) else { return true }
+            return existed(itemID, in: defaults)
+        }
+        guard kept != entries else { return }
+        defaults.set(kept, forKey: key)
+        // 1.7.0 drew no Combined item then. With none left it would be given starter readings.
+        if kept.isEmpty { defaults.set(true, forKey: "combined.keepsNoReadings") }
     }
 
     /// Copies the value as it is, so the new key reads exactly as the old one does. A value given
@@ -90,7 +108,7 @@ public enum SettingsMigration {
     /// Whether 1.7.0 had the item of a Combined reading. A volume's or device's item existed only
     /// while it was in the menu bar, but its reading stayed in Combined after it was removed.
     private static func existed(_ itemID: String, in defaults: UserDefaults) -> Bool {
-        guard itemID.hasPrefix("disk.volume.") || itemID.hasPrefix(devicePrefix) else { return true }
+        guard itemID.hasPrefix(volumePrefix) || itemID.hasPrefix(devicePrefix) else { return true }
         return defaults.flag(forKey: "item.\(itemID).enabled", default: false)
     }
 }

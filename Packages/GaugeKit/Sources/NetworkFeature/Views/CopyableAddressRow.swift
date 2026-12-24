@@ -2,44 +2,6 @@ import AppKit
 import GaugeUI
 import SwiftUI
 
-/// A label and a value that may take a second line, trailing-aligned, instead of being
-/// cut short. The label stays on one line, level with the value's first line.
-struct WrappingValueRow: View {
-    let label: LocalizedStringResource
-    /// The value as shown; "—" when `nil`.
-    let value: String?
-
-    var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Text(label)
-                .lineLimit(1)
-                .layoutPriority(1)
-            Spacer(minLength: 8)
-            Text(verbatim: value ?? "—")
-                .monospacedDigit()
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.trailing)
-                .lineLimit(2)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .accessibilityElement(children: .combine)
-    }
-}
-
-/// A row whose value is still loading: its label, and a spinner where the value goes.
-struct LoadingValueRow: View {
-    let label: LocalizedStringResource
-
-    var body: some View {
-        HStack(spacing: 8) {
-            Text(label)
-            Spacer(minLength: 8)
-            LoadingIndicator()
-        }
-        .accessibilityElement(children: .combine)
-    }
-}
-
 /// An address row: click to copy (it says "Copied" for a moment). While the pointer is
 /// over it, the row is highlighted, and after a moment a menu beside the dropdown offers
 /// Copy Address, and Refresh when the row can refresh. The same items are in its context
@@ -53,14 +15,13 @@ struct CopyableAddressRow: View {
     /// Looks the address up again; `nil` for a row without Refresh.
     var onRefresh: (() -> Void)?
 
-    @State private var showsCopied = false
+    @State private var feedback = CopyFeedback()
+    @Environment(\.copyAddress) private var copyAddress
     @State private var isHovering = false
     @State private var isMenuVisible = false
-    @State private var resetTask: Task<Void, Never>?
     @State private var sideMenu = SideMenuController()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private static let copiedDuration: Duration = .milliseconds(1_200)
     private static let fadeDuration = 0.1
     /// How far the highlight reaches into the tile's padding.
     private static let highlightOutset: CGFloat = 6
@@ -97,15 +58,16 @@ struct CopyableAddressRow: View {
 
     @ViewBuilder private var row: some View {
         if isLoading {
-            LoadingValueRow(label: label)
+            ValueRow(label: label, value: nil, isLoading: true)
         } else if let address, canCopy {
             Button {
                 copy(address)
             } label: {
-                WrappingValueRow(
+                ValueRow(
                     label: label,
-                    value: showsCopied
-                        ? String(localized: "Copied", bundle: .module) : PublicAddressSection.wrappable(address)
+                    value: feedback.isShown
+                        ? String(localized: "Copied", bundle: .module) : PublicAddressSection.wrappable(address),
+                    wraps: true
                 )
                 .contentShape(Rectangle())
             }
@@ -117,7 +79,7 @@ struct CopyableAddressRow: View {
             .accessibilityAction(named: Text("Copy Address", bundle: .module)) { copy(address) }
             .accessibilityActions { refreshAction }
         } else {
-            WrappingValueRow(label: label, value: nil)
+            ValueRow(label: label, value: nil)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(spokenLabel)
                 .accessibilityActions { refreshAction }
@@ -158,15 +120,7 @@ struct CopyableAddressRow: View {
     }
 
     private func copy(_ address: String) {
-        let pasteboard = NSPasteboard.general
-        pasteboard.clearContents()
-        pasteboard.setString(address, forType: .string)
-        showsCopied = true
-        resetTask?.cancel()
-        resetTask = Task {
-            try? await Task.sleep(for: Self.copiedDuration)
-            guard !Task.isCancelled else { return }
-            showsCopied = false
-        }
+        copyAddress(address)
+        feedback.show()
     }
 }

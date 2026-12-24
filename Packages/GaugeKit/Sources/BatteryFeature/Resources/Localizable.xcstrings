@@ -26,7 +26,7 @@
       "comment" : "What the Battery menu bar item shows, in the list of items to add."
     },
     "Battery power" : {
-      "comment" : "Label of the battery's power in watts while it neither charges nor discharges; also while unknown."
+      "comment" : "Label of the battery's power in watts while it neither charges nor discharges; also while unknown. Room for about 18 characters."
     },
     "Calculating…" : {
       "comment" : "Under the charge while macOS has no time estimate yet."
@@ -47,10 +47,10 @@
       "comment" : "The battery is charging: under the charge in the dropdown and in Combined, and the power state whose style Settings asks for."
     },
     "charging" : {
-      "comment" : "Read by VoiceOver after the menu bar item's charge."
+      "comment" : "Read by VoiceOver only, after the menu bar item's charge, such as '80%, charging'. State of the battery, lower case."
     },
     "Charging at" : {
-      "comment" : "Power section: label before the power going into the battery, such as \"Charging at  41.2 W\"."
+      "comment" : "Power section: label before the power going into the battery, such as \"Charging at  41.2 W\". Room for about 18 characters."
     },
     "Condition" : {
       "comment" : "Health: label of the battery's condition."
@@ -65,7 +65,7 @@
       "comment" : "Settings switch for a menu bar style each for charging, on battery and charged."
     },
     "Discharging at" : {
-      "comment" : "Power section: label before the power coming out of the battery, such as \"Discharging at  9.4 W\"."
+      "comment" : "Power section: label before the power coming out of the battery, such as \"Discharging at  9.4 W\". Room for about 18 characters."
     },
     "Energy use" : {
       "comment" : "The list of apps using the most energy: its title, and the Settings row for how many it lists."
@@ -107,7 +107,7 @@
       "comment" : "Under \"Not charging\" or \"Fully charged\"."
     },
     "plugged in" : {
-      "comment" : "Read by VoiceOver after the menu bar item's charge."
+      "comment" : "Read by VoiceOver only, after the menu bar item's charge, such as '80%, plugged in'. State: the power adapter is connected, lower case."
     },
     "Power" : {
       "comment" : "Title of the power section, the column of watts in the energy list, and the power chart in the history window."
@@ -123,6 +123,9 @@
     },
     "Source" : {
       "comment" : "Power section: label of where the power comes from."
+    },
+    "Status" : {
+      "comment" : "Combined dropdown, Battery: label of what the battery is doing, while that is loading or unknown. Else the label is the state itself, such as Charging."
     },
     "Style" : {
       "comment" : "Settings group heading: how the menu bar item looks."

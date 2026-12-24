@@ -23,12 +23,8 @@ struct ClockDetailView: View {
 
     var body: some View {
         let rows = ClockRow.rows(at: model.now, preferences: preferences, place: place)
-        SectionedDropdown(
-            customization: customization, sections: ClockDropdown.sections,
-            present: ClockDropdown.present(hasCities: !rows.isEmpty)
-        ) {
-            // The header draws no value; Combined shows it beside the module's name.
-            DropdownHeader(title: ClockMonitor.displayName, context: nil, value: today.time, unit: nil)
+        SectionedDropdown(customization: customization, sections: ClockDropdown.sections) {
+            DropdownHeader(title: ClockMonitor.displayName)
         } section: { id in
             switch id {
             case DropdownSection.overview.id:

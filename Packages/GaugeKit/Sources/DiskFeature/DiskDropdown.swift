@@ -2,54 +2,60 @@ import GaugeCore
 import GaugeUI
 import SwiftUI
 
-/// What Edit Dropdown can change in the Disk dropdown: its sections, in today's order, and
-/// the colours of its activity graph and capacity bars.
+/// What can be changed about the Disk dropdown: its sections and the colours of its ring,
+/// activity graph and capacity bars.
 ///
-/// Network Disks, Removable and Not Mounted keep their shown flags under the keys of the
+/// Network disks, Removable disks and Not mounted keep their shown flags under the keys of the
 /// Options toggles that came first (`disk.showNetwork`, `disk.showRemovable`,
-/// `disk.showNotMounted`), so the toggles and Edit Dropdown are one setting.
+/// `disk.showNotMounted`), so what was saved then still holds.
 enum DiskDropdown {
     /// The sections, top to bottom by default.
     static let sections = [
-        DropdownSection(id: "activity", title: resource("Activity")),
-        DropdownSection(id: "volumes", title: resource("Disks")),
-        DropdownSection(id: networkID, title: resource("Network Disks"), visibilityKey: "disk.showNetwork"),
-        DropdownSection(id: removableID, title: resource("Removable"), visibilityKey: "disk.showRemovable"),
+        DropdownSection.overview,
+        DropdownSection(id: activityID, title: resource("Activity")),
+        DropdownSection(id: volumesID, title: resource("Disks"), isInCombined: true),
         DropdownSection(
-            id: notMountedID, title: resource("Not Mounted"), isShownByDefault: false,
+            id: networkID, title: resource("Network disks"), visibilityKey: "disk.showNetwork", isInCombined: true),
+        DropdownSection(
+            id: removableID, title: resource("Removable disks"), visibilityKey: "disk.showRemovable",
+            isInCombined: true),
+        DropdownSection(
+            id: notMountedID, title: resource("Not mounted"), isShownByDefault: false,
             visibilityKey: "disk.showNotMounted"),
         DropdownSection.apps,
     ]
 
-    /// The Network Disks section's id.
+    /// The activity graph's id.
+    static let activityID = "activity"
+    /// The Disks section's id.
+    static let volumesID = "volumes"
+    /// The Network disks section's id.
     static let networkID = "networkDisks"
-    /// The Removable section's id.
+    /// The Removable disks section's id.
     static let removableID = "removable"
-    /// The Not Mounted section's id.
+    /// The Not mounted section's id.
     static let notMountedID = "notMounted"
 
     /// Reads in the activity graph.
     static let read = DropdownColorWell(id: "read", title: resource("Read"), defaultColor: GaugeColor.diskRead)
     /// Writes in the activity graph.
     static let write = DropdownColorWell(id: "write", title: resource("Write"), defaultColor: GaugeColor.diskWrite)
-    /// The used part of each volume's bar.
+    /// The used part of the ring and of each volume's bar.
     static let used = DropdownColorWell(id: "used", title: resource("Used"), defaultColor: GaugeColor.capacity)
 
     /// Every colour Edit Dropdown offers.
     static let colorWells = [read, write, used, .sectionTitles]
 
     /// The Disk dropdown's customization, read from `settings`, with Disk Utility in the apps row.
-    @MainActor static func customization(settings: SettingsStore = SettingsStore()) -> DropdownCustomization {
-        DropdownCustomization(
+    /// What its sections have in them follows `model`.
+    @MainActor static func customization(settings: SettingsStore, model: DiskModel) -> DropdownCustomization {
+        weak var made: DropdownCustomization?
+        let customization = DropdownCustomization(
             featureID: DiskMonitor.id, sections: sections, colorWells: colorWells,
-            defaultApps: [DiskMonitor.diskUtilityBundleID], settings: settings)
-    }
-
-    /// Which optional volume sections `customization` shows.
-    @MainActor static func sectionOptions(_ customization: DropdownCustomization) -> DiskSections.Options {
-        DiskSections.Options(
-            showsRemovable: customization.isShown(removableID), showsNetwork: customization.isShown(networkID),
-            showsNotMounted: customization.isShown(notMountedID))
+            defaultApps: [DiskMonitor.diskUtilityBundleID], settings: settings,
+            present: { made.map { DiskSections.present(model: model, customization: $0) } ?? [] })
+        made = customization
+        return customization
     }
 
     private static func resource(_ key: String.LocalizationValue) -> LocalizedStringResource {

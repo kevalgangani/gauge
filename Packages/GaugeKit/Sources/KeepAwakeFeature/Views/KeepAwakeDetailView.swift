@@ -11,9 +11,7 @@ struct KeepAwakeDetailView: View {
 
     var body: some View {
         DropdownContainer {
-            // The value isn't drawn here: Combined shows it beside the module's name.
-            DropdownHeader(
-                title: KeepAwakeMonitor.displayName, context: nil, value: KeepAwakeText.header(model), unit: nil)
+            DropdownHeader(title: KeepAwakeMonitor.displayName)
         } content: {
             // In a Combined summary the sections have no space of their own.
             VStack(spacing: isSummary ? 8 : 0) {
@@ -59,17 +57,8 @@ struct KeepAwakeDetailView: View {
         }
     }
 
-    /// The name at one edge and the switch at the other. The switch keeps the name for VoiceOver.
     private var displaySwitch: some View {
-        let title = Text("Keep the display on too", bundle: .module)
-        return HStack(spacing: 8) {
-            title.accessibilityHidden(true)
-            Spacer(minLength: 0)
-            Toggle(isOn: $preferences.keepsDisplayOn) { title }
-                .toggleStyle(.switch)
-                .controlSize(.small)
-                .labelsHidden()
-        }
+        SwitchRow(Text("Keep the display on too", bundle: .module), isOn: $preferences.keepsDisplayOn)
     }
 
     private var controls: some View {

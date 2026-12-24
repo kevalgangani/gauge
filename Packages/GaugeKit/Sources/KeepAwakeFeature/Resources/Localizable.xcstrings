@@ -2,10 +2,7 @@
   "sourceLanguage" : "en",
   "strings" : {
     "%@ left" : {
-      "comment" : "Time left of Keep Awake, shown beside its name and said by VoiceOver; the placeholder is the time, such as \"4:40\"."
-    },
-    "%@ or never." : {
-      "comment" : "Settings, under \"Stop when the battery reaches\": the list of battery percentages offered, such as \"10%, 20%, 30%\", then that there is also \"never\"."
+      "comment" : "VoiceOver only, on the menu bar item: the time left of Keep Awake; the placeholder is the time in words, such as \"4 hours, 40 minutes\"."
     },
     "1 Hour" : {
       "comment" : "Choice in the dropdown: keep the Mac awake for this long."
@@ -22,15 +19,17 @@
     "Awake until %@" : {
       "comment" : "Under the ring: the clock time at which Keep Awake ends."
     },
-    "Awake until you turn it off" : {},
+    "Awake until you turn it off" : {
+      "comment" : "Keep Awake dropdown: sentence under the ring while it is on with no end time. 'Awake' is the Mac: it doesn't sleep."
+    },
     "Closing the lid still puts the Mac to sleep." : {
       "comment" : "Note in the dropdown and in Settings, on a Mac with a battery."
     },
     "hour" : {
-      "comment" : "Unit under the number 1 in the ring: time left."
+      "comment" : "Keep Awake dropdown: unit written under the number 1 inside the ring: time left. Room for about 6 characters."
     },
     "hours" : {
-      "comment" : "Unit under the number in the ring, such as 5 or 4:40: time left."
+      "comment" : "Keep Awake dropdown: unit written under the number inside the ring, such as 5 or 4:40: time left. Room for about 6 characters."
     },
     "Keep Awake" : {
       "comment" : "Name of the module that stops the Mac from sleeping."
@@ -38,28 +37,33 @@
     "Keep the display on too" : {
       "comment" : "Switch in the dropdown and in Settings: the display stays on as well."
     },
-    "Keeps the Mac awake for a while, or until you turn it off." : {},
-    "macOS didn't let Gauge keep the Mac awake. Try again." : {},
+    "Keeps the Mac awake for a while, or until you turn it off." : {
+      "comment" : "Settings: sentence under the Keep Awake module's name that says what the module does."
+    },
+    "macOS didn't let Gauge keep the Mac awake. Try again." : {
+      "comment" : "Keep Awake dropdown: warning sentence after macOS refused."
+    },
     "min" : {
-      "comment" : "Short for minutes: the unit under the number in the ring."
+      "comment" : "Keep Awake dropdown: short form of minutes, the unit under the number inside the ring. Room for about 6 characters."
     },
     "Never" : {
       "comment" : "Choice for \"Stop when the battery reaches\": don't stop for the battery."
     },
     "Off" : {
-      "comment" : "Keep Awake is off."
+      "comment" : "Menu bar item and dropdown of Keep Awake: state, it is off. Room for about 5 characters in the menu bar and inside the ring."
     },
     "On" : {
-      "comment" : "Keep Awake is on, with no end time."
+      "comment" : "Menu bar item and dropdown of Keep Awake: state, it is on with no end time. Room for about 5 characters in the menu bar and inside the ring."
     },
     "Otherwise the display turns off as usual while the Mac stays awake." : {
       "comment" : "Settings, under \"Keep the display on too\"."
     },
-    "Shows when the Mac is kept awake." : {},
-    "Stop when the battery reaches" : {
-      "comment" : "Settings picker, followed by a battery percentage or \"Never\"."
+    "Shows when the Mac is kept awake." : {
+      "comment" : "Settings, Keep Awake: sentence that says what the menu bar item shows."
     },
-    "The battery is at %@. Plug in the Mac, or change the limit in Settings." : {},
+    "The battery is at %@. Plug in the Mac, or change the limit in Settings." : {
+      "comment" : "Keep Awake dropdown: warning sentence when it couldn't be turned on. The placeholder is the battery's charge, such as '12%'. 'The limit' is the setting 'Stop at battery level'."
+    },
     "Time left" : {
       "comment" : "Said by VoiceOver for the ring, before the time Keep Awake still runs."
     },
@@ -69,12 +73,23 @@
     "Turn Off" : {
       "comment" : "Button that ends Keep Awake."
     },
-    "Turned off because the battery is at %@." : {},
+    "Turned off because the battery is at %@." : {
+      "comment" : "Keep Awake dropdown: warning sentence. Keep Awake turned itself off. The placeholder is the battery's charge, such as '10%'."
+    },
     "Until I Turn It Off" : {
       "comment" : "Choice in the dropdown: keep the Mac awake with no end time."
     },
     "While it's on" : {
       "comment" : "Settings group: what happens while Keep Awake is on."
+    },
+    "Stop at battery level" : {
+      "comment" : "Settings, Keep Awake: label of a pop-up menu whose choices are battery percentages and 'Never': Keep Awake turns off when the charge falls to the chosen level."
+    },
+    "never" : {
+      "comment" : "Settings, Keep Awake: the last item of the list of choices under 'Stop at battery level', in lower case, as in '10%, 20%, 30% or never'."
+    },
+    "%@." : {
+      "comment" : "Settings, Keep Awake: the sentence under 'Stop at battery level', which is only the list of choices, such as '10%, 20%, 30% or never.'. The placeholder is that list; end it as your language ends a sentence."
     }
   },
   "version" : "1.0"

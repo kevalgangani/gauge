@@ -78,7 +78,7 @@ struct LookSettings: View {
 
     private var delayText: String {
         settings.appearanceDelay == 0
-            ? String(localized: "None", bundle: .module)
+            ? String(localized: "delay.none", defaultValue: "None", bundle: .module)
             : String(localized: "\(settings.appearanceDelay) ms", bundle: .module)
     }
 

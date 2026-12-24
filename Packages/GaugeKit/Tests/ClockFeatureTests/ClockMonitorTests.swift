@@ -148,6 +148,24 @@ private func plain(_ text: String?) -> String? {
         harness.monitor.stop()
     }
 
+    /// The small face in Combined has no second hand, whether its block is open or not. The module's whole
+    /// dropdown, which takes its place, has one.
+    @Test func inCombinedItTicksEachMinute() throws {
+        let harness = try ClockHarness()
+        defer { harness.store.cleanUp() }
+        harness.monitor.summaryDidOpen()
+        #expect(try secondsToTheNextTick(harness) == 48)
+        harness.monitor.detailDidOpen()
+        #expect(try secondsToTheNextTick(harness) == 48)
+        harness.monitor.summaryDidClose()
+        #expect(try secondsToTheNextTick(harness) == 1)
+        harness.monitor.summaryDidOpen()
+        harness.monitor.detailDidClose()
+        #expect(try secondsToTheNextTick(harness) == 48)
+        harness.monitor.summaryDidClose()
+        #expect(harness.clock.pending.isEmpty)
+    }
+
     /// Seconds are the menu bar's: an open ring shows none.
     @Test func aRingNotInTheMenuBarTicksEachMinute() throws {
         let harness = try ClockHarness()

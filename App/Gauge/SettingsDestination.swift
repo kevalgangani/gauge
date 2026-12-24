@@ -50,9 +50,12 @@ extension SettingsModel {
         "cpu", "gpu", "memory", "disk", "sensors", "network", "battery", "bluetooth", "clock", "sound", "keepAwake",
     ]
 
-    /// The modules as the sidebar lists them; one that ``sidebarOrder`` doesn't name comes last.
-    var sidebarModules: [Module] {
-        MenuBarOrder.arrange(modules, id: \.id.rawValue, savedOrder: Self.sidebarOrder.map(\.rawValue))
+    /// The modules as the sidebar lists them.
+    var sidebarModules: [Module] { Self.inSidebarOrder(modules, id: \.id) }
+
+    /// `modules` in the sidebar's order; one that ``sidebarOrder`` doesn't name comes last.
+    static func inSidebarOrder<Element>(_ modules: [Element], id: (Element) -> FeatureID) -> [Element] {
+        MenuBarOrder.arrange(modules, id: { id($0).rawValue }, savedOrder: sidebarOrder.map(\.rawValue))
     }
 
     /// Opens the Settings window at `destination`, or turns to it there.

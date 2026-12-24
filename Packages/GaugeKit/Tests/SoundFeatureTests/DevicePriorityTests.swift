@@ -142,6 +142,36 @@ struct DevicePriorityModelTests {
         return (model, selection)
     }
 
+    // MARK: Only looking
+
+    /// A page of Settings shows what is connected. It neither switches nor writes the list.
+    @Test func aLookOnlySaysWhatIsConnected() {
+        let (model, selection) = model(known: [headset, speakers], connected: [speakers])
+        let saved = defaults.data(forKey: "sound.priority.output.list")
+        model.devicesRead([speakers, headset, display], currentUID: "speakers", onlyToLook: true)
+        clock.advance(aWhile)
+        #expect(model.connected == ["speakers", "headset", "display"] && model.currentUID == "speakers")
+        #expect(model.entries.map(\.uid) == ["headset", "speakers"])
+        #expect(selection.uids.isEmpty && defaults.data(forKey: "sound.priority.output.list") == saved)
+        // Moving a row while the module is off orders the list, no more.
+        model.move("speakers", to: 0)
+        #expect(model.entries.map(\.uid) == ["speakers", "headset"])
+        model.move("headset", to: 0)
+        clock.advance(aWhile)
+        #expect(model.entries.map(\.uid) == ["headset", "speakers"] && selection.uids.isEmpty)
+    }
+
+    /// The headset came while the module was off. Read for real, it still counts as new.
+    @Test func aLookDoesNotMakeADeviceKnown() {
+        let (model, selection) = model(known: [headset, speakers], connected: [speakers])
+        model.devicesRead([speakers, headset], currentUID: "speakers", onlyToLook: true)
+        model.devicesRead([speakers, headset], currentUID: "speakers")
+        clock.advance(aWhile)
+        #expect(selection.uids == ["headset"])
+    }
+
+    // MARK: Switching
+
     @Test func turningItOnChangesNothingTheUserHears() {
         let (model, selection) = model(known: [], connected: [display, speakers], isEnabled: false)
         #expect(model.entries.isEmpty)

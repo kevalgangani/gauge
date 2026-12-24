@@ -44,7 +44,7 @@ public struct NotifyMeRow: View {
                 button: Text("Open System Settings", bundle: .module), action: permission.openSystemSettings)
         } else {
             PermissionRow(
-                Text("Gauge isn’t allowed to send notifications yet.", bundle: .module),
+                Text("Gauge isn't allowed to send notifications yet.", bundle: .module),
                 button: Text("Allow", bundle: .module), action: { Task { await permission.ask() } })
         }
     }

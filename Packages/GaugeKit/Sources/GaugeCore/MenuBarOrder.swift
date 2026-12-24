@@ -50,13 +50,19 @@ public enum MenuBarOrder {
         return moved
     }
 
-    /// Where a row of a list of `count` equal rows lands when dragged `offset` points
-    /// (down is positive) from index `start`: it takes the next place once it has
-    /// travelled more than half a row, and never leaves the list.
-    public static func dropIndex(from start: Int, offset: Double, rowHeight: Double, count: Int) -> Int {
-        guard count > 0, rowHeight > 0 else { return 0 }
-        let index = start + Int((offset / rowHeight).rounded())
-        return min(max(index, 0), count - 1)
+    /// Where the row at `start` of a list lands when dragged `offset` points (down is positive):
+    /// it takes a row's place once it has travelled past that row's middle, and never leaves the
+    /// list. `heights` are those of all rows, in order.
+    public static func dropIndex(from start: Int, offset: Double, heights: [Double]) -> Int {
+        guard !heights.isEmpty else { return 0 }
+        var index = min(max(start, 0), heights.count - 1)
+        let step = offset < 0 ? -1 : 1
+        var passed = 0.0
+        while heights.indices.contains(index + step), abs(offset) > passed + heights[index + step] / 2 {
+            index += step
+            passed += heights[index]
+        }
+        return index
     }
 
     /// `order` with `id` placed at `index` among `siblings`, a group of ids in `order`

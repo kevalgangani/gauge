@@ -43,11 +43,15 @@ public struct Volume: Sendable, Equatable, Identifiable {
     /// The registry entry ID of the drive the volume lives on, matching
     /// `BlockDriveCounters.id`; `nil` when unknown.
     public let driveID: UInt64?
+    /// Whether the capacities were read: false for a volume listed by name alone, whose total
+    /// is 0 until it has been read.
+    public let isMeasured: Bool
 
     /// Creates a volume.
     public init(
         id: String, name: String, kind: VolumeKind, isStartup: Bool, totalBytes: Int64, availableBytes: Int64,
-        uuid: String? = nil, isRemovable: Bool = false, purgeableBytes: Int64 = 0, driveID: UInt64? = nil
+        uuid: String? = nil, isRemovable: Bool = false, purgeableBytes: Int64 = 0, driveID: UInt64? = nil,
+        isMeasured: Bool = true
     ) {
         self.id = id
         self.name = name
@@ -59,6 +63,7 @@ public struct Volume: Sendable, Equatable, Identifiable {
         self.isRemovable = isRemovable
         self.purgeableBytes = purgeableBytes
         self.driveID = driveID
+        self.isMeasured = isMeasured
     }
 
     /// Bytes in use, never negative.

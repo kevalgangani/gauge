@@ -52,9 +52,9 @@ import Testing
 
     private func dropdown(_ customization: DropdownCustomization?) -> some View {
         SectionedDropdown(
-            customization: customization, sections: Self.sections, present: ["overview", "graph", "details"]
+            customization: customization, sections: Self.sections
         ) {
-            DropdownHeader(title: "CPU", context: nil, value: "24", unit: "%")
+            DropdownHeader(title: "CPU")
         } section: { id in
             Tile(title: nil) { Text(verbatim: "Section \(id)") }
         }
@@ -70,7 +70,7 @@ import Testing
         defer { store.cleanUp() }
         let customization = DropdownCustomization(
             featureID: "cpu", sections: Self.sections, colorWells: [.sectionTitles],
-            settings: SettingsStore(defaults: store.defaults))
+            settings: SettingsStore(defaults: store.defaults), present: { ["overview", "graph", "details"] })
         customization.setOrder(["graph", "overview", "details", "apps"])
         customization.setShown(false, sectionID: "details")
         let spoken = try await HostedView(dropdown(customization)).elements().map(\.spoken)
@@ -139,10 +139,9 @@ import Testing
 
     private func long(_ selection: DisclosureSelection) -> some View {
         SectionedDropdown(
-            customization: nil, sections: Self.rowIDs.map { DropdownSection(id: $0, title: "Row") },
-            present: Set(Self.rowIDs)
+            customization: nil, sections: Self.rowIDs.map { DropdownSection(id: $0, title: "Row") }
         ) {
-            DropdownHeader(title: "CPU", context: nil, value: nil, unit: nil)
+            DropdownHeader(title: "CPU")
         } section: { id in
             Tile(title: nil) {
                 DisclosureRow(id: id) {

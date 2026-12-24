@@ -48,7 +48,8 @@ public final class SensorsMonitor: Feature {
     public let dropdownCustomization: DropdownCustomization?
     private let reader: any SensorReading
     private let temperatureUnit: @Sendable () -> TemperatureUnit
-    private var cachedInventory: SensorInventory?
+    /// What this Mac can report, asked of the reader once.
+    private let parts: KnownSensorParts
     private var subscription: SamplerSubscription?
     /// Lets history take each sample once.
     private var historyFreshness = HistoryFreshness()
@@ -67,20 +68,16 @@ public final class SensorsMonitor: Feature {
         temperatureUnit: @escaping @Sendable () -> TemperatureUnit = { SettingsStore.currentTemperatureUnit() },
         settings: SettingsStore = SettingsStore()
     ) {
-        self.dropdownCustomization = SensorsDropdown.customization(settings: settings)
+        let parts = KnownSensorParts(reader: reader)
+        self.parts = parts
+        self.dropdownCustomization = SensorsDropdown.customization(settings: settings) { parts.inventory }
         self.reader = reader
         self.model = SensorsModel(reader: reader)
         self.preferences = preferences
         self.temperatureUnit = temperatureUnit
     }
 
-    /// What this Mac can report, asked of the reader once.
-    private var inventory: SensorInventory {
-        if let cachedInventory { return cachedInventory }
-        let inventory = reader.inventory()
-        cachedInventory = inventory
-        return inventory
-    }
+    private var inventory: SensorInventory { parts.inventory }
 
     /// Available when the Mac has a temperature source or a fan.
     public var isAvailable: Bool { inventory.hasTemperatures || inventory.fanCount > 0 }
@@ -214,11 +211,6 @@ public final class SensorsMonitor: Feature {
         sampleNow()
     }
 
-    /// A Mac with fans alone has no temperature history, the one section an open block shows.
-    public func hasContent(inSection id: String) -> Bool {
-        id != SensorsDropdown.historyID || inventory.hasTemperatures
-    }
-
     /// Samples at once without reading every sensor: the overview needs no more than the menu bar.
     public func summaryDidOpen() { sampleNow() }
 
@@ -239,4 +231,14 @@ public final class SensorsMonitor: Feature {
     private static func resource(_ key: String.LocalizationValue) -> LocalizedStringResource {
         LocalizedStringResource(key, bundle: .sensorsFeature)
     }
+}
+
+/// What this Mac can report: which sensors it has never changes, so the reader is asked once, when somebody
+/// first wants to know.
+@MainActor
+private final class KnownSensorParts {
+    private let reader: any SensorReading
+    private(set) lazy var inventory = reader.inventory()
+
+    init(reader: any SensorReading) { self.reader = reader }
 }

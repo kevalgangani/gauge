@@ -17,7 +17,9 @@ final class DropdownTabHeightTests: ModulePageTests {
         feature.dropdownCustomization = customization
         feature.detailView = AnyView(TwoSections(customization: customization))
         let model = makeModel([feature])
-        let sizer = SettingsWindowSizer(mac: .init(reducesMotion: { true }, isMouseDown: { false }))
+        let clock = SteppedClock()
+        let sizer = SettingsWindowSizer(
+            mac: .init(reducesMotion: { true }, isMouseDown: { false }, now: { clock.now }))
         let window = page(.dropdown, of: model, sizer: sizer)
         defer { window.close() }
         window.alphaValue = 0
@@ -33,13 +35,21 @@ final class DropdownTabHeightTests: ModulePageTests {
         try #require(needed > usual)
         #expect(await settles { window.contentLayoutRect.height == needed })
 
-        // It stays as it is until the tab is left.
+        // In its first second a page may still need less than it said. After that the window stays as it is
+        // until the tab is left. The sizer waits 0.1 seconds before it does anything.
+        clock.ahead = 2
         customization.setShown(false, sectionID: "cores")
-        try await Task.sleep(for: .milliseconds(100))
+        try await Task.sleep(for: .milliseconds(400))
         #expect(window.contentLayoutRect.height == needed)
         model.destination = .module(PageFeature<AlphaID>.id, .menuBar)
         #expect(await settles { window.contentLayoutRect.height == usual })
     }
+}
+
+/// The time, which the test can move on.
+@MainActor private final class SteppedClock {
+    var ahead: TimeInterval = 0
+    var now: TimeInterval { ProcessInfo.processInfo.systemUptime + ahead }
 }
 
 /// A dropdown that is low without its section "cores".

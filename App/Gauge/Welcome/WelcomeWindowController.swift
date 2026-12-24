@@ -17,9 +17,17 @@ final class WelcomeWindowController: NSObject, NSWindowDelegate {
     @ObservationIgnored private var window: NSWindow?
     @ObservationIgnored private var model: WelcomeModel?
 
-    /// - Parameter makeModel: creates the state for one showing, read from the current settings.
-    init(makeModel: @escaping @MainActor () -> WelcomeModel) {
+    @ObservationIgnored private let bringToFront: @MainActor (NSWindow) -> Void
+
+    /// - Parameters:
+    ///   - makeModel: creates the state for one showing, read from the current settings.
+    ///   - bringToFront: puts the window in front of other apps; tests don't.
+    init(
+        makeModel: @escaping @MainActor () -> WelcomeModel,
+        bringToFront: @escaping @MainActor (NSWindow) -> Void = DockPresence.activateAndOrderFront
+    ) {
         self.makeModel = makeModel
+        self.bringToFront = bringToFront
     }
 
     /// Whether the window is open.
@@ -27,17 +35,13 @@ final class WelcomeWindowController: NSObject, NSWindowDelegate {
 
     /// Opens the window in front of other apps, or brings it forward if it is already open.
     func show() {
-        let window = window ?? makeWindow()
-        self.window = window
-        NSApp.activate()
-        window.makeKeyAndOrderFront(nil)
-        // An app without a Dock icon isn't always given the front; show the window anyway.
-        window.orderFrontRegardless()
+        bringToFront(window ?? makeWindow())
     }
 
-    private func makeWindow() -> NSWindow {
+    func makeWindow() -> NSWindow {
         let model = makeModel()
         self.model = model
+        model.start()
         let content = NSHostingController(
             rootView: WelcomeView(model: model) { [weak self] in self?.finishAndClose() })
         // The window follows the content's height, for example when the footnote appears.
@@ -53,6 +57,7 @@ final class WelcomeWindowController: NSObject, NSWindowDelegate {
         window.delegate = self
         window.layoutIfNeeded()
         window.center()
+        self.window = window
         return window
     }
 
@@ -69,6 +74,7 @@ final class WelcomeWindowController: NSObject, NSWindowDelegate {
 
     func windowWillClose(_ notification: Notification) {
         window?.delegate = nil
+        model?.stop()
         window = nil
         model = nil
     }

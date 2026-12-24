@@ -98,6 +98,27 @@ private func reader(
         #expect(root.purgeableBytes == 50)
     }
 
+    /// A disk nobody looks at is never asked, so one that stopped answering can't hold anything up.
+    @Test(arguments: [[String](), ["U-OTHER"]])
+    func aVolumeNobodyAsksForIsListedWithoutTouchingIt(asked: [String]) throws {
+        let log = CallLog()
+        let inventory = [described("disk5s1", mountPoint: "/Volumes/USB", uuid: "U-1", name: "Stick")]
+        let result = try reader(mounts: [rootFS, usbFS], log: log, inventory: inventory)
+            .readVolumes(measuring: Set(asked))
+        #expect(!log.all.contains("capacity /Volumes/USB"))
+        let usb = try #require(result.volumes.first { $0.id == "/Volumes/USB" })
+        #expect(usb.name == "Stick" && usb.uuid == "U-1" && usb.totalBytes == 0 && usb.usedFraction == nil)
+    }
+
+    /// Without a UUID to go by it may be one of those asked for; with nothing asked for, it isn't.
+    @Test func aVolumeWithoutAKnownUUIDIsMeasuredOnlyWhenSomethingIsAskedFor() throws {
+        let log = CallLog()
+        _ = try reader(mounts: [rootFS, usbFS], log: log).readVolumes(measuring: [])
+        #expect(!log.all.contains("capacity /Volumes/USB"))
+        _ = try reader(mounts: [rootFS, usbFS], log: log).readVolumes(measuring: ["U-1"])
+        #expect(log.all.contains("capacity /Volumes/USB"))
+    }
+
     @Test func readStartupVolumeQueriesOnlyTheRoot() throws {
         let log = CallLog()
         let result = try reader(mounts: [usbFS, rootFS, shareFS], log: log).readStartupVolume()

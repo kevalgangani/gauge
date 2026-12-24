@@ -10,11 +10,8 @@ struct BluetoothDetailView: View {
     @Environment(\.isDropdownSummary) private var isSummary
 
     var body: some View {
-        SectionedDropdown(
-            customization: customization, sections: BluetoothDropdown.sections,
-            present: [DropdownSection.overview.id]
-        ) {
-            DropdownHeader(title: BluetoothMonitor.displayName, context: nil, values: [])
+        SectionedDropdown(customization: customization, sections: BluetoothDropdown.sections) {
+            DropdownHeader(title: BluetoothMonitor.displayName, value: devices.countText)
         } section: { id in
             if id == DropdownSection.overview.id { overview }
         }

@@ -12,3 +12,6 @@ fi
 
 swift format lint --strict -r App Packages/GaugeKit/Sources Packages/GaugeKit/Tests
 swiftlint --strict
+# Texts a translator can work from: all in the catalogs, each with a comment.
+python3 scripts/test_check_texts.py
+python3 scripts/check-texts.py

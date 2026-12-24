@@ -42,11 +42,19 @@ enum BatteryDropdown {
             format: { Formatters.percent($0) })
     }
 
+    /// A Mac with a battery has all of these; the energy list only when it has rows to hold.
+    static func present(listsEnergy: Bool) -> Set<String> {
+        Set([DropdownSection.overview.id, historyID, healthID, powerID, devicesID] + (listsEnergy ? [energyID] : []))
+    }
+
     /// The Battery dropdown's customization, read from `settings`, with an empty apps row.
-    @MainActor static func customization(settings: SettingsStore = SettingsStore()) -> DropdownCustomization {
+    @MainActor static func customization(
+        settings: SettingsStore, preferences: BatteryPreferences
+    ) -> DropdownCustomization {
         DropdownCustomization(
             featureID: BatteryMonitor.id, sections: sections, colorWells: colorWells, defaultApps: [],
-            settings: settings)
+            settings: settings,
+            present: { present(listsEnergy: preferences.processes.topProcessCount > 0) })
     }
 
     private static func resource(_ key: String.LocalizationValue) -> LocalizedStringResource {

@@ -1,143 +1,132 @@
-import AppKit
 import GaugeCore
 import GaugeUI
 import SwiftUI
 
-/// Every menu bar item instance and spacer in menu bar order, left to right reading top to
-/// bottom. Items of a module that is off stay in the list, dimmed, so they keep a place for
-/// when it is turned on. Spacers can be added here, and anything but a device removed.
+/// Every menu bar item and gap in menu bar order, left to right reading top to bottom. Items of a
+/// module that is off stay in the list, dimmed, so they keep a place for when it is turned on. Gaps
+/// can be added here, and anything but a device and Combined removed.
 ///
-/// A row is moved by dragging it anywhere along its length (``DraggableRows``).
+/// A gap is a "spacer" in the code and in the settings, as in earlier versions.
 struct MenuBarOrderSection: View {
     let model: SettingsModel
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         Section {
-            MenuBarOrderList(model: model)
-            LabeledContent {
-                Button("Add Spacer") { model.addSpacer() }
+            ReorderableList(
+                ids: model.instances.map(\.id), rowHeight: Self.rowHeight, onMove: { model.moveItem($0, to: $1) },
+                onRemove: { id in withAnimation(change) { model.removeInstance(id) } },
+                canRemove: { model.instance(id: $0).map(Self.isRemovable) ?? false },
+                name: name, row: row)
+            LabeledContent("Blank gap between items") {
+                Button("Add Gap") { withAnimation(change) { _ = model.addSpacer() } }
                     .centeredInFormRow()
-            } label: {
-                Text("A blank gap between items.")
-                    .foregroundStyle(.secondary)
             }
         } header: {
-            Text("Menu Bar Order")
+            Text("Menu bar order")
         } footer: {
             Text("Drag an item to move it. Items of a module that is off are dimmed and keep their place.")
                 .font(.callout)
                 .foregroundStyle(.secondary)
         }
     }
-}
 
-private struct MenuBarOrderList: View {
-    let model: SettingsModel
+    private static let rowHeight: CGFloat = 36
 
-    var body: some View {
-        let ids = model.instances.map(\.id)
-        DraggableRows(ids: ids, rowHeight: Self.rowHeight) { id in
-            if let instance = model.instance(id: id) {
-                row(instance, ids: ids)
-            }
-        }
-        .onMoveRow { model.moveItem($0, to: $1) }
-        // The form keeps the same inset above and below its row as at the sides. Each
-        // row also has room above and below its icon, so take that back at the ends:
-        // the first and last icons then sit as far from the card's edge as at the sides.
-        .padding(.vertical, -Self.iconMargin)
-    }
+    private var change: Animation? { .listChange(reduceMotion: reduceMotion) }
 
-    /// The room a row keeps above and below its icon.
-    private static let iconMargin = (rowHeight - SidebarIcon.Size.row.side) / 2
-
-    private func row(_ instance: MenuBarInstance, ids: [String]) -> some View {
-        let isModuleOn = instance.feature.map { model.isModuleEnabled($0.featureID) } ?? true
-        return MenuBarOrderRow(
-            instance: instance, style: model.options(instanceID: instance.id)?.style,
-            spacerWidth: model.spacerWidth(id: instance.id), isModuleOn: isModuleOn
-        )
-        .contextMenu { contextMenu(instance) }
-        .accessibilityActions { accessibilityActions(instance, ids: ids) }
-    }
-
-    @ViewBuilder private func contextMenu(_ instance: MenuBarInstance) -> some View {
-        if instance.isSpacer {
-            Picker("Width", selection: spacerWidthBinding(instance.id)) {
-                Text("Narrow").tag(MenuBarSpacerWidth.narrow)
-                Text("Regular").tag(MenuBarSpacerWidth.regular)
-                Text("Wide").tag(MenuBarSpacerWidth.wide)
-            }
-        }
-        if isRemovable(instance) {
-            Button("Remove") { model.removeInstance(instance.id) }
-        }
-    }
-
-    @ViewBuilder private func accessibilityActions(_ instance: MenuBarInstance, ids: [String]) -> some View {
-        if let index = ids.firstIndex(of: instance.id) {
-            if index > 0 {
-                Button("Move Left") { model.moveItem(instance.id, to: index - 1) }
-            }
-            if index < ids.count - 1 {
-                Button("Move Right") { model.moveItem(instance.id, to: index + 1) }
-            }
-        }
-        if isRemovable(instance) {
-            Button("Remove") { model.removeInstance(instance.id) }
-        }
-    }
-
-    /// Spacers and instances can be removed here; devices are switched off on their page, and
-    /// Combined in the sidebar.
-    private func isRemovable(_ instance: MenuBarInstance) -> Bool {
+    /// Gaps and items can be removed here; devices are switched off on their page, and Combined in
+    /// the sidebar.
+    private static func isRemovable(_ instance: MenuBarInstance) -> Bool {
         !instance.isCombined && (instance.item?.hasSettingsPage ?? true)
     }
 
-    private func spacerWidthBinding(_ id: String) -> Binding<MenuBarSpacerWidth> {
-        Binding(get: { model.spacerWidth(id: id) }, set: { model.setSpacerWidth($0, id: id) })
+    @ViewBuilder private func row(_ id: String) -> some View {
+        if let instance = model.instance(id: id) {
+            MenuBarOrderRow(
+                instance: instance, style: styleName(of: instance),
+                state: Self.state(of: instance, isModuleOn: isModuleOn(instance)),
+                spacerWidth: Binding(
+                    get: { model.spacerWidth(id: id) }, set: { model.setSpacerWidth($0, id: id) }))
+        }
     }
 
-    /// Every row is the same height, so a drag distance maps straight to a place.
-    private static let rowHeight: CGFloat = 36
+    /// The style, where the user chooses one: two items of a module can differ in nothing else.
+    private func styleName(of instance: MenuBarInstance) -> LocalizedStringResource? {
+        guard instance.item?.hasSettingsPage == true else { return nil }
+        return model.options(instanceID: instance.id)?.style.displayName
+    }
+
+    /// "CPU, Graph, Off" for VoiceOver.
+    private func name(_ id: String) -> Text {
+        guard let instance = model.instance(id: id) else { return Text(verbatim: "") }
+        let title = MenuBarOrderRow.title(of: instance)
+        let state = Self.state(of: instance, isModuleOn: isModuleOn(instance))
+        return switch (styleName(of: instance), state) {
+        case (let style?, let state?): Text("\(title), \(Text(style)), \(Text(state))")
+        case (let word?, nil), (nil, let word?): Text("\(title), \(Text(word))")
+        case (nil, nil): title
+        }
+    }
+
+    private func isModuleOn(_ instance: MenuBarInstance) -> Bool {
+        instance.feature.map { model.isModuleEnabled($0.featureID) } ?? true
+    }
+
+    /// Why an item in the list isn't in the menu bar now; nil for one that is.
+    private static func state(of instance: MenuBarInstance, isModuleOn: Bool) -> LocalizedStringResource? {
+        if let text = instance.item?.awayText { return text }
+        return isModuleOn ? nil : "Off"
+    }
 }
 
-/// One instance of the menu bar order: its icon, name and style (or "Spacer" and its
-/// width), dimmed while its module is off, and a handle showing the row can be dragged.
+/// One row of the menu bar order: the item's icon, name and style, dimmed while its module is off, or
+/// a gap and its width.
 private struct MenuBarOrderRow: View {
     let instance: MenuBarInstance
-    let style: MenuBarStyle?
-    let spacerWidth: MenuBarSpacerWidth
-    let isModuleOn: Bool
+    let style: LocalizedStringResource?
+    /// Why it isn't in the menu bar now, such as a device that isn't connected.
+    let state: LocalizedStringResource?
+    @Binding var spacerWidth: MenuBarSpacerWidth
 
     var body: some View {
-        let isPresent = instance.item?.isPresent ?? true
-        // A chosen device that isn't connected is dimmed like an item that is off.
-        let isActive = isModuleOn && isPresent
+        let isActive = state == nil
         HStack(spacing: 8) {
-            icon
-                .saturation(isActive ? 1 : 0)
-            title
-                .foregroundStyle(isActive ? .primary : .secondary)
-            if let style, instance.item?.hasSettingsPage == true {
-                Text(style.displayName)
-                    .foregroundStyle(.secondary)
-            } else if instance.isSpacer {
-                Text(Self.name(spacerWidth))
-                    .foregroundStyle(.secondary)
+            Group {
+                icon
+                    .saturation(isActive ? 1 : 0)
+                Self.title(of: instance)
+                    .foregroundStyle(isActive ? .primary : .secondary)
+                if let style {
+                    Text(style)
+                        .foregroundStyle(.secondary)
+                }
             }
-            Spacer()
-            if !isPresent {
-                Text("Not Connected")
+            .lineLimit(1)
+            // The row's name says it.
+            .accessibilityHidden(true)
+            Spacer(minLength: 8)
+            if instance.isSpacer {
+                widthPicker
+            } else if let state {
+                Text(state)
                     .foregroundStyle(.secondary)
-            } else if !isModuleOn {
-                Text("Off")
-                    .foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
             }
-            DragHandle()
         }
         .opacity(isActive ? 1 : Self.offOpacity)
-        .accessibilityElement(children: .combine)
+    }
+
+    private var widthPicker: some View {
+        Picker("Width", selection: $spacerWidth) {
+            Text(LocalizedStringResource("gap.width.narrow", defaultValue: "Narrow")).tag(MenuBarSpacerWidth.narrow)
+            Text(LocalizedStringResource("gap.width.regular", defaultValue: "Regular")).tag(MenuBarSpacerWidth.regular)
+            Text(LocalizedStringResource("gap.width.wide", defaultValue: "Wide")).tag(MenuBarSpacerWidth.wide)
+        }
+        .pickerStyle(.segmented)
+        .controlSize(.small)
+        .labelsHidden()
+        .fixedSize()
     }
 
     @ViewBuilder private var icon: some View {
@@ -152,21 +141,13 @@ private struct MenuBarOrderRow: View {
         }
     }
 
-    @ViewBuilder private var title: some View {
+    static func title(of instance: MenuBarInstance) -> Text {
         if let item = instance.item {
             Text(item.title)
         } else if instance.isCombined {
             Text("Combined")
         } else {
-            Text("Spacer")
-        }
-    }
-
-    private static func name(_ width: MenuBarSpacerWidth) -> LocalizedStringKey {
-        switch width {
-        case .narrow: "Narrow"
-        case .regular: "Regular"
-        case .wide: "Wide"
+            Text("Gap")
         }
     }
 

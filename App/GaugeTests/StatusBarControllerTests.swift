@@ -229,7 +229,7 @@ final class StatusBarControllerTests {
         #expect(feature.startCount == 2)
     }
 
-    /// A spacer is a blank, fixed-width item in its place, read by VoiceOver as "Spacer".
+    /// A spacer is a blank, fixed-width item in its place, read by VoiceOver as "Gap", its name in Settings.
     @Test func spacersAreBlankFixedWidthItems() throws {
         settings.spacerIDs = ["spacer"]
         settings.setSpacerWidth(.narrow, id: "spacer")
@@ -241,7 +241,7 @@ final class StatusBarControllerTests {
         let spacer = try #require(controller.spacerItem(id: "spacer"))
         #expect(spacer.length == 8)
         #expect(spacer.button?.action == nil)
-        #expect(spacer.button?.accessibilityLabel() == "Spacer")
+        #expect(spacer.button?.accessibilityLabel() == "Gap")
     }
 }
 

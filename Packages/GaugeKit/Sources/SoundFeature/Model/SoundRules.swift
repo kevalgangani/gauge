@@ -73,10 +73,14 @@ enum SoundRules {
         return "speaker.wave.3.fill"
     }
 
-    /// The SF Symbol for an output device's row.
-    static func deviceSymbol(_ device: AudioDevice, isHeadphones: Bool) -> String {
+    /// The SF Symbol for an output device's row. The speakers of `mac` itself look like it, but not its
+    /// headphone jack, which is a built-in output too and says what it is in its uid or its name.
+    static func deviceSymbol(_ device: AudioDevice, isHeadphones: Bool, mac: MacKind?) -> String {
         if isHeadphones { return "headphones" }
         switch device.transport {
+        case .builtIn where [device.uid, device.name].contains(where: HeadphoneSignals.isInName):
+            return "headphones"
+        case .builtIn: return mac?.symbol ?? "speaker.wave.2.fill"
         case .airPlay: return "airplayaudio"
         case .hdmi, .displayPort, .thunderbolt: return "display"
         case .bluetooth: return "hifispeaker.fill"

@@ -40,10 +40,16 @@ import SystemKit
     static let colorWells = [temperature, .sectionTitles]
 
     /// The Sensors dropdown's customization, read from `settings`, with an empty apps row.
-    static func customization(settings: SettingsStore = SettingsStore()) -> DropdownCustomization {
+    static func customization(
+        settings: SettingsStore, inventory: @escaping @MainActor () -> SensorInventory
+    ) -> DropdownCustomization {
         DropdownCustomization(
             featureID: SensorsMonitor.id, sections: sections, colorWells: colorWells, defaultApps: [],
-            settings: settings)
+            settings: settings,
+            present: {
+                let inventory = inventory()
+                return present(hasTemperatures: inventory.hasTemperatures, fanCount: inventory.fanCount)
+            })
     }
 
     // MARK: - Graphs

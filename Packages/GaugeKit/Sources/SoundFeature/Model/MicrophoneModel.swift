@@ -45,6 +45,12 @@ final class MicrophoneModel {
     private(set) var canSetVolume = false
     /// The microphone to keep using, by uid; nil to follow macOS.
     private(set) var preferredUID: String?
+    /// Whether the input in use reads as silent: its level is 0, or it has none and says it is muted.
+    private(set) var isCurrentSilent = false
+    /// Whether every input read as silent when they were last looked at.
+    var isEverythingSilent = false
+    /// Whether the model has read the system at least once.
+    private(set) var hasRead = false
     /// Whether Mic Mute is on.
     var isMicMuted = false
     /// What Mic Mute couldn't confirm, if anything.
@@ -62,6 +68,9 @@ final class MicrophoneModel {
     @ObservationIgnored var priorityDecides: @MainActor () -> Bool = { false }
     /// Called when Mic Mute turns on (true) or off, to show it on screen.
     @ObservationIgnored var onMicMuteChanged: (@MainActor (Bool) -> Void)?
+
+    /// Whether it only reads, for a look in Settings, until somebody turns Mic Mute on or off.
+    @ObservationIgnored var isReadOnly = false
 
     @ObservationIgnored let hardware: any SoundHardware
     @ObservationIgnored let defaults: UserDefaults
@@ -113,17 +122,22 @@ final class MicrophoneModel {
     }
 
     /// Reads everything again: keeps Mic Mute in force, puts back inputs owed a restore, and
-    /// switches back to the preferred microphone.
+    /// switches back to the preferred microphone. While ``isReadOnly`` it only reads.
     func refresh() {
         let inputs = hardware.devices(.input)
         self.inputs = inputs
-        if isMicMuted { enforceMute(inputs) } else { restoreOwed(inputs) }
-        applyPreferred(inputs)
+        if !isReadOnly {
+            if isMicMuted { enforceMute(inputs) } else { restoreOwed(inputs) }
+            applyPreferred(inputs)
+        }
         let defaultID = hardware.defaultDevice(.input)
         let current = defaultID.flatMap { id in inputs.first { $0.id == id } }
         self.current = current
         volume = current.flatMap { hardware.volume($0.id, scope: .input) }
         canSetVolume = current.map { hardware.canSetVolume($0.id, scope: .input) } ?? false
+        isCurrentSilent = current.map(readsAsSilent) ?? false
+        noteSilence()
+        hasRead = true
         onDevicesRead?(inputs, current?.uid)
         if isObserving, defaultID != observedInput {
             observedInput = defaultID
@@ -131,6 +145,7 @@ final class MicrophoneModel {
                 self?.refresh()
             }
         }
+        guard !isReadOnly else { return }
         observeInputsWhileMuted(inputs)
         verifyMuteIfInputsChanged(inputs)
     }
@@ -145,6 +160,7 @@ final class MicrophoneModel {
             defaults.set(preferredUID, forKey: Self.preferredKey)
         }
         guard let device else { return }
+        // not a text: for the log.
         let isDone = perform("switch input") { try hardware.setDefaultDevice(device.id, scope: .input) }
         if isDone { onInputPicked?() }
     }
@@ -176,6 +192,7 @@ final class MicrophoneModel {
     /// Sets the current input's level; not while Mic Mute is on, which keeps it at 0.
     func setVolume(_ volume: Float) {
         guard let current, canSetVolume, !isMicMuted else { return }
+        // not a text: for the log.
         perform("set input level") { try hardware.setVolume(volume, current.id, scope: .input) }
     }
 

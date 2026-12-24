@@ -135,25 +135,6 @@ private let homeWiFi = WiFiState(
         #expect(NetworkPresentation.preferredAddress(ipv4: [], ipv6: ["fe80::1%en0"]) == nil)
     }
 
-    @Test func headerContextNamesTheActiveService() {
-        let wifiRow = InterfaceRow(
-            id: "en0", displayName: "Wi-Fi", kind: .wifi, state: .connected(rate: nil, address: "192.168.1.20"),
-            wifiDetail: nil)
-        let lanRow = InterfaceRow(
-            id: "en7", displayName: "USB 10/100/1000 LAN", kind: .ethernet,
-            state: .connected(rate: nil, address: "10.0.0.4"), wifiDetail: nil)
-        let idleRow = InterfaceRow(
-            id: "en5", displayName: "Ethernet", kind: .ethernet, state: .notConnected, wifiDetail: nil)
-
-        #expect(
-            NetworkPresentation.headerContext(rows: [wifiRow], primary: "en0", ssid: "HomeNet") == "Wi-Fi · HomeNet")
-        #expect(NetworkPresentation.headerContext(rows: [wifiRow], primary: "en0", ssid: nil) == "Wi-Fi")
-        #expect(
-            NetworkPresentation.headerContext(rows: [lanRow, wifiRow], primary: "en7", ssid: "HomeNet")
-                == "USB 10/100/1000 LAN")
-        #expect(NetworkPresentation.headerContext(rows: [idleRow], primary: nil, ssid: nil) == "Not Connected")
-    }
-
     @Test func wifiDetailHidesTheNameUnlessAllowed() {
         #expect(NetworkPresentation.wifiDetail(homeWiFi, showName: false) == "−52 dBm · 866 Mbps · Channel 36 (5 GHz)")
         #expect(
@@ -162,7 +143,7 @@ private let homeWiFi = WiFiState(
         let unassociated = WiFiState(
             interfaceName: "en0", isPoweredOn: true, ssid: nil, rssi: nil, transmitRateMbps: nil, channel: nil,
             band: nil)
-        #expect(NetworkPresentation.wifiDetail(unassociated, showName: true) == "Not Connected")
+        #expect(NetworkPresentation.wifiDetail(unassociated, showName: true) == "Not connected")
     }
 
     @Test func wifiDetailNamesEveryBand() {

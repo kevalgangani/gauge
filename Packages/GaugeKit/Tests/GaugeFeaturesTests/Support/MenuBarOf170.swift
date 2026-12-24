@@ -58,7 +58,7 @@ struct TwoDisks: DiskReading {
     struct Failure: Error {}
     func readActivity() throws -> DiskActivitySnapshot { throw Failure() }
     func readStartupVolume() throws -> VolumesSnapshot { throw Failure() }
-    func readVolumes() throws -> VolumesSnapshot {
+    func readVolumes(measuring uuids: Set<String>?) throws -> VolumesSnapshot {
         let volumes = [("/", "Macintosh HD", true, "MAIN"), ("/Volumes/Backup", "Backup", false, "1A2B3C4D")]
         return VolumesSnapshot(
             volumes: volumes.map { id, name, isStartup, uuid in

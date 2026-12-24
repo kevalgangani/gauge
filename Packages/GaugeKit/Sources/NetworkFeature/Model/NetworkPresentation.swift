@@ -1,7 +1,7 @@
 import Foundation
 import SystemKit
 
-/// One hardware adapter as the Interfaces tile lists it.
+/// One hardware adapter as the Interfaces section lists it.
 struct InterfaceRow: Equatable, Identifiable {
     /// Whether the adapter carries traffic.
     enum State: Equatable {
@@ -62,19 +62,6 @@ enum NetworkPresentation {
         ipv4.first ?? ipv6.first { !$0.lowercased().hasPrefix(linkLocalIPv6Prefix) }
     }
 
-    /// The header's context line: the active service's name, with the Wi-Fi network name
-    /// when `ssid` is given, for example "Wi-Fi · HomeNet"; "Not Connected" when nothing is.
-    static func headerContext(rows: [InterfaceRow], primary: String?, ssid: String?) -> String {
-        let connected = rows.filter(\.isConnected)
-        guard let active = connected.first(where: { $0.id == primary }) ?? connected.first else {
-            return notConnected
-        }
-        if active.kind == .wifi, let ssid, !ssid.isEmpty {
-            return String(localized: "\(active.displayName) · \(ssid)", bundle: .module)
-        }
-        return active.displayName
-    }
-
     /// The Wi-Fi link line: network name (only with `showName`), signal, rate and channel,
     /// for example "HomeNet · −52 dBm · 866 Mbps · Channel 36 (5 GHz)". "Not Connected"
     /// when not associated.
@@ -91,7 +78,7 @@ enum NetworkPresentation {
         return parts.joined(separator: separator)
     }
 
-    private static var notConnected: String { String(localized: "Not Connected", bundle: .module) }
+    private static var notConnected: String { String(localized: "Not connected", bundle: .module) }
 
     private static func row(
         for port: HardwarePort, in snapshot: NetworkSnapshot, usage: NetworkUsage?, showWiFiName: Bool

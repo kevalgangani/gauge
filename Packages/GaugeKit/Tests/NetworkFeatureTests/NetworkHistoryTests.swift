@@ -99,9 +99,9 @@ import Testing
             return
         }
         #expect(up.seriesKey == "network.download")
-        #expect(String(localized: up.label) == "Download")
+        #expect(String(localized: up.label) == "Down")
         #expect(down.seriesKey == "network.upload")
-        #expect(String(localized: down.label) == "Upload")
+        #expect(String(localized: down.label) == "Up")
         #expect(chart.scale == .peak(floor: 1_000_000))
         #expect(chart.format(2_000_000) == RateFormat.rate(2_000_000))
     }

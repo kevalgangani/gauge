@@ -249,7 +249,8 @@ private func boardSnapshot(
     /// The part of the overview that holds the battery's picture, drawn for `state`.
     private func picture(_ state: ChargingState, charge: Double) async throws -> Data {
         let overview = BatteryOverview(
-            snapshot: boardSnapshot(charge: charge, state: state), loadState: .ready, lowChargeLimit: nil)
+            snapshot: boardSnapshot(charge: charge, state: state), maximumCapacity: nil, loadState: .ready,
+            lowChargeLimit: nil)
         let image = try #require(try await HostedView(overview.frame(width: 320)).picture())
         let scale = CGFloat(image.pixelsWide) / 320
         let area = CGRect(x: 0, y: 0, width: 130 * scale, height: CGFloat(image.pixelsHigh))
@@ -303,13 +304,5 @@ private func boardSnapshot(
         #expect(monitor.lowChargeLimit == 0.2)
         SettingsStore(defaults: store.defaults).setWarningEnabled(false, itemID: "battery")
         #expect(monitor.lowChargeLimit == nil)
-    }
-
-    @Test func combinedShowsTheChargeAndItsState() async throws {
-        defer { store.cleanUp() }
-        let view = await monitor().detailView.environment(\.isDropdownSummary, true)
-        let said = try await said(view)
-        #expect(said.contains("80%") && said.contains("Charging"), "\(said)")
-        #expect(!said.contains("Charge history"), "\(said)")
     }
 }

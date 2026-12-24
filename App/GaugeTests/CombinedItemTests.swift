@@ -39,7 +39,7 @@ final class CombinedItemTests {
         #expect(!controller.areItemsPlaced)
         #expect(controller.toggleCombinedDropdown())
         #expect(await settles { controller.isCombinedDropdownShown })
-        #expect(await settles { alpha.openCount == 1 })
+        #expect(await settles { alpha.summaryOpenCount == 1 })
         controller.closeAllDropdowns(nil)
         #expect(await settles { !controller.isCombinedDropdownShown })
     }
@@ -107,34 +107,6 @@ final class CombinedItemTests {
 
     // MARK: - Dropdown
 
-    @Test func lifecycleTellsEveryShownFeatureAndRespectsPause() {
-        let lifecycle = CombinedDropdownLifecycle()
-        lifecycle.open([alpha, beta], isPaused: false)
-        #expect(alpha.openCount == 1 && beta.openCount == 1)
-        lifecycle.focus(on: beta, isPaused: false)
-        #expect(alpha.closeCount == 1 && beta.closeCount == 0)
-        lifecycle.close()
-        #expect(beta.closeCount == 1)
-        lifecycle.open([alpha, beta], isPaused: true)
-        #expect(alpha.openCount == 1 && beta.openCount == 1)
-        lifecycle.close()
-        #expect(alpha.closeCount == 1 && beta.closeCount == 1)
-    }
-
-    /// A module opened before macOS reports the dropdown, half a second after the click.
-    @Test func aLateReportDoesNotOpenTheModulesThatWereReplaced() {
-        let lifecycle = CombinedDropdownLifecycle()
-        lifecycle.focus(on: beta, isPaused: false)
-        lifecycle.open([alpha, beta], isPaused: false)
-        #expect(alpha.openCount == 0 && beta.openCount == 1)
-        lifecycle.close()
-        #expect(alpha.closeCount == 0 && beta.closeCount == 1)
-        // The next time it opens on all of them again.
-        lifecycle.open([alpha, beta], isPaused: false)
-        #expect(alpha.openCount == 1 && beta.openCount == 2)
-        lifecycle.close()
-    }
-
     @Test func theDropdownOpensAndClosesEveryModuleItShows() async throws {
         settings.isCombinedEnabled = true
         settings.combinedEntries = [CombinedEntry(templateID: "b1", style: .value)]
@@ -144,11 +116,12 @@ final class CombinedItemTests {
         await controller.waitForItems()
         #expect(controller.toggleCombinedDropdown())
         #expect(await settles { controller.isCombinedDropdownShown })
-        #expect(await settles { self.alpha.openCount == 1 && self.beta.openCount == 1 })
+        #expect(await settles { self.alpha.isSummaryOpen && self.beta.isSummaryOpen })
+        #expect(alpha.openCount == 0 && beta.openCount == 0)
         // A module's dropdown closes the Combined one.
         controller.toggleDropdown(itemID: "b1")
         #expect(await settles { !controller.isCombinedDropdownShown && controller.shownDropdownIDs == ["b1"] })
-        #expect(alpha.closeCount == 1)
+        #expect(!alpha.isSummaryOpen)
         controller.toggleDropdown(itemID: "b1")
         #expect(await settles { controller.shownDropdownIDs.isEmpty })
     }
@@ -163,14 +136,14 @@ final class CombinedItemTests {
         controller.reload()
         await controller.waitForItems()
         controller.toggleCombinedDropdown()
-        #expect(await settles { self.alpha.openCount == 1 && self.beta.openCount == 1 })
+        #expect(await settles { self.alpha.isSummaryOpen && self.beta.isSummaryOpen })
         let combined = try #require(controller.combined)
         combined.popover.delegate = nil
         combined.popover.close()
         #expect(await settles { !controller.isCombinedDropdownShown })
-        #expect(alpha.closeCount == 0)
+        #expect(alpha.isSummaryOpen)
         controller.removeCombined()
-        #expect(alpha.closeCount == 1 && beta.closeCount == 1)
+        #expect(!alpha.isSummaryOpen && !beta.isSummaryOpen)
     }
 
     @Test func rebuildingWhileAModulesDropdownClosesStillTellsIt() async throws {
@@ -189,22 +162,6 @@ final class CombinedItemTests {
         #expect(beta.closeCount == 1)
     }
 
-    @Test func clickingAModuleShowsItsFullDropdownInPlace() async throws {
-        settings.isCombinedEnabled = true
-        settings.combinedEntries = [CombinedEntry(templateID: "a1", style: .value)]
-        settings.combinedDropdownModules = [AlphaID.id, BetaID.id]
-        let controller = controller()
-        controller.reload()
-        await controller.waitForItems()
-        controller.toggleCombinedDropdown()
-        #expect(await settles { self.beta.openCount == 1 })
-        controller.showModuleInCombined(alpha)
-        #expect(controller.isCombinedDropdownShown)
-        #expect(beta.closeCount == 1 && alpha.closeCount == 0)
-        controller.toggleCombinedDropdown()
-        #expect(await settles { self.alpha.closeCount == 1 })
-    }
-
     @Test func theHotkeyDoesNothingWithoutTheItem() {
         let controller = controller()
         controller.reload()
@@ -220,26 +177,14 @@ final class CombinedItemTests {
         #expect(hotkeys.names == ["dropdown.alpha", "dropdown.combined"])
         let key = Hotkey(carbonKeyCode: 40, carbonModifiers: 2048)
         store.setHotkey(key, named: "dropdown.alpha")
-        let combined = hotkeys.combinedEditModel()
-        combined.record(key)
-        #expect(combined.conflictingName == "dropdown.alpha")
-        #expect(!combined.canSave)
-        combined.record(Hotkey(carbonKeyCode: 41, carbonModifiers: 2048))
-        combined.save()
-        #expect(hotkeys.combinedHotkey == Hotkey(carbonKeyCode: 41, carbonModifiers: 2048))
-        let module = hotkeys.editModel(for: AlphaID.id)
-        module.record(Hotkey(carbonKeyCode: 41, carbonModifiers: 2048))
-        #expect(module.conflictingName == "dropdown.combined")
-    }
-
-    /// Regression: General → Hotkeys kept the edited dropdown's name in its own state, which
-    /// the sheet read as nil, so Edit… opened an empty sheet that couldn't be closed. The
-    /// name now travels with the draft, in the sheet's item.
-    @Test func theHotkeysSheetItemCarriesItsNameAndDraft() {
-        let hotkeys = DropdownHotkeys(featureIDs: [AlphaID.id], store: MemoryHotkeyStore())
-        let draft = hotkeys.combinedEditModel()
-        let edit = HotkeysSettingsSection.Edit(name: HotkeysSettingsSection.combinedName, model: draft)
-        #expect(String(localized: edit.name) == "Combined")
-        #expect(edit.model === draft && edit.id == draft.id)
+        let combined = hotkeys.editModel(name: DropdownHotkeys.combinedName) { "\($0.displayText): \($1)" }
+        combined.recordAndSave(key)
+        #expect(combined.refusal == "\(key.displayText): dropdown.alpha" && hotkeys.combinedHotkey == nil)
+        let other = Hotkey(carbonKeyCode: 41, carbonModifiers: 2048)
+        combined.recordAndSave(other)
+        #expect(combined.refusal == nil && hotkeys.combinedHotkey == other)
+        let module = hotkeys.editModel(name: "dropdown.alpha") { "\($0.displayText): \($1)" }
+        module.recordAndSave(other)
+        #expect(module.refusal == "\(other.displayText): dropdown.combined")
     }
 }

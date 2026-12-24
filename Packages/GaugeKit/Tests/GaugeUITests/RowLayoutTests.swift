@@ -254,7 +254,7 @@ import Testing
         let views: [(AnyView, ClosedRange<Int>)] = [
             (
                 AnyView(
-                    DropdownHeader(title: "GPU", context: nil, value: nil, unit: nil)
+                    DropdownHeader(title: "GPU")
                         .environment(\.dropdownCommand, command)), 0...25
             ),
             (AnyView(BarRow(name: "", value: "", fraction: nil, color: .clear, symbolName: "gauge.gpu")), 0...17),

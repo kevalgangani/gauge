@@ -84,6 +84,8 @@ final class SettingsModel {
     private(set) var spacerWidths: [String: MenuBarSpacerWidth] = [:]
     /// Each item's own options, for its shared warning.
     private(set) var itemOptions: [String: MenuBarOptions] = [:]
+    /// Each item's instances when the settings were last read, none for one that is hidden.
+    @ObservationIgnored var knownInstances: [String: Set<String>] = [:]
     /// The items whose alert is on.
     private(set) var alertItemIDs: Set<String> = []
     /// The redraw waiting for changes to stop coming; see ``updateMenuBarWhenSettled()``.
@@ -130,6 +132,9 @@ final class SettingsModel {
     /// until the store has been opened, and if it couldn't be opened.
     var isHistoryAvailable: Bool { historyRecorder.isAvailable }
 
+    /// What ``shownItemIDs`` was when the items were last listed.
+    @ObservationIgnored private var listedForItemIDs: Set<String> = []
+
     init(
         features: [any Feature], settings: SettingsStore, sampler: Sampler,
         controller: StatusBarController, historyRecorder: HistoryRecorder
@@ -160,6 +165,13 @@ final class SettingsModel {
         moduleTabs = Dictionary(uniqueKeysWithValues: modules.map { ($0.id, tabsWithContent(of: $0)) })
         entries = MenuBarOrder.arrange(modules.flatMap(\.entries), id: \.id, savedOrder: settings.menuBarOrder)
         readSettings()
+        listedForItemIDs = shownItemIDs
+    }
+
+    /// The ids of the items in the menu bar, by themselves or as a reading of Combined.
+    private var shownItemIDs: Set<String> {
+        let combined = settings.isCombinedEnabled ? settings.combinedEntries.map(\.templateID) : []
+        return Set(instances.map(\.templateID) + combined)
     }
 
     /// The tabs of `module`'s page: those with something on them.
@@ -170,6 +182,7 @@ final class SettingsModel {
     /// Re-reads the instances and every option from the store.
     private func readSettings() {
         instances = MenuBarLayout.instances(features: features, settings: settings)
+        forgetWhatWelcomeHid()
         combined.reload()
         moduleEnabled = Dictionary(uniqueKeysWithValues: modules.map { ($0.id, settings.isModuleEnabled($0.id)) })
         var options: [String: MenuBarOptions] = [:]
@@ -191,6 +204,10 @@ final class SettingsModel {
     /// Re-reads the settings and redraws the menu bar with them unless told not to.
     func apply(updatesMenuBar: Bool = true) {
         readSettings()
+        // What an item offers, such as a limit, can depend on whether it is shown.
+        if shownItemIDs != listedForItemIDs {
+            refreshEntries()
+        }
         if updatesMenuBar {
             controller.reload()
         }

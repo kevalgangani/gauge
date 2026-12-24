@@ -1,7 +1,7 @@
 import Foundation
 import SystemKit
 
-/// One row of the Addresses tile.
+/// One row under the local address or the VPN.
 struct AddressEntry: Equatable, Identifiable {
     /// What the row shows.
     enum Kind: Equatable {
@@ -45,11 +45,12 @@ struct AddressEntry: Equatable, Identifiable {
 
     /// What VoiceOver reads, for example "Router, 192.168.1.1".
     var spokenLabel: String {
-        String(localized: "\(String(localized: label)), \(value)", bundle: .module)
+        String(
+            localized: "addressRow.spoken", defaultValue: "\(String(localized: label)), \(value)", bundle: .module)
     }
 }
 
-/// Turns the routing state into the Addresses tile's rows. Pure, so it is tested without views.
+/// Turns the routing state into address rows. Pure, so it is tested without views.
 ///
 /// Everything comes from the dynamic store; nothing is looked up on the network.
 enum AddressesPresentation {
@@ -73,6 +74,21 @@ enum AddressesPresentation {
         return entries
     }
 
+    /// The primary service's first IPv4 address, else its first IPv6 one that isn't link-local.
+    static func localAddress(_ configuration: NetworkConfiguration) -> String? {
+        let primary = configuration.primaryServiceState
+        return primary.flatMap { NetworkPresentation.preferredAddress(ipv4: $0.ipv4, ipv6: $0.ipv6) }
+    }
+
+    /// The addresses of the services on `interface`, such as a VPN's tunnel.
+    static func addresses(of interface: String, in configuration: NetworkConfiguration) -> [AddressEntry] {
+        let services = configuration.services.filter { $0.interfaceName == interface }
+        return services.flatMap(\.ipv4).map { AddressEntry(kind: .ipv4, value: $0) }
+            + services.flatMap(\.ipv6).filter { !NetworkConfiguration.isLinkLocal($0) }.map {
+                AddressEntry(kind: .ipv6, value: $0)
+            }
+    }
+
     /// The name System Settings uses with the BSD name, for example "Wi-Fi (en0)"; the BSD
     /// name alone for an interface without a hardware port, such as a VPN tunnel.
     static func interfaceName(_ bsdName: String, ports: [HardwarePort]) -> String {
@@ -82,9 +98,16 @@ enum AddressesPresentation {
         return String(localized: "\(port.displayName) (\(bsdName))", bundle: .module)
     }
 
+    /// "Connected" or "Not connected".
+    static func vpnState(isConnected: Bool) -> String {
+        isConnected
+            ? String(localized: "Connected", bundle: .module)
+            : String(localized: "Not connected", bundle: .module)
+    }
+
     /// "Connected (utun3)" or "Not connected".
     static func vpnText(_ interface: String?) -> String {
-        guard let interface else { return String(localized: "Not connected", bundle: .module) }
+        guard let interface else { return vpnState(isConnected: false) }
         return String(localized: "Connected (\(interface))", bundle: .module)
     }
 }

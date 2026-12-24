@@ -9,7 +9,7 @@ import SystemKit
 ///   raising a level meanwhile doesn't change what comes back. An input the user had already
 ///   silenced is left alone, so turning Mic Mute off never opens it.
 /// - **Checking.** Every input is read back. One that isn't silent (a slow or stubborn driver)
-///   is tried again after 0.25, 1, 3 and 8 seconds, then named in a warning. A level raised by
+///   is named in a warning and tried again after 0.25, 1, 3 and 8 seconds. A level raised by
 ///   another app while Mic Mute is on is put back to 0, and new inputs are muted as they come.
 ///   An input that reads live straight after being muted, ``refusalLimit`` times in a row (a
 ///   virtual driver that ignores the controls), isn't muted again on each change it reports:
@@ -35,6 +35,7 @@ extension MicrophoneModel {
 
     /// Turns Mic Mute on or off.
     func toggleMicMute() {
+        isReadOnly = false
         if isMicMuted { unmute() } else { mute() }
         refresh()
     }
@@ -99,11 +100,13 @@ extension MicrophoneModel {
             checkedInputs = nil
             return
         }
+        noteSilence()
         let uncontrolled = devices.filter { !hasControls(controls($0)) }
         let inUse = uncontrolled.isEmpty ? [] : inputsInUse()
         let inputs = CheckedInputs(
             uids: Set(devices.map(\.uid)),
             uncontrolledInUse: Set(uncontrolled.filter { inUse.contains($0.id) }.map(\.uid)),
+            open: Set(devices.filter { hasControls(controls($0)) && !readsAsSilent($0) }.map(\.uid)),
             isUnreadable: hardware.lastListFailed)
         guard inputs != checkedInputs else { return }
         checkedInputs = inputs
@@ -116,8 +119,9 @@ extension MicrophoneModel {
         hardware.recordingDevices().union(hardware.defaultDevice(.input).map { [$0] } ?? [])
     }
 
-    /// Reads every owned input back; retries those not silent, then warns about them.
+    /// Reads every owned input back, and warns about those not silent while it tries them again.
     func verifyMute(attempt: Int) {
+        noteSilence()
         let all = hardware.devices(.input)
         // An unreadable list proves nothing: it is retried, and warned about, like a loud input.
         let unreadable = hardware.lastListFailed
@@ -128,10 +132,9 @@ extension MicrophoneModel {
             warning = nil
             return
         }
-        guard attempt < retryWaits.count else {
-            warning = unreadable ? .unreadable : .notMuted(loud.map(\.name))
-            return
-        }
+        // Said at once, not after the last try: who thinks they are muted speaks freely.
+        warning = unreadable ? .unreadable : .notMuted(loud.map(\.name))
+        guard attempt < retryWaits.count else { return }
         let generation = generation
         DispatchQueue.main.asyncAfter(deadline: .now() + retryWaits[attempt]) { [weak self] in
             MainActor.assumeIsolated {
@@ -232,6 +235,21 @@ extension MicrophoneModel {
         return controls.muted == true
     }
 
+    /// Whether `device` reads as silent at this moment.
+    func readsAsSilent(_ device: AudioDevice) -> Bool { isSilent(controls(device)) }
+
+    /// Keeps ``isEverythingSilent`` true to the inputs, for what follows it, such as the menu bar.
+    func noteSilence() {
+        let isSilent = areAllSilent
+        if isEverythingSilent != isSilent { isEverythingSilent = isSilent }
+    }
+
+    /// Whether every input reads as silent at this moment. One with no controls never does.
+    var areAllSilent: Bool {
+        let devices = hardware.devices(.input)
+        return !hardware.lastListFailed && !devices.isEmpty && devices.allSatisfy(readsAsSilent)
+    }
+
     private func isSilencedByUser(_ controls: Controls) -> Bool {
         guard hasControls(controls) else { return false }
         return controls.muted != false && (controls.volume ?? 0) == 0
@@ -302,5 +320,7 @@ struct CheckedInputs: Equatable {
     let uids: Set<String>
     /// The inputs with no controls that were in use.
     let uncontrolledInUse: Set<String>
+    /// The inputs that were asked to be silent and weren't.
+    let open: Set<String>
     let isUnreadable: Bool
 }

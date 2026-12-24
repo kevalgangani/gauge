@@ -18,7 +18,7 @@ protocol SleepPreventing {
 /// ``SleepPreventing`` through ``SystemKit/PowerAssertion``.
 struct SystemSleepPreventer: SleepPreventing {
     /// The assertion's name, as `pmset -g assertions` lists it.
-    static let assertionName = "Gauge Keep Awake"
+    static let assertionName = "Gauge Keep Awake"  // not a text: only `pmset` shows it.
 
     private struct Held: SleepPrevention {
         let assertion: PowerAssertion

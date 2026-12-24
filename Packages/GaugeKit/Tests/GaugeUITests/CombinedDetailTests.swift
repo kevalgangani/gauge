@@ -12,10 +12,7 @@ import Testing
     private let store = TestDefaults()
 
     private func feature(_ sections: [DropdownSection]) -> BlockFeature {
-        BlockFeature(
-            DropdownCustomization(
-                featureID: BlockFeature.id, sections: sections, colorWells: [],
-                settings: SettingsStore(defaults: store.defaults)))
+        BlockFeature(sections, settings: SettingsStore(defaults: store.defaults))
     }
 
     private static let sections = [
@@ -55,14 +52,17 @@ import Testing
         #expect(try await spoken(feature.combinedDetail).prefix(2) == ["CPU history, User: 24%", "User, 24%"])
     }
 
-    /// The processes set to None, or Clock without a city: a block that opened would show only its button.
-    @Test func aSectionWithNothingInItDoesNotOpenTheBlock() async throws {
+    /// The processes set to None, or Clock without a city. The module says it once: the dropdown leaves the
+    /// section out, and a block that would show only its button doesn't open.
+    @Test func aSectionWithNothingInItIsNowhere() async throws {
         let feature = feature(Self.sections)
         feature.emptySections = ["processes"]
         #expect(try await spoken(feature.combinedDetail) == ["CPU history, User: 24%"])
+        #expect(try await !spoken(feature.detailView).contains("Top processes"))
         feature.customization.setShown(false, sectionID: "graph")
         #expect(feature.combinedDetail == nil)
         feature.emptySections = []
+        #expect(try await spoken(feature.detailView).contains("Top processes"))
         #expect(feature.combinedDetail != nil)
     }
 
@@ -93,79 +93,5 @@ import Testing
         let ready = try height()
         feature.loadState = .loading
         #expect(try abs(height() - ready) < 2)
-    }
-}
-
-/// A module with a ring, a graph, cores and five processes.
-@MainActor private final class BlockFeature: Feature {
-    static let id: FeatureID = "cpu"
-    static let displayName: LocalizedStringResource = "CPU"
-    static let symbolName = "cpu"
-    let customization: DropdownCustomization
-    var columns = 1
-    var loadState = LoadState.ready
-    /// The sections that are there without anything in them.
-    var emptySections: Set<String> = []
-    func hasContent(inSection id: String) -> Bool { !emptySections.contains(id) }
-    var keepsLegend = false
-
-    init(_ customization: DropdownCustomization) { self.customization = customization }
-
-    var dropdownCustomization: DropdownCustomization? { customization }
-    let isAvailable = true
-    var menuBarItems: [MenuBarItem] { [] }
-    var settingsView: AnyView? { nil }
-    func start(sampler: Sampler) {}
-    func stop() {}
-    func detailDidOpen() {}
-    func detailDidClose() {}
-
-    var detailView: AnyView {
-        AnyView(
-            SectionedDropdown(
-                customization: customization, sections: customization.sections,
-                present: Set(customization.sections.map(\.id)).subtracting(emptySections)
-            ) {
-                DropdownHeader(title: "CPU", context: nil, value: "24", unit: "%")
-            } section: { id in
-                self.section(id)
-            })
-    }
-
-    @ViewBuilder private func section(_ id: String) -> some View {
-        switch id {
-        case "overview":
-            OverviewSection(rows: [OverviewRow(id: "load", symbolName: "cpu", value: "2.07", label: "Load average")]) {
-                RingView(parts: [], valueText: "24%", label: "CPU load")
-            }
-        case "graph":
-            HistorySection(
-                title: "Usage history",
-                graph: .parts(
-                    [ChartSeries(id: "user", color: .blue, label: "User", values: [0.1, 0.24])],
-                    legend: [LegendItem(color: .blue, label: "User", value: "24%")], range: 0...1, stacked: true,
-                    format: HistoryChart.percentText, recordedAs: nil),
-                label: "CPU history", isAvailable: true, keepsLegendInCombined: keepsLegend)
-        case "cores": Tile(title: "Cores") { Text(verbatim: "14") }
-        default: processes
-        }
-    }
-
-    private var processes: some View {
-        let names = ["Xcode", "Safari", "Photos", "Mail", "Notes"]
-        let rows = zip(names, [1.42, 0.39, 0.21, 0.1, 0.05]).map { name, value in
-            ProcessListRow(
-                subject: ProcessSubject(
-                    id: .app(path: "/Applications/\(name).app"), name: name, appPath: nil, filePath: nil,
-                    showTargets: [], quitTargets: []),
-                value: value, breakdown: ProcessBreakdown(members: [], otherCount: 0, otherValue: nil))
-        }
-        let titles: [LocalizedStringResource] = ["Down", "Up"]
-        return ProcessSection(
-            title: "Top processes", rows: rows,
-            columns: titles.prefix(columns).map { title in
-                ProcessColumn(title: title) { $0.formatted(.percent.precision(.fractionLength(0))) }
-            },
-            loadState: loadState, emptyText: "No processes to show", note: "Your own only.")
     }
 }

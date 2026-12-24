@@ -51,7 +51,7 @@ public final class CPUMonitor: Feature {
     ) {
         self.model = CPUModel(reader: reader, topology: topology)
         self.preferences = preferences
-        self.dropdownCustomization = CPUDropdown.customization(settings: settings)
+        self.dropdownCustomization = CPUDropdown.customization(settings: settings, preferences: preferences)
         applyPreferences()
         // The monitor reacts to the changes that affect sampling; views observe the preferences.
         preferences.processes.onChange = { [weak self] in
@@ -149,11 +149,6 @@ public final class CPUMonitor: Feature {
     /// The popover detail view.
     public var detailView: AnyView {
         AnyView(CPUDetailView(model: model, preferences: preferences, customization: dropdownCustomization))
-    }
-
-    /// The list of processes can be set to None.
-    public func hasContent(inSection id: String) -> Bool {
-        id != CPUDropdown.processes.id || preferences.processes.topProcessCount > 0
     }
 
     /// The options of the process list and the cores, among the dropdown's contents.

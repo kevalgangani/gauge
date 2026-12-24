@@ -152,13 +152,8 @@ extension SensorsDropdownTests {
     @Test func combinedsValueFollowsTheUnit() async throws {
         defer { store.cleanUp() }
         let monitor = await monitor(unit: { .fahrenheit })
-        var headline: DropdownHeadline?
-        let view = HostedView(
-            monitor.combinedSummary.onPreferenceChange(DropdownHeadlineKey.self) { value in
-                MainActor.assumeIsolated { headline = value }
-            })
-        _ = try await view.elements()
-        #expect(headline?.parts.map(\.text) == ["144°F"])
+        let said = try await elements(monitor.combinedSummary).map(\.spoken)
+        #expect(said.first?.hasSuffix("144°F") == true, "\(said)")
     }
 
     /// A Mac with fans and no temperature sensor has no temperature history to open in Combined.

@@ -11,7 +11,10 @@ protocol UpdaterControlling: AnyObject {
     var canCheckForUpdates: Bool { get }
     /// When the last check finished, if there has been one.
     var lastUpdateCheckDate: Date? { get }
-    /// Starts a user-initiated check, which Sparkle reports in its own window.
+    /// How far a check and the update after it are.
+    var state: UpdateState { get }
+    /// Starts a user-initiated check, which Sparkle reports in its own window, or brings that window
+    /// forward while there is one.
     func checkForUpdates()
     /// Called when any of the values above may have changed.
     var onStateChange: (@MainActor () -> Void)? { get set }
