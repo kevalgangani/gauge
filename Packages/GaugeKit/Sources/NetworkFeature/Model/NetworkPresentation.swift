@@ -1,7 +1,7 @@
 import Foundation
 import SystemKit
 
-/// One hardware adapter as the Interfaces tile lists it.
+/// One hardware adapter as the Interfaces section lists it.
 struct InterfaceRow: Equatable, Identifiable {
     /// Whether the adapter carries traffic.
     enum State: Equatable {
@@ -60,19 +60,6 @@ enum NetworkPresentation {
     /// The address worth showing: the first IPv4, else the first IPv6 that isn't link-local.
     static func preferredAddress(ipv4: [String], ipv6: [String]) -> String? {
         ipv4.first ?? ipv6.first { !$0.lowercased().hasPrefix(linkLocalIPv6Prefix) }
-    }
-
-    /// The header's context line: the active service's name, with the Wi-Fi network name
-    /// when `ssid` is given, for example "Wi-Fi · HomeNet"; "Not Connected" when nothing is.
-    static func headerContext(rows: [InterfaceRow], primary: String?, ssid: String?) -> String {
-        let connected = rows.filter(\.isConnected)
-        guard let active = connected.first(where: { $0.id == primary }) ?? connected.first else {
-            return notConnected
-        }
-        if active.kind == .wifi, let ssid, !ssid.isEmpty {
-            return String(localized: "\(active.displayName) · \(ssid)", bundle: .module)
-        }
-        return active.displayName
     }
 
     /// The Wi-Fi link line: network name (only with `showName`), signal, rate and channel,

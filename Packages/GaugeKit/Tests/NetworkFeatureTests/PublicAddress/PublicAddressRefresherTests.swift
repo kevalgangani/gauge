@@ -175,6 +175,8 @@ import Testing
         #expect(await waitUntil { refresher.countryCode == "IN" })
         #expect(presenceChanges == 1)
         refresher.setActive(false)
+        #expect(refresher.countryCode == "IN")
+        refresher.forget()
         #expect(refresher.countryCode == nil)
         #expect(presenceChanges == 2)
         #expect(model.ipv4 == .idle)

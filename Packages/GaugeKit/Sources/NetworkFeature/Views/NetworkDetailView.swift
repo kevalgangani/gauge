@@ -1,16 +1,11 @@
 import GaugeCore
 import GaugeUI
 import SwiftUI
+import SystemKit
 
-/// The Network dropdown: ↓/↑ rates, a mirrored history chart, each adapter's rates and
-/// address, the public addresses when that option is on, and the totals for this session
-/// (native-ui spec §5.2).
+/// The Network dropdown: both rates with the connection beside them, the traffic graph, the
+/// adapters, the addresses, this session's totals and the busiest processes.
 struct NetworkDetailView: View {
-    /// The tiles the dropdown can show, top to bottom by default.
-    enum TileKind: String, Equatable {
-        case traffic, interfaces, addresses, publicAddress, processes, session, apps
-    }
-
     let model: NetworkModel
     let preferences: NetworkPreferences
     let publicAddresses: PublicAddressModel
@@ -20,6 +15,7 @@ struct NetworkDetailView: View {
     var customization: DropdownCustomization?
 
     private var usage: NetworkUsage? { model.displayedUsage }
+    private var loadState: LoadState { LoadState(status: model.status, hasData: model.latest != nil) }
 
     private var rows: [InterfaceRow] {
         NetworkPresentation.rows(
@@ -27,82 +23,64 @@ struct NetworkDetailView: View {
             showWiFiName: preferences.showWiFiName)
     }
 
-    private var context: String? {
-        guard model.latest != nil else { return nil }
-        let ssid = preferences.showWiFiName ? model.latest?.wifi?.ssid : nil
-        return NetworkPresentation.headerContext(rows: rows, primary: model.latest?.primaryInterface, ssid: ssid)
-    }
-
-    @Environment(\.isDropdownSummary) private var isSummary
-
     var body: some View {
-        DropdownContainer {
+        SectionedDropdown(customization: customization, sections: NetworkDropdown.sections) {
             DropdownHeader(
-                title: NetworkMonitor.displayName, context: context,
+                title: NetworkMonitor.displayName, context: nil,
                 values: [
-                    .init(symbol: "arrow.down", label: Self.resource("Download"), value: rate(usage?.download)),
-                    .init(symbol: "arrow.up", label: Self.resource("Upload"), value: rate(usage?.upload)),
+                    .init(
+                        symbol: "arrow.down", label: LocalizedStringResource("Download", bundle: .networkFeature),
+                        value: headline(usage?.download)),
+                    .init(
+                        symbol: "arrow.up", label: LocalizedStringResource("Upload", bundle: .networkFeature),
+                        value: headline(usage?.upload)),
                 ])
-        } content: {
-            ForEach(
-                DropdownSummary.tiles(
-                    Self.visibleTiles(
-                        showsPublicAddress: preferences.showPublicAddress,
-                        hasApps: !(customization?.apps.isEmpty ?? true),
-                        order: customization?.visibleSectionIDs ?? Self.defaultOrder), isSummary: isSummary),
-                id: \.self, content: tile)
+        } section: { id in
+            section(id)
         }
-        .environment(\.dropdownPalette, customization?.palette ?? DropdownPalette())
     }
 
-    @ViewBuilder private func tile(_ kind: TileKind) -> some View {
-        switch kind {
-        case .traffic:
-            NetworkHistoryTile(model: model, options: preferences.rateFormat, layout: preferences.graphLayout)
-        case .interfaces:
-            NetworkInterfacesTile(
-                rows: rows, loadState: LoadState(status: model.status, hasData: model.latest != nil),
-                options: preferences.rateFormat, showsBSDNames: preferences.showBSDNames)
-        case .addresses:
-            NetworkAddressesTile(
-                entries: AddressesPresentation.entries(
-                    configuration: localNetwork.configuration, ports: model.latest?.ports ?? []))
-        case .publicAddress:
-            NetworkPublicAddressTile(
+    @ViewBuilder private func section(_ id: String) -> some View {
+        switch id {
+        case DropdownSection.overview.id:
+            NetworkOverview(
+                model: model, preferences: preferences, localNetwork: localNetwork, rows: rows)
+        case NetworkDropdown.trafficID:
+            NetworkTraffic(
+                model: model, preferences: preferences,
+                showsRates: !(customization?.visibleSectionIDs.contains(DropdownSection.overview.id) ?? true))
+        case NetworkDropdown.interfacesID:
+            NetworkInterfaceRows(
+                rows: rows, loadState: loadState, options: preferences.rateFormat,
+                configuration: localNetwork.configuration)
+        case NetworkDropdown.addressesID:
+            NetworkAddresses(configuration: localNetwork.configuration, ports: model.latest?.ports ?? [])
+        case NetworkDropdown.publicAddressID:
+            NetworkPublicAddress(
                 section: publicAddresses.section, updatedAt: publicAddresses.updatedAt
             ) { publicAddresses.refresh() }
-        case .processes:
-            NetworkProcessesTile(
+        case NetworkDropdown.sessionID:
+            session
+        case NetworkDropdown.processesID:
+            NetworkProcesses(
                 processes: processes.processes, status: processes.status, options: preferences.rateFormat)
-        case .session:
-            NetworkSessionTile(received: model.sessionReceived, sent: model.sessionSent)
-        case .apps:
-            DropdownAppsTile(bundleIDs: customization?.apps ?? [])
+        default:
+            EmptyView()
         }
     }
 
-    /// Every section's id in the default order.
-    static let defaultOrder = NetworkDropdown.sections.map(\.id)
-
-    /// The tiles to show, in the shown sections' `order`: every tile, except the public
-    /// address unless `showsPublicAddress` and the apps row unless `hasApps`.
-    static func visibleTiles(
-        showsPublicAddress: Bool, hasApps: Bool, order: [String] = defaultOrder
-    ) -> [TileKind] {
-        order.compactMap(TileKind.init(rawValue:)).filter { kind in
-            switch kind {
-            case .publicAddress: showsPublicAddress
-            case .apps: hasApps
-            default: true
-            }
+    private var session: some View {
+        Tile(title: LocalizedStringResource("This session", bundle: .networkFeature)) {
+            PairRow(
+                (
+                    LocalizedStringResource("Downloaded", bundle: .networkFeature),
+                    RateFormat.total(model.sessionReceived)
+                ),
+                (LocalizedStringResource("Uploaded", bundle: .networkFeature), RateFormat.total(model.sessionSent)))
         }
     }
 
-    private static func resource(_ key: String.LocalizationValue) -> LocalizedStringResource {
-        LocalizedStringResource(key, bundle: .networkFeature)
-    }
-
-    private func rate(_ value: Double?) -> String {
+    private func headline(_ value: Double?) -> String {
         value.map { RateFormat.rate($0, options: preferences.rateFormat) } ?? "—"
     }
 }
