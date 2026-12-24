@@ -214,6 +214,11 @@ public final class SensorsMonitor: Feature {
         sampleNow()
     }
 
+    /// A Mac with fans alone has no temperature history, the one section an open block shows.
+    public func hasContent(inSection id: String) -> Bool {
+        id != SensorsDropdown.historyID || inventory.hasTemperatures
+    }
+
     /// Samples at once without reading every sensor: the overview needs no more than the menu bar.
     public func summaryDidOpen() { sampleNow() }
 

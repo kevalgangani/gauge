@@ -43,7 +43,7 @@ final class DeviceBatteryModelTests {
         reader.reportData = Fixture.report(connected: [Fixture.mouse])
         reader.hid = [Fixture.mouseHID()]
         let model = makeModel()
-        model.setChosen(true, chosenAway)
+        settings.setEnabled(true, itemID: DeviceBatteryModel.itemID(chosenAway))
         await model.refresh(forceReport: false)
         let known = settings.knownDevices
         #expect(known.count == DeviceBatteryModel.maxRemembered)
@@ -61,16 +61,16 @@ final class DeviceBatteryModelTests {
         let model = makeModel()
         let ids = ["zz", "aa", "bb", "cc", "dd", "ee"]
         #expect(model.knownByName.map(\.id) == ids)
-        for id in ids { model.setChosen(true, id) }
-        #expect(model.chosenIDs == ids)
+        for id in ids { settings.setEnabled(true, itemID: DeviceBatteryModel.itemID(id)) }
+        #expect(model.knownByName.map(\.id).filter(model.isChosen) == ids)
     }
 
     @Test func chosenButDisconnectedDeviceIsNamedButNotPresent() async throws {
         settings.knownDevices = [Fixture.mouseAddress: KnownDevice(name: Fixture.mouseName, kind: "mouse")]
         let model = makeModel()
-        model.setChosen(true, Fixture.mouseAddress)
+        settings.setEnabled(true, itemID: DeviceBatteryModel.itemID(Fixture.mouseAddress))
         await model.refresh(forceReport: false)
-        #expect(model.chosenIDs == [Fixture.mouseAddress])
+        #expect(model.knownByName.map(\.id).filter(model.isChosen) == [Fixture.mouseAddress])
         let item = try #require(DeviceMenuBarItems.items(model: model).first)
         #expect(String(localized: item.title) == Fixture.mouseName)
         #expect(item.isPresent == false)
@@ -92,7 +92,7 @@ final class DeviceBatteryModelTests {
     @Test func connectingAChosenDeviceFiresOnChangeOnce() async {
         settings.knownDevices = [Fixture.mouseAddress: KnownDevice(name: Fixture.mouseName, kind: "mouse")]
         let model = makeModel()
-        model.setChosen(true, Fixture.mouseAddress)
+        settings.setEnabled(true, itemID: DeviceBatteryModel.itemID(Fixture.mouseAddress))
         await model.refresh(forceReport: false)
         var changes = 0
         model.onChange = { changes += 1 }
@@ -170,56 +170,6 @@ final class DeviceBatteryModelTests {
         await model.refresh(forceReport: true)
         #expect(changes == 1)
         #expect(model.connected.first?.name == Fixture.mouseName)
-    }
-
-    @Test func choosingADeviceFiresOnChange() {
-        let model = makeModel()
-        var changes = 0
-        model.onChange = { changes += 1 }
-        model.setChosen(true, Fixture.mouseAddress)
-        #expect(changes == 1)
-        #expect(model.isChosen(Fixture.mouseAddress))
-        #expect(settings.isEnabled(itemID: "battery.device.\(Fixture.mouseAddress)", default: false))
-    }
-}
-
-/// Pins the list of devices in Settings: every connected device and every chosen one,
-/// by name, so switching one on or off never moves its row.
-@MainActor
-@Suite(.serialized)
-final class DeviceSettingsRowsTests {
-    private typealias Fixture = BluetoothReportFixture
-    private let defaults = TestDefaults().defaults
-    private let settings: SettingsStore
-    private let reader = FakeDeviceBatteryReader()
-
-    init() throws {
-        settings = SettingsStore(defaults: defaults)
-    }
-
-    @Test func listsConnectedAndChosenDevicesByName() async {
-        settings.knownDevices = [
-            Fixture.budsAddress: KnownDevice(name: Fixture.budsName, kind: "headphones"),
-            "11:22:33:44:55:66": KnownDevice(name: "Old Keyboard", kind: "keyboard"),
-        ]
-        reader.reportData = Fixture.report(connected: [Fixture.mouse])
-        reader.hid = [Fixture.mouseHID()]
-        let model = DeviceBatteryModel(reader: reader, settings: settings)
-        model.setChosen(true, Fixture.budsAddress)
-        await model.refresh(forceReport: true)
-        let rows = DeviceSettingsRows.rows(devices: model)
-        #expect(rows.map(\.name) == [Fixture.budsName, Fixture.mouseName])
-        #expect(rows.map(\.level) == [nil, 0.5])
-    }
-
-    @Test func switchingADeviceOnKeepsItsRow() async {
-        reader.reportData = Fixture.report(connected: [Fixture.mouse])
-        reader.hid = [Fixture.mouseHID()]
-        let model = DeviceBatteryModel(reader: reader, settings: settings)
-        await model.refresh(forceReport: true)
-        model.setChosen(true, Fixture.mouseAddress)
-        #expect(DeviceSettingsRows.rows(devices: model).map(\.id) == [Fixture.mouseAddress])
-        #expect(model.isChosen(Fixture.mouseAddress))
     }
 }
 

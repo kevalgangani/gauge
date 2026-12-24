@@ -27,18 +27,21 @@
     "AirPods as one item" : {
       "comment" : "Switch in Settings: one menu bar item for AirPods."
     },
-    "AirPods show their earbuds and their case on two lines." : {},
-    "Batteries in the Menu Bar" : {
-      "comment" : "Heading in Settings over the list of devices whose battery can be shown in the menu bar."
+    "AirPods show their earbuds and their case on two lines." : {
+      "comment" : "Under the switch \"AirPods as one item\"."
     },
     "Battery" : {
       "comment" : "Label before the battery bar of a device that reports one level."
     },
-    "Bluetooth" : {},
+    "Bluetooth" : {
+      "comment" : "The module's name."
+    },
     "Bluetooth Device" : {
       "comment" : "Name of a connected device that reports none of its own."
     },
-    "Bluetooth device batteries." : {},
+    "Bluetooth device batteries." : {
+      "comment" : "Under the module's name in Settings."
+    },
     "Case" : {
       "comment" : "The AirPods charging case: label before its battery bar."
     },
@@ -48,7 +51,9 @@
     "Connected" : {
       "comment" : "State of a Bluetooth device, at the right of its name in the dropdown."
     },
-    "Connected Bluetooth devices that report a battery appear here." : {},
+    "Connected Bluetooth devices that report a battery appear here." : {
+      "comment" : "Settings, Bluetooth, Menu Bar: shown while no device is known yet."
+    },
     "Earbuds" : {
       "comment" : "The two AirPods earbuds together, naming their line of the menu bar item. The case has the other line."
     },
@@ -64,15 +69,14 @@
     "Low battery" : {
       "comment" : "State of a Bluetooth device with a battery under the warning level."
     },
-    "Not Connected" : {
-      "comment" : "In the Settings list, beside a chosen device that is away."
+    "Open Bluetooth Settings" : {
+      "comment" : "Button that opens the Bluetooth pane of System Settings."
     },
-    "Open Bluetooth Settings" : {},
     "Right" : {
       "comment" : "The right earbud: label before its battery bar. Not \"correct\"."
     },
-    "Turn a battery on to show it in the menu bar." : {
-      "comment" : "Under the list of devices in Settings, each with a switch."
+    "Turn red below a limit" : {
+      "comment" : "Settings, Bluetooth, Alerts: switch. The device's menu bar item turns red when its battery is below the limit."
     }
   },
   "version" : "1.0"

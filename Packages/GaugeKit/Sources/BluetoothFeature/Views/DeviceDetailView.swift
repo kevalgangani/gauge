@@ -10,6 +10,7 @@ struct DeviceDetailView: View {
     let id: String
     /// The name to show while the device is away.
     let name: String
+    @Environment(\.warningStates) private var warnings
 
     var body: some View {
         let device = devices.device(id)
@@ -21,8 +22,8 @@ struct DeviceDetailView: View {
             if let device {
                 Tile(title: nil) {
                     DeviceBars(devices: devices, device: device)
-                    if DeviceBars.isLow(device, devices: devices) {
-                        WarningLabel(Text(DeviceBlock.state(device, devices: devices)))
+                    if DeviceBars.isLow(device, devices: devices, warnings: warnings) {
+                        WarningLabel(Text(DeviceBlock.state(device, devices: devices, warnings: warnings)))
                     }
                 }
             }

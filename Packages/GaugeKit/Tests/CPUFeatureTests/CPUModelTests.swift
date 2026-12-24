@@ -232,7 +232,7 @@ import Testing
             reader: FakeCPUReader([
                 .success(snapshot(busy: 0, idle: 0, at: 0)), .success(snapshot(busy: 10, idle: 30, at: 1)),
             ]),
-            topology: CPUTopology(chipName: "Test", performanceCores: 1, efficiencyCores: 0),
+            topology: CPUTopology(chipName: "Test", kinds: [(.unknown, 1)]),
             historyCapacity: 5)
         await model.sample()
         #expect(model.loadHistory.count == 0)

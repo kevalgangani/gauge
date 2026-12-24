@@ -5,13 +5,16 @@ import SwiftUI
 struct DeviceBlock: View {
     let devices: DeviceBatteryModel
     let device: DeviceBattery
+    @Environment(\.warningStates) private var warnings
 
     private static let symbolSide: CGFloat = 28
     private static let symbolSpacing: CGFloat = 10
 
     /// "Low battery" when any of its bars is red, else "Connected".
-    static func state(_ device: DeviceBattery, devices: DeviceBatteryModel) -> LocalizedStringResource {
-        DeviceBars.isLow(device, devices: devices)
+    static func state(
+        _ device: DeviceBattery, devices: DeviceBatteryModel, warnings: WarningStates? = nil
+    ) -> LocalizedStringResource {
+        DeviceBars.isLow(device, devices: devices, warnings: warnings)
             ? LocalizedStringResource("Low battery", bundle: .bluetoothFeature)
             : LocalizedStringResource("Connected", bundle: .bluetoothFeature)
     }
@@ -26,7 +29,8 @@ struct DeviceBlock: View {
                     .accessibilityHidden(true)
                 Text(verbatim: device.name).fontWeight(.semibold).lineLimit(1).truncationMode(.middle)
                 Spacer(minLength: 0)
-                Text(Self.state(device, devices: devices)).foregroundStyle(.secondary).layoutPriority(1)
+                Text(Self.state(device, devices: devices, warnings: warnings))
+                    .foregroundStyle(.secondary).layoutPriority(1)
             }
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isHeader)

@@ -67,7 +67,7 @@ public final class BluetoothMonitor: Feature {
         return count == 0 ? nil : String(localized: "\(count) devices", bundle: .module)
     }
 
-    /// Reports devices connecting, going away, or being chosen.
+    /// Reports devices connecting, going away, or a setting of theirs changing.
     public func observeMenuBarItems(_ onChange: @escaping @MainActor () -> Void) {
         devices.onChange = onChange
     }
@@ -89,16 +89,10 @@ public final class BluetoothMonitor: Feature {
     /// Every option has its place in ``settingsSections(in:)``.
     public var settingsView: AnyView? { nil }
 
-    /// The devices and how AirPods look on the Menu Bar tab, and every device's one limit on the
-    /// Alerts tab.
+    /// How AirPods look on the Menu Bar tab, and every device's one limit on the Alerts tab.
     public func settingsSections(in tab: SettingsTab) -> AnyView? {
         switch tab {
-        case .menuBar:
-            AnyView(
-                Group {
-                    DevicesSettingsSection(devices: devices)
-                    Section { BluetoothOptionsView(preferences: preferences) }
-                })
+        case .menuBar: AnyView(BluetoothMenuBarSection(devices: devices, preferences: preferences))
         case .alerts: AnyView(DeviceLimitSection(devices: devices, settings: settings))
         case .dropdown, .options: nil
         }

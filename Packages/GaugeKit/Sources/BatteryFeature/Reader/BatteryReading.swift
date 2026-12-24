@@ -49,12 +49,17 @@ public struct BatterySnapshot: Sendable, Equatable {
     /// What the whole Mac draws, in watts, at the moment of the reading; `nil` when neither the
     /// SMC nor the registry gives a plausible figure.
     public let systemWatts: Double?
+    /// What the battery holds at full charge today, in mAh.
+    public let currentCapacity: Int?
+    /// What it held when new, in mAh.
+    public let designCapacity: Int?
 
     /// Creates a snapshot.
     public init(
         charge: Double, state: ChargingState, isOnACPower: Bool, minutesRemaining: Int?,
         condition: BatteryCondition, maximumCapacity: Double?, cycleCount: Int?, adapter: PowerAdapterDetails?,
-        batteryWatts: Double?, temperatureCelsius: Double?, systemWatts: Double? = nil
+        batteryWatts: Double?, temperatureCelsius: Double?, systemWatts: Double? = nil, currentCapacity: Int? = nil,
+        designCapacity: Int? = nil
     ) {
         self.charge = charge
         self.state = state
@@ -67,6 +72,8 @@ public struct BatterySnapshot: Sendable, Equatable {
         self.batteryWatts = batteryWatts
         self.temperatureCelsius = temperatureCelsius
         self.systemWatts = systemWatts
+        self.currentCapacity = currentCapacity
+        self.designCapacity = designCapacity
     }
 }
 

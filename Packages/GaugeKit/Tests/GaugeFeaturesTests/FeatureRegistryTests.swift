@@ -76,7 +76,7 @@ import Testing
             "sensors": ("Temperatures, fan speeds and when they turn red.", .orange),
             "network": ("Upload and download speeds.", .purple),
             "disk": ("Startup disk space and mounted volumes.", .gray),
-            "battery": ("Charge level, health, time remaining and Bluetooth devices.", .green),
+            "battery": ("Charge level, health and time remaining.", .green),
             "bluetooth": ("Bluetooth device batteries.", .blue),
             "sound": ("Output devices, microphones and the volume of each app.", .gray),
             "clock": ("The time, a calendar and world clocks.", .red),

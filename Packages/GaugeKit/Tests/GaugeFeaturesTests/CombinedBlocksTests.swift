@@ -16,14 +16,16 @@ import Testing
             if !ids.isEmpty { result[feature.featureID.rawValue] = ids }
         }
         #expect(
-            marked == ["memory": ["pressure", "processes"], "sensors": ["graph"], "clock": ["worldClocks"]])
+            marked == [
+                "cpu": ["graph", "processes"], "gpu": ["graph"], "memory": ["pressure", "processes"],
+                "sensors": ["graph"], "battery": ["graph", "energy"], "clock": ["worldClocks"],
+            ])
     }
 
     /// The Combined dropdown draws the name of a module that doesn't, so nobody's is missing or there
     /// twice.
     @Test func everyModuleSaysRightlyWhetherItDrawsItsName() async throws {
-        // GPU's overview is still the one from before its redesign.
-        for feature in FeatureRegistry.makeAll() where feature.featureID != "gpu" {
+        for feature in FeatureRegistry.makeAll() {
             let title = AnyView(Text(verbatim: "Its name"))
             let tree = HostedView(feature.combinedSummary.environment(\.overviewTitle, title))
             let names = try await tree.elements().filter { $0.spoken.contains("Its name") }

@@ -160,4 +160,15 @@ extension SensorsDropdownTests {
         _ = try await view.elements()
         #expect(headline?.parts.map(\.text) == ["144°F"])
     }
+
+    /// A Mac with fans and no temperature sensor has no temperature history to open in Combined.
+    @Test func withoutTemperaturesCombinedHasNothingToOpen() async {
+        defer { store.cleanUp() }
+        #expect(await monitor().combinedDetail != nil)
+        let reader = FakeSensorReader(inventory: SensorInventory(hasTemperatures: false, fanCount: 1))
+        let fansOnly = SensorsMonitor(
+            reader: reader, preferences: SensorsPreferences(defaults: store.defaults),
+            temperatureUnit: { .celsius }, settings: SettingsStore(defaults: store.defaults))
+        #expect(fansOnly.combinedDetail == nil)
+    }
 }

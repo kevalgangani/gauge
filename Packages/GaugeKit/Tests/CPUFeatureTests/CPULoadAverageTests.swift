@@ -15,7 +15,7 @@ private func snapshot(load: Double, at seconds: Int, bootTime: Date? = nil) -> C
         bootTime: bootTime)
 }
 
-private let fourCores = CPUTopology(chipName: "Test", performanceCores: 2, efficiencyCores: 2)
+private let fourCores = CPUTopology(chipName: "Test", kinds: [(.efficiency, 2), (.performance, 2)])
 
 @Suite @MainActor struct CPULoadAverageTests {
     /// The live buffers keep 600 samples for the dropdown; the menu bar draws the last 300, on a
@@ -92,11 +92,13 @@ private let fourCores = CPUTopology(chipName: "Test", performanceCores: 2, effic
         #expect(reading.fraction == 1)
     }
 
-    @Test func uptimeReadsInDaysHoursAndMinutes() {
+    /// The two largest units, as there is room for beside the ring.
+    @Test func uptimeReadsInItsTwoLargestUnits() {
+        let locale = Locale(identifier: "en_US")
         let uptime: TimeInterval = 6 * 86_400 + 4 * 3_600 + 12 * 60 + 30
-        let text = CPULoadTile.uptimeText(uptime, locale: Locale(identifier: "en_US"))
-        #expect(text == "6 days, 4 hr, 12 min")
-        #expect(CPULoadTile.uptimeText(-5, locale: Locale(identifier: "en_US")) == "0 min")
+        #expect(CPUOverview.uptimeText(uptime, locale: locale) == "6 days, 4 hr")
+        #expect(CPUOverview.uptimeText(4 * 3_600 + 12 * 60, locale: locale) == "4 hr, 12 min")
+        #expect(CPUOverview.uptimeText(-5, locale: locale) == "0 min")
     }
 
     @Test func historyRecordsTheOneMinuteLoadBesideTheTotal() async {
@@ -112,11 +114,5 @@ private let fourCores = CPUTopology(chipName: "Test", performanceCores: 2, effic
         #expect(values.contains(HistoryValue("cpu.load1", 3)))
         #expect(monitor.historyCharts.map(\.id) == ["cpu", "cpu.load"])
         monitor.stop()
-    }
-
-    @Test func onlyTheTotalItemShowsTheDropdownOptions() {
-        let monitor = CPUMonitor(reader: FakeCPUReader([]))
-        #expect(monitor.settingsView(for: "cpu") != nil)
-        #expect(monitor.settingsView(for: "cpu.load") == nil)
     }
 }
