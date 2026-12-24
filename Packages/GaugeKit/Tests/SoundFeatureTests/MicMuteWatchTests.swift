@@ -8,6 +8,8 @@ import Testing
 /// While Mic Mute is on, "Muted" stays true for the microphones that come later too: each is watched from
 /// the moment it connects, whether or not anything of Sound shows. 1.7.0 watched only those that were there.
 @MainActor struct MicMuteWatchTests {
+    init() { sound.goes(by: clock) }
+
     /// How a microphone comes while Mic Mute is on.
     enum Arrival: CaseIterable {
         case new
@@ -24,6 +26,7 @@ import Testing
     private static let later: AudioObjectID = 40
 
     private let sound = SampleSound()
+    private let clock = ManualClock()
     private var hardware: FakeSoundHardware { sound.hardware }
     private var microphone: MicrophoneModel { sound.monitor.microphone }
 
@@ -187,20 +190,101 @@ import Testing
         sound.monitor.toggleMicMute()
         hardware.isSlow = true
         sound.monitor.toggleMicMute()
-        if !isInTime { microphone.driverDelay = 0 }
+        if !isInTime { clock.advance(MicrophoneModel.slowestDriver) }
         sound.monitor.toggleMicMute()
         for _ in 0..<3 { hardware.settleInputs() }
         #expect(microphone.isMicMuted == isInTime && microphone.areAllSilent == isInTime)
     }
 
-    /// Somebody moves the slider before the old level is back: theirs counts.
-    @Test func aLevelSetMeanwhileIsNotOverwritten() async throws {
+    /// Somebody moves the slider before the old level is back: theirs counts when Gauge tries again. The
+    /// other microphone shows that it does.
+    @Test func aLevelSetMeanwhileIsNotOverwritten() {
         sound.monitor.toggleMicMute()
-        hardware.refusingInputs = [10]
+        hardware.refusingInputs = [10, 13]
         sound.monitor.toggleMicMute()
         hardware.refusingInputs = []
         microphone.setVolume(0.2)
-        try await Task.sleep(for: .seconds(MicrophoneModel.restoreRetries[0] + 0.1))
-        #expect(hardware.inputVolumes[10] == 0.2)
+        #expect(hardware.inputVolumes == [10: 0.2, 13: 0])
+        clock.advance(MicrophoneModel.restoreRetries[0])
+        #expect(hardware.inputVolumes == [10: 0.2, 13: 0.5])
+    }
+
+    // MARK: Afterwards
+
+    /// Once every microphone is back, or had its time to be, none of them is watched for Mic Mute, whether
+    /// the driver was quick, slow or refused.
+    @Test(arguments: ["quick", "slow", "slow from the beginning", "refuses", "silent before"])
+    func afterwardsNoneIsWatched(driver: String) {
+        sound.monitor.stop()
+        if driver == "silent before" { (hardware.inputVolumes[13], hardware.inputMutes[13]) = (0, true) }
+        hardware.isSlow = driver == "slow from the beginning"
+        sound.monitor.toggleMicMute()
+        hardware.isSlow = driver.hasPrefix("slow")
+        if driver == "refuses" { hardware.refusingInputs = [10] }
+        if driver == "silent before" {
+            hardware.refusingInputs = [13]
+            hardware.inputVolumes[13] = 0.4
+            hardware.report(13)
+        }
+        sound.monitor.toggleMicMute()
+        // The retry finds it back, and nobody says so.
+        if driver == "slow" {
+            hardware.isSlow = false
+            hardware.settleInputs(saying: false)
+            clock.advance(MicrophoneModel.restoreRetries[0])
+            #expect(hardware.watched.isEmpty)
+        }
+        for _ in 0..<3 { hardware.settleInputs(saying: false) }
+        clock.advance(MicrophoneModel.slowestDriver)
+        #expect(hardware.watched.isEmpty, "\(hardware.watched)")
+        #expect(microphone.writes.isEmpty)
+    }
+
+    // MARK: Checked anew
+
+    /// It comes back at once, under another number, and nobody saw it away. Mic Mute tries it as often as any
+    /// other that comes, though it was given up before.
+    @Test func oneThatComesBackAtOnceIsTriedAnew() {
+        hardware.refusingInputs = [13]
+        sound.monitor.toggleMicMute()
+        clock.advance(60)
+        #expect(microphone.warning == .notMuted(["AirPods Pro"]))
+        let writes = hardware.inputWrites
+        hardware.inputVolumes[Self.later] = 0.5
+        hardware.inputMutes[Self.later] = false
+        hardware.refusingInputs = [Self.later]
+        let headset = SampleSound.headsetMicrophone
+        hardware.inputs = [
+            SampleSound.macMicrophone,
+            AudioDevice(
+                id: Self.later, uid: headset.uid, name: headset.name, transport: .bluetooth, hasOutput: false,
+                hasInput: true),
+        ]
+        hardware.report()
+        // By now its driver does as it is told.
+        hardware.refusingInputs = []
+        clock.advance(MicrophoneModel.muteRetries[0])
+        #expect(hardware.inputWrites > writes && hardware.inputVolumes[Self.later] == 0)
+        #expect(microphone.warning == nil)
+    }
+
+    // MARK: Opened by a call app
+
+    /// The headset was silent. A call app opens it, which turns Mic Mute off, and it stays open. Mic Mute on
+    /// and off again, right away or later, leaves it open too.
+    @Test(arguments: [0.0, 60]) func oneThatACallAppOpenedStaysOpen(pause: Double) {
+        microphone.allowsCallAppsToUnmute = true
+        (hardware.inputVolumes[13], hardware.inputMutes[13]) = (0, true)
+        sound.monitor.toggleMicMute()
+        hardware.recording = [13]
+        (hardware.inputVolumes[13], hardware.inputMutes[13]) = (0.4, false)
+        hardware.report(13)
+        #expect(!microphone.isMicMuted && hardware.inputVolumes[13] == 0.4)
+        clock.advance(pause)
+        hardware.recording = []
+        sound.monitor.toggleMicMute()
+        #expect(microphone.areAllSilent)
+        sound.monitor.toggleMicMute()
+        #expect(hardware.inputVolumes == [10: 0.7, 13: 0.4] && hardware.inputMutes == [10: false, 13: false])
     }
 }

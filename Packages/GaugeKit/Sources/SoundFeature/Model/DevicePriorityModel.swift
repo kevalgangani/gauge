@@ -67,15 +67,18 @@ final class DevicePriorityModel {
     @ObservationIgnored private var isPickedByHand = false
 
     /// Runs an action once a number of seconds has passed.
-    typealias Scheduler = (TimeInterval, @escaping @MainActor () -> Void) -> Void
+    typealias Scheduler = @MainActor (TimeInterval, @escaping @MainActor () -> Void) -> Void
+
+    /// The one that really waits.
+    static func afterInRealTime(_ delay: TimeInterval, _ action: @escaping @MainActor () -> Void) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay) { MainActor.assumeIsolated(action) }
+    }
 
     /// A list for `scope`; `select` makes the device with a uid the one in use, and `after` waits
     /// (tests bring their own clock).
     init(
         scope: AudioScope, defaults: UserDefaults = .standard,
-        after: @escaping Scheduler = { delay, action in
-            DispatchQueue.main.asyncAfter(deadline: .now() + delay) { MainActor.assumeIsolated(action) }
-        },
+        after: @escaping Scheduler = DevicePriorityModel.afterInRealTime,
         select: @escaping @MainActor (String) throws -> Void
     ) {
         self.scope = scope

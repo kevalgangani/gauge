@@ -25,12 +25,14 @@ final class FakeSoundHardware: SoundHardware {
     /// Whether the inputs' drivers take their time: what they are told waits for ``settleInputs()``.
     var isSlow = false
     private var inputsWaiting: [() -> Void] = []
+    /// Whether they still have something to do.
+    var isBusy: Bool { !inputsWaiting.isEmpty }
 
-    /// The inputs do the next `count` things they were told, and say so.
-    func settleInputs(_ count: Int = .max) {
+    /// The inputs do the next `count` things they were told, and say so unless told otherwise.
+    func settleInputs(_ count: Int = .max, saying: Bool = true) {
         for _ in 0..<min(count, inputsWaiting.count) {
             inputsWaiting.removeFirst()()
-            report()
+            if saying { report() }
         }
     }
 

@@ -15,16 +15,6 @@ struct SavedInputState: Codable, Equatable, Sendable {
     var isSilent: Bool { wasMuted != false && (volume ?? 0) == 0 }
 }
 
-/// An input that Mic Mute has just put back. A slow driver may get to it later.
-struct ReturningInput {
-    let state: SavedInputState
-    /// When it no longer can, in seconds since the Mac started.
-    let until: TimeInterval
-    /// Whether it read as silent since Mic Mute. Before that it still has that to do, and reading `state`
-    /// doesn't mean that it is back.
-    var wasSilent: Bool
-}
-
 /// Why Mic Mute shows a warning.
 enum MicMuteWarning: Equatable, Sendable {
     /// These inputs couldn't be confirmed silent.
@@ -95,12 +85,11 @@ final class MicrophoneModel {
     @ObservationIgnored var saved: [String: SavedInputState]
     /// What still has to be put back on inputs unplugged while Mic Mute was on.
     @ObservationIgnored var owed: [String: SavedInputState]
-    /// The inputs that are on their way back to what they were before Mic Mute, by uid.
-    @ObservationIgnored var returning: [String: ReturningInput] = [:]
-    /// Inputs that were muted again before that time, by uid, and until when it can still arrive.
-    @ObservationIgnored var arrivingLate: [String: TimeInterval] = [:]
-    /// How long a driver may take; tests shorten it.
-    @ObservationIgnored var driverDelay = MicrophoneModel.slowestDriver
+    /// What the inputs were told last and don't do yet, by uid.
+    @ObservationIgnored var writes: [String: InputWrite] = [:]
+    /// The time in seconds, and what waits for a while; tests bring their own.
+    @ObservationIgnored var clock: @MainActor () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }
+    @ObservationIgnored var after: DevicePriorityModel.Scheduler = DevicePriorityModel.afterInRealTime
     /// Inputs Mic Mute has confirmed silent, so a reopened one is a change, not a slow driver. By id: one
     /// that comes back has another, and hasn't been muted yet.
     @ObservationIgnored var confirmed: Set<AudioObjectID> = []
@@ -215,7 +204,7 @@ final class MicrophoneModel {
     func setVolume(_ volume: Float) {
         guard let current, canSetVolume, !isMicMuted else { return }
         // It counts instead of the level from before Mic Mute, should that still be on its way back.
-        returning[current.uid] = nil
+        writes[current.uid] = nil
         // not a text: for the log.
         perform("set input level") { try hardware.setVolume(volume, current.id, scope: .input) }
     }
