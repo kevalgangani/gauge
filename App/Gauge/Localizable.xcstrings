@@ -6048,7 +6048,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Reportar"
+            "value" : "Comunicar"
           }
         },
         "zh-Hans" : {
@@ -6095,7 +6095,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Reportar uma palavra ou tradução errada"
+            "value" : "Comunicar palavra ou tradução errada"
           }
         },
         "zh-Hans" : {
@@ -9033,7 +9033,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "用词或翻译有误"
+            "value" : "用词或翻译错误"
           }
         }
       }
