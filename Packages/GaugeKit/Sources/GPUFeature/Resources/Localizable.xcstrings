@@ -1,31 +1,8 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "%@ · %lld cores" : {
-      "comment" : "Under \"GPU\" at the top of the dropdown: the graphics processor's name, then how many cores it has.",
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%1$@ · %2$lld core"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%1$@ · %2$lld cores"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "%lld cores" : {
-      "comment" : "Under \"GPU\" at the top of the dropdown: how many cores the graphics processor has.",
+      "comment" : "Beside the ring: the number of the GPU's cores. The chip's name is under it.",
       "localizations" : {
         "en" : {
           "variations" : {
@@ -48,27 +25,31 @@
       }
     },
     "Details" : {
-      "comment" : "Name of a section of the GPU dropdown: renderer and tiler load."
+      "comment" : "Dropdown section: how busy the parts of the GPU are."
     },
     "GPU" : {
-      "comment" : "Graphics processing unit."
+      "comment" : "Name of the module and of its menu bar item, where it is also the short label above the value. An abbreviation most languages keep."
     },
-    "GPU history" : {},
-    "Graph" : {
-      "comment" : "Name of the history graph section of the GPU dropdown."
+    "GPU history" : {
+      "comment" : "VoiceOver: name of the graph of the GPU's load over the last ten minutes."
     },
-    "How busy the graphics processor is." : {},
-    "Overview" : {
-      "comment" : "Name of the first section of the GPU dropdown: the ring and main readings."
+    "GPU load" : {
+      "comment" : "VoiceOver: name of the ring that shows how busy the graphics processor is. The value follows, for example \"17%\"."
+    },
+    "How busy the graphics processor is." : {
+      "comment" : "What the GPU module and its menu bar item show, in Settings."
     },
     "Renderer" : {
-      "comment" : "The part of the graphics processor that draws pixels: label of its load."
+      "comment" : "Beside the ring and in Details: how busy the part of the GPU is that colours the pixels. In the Combined dropdown its value follows on the same line. A technical term."
     },
     "Tiler" : {
-      "comment" : "The part of the graphics processor that prepares geometry: label of its load."
+      "comment" : "Beside the ring and in Details: how busy the part of the GPU is that sorts shapes into tiles before they are drawn. In the Combined dropdown its value follows on the same line. A technical term."
     },
-    "Utilization" : {
-      "comment" : "How busy the graphics processor is, as a percentage: a reading and graph label."
+    "Usage" : {
+      "comment" : "Legend and colour of the graph of how busy the GPU was."
+    },
+    "Usage history" : {
+      "comment" : "Dropdown section: graph of how busy the GPU was."
     }
   },
   "version" : "1.0"

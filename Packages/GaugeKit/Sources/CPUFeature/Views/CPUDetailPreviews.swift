@@ -68,8 +68,9 @@ private struct CPUDetailPreview: View {
     }
 }
 
-private let maxTopology = CPUTopology(chipName: "Apple M4 Max", performanceCores: 10, efficiencyCores: 4)
-private let ungroupedTopology = CPUTopology(chipName: "Apple Silicon", performanceCores: 8, efficiencyCores: 0)
+private let maxTopology = CPUTopology(
+    chipName: "Apple M4 Max", kinds: [(.efficiency, 4), (.performance, 10)])
+private let ungroupedTopology = CPUTopology(chipName: "Apple Silicon", kinds: [(.unknown, 8)])
 
 #Preview("14 cores, light") { CPUDetailPreview(topology: maxTopology).preferredColorScheme(.light) }
 

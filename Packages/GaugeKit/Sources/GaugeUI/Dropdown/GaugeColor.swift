@@ -25,6 +25,10 @@ public enum GaugeColor {
     public static let systemLoad = Color.red
     /// Efficiency cores, next to performance cores drawn in ``capacity``.
     public static let efficiencyCores = Color.cyan
+    /// The super cores of the M5 family, the fastest: one step further from cyan than ``capacity``.
+    public static let superCores = Color.indigo
+    /// Kinds of cores that are new to Gauge, one colour per kind in turn.
+    public static let otherCores: [Color] = [.mint, .teal]
     /// A generic "how full" quantity, such as performance-core load or volume usage.
     public static let capacity = Color.blue
     /// Network download.

@@ -41,7 +41,8 @@ import Testing
         let l = cpuLoad(from: a, to: a)
         #expect(l.total == 0)
         #expect(!l.total.isNaN)
-        #expect(l.perCore == [0])
+        // A core that slept all the time has no load, rather than none to do.
+        #expect(l.perCore == [nil])
     }
 
     @Test func mismatchedCoreCountsUseCommonCores() {

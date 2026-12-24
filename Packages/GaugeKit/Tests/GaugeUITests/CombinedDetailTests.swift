@@ -48,6 +48,24 @@ import Testing
         #expect(feature.combinedDetail == nil)
     }
 
+    /// For a graph whose colours mean something else in the ring above it.
+    @Test func aGraphCanKeepItsLegend() async throws {
+        let feature = feature(Self.sections)
+        feature.keepsLegend = true
+        #expect(try await spoken(feature.combinedDetail).prefix(2) == ["CPU history, User: 24%", "User, 24%"])
+    }
+
+    /// The processes set to None, or Clock without a city: a block that opened would show only its button.
+    @Test func aSectionWithNothingInItDoesNotOpenTheBlock() async throws {
+        let feature = feature(Self.sections)
+        feature.emptySections = ["processes"]
+        #expect(try await spoken(feature.combinedDetail) == ["CPU history, User: 24%"])
+        feature.customization.setShown(false, sectionID: "graph")
+        #expect(feature.combinedDetail == nil)
+        feature.emptySections = []
+        #expect(feature.combinedDetail != nil)
+    }
+
     @Test func aModuleThatMarksNothingAddsNothing() {
         #expect(feature([.overview, DropdownSection(id: "graph", title: "Graph")]).combinedDetail == nil)
     }
@@ -86,6 +104,10 @@ import Testing
     let customization: DropdownCustomization
     var columns = 1
     var loadState = LoadState.ready
+    /// The sections that are there without anything in them.
+    var emptySections: Set<String> = []
+    func hasContent(inSection id: String) -> Bool { !emptySections.contains(id) }
+    var keepsLegend = false
 
     init(_ customization: DropdownCustomization) { self.customization = customization }
 
@@ -102,7 +124,7 @@ import Testing
         AnyView(
             SectionedDropdown(
                 customization: customization, sections: customization.sections,
-                present: Set(customization.sections.map(\.id))
+                present: Set(customization.sections.map(\.id)).subtracting(emptySections)
             ) {
                 DropdownHeader(title: "CPU", context: nil, value: "24", unit: "%")
             } section: { id in
@@ -123,7 +145,7 @@ import Testing
                     [ChartSeries(id: "user", color: .blue, label: "User", values: [0.1, 0.24])],
                     legend: [LegendItem(color: .blue, label: "User", value: "24%")], range: 0...1, stacked: true,
                     format: HistoryChart.percentText, recordedAs: nil),
-                label: "CPU history", isAvailable: true)
+                label: "CPU history", isAvailable: true, keepsLegendInCombined: keepsLegend)
         case "cores": Tile(title: "Cores") { Text(verbatim: "14") }
         default: processes
         }

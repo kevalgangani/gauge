@@ -3,7 +3,8 @@ import SwiftUI
 
 /// A list in a settings form whose rows are dragged to reorder them: each has a drag handle, its
 /// content and, where it can be removed, a trash button. VoiceOver gets Move Up, Move Down and
-/// Remove instead.
+/// Remove instead. With Keyboard Navigation on, Tab stops at the handles, and the arrow keys move the
+/// row of the one that has the keyboard.
 ///
 /// With ``onSelect(selected:perform:)`` one row is selected, as in a table: a click, the arrow keys
 /// and VoiceOver choose it, and Delete removes it.
@@ -13,6 +14,7 @@ public struct ReorderableList<Row: View>: View {
     private let ids: [String]
     private let rowHeight: CGFloat
     private let onMove: (_ id: String, _ index: Int) -> Void
+    private let canMove: (_ id: String) -> Bool
     private let onRemove: ((_ id: String) -> Void)?
     private let canRemove: (_ id: String) -> Bool
     private let name: (_ id: String) -> Text
@@ -27,18 +29,21 @@ public struct ReorderableList<Row: View>: View {
     ///   - ids: The rows' ids, in order.
     ///   - rowHeight: Every row's height.
     ///   - onMove: Moves the row with an id to an index.
+    ///   - canMove: Whether the row with an id has a place of its own. Those that haven't come last.
     ///   - onRemove: Removes the row with an id; nil for a list whose rows stay.
     ///   - canRemove: Whether the row with an id can be removed.
     ///   - name: What VoiceOver calls the row with an id.
     ///   - row: The content between the handle and the trash button.
     public init(
         ids: [String], rowHeight: CGFloat = 40, onMove: @escaping (_ id: String, _ index: Int) -> Void,
-        onRemove: ((_ id: String) -> Void)? = nil, canRemove: @escaping (_ id: String) -> Bool = { _ in true },
+        canMove: @escaping (_ id: String) -> Bool = { _ in true }, onRemove: ((_ id: String) -> Void)? = nil,
+        canRemove: @escaping (_ id: String) -> Bool = { _ in true },
         name: @escaping (_ id: String) -> Text, @ViewBuilder row: @escaping (_ id: String) -> Row
     ) {
         self.ids = ids
         self.rowHeight = rowHeight
         self.onMove = onMove
+        self.canMove = canMove
         self.onRemove = onRemove
         self.canRemove = canRemove
         self.name = name
@@ -100,6 +105,10 @@ public struct ReorderableList<Row: View>: View {
         let isSelected = id == selectedID
         return HStack(spacing: 8) {
             DragHandle()
+                .focusable(canMove(id), interactions: .activate)
+                .onMoveCommand { direction in
+                    if direction == .up || direction == .down { move(of: id, by: direction == .up ? -1 : 1)?() }
+                }
             row(id)
                 .frame(maxWidth: .infinity, alignment: .leading)
             if let remove = removal(of: id) {
@@ -133,6 +142,14 @@ public struct ReorderableList<Row: View>: View {
         return ids.indices.contains(next) ? ids[next] : nil
     }
 
+    /// What moves the row with `id` by `offset` places, or nil when it can't go there.
+    private func move(of id: String, by offset: Int) -> (() -> Void)? {
+        guard canMove(id), let index = ids.firstIndex(of: id), ids.indices.contains(index + offset),
+            canMove(ids[index + offset])
+        else { return nil }
+        return { onMove(id, index + offset) }
+    }
+
     /// What removes the row with `id`, or nil when it stays.
     private func removal(of id: String) -> (() -> Void)? {
         guard let onRemove, canRemove(id) else { return nil }
@@ -140,21 +157,11 @@ public struct ReorderableList<Row: View>: View {
     }
 
     @ViewBuilder private func actions(for id: String) -> some View {
-        if let index = ids.firstIndex(of: id) {
-            if index > 0 {
-                Button {
-                    onMove(id, index - 1)
-                } label: {
-                    Text("Move Up", bundle: .module)
-                }
-            }
-            if index < ids.count - 1 {
-                Button {
-                    onMove(id, index + 1)
-                } label: {
-                    Text("Move Down", bundle: .module)
-                }
-            }
+        if let moveUp = move(of: id, by: -1) {
+            Button(action: moveUp) { Text("Move Up", bundle: .module) }
+        }
+        if let moveDown = move(of: id, by: 1) {
+            Button(action: moveDown) { Text("Move Down", bundle: .module) }
         }
         if let remove = removal(of: id) {
             Button(action: remove) { Text("Remove", bundle: .module) }
