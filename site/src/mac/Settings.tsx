@@ -22,7 +22,7 @@ import {
   titleOf,
   turn,
 } from './items';
-import { Card, Line, OPTIONS, Rows, SWITCHER } from './Pages';
+import { Card, COPY_TEXT, Line, OPTIONS, Rows, SWITCHER } from './Pages';
 import { S, Segments, Slider, Switch, SymbolIcon, Tile } from './parts';
 import {
   type City,
@@ -1309,6 +1309,13 @@ function Shortcuts() {
           {row('sound.next', 'Next Sound Output', 'sound')}
           {row('sound.mute', 'Mic Mute', 'sound')}
           {row('keepAwake.toggle', 'Keep Awake', 'keepAwake')}
+          <div className="m-form">
+            <span>
+              <Tile tint={TINT.teal} icon={sign('copyText')} />
+              Copy Text
+            </span>
+            <Recorder name="copyText.area" mac={mac} />
+          </div>
         </div>
       </div>
       <footer>
@@ -1542,6 +1549,15 @@ const Switcher = ({ mac, keys }: { mac: Mac; keys: (name: string) => ReactNode }
     <Rows groups={SWITCHER[mac.tab][1]} at={`switcher ${mac.tab}`} mac={mac} keys={keys} />
   </>
 );
+/** Its settings wait for its switch, as in the app; the permission doesn't. */
+const CopyText = ({ mac, keys }: { mac: Mac; keys: (name: string) => ReactNode }) => (
+  <>
+    <div inert={!mac.copyText} style={{ opacity: mac.copyText ? undefined : 0.5 }}>
+      <Rows groups={COPY_TEXT.slice(0, 2)} at="copyText" mac={mac} keys={keys} />
+    </div>
+    <Rows groups={COPY_TEXT.slice(2)} at="copyText permissions" mac={mac} keys={keys} />
+  </>
+);
 
 const Packages = () => (
   <div className="m-shortcuts-sheet m-packages" role="dialog" aria-label="Open-source packages">
@@ -1716,6 +1732,19 @@ export default function Settings({
               set={(switcher) => set({ switcher })}
             />,
           )}
+          {row(
+            'copyText',
+            'Copy Text',
+            TINT.teal,
+            sign('copyText'),
+            undefined,
+            <Switch
+              small
+              label="Copy Text on or off"
+              on={mac.copyText}
+              set={(copyText) => set({ copyText })}
+            />,
+          )}
           <h4>Gauge</h4>
           {row('about', 'About', TINT.gray, sign('about'))}
         </ul>
@@ -1725,9 +1754,12 @@ export default function Settings({
           <b>
             {id
               ? INFO[id].name
-              : { general: 'General', switcher: 'App Switcher', about: 'About' }[
-                  mac.page as 'general'
-                ]}
+              : {
+                  general: 'General',
+                  switcher: 'App Switcher',
+                  copyText: 'Copy Text',
+                  about: 'About',
+                }[mac.page as 'general']}
           </b>
           {tabs.length > 0 && (
             <div className="m-tabs" role="tablist">
@@ -1763,6 +1795,8 @@ export default function Settings({
             <General mac={mac} />
           ) : mac.page === 'switcher' ? (
             <Switcher mac={mac} keys={keys} />
+          ) : mac.page === 'copyText' ? (
+            <CopyText mac={mac} keys={keys} />
           ) : (
             <About mac={mac} version={version} links={links} />
           )}

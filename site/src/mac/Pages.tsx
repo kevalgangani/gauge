@@ -1,4 +1,4 @@
-// Rows of Settings pages, and every module's Alerts and Options and the App Switcher as lists of them.
+// Rows of Settings pages, and every module's Alerts and Options and those of the tools as lists of them.
 import type { ReactNode } from 'react';
 import { Segments, Slider, Switch } from './parts';
 import { type Id, type Mac, option, set } from './store';
@@ -264,6 +264,20 @@ export const SWITCHER: [string, Group[]][] = [
       },
     ],
   ],
+];
+export const COPY_TEXT: Group[] = [
+  { rows: [['Shortcut', { keys: 'copyText.area' }, 'Works in any app.']] },
+  {
+    rows: [
+      ['Join lines', false, 'Makes one line of each paragraph.'],
+      ['Show what was copied', true, 'The start of the text, for a moment.'],
+    ],
+    note: 'The text is read on this Mac and goes to the clipboard. If the area has no text but a QR code, what the code says is copied.',
+  },
+  {
+    title: 'Permissions',
+    rows: [['Screen Recording', { system: true }, 'Needed to see the area you choose.']],
+  },
 ];
 
 /** The rows of `groups`, each with its control. What a row is set to is kept under `at`. */

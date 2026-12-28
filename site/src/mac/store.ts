@@ -54,7 +54,7 @@ export type Readings = {
   write: number;
   load: number;
 };
-export type Page = Id | 'general' | 'switcher' | 'about';
+export type Page = Id | 'general' | 'switcher' | 'copyText' | 'about';
 type Name = 'settings' | 'install' | 'welcome' | 'history' | 'trash';
 export type Mac = {
   on: Record<Id, boolean>;
@@ -94,6 +94,7 @@ export type Mac = {
   blocks: Id[];
   cities: City[];
   switcher: boolean;
+  copyText: boolean;
   layout: number;
   gone: string[];
 };
@@ -223,6 +224,7 @@ let state: Mac = {
     { name: 'Tokyo', place: 'Japan', zone: 'Asia/Tokyo' },
   ],
   switcher: true,
+  copyText: false,
   layout: 0,
   gone: [],
 };
