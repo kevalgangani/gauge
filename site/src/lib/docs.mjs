@@ -3,7 +3,14 @@
 
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { escapeHtml, extractSection, formatDate, slugify, splitChangelog, splitSections } from './content.mjs';
+import {
+  escapeHtml,
+  extractSection,
+  formatDate,
+  slugify,
+  splitChangelog,
+  splitSections,
+} from './content.mjs';
 import { createRenderer } from './markdown.mjs';
 
 export const SITE_NAME = 'Gauge';
@@ -45,8 +52,14 @@ export const FOOTER_EXTRA = [
 
 /** Questions for the FAQ page and its FAQPage structured data. Answers are plain text. */
 export const FAQ = [
-  { q: 'Is Gauge free?', a: 'Yes. Gauge is free and open source under the MIT licence. There is no paid tier and no account.' },
-  { q: 'Which Macs does Gauge run on?', a: 'Apple Silicon Macs (M1 and later) running macOS 14 Sonoma or later. Intel Macs are not supported.' },
+  {
+    q: 'Is Gauge free?',
+    a: 'Yes. Gauge is free and open source under the MIT licence. There is no paid tier and no account.',
+  },
+  {
+    q: 'Which Macs does Gauge run on?',
+    a: 'Apple Silicon Macs (M1 and later) running macOS 14 Sonoma or later. Intel Macs are not supported.',
+  },
   {
     q: 'Does Gauge collect any data?',
     a: 'No. Gauge has no analytics and no crash reporting. Readings and history stay on your Mac. Its only network requests are update checks and an optional public IP lookup, and both need your consent.',
@@ -87,7 +100,11 @@ export const FAQ = [
 
 /** The newest release in the changelog, or null when there is none. */
 export function latestRelease(changelog = readDoc('CHANGELOG.md')) {
-  return splitChangelog(changelog).releases.find((release) => release.version.toLowerCase() !== 'unreleased') ?? null;
+  return (
+    splitChangelog(changelog).releases.find(
+      (release) => release.version.toLowerCase() !== 'unreleased',
+    ) ?? null
+  );
 }
 
 function requireSection(markdown, title, file) {
@@ -109,7 +126,9 @@ function renderDoc(md, markdown, skip = [], extra = []) {
   const { preamble, sections } = splitSections(markdown.replace(/^#\s+.*\n/, ''), 2);
   return [
     preamble ? md.render(preamble) : '',
-    ...sections.filter(({ title }) => !skip.includes(title)).map(({ title, body }) => section(md, title, slugify(title), body)),
+    ...sections
+      .filter(({ title }) => !skip.includes(title))
+      .map(({ title, body }) => section(md, title, slugify(title), body)),
     ...extra.map((build) => build(md)),
   ].join('\n');
 }
@@ -126,8 +145,18 @@ export function downloadPage() {
     md,
     [
       section(md, 'Install', 'install', requireSection(readme, 'Install', 'README.md')),
-      section(md, 'Build from source', 'build-from-source', requireSection(readme, 'Build from source', 'README.md')),
-      section(md, 'Updates', 'updates', 'Gauge checks for updates with [Sparkle](https://sparkle-project.org) once you allow it, and installs one when you say so. See [what changed in each version](site:changelog/).'),
+      section(
+        md,
+        'Build from source',
+        'build-from-source',
+        requireSection(readme, 'Build from source', 'README.md'),
+      ),
+      section(
+        md,
+        'Updates',
+        'updates',
+        'Gauge checks for updates with [Sparkle](https://sparkle-project.org) once you allow it, and installs one when you say so. See [what changed in each version](site:changelog/).',
+      ),
     ].join('\n'),
   );
 }
@@ -139,7 +168,12 @@ export function privacyPage() {
     md,
     [
       md.render(requireSection(readDoc('README.md'), 'Privacy', 'README.md')),
-      section(md, 'Security', 'security', 'To report a security problem privately, follow the [security policy](site:security/).'),
+      section(
+        md,
+        'Security',
+        'security',
+        'To report a security problem privately, follow the [security policy](site:security/).',
+      ),
     ].join('\n'),
   );
 }
@@ -167,9 +201,20 @@ export function securityPage() {
   const md = renderer();
   return result(
     md,
-    renderDoc(md, readDoc('SECURITY.md'), ['Privacy'], [
-      (r) => section(r, 'Privacy', 'privacy', 'Gauge has no telemetry. The [privacy page](site:privacy/) lists every network request it makes.'),
-    ]),
+    renderDoc(
+      md,
+      readDoc('SECURITY.md'),
+      ['Privacy'],
+      [
+        (r) =>
+          section(
+            r,
+            'Privacy',
+            'privacy',
+            'Gauge has no telemetry. The [privacy page](site:privacy/) lists every network request it makes.',
+          ),
+      ],
+    ),
   );
 }
 
@@ -182,8 +227,19 @@ export function contributingPage() {
   const md = renderer();
   return result(
     md,
-    renderDoc(md, readDoc('CONTRIBUTING.md'), ['Maintainer note: social preview'], [
-      (r) => section(r, 'Code of conduct', 'code-of-conduct', 'Everyone taking part is expected to follow the [code of conduct](CODE_OF_CONDUCT.md).'),
-    ]),
+    renderDoc(
+      md,
+      readDoc('CONTRIBUTING.md'),
+      ['Maintainer note: social preview'],
+      [
+        (r) =>
+          section(
+            r,
+            'Code of conduct',
+            'code-of-conduct',
+            'Everyone taking part is expected to follow the [code of conduct](CODE_OF_CONDUCT.md).',
+          ),
+      ],
+    ),
   );
 }

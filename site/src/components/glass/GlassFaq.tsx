@@ -1,5 +1,10 @@
 // The FAQ as the library's GlassAccordion tiles: one question opens at a time.
-import { GlassAccordion, GlassAccordionContent, GlassAccordionItem, GlassAccordionTrigger } from '../liquid-glass/glass-accordion';
+import {
+  GlassAccordion,
+  GlassAccordionContent,
+  GlassAccordionItem,
+  GlassAccordionTrigger,
+} from '../liquid-glass/glass-accordion';
 
 type Props = { items: { q: string; a: string }[] };
 

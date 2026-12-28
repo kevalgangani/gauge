@@ -10,19 +10,36 @@ import { FAQ, REPO_URL, latestRelease } from '../lib/docs.mjs';
 import { formatDate } from '../lib/content.mjs';
 
 const release = latestRelease();
-const languages = ['English', 'Deutsch', 'Español', 'Français', 'Português', 'हिन्दी', '日本語', '简体中文'];
+const languages = [
+  'English',
+  'Deutsch',
+  'Español',
+  'Français',
+  'Português',
+  'हिन्दी',
+  '日本語',
+  '简体中文',
+];
 const version = release?.version ?? '';
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 const siteUrl = new URL(base, Astro.site).href;
 const href = (p: string) => `${base}${p}`;
 
 const schema = [
-  { '@type': 'WebSite', '@id': `${siteUrl}#website`, url: siteUrl, name: 'Gauge', description: 'Free, open-source menu bar system monitor for macOS.', inLanguage: 'en' },
+  {
+    '@type': 'WebSite',
+    '@id': `${siteUrl}#website`,
+    url: siteUrl,
+    name: 'Gauge',
+    description: 'Free, open-source menu bar system monitor for macOS.',
+    inLanguage: 'en',
+  },
   {
     '@type': 'SoftwareApplication',
     '@id': `${siteUrl}#app`,
     name: 'Gauge',
-    description: 'A free, open-source menu bar system monitor for Apple Silicon Macs. It shows CPU, GPU, memory, temperatures, fans, network, disks, batteries, sound and clocks in the menu bar, with live graphs and up to 30 days of local history.',
+    description:
+      'A free, open-source menu bar system monitor for Apple Silicon Macs. It shows CPU, GPU, memory, temperatures, fans, network, disks, batteries, sound and clocks in the menu bar, with live graphs and up to 30 days of local history.',
     url: siteUrl,
     applicationCategory: 'UtilitiesApplication',
     operatingSystem: 'macOS 14 Sonoma or later (Apple Silicon)',
@@ -56,6 +73,7 @@ const schema = [
   },
 ];
 ---
+
 <Base
   title="Gauge: Free Menu Bar System Monitor for Mac (Apple Silicon)"
   description="Free, open-source menu bar system monitor for Mac: CPU, memory, temperatures, fans, network, disk, battery, sound and clocks. Native Swift for Apple Silicon."
@@ -63,26 +81,70 @@ const schema = [
   schema={schema}
 >
   <main id="main">
-    <section class="mx-auto flex max-w-[1320px] flex-col items-center px-5 pt-[clamp(92px,13vh,150px)]">
-      <h1 class="m-0 text-center text-[clamp(50px,6.6vw,92px)] leading-[.96] font-bold tracking-[-0.045em]">Your Mac, at a glance.</h1>
-      <p class="mt-6 mb-0 max-w-[31em] text-center text-[20px] leading-[1.42] text-muted">Gauge puts your Mac's readings in the menu bar, and the detail one click below.<span class="max-[939px]:hidden"> It's running right here: switch things on and look up.</span></p>
+    <section
+      class="mx-auto flex max-w-[1320px] flex-col items-center px-5 pt-[clamp(92px,13vh,150px)]"
+    >
+      <h1
+        class="m-0 text-center text-[clamp(50px,6.6vw,92px)] leading-[.96] font-bold tracking-[-0.045em]"
+      >
+        Your Mac, at a glance.
+      </h1>
+      <p class="mt-6 mb-0 max-w-[31em] text-center text-[20px] leading-[1.42] text-muted">
+        Gauge puts your Mac's readings in the menu bar, and the detail one click below.<span
+          class="max-[939px]:hidden"
+        >
+          {' '}It's running right here: switch things on and look up.</span
+        >
+      </p>
       <div class="mt-8 flex flex-wrap items-center justify-center gap-3">
         <a href={href('download/')} class="pill">Download for Mac</a>
         <a href={REPO_URL} class="pill-glass">View the source</a>
       </div>
-      {release && <p class="mt-5 mb-10 text-center text-[14px] text-faint">Version {version}{release.date && <>, released {formatDate(release.date)}</>}. Free, for Apple Silicon and macOS 14 or later. <a href={href(`changelog/#${version}`)} class="more">What's new</a></p>}
-      <div class="w-full"><Desktop client:load version={version} icon={href('assets/gauge-icon-macos-256.png')} links={{ download: `${REPO_URL}/releases/latest`, page: href('download/'), changelog: href('changelog/'), faq: href('faq/'), source: REPO_URL }} /></div>
+      {release && (
+        <p class="mt-5 mb-10 text-center text-[14px] text-faint">
+          Version {version}
+          {release.date && <>, released {formatDate(release.date)}</>}. Free, for Apple Silicon and
+          macOS 14 or later.{' '}
+          <a href={href(`changelog/#${version}`)} class="more">
+            What's new
+          </a>
+        </p>
+      )}
+      <div class="w-full">
+        <Desktop
+          client:load
+          version={version}
+          icon={href('assets/gauge-icon-macos-256.png')}
+          links={{
+            download: `${REPO_URL}/releases/latest`,
+            page: href('download/'),
+            changelog: href('changelog/'),
+            faq: href('faq/'),
+            source: REPO_URL,
+          }}
+        />
+      </div>
     </section>
 
     <section id="features" class="mx-auto max-w-[1168px] px-6 pt-36">
       <h2 class="title">Show it your way.</h2>
-      <p class="lede">Twelve modules, and a style for every taste. An item can turn red at a limit you set, and tell you when it stays there.</p>
-      <div class="glass mt-12 px-4 pt-14 pb-10 sm:px-8"><Styles client:visible icon={INFO.cpu.icon} /></div>
+      <p class="lede">
+        Twelve modules, and a style for every taste. An item can turn red at a limit you set, and
+        tell you when it stays there.
+      </p>
+      <div class="glass mt-12 px-4 pt-14 pb-10 sm:px-8">
+        <Styles client:visible icon={INFO.cpu.icon} />
+      </div>
       <ul class="m-0 mt-5 grid list-none grid-cols-1 gap-x-8 p-0 sm:grid-cols-2 lg:grid-cols-3">
         {IDS.map((id) => INFO[id]).map((m) => (
           <li class="flex items-center gap-4 border-b border-line py-5">
-            <span class="tile" style={`background:${m.tint}`}><Glyph icon={m.icon} size={22} /></span>
-            <span><b class="block text-[17px] font-semibold">{m.name}</b><span class="text-[15px] leading-[1.35] text-muted">{m.about}</span></span>
+            <span class="tile" style={`background:${m.tint}`}>
+              <Glyph icon={m.icon} size={22} />
+            </span>
+            <span>
+              <b class="block text-[17px] font-semibold">{m.name}</b>
+              <span class="text-[15px] leading-[1.35] text-muted">{m.about}</span>
+            </span>
           </li>
         ))}
       </ul>
@@ -92,37 +154,101 @@ const schema = [
     <section class="mx-auto grid max-w-[1168px] grid-cols-1 gap-5 px-6 pt-20 md:grid-cols-3">
       <article class="glass p-9">
         <p class="figure">24 MB</p>
-        <p class="card-text">of memory while it runs in the menu bar. A monitor shouldn't be what slows your Mac down.<sup>1</sup></p>
+        <p class="card-text">
+          of memory while it runs in the menu bar. A monitor shouldn't be what slows your Mac down.<sup
+            >1</sup
+          >
+        </p>
       </article>
       <article class="glass p-9">
         <p class="figure">30 days</p>
         <p class="card-text">of history behind every graph, kept only on your Mac.</p>
       </article>
       <article class="glass p-9">
-        <p class="m-0 flex flex-wrap gap-x-4 gap-y-1 text-[21px] leading-[1.35] font-semibold">{languages.map((l) => <span>{l}</span>)}</p>
+        <p class="m-0 flex flex-wrap gap-x-4 gap-y-1 text-[21px] leading-[1.35] font-semibold">
+          {languages.map((l) => <span>{l}</span>)}
+        </p>
         <p class="card-text">Gauge speaks your Mac's language.</p>
       </article>
     </section>
 
     <section id="privacy" class="mx-auto max-w-[1168px] px-6 py-40 text-center">
       <h2 class="title">Your readings stay on your Mac.</h2>
-      <p class="lede mx-auto">No analytics, no crash reports, no account. Update checks and the optional IP lookup both ask first, and the source is open for anyone to check.</p>
-      <p class="mt-6 mb-0"><a href={href('privacy/')} class="more">How Gauge handles your data</a></p>
+      <p class="lede mx-auto">
+        No analytics, no crash reports, no account. Update checks and the optional IP lookup both
+        ask first, and the source is open for anyone to check.
+      </p>
+      <p class="mt-6 mb-0">
+        <a href={href('privacy/')} class="more">How Gauge handles your data</a>
+      </p>
     </section>
 
     <section id="download" class="mx-auto max-w-[760px] px-6">
       <div class="glass window">
-        <div class="titlebar" aria-hidden="true"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i><span>Gauge {version}</span></div>
+        <div class="titlebar" aria-hidden="true">
+          <i style="background: #ff5f57;"></i><i style="background: #febc2e;"></i
+          ><i style="background: #28c840;"></i><span>Gauge {version}</span>
+        </div>
         <div class="px-8 pt-8 pb-12 text-center">
-          <div class="mx-auto flex max-w-[440px] items-center justify-between [--way:290px] max-sm:[--way:180px]" aria-hidden="true">
-            <img src={href('assets/gauge-icon-macos-256.png')} width="128" height="128" alt="" loading="lazy" class="drag relative z-10 max-sm:w-[96px]">
-            <svg width="54" height="22" viewBox="0 0 54 22" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" class="text-faint"><path d="M2 11h48M42 3l8 8-8 8" /></svg>
-            <svg width="128" height="112" viewBox="0 0 128 112" class="max-sm:w-[96px]"><defs><linearGradient id="f" x2="0" y2="1"><stop stop-color="#7cc8ff" /><stop offset="1" stop-color="#2f8df0" /></linearGradient></defs><path d="M10 22a10 10 0 0 1 10-10h26c4 0 6 2 9 5l3 3h50a10 10 0 0 1 10 10v62a10 10 0 0 1-10 10H20a10 10 0 0 1-10-10z" fill="#2f86e4" /><path d="M10 36a8 8 0 0 1 8-8h92a8 8 0 0 1 8 8v56a10 10 0 0 1-10 10H20a10 10 0 0 1-10-10z" fill="url(#f)" /><path d="M64 48 82 84M64 48 46 84M42 74h44" stroke="#fff" stroke-opacity=".85" stroke-width="6" stroke-linecap="round" /></svg>
+          <div
+            class="mx-auto flex max-w-[440px] items-center justify-between [--way:290px] max-sm:[--way:180px]"
+            aria-hidden="true"
+          >
+            <img
+              src={href('assets/gauge-icon-macos-256.png')}
+              width="128"
+              height="128"
+              alt=""
+              loading="lazy"
+              class="drag relative z-10 max-sm:w-[96px]"
+            >
+            <svg
+              width="54"
+              height="22"
+              viewBox="0 0 54 22"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="3"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="text-faint"
+            >
+              <path d="M2 11h48M42 3l8 8-8 8" />
+            </svg>
+            <svg width="128" height="112" viewBox="0 0 128 112" class="max-sm:w-[96px]">
+              <defs>
+                <linearGradient id="f" x2="0" y2="1">
+                  <stop stop-color="#7cc8ff" />
+                  <stop offset="1" stop-color="#2f8df0" />
+                </linearGradient>
+              </defs>
+              <path
+                d="M10 22a10 10 0 0 1 10-10h26c4 0 6 2 9 5l3 3h50a10 10 0 0 1 10 10v62a10 10 0 0 1-10 10H20a10 10 0 0 1-10-10z"
+                fill="#2f86e4"
+              />
+              <path
+                d="M10 36a8 8 0 0 1 8-8h92a8 8 0 0 1 8 8v56a10 10 0 0 1-10 10H20a10 10 0 0 1-10-10z"
+                fill="url(#f)"
+              />
+              <path
+                d="M64 48 82 84M64 48 46 84M42 74h44"
+                stroke="#fff"
+                stroke-opacity=".85"
+                stroke-width="6"
+                stroke-linecap="round"
+              />
+            </svg>
           </div>
-          <h2 class="mt-9 mb-2 text-[34px] leading-[1.1] font-bold tracking-[-0.03em]">Drag it in. Done.</h2>
-          <p class="mx-auto mt-0 mb-7 max-w-[28em] text-[17px] text-muted">Signed and notarized by Apple, free, with updates built in.</p>
+          <h2 class="mt-9 mb-2 text-[34px] leading-[1.1] font-bold tracking-[-0.03em]">
+            Drag it in. Done.
+          </h2>
+          <p class="mx-auto mt-0 mb-7 max-w-[28em] text-[17px] text-muted">
+            Signed and notarized by Apple, free, with updates built in.
+          </p>
           <a href={`${REPO_URL}/releases/latest`} class="pill">Download Gauge {version}</a>
-          <p class="mt-5 mb-0 text-[15px]"><a href={href('download/')} class="more">Requirements and install steps</a></p>
+          <p class="mt-5 mb-0 text-[15px]">
+            <a href={href('download/')} class="more">Requirements and install steps</a>
+          </p>
         </div>
       </div>
     </section>
@@ -131,7 +257,10 @@ const schema = [
       <h2 class="title mb-10 text-center">Good to know.</h2>
       <GlassFaq client:visible items={FAQ.slice(0, 5)} />
       <p class="mt-8 mb-0 text-center"><a href={href('faq/')} class="more">All questions</a></p>
-      <p class="mx-auto mt-16 mb-0 max-w-[52em] text-center text-[13px] text-faint"><sup>1</sup> Measured with Gauge 2.1.1 on a MacBook Pro with M4 Max, five modules on and no window open. Yours will differ a little.</p>
+      <p class="mx-auto mt-16 mb-0 max-w-[52em] text-center text-[13px] text-faint">
+        <sup>1</sup> Measured with Gauge 2.1.1 on a MacBook Pro with M4 Max, five modules on and no
+        window open. Yours will differ a little.
+      </p>
     </section>
   </main>
 </Base>

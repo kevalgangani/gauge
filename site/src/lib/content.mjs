@@ -54,7 +54,10 @@ export function extractSection(markdown, title, depth = 2) {
 export function splitSections(markdown, depth) {
   const lines = markdown.split('\n');
   const marks = headings(markdown).filter((h) => h.depth === depth);
-  const preamble = lines.slice(0, marks.length ? marks[0].line : lines.length).join('\n').trim();
+  const preamble = lines
+    .slice(0, marks.length ? marks[0].line : lines.length)
+    .join('\n')
+    .trim();
   const sections = marks.map((mark, i) => ({
     title: mark.title,
     body: lines
@@ -116,7 +119,9 @@ export function findParagraph(markdown, needle) {
 
 /** The first sentence that contains `needle`, with line breaks folded; throws if none does. */
 export function findSentence(markdown, needle) {
-  const sentences = findParagraph(markdown, needle).replace(/\s*\n\s*/g, ' ').split(/(?<=[.!?])\s+(?=[A-Z])/);
+  const sentences = findParagraph(markdown, needle)
+    .replace(/\s*\n\s*/g, ' ')
+    .split(/(?<=[.!?])\s+(?=[A-Z])/);
   return sentences.find((sentence) => sentence.includes(needle)).trim();
 }
 
@@ -129,7 +134,10 @@ export function findSentence(markdown, needle) {
  *   relative to the current page through `base` ("" on the home page, "../" one level down);
  * - any other repo path becomes a GitHub URL (`tree` for folders, `blob` for files).
  */
-export function rewriteHref(href, { repoUrl, branch = 'main', pages = {}, base = '', fromDir = '' }) {
+export function rewriteHref(
+  href,
+  { repoUrl, branch = 'main', pages = {}, base = '', fromDir = '' },
+) {
   const value = String(href ?? '').trim();
   if (value === '' || value.startsWith('#')) return value;
   if (/^(https?:|mailto:)/i.test(value) || value.startsWith('//')) return value;
@@ -201,13 +209,19 @@ export function splitChangelog(markdown) {
  */
 export function resolveInternalHref(fromFile, href) {
   const value = String(href ?? '').trim();
-  if (value === '' || value.startsWith('#') || SCHEME.test(value) || value.startsWith('//')) return null;
+  if (value === '' || value.startsWith('#') || SCHEME.test(value) || value.startsWith('//'))
+    return null;
   const [withoutHash, fragment] = splitFragment(value.split('?')[0]);
   const fromDir = fromFile.includes('/') ? fromFile.slice(0, fromFile.lastIndexOf('/')) : '';
-  const joined = withoutHash.startsWith('/') ? withoutHash.slice(1) : fromDir ? `${fromDir}/${withoutHash}` : withoutHash;
+  const joined = withoutHash.startsWith('/')
+    ? withoutHash.slice(1)
+    : fromDir
+      ? `${fromDir}/${withoutHash}`
+      : withoutHash;
   let file = normalizePath(joined);
   if (file === null) return { file: null, fragment };
-  if (withoutHash === '' || withoutHash.endsWith('/') || file === '') file = file ? `${file}/index.html` : 'index.html';
+  if (withoutHash === '' || withoutHash.endsWith('/') || file === '')
+    file = file ? `${file}/index.html` : 'index.html';
   return { file, fragment };
 }
 
@@ -215,7 +229,12 @@ export function resolveInternalHref(fromFile, href) {
 export function formatDate(isoDate) {
   const date = new Date(`${isoDate}T00:00:00Z`);
   if (Number.isNaN(date.getTime())) return isoDate;
-  return new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(date);
+  return new Intl.DateTimeFormat('en-GB', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(date);
 }
 
 /** Escapes text for use in HTML content and attribute values. */

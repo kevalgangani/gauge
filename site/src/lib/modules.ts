@@ -9,6 +9,15 @@ const file = (name: string) => files[`../assets/${name}.png`].default;
 /** A picture that follows the system's light or dark look, at `width` points for Retina displays. */
 export async function picture(name: string, width: number, quality = 82): Promise<Picture> {
   const [light, dark] = [file(name), file(`${name}-dark`)];
-  const [a, b] = await Promise.all([light, dark].map((src) => getImage({ src, width: Math.min(width * 2, src.width), format: 'webp', quality })));
-  return { light: a.src, dark: b.src, width, height: Math.round((width * light.height) / light.width) };
+  const [a, b] = await Promise.all(
+    [light, dark].map((src) =>
+      getImage({ src, width: Math.min(width * 2, src.width), format: 'webp', quality }),
+    ),
+  );
+  return {
+    light: a.src,
+    dark: b.src,
+    width,
+    height: Math.round((width * light.height) / light.width),
+  };
 }

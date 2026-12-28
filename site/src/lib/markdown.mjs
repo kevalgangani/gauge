@@ -50,7 +50,10 @@ export function createRenderer(options) {
     });
     const html = marked.parse(markdown, { async: false });
     return html
-      .replace(/<table>/g, '<div class="table-wrap" tabindex="0" role="region" aria-label="Table (scrolls sideways)"><table>')
+      .replace(
+        /<table>/g,
+        '<div class="table-wrap" tabindex="0" role="region" aria-label="Table (scrolls sideways)"><table>',
+      )
       .replace(/<\/table>/g, '</table></div>');
   };
 
@@ -75,7 +78,9 @@ const ALLOWED_TAG = /^<\/?(details|summary|b|strong|br)\s*\/?>$/i;
 export function safeHtml(text) {
   return String(text)
     .split(/(<[^>]*>)/)
-    .map((part) => (part.startsWith('<') && ALLOWED_TAG.test(part) ? part.toLowerCase() : escapeHtml(part)))
+    .map((part) =>
+      part.startsWith('<') && ALLOWED_TAG.test(part) ? part.toLowerCase() : escapeHtml(part),
+    )
     .join('');
 }
 

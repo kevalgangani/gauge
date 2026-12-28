@@ -1,0 +1,30 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "root": true,
+  "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
+  "files": {
+    "includes": [
+      "**",
+      "!pnpm-lock.yaml",
+      "!public",
+      // Copied unchanged from another project; see its LICENSE.
+      "!src/components/liquid-glass",
+      // Outlines of icons, not written by hand.
+      "!src/data/icons.json"
+    ]
+  },
+  "formatter": { "indentStyle": "space", "indentWidth": 2, "lineWidth": 100 },
+  "javascript": { "formatter": { "quoteStyle": "single" } },
+  "css": { "parser": { "tailwindDirectives": true } },
+  "linter": { "enabled": true, "rules": { "preset": "recommended" } },
+  "overrides": [
+    {
+      // Biome reads only the script of an .astro page, so what the markup uses looks unused. Its own
+      // reading of the markup is experimental: in 2.6, formatting drops spaces between words and links.
+      "includes": ["**/*.astro"],
+      "linter": {
+        "rules": { "correctness": { "noUnusedImports": "off", "noUnusedVariables": "off" } }
+      }
+    }
+  ]
+}

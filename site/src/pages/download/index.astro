@@ -4,6 +4,7 @@ import { REPO_URL, downloadPage, latestRelease } from '../../lib/docs.mjs';
 const page = downloadPage();
 const version = latestRelease()?.version ?? '';
 ---
+
 <Doc
   title="Download Gauge: Free Menu Bar System Monitor for Mac"
   description="Download Gauge, the free menu bar system monitor for Mac. Signed and notarized, for Apple Silicon and macOS 14 Sonoma or later. Or build it from source."
@@ -12,6 +13,8 @@ const version = latestRelease()?.version ?? '';
   lede="Free for Apple Silicon Macs running macOS 14 Sonoma or later."
   headings={page.headings}
 >
-  <p class="not-prose my-6"><a href={`${REPO_URL}/releases/latest`} class="pill">Download Gauge {version}</a></p>
+  <p class="not-prose my-6">
+    <a href={`${REPO_URL}/releases/latest`} class="pill">Download Gauge {version}</a>
+  </p>
   <Fragment set:html={page.html} />
 </Doc>

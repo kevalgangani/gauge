@@ -3,6 +3,7 @@ import Doc from '../layouts/Doc.astro';
 import { FOOTER_EXTRA, NAV } from '../lib/docs.mjs';
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 ---
+
 <Doc
   title="Page not found · Gauge"
   description="This page of the Gauge website does not exist, or it has moved. Try the home page or the links below."
@@ -12,5 +13,11 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
   noindex
 >
   <p>Try the <a href={base}>home page</a>, or one of these:</p>
-  <ul>{[...NAV, ...FOOTER_EXTRA].map((item) => <li><a href={`${base}${item.path}`}>{item.label}</a></li>)}</ul>
+  <ul>
+    {[...NAV, ...FOOTER_EXTRA].map((item) => (
+      <li>
+        <a href={`${base}${item.path}`}>{item.label}</a>
+      </li>
+    ))}
+  </ul>
 </Doc>
