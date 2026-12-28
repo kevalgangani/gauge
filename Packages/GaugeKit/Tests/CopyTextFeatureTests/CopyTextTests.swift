@@ -11,6 +11,7 @@ import Testing
 @Suite struct CopyTextTests {
     @MainActor private final class MadeUpMac {
         var isAllowed = true
+        var canCopyPicture = true
         var area: URL? = URL(filePath: "/made-up/area.png")
         var found: ReadText? = ReadText(lines: [.init(text: "Hello", frame: .zero)])
         var log: [String] = []
@@ -30,7 +31,16 @@ import Testing
                     guard let found = self.found else { throw CancellationError() }
                     return found
                 },
-                prepare: { self.prepared += 1 }, discard: { _ in self.log.append("discard") },
+                prepare: { self.prepared += 1 },
+                takePicture: { kind in
+                    self.log.append("take \(kind)")
+                    return self.area
+                },
+                copyPicture: { _ in
+                    self.log.append("copy picture")
+                    return self.canCopyPicture
+                },
+                discard: { _ in self.log.append("discard") },
                 copy: { self.log.append("copy \($0)") },
                 show: { self.notices.append($0) }, hide: { self.log.append("hide") })
         }

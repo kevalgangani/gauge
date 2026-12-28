@@ -1,20 +1,22 @@
 import GaugeUI
 import SwiftUI
 
-/// What the screen says for a moment about a text that was copied, or why none was.
+/// What the screen says for a moment about a text or a screenshot that was copied, or why none was.
 enum CopyTextNotice: Equatable {
     case copied(String)
     /// It takes longer, as it does the first time on a Mac.
     case reading
     case nothing
     case failed
+    case screenshotCopied
+    case screenshotFailed
     case needsPermission
 
     /// How long it stays before fading, in seconds. Another one takes its place at once.
     var duration: TimeInterval {
         switch self {
-        case .copied, .nothing: 1.6
-        case .failed: 2.5
+        case .copied, .nothing, .screenshotCopied: 1.6
+        case .failed, .screenshotFailed: 2.5
         case .needsPermission: 4
         case .reading: TimeInterval(TextReadingHelper.timeout.components.seconds)
         }
@@ -26,6 +28,8 @@ enum CopyTextNotice: Equatable {
         case .reading: Text("Reading the text…", bundle: .module)
         case .nothing: Text("No text found", bundle: .module)
         case .failed: Text("The text couldn't be read", bundle: .module)
+        case .screenshotCopied: Text("Screenshot copied", bundle: .module)
+        case .screenshotFailed: Text("The screenshot couldn't be taken", bundle: .module)
         case .needsPermission: Text("Allow Screen Recording", bundle: .module)
         }
     }
@@ -35,16 +39,16 @@ enum CopyTextNotice: Equatable {
         case .copied(let text): Text(verbatim: Self.firstLine(of: text))
         case .reading: Text("The first time, macOS needs up to a minute.", bundle: .module)
         case .needsPermission: Text("Turn on Gauge in System Settings, then try again.", bundle: .module)
-        case .nothing, .failed: nil
+        case .nothing, .failed, .screenshotCopied, .screenshotFailed: nil
         }
     }
 
     var symbolName: String {
         switch self {
-        case .copied: "checkmark"
+        case .copied, .screenshotCopied: "checkmark"
         case .reading: "hourglass"
         case .nothing: "text.magnifyingglass"
-        case .failed: "exclamationmark.triangle"
+        case .failed, .screenshotFailed: "exclamationmark.triangle"
         case .needsPermission: "lock"
         }
     }

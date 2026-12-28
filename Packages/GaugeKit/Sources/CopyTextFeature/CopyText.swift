@@ -3,9 +3,10 @@ import GaugeUI
 import Observation
 import SwiftUI
 
-/// Copies the text in an area of the screen: a shortcut, a selection, and the text is on the clipboard.
+/// Copies the text in an area of the screen: a shortcut or a click in the menu bar, a selection, and the text is
+/// on the clipboard. Its menu takes screenshots as well.
 ///
-/// It is off until the user turns it on in Settings, and does nothing until its shortcut is pressed.
+/// It is off until the user turns it on in Settings or chooses it in the menu, and does nothing in between.
 @MainActor
 @Observable
 public final class CopyText: SettingsTool {
@@ -20,6 +21,10 @@ public final class CopyText: SettingsTool {
         var chooseArea: @MainActor () async -> URL? = { await ScreenArea.choose() }
         var read: @MainActor (URL) async throws -> ReadText = { try await TextReadingHelper.readInOwnProcess($0) }
         var prepare: @MainActor () async -> Void = { await TextReadingHelper.prepare() }
+        /// A picture for a screenshot; nil when it was cancelled.
+        var takePicture: @MainActor (Screenshot) async -> URL? = { await $0.take() }
+        /// Puts a picture on the clipboard, and says whether it could.
+        var copyPicture: @MainActor (URL) -> Bool = { Screenshot.copy($0) }
         var discard: @MainActor (URL) -> Void = { ScreenArea.discard($0) }
         var copy: @MainActor (String) -> Void = { text in
             NSPasteboard.general.clearContents()
@@ -32,10 +37,12 @@ public final class CopyText: SettingsTool {
 
     /// How long reading takes before the user is told that it does.
     static let patience: Duration = .seconds(1)
+    /// The name its shortcut is saved under.
+    static let shortcutID = "copyText.area"
 
     let settings: CopyTextSettings
     @ObservationIgnored private let mac: Mac
-    /// Whether an area is being chosen or read. Pressed again meanwhile, the shortcut does nothing.
+    /// Whether an area is being chosen or read. Asked again meanwhile, the tool does nothing.
     @ObservationIgnored private var isBusy = false
 
     /// The tool, with the settings saved in the standard user defaults.
@@ -68,7 +75,7 @@ public final class CopyText: SettingsTool {
     /// The shortcut that starts it, which works while the tool is on.
     public var shortcuts: [FeatureShortcut] {
         let copy = FeatureShortcut(
-            id: "copyText.area", title: LocalizedStringResource("Copy Text", bundle: .copyTextFeature),
+            id: Self.shortcutID, title: LocalizedStringResource("Copy Text", bundle: .copyTextFeature),
             isActive: { [weak self] in self?.isEnabled == true },
             action: { [weak self] in Task { await self?.run() } })
         return [copy]
@@ -85,11 +92,7 @@ public final class CopyText: SettingsTool {
 
     /// Lets the user choose an area, and copies its text.
     func run() async {
-        guard isEnabled, !isBusy else { return }
-        guard mac.mayTakePictures() else {
-            mac.show(.needsPermission)
-            return mac.askForPermission()
-        }
+        guard isEnabled, mayStart() else { return }
         isBusy = true
         defer { isBusy = false }
         guard let file = await mac.chooseArea() else { return }
@@ -104,8 +107,38 @@ public final class CopyText: SettingsTool {
         wait.cancel()
         guard let found else { return mac.show(.failed) }
         guard let text = found.clipboardText(joinsLines: settings.joinsLines) else { return mac.show(.nothing) }
+        copyAgain(text)
+    }
+
+    /// Puts `text` on the clipboard, and at the top of the recent ones.
+    func copyAgain(_ text: String) {
         mac.copy(text)
+        settings.remember(text)
         // Without a notice of its own, the one about reading would stay.
         if settings.showsNotice { mac.show(.copied(text)) } else { mac.hide() }
+    }
+
+    /// Takes a screenshot, and puts it on the clipboard.
+    func capture(_ kind: Screenshot) async {
+        guard mayStart() else { return }
+        isBusy = true
+        defer { isBusy = false }
+        guard let file = await mac.takePicture(kind) else {
+            // Only the whole screen can't be cancelled.
+            if kind == .screen { mac.show(.screenshotFailed) }
+            return
+        }
+        defer { mac.discard(file) }
+        guard mac.copyPicture(file) else { return mac.show(.screenshotFailed) }
+        if settings.showsNotice { mac.show(.screenshotCopied) }
+    }
+
+    /// Whether nothing else is under way and macOS lets Gauge see the screen; asks for that if not.
+    private func mayStart() -> Bool {
+        guard !isBusy else { return false }
+        if mac.mayTakePictures() { return true }
+        mac.show(.needsPermission)
+        mac.askForPermission()
+        return false
     }
 }

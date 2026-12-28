@@ -261,7 +261,7 @@ private final class CountingFeature: PlainFeature {
 
 /// An available feature showing the given items, all on by default.
 @MainActor
-private final class OrderItemsFeature: PlainFeature {
+final class OrderItemsFeature: PlainFeature {
     static let id: FeatureID = "orderItems"
     static let displayName: LocalizedStringResource = "Items"
 

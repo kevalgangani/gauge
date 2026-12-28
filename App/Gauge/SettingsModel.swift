@@ -185,7 +185,7 @@ final class SettingsModel {
 
     /// Re-reads the instances and every option from the store.
     private func readSettings() {
-        instances = MenuBarLayout.instances(features: features, settings: settings)
+        instances = MenuBarLayout.instances(features: features, settings: settings, tool: controller.tool)
         forgetWhatWelcomeHid()
         combined.reload()
         moduleEnabled = Dictionary(uniqueKeysWithValues: modules.map { ($0.id, settings.isModuleEnabled($0.id)) })
@@ -194,7 +194,7 @@ final class SettingsModel {
         for instance in instances {
             if let item = instance.item {
                 options[instance.id] = item.options(in: settings, instanceID: instance.id)
-            } else {
+            } else if instance.isSpacer {
                 widths[instance.id] = settings.spacerWidth(id: instance.id)
             }
         }

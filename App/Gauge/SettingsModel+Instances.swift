@@ -68,7 +68,10 @@ extension SettingsModel {
     /// turning the item off does, so it comes back as it was.
     func removeInstance(_ id: String) {
         guard let instance = instance(id: id), !instance.isCombined else { return }
-        if instance.isSpacer {
+        if let tool = instance.tool {
+            // Its own page has the switch that brings it back.
+            tool.isInMenuBar = false
+        } else if instance.isSpacer {
             settings.spacerIDs = settings.spacerIDs.filter { $0 != id }
             settings.removeInstanceSettings(itemID: id)
         } else {

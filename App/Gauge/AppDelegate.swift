@@ -18,8 +18,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let dropdownHotkeys: DropdownHotkeys
     /// The App Switcher; it starts once launch finishes, if it's on.
     let appSwitcher: any SettingsTool
-    /// Copies text from the screen, by its shortcut.
-    let copyText: any SettingsTool
+    /// Copies text from the screen, by its shortcut or its menu bar icon.
+    let copyText: any MenuBarTool
     private let settings: SettingsStore
     private let sampler: Sampler
     private let statusBarController: StatusBarController
@@ -85,6 +85,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         #if DEBUG
             applyDemoAppearance()
         #endif
+        if !TestHost.isRunning {
+            statusBarController.tool = copyText
+            settingsModel.refreshEntries()
+        }
         if statusBarController.isWaitingForWelcome {
             // First launch: the menu bar items appear when the user finishes Welcome.
             welcome.show()

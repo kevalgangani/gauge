@@ -28,6 +28,20 @@ struct CopyTextSettingsView: View {
             .foregroundStyle(.secondary)
         }
         .disabled(!settings.isEnabled)
+        // Not disabled with the rest: the menu can turn the tool on, and takes screenshots without it.
+        Section {
+            Toggle(isOn: $settings.showsInMenuBar) {
+                Text("Show in menu bar", bundle: .module)
+                Text("An icon to copy text and take screenshots.", bundle: .module)
+            }
+            Toggle(isOn: $settings.keepsRecent) {
+                Text("List recently copied texts", bundle: .module)
+                Text("The last five, in the icon's menu. Forgotten when Gauge quits.", bundle: .module)
+            }
+            .disabled(!settings.showsInMenuBar)
+        } header: {
+            Text("Menu Bar", bundle: .module)
+        }
         Section {
             LabeledContent {
                 if isAllowed {

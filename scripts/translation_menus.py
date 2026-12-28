@@ -50,6 +50,8 @@ MENUS = [
         "SwitcherFeature", "Pictures of Windows", "App Icons and Pictures", "App Icons and Titles")),
     ("an app's sound menu", _of(
         "SoundFeature", "Pin to Top", "Unpin", "Hide from List", "Reset to 100% and Default Output")),
+    ("Copy Text's menu", _of(
+        "CopyTextFeature", "Copy Text", "Capture Area", "Capture Window", "Capture Full Screen", "Clear")),
     ("Keep Awake's times", _of(
         "KeepAwakeFeature", "30 Minutes", "1 Hour", "2 Hours", "5 Hours", "Until I Turn It Off")),
 ]

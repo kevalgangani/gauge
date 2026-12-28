@@ -39,6 +39,8 @@ import Testing
         let controller = StatusBarController(
             features: modules.all, settings: modules.settings, sampler: sampler, activator: QuietActivator(),
             isWaitingForWelcome: true)
+        let copyText = self.copyText()
+        controller.tool = copyText
         let model = SettingsModel(
             features: modules.all, settings: modules.settings, sampler: sampler, controller: controller,
             historyRecorder: HistoryRecorder(sources: [], isEnabled: true) { nil })
@@ -49,7 +51,7 @@ import Testing
         let hotkeys = DropdownHotkeys(
             featureIDs: modules.all.map { $0.featureID }, shortcuts: modules.all.flatMap { $0.shortcuts },
             store: shortcuts, setActions: { _ in })
-        let view = SettingsView(model: model, appSwitcher: appSwitcher(), copyText: copyText())
+        let view = SettingsView(model: model, appSwitcher: appSwitcher(), copyText: copyText)
             .environment(hotkeys).environment(app.updatesModel).environment(app.welcome)
             .environment(app.alertPermission).environment(\.warningStates, controller.warnings)
 

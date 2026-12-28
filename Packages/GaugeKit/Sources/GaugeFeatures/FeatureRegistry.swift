@@ -52,8 +52,8 @@ public enum FeatureRegistry {
         AppSwitcher()
     }
 
-    /// Copy Text, off until it's turned on in Settings.
-    @MainActor public static func makeCopyText() -> any SettingsTool { CopyText() }
+    /// Copy Text, off until it's turned on in Settings or in its menu.
+    @MainActor public static func makeCopyText() -> any MenuBarTool { CopyText() }
 
     /// In a process that was started only to read a text for Copy Text: does so and ends it.
     public static func readTextIfAsked() { TextReadingHelper.runIfAsked() }

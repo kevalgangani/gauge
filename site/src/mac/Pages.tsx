@@ -275,6 +275,17 @@ export const COPY_TEXT: Group[] = [
     note: 'The text is read on this Mac and goes to the clipboard. If the area has no text but a QR code, what the code says is copied.',
   },
   {
+    title: 'Menu Bar',
+    rows: [
+      ['Show in menu bar', true, 'An icon to copy text and take screenshots.'],
+      [
+        'List recently copied texts',
+        false,
+        "The last five, in the icon's menu. Forgotten when Gauge quits.",
+      ],
+    ],
+  },
+  {
     title: 'Permissions',
     rows: [['Screen Recording', { system: true }, 'Needed to see the area you choose.']],
   },

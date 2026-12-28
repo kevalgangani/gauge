@@ -134,6 +134,8 @@ private struct MenuBarOrderRow: View {
         } else if instance.isCombined {
             SidebarIcon(
                 symbolName: SettingsPageAppearance.combined.symbolName, tint: SettingsPageAppearance.combined.tint)
+        } else if let tool = instance.tool {
+            SidebarIcon(symbolName: tool.menuBarSymbolName, tint: SettingsPageAppearance.copyText.tint)
         } else {
             SidebarIcon(symbolName: "arrow.left.and.right", tint: .gray)
         }
@@ -144,6 +146,8 @@ private struct MenuBarOrderRow: View {
             Text(item.title)
         } else if instance.isCombined {
             Text("Combined")
+        } else if let tool = instance.tool {
+            Text(tool.menuBarTitle)
         } else {
             Text("Gap")
         }

@@ -62,6 +62,9 @@ final class StatusBarController: NSObject {
     var isRebuildPending = false
     /// Shown only while no feature item is, so Settings and Quit stay reachable.
     private(set) var fallback: FallbackStatusItem?
+    /// The tool with an icon of its own, and that icon while it is shown.
+    var tool: (any MenuBarTool)? { didSet { followTool() } }
+    var toolItem: ToolStatusItem?
     /// Whether Gauge is quitting and has taken its items out (``leaveMenuBar()``).
     private var hasLeftMenuBar = false
     private let settingsOpener = SettingsOpener()
@@ -151,7 +154,7 @@ final class StatusBarController: NSObject {
     /// a second display in between, it crashes the app. The app's controller never goes; a test's does, on
     /// any thread.
     isolated deinit {
-        let others = [combined?.statusItem, fallback?.statusItem].compactMap(\.self)
+        let others = [combined?.statusItem, fallback?.statusItem, toolItem?.statusItem].compactMap(\.self)
         (entries.values.map(\.statusItem) + spacers.values + others).forEach(NSStatusBar.system.removeStatusItem)
     }
 
@@ -178,7 +181,7 @@ final class StatusBarController: NSObject {
         #if DEBUG
             defer { openDemoDropdownIfAsked() }
         #endif
-        let instances = MenuBarLayout.instances(features: features, settings: settings)
+        let instances = MenuBarLayout.instances(features: features, settings: settings, tool: tool)
         let running = startedFeatures
         runFeatures(for: instances)
         closeDropdowns(showingAnyOf: running.subtracting(startedFeatures))
@@ -222,7 +225,13 @@ final class StatusBarController: NSObject {
     /// Adds a status item for `instance` to the left of the existing ones.
     private func create(_ instance: MenuBarInstance) {
         guard let item = instance.item, let feature = instance.feature else {
-            if instance.isCombined { createCombined() } else { createSpacer(instance.id) }
+            if let tool = instance.tool {
+                createToolItem(tool)
+            } else if instance.isCombined {
+                createCombined()
+            } else {
+                createSpacer(instance.id)
+            }
             return
         }
         let options = item.options(in: settings, instanceID: instance.id)
@@ -249,6 +258,8 @@ final class StatusBarController: NSObject {
         removed.forEach(remove)
         spacers.values.forEach(NSStatusBar.system.removeStatusItem)
         spacers = [:]
+        toolItem?.remove()
+        toolItem = nil
         removeCombined()
     }
 
@@ -322,7 +333,9 @@ final class StatusBarController: NSObject {
 
 extension StatusBarController {
     /// Whether anything of Gauge's is in the menu bar.
-    var isInMenuBar: Bool { fallback != nil || combined != nil || !entries.isEmpty || !spacers.isEmpty }
+    var isInMenuBar: Bool {
+        fallback != nil || combined != nil || !entries.isEmpty || !spacers.isEmpty || toolItem != nil
+    }
 
     /// Takes every item out of the menu bar for good, because Gauge is about to quit.
     ///

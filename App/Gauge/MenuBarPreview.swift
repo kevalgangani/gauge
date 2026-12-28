@@ -50,6 +50,8 @@ struct MenuBarStrip: View {
                 item: item, options: model.options(instanceID: instance.id) ?? saved, followsStyleOverride: true)
         } else if instance.isCombined {
             CombinedMenuBarLabel(entries: combinedEntries, followsStyleOverride: true)
+        } else if let tool = instance.tool {
+            Image(systemName: tool.menuBarSymbolName)
         } else {
             Color.clear.frame(width: model.spacerWidth(id: instance.id).points, height: 1)
         }
