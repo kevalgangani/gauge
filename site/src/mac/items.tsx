@@ -1,19 +1,20 @@
 // The menu bar items Gauge offers, module by module, each with its styles, and how one is drawn. From the app's own list.
+
+import type { CSSProperties, ReactNode } from 'react';
 import { INFO } from './info';
 import {
   change,
   degrees,
-  fresh,
-  set,
   type Entry,
+  fresh,
   type Id,
   type Look,
   type Mac,
   type Readings,
   type Shown,
+  set,
 } from './store';
 import { Arrow, Icon, Mouse, Pods } from './symbols';
-import type { CSSProperties, ReactNode } from 'react';
 
 type Style = [item: string, look: Look, name: string];
 export type Item = {

@@ -1,13 +1,12 @@
 ---
+import Glyph from '../components/Glyph.tsx';
+import GlassFaq from '../components/glass/GlassFaq.tsx';
+import Styles from '../components/Styles.tsx';
 import Base from '../layouts/Base.astro';
-import Clocks from '../components/Clocks.tsx';
+import { formatDate } from '../lib/content.mjs';
+import { FAQ, latestRelease, REPO_URL } from '../lib/docs.mjs';
 import Desktop from '../mac/Desktop.tsx';
 import { IDS, INFO } from '../mac/info';
-import Glyph from '../components/Glyph.tsx';
-import Styles from '../components/Styles.tsx';
-import GlassFaq from '../components/glass/GlassFaq.tsx';
-import { FAQ, REPO_URL, latestRelease } from '../lib/docs.mjs';
-import { formatDate } from '../lib/content.mjs';
 
 const release = latestRelease();
 const languages = [
@@ -212,10 +211,11 @@ const schema = [
               stroke-linecap="round"
               stroke-linejoin="round"
               class="text-faint"
+              aria-hidden="true"
             >
               <path d="M2 11h48M42 3l8 8-8 8" />
             </svg>
-            <svg width="128" height="112" viewBox="0 0 128 112" class="max-sm:w-[96px]">
+            <svg width="128" height="112" viewBox="0 0 128 112" class="max-sm:w-[96px]" aria-hidden="true">
               <defs>
                 <linearGradient id="f" x2="0" y2="1">
                   <stop stop-color="#7cc8ff" />

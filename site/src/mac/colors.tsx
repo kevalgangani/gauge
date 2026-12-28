@@ -1,14 +1,14 @@
 // The colour well of macOS: its grid of colours, and the Colors window behind "Show Colors…".
 import {
+  type CSSProperties,
+  type PointerEvent as Pointer,
   useEffect,
   useRef,
   useState,
-  type CSSProperties,
-  type PointerEvent as Pointer,
 } from 'react';
 import { createPortal } from 'react-dom';
 import { set, useMac } from './store';
-import { Popup, PopoverButton, useMenu } from './ui';
+import { PopoverButton, Popup, useMenu } from './ui';
 
 const TOP =
   'ff2600 ff9300 fffb00 00f900 00fdff 0433ff ff40ff 942192 aa7942 ffffff 8e8e93 000000'.split(' ');
@@ -28,9 +28,8 @@ Cayenne 941100 Mocha 945200 Asparagus 929000 Fern 4f8f00 Clover 008f00 Moss 0090
 Maraschino ff2600 Tangerine ff9300 Lemon fffb00 Lime 8efa00 Spring 00f900 Sea_Foam 00fa92 Turquoise 00fdff Aqua 0096ff Blueberry 0433ff Grape 9437ff Magenta ff40ff Strawberry ff2f92
 Salmon ff7e79 Cantaloupe ffd479 Banana fffc79 Honeydew d4fb79 Flora 73fa79 Spindrift 73fcd6 Ice 73fdff Sky 76d6ff Orchid 7a81ff Lavender d783ff Bubblegum ff85ff Carnation ff8ad8`
     .split(/\s+/)
-    .reduce<[string, string][]>(
-      (all, word, i, words) => (i % 2 ? all : [...all, [word.replace('_', ' '), words[i + 1]]]),
-      [],
+    .flatMap((word, i, words): [string, string][] =>
+      i % 2 ? [] : [[word.replace('_', ' '), words[i + 1]]],
     );
 const APPLE: [string, string][] = [
   ['Black', '000000'],
@@ -231,6 +230,7 @@ function Colors({ color, pick }: { color: string; pick: (c: string) => void }) {
   const [hsv, setHsv] = useState<Three>(() => toHsv(toRgb(color))),
     [typed, setTyped] = useState<string | null>(null),
     wheel = useRef<HTMLDivElement>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only when another colour comes from outside.
   useEffect(() => {
     if (toHex(fromHsv(hsv)) !== color) setHsv(toHsv(toRgb(color)));
   }, [color]);

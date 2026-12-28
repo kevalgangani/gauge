@@ -1,7 +1,7 @@
 // Rows of Settings pages, and every module's Alerts and Options and the App Switcher as lists of them.
 import type { ReactNode } from 'react';
 import { Segments, Slider, Switch } from './parts';
-import { option, set, type Id, type Mac } from './store';
+import { type Id, type Mac, option, set } from './store';
 import { Popup } from './ui';
 
 export type Control =

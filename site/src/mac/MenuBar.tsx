@@ -3,10 +3,10 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import Dropdown from './Dropdown';
 import { INFO } from './info';
 import { EntryView, find, isShown, isVisible, moduleOf, setStyle, titleOf, turn } from './items';
-import { Symbol } from './parts';
+import { SymbolIcon } from './parts';
 import { quit } from './Settings';
-import { get, go, remove, run, set, shortcut, show, useMac, type Entry, type Id } from './store';
-import { useMenu, type Choice } from './ui';
+import { type Entry, get, go, type Id, remove, run, set, shortcut, show, useMac } from './store';
+import { type Choice, useMenu } from './ui';
 
 type Props = { pages: { label: string; href: string; current: boolean }[]; home: string };
 
@@ -145,6 +145,7 @@ export default function MenuBar({ pages, home }: Props) {
       window.removeEventListener('scroll', scroll);
     };
   }, []);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: these move the item it hangs from.
   useLayoutEffect(() => {
     const place = () => {
       const item = bar.current?.querySelector(`[data-key="${at?.key}"]`)?.getBoundingClientRect(),
@@ -169,6 +170,7 @@ export default function MenuBar({ pages, home }: Props) {
     <>
       <header ref={bar} className={`m-menubar ${scrolled ? 'm-scrolled' : ''}`}>
         <nav aria-label="Main">
+          {/* biome-ignore lint/a11y/useAnchorContent: its label says it. */}
           <a href={home} className="m-logo" aria-label="Gauge, home">
             <svg
               viewBox="0 0 16 16"
@@ -236,13 +238,13 @@ export default function MenuBar({ pages, home }: Props) {
           })}
           {context}
           <span className="m-status m-wide-only" aria-hidden="true">
-            <Symbol
+            <SymbolIcon
               d="M1.500 6.200a9.300 9.300 0 0 1 13 0M4 8.900a5.700 5.700 0 0 1 8 0M6.500 11.500a2.100 2.100 0 0 1 3 0"
               size={17}
             />
           </span>
           <span className="m-status m-wide-only" aria-hidden="true">
-            <svg viewBox="0 0 17 14" width="17" height="14">
+            <svg viewBox="0 0 17 14" width="17" height="14" aria-hidden="true">
               <rect
                 x=".6"
                 y=".6"

@@ -1,51 +1,50 @@
 // Gauge's Settings window, page by page as in the app. What is changed here changes the menu bar above.
-import { useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
+import { type CSSProperties, type KeyboardEvent, type ReactNode, useState } from 'react';
 import icons from '../data/icons.json';
 import { ColorWell } from './colors';
 import Dropdown, { App as AppIcon, Face } from './Dropdown';
-import { CHARTS, IDS, INFO, TINT, colorKey, parts } from './info';
+import { CHARTS, colorKey, IDS, INFO, parts, TINT } from './info';
 import {
-  EntryView,
-  Reading,
   add,
+  EntryView,
   find,
+  type Item,
   isShown,
   isVisible,
   itemsOf,
   moduleOf,
   nextStyle,
+  Reading,
   setStyle,
   styleName,
   timeIn,
   tintOf,
   titleOf,
   turn,
-  type Item,
 } from './items';
 import { Card, Line, OPTIONS, Rows, SWITCHER } from './Pages';
-import { S, Segments, Slider, Switch, Symbol, Tile } from './parts';
+import { S, Segments, Slider, Switch, SymbolIcon, Tile } from './parts';
 import {
+  type City,
   change,
   degrees,
+  type Entry,
   fresh,
   go,
-  option,
-  remove,
-  set,
-  shortcut,
-  show,
-  useMac,
-  type City,
-  type Entry,
   type Id,
   type Limit,
   type Look,
   type Mac,
+  option,
   type Page,
+  remove,
   type Shown,
+  set,
+  shortcut,
+  show,
+  useMac,
 } from './store';
-import { Icon } from './symbols';
-import { MenuButton, PopoverButton, Popup, ask, useMenu } from './ui';
+import { ask, MenuButton, PopoverButton, Popup, useMenu } from './ui';
 
 const sign = (name: keyof typeof icons.signs) => icons.signs[name] as { w: number; d: string };
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
@@ -65,10 +64,10 @@ const Trash = ({ label, act }: { label: string; act: () => void }) => (
       act();
     }}
   >
-    <Symbol d={S.trash} size={16} />
+    <SymbolIcon d={S.trash} size={16} />
   </button>
 );
-const plus = <Symbol d={S.plus} size={13} />;
+const plus = <SymbolIcon d={S.plus} size={13} />;
 
 /** Rows that are dragged to their place, or moved with the up and down arrow keys. */
 function useOrder<T>(list: T[], put: (list: T[]) => void) {
@@ -191,7 +190,7 @@ function AddList({
             close();
           }}
         >
-          <span>{has(i) && <Symbol d={S.check} size={13} />}</span>
+          <span>{has(i) && <SymbolIcon d={S.check} size={13} />}</span>
           {i.title}
           <em>{i.read(mac, mac.past[mac.past.length - 1]).text}</em>
         </button>
@@ -240,7 +239,7 @@ const PLAIN = { color: null, small: false, weight: null, width: 1, value: false 
 const isPlain = (s: Shown) =>
   !s.color && !s.small && s.weight === null && s.width === 1 && !s.value;
 /** An item's options: they depend on its style. */
-function ItemOptions({ shown, mac }: { shown: Shown; mac: Mac }) {
+function ItemOptions({ shown }: { shown: Shown }) {
   const put = (by: Partial<Shown>) => change(shown.key, by),
     drawn: Look[] = ['graph', 'histogram', 'ring', 'bar', 'two'],
     usual = shown.look === 'label' || shown.look === 'stack' ? 600 : 400;
@@ -417,6 +416,7 @@ function MenuBarTab({ id, mac }: { id: Id; mac: Mac }) {
         )}
         <div>
           {mine.map((e, i) => (
+            // biome-ignore lint/a11y/useKeyWithClickEvents: useOrder() has its arrow keys. Choosing by key is missing.
             <div
               key={e.key}
               className={`m-item ${e === chosen ? 'm-chosen-item' : ''}`}
@@ -463,7 +463,7 @@ function MenuBarTab({ id, mac }: { id: Id; mac: Mac }) {
             </>
           }
         >
-          <ItemOptions shown={chosen} mac={mac} />
+          <ItemOptions shown={chosen} />
           {module}
         </Card>
       ) : (
@@ -577,7 +577,7 @@ function DropdownTab({ id, mac }: { id: Id; mac: Mac }) {
               ['Clock Face', <Face h={9} m={41} s={24} size={50} plain />],
               [
                 'Day Ring',
-                <svg viewBox="0 0 50 50" width="50" height="50">
+                <svg viewBox="0 0 50 50" width="50" height="50" aria-hidden="true">
                   <g fill="none" strokeWidth="9" transform="rotate(-90 25 25)">
                     <circle cx="25" cy="25" r="20" stroke="#ff383c" opacity=".27" />
                     <circle
@@ -605,7 +605,7 @@ function DropdownTab({ id, mac }: { id: Id; mac: Mac }) {
             {look('clock cities', 'Cities', 'World clocks', [
               [
                 'Day and Night',
-                <svg viewBox="0 0 98 42" width="98" height="42">
+                <svg viewBox="0 0 98 42" width="98" height="42" aria-hidden="true">
                   {[
                     [18, 62],
                     [0, 40],
@@ -878,13 +878,81 @@ function Alerts({ id, mac }: { id: Id; mac: Mac }) {
   );
 }
 
-const CITIES: City[] =
-  `Abu Dhabi|United Arab Emirates|Asia/Dubai;Amsterdam|Netherlands|Europe/Amsterdam;Anchorage|United States|America/Anchorage;Athens|Greece|Europe/Athens;Auckland|New Zealand|Pacific/Auckland;Bangkok|Thailand|Asia/Bangkok;Barcelona|Spain|Europe/Madrid;Beijing|China|Asia/Shanghai;Bengaluru|India|Asia/Kolkata;Berlin|Germany|Europe/Berlin;Bogotá|Colombia|America/Bogota;Boston|United States|America/New_York;Brisbane|Australia|Australia/Brisbane;Brussels|Belgium|Europe/Brussels;Buenos Aires|Argentina|America/Argentina/Buenos_Aires;Cairo|Egypt|Africa/Cairo;Cape Town|South Africa|Africa/Johannesburg;Chicago|United States|America/Chicago;Copenhagen|Denmark|Europe/Copenhagen;Delhi|India|Asia/Kolkata;Denver|United States|America/Denver;Dubai|United Arab Emirates|Asia/Dubai;Dublin|Ireland|Europe/Dublin;Helsinki|Finland|Europe/Helsinki;Hong Kong|China|Asia/Hong_Kong;Honolulu|United States|Pacific/Honolulu;Istanbul|Türkiye|Europe/Istanbul;Jakarta|Indonesia|Asia/Jakarta;Karachi|Pakistan|Asia/Karachi;Kathmandu|Nepal|Asia/Kathmandu;Kolkata|India|Asia/Kolkata;Lagos|Nigeria|Africa/Lagos;Lima|Peru|America/Lima;Lisbon|Portugal|Europe/Lisbon;London|United Kingdom|Europe/London;Los Angeles|United States|America/Los_Angeles;Madrid|Spain|Europe/Madrid;Manila|Philippines|Asia/Manila;Melbourne|Australia|Australia/Melbourne;Mexico City|Mexico|America/Mexico_City;Montréal|Canada|America/Toronto;Moscow|Russia|Europe/Moscow;Mumbai|India|Asia/Kolkata;Nairobi|Kenya|Africa/Nairobi;New York|United States|America/New_York;Oslo|Norway|Europe/Oslo;Paris|France|Europe/Paris;Phoenix|United States|America/Phoenix;Prague|Czechia|Europe/Prague;Reykjavik|Iceland|Atlantic/Reykjavik;Rio de Janeiro|Brazil|America/Sao_Paulo;Rome|Italy|Europe/Rome;San Francisco|United States|America/Los_Angeles;Santiago|Chile|America/Santiago;São Paulo|Brazil|America/Sao_Paulo;Seattle|United States|America/Los_Angeles;Seoul|South Korea|Asia/Seoul;Shanghai|China|Asia/Shanghai;Singapore|Singapore|Asia/Singapore;Stockholm|Sweden|Europe/Stockholm;Sydney|Australia|Australia/Sydney;Taipei|Taiwan|Asia/Taipei;Tel Aviv|Israel|Asia/Jerusalem;Tokyo|Japan|Asia/Tokyo;Toronto|Canada|America/Toronto;Vancouver|Canada|America/Vancouver;Vienna|Austria|Europe/Vienna;Warsaw|Poland|Europe/Warsaw;Washington|United States|America/New_York;Zurich|Switzerland|Europe/Zurich`
-    .split(';')
-    .map((c) => {
-      const [name, place, zone] = c.split('|');
-      return { name, place, zone };
-    });
+const CITIES: City[] = `Abu Dhabi|United Arab Emirates|Asia/Dubai
+Amsterdam|Netherlands|Europe/Amsterdam
+Anchorage|United States|America/Anchorage
+Athens|Greece|Europe/Athens
+Auckland|New Zealand|Pacific/Auckland
+Bangkok|Thailand|Asia/Bangkok
+Barcelona|Spain|Europe/Madrid
+Beijing|China|Asia/Shanghai
+Bengaluru|India|Asia/Kolkata
+Berlin|Germany|Europe/Berlin
+Bogotá|Colombia|America/Bogota
+Boston|United States|America/New_York
+Brisbane|Australia|Australia/Brisbane
+Brussels|Belgium|Europe/Brussels
+Buenos Aires|Argentina|America/Argentina/Buenos_Aires
+Cairo|Egypt|Africa/Cairo
+Cape Town|South Africa|Africa/Johannesburg
+Chicago|United States|America/Chicago
+Copenhagen|Denmark|Europe/Copenhagen
+Delhi|India|Asia/Kolkata
+Denver|United States|America/Denver
+Dubai|United Arab Emirates|Asia/Dubai
+Dublin|Ireland|Europe/Dublin
+Helsinki|Finland|Europe/Helsinki
+Hong Kong|China|Asia/Hong_Kong
+Honolulu|United States|Pacific/Honolulu
+Istanbul|Türkiye|Europe/Istanbul
+Jakarta|Indonesia|Asia/Jakarta
+Karachi|Pakistan|Asia/Karachi
+Kathmandu|Nepal|Asia/Kathmandu
+Kolkata|India|Asia/Kolkata
+Lagos|Nigeria|Africa/Lagos
+Lima|Peru|America/Lima
+Lisbon|Portugal|Europe/Lisbon
+London|United Kingdom|Europe/London
+Los Angeles|United States|America/Los_Angeles
+Madrid|Spain|Europe/Madrid
+Manila|Philippines|Asia/Manila
+Melbourne|Australia|Australia/Melbourne
+Mexico City|Mexico|America/Mexico_City
+Montréal|Canada|America/Toronto
+Moscow|Russia|Europe/Moscow
+Mumbai|India|Asia/Kolkata
+Nairobi|Kenya|Africa/Nairobi
+New York|United States|America/New_York
+Oslo|Norway|Europe/Oslo
+Paris|France|Europe/Paris
+Phoenix|United States|America/Phoenix
+Prague|Czechia|Europe/Prague
+Reykjavik|Iceland|Atlantic/Reykjavik
+Rio de Janeiro|Brazil|America/Sao_Paulo
+Rome|Italy|Europe/Rome
+San Francisco|United States|America/Los_Angeles
+Santiago|Chile|America/Santiago
+São Paulo|Brazil|America/Sao_Paulo
+Seattle|United States|America/Los_Angeles
+Seoul|South Korea|Asia/Seoul
+Shanghai|China|Asia/Shanghai
+Singapore|Singapore|Asia/Singapore
+Stockholm|Sweden|Europe/Stockholm
+Sydney|Australia|Australia/Sydney
+Taipei|Taiwan|Asia/Taipei
+Tel Aviv|Israel|Asia/Jerusalem
+Tokyo|Japan|Asia/Tokyo
+Toronto|Canada|America/Toronto
+Vancouver|Canada|America/Vancouver
+Vienna|Austria|Europe/Vienna
+Warsaw|Poland|Europe/Warsaw
+Washington|United States|America/New_York
+Zurich|Switzerland|Europe/Zurich`
+  .split('\n')
+  .map((c) => {
+    const [name, place, zone] = c.split('|');
+    return { name, place, zone };
+  });
 /** How far a zone's clock is from this Mac's, in hours. */
 export function hoursFrom(zone: string, now: number) {
   const at = (timeZone?: string) => {
@@ -916,6 +984,7 @@ function CitySearch({ mac, pick }: { mac: Mac; pick: (c: City) => void }) {
   return (
     <div className="m-cities-search">
       <input
+        // biome-ignore lint/a11y/noAutofocus: it opens by a click, to type into this field.
         autoFocus
         placeholder="Search Cities"
         aria-label="Search Cities"
@@ -950,7 +1019,7 @@ function CitySearch({ mac, pick }: { mac: Mac; pick: (c: City) => void }) {
                 <b>{c.name}</b>
                 <small>{c.place}</small>
               </span>
-              {mac.cities.some((x) => x.name === c.name) && <Symbol d={S.check} size={13} />}
+              {mac.cities.some((x) => x.name === c.name) && <SymbolIcon d={S.check} size={13} />}
               <span>
                 <b>{timeIn(c.zone, mac.now)}</b>
                 <small>{saysHours(hoursFrom(c.zone, mac.now))}</small>
@@ -996,7 +1065,7 @@ function ClockOptions({ mac }: { mac: Mac }) {
                   )}
                 >
                   {c.name}
-                  <Symbol d={S.down} size={11} />
+                  <SymbolIcon d={S.down} size={11} />
                 </PopoverButton>
                 <em>{saysHours(hoursFrom(c.zone, mac.now))}</em>
               </span>
@@ -1135,7 +1204,7 @@ function Combined({ mac }: { mac: Mac }) {
                     <span>
                       <Reading shown={r} mac={mac} />
                     </span>
-                    <Symbol d={S.down} size={12} />
+                    <SymbolIcon d={S.down} size={12} />
                   </PopoverButton>
                 </span>
                 <Trash label={`Remove ${it.title}`} act={() => remove(r.key)} />
@@ -1186,7 +1255,7 @@ function ReadingOptions({ id }: { id: number }) {
         </Card>
       )}
       <Card>
-        <ItemOptions shown={r} mac={mac} />
+        <ItemOptions shown={r} />
         <div className="m-form">
           <span />
           <Reset shown={r} />

@@ -1,10 +1,11 @@
 // The Gauge website: static pages for GitHub Pages at https://kevalgangani.github.io/gauge/.
 // Pages that come from repository docs (README, CHANGELOG, SECURITY, ACCESSIBILITY,
 // CONTRIBUTING) read them at build time through src/lib/docs.mjs, so they never go stale.
-import { defineConfig } from 'astro/config';
+
 import react from '@astrojs/react';
 import sitemap from '@astrojs/sitemap';
 import tailwindcss from '@tailwindcss/vite';
+import { defineConfig } from 'astro/config';
 
 export default defineConfig({
   site: process.env.SITE_ORIGIN || 'https://kevalgangani.github.io',

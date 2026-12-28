@@ -1,13 +1,12 @@
 // The desktop: windows to move, close, minimise and zoom, and a Dock that makes room for the icon under the pointer.
-import { useEffect, useRef, useState, type PointerEvent as Pointer, type ReactNode } from 'react';
-import Dropdown from './Dropdown';
-import Settings from './Settings';
+import { type PointerEvent as Pointer, type ReactNode, useEffect, useRef, useState } from 'react';
 import { ColorsPanel } from './colors';
-import { stretch } from './Dropdown';
+import Dropdown, { stretch } from './Dropdown';
 import { IDS, INFO } from './info';
 import { turn } from './items';
 import { Segments, Switch, Tile } from './parts';
-import { front, move, option, set, show, useMac, type Id, type Mac, type Readings } from './store';
+import Settings from './Settings';
+import { front, type Id, type Mac, move, option, type Readings, set, show, useMac } from './store';
 
 type Links = { download: string; page: string; changelog: string; faq: string; source: string };
 type Name = keyof Mac['windows'];
@@ -170,6 +169,7 @@ export default function Desktop({
             <p>Choose what to show in your menu bar. You can change it any time.</p>
             <div>
               {IDS.map((id) => (
+                // biome-ignore lint/a11y/noLabelWithoutControl: Switch is a button, which a label can name.
                 <label key={id}>
                   <Tile tint={INFO[id].tint} icon={INFO[id].icon} />
                   <span>
@@ -257,7 +257,7 @@ function Dock({ icon, links }: { icon: string; links: Links }) {
       name: "What's New",
       href: links.changelog,
       art: (
-        <svg viewBox="0 0 54 54">
+        <svg viewBox="0 0 54 54" aria-hidden="true">
           <rect width="54" height="54" rx="12.500" fill="#fff" />
           <rect
             width="54"
@@ -279,7 +279,7 @@ function Dock({ icon, links }: { icon: string; links: Links }) {
       name: 'Questions',
       href: links.faq,
       art: (
-        <svg viewBox="0 0 54 54">
+        <svg viewBox="0 0 54 54" aria-hidden="true">
           <rect width="54" height="54" rx="12.500" fill="url(#m-q)" />
           <defs>
             <linearGradient id="m-q" x2="0" y2="1">
@@ -298,7 +298,7 @@ function Dock({ icon, links }: { icon: string; links: Links }) {
       name: 'Source Code',
       href: links.source,
       art: (
-        <svg viewBox="0 0 54 54">
+        <svg viewBox="0 0 54 54" aria-hidden="true">
           <rect width="54" height="54" rx="12.500" fill="#23252b" />
           <path
             d="m12 17 9 9-9 9M25 37h16"
@@ -321,7 +321,7 @@ function Dock({ icon, links }: { icon: string; links: Links }) {
       name: 'Trash',
       act: () => show('trash'),
       art: (
-        <svg viewBox="0 0 54 54">
+        <svg viewBox="0 0 54 54" aria-hidden="true">
           <defs>
             <linearGradient id="m-bin" x2="0" y2="1">
               <stop stopColor="#f4f7fa" stopOpacity=".95" />

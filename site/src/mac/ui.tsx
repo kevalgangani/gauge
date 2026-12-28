@@ -1,12 +1,12 @@
 // What opens over a window on a Mac: menus, popovers, pop-up buttons and alerts.
 import {
+  type CSSProperties,
+  type MouseEvent,
+  type ReactNode,
   useEffect,
   useLayoutEffect,
   useRef,
   useState,
-  type CSSProperties,
-  type MouseEvent,
-  type ReactNode,
 } from 'react';
 import { createPortal } from 'react-dom';
 import { set } from './store';
@@ -38,6 +38,7 @@ function Float({
   const me = useRef<HTMLDivElement>(null),
     id = useRef(Symbol());
   const [at, setAt] = useState<CSSProperties>({ opacity: 0 });
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `box` is new each time, its numbers aren't; new content can have another size.
   useLayoutEffect(() => {
     const e = me.current!,
       wide = document.documentElement.clientWidth,
@@ -59,6 +60,7 @@ function Float({
         top: Math.max(4, Math.min(box.top - (over ?? 0), high - h - 4)),
       });
   }, [box.left, box.top, children]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: its place in the stack is taken once, when it opens.
   useEffect(() => {
     stack.push(id.current);
     const isTop = () => stack[stack.length - 1] === id.current;
@@ -150,6 +152,7 @@ function Rows({ items, close }: { items: Choice[]; close: () => void }) {
           <li key={i} role="separator" />
         ) : (
           <li key={i} role="none">
+            {/* biome-ignore lint/a11y/useAriaPropsSupportedByRole: aria-checked is there only for a menuitemradio. */}
             <button
               type="button"
               role={item.on === undefined ? 'menuitem' : 'menuitemradio'}
@@ -376,6 +379,7 @@ export function ask(title: string, text: string, action: string, act: () => void
         >
           {action}
         </button>
+        {/* biome-ignore lint/a11y/noAutofocus: a dialog takes the focus, on its safe choice. */}
         <button type="button" autoFocus onClick={close}>
           Cancel
         </button>

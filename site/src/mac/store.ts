@@ -1,6 +1,6 @@
 // The state of the Mac on the page: what Gauge shows, how, and which windows are open. The menu bar, the windows
 // and the Dock are drawn from it, so a switch in Settings changes the menu bar as it does on a real Mac.
-import { useSyncExternalStore, type ReactNode } from 'react';
+import { type ReactNode, useSyncExternalStore } from 'react';
 
 export type Id =
   | 'cpu'
@@ -231,7 +231,7 @@ const listeners = new Set<() => void>();
 
 export function set(change: Partial<Mac> | ((mac: Mac) => Partial<Mac>)) {
   state = { ...state, ...(typeof change === 'function' ? change(state) : change) };
-  listeners.forEach((listener) => listener());
+  for (const listener of listeners) listener();
 }
 export const get = () => state;
 export function useMac(): Mac {

@@ -1,9 +1,9 @@
 // Gauge's dropdowns, section by section as in the app: its spacings, text sizes, colours and words, with live readings.
-import { useState, type CSSProperties, type ReactNode } from 'react';
-import { CHARTS, INFO, colorKey, parts } from './info';
+import { type CSSProperties, type ReactNode, useState } from 'react';
+import { CHARTS, colorKey, INFO, parts } from './info';
 import { timeIn, turn } from './items';
 import { Slider, Switch } from './parts';
-import { degrees, go, option, set, show, type Id, type Mac, type Readings } from './store';
+import { degrees, go, type Id, type Mac, option, type Readings, set, show } from './store';
 import {
   Arrow,
   Bars,
@@ -30,7 +30,7 @@ import {
   Up,
   Wifi,
 } from './symbols';
-import { MenuButton, ask, useMenu } from './ui';
+import { ask, MenuButton, useMenu } from './ui';
 
 const C = {
   blue: 'var(--m-blue)',

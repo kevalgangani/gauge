@@ -48,6 +48,8 @@ jobs:
           cache: pnpm
           cache-dependency-path: site/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile --dir site
+      - name: Check format and lint
+        run: pnpm --dir site check
       - name: Build site
         run: pnpm --dir site build
       - name: Test site

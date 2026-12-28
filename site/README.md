@@ -12,7 +12,11 @@ The site at <https://kevalgangani.github.io/gauge/>, built with [Astro](https://
 pnpm install
 pnpm dev          # http://localhost:4321/gauge/
 pnpm build        # into dist/
+pnpm check        # format and lint, with Biome; fails on warnings too
+pnpm format       # formats, sorts imports and fixes what is safe to fix
 pnpm test         # helpers, then the built pages: titles, descriptions, canonical links, broken links
 ```
 
-Needs Node 22.23.4 or later. `.github/workflows/pages.yml` builds, tests and deploys it when `site/` or one of the docs changes on main.
+The rules are in `biome.jsonc`. Biome formats and checks only the script of an `.astro` page, not its markup, and leaves `liquid-glass` alone.
+
+Needs Node 22.23.4 or later. `.github/workflows/pages.yml` checks, builds, tests and deploys it when `site/` or one of the docs changes on main.

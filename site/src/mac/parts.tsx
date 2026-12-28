@@ -84,7 +84,15 @@ export const Slider = ({
     />
   </span>
 );
-export const Symbol = ({ d, size = 15, fill }: { d: string; size?: number; fill?: boolean }) => (
+export const SymbolIcon = ({
+  d,
+  size = 15,
+  fill,
+}: {
+  d: string;
+  size?: number;
+  fill?: boolean;
+}) => (
   <svg
     viewBox="0 0 16 16"
     width={size}

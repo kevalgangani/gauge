@@ -2,7 +2,7 @@
 // so run `npm run build` first (CI does). Run: npm test --prefix site
 
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { test } from 'node:test';
 import { resolveInternalHref, rewriteHref, splitChangelog } from '../src/lib/content.mjs';
