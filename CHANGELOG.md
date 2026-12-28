@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [2.3.0] - 2026-12-28
+
+### Added
+
+- Copy Text has an icon in the menu bar. A click on Copy Text in its menu starts the selection, without a shortcut, and turns the tool on if it was off. Its place is under Menu bar order in General, like that of the other items, and it can be hidden there or on the Copy Text page.
+- Screenshots: Capture Area, Capture Window and Capture Full Screen in the same menu put a picture on the clipboard. Full Screen takes the display with the pointer.
+- The menu can list the last five texts you copied with Copy Text, to copy one again. This is off until you turn it on in Settings. The texts are never saved, and are forgotten when Gauge quits.
+
 ## [2.2.0] - 2026-12-28
 
 ### Added
@@ -457,7 +465,8 @@ The first stable release. It has everything in the 1.0.0 betas below.
 - Temperature unit (Celsius or Fahrenheit) in Settings → General.
 - Added: Sparkle 2.10.1 update checks with consent on second launch; Settings → General → Updates; release workflow producing an unsigned .dmg and an EdDSA-signed appcast.
 
-[Unreleased]: https://github.com/kevalgangani/gauge/compare/v2.2.0...HEAD
+[Unreleased]: https://github.com/kevalgangani/gauge/compare/v2.3.0...HEAD
+[2.3.0]: https://github.com/kevalgangani/gauge/compare/v2.2.0...v2.3.0
 [2.2.0]: https://github.com/kevalgangani/gauge/compare/v2.1.1...v2.2.0
 [2.1.1]: https://github.com/kevalgangani/gauge/compare/v2.1.0...v2.1.1
 [2.1.0]: https://github.com/kevalgangani/gauge/compare/v2.0.0...v2.1.0
