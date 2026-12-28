@@ -7,6 +7,7 @@ import HotkeyKit
 import SwiftUI
 import Testing
 
+@testable import CopyTextFeature
 @testable import Gauge
 @testable import SwitcherFeature
 
@@ -48,7 +49,7 @@ import Testing
         let hotkeys = DropdownHotkeys(
             featureIDs: modules.all.map { $0.featureID }, shortcuts: modules.all.flatMap { $0.shortcuts },
             store: shortcuts, setActions: { _ in })
-        let view = SettingsView(model: model, appSwitcher: appSwitcher())
+        let view = SettingsView(model: model, appSwitcher: appSwitcher(), copyText: copyText())
             .environment(hotkeys).environment(app.updatesModel).environment(app.welcome)
             .environment(app.alertPermission).environment(\.warningStates, controller.warnings)
 
@@ -85,6 +86,13 @@ import Testing
                 settings: SwitcherSettings(defaults: defaults),
                 keeper: SystemShortcutKeeper(shortcuts: keys, defaults: defaults), keys: keys,
                 readConditions: { Conditions() }))
+    }
+
+    /// Off, as it is until someone turns it on.
+    private func copyText() -> CopyText {
+        CopyText(
+            settings: CopyTextSettings(defaults: TestDefaults([:]).defaults),
+            mac: CopyText.Mac(show: { _ in }, hide: {}))
     }
 
     /// The Settings window, on no screen.
