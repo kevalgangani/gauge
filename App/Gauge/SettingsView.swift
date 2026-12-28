@@ -13,9 +13,9 @@ import SwiftUI
 struct SettingsView: View {
     /// The content's size, below the toolbar, when the window opens: with the 52 pt unified
     /// toolbar the window is 900 × 672, which has room for the whole sidebar. The width is fixed, as in
-    /// System Settings, but for a language whose page names need a wider sidebar, by which the window is wider then; the
-    /// height is the smallest the window gets. It can be dragged taller, and grows by itself for a
-    /// long dropdown (`SettingsWindowSizer`).
+    /// System Settings, but for a language whose page names need a wider sidebar, by which the window
+    /// is wider then; the height is the smallest the window gets. It can be dragged taller, and grows by
+    /// itself for a long dropdown (`SettingsWindowSizer`).
     private static let windowSize = CGSize(width: 900, height: 620)
 
     let model: SettingsModel

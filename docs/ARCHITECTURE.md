@@ -271,7 +271,7 @@ The private calls it needs are in [PRIVATE_APIS.md](PRIVATE_APIS.md).
 
 - **Choosing.** `ScreenArea` starts macOS's own `screencapture -i`, so the cross, Space for a window and Escape are the system's, on every display. The picture goes to a new folder that only the user can read, and is deleted as soon as it has been read.
 - **Reading.** macOS's text recognition (Vision) takes about 200 MB. So `TextReadingHelper` starts Gauge's own program a second time with `--read-text <picture>`, which `Program.main()` answers before anything of the app starts: it prints what it found as JSON and ends. No languages are named to Vision, because that would keep it from finding others. If the accurate model fails, the fast one reads.
-- **The first time.** macOS prepares its models at an app's first reading, which takes up to a minute. Turning the tool on does that ahead (`--read-text sample`).
+- **The first time.** macOS prepares a model at an app's first reading with it, which takes up to a minute. Turning the tool on does that ahead for each of its models: the one that also reads Chinese, Japanese, Korean, Cyrillic and Thai, then Hindi's and Arabic's (`--read-text sample:0` to `sample:2`).
 - **Its shortcut** is a `FeatureShortcut` whose `isActive` follows the switch, so its keys belong to other apps while the tool is off (`DropdownHotkeys.followShortcuts()`).
 
 ## Testing

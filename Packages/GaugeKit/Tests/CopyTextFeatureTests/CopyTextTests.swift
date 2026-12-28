@@ -32,7 +32,7 @@ import Testing
                 },
                 prepare: { self.prepared += 1 }, discard: { _ in self.log.append("discard") },
                 copy: { self.log.append("copy \($0)") },
-                show: { self.notices.append($0) })
+                show: { self.notices.append($0) }, hide: { self.log.append("hide") })
         }
     }
 
@@ -119,6 +119,21 @@ import Testing
         #expect(mac.notices == [.reading, .copied("Hello")])
     }
 
+    /// Nothing else would take its place, so "Reading the text…" would stay long after the text is copied.
+    @Test func withTheNoticeOffTheOneAboutReadingGoesOnceTheTextIsCopied() async {
+        let (stream, end) = AsyncStream<Void>.makeStream()
+        mac.reading = stream
+        let tool = tool()
+        tool.settings.showsNotice = false
+        let run = Task { await tool.run() }
+        #expect(await waitUntil { self.mac.notices == [.reading] })
+        #expect(!mac.log.contains("hide"))
+        end.finish()
+        await run.value
+        #expect(mac.notices == [.reading])
+        #expect(mac.log == ["choose", "copy Hello", "hide", "discard"])
+    }
+
     @Test func itIsOffAtFirstAndKeepsItsSettings() {
         let settings = CopyTextSettings(defaults: defaults)
         #expect(!settings.isEnabled && !settings.joinsLines && settings.showsNotice)
@@ -137,6 +152,22 @@ import Testing
         tool.isEnabled = true
         tool.isEnabled = false
         #expect(mac.prepared == 1)
+    }
+
+    /// macOS has a model of its own for each of these scripts, and prepares it at the first text in it. One
+    /// that fails doesn't keep the others from being prepared.
+    @Test func everyModelIsPrepared() async {
+        var pictures: [String] = []
+        await TextReadingHelper.prepare { picture in
+            pictures.append(picture)
+            throw CancellationError()
+        }
+        let words = pictures.compactMap(TextReadingHelper.sampleWord)
+        #expect(words.count == 3 && pictures.count == 3)
+        for script in [0x41...0x7A, 0x900...0x97F, 0x600...0x6FF] as [ClosedRange<UInt32>] {
+            #expect(words.contains { $0.unicodeScalars.allSatisfy { script.contains($0.value) } })
+        }
+        #expect(TextReadingHelper.sampleWord("/made-up/area.png") == nil)
     }
 
     /// However long the text, the notice has room on the screen.

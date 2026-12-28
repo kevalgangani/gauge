@@ -26,6 +26,8 @@ public final class CopyText: SettingsTool {
             NSPasteboard.general.setString(text, forType: .string)
         }
         var show: @MainActor (CopyTextNotice) -> Void
+        /// Takes away what is shown.
+        var hide: @MainActor () -> Void
     }
 
     /// How long reading takes before the user is told that it does.
@@ -41,7 +43,8 @@ public final class CopyText: SettingsTool {
         let panel = NoticePanel()
         self.init(
             settings: CopyTextSettings(),
-            mac: Mac(show: { panel.show(CopyTextNoticeView(notice: $0), for: $0.duration) }))
+            mac: Mac(
+                show: { panel.show(CopyTextNoticeView(notice: $0), for: $0.duration) }, hide: { panel.hide() }))
     }
 
     init(settings: CopyTextSettings, mac: Mac) {
@@ -93,6 +96,8 @@ public final class CopyText: SettingsTool {
         defer { mac.discard(file) }
         let wait = Task { [mac] in
             try await Task.sleep(for: Self.patience)
+            // The text can be there by the time this goes on.
+            try Task.checkCancellation()
             mac.show(.reading)
         }
         let found = try? await mac.read(file)
@@ -100,6 +105,7 @@ public final class CopyText: SettingsTool {
         guard let found else { return mac.show(.failed) }
         guard let text = found.clipboardText(joinsLines: settings.joinsLines) else { return mac.show(.nothing) }
         mac.copy(text)
-        if settings.showsNotice { mac.show(.copied(text)) }
+        // Without a notice of its own, the one about reading would stay.
+        if settings.showsNotice { mac.show(.copied(text)) } else { mac.hide() }
     }
 }

@@ -5,7 +5,7 @@ import SwiftUI
 /// over an app in full screen, gone after a moment. It never takes focus or clicks.
 @MainActor
 public final class NoticePanel {
-    private var panel: NSPanel?
+    private(set) var panel: NSPanel?
     private var hideWork: DispatchWorkItem?
 
     /// A panel that shows nothing yet.
@@ -26,14 +26,18 @@ public final class NoticePanel {
         panel.alphaValue = 1
         panel.orderFrontRegardless()
         hideWork?.cancel()
-        let work = DispatchWorkItem { [weak self] in
-            NSAnimationContext.runAnimationGroup {
-                $0.duration = 0.25
-                self?.panel?.animator().alphaValue = 0
-            }
-        }
+        let work = DispatchWorkItem { [weak self] in self?.hide() }
         hideWork = work
         DispatchQueue.main.asyncAfter(deadline: .now() + duration, execute: work)
+    }
+
+    /// Takes away the notice that shows, if any, before its time.
+    public func hide() {
+        hideWork?.cancel()
+        NSAnimationContext.runAnimationGroup {
+            $0.duration = 0.25
+            panel?.animator().alphaValue = 0
+        }
     }
 
     /// An empty panel that floats above everything and lets clicks through.

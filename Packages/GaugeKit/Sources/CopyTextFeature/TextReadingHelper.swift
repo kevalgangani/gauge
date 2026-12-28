@@ -7,9 +7,15 @@ import Vision
 /// are gone with the process. The process is Gauge's own program, started with an argument.
 public enum TextReadingHelper {
     static let argument = "--read-text"
-    /// In place of a picture: reads one with a single word. macOS prepares its models at an app's first
-    /// reading, which takes up to a minute, and keeps them.
-    private static let sample = "sample"
+    /// In place of a picture, before the number of a word: reads a picture of that word. macOS prepares a
+    /// model at an app's first reading with it, which takes up to a minute, and keeps it.
+    private static let sample = "sample:"
+    /// A word for each model macOS has. The one for Latin letters also reads Chinese, Japanese, Korean,
+    /// Cyrillic and Thai; Hindi and Arabic have their own.
+    private static let sampleWords = [
+        // not a text: only macOS reads them.
+        "Gauge", "नमस्ते", "مرحبا",
+    ]
     /// How long it may take, also the first time.
     static let timeout: Duration = .seconds(120)
 
@@ -20,7 +26,7 @@ public enum TextReadingHelper {
     public static func runIfAsked() {
         let arguments = CommandLine.arguments
         guard arguments.count == 3, arguments[1] == argument else { return }
-        let image = arguments[2] == sample ? sampleImage() : picture(URL(filePath: arguments[2]))
+        let image = sampleWord(arguments[2]).map(sampleImage) ?? picture(URL(filePath: arguments[2]))
         guard let image, let found = try? read(image), let data = try? JSONEncoder().encode(found) else {
             exit(1)
         }
@@ -32,7 +38,18 @@ public enum TextReadingHelper {
     static func readInOwnProcess(_ file: URL) async throws -> ReadText { try await run(on: file.path) }
 
     /// Has macOS prepare its models, so the first text is read as fast as any other.
-    static func prepare() async { _ = try? await run(on: sample) }
+    @MainActor static func prepare(
+        with read: @MainActor (String) async throws -> Void = { _ = try await run(on: $0) }
+    ) async {
+        // One after the other, each with the whole time: together they would need several times the memory.
+        for number in sampleWords.indices { try? await read(sample + String(number)) }
+    }
+
+    /// The word whose picture is to be read in place of `picture`; nil when that is a file.
+    static func sampleWord(_ picture: String) -> String? {
+        guard picture.hasPrefix(sample), let number = Int(picture.dropFirst(sample.count)) else { return nil }
+        return sampleWords.indices.contains(number) ? sampleWords[number] : nil
+    }
 
     private static func run(on picture: String) async throws -> ReadText {
         guard let program = Bundle.main.executableURL else { throw Failure() }
@@ -58,7 +75,7 @@ public enum TextReadingHelper {
         CGImageSourceCreateWithURL(file as CFURL, nil).flatMap { CGImageSourceCreateImageAtIndex($0, 0, nil) }
     }
 
-    private static func sampleImage() -> CGImage? {
+    private static func sampleImage(of word: String) -> CGImage? {
         guard
             let context = CGContext(
                 data: nil, width: 400, height: 120, bitsPerComponent: 8, bytesPerRow: 0,
@@ -68,9 +85,8 @@ public enum TextReadingHelper {
         context.fill(CGRect(x: 0, y: 0, width: 400, height: 120))
         context.textPosition = CGPoint(x: 30, y: 40)
         let font = CTFontCreateUIFontForLanguage(.system, 60, nil)
-        // not a text: only macOS reads it.
-        let word = CFAttributedStringCreate(nil, "Gauge" as CFString, [kCTFontAttributeName: font] as CFDictionary)
-        if let word { CTLineDraw(CTLineCreateWithAttributedString(word), context) }
+        let text = CFAttributedStringCreate(nil, word as CFString, [kCTFontAttributeName: font] as CFDictionary)
+        if let text { CTLineDraw(CTLineCreateWithAttributedString(text), context) }
         return context.makeImage()
     }
 
