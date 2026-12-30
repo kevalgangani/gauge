@@ -6,6 +6,8 @@ struct CopyTextSettingsView: View {
     @Bindable var settings: CopyTextSettings
     let mayTakePictures: @MainActor () -> Bool
     let askForPermission: @MainActor () -> Void
+    /// Has macOS get ready to read a script that was turned on.
+    let prepare: @MainActor (MixedScript) -> Void
     @State private var isAllowed = true
 
     var body: some View {
@@ -23,6 +25,23 @@ struct CopyTextSettingsView: View {
                 """
                 The text is read on this Mac and goes to the clipboard. If the area has no text but a QR code, \
                 what the code says is copied.
+                """, bundle: .module
+            )
+            .foregroundStyle(.secondary)
+        }
+        .disabled(!settings.isEnabled)
+        Section {
+            ForEach(MixedScript.allCases, id: \.self) { script in
+                Toggle(isOn: $settings[looksFor: script]) { Text(verbatim: script.name) }
+                    .onChange(of: settings[looksFor: script]) { _, isOn in if isOn { prepare(script) } }
+            }
+        } header: {
+            Text("Mixed with English", bundle: .module)
+        } footer: {
+            Text(
+                """
+                Finds words of these languages in lines that are mostly English. Each one makes reading slower, \
+                most of all of large areas. Lines in one language need nothing turned on.
                 """, bundle: .module
             )
             .foregroundStyle(.secondary)

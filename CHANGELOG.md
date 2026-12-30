@@ -6,6 +6,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [2.3.2] - 2026-12-30
+
+### Added
+
+- Copy Text can find Japanese, Chinese, Korean, Thai and Arabic words in lines that are mostly English, where they came out as Latin letters. Choose the languages on the Copy Text page in Settings. Those of your Mac are on from the start.
+
+### Fixed
+
+- Copy Text reads Hindi and Marathi words in lines that are mostly English, such as the title of a video. They often came out as Latin letters without any sense: "alușt" for "खोपड़ी".
+- Copy Text knows the rupee sign in English text.
+- Copy Text no longer finds nothing in some single lines of large letters.
+
 ## [2.3.1] - 2026-12-30
 
 ### Changed
@@ -475,7 +487,8 @@ The first stable release. It has everything in the 1.0.0 betas below.
 - Temperature unit (Celsius or Fahrenheit) in Settings → General.
 - Added: Sparkle 2.10.1 update checks with consent on second launch; Settings → General → Updates; release workflow producing an unsigned .dmg and an EdDSA-signed appcast.
 
-[Unreleased]: https://github.com/kevalgangani/gauge/compare/v2.3.1...HEAD
+[Unreleased]: https://github.com/kevalgangani/gauge/compare/v2.3.2...HEAD
+[2.3.2]: https://github.com/kevalgangani/gauge/compare/v2.3.1...v2.3.2
 [2.3.1]: https://github.com/kevalgangani/gauge/compare/v2.3.0...v2.3.1
 [2.3.0]: https://github.com/kevalgangani/gauge/compare/v2.2.0...v2.3.0
 [2.2.0]: https://github.com/kevalgangani/gauge/compare/v2.1.1...v2.2.0
