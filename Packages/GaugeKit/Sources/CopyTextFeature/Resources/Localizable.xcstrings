@@ -377,6 +377,53 @@
         }
       }
     },
+    "Finds words of these languages in lines that are mostly English. Each one makes reading slower, most of all of large areas. Lines in one language need nothing turned on." : {
+      "comment" : "Copy Text's Settings page: explains the switches below the heading Mixed with English. Each has the name of a language.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Findet Wörter dieser Sprachen in Zeilen, die überwiegend englisch sind. Jede macht das Lesen langsamer, vor allem bei großen Bereichen. Für Zeilen in nur einer Sprache muss nichts eingeschaltet sein."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Encuentra palabras de estos idiomas en líneas que están casi por completo en inglés. Cada uno hace la lectura más lenta, sobre todo en áreas grandes. Para las líneas en un solo idioma no hace falta activar nada."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trouve les mots de ces langues dans les lignes surtout en anglais. Chacune ralentit la lecture, surtout pour les grandes zones. Pour les lignes dans une seule langue, il n’y a rien à activer."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "जिन पंक्तियों में ज़्यादातर अंग्रेज़ी हो, उनमें इन भाषाओं के शब्द ढूँढता है। हर भाषा से पढ़ना धीमा हो जाता है, ख़ासकर बड़े हिस्सों में। एक ही भाषा वाली पंक्तियों के लिए कुछ चालू करने की ज़रूरत नहीं है।"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ほとんどが英語の行の中から、これらの言語の単語を見つけます。オンにする言語が増えるごとに読み取りが遅くなり、広い範囲では特に遅くなります。1つの言語だけの行では、オンにする必要はありません。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Encontra palavras desses idiomas em linhas que estão quase todas em inglês. Cada um deixa a leitura mais lenta, principalmente em áreas grandes. Para linhas em um só idioma, não é preciso ativar nada."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在以英文为主的行中识别这些语言的词语。每开启一种，读取都会变慢，区域较大时尤为明显。只含一种语言的行无需开启任何选项。"
+          }
+        }
+      }
+    },
     "Join lines" : {
       "comment" : "Copy Text settings: switch. When on, the lines of a paragraph become one line.",
       "localizations" : {
@@ -561,6 +608,53 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "菜单栏"
+          }
+        }
+      }
+    },
+    "Mixed with English" : {
+      "comment" : "Copy Text's Settings page: heading above a switch for each language whose words are looked for in English lines.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mit Englisch gemischt"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mezclado con inglés"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mélangé à l’anglais"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अंग्रेज़ी के साथ मिली-जुली भाषाएँ"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "英語に混ざった言語"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Misturado com inglês"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "与英文混排"
           }
         }
       }

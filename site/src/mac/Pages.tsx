@@ -275,6 +275,17 @@ export const COPY_TEXT: Group[] = [
     note: 'The text is read on this Mac and goes to the clipboard. If the area has no text but a QR code, what the code says is copied.',
   },
   {
+    title: 'Mixed with English',
+    rows: [
+      ['Hindi and Marathi', true],
+      ['Japanese and Chinese', false],
+      ['Korean', false],
+      ['Thai', false],
+      ['Arabic', false],
+    ],
+    note: 'Finds words of these languages in lines that are mostly English. Each one makes reading slower, most of all of large areas. Lines in one language need nothing turned on.',
+  },
+  {
     title: 'Menu Bar',
     rows: [
       ['Show in menu bar', true, 'An icon to copy text and take screenshots.'],

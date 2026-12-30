@@ -15,7 +15,8 @@ import Testing
         var area: URL? = URL(filePath: "/made-up/area.png")
         var found: ReadText? = ReadText(lines: [.init(text: "Hello", frame: .zero)])
         var log: [String] = []
-        var prepared = 0
+        var prepared: [[MixedScript]] = []
+        var scripts: [MixedScript] = []
         var notices: [CopyTextNotice] = []
         var reading: AsyncStream<Void>?
 
@@ -26,12 +27,13 @@ import Testing
                     self.log.append("choose")
                     return self.area
                 },
-                read: { _ in
+                read: { _, scripts in
+                    self.scripts = scripts
                     if let reading = self.reading { for await _ in reading {} }
                     guard let found = self.found else { throw CancellationError() }
                     return found
                 },
-                prepare: { self.prepared += 1 },
+                prepare: { self.prepared.append($0) },
                 takePicture: { kind in
                     self.log.append("take \(kind)")
                     return self.area
@@ -154,24 +156,39 @@ import Testing
         #expect(again.isEnabled && again.joinsLines && !again.showsNotice)
     }
 
+    @Test func itLooksForTheChosenScripts() async {
+        let tool = tool()
+        tool.settings.mixedScripts = [.hindi]
+        tool.settings[looksFor: .korean] = true
+        tool.settings[looksFor: .hindi] = false
+        await tool.run()
+        #expect(mac.scripts == [.korean])
+        #expect(CopyTextSettings(defaults: defaults).mixedScripts == [.korean])
+        // None is a choice too.
+        tool.settings[looksFor: .korean] = false
+        #expect(CopyTextSettings(defaults: defaults).mixedScripts.isEmpty)
+    }
+
     /// The first text a Mac reads takes long, so that is done while nobody waits.
     @Test func turningItOnPreparesTheReading() async {
         let tool = tool(isEnabled: false)
         tool.isEnabled = true
-        #expect(await waitUntil { self.mac.prepared == 1 })
+        #expect(await waitUntil { self.mac.prepared == [tool.settings.mixedScripts] })
         tool.isEnabled = true
         tool.isEnabled = false
-        #expect(mac.prepared == 1)
+        #expect(mac.prepared.count == 1)
     }
 
     /// macOS has a model of its own for each of these scripts, and prepares it at the first text in it. One
     /// that fails doesn't keep the others from being prepared.
     @Test func everyModelIsPrepared() async {
         var pictures: [String] = []
-        await TextReadingHelper.prepare { picture in
-            pictures.append(picture)
+        var scripts: [MixedScript] = []
+        await TextReadingHelper.prepare([.hindi, .thai]) { picture, wanted in
+            if wanted.isEmpty { pictures.append(picture) } else { scripts += wanted }
             throw CancellationError()
         }
+        #expect(scripts == [.hindi, .thai])
         let words = pictures.compactMap(TextReadingHelper.sampleWord)
         #expect(words.count == 3 && pictures.count == 3)
         for script in [0x41...0x7A, 0x900...0x97F, 0x600...0x6FF] as [ClosedRange<UInt32>] {

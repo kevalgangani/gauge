@@ -25,24 +25,32 @@ public enum TextReadingHelper {
     /// anything else of the app starts.
     public static func runIfAsked() {
         let arguments = CommandLine.arguments
-        guard arguments.count == 3, arguments[1] == argument else { return }
+        guard (3...4).contains(arguments.count), arguments[1] == argument else { return }
+        let scripts = arguments.dropFirst(3).first?.split(separator: ",").compactMap {
+            MixedScript(rawValue: String($0))
+        }
         let image = sampleWord(arguments[2]).map(sampleImage) ?? picture(URL(filePath: arguments[2]))
-        guard let image, let found = try? read(image), let data = try? JSONEncoder().encode(found) else {
+        guard let image, let found = try? read(image, scripts ?? []), let data = try? JSONEncoder().encode(found) else {
             exit(1)
         }
         FileHandle.standardOutput.write(data)
         exit(0)
     }
 
-    /// What is in the picture `file`, found by a process that ends with that.
-    static func readInOwnProcess(_ file: URL) async throws -> ReadText { try await run(on: file.path) }
+    /// What is in the picture `file`, also words in `scripts` among English ones, found by a process that ends with
+    /// that.
+    static func readInOwnProcess(_ file: URL, _ scripts: [MixedScript]) async throws -> ReadText {
+        try await run(on: file.path, scripts)
+    }
 
     /// Has macOS prepare its models, so the first text is read as fast as any other.
     @MainActor static func prepare(
-        with read: @MainActor (String) async throws -> Void = { _ = try await run(on: $0) }
+        _ scripts: [MixedScript],
+        with read: @MainActor (String, [MixedScript]) async throws -> Void = { _ = try await run(on: $0, $1) }
     ) async {
         // One after the other, each with the whole time: together they would need several times the memory.
-        for number in sampleWords.indices { try? await read(sample + String(number)) }
+        for number in sampleWords.indices { try? await read(sample + String(number), []) }
+        for script in scripts { try? await read(sample + "0", [script]) }
     }
 
     /// The word whose picture is to be read in place of `picture`; nil when that is a file.
@@ -51,11 +59,11 @@ public enum TextReadingHelper {
         return sampleWords.indices.contains(number) ? sampleWords[number] : nil
     }
 
-    private static func run(on picture: String) async throws -> ReadText {
+    private static func run(on picture: String, _ scripts: [MixedScript]) async throws -> ReadText {
         guard let program = Bundle.main.executableURL else { throw Failure() }
         let process = Process()
         process.executableURL = program
-        process.arguments = [argument, picture]
+        process.arguments = [argument, picture, scripts.map(\.rawValue).joined(separator: ",")]
         process.standardError = FileHandle.nullDevice
         process.qualityOfService = .userInitiated
         let output = Pipe()
@@ -90,23 +98,23 @@ public enum TextReadingHelper {
         return context.makeImage()
     }
 
-    static func read(_ image: CGImage) throws -> ReadText {
+    static func read(_ image: CGImage, _ scripts: [MixedScript]) throws -> ReadText {
         var found = ReadText()
         // The quick way knows fewer letters, but works where macOS's better model doesn't load.
-        found.lines = try (try? lines(in: image, .accurate)) ?? lines(in: image, .fast)
+        found.lines = try (try? lines(in: image, .accurate, scripts)) ?? lines(in: image, .fast, [])
         if found.lines.isEmpty { found.codes = (try? codes(in: image)) ?? [] }
         return found
     }
 
     private static func lines(
-        in image: CGImage, _ level: VNRequestTextRecognitionLevel
+        in image: CGImage, _ level: VNRequestTextRecognitionLevel, _ scripts: [MixedScript]
     ) throws -> [ReadText.Line] {
         let size = CGSize(width: image.width, height: image.height)
         return try PicturePieces.pieces(of: image).flatMap { piece in
             let parts = try PicturePieces.parts(of: image, piece).map { part in
                 // Each part's memory goes before the next one's comes.
                 try autoreleasepool {
-                    try lines(inPart: part.image, level).map { line in
+                    try lines(inPart: part.image, level, scripts).map { line in
                         ReadText.Line(text: line.text, frame: PicturePieces.frame(line.frame, in: part.rect, of: size))
                     }
                 }
@@ -116,29 +124,37 @@ public enum TextReadingHelper {
     }
 
     private static func lines(
-        inPart image: CGImage, _ level: VNRequestTextRecognitionLevel
+        inPart image: CGImage, _ level: VNRequestTextRecognitionLevel, _ scripts: [MixedScript]
     ) throws -> [ReadText.Line] {
-        let larger = try PicturePieces.enlarged(image).map { try lines(inBothLanguages: $0, level) } ?? []
+        let larger = try PicturePieces.enlarged(image).map { try lines(inMixed: $0, level, scripts) } ?? []
         // Now and then it finds nothing in a line that it reads in its own size.
-        return larger.isEmpty ? try lines(inBothLanguages: image, level) : larger
+        return larger.isEmpty ? try lines(inMixed: image, level, scripts) : larger
     }
 
     private static func lines(
-        inBothLanguages image: CGImage, _ level: VNRequestTextRecognitionLevel
+        inMixed image: CGImage, _ level: VNRequestTextRecognitionLevel, _ scripts: [MixedScript]
     ) throws -> [ReadText.Line] {
         // No language is named: that would keep it from finding others.
-        let found = try lines(of: image, level, languages: [])
-        guard level == .accurate, let hindi = try? lines(of: image, level, languages: ["hi-IN", "en-US"]),
-            hindi.contains(where: { HindiLines.hasHindi($0.text) })
-        else { return found }
-        let english = (try? lines(of: image, level, languages: ["en-US"])) ?? []
-        return HindiLines.corrected(found, hindi: hindi, english: english)
+        let found = try results(of: image, level, languages: []).map(\.line)
+        let readings = scripts.flatMap { script in
+            // The memory of one reading goes before the next one's comes.
+            autoreleasepool {
+                ((try? results(of: image, level, languages: script.languages + ["en-US"])) ?? [])
+                    .filter { $0.confidence >= script.minimumConfidence && script.isIn($0.line.text) }
+                    .map { MixedLines.Reading(script: script, line: $0.line, confidence: $0.confidence) }
+            }
+        }
+        guard !readings.isEmpty else { return found }
+        let english = (try? results(of: image, level, languages: ["en-US"])) ?? []
+        return MixedLines.corrected(
+            found, readings: readings, english: english.filter { $0.confidence >= 0.5 }.map(\.line))
     }
 
-    /// The lines in `image` read as text in `languages`, or in those macOS finds if none are given.
-    private static func lines(
+    /// The lines in `image` read as text in `languages`, or in those macOS finds if none are given, and how sure it
+    /// is of each.
+    private static func results(
         of image: CGImage, _ level: VNRequestTextRecognitionLevel, languages: [String]
-    ) throws -> [ReadText.Line] {
+    ) throws -> [(line: ReadText.Line, confidence: Float)] {
         let request = VNRecognizeTextRequest()
         request.recognitionLevel = level
         request.automaticallyDetectsLanguage = languages.isEmpty
@@ -146,10 +162,8 @@ public enum TextReadingHelper {
         request.usesLanguageCorrection = true
         try VNImageRequestHandler(cgImage: image).perform([request])
         return (request.results ?? []).compactMap { line in
-            // What it takes for Hindi in other scripts it is hardly sure of.
-            line.topCandidates(1).first.flatMap { text in
-                languages.isEmpty || text.confidence >= 0.5
-                    ? ReadText.Line(text: text.string, frame: line.boundingBox) : nil
+            line.topCandidates(1).first.map {
+                (ReadText.Line(text: $0.string, frame: line.boundingBox), $0.confidence)
             }
         }
     }

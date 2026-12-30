@@ -11,6 +11,7 @@ final class CopyTextSettings {
         static let showsNotice = "copyText.showsNotice"
         static let showsInMenuBar = "copyText.showsInMenuBar"
         static let keepsRecent = "copyText.keepsRecent"
+        static let mixedScripts = "copyText.mixedScripts"
     }
 
     /// Whether the tool is on.
@@ -28,6 +29,10 @@ final class CopyTextSettings {
             if !keepsRecent { recent = [] }
         }
     }
+    /// The scripts whose words are looked for in English lines.
+    var mixedScripts: [MixedScript] {
+        didSet { defaults.set(mixedScripts.map(\.rawValue), forKey: Key.mixedScripts) }
+    }
     /// The texts copied last, newest first. Never saved, as they can be private: they go when Gauge quits.
     var recent: [String] = []
 
@@ -36,13 +41,22 @@ final class CopyTextSettings {
 
     @ObservationIgnored private let defaults: UserDefaults
 
-    init(defaults: UserDefaults = .standard) {
+    init(defaults: UserDefaults = .standard, preferredLanguages: [String] = Locale.preferredLanguages) {
         self.defaults = defaults
         isEnabled = defaults.object(forKey: Key.enabled) as? Bool ?? false
         joinsLines = defaults.object(forKey: Key.joinsLines) as? Bool ?? false
         showsNotice = defaults.object(forKey: Key.showsNotice) as? Bool ?? true
         showsInMenuBar = defaults.object(forKey: Key.showsInMenuBar) as? Bool ?? true
         keepsRecent = defaults.object(forKey: Key.keepsRecent) as? Bool ?? false
+        mixedScripts =
+            defaults.stringArray(forKey: Key.mixedScripts)?.compactMap(MixedScript.init)
+            ?? MixedScript.standard(preferredLanguages: preferredLanguages)
+    }
+
+    /// Whether the words of `script` are looked for in English lines.
+    subscript(looksFor script: MixedScript) -> Bool {
+        get { mixedScripts.contains(script) }
+        set { mixedScripts = MixedScript.allCases.filter { $0 == script ? newValue : mixedScripts.contains($0) } }
     }
 
     /// Puts `text` at the top of the recent ones, if they are kept.

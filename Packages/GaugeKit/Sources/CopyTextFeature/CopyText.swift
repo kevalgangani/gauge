@@ -19,8 +19,10 @@ public final class CopyText: SettingsTool {
             SystemSettingsPage.screenRecording.open()
         }
         var chooseArea: @MainActor () async -> URL? = { await ScreenArea.choose() }
-        var read: @MainActor (URL) async throws -> ReadText = { try await TextReadingHelper.readInOwnProcess($0) }
-        var prepare: @MainActor () async -> Void = { await TextReadingHelper.prepare() }
+        var read: @MainActor (URL, [MixedScript]) async throws -> ReadText = {
+            try await TextReadingHelper.readInOwnProcess($0, $1)
+        }
+        var prepare: @MainActor ([MixedScript]) async -> Void = { await TextReadingHelper.prepare($0) }
         /// A picture for a screenshot; nil when it was cancelled.
         var takePicture: @MainActor (Screenshot) async -> URL? = { await $0.take() }
         /// Puts a picture on the clipboard, and says whether it could.
@@ -65,7 +67,7 @@ public final class CopyText: SettingsTool {
         set {
             let isTurnedOn = newValue && !settings.isEnabled
             settings.isEnabled = newValue
-            if isTurnedOn { Task { [mac] in await mac.prepare() } }
+            if isTurnedOn { Task { [mac, settings] in await mac.prepare(settings.mixedScripts) } }
         }
     }
 
@@ -83,9 +85,9 @@ public final class CopyText: SettingsTool {
 
     /// Its Settings page.
     public var tabs: [SettingsToolTab] {
-        let page = CopyTextSettingsView(settings: settings, mayTakePictures: mac.mayTakePictures) { [mac] in
-            mac.askForPermission()
-        }
+        let page = CopyTextSettingsView(
+            settings: settings, mayTakePictures: mac.mayTakePictures, askForPermission: mac.askForPermission,
+            prepare: { [mac] script in Task { await mac.prepare([script]) } })
         let title = LocalizedStringResource("Copy Text", bundle: .copyTextFeature)
         return [SettingsToolTab(id: "copyText", title: title, content: AnyView(page))]
     }
@@ -103,7 +105,7 @@ public final class CopyText: SettingsTool {
             try Task.checkCancellation()
             mac.show(.reading)
         }
-        let found = try? await mac.read(file)
+        let found = try? await mac.read(file, settings.mixedScripts)
         wait.cancel()
         guard let found else { return mac.show(.failed) }
         guard let text = found.clipboardText(joinsLines: settings.joinsLines) else { return mac.show(.nothing) }

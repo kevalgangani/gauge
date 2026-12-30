@@ -1,58 +1,77 @@
 import CoreGraphics
 
-/// Puts lines together that have Hindi and English words.
+/// Puts lines together that have words of another script among English ones.
 ///
 /// macOS's text recognition decides for each line which language it is in. In a line of mostly English words
-/// it then often takes a Hindi one for Latin letters, as "alușt" for "खोपड़ी". Told that the text is Hindi it
-/// reads those words, but leaves out lines without any, and mistakes some of the English: "।" for "|". So the
-/// Hindi words come from such a reading, and the others from one in English. The rupee sign is only known to the
-/// Hindi one as well.
-enum HindiLines {
-    /// Whether `text` has a word of Hindi, or of another language in its script, and not a stray letter only; or a
-    /// rupee sign.
-    static func hasHindi(_ text: String) -> Bool {
-        text.contains("₹") || text.unicodeScalars.lazy.filter(isHindi).prefix(2).count == 2
+/// it then often takes the others for Latin letters, as "alușt" for "खोपड़ी". Told of their language it reads
+/// them, but may leave out lines without any, and mistakes some of the English: "।" for "|". So those words
+/// come from such a reading, and the others from one in English.
+enum MixedLines {
+    /// A line as read in the language of a script.
+    struct Reading {
+        let script: MixedScript
+        let line: ReadText.Line
+        /// How sure macOS is of it, 1 being quite.
+        var confidence: Float = 1
     }
 
-    /// `lines`, with each one that `hindi` has too, and with Hindi words, put together anew from that and `english`.
+    /// `lines`, with each one that `readings` have too, and with words in their script, put together anew from
+    /// that and `english`. A line that several scripts claim goes to the one macOS is surest of, or else to the
+    /// first of them.
     static func corrected(
-        _ lines: [ReadText.Line], hindi: [ReadText.Line], english: [ReadText.Line]
+        _ lines: [ReadText.Line], readings: [Reading], english: [ReadText.Line]
     ) -> [ReadText.Line] {
         var corrected = lines
-        for line in hindi where hasHindi(line.text) {
+        var done: [ReadText.Line] = []
+        let surest = readings.enumerated().filter { $0.element.script.isIn($0.element.line.text) }
+            .sorted { ($1.element.confidence, $0.offset) < ($0.element.confidence, $1.offset) }
+        for (script, line) in surest.map({ ($0.element.script, $0.element.line) }) {
+            if done.contains(where: { isPart($0, of: line) }) { continue }
             let same = corrected.indices.filter { isPart(corrected[$0], of: line) }
             let width = same.map { corrected[$0].frame }.reduce(CGRect.null) { $0.union($1) }.width
             guard let first = same.first, line.frame.width > width * 0.9,
-                !same.contains(where: { isInAnotherScript(corrected[$0].text) })
+                isBetter(line.text, than: same.map { corrected[$0].text }.joined(separator: " "), script)
             else { continue }
             let words = english.filter { isPart($0, of: line) }.sorted { $0.frame.minX < $1.frame.minX }
             let text = words.map(\.text).joined(separator: " ")
-            let whole = merged(hindi: line.text, english: text)
+            let whole = merged(line.text, script, english: text)
             // Of a long line that reading can be little more than single letters.
-            guard single(whole) < single(text) + 3 else { continue }
+            guard single(whole, script) < single(text, script) + 3 else { continue }
             corrected[first] = ReadText.Line(text: whole, frame: line.frame)
+            done.append(line)
             for index in same.dropFirst().reversed() { corrected.remove(at: index) }
         }
         return corrected
     }
 
-    /// How many letters stand alone in `text`, those of Hindi left out.
-    private static func single(_ text: String) -> Int {
-        text.split(separator: " ").count { $0.count == 1 && $0.first?.isLetter == true && !isOnlyInHindi($0) }
+    /// Whether `reading`, in `script`, is to be believed rather than `text`, for which macOS chose a language.
+    private static func isBetter(_ reading: String, than text: String, _ script: MixedScript) -> Bool {
+        let letters = text.unicodeScalars.filter(\.properties.isAlphabetic)
+        let isLatin: (Unicode.Scalar) -> Bool = { $0.value < 0x370 || (0x1E00...0x1EFF).contains($0.value) }
+        let (own, others) = (letters.count(where: script.has), letters.count { !isLatin($0) && !script.has($0) })
+        // It recognized another script.
+        if others * 2 > letters.count { return false }
+        // Where it found the script itself it is right, but for the English among Hindi.
+        return script == .hindi || reading.unicodeScalars.count(where: script.has) > own
     }
 
-    /// The line that reads `hindi` in Hindi and `english` in English.
-    static func merged(hindi: String, english: String) -> String {
+    /// How many letters stand alone in `text`, those of `script` left out.
+    private static func single(_ text: String, _ script: MixedScript) -> Int {
+        text.split(separator: " ").count { $0.count == 1 && $0.first?.isLetter == true && !script.owns($0) }
+    }
+
+    /// The line that is `reading` when read in `script`, and `english` in English.
+    static func merged(_ reading: String, _ script: MixedScript, english: String) -> String {
         let others = english.split(separator: " ").map(String.init)
-        let words = joined(hindi.split(separator: " ").map(String.init), as: others)
+        let words = joined(reading.split(separator: " ").map(String.init), as: others)
         var whole: [String] = []
         // Between two words that both have, each has its own reading of the same.
         var (start, otherStart) = (0, 0)
         for (index, other) in pairs(words, others) + [(words.count, others.count)] {
-            whole += merged(words[start..<index], others[otherStart..<other])
+            whole += merged(words[start..<index], script, others[otherStart..<other])
             if index < words.count {
                 // After a Hindi word it can be the full stop it looks like.
-                let isFullStop = words[index] == "।" && index > 0 && isOnlyInHindi(words[index - 1])
+                let isFullStop = words[index] == "।" && index > 0 && script.owns(words[index - 1])
                 whole.append(isFullStop ? words[index] : others[other])
             }
             (start, otherStart) = (index + 1, other + 1)
@@ -60,11 +79,13 @@ enum HindiLines {
         return whole.joined(separator: " ")
     }
 
-    private static func merged(_ words: ArraySlice<String>, _ others: ArraySlice<String>) -> [String] {
+    private static func merged(
+        _ words: ArraySlice<String>, _ script: MixedScript, _ others: ArraySlice<String>
+    ) -> [String] {
         guard !others.isEmpty else { return Array(words) }
-        guard words.contains(where: isOnlyInHindi) else { return Array(others) }
+        guard words.contains(where: { script.owns($0) }) else { return Array(others) }
         guard words.count == others.count else { return Array(words) }
-        return zip(words, others).map { isOnlyInHindi($0) ? $0 : $1 }
+        return zip(words, others).map { script.owns($0) ? $0 : $1 }
     }
 
     /// `words`, with those together again that are one of `others` in pieces.
@@ -117,22 +138,5 @@ enum HindiLines {
         guard abs(frame.midY - all.midY) < min(frame.height, all.height) / 2 else { return false }
         let shared = min(frame.maxX, all.maxX) - max(frame.minX, all.minX)
         return shared > min(frame.width, all.width) / 2
-    }
-
-    /// A letter or a sign of the script of Hindi. The full stops look like other scripts' lines.
-    private static func isHindi(_ scalar: Unicode.Scalar) -> Bool {
-        (0x900...0x97F).contains(scalar.value) && scalar != "।" && scalar != "॥"
-    }
-
-    /// Whether only the Hindi reading can be right about `word`.
-    private static func isOnlyInHindi(_ word: some StringProtocol) -> Bool {
-        word.contains("₹") || word.unicodeScalars.contains(where: isHindi)
-    }
-
-    /// Whether most letters of `text` are neither Hindi nor Latin, which are mistaken for each other.
-    private static func isInAnotherScript(_ text: String) -> Bool {
-        let letters = text.unicodeScalars.filter(\.properties.isAlphabetic)
-        let isLatin: (Unicode.Scalar) -> Bool = { $0.value < 0x370 || (0x1E00...0x1EFF).contains($0.value) }
-        return letters.count { !isLatin($0) && !isHindi($0) } * 2 > letters.count
     }
 }

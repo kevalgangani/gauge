@@ -23,7 +23,7 @@ import Testing
                     self.log.append("choose")
                     return self.picture
                 },
-                read: { _ in ReadText(lines: [.init(text: self.text, frame: .zero)]) }, prepare: {},
+                read: { _, _ in ReadText(lines: [.init(text: self.text, frame: .zero)]) }, prepare: { _ in },
                 takePicture: { kind in
                     self.log.append("take \(kind)")
                     return self.picture
