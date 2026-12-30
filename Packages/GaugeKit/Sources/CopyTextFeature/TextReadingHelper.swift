@@ -106,7 +106,7 @@ public enum TextReadingHelper {
             let parts = try PicturePieces.parts(of: image, piece).map { part in
                 // Each part's memory goes before the next one's comes.
                 try autoreleasepool {
-                    try lines(inPart: PicturePieces.enlarged(part.image) ?? part.image, level).map { line in
+                    try lines(inPart: part.image, level).map { line in
                         ReadText.Line(text: line.text, frame: PicturePieces.frame(line.frame, in: part.rect, of: size))
                     }
                 }
@@ -118,14 +118,39 @@ public enum TextReadingHelper {
     private static func lines(
         inPart image: CGImage, _ level: VNRequestTextRecognitionLevel
     ) throws -> [ReadText.Line] {
+        let larger = try PicturePieces.enlarged(image).map { try lines(inBothLanguages: $0, level) } ?? []
+        // Now and then it finds nothing in a line that it reads in its own size.
+        return larger.isEmpty ? try lines(inBothLanguages: image, level) : larger
+    }
+
+    private static func lines(
+        inBothLanguages image: CGImage, _ level: VNRequestTextRecognitionLevel
+    ) throws -> [ReadText.Line] {
+        // No language is named: that would keep it from finding others.
+        let found = try lines(of: image, level, languages: [])
+        guard level == .accurate, let hindi = try? lines(of: image, level, languages: ["hi-IN", "en-US"]),
+            hindi.contains(where: { HindiLines.hasHindi($0.text) })
+        else { return found }
+        let english = (try? lines(of: image, level, languages: ["en-US"])) ?? []
+        return HindiLines.corrected(found, hindi: hindi, english: english)
+    }
+
+    /// The lines in `image` read as text in `languages`, or in those macOS finds if none are given.
+    private static func lines(
+        of image: CGImage, _ level: VNRequestTextRecognitionLevel, languages: [String]
+    ) throws -> [ReadText.Line] {
         let request = VNRecognizeTextRequest()
         request.recognitionLevel = level
-        // No languages are named: that would keep it from finding others.
-        request.automaticallyDetectsLanguage = true
+        request.automaticallyDetectsLanguage = languages.isEmpty
+        if !languages.isEmpty { request.recognitionLanguages = languages }
         request.usesLanguageCorrection = true
         try VNImageRequestHandler(cgImage: image).perform([request])
         return (request.results ?? []).compactMap { line in
-            line.topCandidates(1).first.map { ReadText.Line(text: $0.string, frame: line.boundingBox) }
+            // What it takes for Hindi in other scripts it is hardly sure of.
+            line.topCandidates(1).first.flatMap { text in
+                languages.isEmpty || text.confidence >= 0.5
+                    ? ReadText.Line(text: text.string, frame: line.boundingBox) : nil
+            }
         }
     }
 

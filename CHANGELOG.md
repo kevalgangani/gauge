@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- Copy Text reads Hindi words in lines that are mostly English, such as the title of a video. They often came out as Latin letters without any sense: "alușt" for "खोपड़ी".
+- Copy Text knows the rupee sign in English text.
+- Copy Text no longer finds nothing in some single lines of large letters.
+
 ## [2.3.1] - 2026-12-30
 
 ### Changed
