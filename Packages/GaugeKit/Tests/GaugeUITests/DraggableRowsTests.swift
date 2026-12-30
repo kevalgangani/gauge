@@ -44,9 +44,15 @@ import Testing
             let window = Mouse.window(for: OrderHost(model: model))
             defer { window.close() }
             try await ActiveApp.bringToFront(window)
-            let root = AccessibilityElement(of: try #require(window.contentView))
-            let row = try #require(root.all.first { $0.label.hasPrefix(id) }, "\(id)")
-            let frame = window.convertFromScreen(row.frame)
+            let content = try #require(window.contentView)
+            // On a busy Mac the rows may get their places late, and a drag begins where they are.
+            var place = CGRect.zero
+            let isPlaced = await waitUntil(each: window.layOut) {
+                place = AccessibilityElement(of: content).all.first { $0.label.hasPrefix(id) }?.frame ?? .zero
+                return !place.isEmpty
+            }
+            try #require(isPlaced, "\(id)")
+            let frame = window.convertFromScreen(place)
             let start = CGPoint(x: frame.midX, y: frame.midY)
             ActiveApp.keepInFront(window)
             try await Mouse.drag(from: start, to: CGPoint(x: start.x, y: start.y - distance), in: window)
@@ -63,7 +69,8 @@ import Testing
     ])
     func aRowGoesWhereItIsLetGo(id: String, distance: Double, expected: [String]) async throws {
         try await drag(id, by: distance)
-        #expect(model.ids == expected)
+        // There it may also be let go late.
+        #expect(await waitUntil { model.ids == expected }, "\(model.ids)")
     }
 
     @Test func whilePausedNothingIsDragged() async throws {
