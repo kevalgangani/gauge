@@ -60,13 +60,17 @@ final class ToolOrderTests {
         #expect(await waitUntil { self.model.instances.count == 3 })
     }
 
-    @Test func whetherTheToolIsOnMakesNoDifference() {
-        tool.isEnabled = true
-        controller.reload()
-        #expect(model.instances.last?.isShown == true)
+    /// As a module's items do: gone from the menu bar, and still in the list, to come back to their place.
+    @Test func turnedOffItsIconGoesAndKeepsItsPlace() async throws {
+        model.moveItem("tool.plain", to: 1)
         tool.isEnabled = false
-        controller.reload()
-        #expect(controller.displayedItemIDs.last == "tool.plain")
+        #expect(await waitUntil { self.controller.displayedItemIDs == ["cpu", "memory"] })
+        #expect(controller.toolItem == nil)
+        #expect(await waitUntil { self.model.instance(id: "tool.plain")?.isShown == false })
+        #expect(model.instances.map(\.id) == ["cpu", "tool.plain", "memory"])
+        tool.isEnabled = true
+        #expect(await waitUntil { self.controller.displayedItemIDs == ["cpu", "tool.plain", "memory"] })
+        #expect(controller.toolItem != nil)
     }
 
     @Test func leavingTheMenuBarTakesItAlong() {

@@ -22,6 +22,30 @@ struct ReadText: Codable, Equatable, Sendable {
         }
     }
 
+    /// The lines of `parts`, which are next to each other from left to right: what is beside a line goes on
+    /// with it.
+    static func joined(_ parts: [[Line]]) -> [Line] {
+        guard var whole = parts.first else { return [] }
+        for line in parts.dropFirst().joined() {
+            let start = whole.lastIndex { start in
+                start.frame.maxX <= line.frame.midX
+                    && abs(start.frame.midY - line.frame.midY) < min(start.frame.height, line.frame.height) / 2
+            }
+            guard let start else {
+                // Below the last line that is above it.
+                let above = whole.lastIndex { $0.frame.midY > line.frame.midY }
+                whole.insert(line, at: above.map { $0 + 1 } ?? 0)
+                continue
+            }
+            let (first, next) = (whole[start].text.unicodeScalars.last, line.text.unicodeScalars.first)
+            let isOneWord = first.map(isWrittenWithoutSpaces) ?? false && next.map(isWrittenWithoutSpaces) ?? false
+            whole[start] = Line(
+                text: whole[start].text + (isOneWord ? "" : " ") + line.text,
+                frame: whole[start].frame.union(line.frame))
+        }
+        return whole
+    }
+
     /// What stands between two lines that are joined: a break where a new paragraph or column begins, and
     /// nothing in scripts that are written without spaces.
     private static func separator(from line: Line, to next: Line) -> String {

@@ -28,7 +28,6 @@ struct CopyTextSettingsView: View {
             .foregroundStyle(.secondary)
         }
         .disabled(!settings.isEnabled)
-        // Not disabled with the rest: the menu can turn the tool on, and takes screenshots without it.
         Section {
             Toggle(isOn: $settings.showsInMenuBar) {
                 Text("Show in menu bar", bundle: .module)
@@ -42,6 +41,7 @@ struct CopyTextSettingsView: View {
         } header: {
             Text("Menu Bar", bundle: .module)
         }
+        .disabled(!settings.isEnabled)
         Section {
             LabeledContent {
                 if isAllowed {

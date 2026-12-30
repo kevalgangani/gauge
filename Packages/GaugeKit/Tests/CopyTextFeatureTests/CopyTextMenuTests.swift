@@ -42,6 +42,7 @@ import Testing
 
     private func tool(keepsRecent: Bool = false) -> CopyText {
         let tool = CopyText(settings: CopyTextSettings(defaults: defaults), mac: mac.mac())
+        tool.isEnabled = true
         tool.settings.keepsRecent = keepsRecent
         return tool
     }
@@ -65,13 +66,10 @@ import Testing
         #expect(titles(tool()) == ["Copy Text", "-", "Capture Area", "Capture Window", "Capture Full Screen"])
     }
 
-    /// The menu is there to start it without a visit to Settings.
-    @Test func aClickOnCopyTextTurnsItOnAndCopies() async throws {
+    @Test func aClickOnCopyTextCopies() async throws {
         let tool = tool()
-        #expect(!tool.isEnabled)
         try click("Copy Text", in: tool)
         #expect(await waitUntil { self.mac.log == ["choose", "copy Hello", "discard"] })
-        #expect(tool.isEnabled)
         #expect(mac.notices == [.copied("Hello")])
     }
 
@@ -87,8 +85,6 @@ import Testing
         try click(title, in: tool)
         #expect(await waitUntil { self.mac.log == ["take \(kind)", "copy picture", "discard"] })
         #expect(mac.notices == [.screenshotCopied])
-        // It has nothing to do with the text.
-        #expect(!tool.isEnabled)
     }
 
     @Test func aCancelledScreenshotChangesNothing() async {
@@ -118,13 +114,13 @@ import Testing
 
     @Test func textsAreKeptOnlyWhenWanted() async {
         let tool = tool()
-        await tool.copyFromMenu()
+        await tool.run()
         #expect(tool.recent.isEmpty)
         #expect(!titles(tool).contains("[Recently Copied]"))
         tool.settings.keepsRecent = true
         // Nothing to list yet.
         #expect(!titles(tool).contains("[Recently Copied]"))
-        await tool.copyFromMenu()
+        await tool.run()
         #expect(titles(tool).suffix(4) == ["-", "[Recently Copied]", "Hello", "Clear"])
     }
 
@@ -132,7 +128,7 @@ import Testing
         let tool = tool(keepsRecent: true)
         for text in ["1", "2", "3", "4", "5", "6", "4"] {
             mac.text = text
-            await tool.copyFromMenu()
+            await tool.run()
         }
         #expect(tool.recent == ["4", "6", "5", "3", "2"])
     }
@@ -140,7 +136,7 @@ import Testing
     @Test func aClickOnARecentTextCopiesAllOfItAgain() async throws {
         let tool = tool(keepsRecent: true)
         mac.text = "First line\nSecond line"
-        await tool.copyFromMenu()
+        await tool.run()
         mac.log = []
         try click("First line", in: tool)
         #expect(mac.log == ["copy First line\nSecond line"])
@@ -149,7 +145,7 @@ import Testing
     @Test func aLongTextIsCutInTheMenu() async {
         let tool = tool(keepsRecent: true)
         mac.text = String(repeating: "word ", count: 100)
-        await tool.copyFromMenu()
+        await tool.run()
         let title = titles(tool).first { $0.hasPrefix("word") } ?? ""
         #expect(title.count <= 41 && title.hasSuffix("…"))
     }
@@ -157,10 +153,10 @@ import Testing
     /// What was copied can be private: it goes with a click, and as soon as it is no longer wanted.
     @Test func theTextsAreForgottenOnClearAndWhenTurnedOff() async throws {
         let tool = tool(keepsRecent: true)
-        await tool.copyFromMenu()
+        await tool.run()
         try click("Clear", in: tool)
         #expect(tool.recent.isEmpty)
-        await tool.copyFromMenu()
+        await tool.run()
         tool.settings.keepsRecent = false
         tool.settings.keepsRecent = true
         #expect(tool.recent.isEmpty)
@@ -169,7 +165,7 @@ import Testing
     /// Only the switch is saved, never a text.
     @Test func noTextIsSaved() async {
         mac.text = "a secret"
-        await tool(keepsRecent: true).copyFromMenu()
+        await tool(keepsRecent: true).run()
         let saved = defaults.dictionaryRepresentation().values.map { String(describing: $0) }
         #expect(!saved.contains { $0.contains("a secret") })
     }
