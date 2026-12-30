@@ -39,6 +39,19 @@ import Testing
         #expect(found.clipboardText(joinsLines: true) == "end\nStart")
     }
 
+    /// A long line is read in parts, which some lines are too short to reach.
+    @Test func thePartsOfALineAreOneLineAgain() {
+        func line(_ text: String, x: CGFloat, y: CGFloat) -> ReadText.Line {
+            .init(text: text, frame: CGRect(x: x, y: y, width: 0.4, height: 0.1))
+        }
+        let whole = ReadText.joined([
+            [line("One", x: 0, y: 0.8), line("Short", x: 0, y: 0.6), line("日本", x: 0, y: 0.4)],
+            [line("two", x: 0.5, y: 0.81), line("語", x: 0.5, y: 0.39), line("alone", x: 0.5, y: 0.2)],
+        ])
+        #expect(whole.map(\.text) == ["One two", "Short", "日本語", "alone"])
+        #expect(whole[0].frame.minX == 0 && whole[0].frame.maxX == 0.9)
+    }
+
     @Test func aCodeCountsOnlyWithoutText() {
         #expect(ReadText(codes: ["https://example.com"]).clipboardText(joinsLines: false) == "https://example.com")
         #expect(ReadText(lines: lines([" "])).clipboardText(joinsLines: false) == nil)

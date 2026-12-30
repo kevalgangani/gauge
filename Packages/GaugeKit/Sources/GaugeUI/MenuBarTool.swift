@@ -3,7 +3,8 @@ import Foundation
 /// A ``SettingsTool`` with an icon of its own in the menu bar, whose click opens a menu.
 @MainActor
 public protocol MenuBarTool: SettingsTool {
-    /// Whether the icon is in the menu bar. Observable, so the icon comes and goes with it.
+    /// Whether the icon is in the menu bar while the tool is on. Observable, as `isEnabled` must be too: the icon
+    /// comes and goes with them.
     var isInMenuBar: Bool { get set }
     /// The icon's id in the saved menu bar order: never change it.
     var menuBarID: String { get }

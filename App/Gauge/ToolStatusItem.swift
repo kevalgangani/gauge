@@ -70,10 +70,12 @@ extension StatusBarController {
         logCreation(tool.menuBarID)
     }
 
-    /// Fills the menu bar again, and has Settings list its items again, each time the icon is switched on or off.
+    /// Fills the menu bar again, and has Settings list its items again, each time the tool or its
+    /// icon is switched on or off.
     func followTool() {
         withObservationTracking {
             _ = tool?.isInMenuBar
+            _ = tool?.isEnabled
         } onChange: { [weak self] in
             // The switch has its new value only after this.
             Task { @MainActor in

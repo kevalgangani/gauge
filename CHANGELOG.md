@@ -6,6 +6,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [2.3.1] - 2026-12-30
+
+### Changed
+
+- Copy Text reads better. Large areas, up to a whole display, are read in full: before, most of their text was missing. Small letters are mistaken less, most of all in Japanese, Chinese and lines that mix Hindi with English. Lines across a wide window are read to their end.
+
+### Fixed
+
+- Turning Copy Text off in Settings takes its icon out of the menu bar. Its place is kept for when it is on again.
+
 ## [2.3.0] - 2026-12-28
 
 ### Added
@@ -465,7 +475,8 @@ The first stable release. It has everything in the 1.0.0 betas below.
 - Temperature unit (Celsius or Fahrenheit) in Settings → General.
 - Added: Sparkle 2.10.1 update checks with consent on second launch; Settings → General → Updates; release workflow producing an unsigned .dmg and an EdDSA-signed appcast.
 
-[Unreleased]: https://github.com/kevalgangani/gauge/compare/v2.3.0...HEAD
+[Unreleased]: https://github.com/kevalgangani/gauge/compare/v2.3.1...HEAD
+[2.3.1]: https://github.com/kevalgangani/gauge/compare/v2.3.0...v2.3.1
 [2.3.0]: https://github.com/kevalgangani/gauge/compare/v2.2.0...v2.3.0
 [2.2.0]: https://github.com/kevalgangani/gauge/compare/v2.1.1...v2.2.0
 [2.1.1]: https://github.com/kevalgangani/gauge/compare/v2.1.0...v2.1.1

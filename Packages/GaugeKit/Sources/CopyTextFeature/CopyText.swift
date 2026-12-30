@@ -6,7 +6,7 @@ import SwiftUI
 /// Copies the text in an area of the screen: a shortcut or a click in the menu bar, a selection, and the text is
 /// on the clipboard. Its menu takes screenshots as well.
 ///
-/// It is off until the user turns it on in Settings or chooses it in the menu, and does nothing in between.
+/// It is off until the user turns it on in Settings, and does nothing between two uses.
 @MainActor
 @Observable
 public final class CopyText: SettingsTool {

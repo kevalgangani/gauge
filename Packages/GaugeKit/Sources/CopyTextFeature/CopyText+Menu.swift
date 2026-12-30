@@ -7,7 +7,7 @@ extension CopyText: MenuBarTool {
     /// How many characters of a text the menu shows.
     private static let titleLength = 40
 
-    /// Whether the icon is there. It is also while the tool is off, as its menu turns it on.
+    /// Whether the icon is there while the tool is on.
     public var isInMenuBar: Bool {
         get { settings.showsInMenuBar }
         set { settings.showsInMenuBar = newValue }
@@ -26,7 +26,7 @@ extension CopyText: MenuBarTool {
     public var menu: [ToolMenuEntry] {
         let copy = ToolMenuEntry.action(
             title: String(localized: "Copy Text", bundle: .module), shortcutID: Self.shortcutID,
-            run: { [weak self] in Task { await self?.copyFromMenu() } })
+            run: { [weak self] in Task { await self?.run() } })
         let start: [ToolMenuEntry] = [
             copy,
             .separator,
@@ -55,10 +55,4 @@ extension CopyText: MenuBarTool {
 
     /// The texts copied last, newest first; none unless the user wants them kept.
     var recent: [String] { settings.recent }
-
-    /// Copies text as the shortcut does, turning the tool on first if it's off.
-    func copyFromMenu() async {
-        if !isEnabled { isEnabled = true }
-        await run()
-    }
 }

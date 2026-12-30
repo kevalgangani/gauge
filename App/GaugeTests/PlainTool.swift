@@ -6,7 +6,7 @@ import SwiftUI
 @MainActor
 @Observable
 final class PlainTool: MenuBarTool {
-    var isEnabled = false
+    var isEnabled = true
     var tabs: [SettingsToolTab] { [] }
     func apply() {}
     var isInMenuBar = true

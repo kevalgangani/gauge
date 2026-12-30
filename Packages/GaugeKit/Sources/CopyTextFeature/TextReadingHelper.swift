@@ -90,7 +90,7 @@ public enum TextReadingHelper {
         return context.makeImage()
     }
 
-    private static func read(_ image: CGImage) throws -> ReadText {
+    static func read(_ image: CGImage) throws -> ReadText {
         var found = ReadText()
         // The quick way knows fewer letters, but works where macOS's better model doesn't load.
         found.lines = try (try? lines(in: image, .accurate)) ?? lines(in: image, .fast)
@@ -100,6 +100,23 @@ public enum TextReadingHelper {
 
     private static func lines(
         in image: CGImage, _ level: VNRequestTextRecognitionLevel
+    ) throws -> [ReadText.Line] {
+        let size = CGSize(width: image.width, height: image.height)
+        return try PicturePieces.pieces(of: image).flatMap { piece in
+            let parts = try PicturePieces.parts(of: image, piece).map { part in
+                // Each part's memory goes before the next one's comes.
+                try autoreleasepool {
+                    try lines(inPart: PicturePieces.enlarged(part.image) ?? part.image, level).map { line in
+                        ReadText.Line(text: line.text, frame: PicturePieces.frame(line.frame, in: part.rect, of: size))
+                    }
+                }
+            }
+            return ReadText.joined(parts)
+        }
+    }
+
+    private static func lines(
+        inPart image: CGImage, _ level: VNRequestTextRecognitionLevel
     ) throws -> [ReadText.Line] {
         let request = VNRecognizeTextRequest()
         request.recognitionLevel = level

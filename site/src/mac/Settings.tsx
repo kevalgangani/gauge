@@ -1553,9 +1553,9 @@ const Switcher = ({ mac, keys }: { mac: Mac; keys: (name: string) => ReactNode }
 const CopyText = ({ mac, keys }: { mac: Mac; keys: (name: string) => ReactNode }) => (
   <>
     <div inert={!mac.copyText} style={{ opacity: mac.copyText ? undefined : 0.5 }}>
-      <Rows groups={COPY_TEXT.slice(0, 2)} at="copyText" mac={mac} keys={keys} />
+      <Rows groups={COPY_TEXT.slice(0, 3)} at="copyText" mac={mac} keys={keys} />
     </div>
-    <Rows groups={COPY_TEXT.slice(2)} at="copyText permissions" mac={mac} keys={keys} />
+    <Rows groups={COPY_TEXT.slice(3)} at="copyText permissions" mac={mac} keys={keys} />
   </>
 );
 
