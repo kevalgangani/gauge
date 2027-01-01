@@ -82,6 +82,22 @@ struct StoreHarness: Sendable {
 
     func whenAskedForSpace(_ action: @escaping @Sendable () -> Void) { asking.withLock { $0 = action } }
 
+    /// Has the next rewrite wait in its middle, when the index is done and the file isn't, until it is told to stop.
+    /// If nobody does that, it goes on after 10 seconds. Returns whether it waits or has waited.
+    func holdRewrite() async -> @Sendable () -> Bool {
+        let interrupter = await store.interrupter
+        let asked = OSAllocatedUnfairLock(initialState: 0)
+        whenAskedForSpace {
+            let count = asked.withLock { asked in
+                asked += 1
+                return asked
+            }
+            guard count == 2 else { return }
+            for _ in 0..<10_000 where !interrupter.isStopped { usleep(1_000) }
+        }
+        return { asked.withLock { $0 } >= 2 }
+    }
+
     /// Saves `text` a second after the last one.
     @discardableResult
     func save(_ text: String, from app: String? = nil, isSecret: Bool = false) async throws -> Clip {

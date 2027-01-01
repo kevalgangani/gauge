@@ -142,7 +142,7 @@ extension RecorderTests {
             let busy = Task { try await harness.store.save("busy") }
             #expect(await waitUntil { harness.store.isHolding })
             let clearing = Task { try await harness.recorder.clearHistory() }
-            await Task.yield()
+            #expect(await waitUntil { harness.recorder.clearing != nil })
             var hasEnded = false
             let ending = Task {
                 await harness.recorder.flush()
