@@ -19,38 +19,43 @@ public final class Clipboard: SettingsTool {
     @ObservationIgnored let recorder: Recorder?
     /// Leads the user to allowing it.
     @ObservationIgnored let access: AccessSetup?
+    /// Finds the text in the pictures of the history; nil where nothing is saved.
+    @ObservationIgnored let imageText: ImageTextReader?
     /// The window with the history.
     @ObservationIgnored let panel: ClipPanelController?
-    /// Reads the text in a picture, for the search.
-    @ObservationIgnored private let readText: @Sendable (URL) async -> String?
 
     /// The tool, with the settings saved in the standard user defaults. It keeps what is copied in `directory`, a
-    /// folder of its own; with nil it reads and saves nothing. `readText` gives the text in the picture at a URL, or
-    /// nil when it finds none. `giveBackFocus` closes an open dropdown of the app, gives the focus back to the app that
-    /// had it before, and returns that one's process, or nil when there is nothing to give back: what is chosen in
-    /// the history goes there. `openSettings` opens the tool's page in Settings.
+    /// folder of its own; with nil it reads and saves nothing. `readText` gives the text in the picture at a URL:
+    /// empty when there is none, and nil when it got no answer. It throws when it couldn't begin. `giveBackFocus`
+    /// closes an open dropdown of the app, gives the focus back to the app that had it before, and returns that one's
+    /// process, or nil when there is nothing to give back: what is chosen in the history goes there. `openSettings`
+    /// opens the tool's page in Settings.
     public convenience init(
         directory: URL?, giveBackFocus: @escaping @MainActor () -> pid_t? = { nil },
         openSettings: @escaping @MainActor () -> Void = {},
-        readText: @escaping @Sendable (URL) async -> String?
+        readText: @escaping @Sendable (URL) async throws -> String?
     ) {
         let settings = ClipboardSettings()
-        let recorder = directory.map {
-            Recorder(mac: .live, settings: settings, store: ClipStore(directory: $0))
-        }
+        let store = directory.map { ClipStore(directory: $0) }
+        let recorder = store.map { Recorder(mac: .live, settings: settings, store: $0) }
         self.init(
-            settings: settings, recorder: recorder,
-            desktop: PanelDesktop(giveBackFocus: giveBackFocus, openSettings: openSettings),
-            readText: readText)
+            settings: settings, recorder: recorder, store: store,
+            desktop: PanelDesktop(giveBackFocus: giveBackFocus, openSettings: openSettings), readText: readText)
     }
 
     init(
-        settings: ClipboardSettings, recorder: Recorder? = nil, desktop: PanelDesktop = PanelDesktop(),
-        readText: @escaping @Sendable (URL) async -> String?
+        settings: ClipboardSettings, recorder: Recorder? = nil, store: ClipStore? = nil,
+        desktop: PanelDesktop = PanelDesktop(),
+        isLowPower: @escaping () -> Bool = { ProcessInfo.processInfo.isLowPowerModeEnabled },
+        temporaryFolder: URL = ImageTextReader.standardFolder,
+        readText: @escaping @Sendable (URL) async throws -> String?
     ) {
         self.settings = settings
         self.recorder = recorder
-        self.readText = readText
+        imageText = store.map {
+            ImageTextReader(
+                store: $0, settings: settings, read: readText, isLowPower: isLowPower, folder: temporaryFolder)
+        }
         panel = recorder.map { recorder in
             // Over the panel, which stays open when several items can't be pasted together.
             let notices = NoticePanel(level: .popUpMenu)
@@ -63,7 +68,11 @@ public final class Clipboard: SettingsTool {
             return ClipPanelController(model: model, desktop: desktop)
         }
         access = recorder.map { AccessSetup(recorder: $0) }
-        recorder?.onStatusChange = { [weak access] _ in access?.follow() }
+        recorder?.onStatusChange = { [weak access, weak imageText] status in
+            access?.follow()
+            imageText?.isPaused = status == .paused
+        }
+        recorder?.onSave = { [weak imageText] clip in if clip.kind == .image { imageText?.apply() } }
     }
 
     /// Whether the tool is on. Setting it saves it, and starts or stops the saving. Turned on without macOS's
@@ -78,14 +87,20 @@ public final class Clipboard: SettingsTool {
         }
     }
 
-    /// Starts or stops the saving to match the settings. Turned off, it has no history open.
+    /// Starts or stops the saving, and the reading of pictures, to match the settings. Turned off, it has no history
+    /// open.
     public func apply() {
         recorder?.apply()
+        imageText?.apply()
         if !settings.isEnabled { panel?.close() }
     }
 
     /// Waits for the copy that is being saved, and ends all else.
-    public func flush() async { await recorder?.flush() }
+    public func flush() async {
+        let ending = Task { [imageText] in await imageText?.flush() }
+        await recorder?.flush()
+        await ending.value
+    }
 
     /// Whether the sheet about macOS's permission is open.
     public var isSettingUp: Bool {

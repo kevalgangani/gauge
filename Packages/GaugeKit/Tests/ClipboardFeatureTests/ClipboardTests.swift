@@ -124,6 +124,34 @@ import Testing
         }
     }
 
+    /// A picture is found by its text soon after it was copied. Pausing keeps others from being read.
+    @Test func aCopiedPicturesTextIsRead() async throws {
+        try await RecorderHarness.run { harness async throws in
+            let reading = MadeUpReading()
+            let store = harness.store.store
+            let tool = Clipboard(
+                settings: harness.settings, recorder: harness.recorder, store: store, isLowPower: { false },
+                temporaryFolder: harness.store.parent.appending(path: "Temporary"),
+                readText: { [reading] in try await reading.read($0) })
+            tool.apply()
+            harness.mac.copy(.copied(try ImageTextHarness.picture(1)))
+            await harness.recorder.check()
+            await tool.imageText?.wake()
+            #expect(reading.given.count == 1)
+            #expect(try await store.count(.all, kind: nil, matching: "words") == 1)
+            harness.recorder.isPaused = true
+            try await store.deleteImageTexts()
+            tool.apply()
+            await tool.imageText?.wake()
+            #expect(reading.given.count == 1)
+            reading.isSlow = true
+            harness.recorder.isPaused = false
+            #expect(await waitUntil { reading.running == 1 })
+            await tool.flush()
+            #expect(reading.running == 0 && reading.stopped == 1)
+        }
+    }
+
     @Test func thePageHasOnlyRowsThatDoSomething() async throws {
         let tool = tool()
         tool.isEnabled = true

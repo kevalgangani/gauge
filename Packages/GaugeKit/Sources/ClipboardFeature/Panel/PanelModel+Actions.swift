@@ -180,8 +180,8 @@ extension PanelModel {
             didClose()
         }
         await waitForReturn(of: app)
-        // Something else may have been copied meanwhile.
-        guard mayWrite(turn) else { return }
+        // Here too, only what the user copied in the panel meanwhile stops it.
+        guard turn.number > writtenTurn else { return }
         let written = writtenTurn
         writtenTurn = turn.number
         let outcome = await paster.paste(items.map(\.content), plainText: plainText, into: app)
