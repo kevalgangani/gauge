@@ -18,16 +18,18 @@ import Testing
         "4111 1111 1111 1112", "StatusBarController.tool", "StatusBarController2", "makeClipboard()",
         "a_B3_cdefghijk", "IMG_2041.HEIC", "Report2027Final.pdf", "/Users/me/Xk9mQ2vL8", "me9@Example.com",
         "https://a.com/xK9mQ2vL8pR4", "550E8400-e29b-41d4-a716-446655440000",
-        "d0f6757a9c1b2e3f4a5b6c7d8e9f0a1b2c3d4e5f", "MacBookPro2027", "Donaudampfschifffahrt", "+49 170 1234567",
+        "d0f6757a9c1b2e3f4a5b6c7d8e9f0a1b2c3d4e5f", "MacBookPro2027", "legacyLoader.x86_64", "00-81-2A-9C-7C-09",
+        "UInt64(index", "Donaudampfschifffahrt", "+49 170 1234567",
     ])
     func isNotSecret(_ text: String) { #expect(!SecretFinder.looksSecret(text)) }
 
-    /// Each has letters of both cases and digits that change places often enough, so only what it is saves it.
+    /// Each has both cases and digits that change often enough, so only what it is saves it.
     @Test(arguments: [
-        "iPhone17ProMax256GB", "SHA256ToMD5Hash2", "Base64ToUTF8String", "makeV2ToV3Clip", "MacBookPro16M4Max",
-        "Screenshot_20270101_at_10h30", "user.Id3x4Z5", "x1Y2z::a4B5c6", "x1Y2z->a4B5c6", "x1Y2z3A4b5()",
-        "xK9mQ2vL8pR4.pdf", "a1B2c3D4e5@q4.de", "src/xK9mQ2vL8pR4", "550E8400-e29b-41D4-a716-446655440000",
-        "d0F6757a9C1b2E3f", "iPhone17とMac4台とiPad2台",
+        "HTTPS://a.com/xK9mQ2vL8pR4", "a1B2c3D4e5@q4.de", "~/xK9mQ2vL8pR4", "./xK9mQ2vL8pR4", "../xK9mQ2vL8pR4",
+        #"C:\xK9mQ2vL8pR4"#, "src/xK9mQ2vL8pR4@2x", "xK9mQ2vL8pR4.pdf", "AppIcon60x60@2x.png", "x1Y2z3.a4B5c6.d7E8",
+        "x1Y2_z3A4_b5C6", "550E8400-e29b-41D4-a716-446655440000", "d0F6757a9C1b2E3f", "0xd0F6757a9C1b2E3f",
+        "0a:1B:2c:3D:4e:5F", "x1Y2z3::a4B5c6", "x1Y2z3->a4B5c6", "x1Y2z3A4b5()", "$0.x1Y2z3A4b5+", "a+0xF1e2D3c4B5+",
+        "x1Y2z3(a4B5c6:", "x1Y2+abc.def+Z3", "iPhone17とMac4台とiPad2台",
     ])
     func aLookalikeIsNotSecret(_ text: String) { #expect(!SecretFinder.looksSecret(text)) }
 
@@ -51,6 +53,26 @@ import Testing
         #expect(!SecretFinder.looksSecret(key + " and more"))
     }
 
+    /// The kind of character changes once in four, not counting a capital before a small letter.
+    @Test func itTakesAChangeForEveryFourCharacters() {
+        #expect(SecretFinder.looksSecret("abcdE1fghijk"))  // d-E, E-1 and 1-f in 12
+        #expect(!SecretFinder.looksSecret("abcdE1fghijkl"))
+        #expect(!SecretFinder.looksSecret("abcdEfghijk1"))
+        #expect(SecretFinder.looksSecret("abcd#E1fghijk"))
+        #expect(!SecretFinder.looksSecret("XK9MQ2VL8PR4") && !SecretFinder.looksSecret("xk9mq2vl8pr4"))
+    }
+
+    @Test(arguments: [(12, 80), (20, 90)])
+    func mostRandomPasswordsAreFound(_ length: Int, _ percent: Int) {
+        var generator = Seeded()
+        let characters = Array("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789")
+        let found = (0..<2000).count { _ in
+            let password = (0..<length).compactMap { _ in characters.randomElement(using: &generator) }
+            return SecretFinder.looksSecret(String(password))
+        }
+        #expect(found * 100 >= percent * 2000)
+    }
+
     @Test func aWordHas12To64Characters() {
         #expect(!SecretFinder.looksSecret("xK9mQ2vL8pR"))
         let long = String(repeating: "xK9mQ2vL", count: 8)
@@ -63,5 +85,18 @@ import Testing
         #expect(!SecretFinder.looksSecret("42 4242424242"))
         #expect(SecretFinder.looksSecret("6304000000000000000"))
         #expect(!SecretFinder.looksSecret("63040000000000000000"))
+    }
+}
+
+/// The same numbers in every run (SplitMix64).
+private struct Seeded: RandomNumberGenerator {
+    private var state: UInt64 = 2027
+
+    mutating func next() -> UInt64 {
+        state &+= 0x9E37_79B9_7F4A_7C15
+        var mixed = state
+        mixed = (mixed ^ (mixed >> 30)) &* 0xBF58_476D_1CE4_E5B9
+        mixed = (mixed ^ (mixed >> 27)) &* 0x94D0_49BB_1331_11EB
+        return mixed ^ (mixed >> 31)
     }
 }

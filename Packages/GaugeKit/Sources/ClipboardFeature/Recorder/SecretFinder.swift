@@ -47,32 +47,54 @@ enum SecretFinder {
         word.hasPrefix("eyJ") && word.wholeMatch(of: /[\w\-]+\.[\w\-]+\.[\w\-]+/.asciiOnlyWordCharacters()) != nil
     }
 
-    /// 12 to 64 characters with both cases and digits, which change places with letters at least three times.
+    /// 12 to 64 characters with both cases and digits, where the kind of character changes once in four or more.
     private static func isRandom(_ word: String) -> Bool {
         // Only ASCII: Japanese and Chinese write whole sentences without a space.
-        guard (12...64).contains(word.utf8.count), word.utf8.allSatisfy({ (0x21...0x7E).contains($0) }),
-            word.contains(where: \.isLowercase), word.contains(where: \.isUppercase)
-        else { return false }
-        let areDigits = word.filter { $0.isLetter || $0.isNumber }.map(\.isNumber)
-        let changes = zip(areDigits, areDigits.dropFirst()).count { $0 != $1 }
-        return changes >= 3 && !isSomethingElse(word) && !isMadeOfWords(word)
-    }
-
-    /// Whether `word` is an address, a path, an email, a file name, a UUID, a hash or code.
-    private static func isSomethingElse(_ word: String) -> Bool {
-        word.contains { $0 == "/" || $0 == "\\" }
-            || word.wholeMatch(of: /[^@]+@[^@]+\.[A-Za-z]{2,}/) != nil
-            || word.wholeMatch(of: /.+\.(?:[a-z0-9]{2,5}|[A-Z0-9]{2,5})/) != nil
-            || word.wholeMatch(of: /(?:0x)?[0-9A-Fa-f]+(?:-[0-9A-Fa-f]+)*/) != nil
-            || word.contains(/[A-Za-z](?:[._()]|::|->)[A-Za-z]|\(\)/)
-    }
-
-    /// Whether at least three in five letters are in words, which start at capitals and end at anything else than
-    /// a letter: `iPhone17ProMax256GB` is i, Phone, Pro, Max and GB. A word has three letters and a vowel.
-    private static func isMadeOfWords(_ word: String) -> Bool {
-        let inWords = word.matches(of: /[A-Z]+(?![a-z])|[A-Z]?[a-z]+/).map(\.output).filter {
-            $0.count >= 3 && $0.contains(/[AEIOUYaeiouy]/)
+        guard (12...64).contains(word.utf8.count), word.utf8.allSatisfy({ (0x21...0x7E).contains($0) }) else {
+            return false
         }
-        return 5 * inWords.reduce(0) { $0 + $1.count } >= 3 * word.count(where: \.isLetter)
+        let kinds = word.map(Kind.init)
+        guard [.lowercase, .uppercase, .digit].allSatisfy(kinds.contains) else { return false }
+        let changes = zip(kinds, kinds.dropFirst()).count { first, second in
+            // A capital starts a word.
+            first != second && !(first == .uppercase && second == .lowercase)
+        }
+        return changes * 4 >= kinds.count && !isAddressOrName(word) && !isNumber(word) && !isCode(word)
+    }
+
+    private enum Kind {
+        case lowercase, uppercase, digit, symbol
+
+        init(_ character: Character) {
+            if character.isLowercase {
+                self = .lowercase
+            } else if character.isUppercase {
+                self = .uppercase
+            } else {
+                self = character.isNumber ? .digit : .symbol
+            }
+        }
+    }
+
+    /// Whether `word` is an address, an email, a path or a file name.
+    private static func isAddressOrName(_ word: String) -> Bool {
+        word.prefixMatch(of: /(?:https?:\/\/|~?\/|\.\.?\/|[a-z]:[\/\\])/.ignoresCase()) != nil
+            || word.wholeMatch(of: /[\w.+\-]+@[\w\-]+\.[\w.]+/) != nil
+            || word.wholeMatch(of: /[\w.@\-]+(?:\/[\w.@\-]+)+/) != nil
+            || word.wholeMatch(of: /.+\.[A-Za-z0-9]{1,5}/) != nil
+    }
+
+    /// Whether `word` is a UUID, a hexadecimal number such as a hash, or the address of a network device.
+    private static func isNumber(_ word: String) -> Bool {
+        UUID(uuidString: word) != nil
+            || word.wholeMatch(of: /(?:0x)?[0-9A-Fa-f]+/) != nil
+            || word.wholeMatch(of: /[0-9A-Fa-f]{2}(?:[:\-][0-9A-Fa-f]{2}){5}/) != nil
+    }
+
+    /// Whether `word` is names joined by dots or underscores, or has something in it that code has.
+    private static func isCode(_ word: String) -> Bool {
+        word.wholeMatch(of: /[\w\-]+(?:\.[\w\-]+)+/) != nil
+            || word.wholeMatch(of: /[A-Za-z0-9]+(?:_+[A-Za-z0-9]+)+/) != nil
+            || word.contains(/::|->|\(\)|\$[0-9]\.|0x[0-9A-Fa-f]|[A-Za-z0-9]{2}\(|[A-Za-z]{3}\.[A-Za-z]{3}/)
     }
 }

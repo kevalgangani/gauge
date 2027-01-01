@@ -60,18 +60,24 @@ struct ClipReader {
     private func content(of items: [NSPasteboardItem], source: ClipSource) -> Copied? {
         let files = items.compactMap(fileURL)
         if !files.isEmpty { return copied(files, source: source) }
-        let texts = items.compactMap { item in
+        var texts = items.compactMap { item in
             item.string(forType: .string).flatMap { Self.isBlank($0) ? nil : (item: item, text: $0) }
         }
         if texts.isEmpty, let picture = picture(in: items) {
             return Copied(kind: .image, text: "", forms: [picture], source: source)
         }
         if let color = color(in: items, source: source) { return color }
+        // Some apps copy a link as an address only.
+        let isAddress = texts.isEmpty
+        if isAddress { texts = items.compactMap { item in Self.address(in: item).map { (item: item, text: $0) } } }
         guard let first = texts.first else { return nil }
         let text = texts.map(\.text).joined(separator: "\n")
         var forms = [ClipForm(type: NSPasteboard.PasteboardType.string.rawValue, data: Data(text.utf8))]
         // The styles of several texts can't be put together.
-        if texts.count == 1 { forms += [.rtf, .html].compactMap { form($0, of: first.item) } }
+        if texts.count == 1 {
+            let others: [NSPasteboard.PasteboardType] = isAddress ? [.URL, .rtf, .html] : [.rtf, .html]
+            forms += others.compactMap { form($0, of: first.item) }
+        }
         let (kind, main) = Self.kind(of: text)
         return Copied(kind: kind, text: main, forms: forms, source: source)
     }
@@ -94,13 +100,9 @@ struct ClipReader {
     /// References to `files`, without opening them; nil when all are gone.
     private func copied(_ files: [URL], source: ClipSource) -> Copied? {
         let kept = files.compactMap { file in
-            (try? file.bookmarkData()).map { (name: file.lastPathComponent, bookmark: $0) }
+            (try? file.bookmarkData()).map { (url: file, bookmark: $0) }
         }
-        guard !kept.isEmpty else { return nil }
-        let type = NSPasteboard.PasteboardType.fileURL.rawValue
-        return Copied(
-            kind: .files, text: kept.map(\.name).joined(separator: "\n"),
-            forms: kept.map { ClipForm(type: type, data: $0.bookmark) }, source: source)
+        return kept.isEmpty ? nil : Copied(files: kept, source: source)
     }
 
     // MARK: Pictures and colors
@@ -143,6 +145,11 @@ struct ClipReader {
         guard word.wholeMatch(of: /#(?:[0-9A-Fa-f]{3}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})/) != nil else { return nil }
         let digits = word.dropFirst().uppercased()
         return "#" + (digits.count == 3 ? digits.map { "\($0)\($0)" }.joined() : digits)
+    }
+
+    /// The web address `item` has as such.
+    private static func address(in item: NSPasteboardItem) -> String? {
+        item.string(forType: .URL).flatMap { isLink($0) ? $0 : nil }
     }
 
     private static func isLink(_ word: String) -> Bool {

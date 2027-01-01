@@ -102,9 +102,23 @@ import Testing
         #expect(try copied(read([picture])).forms == [ClipForm(type: type, data: Data([1]))])
     }
 
+    @Test func anAddressWithoutTextIsALink() throws {
+        let address = Data("https://a.com/x".utf8)
+        let link = try copied(read([item([.URL: address])]))
+        #expect(link.kind == .link && link.text == "https://a.com/x")
+        #expect(
+            link.forms == [
+                ClipForm(type: "public.utf8-plain-text", data: address), ClipForm(type: "public.url", data: address),
+            ])
+        #expect(read([item([.URL: Data("ftp://a.com".utf8)])]) == .nothing)
+        // A picture with the address it is from stays a picture, and a text a text.
+        #expect(try copied(read([item([.URL: address, .png: Data([1])])])).kind == .image)
+        #expect(try copied(read([item([.URL: address, .string: Data("a".utf8)])])).text == "a")
+    }
+
     // MARK: Files
 
-    private func withFolder(_ body: (URL) throws -> Void) throws {
+    private func withFolder(_ body: @MainActor (URL) throws -> Void) throws {
         let folder = FileManager.default.temporaryDirectory.appending(path: "gauge-clip-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: folder) }
@@ -137,6 +151,25 @@ import Testing
             try Data().write(to: here)
             #expect(try copied(read([file(gone), file(here)])).text == "here.txt")
             #expect(read([file(gone)]) == .nothing)
+        }
+    }
+
+    /// "Copied again" goes by the digest, and the names alone would take one report for the other.
+    @Test func filesOfTheSameNameInTwoFoldersAreTwoItems() throws {
+        try withFolder { folder in
+            let files = try ["a", "b"].map { name in
+                let inside = folder.appending(path: name)
+                try FileManager.default.createDirectory(at: inside, withIntermediateDirectories: true)
+                let file = inside.appending(path: "report.pdf")
+                try Data().write(to: file)
+                return file
+            }
+            @MainActor func digest(_ files: [URL]) throws -> Data { try copied(read(files.map(file))).digest }
+            #expect(try digest([files[0]]) != digest([files[1]]))
+            #expect(try digest([files[0]]) == digest([files[0]]))
+            // The same file by another way of writing its path.
+            #expect(try digest([files[0]]) == digest([folder.appending(path: "b/../a/report.pdf")]))
+            #expect(try digest(files) != digest(files.reversed()))
         }
     }
 
@@ -228,6 +261,8 @@ import Testing
         let text = Copied(kind: .text, text: "a", forms: [form], source: front)
         #expect(text.digest == Data(SHA256.hash(data: Data("text\0a".utf8))))
         let image = Copied(kind: .image, text: "", forms: [form], source: front)
+        let files = Copied(files: [(URL(filePath: "/a/b"), Data()), (URL(filePath: "/c"), Data())], source: front)
+        #expect(files.digest == Data(SHA256.hash(data: Data("files\0/a/b\0/c".utf8))))
         #expect(image.digest == Data(SHA256.hash(data: Data("image\0".utf8) + [1, 2])))
     }
 }

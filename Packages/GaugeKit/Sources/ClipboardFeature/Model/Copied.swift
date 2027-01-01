@@ -1,3 +1,4 @@
+import AppKit
 import CryptoKit
 import Foundation
 
@@ -28,16 +29,36 @@ struct Copied: Equatable, Sendable {
     var source: ClipSource
     /// Whether it looks like a password, a key or a card number, and is shown only when asked for.
     var isSecret = false
+    /// Tells whether the same was copied before: the SHA-256 of the kind, a zero, and the main content. That is
+    /// the picture, the paths of the files with a zero between them, and for anything else the text.
+    let digest: Data
 
     /// How much room it takes.
     var byteCount: Int { forms.reduce(0) { $0 + $1.data.count } }
 
-    /// Tells whether the same was copied before: the SHA-256 of the kind, a zero, and the text or the picture.
-    var digest: Data {
+    /// Anything but files: their names alone don't tell them apart, so they have an `init` of their own.
+    init(kind: ClipKind, text: String, forms: [ClipForm], source: ClipSource) {
+        let main = kind == .image ? forms.first?.data ?? Data() : Data(text.utf8)
+        self.init(kind: kind, text: text, forms: forms, source: source, main: main)
+    }
+
+    /// Files, each with the bookmark that finds it again.
+    init(files: [(url: URL, bookmark: Data)], source: ClipSource) {
+        let paths = files.map(\.url.standardizedFileURL.path)
+        self.init(
+            kind: .files, text: files.map(\.url.lastPathComponent).joined(separator: "\n"),
+            forms: files.map { ClipForm(type: NSPasteboard.PasteboardType.fileURL.rawValue, data: $0.bookmark) },
+            source: source, main: Data(paths.joined(separator: "\0").utf8))
+    }
+
+    private init(kind: ClipKind, text: String, forms: [ClipForm], source: ClipSource, main: Data) {
+        self.kind = kind
+        self.text = text
+        self.forms = forms
+        self.source = source
         var hash = SHA256()
-        hash.update(data: Data(kind.rawValue.utf8))
-        hash.update(data: Data([0]))
-        hash.update(data: kind == .image ? forms.first?.data ?? Data() : Data(text.utf8))
-        return Data(hash.finalize())
+        hash.update(data: Data(kind.rawValue.utf8) + [0])
+        hash.update(data: main)
+        digest = Data(hash.finalize())
     }
 }
