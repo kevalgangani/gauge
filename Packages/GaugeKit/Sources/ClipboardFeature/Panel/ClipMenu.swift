@@ -174,7 +174,8 @@ extension CollectionColor {
         case .mint: .systemMint
         case .blue: .systemBlue
         case .purple: .systemPurple
-        case .pink: .systemPink
+        // The system's pink is nearly its red, and the same to some.
+        case .pink: NSColor(srgbRed: 245 / 255, green: 145 / 255, blue: 235 / 255, alpha: 1)
         }
     }
 }

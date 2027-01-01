@@ -26,7 +26,22 @@ struct SearchField: NSViewRepresentable {
 
     func updateNSView(_ field: NSSearchField, context: Context) {
         if field.stringValue != model.search { field.stringValue = model.search }
+        // Not while a dialog is open.
+        field.isEnabled = context.environment.isEnabled
         (field as? OpeningSearchField)?.isOpen = model.isOpen
+    }
+
+    /// Gives the keyboard to the search field in `view`, with the insertion point after what was typed. False when it
+    /// isn't there, or can't be used yet.
+    static func takeKeyboard(in view: NSView?) -> Bool {
+        guard let view, let field = find(in: view), field.isEnabled, view.window?.makeFirstResponder(field) == true
+        else { return false }
+        field.currentEditor()?.selectedRange = NSRange(location: field.stringValue.utf16.count, length: 0)
+        return true
+    }
+
+    private static func find(in view: NSView) -> OpeningSearchField? {
+        view as? OpeningSearchField ?? view.subviews.lazy.compactMap { find(in: $0) }.first
     }
 
     @MainActor

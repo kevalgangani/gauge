@@ -84,8 +84,8 @@ extension Mac {
             pressPaste: { KeyPresser.pressPaste() })
     }
 
-    /// Puts each of `urls` on `board` as an item, and `forms` in the first.
-    private static func write(_ forms: [ClipForm], _ urls: [URL], to board: NSPasteboard) -> Int? {
+    /// Each of `urls` as an item of a pasteboard, with `forms` in the first.
+    static func items(_ forms: [ClipForm], _ urls: [URL]) -> [NSPasteboardItem] {
         let items =
             urls.isEmpty
             ? [NSPasteboardItem()]
@@ -95,6 +95,11 @@ extension Mac {
                 return item
             }
         for form in forms { items.first?.setData(form.data, forType: NSPasteboard.PasteboardType(form.type)) }
+        return items
+    }
+
+    private static func write(_ forms: [ClipForm], _ urls: [URL], to board: NSPasteboard) -> Int? {
+        let items = items(forms, urls)
         let count = board.clearContents()
         // It fails when another app took the clipboard just now.
         return board.writeObjects(items) ? count : nil

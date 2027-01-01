@@ -26,7 +26,8 @@ public struct AccessibilityElement {
     public var text: String {
         guard let value = value("accessibilityValue") ?? value("accessibilityValueDescription") else { return "" }
         // An element of its own, made anew at each look.
-        if role == NSAccessibility.Role.radioGroup.rawValue, let segment = value as? NSObject {
+        let groups = [NSAccessibility.Role.radioGroup.rawValue, NSAccessibility.Role.tabGroup.rawValue]
+        if groups.contains(role), let segment = value as? NSObject {
             return AccessibilityElement(object: segment).label
         }
         return "\(value)"
@@ -39,6 +40,8 @@ public struct AccessibilityElement {
     public var isEnabled: Bool { scalar("accessibilityEnabled") as? Bool ?? false }
     /// Whether it is the chosen one of several.
     public var isSelected: Bool { scalar("accessibilitySelected") as? Bool ?? false }
+    /// Whether it is the chosen segment of a segmented control, which says so by its value.
+    public var isChosenSegment: Bool { role == NSAccessibility.Role.radioButton.rawValue && text == "1" }
     /// What it is for, as help and hints say.
     public var help: String { value("accessibilityHelp") as? String ?? "" }
     /// Whether it can be pressed, as VoiceOver offers it.

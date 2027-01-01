@@ -24,7 +24,7 @@ import Testing
         }
     }
 
-    private func write(_ view: some View, named name: String, size: CGSize) async throws {
+    func write(_ view: some View, named name: String, size: CGSize) async throws {
         for isDark in [false, true] {
             let host = NSHostingView(
                 // The blur of what is behind a window can't be drawn: this is the look without it.
@@ -41,10 +41,29 @@ import Testing
         }
     }
 
-    private func write(
+    func write(
         panel model: PanelModel, named name: String, width: CGFloat = 1_412, height: CGFloat = 338
     ) async throws {
         try await write(PanelView(model: model), named: name, size: CGSize(width: width, height: height))
+    }
+
+    /// As it is on a screen: with its blur, and the controls on glass.
+    func write(
+        glass model: PanelModel, named name: String, _ direction: LayoutDirection = .leftToRight,
+        quickLook: QuickLook? = nil, isQueueOpen: Bool = false, scrolledTo place: Double? = nil
+    ) async throws {
+        let view = PanelView(model: model, quickLook: quickLook, isQueueOpen: .constant(isQueueOpen))
+            .environment(\.layoutDirection, direction)
+        for isDark in [false, true] {
+            let window = DesktopWindow.make(view, PanelViewTests.size, over: Desktop())
+            defer { window.close() }
+            if let place, let lists = window.contentView?.first(ListScroller.self) {
+                lists.layoutSubtreeIfNeeded()
+                let most = lists.documentRect.width - lists.bounds.width
+                lists.scroll(to: CGPoint(x: most * place, y: 0))
+            }
+            try await WindowRenderer.write(window, named: name, isDark: isDark)
+        }
     }
 
     // MARK: The panel
@@ -55,6 +74,8 @@ import Testing
             await harness.open()
             let model = harness.model
             try await write(panel: model, named: "panel")
+            try await write(glass: model, named: "native-panel")
+            try await write(glass: model, named: "native-panel-queue", isQueueOpen: true)
             for index in [1, 2, 0] { model.select(model.clips[index].id, extending: index != 1, range: false) }
             try await write(panel: model, named: "panel-several")
             // With Increase Contrast.
@@ -71,30 +92,6 @@ import Testing
             await model.settle()
             try await write(panel: model, named: "panel-not-saving")
             try await write(panel: model, named: "panel-low", height: 272)
-        }
-    }
-
-    @Test func linesAboutPreviews() async throws {
-        try await Harness.run { harness async throws in
-            try await harness.fill()
-            await harness.open()
-            harness.model.problem = .skippedLink
-            try await write(panel: harness.model, named: "panel-skipped-link")
-            harness.model.problem = .noPreview
-            try await write(panel: harness.model, named: "panel-no-preview")
-        }
-    }
-
-    /// Also where only the first line has room.
-    @Test(arguments: [ClearingFailure.noRoom, .other])
-    func linesAboutAClearing(_ failure: ClearingFailure) async throws {
-        try await Harness.run { harness async throws in
-            try await harness.fill()
-            await harness.open()
-            harness.recorder.failedClearing = failure
-            let name = "panel-not-cleared-" + (failure == .noRoom ? "no-room" : "busy")
-            try await write(panel: harness.model, named: name)
-            try await write(panel: harness.model, named: name + "-narrow", width: 600)
         }
     }
 
@@ -123,12 +120,35 @@ import Testing
         }
     }
 
+    @Test func manyCollections() async throws {
+        try await Harness.run { harness async throws in
+            let names = [
+                "Travel", "Recipes", "Reading list", "Gifts", "Garden", "Music", "House", "Bicycles", "Films",
+                "Letters",
+                "Everything for the summer in the hills",
+            ]
+            try await harness.fill(
+                collections: names.enumerated().map {
+                    ($1, CollectionColor.allCases[$0 % CollectionColor.allCases.count])
+                })
+            await harness.open()
+            harness.model.filter = .collection(try #require(harness.model.collections.last).id)
+            await harness.model.settle()
+            try await write(panel: harness.model, named: "panel-many")
+            try await write(glass: harness.model, named: "native-panel-many")
+            for (name, place) in [("start", 0), ("middle", 0.5)] {
+                try await write(glass: harness.model, named: "native-panel-many-\(name)", scrolledTo: place)
+            }
+        }
+    }
+
     @Test func rightToLeft() async throws {
         try await Harness.run { harness async throws in
             try await harness.fill()
             await harness.open()
             let view = PanelView(model: harness.model).environment(\.layoutDirection, .rightToLeft)
             try await write(view, named: "panel-right-to-left", size: PanelViewTests.size)
+            try await write(glass: harness.model, named: "native-panel-right-to-left", .rightToLeft)
         }
     }
 
@@ -140,46 +160,6 @@ import Testing
                 PanelView(model: harness.model, patience: .zero), named: "panel-slow", size: PanelViewTests.size)
             harness.store.letGo()
             try await busy.value
-        }
-    }
-
-    @Test func emptyPanels() async throws {
-        try await Harness.run { harness async throws in
-            await harness.open()
-            let model = harness.model
-            try await write(panel: model, named: "empty-history")
-            model.filter = .pinned
-            try await write(panel: model, named: "empty-pinned")
-            model.search = "harbor"
-            try await write(panel: model, named: "empty-no-matches")
-            model.search = ""
-            let collection = try await harness.store.store.addCollection("Travel", .mint)
-            model.filter = .collection(collection.id)
-            await model.settle()
-            try await write(panel: model, named: "empty-collection")
-            model.filter = .all
-            harness.settings.isEnabled = true
-            harness.recorder.apply()
-            harness.recorder.isPaused = true
-            try await write(panel: model, named: "empty-paused")
-            harness.mac.access = .denied
-            harness.recorder.isPaused = false
-            try await write(panel: model, named: "empty-access-denied")
-        }
-    }
-
-    @Test func emptyWhenNothingCanBeSaved() async throws {
-        try await Harness.run { harness async throws in
-            let folder = harness.store.directory.appending(path: "Blobs")
-            try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: folder.path)
-            harness.settings.isEnabled = true
-            harness.recorder.apply()
-            harness.mac.copy(String(repeating: "lost ", count: 20_000))
-            await harness.recorder.check()
-            await harness.open()
-            try await write(panel: harness.model, named: "empty-cannot-save")
-            harness.model.problem = .loading
-            try await write(panel: harness.model, named: "empty-cannot-load")
         }
     }
 

@@ -104,6 +104,9 @@ extension Recorder {
         onFailedClearing?(failure)
     }
 
+    /// The panel says it no more until it fails again.
+    func hideFailedClearing() { hidesFailedClearing = hasFailedToClear }
+
     /// Gets how a clearing from before the start went, when a change or the next try ended it.
     func lateClearingEnded(_ failure: ClearingFailure?) {
         if let failure { sayNotClearedLate(failure) } else { failedClearing = nil }
