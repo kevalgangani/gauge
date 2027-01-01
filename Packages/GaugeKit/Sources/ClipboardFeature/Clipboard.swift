@@ -146,6 +146,10 @@ public final class Clipboard: SettingsTool {
     /// The tabs of its Settings page.
     public var tabs: [SettingsToolTab] {
         let general = LocalizedStringResource("General", bundle: .clipboardFeature)
-        return [SettingsToolTab(id: "general", title: general, content: AnyView(GeneralTab(settings: settings)))]
+        let links = LocalizedStringResource("Links", bundle: .clipboardFeature)
+        return [
+            SettingsToolTab(id: "general", title: general, content: AnyView(GeneralTab(settings: settings))),
+            SettingsToolTab(id: "links", title: links, content: AnyView(LinksTab(settings: settings))),
+        ]
     }
 }

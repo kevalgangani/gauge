@@ -7,6 +7,9 @@
     "Allow it in System Settings, under %@." : {
       "comment" : "Clipboard, a notice on the screen for a few seconds, second line, below 'Gauge can't paste these together yet'. %@ is the list in System Settings > Privacy & Security, by macOS's own name: 'Accessibility', or 'System & App Protection Override' in newer versions."
     },
+    "Cancel" : {
+      "comment" : "Clipboard settings, tab Links: the question before previews of links are turned on. The button that leaves them off."
+    },
     "Choose **Allow** for Gauge under Paste from Other Apps. Until then, nothing is saved." : {
       "comment" : "Clipboard, the sheet about macOS's permission to read what other apps copy, second step, above the button 'Open System Settings'. 'Paste from Other Apps' is a list in System Settings under Privacy & Security and 'Allow' a choice there: use macOS's own words for both. Keep the asterisks, which make the word bold."
     },
@@ -34,6 +37,15 @@
     "Gauge now saves what you copy" : {
       "comment" : "Clipboard, the sheet about macOS's permission to read what other apps copy: title of its last step, and what VoiceOver says then."
     },
+    "Gauge opens each link you copy to get its title and image." : {
+      "comment" : "Clipboard settings, tab Links: below the switch 'Show previews of links'. 'Its' is the title of the web page and the picture that the page offers for previews."
+    },
+    "Gauge skips links that look like sign-in, password reset or local network links." : {
+      "comment" : "Clipboard settings, tab Links: the question before previews of links are turned on. The second paragraph. Don't promise that such links are never opened: Gauge can't recognize all of them."
+    },
+    "Gauge will open each link you copy to get its title and image. Each site sees your IP address, as when you visit it." : {
+      "comment" : "Clipboard settings, tab Links: the question before previews of links are turned on. The first paragraph. The user agrees to this, so it has to be exact."
+    },
     "General" : {
       "comment" : "Clipboard settings: the first tab, in the toolbar."
     },
@@ -42,6 +54,9 @@
     },
     "It may read what you copy, but can't write its history. It tries again each time you copy." : {
       "comment" : "Clipboard, the sheet about macOS's permission to read what other apps copy: below the title 'Gauge can't save right now'. 'It' is Gauge."
+    },
+    "Links" : {
+      "comment" : "Clipboard settings: the second tab, in the toolbar, about copied links to web pages."
     },
     "macOS hasn't asked yet. Copy something in any app, and it will." : {
       "comment" : "Clipboard, the sheet about macOS's permission to read what other apps copy: below the title of its first step, after 'Continue', when macOS didn't ask its question, as with an empty clipboard."
@@ -70,6 +85,9 @@
     "Pinned" : {
       "comment" : "Clipboard, the name of the list with the items the user pinned, beside 'History' and the user's own collections. No collection can have this name."
     },
+    "Remove tracking from links" : {
+      "comment" : "Clipboard settings, tab Links: a switch. 'Tracking' is the part of a web address that only tells the site where its visitor came from."
+    },
     "Resume Saving" : {
       "comment" : "Clipboard, menu of its icon in the menu bar: a command, in place of 'Pause Saving' while that is so."
     },
@@ -78,6 +96,18 @@
     },
     "Show in menu bar" : {
       "comment" : "Clipboard settings: a switch. Whether the tool's icon is in the menu bar."
+    },
+    "Show Previews" : {
+      "comment" : "Clipboard settings, tab Links: the question before previews of links are turned on. The button that turns them on."
+    },
+    "Show previews of links" : {
+      "comment" : "Clipboard settings, tab Links: a switch. With it on, the history shows each copied link with the picture and title of its page."
+    },
+    "Show previews of links?" : {
+      "comment" : "Clipboard settings, tab Links: the question before previews of links are turned on. Its title."
+    },
+    "Takes out parts such as utm_source and fbclid when you paste." : {
+      "comment" : "Clipboard settings, tab Links: below the switch 'Remove tracking from links'. utm_source and fbclid are names in web addresses and stay as they are."
     },
     "That couldn't be copied" : {
       "comment" : "Clipboard, a notice on the screen for a few seconds: what the user chose couldn't be put on the clipboard."
@@ -90,6 +120,9 @@
     },
     "What you copy from now on is kept on this Mac." : {
       "comment" : "Clipboard, the sheet about macOS's permission to read what other apps copy: below the title 'Gauge now saves what you copy'."
+    },
+    "With previews on, each site sees your IP address, as when you visit it. Gauge skips links that look like sign-in, password reset or local network links." : {
+      "comment" : "Clipboard settings, tab Links: the note below the two switches. Don't promise that such links are never opened: Gauge can't recognize all of them."
     },
     "Works in any app, instead of what the app does with these keys. ⇧⌘V is often Paste and Match Style." : {
       "comment" : "Clipboard settings: below the shortcut 'Show History', whose keys are ⇧⌘V at first. Paste and Match Style: as macOS names this command in the Edit menu of its apps."

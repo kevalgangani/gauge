@@ -155,8 +155,8 @@ import Testing
     @Test func thePageHasOnlyRowsThatDoSomething() async throws {
         let tool = tool()
         tool.isEnabled = true
-        #expect(tool.tabs.map(\.id) == ["general"])
-        #expect(tool.tabs.map { String(localized: $0.title) } == ["General"])
+        #expect(tool.tabs.map(\.id) == ["general", "links"])
+        #expect(tool.tabs.map { String(localized: $0.title) } == ["General", "Links"])
         let page = HostedView(form: try #require(tool.tabs.first).content)
         let elements = try await page.elements()
         #expect(elements.map(\.spoken).filter { !$0.isEmpty } == ["Show in menu bar", "1"])

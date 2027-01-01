@@ -44,7 +44,9 @@ import UniformTypeIdentifiers
     @Test func onlyWhatMakesThePictureIsKept() throws {
         var png = sound
         for name in ["iTXt", "zTXt", "iCCP"] { png.insert(MadeUpPNG.packed(name, bytes: 10)) }
-        for name in ["tEXt", "eXIf", "acTL", "abcd", "ABCD"] { png.insert(.init(name: name, content: Data([1, 2, 3]))) }
+        for name in ["tEXt", "eXIf", "acTL", "abcd", "ABCD"] {
+            png.insert(.init(name: name, content: Data([1, 2, 3])))
+        }
         png.insert(.init(name: "gAMA", content: Data([0, 0, 0xB1, 0x8F])))
         png.insert(.init(name: "gAMA", content: Data([0, 0, 0, 1])))
         // What comes after the end isn't read either.
