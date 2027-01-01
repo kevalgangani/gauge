@@ -140,9 +140,11 @@ let package = Package(
         .testTarget(name: "CopyTextFeatureTests", dependencies: ["CopyTextFeature", "GaugeUI", "GaugeTestSupport"]),
         // The Clipboard tool: keeps what was copied, to find and paste it again.
         .target(
-            name: "ClipboardFeature", dependencies: ["GaugeUI"],
+            name: "ClipboardFeature", dependencies: ["GaugeCore", "GaugeUI", "SQLiteKit"],
             resources: [.process("Resources/Localizable.xcstrings")]),
-        .testTarget(name: "ClipboardFeatureTests", dependencies: ["ClipboardFeature", "GaugeUI", "GaugeTestSupport"]),
+        .testTarget(
+            name: "ClipboardFeatureTests",
+            dependencies: ["ClipboardFeature", "GaugeUI", "SQLiteKit", "GaugeTestSupport"]),
         // The feature registry: depends on every feature module (one entry per feature).
         .target(
             name: "GaugeFeatures",

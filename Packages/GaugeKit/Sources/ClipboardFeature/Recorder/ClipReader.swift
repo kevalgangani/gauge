@@ -179,37 +179,15 @@ struct ClipReader {
                 forms.append(form)
             }
         }
-        let (kind, main) = Self.kind(of: text)
+        let (kind, main) = ClipKind.find(in: text)
         let parts = texts.count > 1 ? texts.map(\.text) : []
         return (Copied(kind: kind, text: main, forms: forms, source: source), parts)
     }
 
     private static func isBlank(_ text: String) -> Bool { text.allSatisfy(\.isWhitespace) }
 
-    /// What `text` is, and its main content: a color in one way of writing, an address without the space
-    /// around it, and any other text as it is.
-    private static func kind(of text: String) -> (ClipKind, String) {
-        let word = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        if let color = color(word) { return (.color, color) }
-        return isLink(word) ? (.link, word) : (.text, text)
-    }
-
-    /// `#RGB`, `#RRGGBB` or `#RRGGBBAA` with every digit and in capitals.
-    private static func color(_ word: String) -> String? {
-        guard word.wholeMatch(of: /#(?:[0-9A-Fa-f]{3}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})/) != nil else { return nil }
-        let digits = word.dropFirst().uppercased()
-        return "#" + (digits.count == 3 ? digits.map { "\($0)\($0)" }.joined() : digits)
-    }
-
     /// The web address `item` has as such.
     private static func address(in item: NSPasteboardItem) -> String? {
-        item.string(forType: .URL).flatMap { isLink($0) ? $0 : nil }
-    }
-
-    private static func isLink(_ word: String) -> Bool {
-        guard word.prefixMatch(of: /https?:\/\//.ignoresCase()) != nil, !word.contains(where: \.isWhitespace) else {
-            return false
-        }
-        return URL(string: word)?.host()?.isEmpty == false
+        item.string(forType: .URL).flatMap { ClipKind.isLink($0) ? $0 : nil }
     }
 }

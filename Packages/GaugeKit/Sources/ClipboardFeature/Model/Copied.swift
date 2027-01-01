@@ -51,6 +51,18 @@ struct Copied: Equatable, Sendable {
             source: source, main: Data(paths.joined(separator: "\0").utf8))
     }
 
+    /// One that was saved, with the digest it had: bookmarks don't give the paths back that it was made of.
+    init(
+        saved kind: ClipKind, text: String, forms: [ClipForm], source: ClipSource, isSecret: Bool, digest: Data
+    ) {
+        self.kind = kind
+        self.text = text
+        self.forms = forms
+        self.source = source
+        self.isSecret = isSecret
+        self.digest = digest
+    }
+
     private init(kind: ClipKind, text: String, forms: [ClipForm], source: ClipSource, main: Data) {
         self.kind = kind
         self.text = text
