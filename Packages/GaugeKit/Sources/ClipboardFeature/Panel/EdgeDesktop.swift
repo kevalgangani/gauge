@@ -48,6 +48,12 @@ struct EdgeDesktop {
     }
     /// Runs an action each time the Dock's settings change, for as long as what it returns is kept.
     var watchDock: @MainActor (@escaping @MainActor () -> Void) -> AnyObject = { DockObserver(action: $0) }
+    /// Whether the Mac is locked; nil when macOS doesn't tell.
+    var isLocked: () -> Bool? = {
+        guard let session = CGSessionCopyCurrentDictionary() as? [String: Any] else { return nil }
+        // The key is there only while it is locked.
+        return session["CGSSessionScreenIsLocked"] as? Bool ?? false
+    }
     /// Tells of changed screens, also when the Dock takes more or less of one.
     var center = NotificationCenter.default
     /// Tells of sleep and other Spaces.

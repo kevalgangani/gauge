@@ -29,6 +29,8 @@ final class EdgeHarness {
     private(set) var tileReadings = 0
     var isButtonHeld = false { didSet { lastButton = uptime } }
     private var lastButton: TimeInterval = 0
+    /// What macOS says of the lock, if it does.
+    var isLocked: Bool?
     let workspace = NotificationCenter()
     let locks = NotificationCenter()
     private(set) var pointer = CGPoint(x: 500, y: 500)
@@ -81,7 +83,7 @@ final class EdgeHarness {
             watchDock: { action in
                 self.onDockChange = action
                 return self.center
-            }, center: center, workspace: workspace, locks: locks)
+            }, isLocked: { self.isLocked }, center: center, workspace: workspace, locks: locks)
     }
 
     /// Runs `body` with a watcher that is on, and ends its waits.
