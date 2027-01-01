@@ -26,8 +26,8 @@ enum PreviewPictures {
     /// was in the file. Nil when it is no picture or too large. A very tall one gets narrower than `width`.
     static func small(_ data: Data, width: Int = 900) -> Data? {
         let options = [kCGImageSourceShouldCache: false] as CFDictionary
-        guard let source = CGImageSourceCreateWithData(data as CFData, options),
-            let type = CGImageSourceGetType(source) as String?, types.contains(type),
+        guard let data = PictureFile.cleaned(data), let source = CGImageSourceCreateWithData(data as CFData, options),
+            let type = CGImageSourceGetType(source) as String?, types.contains(type), isCleaned(data, type),
             let (index, size) = largest(in: source, isIcon: type == UTType.ico.identifier)
         else { return nil }
         let scale = min(1, Double(width) / size.width, Double(2 * width) / size.height)
@@ -37,7 +37,21 @@ enum PreviewPictures {
             kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceCreateThumbnailWithTransform: true,
             kCGImageSourceThumbnailMaxPixelSize: side, kCGImageSourceShouldCacheImmediately: true,
         ]
-        return CGImageSourceCreateThumbnailAtIndex(source, index, thumbnail as CFDictionary).flatMap(encoded)
+        return CGImageSourceCreateThumbnailAtIndex(source, index, thumbnail as CFDictionary).flatMap { image in
+            // A photo with a second picture in its file, as phones make them, comes with an alpha channel that it
+            // doesn't have.
+            encoded(image, isOpaque: type == UTType.jpeg.identifier || Self.isOpaque(image))
+        }
+    }
+
+    /// Whether ``PictureFile`` saw the same in `data` as ImageIO: a PNG or an icon that it took for something else
+    /// still has everything in it.
+    private static func isCleaned(_ data: Data, _ type: String) -> Bool {
+        switch type {
+        case UTType.png.identifier: data.starts(with: PictureFile.pngStart)
+        case UTType.ico.identifier: data.starts(with: PictureFile.iconStart)
+        default: true
+        }
     }
 
     /// Whether a picture of that many pixels, with `depth` bits for each color, is small enough to be read. All of the
@@ -70,8 +84,11 @@ enum PreviewPictures {
         return isTurned ? CGSize(width: height, height: width) : CGSize(width: width, height: height)
     }
 
-    private static func encoded(_ image: CGImage) -> Data? {
-        let isOpaque = [CGImageAlphaInfo.none, .noneSkipFirst, .noneSkipLast].contains(image.alphaInfo)
+    private static func isOpaque(_ image: CGImage) -> Bool {
+        [CGImageAlphaInfo.none, .noneSkipFirst, .noneSkipLast].contains(image.alphaInfo)
+    }
+
+    private static func encoded(_ image: CGImage, isOpaque: Bool) -> Data? {
         let type = isOpaque ? UTType.jpeg : .png
         let data = NSMutableData()
         guard let target = CGImageDestinationCreateWithData(data, type.identifier as CFString, 1, nil) else {
