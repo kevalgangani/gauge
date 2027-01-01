@@ -21,7 +21,7 @@ enum MadeUpPicture {
     }
 
     static func data(
-        _ width: Int, _ height: Int, type: UTType = .png, hasAlpha: Bool = false, orientation: Int = 1
+        _ width: Int, _ height: Int, type: UTType = .png, hasAlpha: Bool = false, orientation: Int = 1, frames: Int = 1
     ) -> Data {
         let alpha = hasAlpha ? CGImageAlphaInfo.premultipliedLast : .noneSkipLast
         let data = NSMutableData()
@@ -32,10 +32,17 @@ enum MadeUpPicture {
         else { return Data() }
         context.setFillColor(CGColor(red: 1, green: 0, blue: 0, alpha: hasAlpha ? 0.5 : 1))
         context.fill(CGRect(x: 0, y: 0, width: width, height: height))
+        // ImageIO refuses a GIF by itself when its file is very small for its size.
+        context.setFillColor(CGColor(red: 0, green: 0, blue: 1, alpha: 1))
+        for number in 0..<(type == .gif ? width * height / 200 : 0) {
+            context.fill(CGRect(x: number * 7_919 % width, y: number * 104_729 % height, width: 5, height: 5))
+        }
         guard let image = context.makeImage(),
-            let target = CGImageDestinationCreateWithData(data, type.identifier as CFString, 1, nil)
+            let target = CGImageDestinationCreateWithData(data, type.identifier as CFString, frames, nil)
         else { return Data() }
-        CGImageDestinationAddImage(target, image, [kCGImagePropertyOrientation: orientation] as CFDictionary)
+        for _ in 0..<frames {
+            CGImageDestinationAddImage(target, image, [kCGImagePropertyOrientation: orientation] as CFDictionary)
+        }
         return CGImageDestinationFinalize(target) ? data as Data : Data()
     }
 
@@ -102,12 +109,12 @@ enum MadeUpPicture {
     }
 
     @Test func aVeryTallOneIsNotSavedWhole() throws {
-        #expect(try small(MadeUpPicture.data(900, 18_000)).height <= 1_800)
+        #expect(try small(MadeUpPicture.data(900, 17_000)).height <= 1_800)
     }
 
     /// A small file can be a huge picture.
     @Test func aHugePictureIsNotRead() {
-        let data = MadeUpPicture.data(8_000, 4_001)
+        let data = MadeUpPicture.data(5_000, 3_201)
         #expect(!data.isEmpty && data.count < 1_000_000 && PreviewPictures.small(data) == nil)
     }
 
@@ -116,28 +123,59 @@ enum MadeUpPicture {
         let small = MadeUpPicture.deep(1_000, 500, bits: 16, type: .png)
         #expect(MadeUpPicture.depth(of: small) == 16)
         #expect(try self.small(small) == Look("public.jpeg", 900, 450))
-        #expect(PreviewPictures.small(MadeUpPicture.deep(5_000, 4_000, bits: 16, type: .png)) == nil)
+        #expect(PreviewPictures.small(MadeUpPicture.deep(4_000, 2_001, bits: 16, type: .png)) == nil)
         let floats = MadeUpPicture.deep(5_656, 5_656, bits: 32, type: .tiff)
         #expect(MadeUpPicture.depth(of: floats) == 32 && PreviewPictures.small(floats) == nil)
     }
 
     @Test func itCountsTheRoomAPictureTakes() {
-        func fits(_ width: Double, _ height: Double, _ depth: Double?) -> Bool {
-            PreviewPictures.fits(width: width, height: height, depth: depth)
+        func fits(_ width: Double, _ height: Double, _ depth: Double?, isMoving: Bool = false) -> Bool {
+            PreviewPictures.fits(width: width, height: height, depth: depth, isMoving: isMoving)
         }
-        #expect(fits(8_000, 4_000, 8) && !fits(8_000, 4_001, 8))
-        #expect(fits(8_000, 4_000, 1) && !fits(8_000, 4_001, 1))
-        #expect(fits(4_000, 4_000, 16) && !fits(4_000, 4_001, 16) && fits(4_000, 4_000, 10))
+        #expect(fits(4_000, 4_000, 8) && !fits(4_000, 4_001, 8))
+        #expect(fits(4_000, 4_000, 1) && !fits(4_000, 4_001, 1))
+        #expect(fits(4_000, 2_000, 16) && !fits(4_000, 2_001, 16) && fits(4_000, 2_000, 10))
+        #expect(fits(2_000, 2_000, 8, isMoving: true) && !fits(2_000, 2_001, 8, isMoving: true))
         #expect(!fits(10, 10, 32) && !fits(10, 10, nil) && !fits(10, 10, 0))
     }
 
     /// Those that pages use say how deep they are. One that doesn't is refused.
-    @Test(arguments: [UTType.png, .jpeg, .gif, .heic, .ico, UTType("public.avif") ?? .data])
+    @Test(arguments: [UTType.png, .jpeg, .gif, .ico, UTType("public.avif") ?? .data])
     func theUsualKindsAreRead(_ type: UTType) throws {
         let data = MadeUpPicture.data(64, 64, type: type)
         // A Mac without an encoder for one, such as a virtual one, can't make it.
         guard !data.isEmpty else { return }
         #expect(try small(data).width == 64)
+    }
+
+    /// While one picture is read, those before and after it may be too.
+    @Test func aMovingPictureHasFewerPixels() throws {
+        #expect(try small(MadeUpPicture.data(2_500, 2_000, type: .gif)).width == 900)
+        let moving = MadeUpPicture.data(2_500, 2_000, type: .gif, frames: 2)
+        #expect(MadeUpPicture.look(at: moving)?.width == 2_500 && PreviewPictures.small(moving) == nil)
+        #expect(try small(MadeUpPicture.data(300, 200, type: .gif, frames: 2)).width == 300)
+    }
+
+    /// An icon has its sizes as pictures of one file, which don't move.
+    @Test func theLargestSizeOfAnIconIsTaken() throws {
+        #expect(try small(MadeUpPicture.data(64, 64, type: .ico, frames: 2)).width == 64)
+    }
+
+    /// What such a file says about its size can be wrong, and ImageIO believes the picture inside. One can also say
+    /// that it is an AVIF, which is the same container.
+    @Test(arguments: [UTType.heic, UTType("public.avif") ?? .data])
+    func whatIsInsideAContainerCounts(_ type: UTType) throws {
+        let data = MadeUpPicture.data(64, 64, type: type)
+        guard !data.isEmpty else { return }
+        for (brand, kind) in [("heic", "public.heic"), ("mif1", "public.heif"), ("avif", "public.avif")] {
+            var renamed = data
+            // The list of names goes from the 8th byte to the end of the first box, with a number in the second place.
+            for start in stride(from: 8, to: Int(data[3]), by: 4) where start != 12 {
+                renamed.replaceSubrange(start..<(start + 4), with: Data(brand.utf8))
+            }
+            #expect(MadeUpPicture.look(at: renamed)?.type == kind)
+            #expect((PreviewPictures.small(renamed) != nil) == (type != .heic && brand == "avif"), "\(brand)")
+        }
     }
 
     @Test func webPIsRead() throws {

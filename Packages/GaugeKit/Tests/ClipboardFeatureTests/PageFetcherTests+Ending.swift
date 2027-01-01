@@ -5,6 +5,14 @@ import os
 
 @testable import ClipboardFeature
 
+/// A page that breaks off after a title of one letter.
+struct BrokenPage: Sendable {
+    var type = "text/html"
+    var start = ""
+    var letter: [UInt8]
+    var title: String? = "\u{e9}"
+}
+
 /// How requests fail, and that each of them ends.
 extension PageFetcherTests {
     // MARK: Failures
@@ -86,12 +94,12 @@ extension PageFetcherTests {
     /// What was read until then counts if it says something, but only when the time was over.
     @Test func aSlowPageGivesWhatItHas() async throws {
         await withSite { site in
-            let start = [Data("<title>A</title><meta property=og:image content=/a.png><meta name=x".utf8)]
+            let start = [Data("<title>A</title><meta property=og:image content=https://a.com/a.png><meta name=x".utf8)]
             site["/a"] = Answer(body: start, failure: .timedOut)
             guard case .page(let tags, _) = await site.fetcher.page(site.url("/a")) else {
                 return #expect(Bool(false))
             }
-            #expect(tags.title == "A" && tags.images == [site.url("/a.png")])
+            #expect(tags.title == "A" && tags.images.map(\.absoluteString) == ["https://a.com/a.png"])
             site["/b"] = Answer(body: [Data("<title>Not yet all of".utf8)], failure: .timedOut)
             #expect(await site.fetcher.page(site.url("/b")) == .failed)
             site["/c"] = Answer(body: start, failure: .networkConnectionLost)
@@ -103,6 +111,36 @@ extension PageFetcherTests {
             #expect(await waitUntil { site.sent > 3 * start[0].count })
             task.cancel()
             #expect(await task.value == .failed)
+        }
+    }
+
+    /// What is after the break could change what is before it: how its letters are to be read, and where its
+    /// addresses begin.
+    @Test(arguments: [
+        BrokenPage(letter: [0xE9], title: nil), BrokenPage(letter: [0xC3, 0xA9]),
+        BrokenPage(type: "text/html; charset=windows-1252", letter: [0xE9]),
+        BrokenPage(start: "<meta charset=windows-1252>", letter: [0xE9]),
+    ])
+    func aBrokenPageGivesOnlyWhatIsSure(_ page: BrokenPage) async throws {
+        await withSite { site in
+            let rest =
+                "</title><meta property=og:image content=/a.png><meta property=og:image content=//b.com/b.png>"
+                + "<meta property=og:image content=HTTPS://c.com/c.png><link rel=icon href=i.png>"
+            let body = [Data((page.start + "<title>").utf8) + Data(page.letter) + Data(rest.utf8)]
+            var answer = Answer(headers: ["Content-Type": page.type], body: body, failure: .timedOut)
+            site["/a"] = answer
+            guard case .page(let tags, _) = await site.fetcher.page(site.url("/a")) else {
+                return #expect(Bool(false))
+            }
+            #expect(tags.title == page.title && !tags.isWhole)
+            #expect(tags.images.map { $0.absoluteString.lowercased() } == ["https://c.com/c.png"])
+            #expect(tags.icons == [site.url("/favicon.ico")])
+            answer.failure = nil
+            site["/a"] = answer
+            guard case .page(let whole, _) = await site.fetcher.page(site.url("/a")) else {
+                return #expect(Bool(false))
+            }
+            #expect(whole.title == "\u{e9}" && whole.isWhole && whole.images.count == 3)
         }
     }
 }

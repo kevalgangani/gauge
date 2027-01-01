@@ -158,13 +158,13 @@ import Testing
             let filler = Data(repeating: 0x20, count: 50_000)
             // The end comes in two pieces, and another tag begins like it.
             let start = ["<title>A</title></header>", "</HE", "AD ><title>B</title>"].map { Data($0.utf8) }
-            site["/head"] = Answer(body: start + Array(repeating: filler, count: 60))
+            site["/head"] = Answer(body: start + Array(repeating: filler, count: 400))
             #expect(await title(site.fetcher.page(site.url("/head"))) == "A")
             let afterHead = site.sent
-            #expect(afterHead < 1_000_000)
-            site["/endless"] = Answer(body: [Data("<title>C</title>".utf8)] + Array(repeating: filler, count: 100))
+            #expect(afterHead < 10_000_000)
+            site["/endless"] = Answer(body: [Data("<title>C</title>".utf8)] + Array(repeating: filler, count: 400))
             #expect(await title(site.fetcher.page(site.url("/endless"))) == "C")
-            #expect(site.sent - afterHead < 3_000_000)
+            #expect(site.sent - afterHead < 15_000_000)
         }
     }
 

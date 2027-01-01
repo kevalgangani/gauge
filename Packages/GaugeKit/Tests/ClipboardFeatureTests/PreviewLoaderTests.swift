@@ -222,6 +222,28 @@ import Testing
         }
     }
 
+    /// The time can be over before the page got to its picture, or to its title.
+    @Test func aPageThatBreaksOffIsNoReasonToLoseAPreview() async throws {
+        try await Harness.run { harness in
+            let image = "<meta property=og:image content=\(harness.site.url("/a.png"))>"
+            let pieces = ["<title>New</title>", image].map {
+                StubSite.Answer(body: [Data($0.utf8)], failure: .timedOut)
+            }
+            // Without a preview it is better than nothing.
+            harness.site["/b"] = pieces[0]
+            let bare = try await harness.load("/b").preview
+            #expect(bare?.state == .noImage && bare?.title == "New")
+            harness.put("Old", at: "/a", picture: "/a.png")
+            let clip = try await harness.load("/a")
+            for piece in pieces {
+                harness.site["/a"] = piece
+                await harness.loader.refresh(clip.id)
+                #expect(clip.preview?.state == .ready)
+                #expect(try await harness.preview(clip) == clip.preview)
+            }
+        }
+    }
+
     @Test func copiedAgainTheSavedPreviewIsUsed() async throws {
         try await Harness.run { harness in
             harness.put("A", at: "/a", picture: "/a.png")

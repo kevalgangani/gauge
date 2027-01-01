@@ -35,7 +35,11 @@ final class StubProtocol: URLProtocol, @unchecked Sendable {
     private func send(_ pieces: ArraySlice<Data>, of answer: StubSite.Answer, to site: StubSite) {
         guard !isStopped.withLock({ $0 }) else { return }
         guard let piece = pieces.first else {
-            if let failure = answer.failure { return fail(failure) }
+            if let failure = answer.failure {
+                // A session drops what it hasn't passed on by then, and a real failure takes its time.
+                let end = Timer(timeInterval: 0.1, repeats: false) { _ in self.fail(failure) }
+                return RunLoop.current.add(end, forMode: .common)
+            }
             if !answer.hangs { client?.urlProtocolDidFinishLoading(self) }
             return
         }

@@ -84,7 +84,7 @@ struct PageFetcher: Sendable {
     func page(_ url: URL) async -> Result {
         switch await load(url, .page, check: policy.allowed) {
         case .body(let data, let type, let last, let isWhole):
-            Self.page(PageTags(html: data, contentType: type, page: last), last: last, isWhole: isWhole)
+            Self.page(PageTags(html: data, contentType: type, page: last, isWhole: isWhole), last: last)
         case .siteRefused(let last): .siteRefused(last: last)
         case .policyRefused: .policyRefused
         case .offline: .offline
@@ -93,8 +93,8 @@ struct PageFetcher: Sendable {
     }
 
     /// A page that came only in part, as its time was over, counts if it got to a title or a picture.
-    private static func page(_ tags: PageTags, last: URL, isWhole: Bool) -> Result {
-        isWhole || tags.title != nil || !tags.images.isEmpty ? .page(tags, last: last) : .failed
+    private static func page(_ tags: PageTags, last: URL) -> Result {
+        tags.isWhole || tags.title != nil || !tags.images.isEmpty ? .page(tags, last: last) : .failed
     }
 
     /// Loads the picture at `url`, of at most `limit` bytes.

@@ -44,7 +44,7 @@ final class PreviewLoader {
         var isRefused = false
         /// Whether a picture couldn't be had for want of a network.
         var isOffline = false
-        /// Whether there may be a picture that couldn't be had.
+        /// Whether there may be a picture, or more of the page, that couldn't be had.
         var hasMissed = false
     }
 
@@ -192,8 +192,8 @@ final class PreviewLoader {
         guard isGoing else { return }
         let new = preview(of: link, findings, tries: job.isRefresh ? 1 : (old?.tries ?? 0) + 1)
         // One that is worse than what is there is no reason to lose that.
-        if let old, [.ready, .noImage].contains(old.state), new.state != .ready,
-            new.state != .noImage || findings.hasMissed
+        if let old, [.ready, .noImage].contains(old.state),
+            findings.hasMissed || ![.ready, .noImage].contains(new.state)
         {
             return
         }
@@ -227,7 +227,9 @@ final class PreviewLoader {
         for image in tags.images where !findings.isRefused && findings.image == nil && !Task.isCancelled {
             findings.image = await picture(image, PageFetcher.pictureLimit, width: 900, findings)
         }
-        if findings.image == nil, !tags.images.isEmpty { findings.hasMissed = true }
+        // A page that broke off can have had more, unless both were there by then.
+        findings.hasMissed =
+            findings.image == nil && !(tags.isWhole && tags.images.isEmpty) || !tags.isWhole && tags.title == nil
         guard findings.image == nil else { return }
         let isOffline = findings.isOffline
         for icon in tags.icons where !findings.isRefused && findings.icon == nil && !Task.isCancelled {
