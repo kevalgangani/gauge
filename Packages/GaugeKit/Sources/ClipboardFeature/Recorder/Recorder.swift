@@ -237,7 +237,7 @@ final class Recorder {
         let session = session
         let front = copy.front
         func isCurrent() -> Bool { isWatching && self.session == session && mac.changeCount() == copy.count }
-        await mac.wait(Self.delay)
+        await mac.sleep(Self.delay)
         guard isCurrent() else { return }
         access = currentAccess()
         guard access == .allowed else { return settle() }

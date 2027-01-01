@@ -1,4 +1,5 @@
 import AppKit
+import Carbon.HIToolbox
 import GaugeUI
 
 /// What Clipboard asks the Mac. Tests answer themselves.
@@ -22,9 +23,22 @@ struct Mac {
     /// The sound for something that was saved.
     var playSound: () -> Void
     /// Waits this long.
-    var wait: (Duration) async -> Void
+    var sleep: (Duration) async -> Void
     /// Runs an action every so many seconds, at most the second number of them late, until what it returns is called.
     var every: (TimeInterval, TimeInterval, @escaping @MainActor () -> Void) -> @MainActor () -> Void
+    /// Puts forms and files on the clipboard, in place of what is there. Returns the ``changeCount`` of that, or nil
+    /// when the clipboard didn't take them.
+    var write: ([ClipForm], [URL]) -> Int?
+    /// The process of the app in front.
+    var frontPID: () -> pid_t?
+    /// Whether Gauge may press keys in other apps.
+    var hasAccessibility: () -> Bool
+    /// Whether a password field, or an app that protects typing like one, keeps keys from other apps.
+    var hasSecureInput: () -> Bool
+    /// Whether the user holds Command, Shift, Option or Control.
+    var modifiersAreDown: () -> Bool
+    /// Presses ⌘V, and says whether it could.
+    var pressPaste: () -> Bool
 
     /// This Mac with its real clipboard.
     static var live: Mac { Mac(board: .general) }
@@ -48,7 +62,7 @@ extension Mac {
                 // not a text: one of macOS's sounds
                 NSSound(named: "Pop")?.play()
             },
-            wait: { try? await Task.sleep(for: $0) },
+            sleep: { try? await Task.sleep(for: $0) },
             every: { interval, tolerance, action in
                 let timer = Timer(timeInterval: interval, repeats: true) { _ in
                     MainActor.assumeIsolated(action)
@@ -57,6 +71,28 @@ extension Mac {
                 // Also while a menu is open or something is dragged.
                 RunLoop.main.add(timer, forMode: .common)
                 return { timer.invalidate() }
-            })
+            },
+            write: { Self.write($0, $1, to: board) },
+            frontPID: { NSWorkspace.shared.frontmostApplication?.processIdentifier },
+            hasAccessibility: { AXIsProcessTrusted() },
+            hasSecureInput: { IsSecureEventInputEnabled() },
+            modifiersAreDown: { KeyPresser.modifiersAreDown() },
+            pressPaste: { KeyPresser.pressPaste() })
+    }
+
+    /// Puts each of `urls` on `board` as an item, and `forms` in the first.
+    private static func write(_ forms: [ClipForm], _ urls: [URL], to board: NSPasteboard) -> Int? {
+        let items =
+            urls.isEmpty
+            ? [NSPasteboardItem()]
+            : urls.map { url in
+                let item = NSPasteboardItem()
+                item.setString(url.absoluteString, forType: .fileURL)
+                return item
+            }
+        for form in forms { items.first?.setData(form.data, forType: NSPasteboard.PasteboardType(form.type)) }
+        let count = board.clearContents()
+        // It fails when another app took the clipboard just now.
+        return board.writeObjects(items) ? count : nil
     }
 }

@@ -29,6 +29,20 @@ final class MadeUpMac {
     /// Happens in place of waiting.
     var whileWaiting: (Duration) async -> Void = { _ in }
 
+    /// The process in front.
+    var front: pid_t?
+    var hasAccessibility = true
+    var hasSecureInput = false
+    var keysAreDown = false
+    /// Whether the clipboard takes what is written.
+    var takesItems = true
+    /// Whether ⌘V can be pressed.
+    var pressesKeys = true
+    /// What was done to paste: "write", "released" when no key was held any more, and "press".
+    var log: [String] = []
+    /// What was put on the clipboard.
+    private(set) var written: [(forms: [ClipForm], urls: [URL])] = []
+
     /// The app that was said to be in front at each reading.
     private(set) var reads: [ClipSource] = []
     private(set) var counts = 0
@@ -81,7 +95,7 @@ final class MadeUpMac {
             frontApp: { self.app },
             openPasteboardSettings: { self.settingsOpened += 1 },
             playSound: { self.sounds += 1 },
-            wait: { duration in
+            sleep: { duration in
                 self.waits.append(duration)
                 await self.whileWaiting(duration)
             },
@@ -90,7 +104,27 @@ final class MadeUpMac {
                 let id = self.lastTimer
                 self.timers[id] = (Ticker(interval: interval, tolerance: tolerance), action)
                 return { self.timers[id] = nil }
+            },
+            write: { self.write($0, $1) },
+            frontPID: { self.front },
+            hasAccessibility: { self.hasAccessibility },
+            hasSecureInput: { self.hasSecureInput },
+            modifiersAreDown: {
+                if !self.keysAreDown { self.log.append("released") }
+                return self.keysAreDown
+            },
+            pressPaste: {
+                self.log.append("press")
+                return self.pressesKeys
             })
+    }
+
+    private func write(_ forms: [ClipForm], _ urls: [URL]) -> Int? {
+        log.append("write")
+        guard takesItems else { return nil }
+        written.append((forms, urls))
+        count += 1
+        return count
     }
 }
 

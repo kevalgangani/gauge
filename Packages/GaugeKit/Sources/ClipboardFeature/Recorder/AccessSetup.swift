@@ -67,7 +67,7 @@ final class AccessSetup {
         guard step != .done else { return }
         step = .done
         Task {
-            await recorder.mac.wait(Self.readingTime)
+            await recorder.mac.sleep(Self.readingTime)
             if step == .done { close() }
         }
     }

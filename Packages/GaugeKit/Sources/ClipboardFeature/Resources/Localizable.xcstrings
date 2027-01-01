@@ -1,6 +1,9 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "Allow %@ to paste these together" : {
+      "comment" : "Clipboard, a notice on the screen for a few seconds: the user chose several items, such as a picture and a text, that can't be on the clipboard together, and Gauge may not press keys yet to paste them one after another. %@ is the list in System Settings where the user allows it, by macOS's own name: 'Accessibility', or 'System & App Protection Override' in newer versions."
+    },
     "Allow Gauge in System Settings" : {
       "comment" : "Clipboard, the sheet about macOS's permission to read what other apps copy: title of its second step."
     },
@@ -12,6 +15,9 @@
     },
     "Continue" : {
       "comment" : "Clipboard, the sheet about macOS's permission to read what other apps copy: the button of its first step. macOS then asks its question."
+    },
+    "Copied. Press ⌘V to paste." : {
+      "comment" : "Clipboard, a notice on the screen for two seconds: the chosen item is on the clipboard, but Gauge couldn't paste it into the app in use by itself."
     },
     "Done" : {
       "comment" : "Clipboard, the sheet about macOS's permission to read what other apps copy: the button of its last step, which closes it."
