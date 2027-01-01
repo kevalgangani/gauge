@@ -22,27 +22,21 @@ actor ClipStore {
         var obsolete: [ClipFiles.File] = []
         /// Whether something that was copied or typed was deleted or replaced, and is to go from the files too.
         var erases = false
-        /// How many items it took out of the search's index.
-        var unindexed = 0
     }
 
     let files: ClipFiles
     let now: @Sendable () -> Date
     private var database: SQLiteDatabase?
     private var wasOpened = false
-    /// Whether SQLite erases a deleted text from the search's index by itself.
-    private var erasesIndex = true
-    private let mayEraseIndex: Bool
     /// Whether nothing that was deleted is in SQLite's log of changes, and all that was deleted is so on the disk.
     private(set) var isLogEmpty = false
-    /// When ``rewrite()`` last ran.
+    /// When the file was last rewritten, or that was tried.
     var lastRewrite: Date?
     private let announcer = ClipAnnouncer()
 
     /// A store in `directory`, which is its own: others mustn't put anything there. Nothing is read or written
-    /// until ``open()``. With `erasesIndex` false it does as where SQLite can't erase a text from the search's index.
-    init(directory: URL, erasesIndex: Bool = true, now: @escaping @Sendable () -> Date = { Date() }) {
-        mayEraseIndex = erasesIndex
+    /// until ``open()``.
+    init(directory: URL, now: @escaping @Sendable () -> Date = { Date() }) {
         files = ClipFiles(directory: directory)
         self.now = now
     }
@@ -51,27 +45,10 @@ actor ClipStore {
     /// the search's index, which is made anew; if more than that is damaged, it is replaced.
     func open() throws {
         guard database == nil else { return }
-        try ClipStoreError.translating { use(try openDatabase()) }
+        try ClipStoreError.translating { database = try openDatabase() }
         wasOpened = true
         // After a crash, what was deleted may still be in the log.
         emptyLog()
-    }
-
-    private func use(_ database: SQLiteDatabase) {
-        self.database = database
-        eraseFromIndex(in: database)
-    }
-
-    /// Has SQLite erase a deleted text from the search's index, if it can.
-    private func eraseFromIndex(in database: SQLiteDatabase) {
-        erasesIndex = mayEraseIndex && ClipSchema.erasesIndex(of: database)
-    }
-
-    /// Has the index written anew at the end of a change, in place of erasing every text from it.
-    func stopErasingIndex(in database: SQLiteDatabase) throws {
-        guard erasesIndex else { return }
-        try database.execute(ClipSchema.stopErasingIndex)
-        erasesIndex = false
     }
 
     /// Says when something in the history changed. Changes that come while nobody looks are one.
@@ -106,7 +83,7 @@ actor ClipStore {
         defer { announcer.announce() }
         do {
             let (database, isWhole) = try ClipStoreError.translating { try recoveredDatabase() }
-            use(database)
+            self.database = database
             return isWhole
         } catch {
             ClipFiles.logger.error("Couldn't recover the history: \(String(describing: error), privacy: .public)")
@@ -117,9 +94,6 @@ actor ClipStore {
     /// Runs `body` in a transaction, and says that something changed.
     func changing<T>(_ body: (SQLiteDatabase, inout Edit) throws -> T) throws -> T {
         var edit = Edit()
-        let erasedIndex = erasesIndex
-        // Also when the change failed: what SQLite goes by then may not be what the file says.
-        defer { if erasedIndex, !erasesIndex, let database { eraseFromIndex(in: database) } }
         do {
             let result = try reading { database in
                 // This is the second time if the index was damaged.
@@ -127,7 +101,6 @@ actor ClipStore {
                 edit = Edit()
                 return try database.transaction {
                     let result = try body(database, &edit)
-                    if edit.unindexed > 0, !erasesIndex { try database.execute(ClipSchema.optimizeIndex) }
                     if edit.erases { try database.execute(ClipSchema.oweRewrite) }
                     return result
                 }

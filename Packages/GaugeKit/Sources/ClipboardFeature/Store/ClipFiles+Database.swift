@@ -50,12 +50,12 @@ extension ClipFiles {
         // not a text: it is never shown
         guard try ClipSchema.emptyLog(of: new) else { throw SQLiteError.cantOpen("The new file is in use") }
         new.close()
-        // What is in the old log was copied, and mustn't be taken for the new file's.
-        for file in Self.fileSet(of: database).dropFirst() { Self.remove(file) }
+        // The old log is empty by now, so it can't be taken for the new file's, and the old file is whole without it.
         guard rename(draft.path, database.path) == 0 else {
             throw CocoaError(
                 .fileWriteUnknown, userInfo: [NSUnderlyingErrorKey: POSIXError(.init(rawValue: errno) ?? .EIO)])
         }
+        for file in Self.fileSet(of: database).dropFirst() where Self.type(of: file) != nil { Self.remove(file) }
     }
 
     /// Deletes a newer Gauge's history that was moved aside.

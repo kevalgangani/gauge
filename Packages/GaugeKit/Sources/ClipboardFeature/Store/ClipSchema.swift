@@ -85,6 +85,7 @@ enum ClipSchema {
         if stored < version {
             try database.transaction {
                 try database.execute(createV1)
+                try? database.execute(erasesNothingItself)
                 try database.execute("PRAGMA user_version = \(version)")
             }
         }
@@ -124,21 +125,38 @@ enum ClipSchema {
                     // not a text: SQL
                     try new.execute("INSERT INTO main.\(table)(\(names)) SELECT \(names) FROM old.\(table) NOT INDEXED")
                 }
-                // The numbers that were given out, also those of deleted items.
-                try new.execute(
-                    // not a text: SQL
-                    """
-                    DELETE FROM main.sqlite_sequence;
-                    INSERT INTO main.sqlite_sequence(name, seq) SELECT name, seq FROM old.sqlite_sequence;
-                    """)
             }
         } catch let error as SQLiteError where error.code == 19 {
             // SQLITE_CONSTRAINT: a value that the table can't have had.
             throw SQLiteError.corruption("")
         }
+        do {
+            try new.transaction { try new.execute(copyNumbers) }
+        } catch let error as SQLiteError where error.isCorruption {
+            // The highest numbers in the tables are taken, which SQLite noted as they were copied.
+        }
+        // not a text: SQL
+        guard try new.scalarInteger("PRAGMA old.wal_checkpoint(TRUNCATE)") == 0 else {
+            // Whoever replaces the old file loses its log. After a crash on the way, that must have nothing in it.
+            // not a text: it is never shown
+            throw SQLiteError.cantOpen("The damaged file is in use")
+        }
         // not a text: SQL
         try new.execute("DETACH DATABASE old")
     }
+
+    /// The numbers that were given out, also those of deleted items.
+    private static let copyNumbers = """
+        CREATE TABLE temp.numbers AS
+            SELECT name, seq FROM old.sqlite_sequence
+                WHERE name IN ('clips', 'collections') AND typeof(seq) = 'integer'
+            UNION ALL SELECT 'clips', MAX(id) FROM main.clips
+            UNION ALL SELECT 'collections', MAX(id) FROM main.collections;
+        DELETE FROM main.sqlite_sequence;
+        INSERT INTO main.sqlite_sequence(name, seq)
+            SELECT name, MAX(seq) FROM numbers WHERE seq IS NOT NULL GROUP BY name;
+        DROP TABLE numbers;
+        """
 
     /// Writes SQLite's log of changes to the file and empties it, as what was deleted is still in there. False when
     /// another connection is in the way.
@@ -154,15 +172,12 @@ enum ClipSchema {
     /// Says that the file was rewritten.
     static let rewritten = "DELETE FROM meta WHERE key = 'owesRewrite'"
 
-    /// Has the index for the search erase the pieces of a text with the text; otherwise they stay in the file.
-    /// False where SQLite can't, and then ``optimizeIndex`` must be run after each deletion.
-    static func erasesIndex(of database: SQLiteDatabase) -> Bool {
-        (try? database.execute("INSERT INTO search(search, rank) VALUES('secure-delete', 1)")) != nil
-    }
-
-    /// Ends that, for deleting many: erasing each takes milliseconds, and ``optimizeIndex`` once does the same.
-    static let stopErasingIndex = "INSERT INTO search(search, rank) VALUES('secure-delete', 0)"
-
-    /// Writes the whole index anew, without what was deleted.
+    /// Writes the search's index anew, without the pieces of deleted texts that are still in it. `rebuild` does too,
+    /// and takes five times as long.
     static let optimizeIndex = "INSERT INTO search(search) VALUES('optimize')"
+
+    /// Keeps SQLite from erasing each deleted text from the index by itself. After a longer text was indexed more
+    /// than once, that leaves pieces of it which nothing removes, and damages the index (SQLite 3.54). It is off
+    /// unless someone turns it on, and older versions don't know it.
+    private static let erasesNothingItself = "INSERT INTO search(search, rank) VALUES('secure-delete', 0)"
 }

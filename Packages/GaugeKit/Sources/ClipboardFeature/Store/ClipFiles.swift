@@ -87,12 +87,15 @@ struct ClipFiles: Sendable {
 
     /// What is in `file`, or its first `limit` bytes; nil when it is gone.
     func read(_ file: File, limit: Int? = nil) throws -> Data? {
+        guard Self.type(of: url(of: file.folder)) == .typeDirectory, Self.type(of: url(of: file)) == .typeRegular else {
+            return nil
+        }
         do {
             guard let limit else { return try Data(contentsOf: url(of: file)) }
             let handle = try FileHandle(forReadingFrom: url(of: file))
             defer { try? handle.close() }
             return try handle.read(upToCount: limit) ?? Data()
-        } catch let error as CocoaError where error.code == .fileReadNoSuchFile {
+        } catch let error as CocoaError where [.fileReadNoSuchFile, .fileNoSuchFile].contains(error.code) {
             return nil
         }
     }

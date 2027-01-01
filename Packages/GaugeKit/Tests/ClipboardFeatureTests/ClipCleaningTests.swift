@@ -88,6 +88,12 @@ import Testing
             try await harness.store.setPreview(preview, image: Data([1]), icon: nil, clip.id)
             #expect(try FileManager.default.contentsOfDirectory(atPath: outside.path) == ["file"])
             #expect(try await harness.store.content(clip.id) == Harness.picture())
+            // What is somewhere else isn't the item's, even under the same name.
+            guard folder == "Blobs" else { return }
+            let name = try harness.files(folder)[0]
+            try Data(repeating: 1, count: 100_000).write(to: outside.appending(path: name))
+            try link()
+            #expect(try await harness.store.content(clip.id) == nil)
         }
     }
 

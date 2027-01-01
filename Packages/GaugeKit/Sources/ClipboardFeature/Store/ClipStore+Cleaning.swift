@@ -59,15 +59,18 @@ extension ClipStore {
         try ClipStoreError.translating { try files.removeAll(except: used) }
     }
 
-    /// Writes the file anew if something was deleted since the last time. SQLite overwrites what is deleted, but can
-    /// leave a copy where it moved a row from; after this there is none. It also gives back the room.
+    /// Writes the search's index and the file anew if something was deleted since the last time. Until then pieces of
+    /// it are in the index, and SQLite can leave a copy where it moved a row from; after this there are none. It also
+    /// gives back the room.
     ///
     /// That it is to be done is in the file, so a crash doesn't lose it. When it fails, as on a full disk, nothing is
-    /// harmed and the next cleaning tries again.
+    /// harmed and a later cleaning tries again.
     private func rewrite() {
         do {
             guard try reading({ try $0.scalarInteger(ClipSchema.owesRewrite) }) != nil else { return }
+            lastRewrite = now()
             try reading { database in
+                try database.execute(ClipSchema.optimizeIndex)
                 let size =
                     try (database.scalarInteger("PRAGMA page_count") ?? 0)
                     * (database.scalarInteger("PRAGMA page_size") ?? 0)
@@ -78,11 +81,11 @@ extension ClipStore {
             }
             // The old pages are in the file until the log is written to it.
             emptyLog()
-            guard isLogEmpty else { return }
-            try reading { try $0.execute(ClipSchema.rewritten) }
-            lastRewrite = now()
+            if isLogEmpty { try reading { try $0.execute(ClipSchema.rewritten) } }
         } catch {
             ClipFiles.logger.error("Couldn't rewrite the history: \(String(describing: error), privacy: .public)")
+            // It has what was written until then, which can be as large as the file.
+            emptyLog()
         }
     }
 

@@ -1,18 +1,26 @@
+import Darwin
 import Foundation
 import SQLiteKit
 import Testing
 
 @testable import ClipboardFeature
 
+/// Lets this process write no file beyond `size` bytes, as on a full disk.
+private func limitFiles(to size: rlim_t) {
+    signal(SIGXFSZ, SIG_IGN)
+    var limit = rlimit()
+    getrlimit(RLIMIT_FSIZE, &limit)
+    limit.rlim_cur = min(size, limit.rlim_max)
+    #expect(setrlimit(RLIMIT_FSIZE, &limit) == 0)
+}
+
 /// Pins that what is deleted goes from the files too, and when.
 @Suite struct ClipErasingTests {
     typealias Harness = StoreHarness
 
-    /// `erasesIndex`: whether SQLite can erase from the index piece by piece. `others` are deleted with it: many at
-    /// once are erased in another way than one.
-    @Test(arguments: [true, false], [0, 100])
-    func deletedTextIsNowhereInTheFile(erasesIndex: Bool, others: Int) async throws {
-        try await Harness.run(erasesIndex: erasesIndex) { harness in
+    /// `others` are deleted with it.
+    @Test(arguments: [0, 100]) func deletedTextIsNowhereInTheFile(others: Int) async throws {
+        try await Harness.run { harness in
             let store = harness.store
             try await harness.save("something else")
             let deleted = try await harness.save("qxzjvk")
@@ -32,6 +40,32 @@ import Testing
                 }
             }
             #expect(try await harness.list(matching: "filler").count == 50)
+        }
+    }
+
+    /// The index once kept pieces of a longer text that was indexed more than once, whatever was done afterwards.
+    @Test(arguments: [5_000, 9_000, 480_000], [false, true])
+    func aTextIndexedManyTimesIsGoneToo(length: Int, clears: Bool) async throws {
+        try await Harness.run { harness in
+            let store = harness.store
+            // Letters that nothing else here has. So few that each piece comes often: the list of its places is then
+            // longer than a page of the index, which is what went wrong.
+            let letters = "αβγδεζηθικλμ".prefix(length < 10_000 ? 2 : 12).map(String.init)
+            func text() -> String { (0..<length / 2).map { _ in letters.randomElement() ?? "" }.joined() }
+            let kept = try await harness.save("something to keep")
+            try await store.setPinned(true, [kept.id])
+            let clip = try await harness.save(text())
+            for number in 0..<4 { try await store.rename(clip.id, to: "name \(number)") }
+            _ = try await store.replaceText(clip.id, with: text())
+            try await store.rename(clip.id, to: "last")
+            try await store.delete([clip.id])
+            if clears { try await store.clear() } else { try await store.clean(keepsFor: nil, limit: .max) }
+            try harness.expectSoundIndex()
+            for first in letters {
+                for second in letters { #expect(try !harness.isOnDisk(first + second)) }
+            }
+            #expect(try await harness.list(matching: "keep") == ["something to keep"])
+            #expect(try await harness.list(matching: "last").isEmpty)
         }
     }
 
@@ -59,6 +93,7 @@ import Testing
             let bytes = try Data(contentsOf: harness.file) + Data(contentsOf: URL(filePath: harness.file.path + "-wal"))
             for text in gone { #expect(bytes.range(of: Data(text.word.utf8)) == nil) }
             #expect(try await harness.store.count(.all, kind: nil, matching: "") == texts.count - gone.count)
+            try harness.expectSoundIndex()
         }
     }
 
@@ -139,9 +174,43 @@ import Testing
             try writer.execute("ROLLBACK")
             #expect(try writer.scalarInteger(ClipSchema.owesRewrite) == 1)
             #expect(try await harness.list() == ["b"])
+            harness.wait(3_600)
             try await harness.store.clean(keepsFor: nil, limit: .max)
             #expect(try writer.scalarInteger(ClipSchema.owesRewrite) == nil)
         }
+    }
+
+    /// What was written before it failed mustn't stay, and trying at each copy would write it again and again.
+    /// It runs in a process of its own, as the limit is for all of a process.
+    @Test func aRewriteWithoutRoomLeavesNothingAndWaits() async {
+        await #expect(processExitsWith: .success) {
+            try await Harness.run { harness in try await Self.rewriteWithoutRoom(harness) }
+        }
+    }
+
+    private static func rewriteWithoutRoom(_ harness: Harness) async throws {
+        let store = harness.store
+        for _ in 0..<20 {
+            let letters = (0..<100_000).map { _ in "abcdefghijklmnopqrstuvwxyz     ".randomElement() ?? " " }
+            try await harness.save(String(letters))
+        }
+        try await store.delete([1])
+        limitFiles(to: 1_000_000)
+        for _ in 0..<3 {
+            try await store.clean(keepsFor: nil, limit: .max)
+            #expect(try Data(contentsOf: URL(filePath: harness.file.path + "-wal")).isEmpty)
+        }
+        limitFiles(to: .max)
+        let probe = try harness.database()
+        #expect(try probe.scalarInteger(ClipSchema.owesRewrite) == 1)
+        // There is room again, but it isn't time yet.
+        try await store.clean(keepsFor: nil, limit: .max)
+        #expect(try probe.scalarInteger(ClipSchema.owesRewrite) == 1)
+        harness.wait(3_600)
+        try await store.clean(keepsFor: nil, limit: .max)
+        #expect(try probe.scalarInteger(ClipSchema.owesRewrite) == nil)
+        #expect(try await store.count(.all, kind: nil, matching: "") == 19)
+        try harness.expectSoundIndex()
     }
 
     /// Cleaning runs after each copy, and rewriting a long history takes a while.
@@ -165,15 +234,20 @@ import Testing
         }
     }
 
-    /// Only what was in the index is taken out of it: at each copy of something new there is nothing to erase.
-    @Test(arguments: [true, false]) func savingSomethingNewErasesNothing(erasesIndex: Bool) async throws {
-        try await Harness.run(erasesIndex: erasesIndex) { harness in
+    /// Only what was in the index is taken out of it: at each copy of something new there is nothing to erase. And
+    /// only a rewrite writes all of it anew.
+    @Test func savingSomethingNewErasesNothing() async throws {
+        try await Harness.run { harness in
             try await harness.save("a word")
             try await harness.save("hidden", isSecret: true)
             #expect(try harness.database().scalarInteger(ClipSchema.owesRewrite) == nil)
             // Optimizing makes one piece of the index, so several say that it wasn't done.
             let segments = "SELECT COUNT(DISTINCT segid) FROM search_idx"
-            try await harness.save("other words")
+            let clip = try await harness.save("other words")
+            #expect(try harness.database().scalarInteger(segments) ?? 0 > 1)
+            try await harness.store.rename(clip.id, to: "name")
+            #expect(try harness.database().scalarInteger(segments) ?? 0 > 1)
+            try await harness.store.delete([clip.id])
             #expect(try harness.database().scalarInteger(segments) ?? 0 > 1)
         }
     }

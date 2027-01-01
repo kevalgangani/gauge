@@ -69,6 +69,26 @@ struct ClipStoreTimingTests {
         }
     }
 
+    /// The store does nothing else meanwhile. `words`: how long each text is.
+    @Test(.serialized, arguments: [(10_000, 15), (10_000, 840), (100, 84_000)])
+    func aRewriteIsShort(items: Int, words: Int) async throws {
+        try await Harness.run { harness in
+            var size = 0
+            for number in 0..<items {
+                let text = text(number, words: words)
+                size += text.utf8.count
+                try await harness.save(text)
+            }
+            try await harness.store.delete([1])
+            let start = ContinuousClock.now
+            try await harness.store.clean(keepsFor: nil, limit: .max)
+            let time = ContinuousClock.now - start
+            #expect(try harness.database().scalarInteger(ClipSchema.owesRewrite) == nil)
+            let file = try FileManager.default.attributesOfItem(atPath: harness.file.path)[.size] as? Int ?? 0
+            print("rewriting \(items) items, \(size) bytes of text, file of \(file) bytes: \(time)")
+        }
+    }
+
     @Test func aLongTextIsSavedSoon() async throws {
         try await Harness.run { harness in
             for megabytes in [1, 5, 48] {

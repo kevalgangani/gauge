@@ -84,9 +84,6 @@ extension ClipStore {
 
     // MARK: The index
 
-    /// How many texts are erased from the index one by one. From about here on, writing it anew is faster.
-    private static let erasedOneByOne = 30
-
     /// How many bytes of a text, in UTF-8, the search knows. Indexing is most of the work of saving, and a text of
     /// 48 MB would keep the store busy for many seconds.
     static let indexedLength = 500_000
@@ -116,7 +113,8 @@ extension ClipStore {
         try database.run("UPDATE clips SET indexBytes = ? WHERE id = ?", size, id)
     }
 
-    /// The start of the text of `id`, without reading the rest of it; nil when its file is gone.
+    /// The start of the text of `id`, without reading the rest of it; nil when its file is gone or can't be read,
+    /// which is no reason for the item not to be found by all else.
     private func indexedText(of id: Int64, in database: SQLiteDatabase) throws -> String? {
         // One byte more tells whether the text goes on.
         let limit = Self.indexedLength + 1
@@ -128,7 +126,7 @@ extension ClipStore {
             "SELECT substr(data, 1, ?), file FROM forms WHERE clip = ? AND ordinal = 0", limit, id
         ) { row in
             guard let name = row.optionalText(at: 1) else { return row.data(at: 0) as Data? }
-            return try files.read(ClipFiles.File(folder: .blobs, name: name), limit: limit)
+            return try? files.read(ClipFiles.File(folder: .blobs, name: name), limit: limit)
         }
         return form.first?.map(Self.start(of:))
     }
@@ -148,12 +146,10 @@ extension ClipStore {
         return text
     }
 
-    /// Takes `id` out of the search, if it is in there.
+    /// Takes `id` out of the search, if it is in there. Pieces of its text stay in the file until it is rewritten.
     func unindex(_ id: Int64, in database: SQLiteDatabase, _ edit: inout Edit) throws {
         guard try !database.rows("SELECT 1 FROM search WHERE rowid = ?", id, read: { _ in }).isEmpty else { return }
         edit.erases = true
-        edit.unindexed += 1
-        if edit.unindexed > Self.erasedOneByOne { try stopErasingIndex(in: database) }
         try database.run("DELETE FROM search WHERE rowid = ?", id)
     }
 }

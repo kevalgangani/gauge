@@ -18,26 +18,26 @@ struct StoreHarness: Sendable {
 
     /// Runs `body` with a store that is open, and removes its folder afterwards.
     static func run(
-        erasesIndex: Bool = true, prepare: (StoreHarness) throws -> Void = { _ in },
+        prepare: (StoreHarness) throws -> Void = { _ in },
         _ body: (StoreHarness) async throws -> Void
     ) async throws {
         let parent = FileManager.default.temporaryDirectory
             .appending(path: "gauge-clipboard-tests/\(UUID().uuidString)", directoryHint: .isDirectory)
         defer { try? FileManager.default.removeItem(at: parent) }
-        let harness = StoreHarness(parent: parent, erasesIndex: erasesIndex)
+        let harness = StoreHarness(parent: parent)
         try FileManager.default.createDirectory(at: harness.directory, withIntermediateDirectories: true)
         try prepare(harness)
         try await harness.store.open()
         try await body(harness)
     }
 
-    private init(parent: URL, erasesIndex: Bool) {
+    private init(parent: URL) {
         let clock = OSAllocatedUnfairLock(initialState: Date(timeIntervalSinceReferenceDate: 800_000_000))
         self.parent = parent
         self.clock = clock
         store = ClipStore(
             directory: parent.appending(path: "Clipboard", directoryHint: .isDirectory),
-            erasesIndex: erasesIndex, now: { clock.withLock { $0 } })
+            now: { clock.withLock { $0 } })
     }
 
     var now: Date { clock.withLock { $0 } }
@@ -97,12 +97,22 @@ struct StoreHarness: Sendable {
         }
     }
 
-    /// Overwrites every page of the tables whose names start with `prefix`.
-    func damage(_ prefix: String) throws {
+    /// Checks that the search's index is sound and knows nothing of an item that isn't there.
+    func expectSoundIndex() throws {
+        let database = try database()
+        #expect(throws: Never.self) { try database.execute("INSERT INTO search(search) VALUES('integrity-check')") }
+        #expect(try database.scalarText("PRAGMA quick_check") == "ok")
+        try database.execute("CREATE VIRTUAL TABLE temp.entries USING fts5vocab(main, search, instance)")
+        let left = "SELECT COUNT(*) FROM entries WHERE doc NOT IN (SELECT id FROM clips WHERE NOT isSecret)"
+        #expect(try database.scalarInteger(left) == 0)
+    }
+
+    /// Overwrites every page of the tables whose names start with `prefix`. What is in the log hides the damage.
+    func damage(_ prefix: String, emptiesLog: Bool = true) throws {
         let pages: [Int64]
         do {
             let database = try database()
-            _ = try database.scalarInteger("PRAGMA wal_checkpoint(TRUNCATE)")
+            if emptiesLog { _ = try database.scalarInteger("PRAGMA wal_checkpoint(TRUNCATE)") }
             pages = try database.rows(
                 "SELECT pageno FROM dbstat WHERE name LIKE ? || '%'", prefix, read: { $0.int64(at: 0) })
         }
