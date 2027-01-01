@@ -28,9 +28,10 @@ public final class Clipboard: SettingsTool {
     /// folder of its own; with nil it reads and saves nothing. `readText` gives the text in the picture at a URL, or
     /// nil when it finds none. `giveBackFocus` closes an open dropdown of the app, gives the focus back to the app that
     /// had it before, and returns that one's process, or nil when there is nothing to give back: what is chosen in
-    /// the history goes there.
+    /// the history goes there. `openSettings` opens the tool's page in Settings.
     public convenience init(
         directory: URL?, giveBackFocus: @escaping @MainActor () -> pid_t? = { nil },
+        openSettings: @escaping @MainActor () -> Void = {},
         readText: @escaping @Sendable (URL) async -> String?
     ) {
         let settings = ClipboardSettings()
@@ -38,7 +39,8 @@ public final class Clipboard: SettingsTool {
             Recorder(mac: .live, settings: settings, store: ClipStore(directory: $0))
         }
         self.init(
-            settings: settings, recorder: recorder, desktop: PanelDesktop(giveBackFocus: giveBackFocus),
+            settings: settings, recorder: recorder,
+            desktop: PanelDesktop(giveBackFocus: giveBackFocus, openSettings: openSettings),
             readText: readText)
     }
 

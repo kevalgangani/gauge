@@ -50,7 +50,8 @@ struct StoreHarness: Sendable {
         store = ClipStore(
             directory: parent.appending(path: "Clipboard", directoryHint: .isDirectory),
             now: {
-                while isHeld.withLock({ $0 }) {
+                // The store runs elsewhere. Views ask for the time too, and go on.
+                while !Thread.isMainThread, isHeld.withLock({ $0 }) {
                     isStuck.withLock { $0 = true }
                     usleep(200)
                 }

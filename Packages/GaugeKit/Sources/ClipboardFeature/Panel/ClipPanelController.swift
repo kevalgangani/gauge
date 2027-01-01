@@ -40,10 +40,21 @@ final class ClipPanelController {
             self?.close()
             desktop.openURL(url)
         }
+        showMenu = { [weak self] in
+            guard let self else { return }
+            ClipMenu.open(for: self.model, in: panel, popUp: desktop.popUp)
+        }
     }
 
     /// The view in the window.
-    private var content: some View { PanelPlaceholder(model: model) }
+    private var content: some View {
+        PanelView(
+            model: model,
+            openSettings: { [weak self, desktop] in
+                self?.close()
+                desktop.openSettings()
+            }, onShow: { [weak self] in self?.updateShadow() })
+    }
 
     // MARK: Opening and closing
 
@@ -103,9 +114,12 @@ final class ClipPanelController {
         let frame = PanelPlacement.frame(in: screen.visible)
         guard !desktop.reducesMotion() else {
             move(panel, to: frame, alpha: 1)
+            host.layoutSubtreeIfNeeded()
             return desktop.takeKeys(panel)
         }
         move(panel, to: frame.offsetBy(dx: 0, dy: -Self.rise.distance), alpha: 0)
+        // SwiftUI makes the search field now, which takes the focus, and not on a later turn.
+        host.layoutSubtreeIfNeeded()
         desktop.takeKeys(panel)
         move(panel, to: frame, alpha: 1, over: Self.rise.duration)
     }

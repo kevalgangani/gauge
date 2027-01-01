@@ -46,6 +46,7 @@ extension ClipPanelTests {
     @Test func whatIsTypedBeforeTheSearchFieldIsReadyIsntLost() async throws {
         try await Harness.run { harness async throws in
             harness.controller.open()
+            #expect(try harness.panel.makeFirstResponder(nil))
             let now = harness.uptime
             try harness.press("h", kVK_ANSI_H, at: now)
             try harness.press("i", kVK_ANSI_I, at: now)
@@ -60,6 +61,7 @@ extension ClipPanelTests {
     @Test func keysKeepTheirOrder() async throws {
         try await Harness.run { harness async throws in
             try await harness.open(with: "a", "b")
+            #expect(try harness.panel.makeFirstResponder(nil))
             let now = harness.uptime
             try harness.press("h", kVK_ANSI_H, at: now)
             try harness.press("\u{F701}", kVK_DownArrow, [.function, .numericPad], at: now)

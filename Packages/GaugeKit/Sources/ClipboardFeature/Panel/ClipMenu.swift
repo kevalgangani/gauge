@@ -121,7 +121,11 @@ struct ClipMenu {
 
     /// Opens the menu of what is selected in `window`: for ⌘K and the button that says so at the focused card, and for
     /// a click on a card at `place`, a point in the window. With `id` only if that card is still selected by then.
-    static func open(for model: PanelModel, in window: NSWindow?, at place: CGPoint? = nil, of id: Int64? = nil) {
+    /// `popUp` shows it.
+    static func open(
+        for model: PanelModel, in window: NSWindow?, at place: CGPoint? = nil, of id: Int64? = nil,
+        popUp: @escaping @MainActor (NSMenu, CGPoint, NSView) -> Void = PanelDesktop().popUp
+    ) {
         Task { [weak window] in
             let ids = await model.idsForMenu()
             guard let last = ids.last, id.map(ids.contains) ?? true, let content = window?.contentView else { return }
@@ -129,7 +133,7 @@ struct ClipMenu {
             let point = place.map { content.convert($0, from: nil) } ?? middle(of: last, in: content)
             // Not within this task: nothing else would run on the main actor until the menu closes.
             RunLoop.main.perform {
-                MainActor.assumeIsolated { _ = menu.menu().popUp(positioning: nil, at: point, in: content) }
+                MainActor.assumeIsolated { popUp(menu.menu(), point, content) }
             }
         }
     }

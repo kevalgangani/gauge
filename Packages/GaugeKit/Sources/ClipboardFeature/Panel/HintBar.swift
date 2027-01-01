@@ -33,7 +33,7 @@ struct HintBar: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             if let message { line(message) }
-            count
+            if model.hasLoaded { count }
         }
         .font(.callout)
         .foregroundStyle(.quiet)

@@ -15,12 +15,13 @@ extension PanelViewTests {
         await harness.open()
         let hosted = host(harness.model)
         _ = try await hosted.elements()
-        let strip = try #require(hosted.scrollView)
-        try await scroll(strip, to: start, in: hosted)
-        try await body(hosted, strip)
+        try await scroll(to: start, in: hosted)
+        try await body(hosted, try #require(hosted.scrollView))
     }
 
-    private func scroll(_ strip: NSScrollView, to start: CGFloat, in hosted: HostedView) async throws {
+    private func scroll(to start: CGFloat, in hosted: HostedView) async throws {
+        // Another opening can have another one.
+        let strip = try #require(hosted.scrollView)
         strip.contentView.scroll(to: CGPoint(x: start, y: 0))
         strip.reflectScrolledClipView(strip.contentView)
         _ = try await hosted.elements()
@@ -53,10 +54,10 @@ extension PanelViewTests {
 
     @Test func aNewCopyAfterAnotherOpeningDoesntMoveTheCards() async throws {
         try await PanelHarness.run { harness async throws in
-            try await scrolled(harness) { hosted, strip in
+            try await scrolled(harness) { hosted, _ in
                 try await reopen(harness, hosted)
                 #expect(try await place(of: 50, in: hosted) == 16)
-                try await scroll(strip, to: 3_000, in: hosted)
+                try await scroll(to: 3_000, in: hosted)
                 let before = try await place(of: 35, in: hosted)
                 try await harness.store.save("New", from: "Notes")
                 #expect(await waitUntil { harness.model.clips.count == 51 })
@@ -67,11 +68,11 @@ extension PanelViewTests {
 
     @Test func anotherTypeWithTheSameItemsBeginsAtTheSelectedCard() async throws {
         try await PanelHarness.run { harness async throws in
-            try await scrolled(harness) { hosted, strip in
+            try await scrolled(harness) { hosted, _ in
                 harness.model.kind = .text
                 #expect(try await place(of: 50, in: hosted) == 16)
                 // That is over then, and a new copy moves nothing.
-                try await scroll(strip, to: 3_000, in: hosted)
+                try await scroll(to: 3_000, in: hosted)
                 let before = try await place(of: 35, in: hosted)
                 try await harness.store.save("New", from: "Notes")
                 #expect(await waitUntil { harness.model.clips.count == 51 })

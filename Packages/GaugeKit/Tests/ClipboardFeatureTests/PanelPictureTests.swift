@@ -27,7 +27,9 @@ import Testing
     private func write(_ view: some View, named name: String, size: CGSize) async throws {
         for isDark in [false, true] {
             let host = NSHostingView(
-                rootView: view.frame(width: size.width, height: size.height).background(Desktop()))
+                // The blur of what is behind a window can't be drawn: this is the look without it.
+                rootView: view.environment(\._accessibilityReduceTransparency, true)
+                    .frame(width: size.width, height: size.height).background(Desktop()))
             let window = NSWindow(
                 contentRect: CGRect(origin: .zero, size: size), styleMask: [.borderless], backing: .buffered,
                 defer: false)
@@ -88,6 +90,17 @@ import Testing
             await harness.open()
             let view = PanelView(model: harness.model).environment(\.layoutDirection, .rightToLeft)
             try await write(view, named: "panel-right-to-left", size: PanelViewTests.size)
+        }
+    }
+
+    @Test func beforeASlowListIsThere() async throws {
+        try await Harness.run { harness async throws in
+            let busy = await harness.keepStoreBusy()
+            harness.model.begin(from: Harness.app)
+            try await write(
+                PanelView(model: harness.model, patience: .zero), named: "panel-slow", size: PanelViewTests.size)
+            harness.store.letGo()
+            try await busy.value
         }
     }
 
