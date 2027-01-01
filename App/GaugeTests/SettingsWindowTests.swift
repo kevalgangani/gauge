@@ -37,6 +37,20 @@ struct SettingsWindowTests {
         }
     }
 
+    /// On a small screen there is less room than the window has at first.
+    @Test func theWindowCanBeLowerThanItOpens() async throws {
+        let window = try await HostApp.openSettings()
+        defer { window.close() }
+        window.alphaValue = 0
+        let toolbar = window.frame.height - window.contentLayoutRect.height
+        #expect(window.minSize.height - toolbar <= 620 || window.contentMinSize.height <= 620, "\(window.minSize)")
+        let frame = window.frame
+        window.setFrame(CGRect(origin: frame.origin, size: CGSize(width: frame.width, height: 400)), display: true)
+        try await Task.sleep(for: .milliseconds(300))
+        #expect(window.contentLayoutRect.height <= 620)
+        window.setFrame(frame, display: true)
+    }
+
     /// macOS draws the mark of the open tab deformed at first in a tab bar that has just been made. One
     /// that stays moves it from tab to tab.
     @Test func theTabBarStaysTheSameWhileTheTabsChange() async throws {

@@ -14,9 +14,11 @@ struct SettingsView: View {
     /// The content's size, below the toolbar, when the window opens: with the 52 pt unified
     /// toolbar the window is 900 × 704, which has room for the whole sidebar. The width is fixed, as in
     /// System Settings, but for a language whose page names need a wider sidebar, by which the window
-    /// is wider then; the height is the smallest the window gets. It can be dragged taller, and grows by
-    /// itself for a long dropdown (`SettingsWindowSizer`).
+    /// is wider then. The height can be dragged, and grows by itself for a long dropdown
+    /// (`SettingsWindowSizer`).
     private static let windowSize = CGSize(width: 900, height: 652)
+    /// The least height of the content, for a small screen. The sidebar scrolls then.
+    private static let leastHeight: CGFloat = 620
 
     let model: SettingsModel
     let appSwitcher: any SettingsTool
@@ -39,7 +41,7 @@ struct SettingsView: View {
         }
         .frame(width: Self.windowSize.width + sidebarWidth - SettingsSidebarWidth.standard)
         // A window without its views keeps its size.
-        .frame(minHeight: Self.windowSize.height, idealHeight: Self.windowSize.height, maxHeight: .infinity)
+        .frame(minHeight: Self.leastHeight, idealHeight: Self.windowSize.height, maxHeight: .infinity)
         .environment(\.settingsWindowSizer, sizer)
         .toolSetup(clipboard)
     }
