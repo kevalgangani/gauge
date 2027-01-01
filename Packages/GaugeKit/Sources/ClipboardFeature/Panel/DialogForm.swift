@@ -16,6 +16,10 @@ enum DialogHint: Equatable {
     case failed
     /// Nothing could be deleted.
     case notDeleted
+    /// The item was deleted meanwhile. What was typed can still be copied.
+    case deleted
+    /// What was pasted would make the text too long to be edited.
+    case tooLong
 }
 
 /// What is typed in the dialog that is open, and what confirming it does.
@@ -27,11 +31,15 @@ final class DialogForm {
     var name = "" { didSet { if name != oldValue { refused = nil } } }
     var color = CollectionColor.red
     /// The text that is edited; nil until it was read.
-    var text: String?
+    var text: String? { didSet { refusedPaste = false } }
 
     /// Whether it was confirmed and isn't done yet.
-    private var isSaving = false
+    private(set) var isSaving = false
     private var hasFailed = false
+    /// Whether the item was deleted meanwhile. There is nothing left to save then.
+    private var isGone = false
+    /// Whether something that would make the text too long was pasted last.
+    private var refusedPaste = false
     /// Why the store didn't take the name, though nothing was wrong with it here.
     private var refused: CollectionNameError?
     /// The text as it was.
@@ -67,6 +75,12 @@ final class DialogForm {
         self.text = model.drafts.text(of: clip.id, original: text) ?? text
     }
 
+    /// Whether nothing can be typed now. What is there can still be selected and copied.
+    var isLocked: Bool { isSaving || isGone }
+
+    /// What was pasted isn't in the text, as that would be too long.
+    func refusePaste() { refusedPaste = true }
+
     /// Whether something was typed that isn't saved. A color alone is chosen again in a moment.
     var hasChanges: Bool {
         switch dialog {
@@ -96,6 +110,8 @@ final class DialogForm {
     var hint: DialogHint? {
         switch dialog {
         case .delete: return hasFailed ? .notDeleted : nil
+        case _ where isGone: return .deleted
+        case _ where refusedPaste: return .tooLong
         case _ where hasFailed: return .failed
         case .edit(let clip):
             guard let text else { return nil }
@@ -106,7 +122,7 @@ final class DialogForm {
     }
 
     var canConfirm: Bool {
-        guard !isSaving else { return false }
+        guard !isLocked else { return false }
         return switch dialog {
         case .edit: text?.allSatisfy(\.isWhitespace) == false
         case .newCollection: nameError == nil
@@ -123,7 +139,7 @@ final class DialogForm {
         return Task {
             await save(in: model)
             isSaving = false
-            hasFailed = model.form === self && refused == nil
+            hasFailed = model.form === self && refused == nil && !isGone
         }
     }
 
@@ -132,15 +148,17 @@ final class DialogForm {
         case .edit(let clip):
             guard let text else { return }
             // Nobody changed it, so its styles stay.
-            if text == original { cancel() } else { await model.saveText(text, of: clip.id) }
-        case .rename(let clip): await model.rename(clip.id, to: name)
-        case .newCollection(let ids): refused = await model.addCollection(name, color, for: ids)
-        case .delete(let ids): await model.delete(ids)
+            if text == original { close() } else { isGone = await !model.saveText(text, of: clip.id, from: self) }
+        case .rename(let clip): isGone = await !model.rename(clip.id, to: name, from: self)
+        case .newCollection(let ids): refused = await model.addCollection(name, color, for: ids, from: self)
+        case .delete(let ids): await model.delete(ids, from: self)
         }
     }
 
-    /// Closes the dialog. What was typed is lost.
-    func cancel() {
+    /// Closes the dialog, unless it is saving. What was typed is lost.
+    func cancel() { if !isSaving { close() } }
+
+    private func close() {
         guard let model, model.form === self else { return }
         forgetDraft()
         // The dialog has said so.

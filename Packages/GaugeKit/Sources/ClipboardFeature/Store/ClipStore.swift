@@ -212,7 +212,7 @@ actor ClipStore {
     func rename(_ id: Int64, to name: String?) throws {
         let name = name?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         try changing { database, edit in
-            if try clip(id, in: database)?.name != nil { edit.erases = true }
+            if try existing(id, in: database).name != nil { edit.erases = true }
             try database.run("UPDATE clips SET name = ? WHERE id = ?", name.isEmpty ? nil : name, id)
             try index(id, in: database, &edit)
         }

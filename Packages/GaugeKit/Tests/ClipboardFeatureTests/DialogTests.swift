@@ -10,7 +10,7 @@ import Testing
     typealias Harness = PanelHarness
 
     /// The dialog that `action` opens for what is selected.
-    private func form(_ action: PanelAction, _ harness: Harness) async throws -> DialogForm {
+    func form(_ action: PanelAction, _ harness: Harness) async throws -> DialogForm {
         await harness.model.perform(action)
         let form = try #require(harness.model.form)
         if action == .edit { try #require(await waitUntil { form.text != nil }) }

@@ -108,7 +108,7 @@ enum CardText {
 
     /// Whether `text` is best read in letters of one width: several lines, and many of them as only code has them.
     static func looksLikeCode(_ text: String) -> Bool {
-        let lines = text.split(separator: "\n").prefix(20).filter { !$0.allSatisfy(\.isWhitespace) }
+        let lines = text.prefix(20_000).split(separator: "\n").prefix(20).filter { !$0.allSatisfy(\.isWhitespace) }
         let marked = lines.filter { line in
             guard let first = line.first, let last = line.last(where: { !$0.isWhitespace }) else { return false }
             return "{};".contains(last) || first.isWhitespace && line.contains { "(){}[]=<>;".contains($0) }

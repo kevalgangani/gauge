@@ -8,13 +8,19 @@ struct PlainText: NSViewRepresentable {
     /// What VoiceOver calls it.
     let label: String
     let isCode: Bool
+    /// Whether it can only be read for now.
+    var isLocked = false
+    /// Runs when something isn't taken, as the text would be too long with it.
+    var onTooLong: () -> Void = {}
     /// Gets the text after each change, and the keyboard goes here at once; nil for one that is only read.
     var onChange: ((String) -> Void)?
 
-    func makeCoordinator() -> Coordinator { Coordinator() }
+    func makeCoordinator() -> Coordinator { Coordinator(undo: UndoManager()) }
 
     func makeNSView(context: Context) -> NSScrollView {
-        let view = TextView(frame: .zero)
+        // The newer layout takes many times as long for a long line, and never ends with some.
+        let view = TextView(usingTextLayoutManager: false)
+        view.layoutManager?.allowsNonContiguousLayout = true
         view.takesKeyboard = onChange != nil
         view.isEditable = onChange != nil
         view.isRichText = false
@@ -44,7 +50,8 @@ struct PlainText: NSViewRepresentable {
     }
 
     func updateNSView(_ scroll: NSScrollView, context: Context) {
-        context.coordinator.onChange = onChange
+        (context.coordinator.onChange, context.coordinator.onTooLong) = (onChange, onTooLong)
+        if onChange != nil { (scroll.documentView as? NSTextView)?.isEditable = !isLocked }
         // While it is edited, it has the text before anyone else.
         guard onChange == nil, let view = scroll.documentView as? NSTextView, view.string != text else { return }
         view.string = text
@@ -52,9 +59,30 @@ struct PlainText: NSViewRepresentable {
 
     final class Coordinator: NSObject, NSTextViewDelegate {
         var onChange: ((String) -> Void)?
+        var onTooLong: () -> Void = {}
+        /// Its own, which goes with it. That of the window would keep what was typed.
+        private let undo: UndoManager
+
+        init(undo: UndoManager) { self.undo = undo }
+
+        func undoManager(for view: NSTextView) -> UndoManager? { undo }
+
+        func textView(
+            _ view: NSTextView, shouldChangeTextIn place: NSRange, replacementString new: String?
+        ) -> Bool {
+            // Only its looks change.
+            guard let new, let text = view.textStorage?.mutableString else { return true }
+            if TextLimit.fits(new, in: text, at: place) { return true }
+            onTooLong()
+            return false
+        }
 
         func textDidChange(_ notification: Notification) {
-            if let view = notification.object as? NSTextView { onChange?(view.string) }
+            guard let onChange, let view = notification.object as? NSTextView else { return }
+            // Comparing a long text as the view has it with what it was before takes a second.
+            let data = (view.string as NSString).data(using: String.Encoding.utf8.rawValue)
+            // Nil with half a character in it.
+            onChange(data.flatMap { String(bytes: $0, encoding: .utf8) } ?? view.string)
         }
     }
 

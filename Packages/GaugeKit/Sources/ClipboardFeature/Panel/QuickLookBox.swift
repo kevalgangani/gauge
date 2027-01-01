@@ -1,5 +1,6 @@
 import QuickLookUI
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// What ``QuickLook`` shows, with its name above it.
 struct QuickLookBox: View {
@@ -8,9 +9,9 @@ struct QuickLookBox: View {
 
     @State private var page = 0
 
-    private var files: [URL] { if case .files(let files) = look.content { files } else { [] } }
+    private var files: [QuickLookFile] { if case .files(let files) = look.content { files } else { [] } }
     /// The file that is shown.
-    private var file: URL? { files.indices.contains(page) ? files[page] : files.first }
+    private var file: QuickLookFile? { files.indices.contains(page) ? files[page] : files.first }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -30,7 +31,7 @@ struct QuickLookBox: View {
 
     private var title: String {
         if look.content == .hidden { return clip.name ?? CardText.hiddenName(of: clip.kind) }
-        if let name = clip.name ?? file?.lastPathComponent { return name }
+        if let name = clip.name ?? file?.url.lastPathComponent { return name }
         if case .color(let code) = look.content { return code }
         // Of a text, all is seen below.
         return CardText.name(of: clip.kind)
@@ -104,7 +105,10 @@ struct QuickLookBox: View {
                 .accessibilityElement()
                 .accessibilityLabel(Text(verbatim: clip.imageText ?? CardText.name(of: .image)))
         case .color(let code): ColorCard(code: code)
-        case .files: if let file { FilePreview(file: file) }
+        case .files:
+            if let file {
+                if file.isPreviewed { FilePreview(file: file.url) } else { FileIcon(file: file) }
+            }
         }
     }
 
@@ -114,6 +118,24 @@ struct QuickLookBox: View {
             text
         }
         .foregroundStyle(.quiet)
+    }
+}
+
+/// The icon, name and size of a file that isn't previewed.
+private struct FileIcon: View {
+    let file: QuickLookFile
+
+    var body: some View {
+        VStack(spacing: 6) {
+            // That of its kind: its own would have to be read from it.
+            Image(nsImage: NSWorkspace.shared.icon(for: file.type)).resizable().frame(width: 96, height: 96)
+                .accessibilityHidden(true)
+            Text(verbatim: file.url.lastPathComponent).fontWeight(.semibold).lineLimit(2).truncationMode(.middle)
+                .multilineTextAlignment(.center)
+            if let size = file.size { Text(Int64(size), format: .byteCount(style: .file)).foregroundStyle(.quiet) }
+        }
+        .padding(20)
+        .accessibilityElement(children: .combine)
     }
 }
 

@@ -108,7 +108,7 @@ struct DialogBox: View {
     private var buttons: some View {
         HStack(spacing: 8) {
             Spacer()
-            Button(action: form.cancel) { Text("Cancel", bundle: .module) }
+            Button(action: form.cancel) { Text("Cancel", bundle: .module) }.disabled(form.isSaving)
             Button {
                 form.confirm()
             } label: {
@@ -149,7 +149,7 @@ struct DialogHintLine: View {
 
 extension DialogHint {
     /// Whether something is wrong, and not just missing yet.
-    var isWarning: Bool { [.nameTaken, .failed, .notDeleted].contains(self) }
+    var isWarning: Bool { [.nameTaken, .failed, .notDeleted, .deleted, .tooLong].contains(self) }
 
     var text: LocalizedStringResource {
         switch self {
@@ -163,6 +163,8 @@ extension DialogHint {
         case .failed: LocalizedStringResource("That couldn't be saved. Try again.", bundle: .clipboardFeature)
         case .notDeleted:
             LocalizedStringResource("These items couldn't be deleted. Try again.", bundle: .clipboardFeature)
+        case .deleted: LocalizedStringResource("This item was deleted.", bundle: .clipboardFeature)
+        case .tooLong: LocalizedStringResource("This text is too long to edit here.", bundle: .clipboardFeature)
         }
     }
 }

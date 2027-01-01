@@ -61,21 +61,24 @@ actor PictureHelper {
     }
 
     /// The small picture of what `read` gives; nil when that fails, failed before, or the task was cancelled, which
-    /// ends the process. Of those that wait, the one with the latest `date` is next.
+    /// ends the process. Of those that wait, the one with the latest `date` is next. It is kept here only if `isKept`.
     func picture(
-        _ name: Name, _ wanted: PictureSize, date: Date, from read: @escaping @Sendable () async -> Data?
+        _ name: Name, _ wanted: PictureSize, date: Date, isKept: Bool = true,
+        from read: @escaping @Sendable () async -> Data?
     ) async -> CGImage? {
-        await queue.run(date) { await self.make(name, wanted, from: read) }
+        await queue.run(date) { await self.make(name, wanted, isKept: isKept, from: read) }
     }
 
-    private func make(_ name: Name, _ wanted: PictureSize, from read: @Sendable () async -> Data?) async -> CGImage? {
+    private func make(
+        _ name: Name, _ wanted: PictureSize, isKept: Bool, from read: @Sendable () async -> Data?
+    ) async -> CGImage? {
         guard !failed.contains(name), !Task.isCancelled, let data = await read() else { return nil }
         let round = round
         do {
             let answer = try await answer(to: data, wanted)
             if let picture = answer.flatMap({ PictureDecoder.picture(inAnswer: $0, wanted) }) {
                 // What was forgotten meanwhile doesn't come back.
-                if round == self.round { made.keep(picture, as: PictureKey(name: name, size: wanted)) }
+                if isKept, round == self.round { made.keep(picture, as: PictureKey(name: name, size: wanted)) }
                 return picture
             }
             failed.insert(name)

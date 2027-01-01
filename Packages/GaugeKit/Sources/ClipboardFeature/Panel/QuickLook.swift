@@ -17,15 +17,15 @@ final class QuickLook {
         case gone
         /// It couldn't be read, or its picture is too large.
         case failed
-        /// The text, or the first ``QuickLook/limit`` characters of a longer one.
+        /// The text, or the beginning of a longer one.
         case text(String, isWhole: Bool)
         case picture(CGImage)
         /// Its color, as `#RRGGBB` or `#RRGGBBAA`.
         case color(String)
-        case files([URL])
+        case files([QuickLookFile])
     }
 
-    /// The most characters it shows. Laying out more keeps the Mac busy.
+    /// The most characters it shows, if its lines are no longer than ``TextLimit`` allows.
     nonisolated static let limit = 200_000
     /// The longer side of a picture, in points. None is wider here.
     private static let side: CGFloat = 900
@@ -41,14 +41,15 @@ final class QuickLook {
     @ObservationIgnored private let pictures: Thumbnails
     /// The item in focus that it knows of.
     @ObservationIgnored private var focused: Clip?
-    /// The number of the last reading.
-    @ObservationIgnored private var reading = 0
+    /// The last reading. It is cancelled once it isn't needed any more.
+    @ObservationIgnored private var reading: Task<Void, Never>?
     /// Another number each time it opens.
     @ObservationIgnored private var opening = 0
 
-    init(model: PanelModel) {
+    /// `pictures` makes those that are copied large.
+    init(model: PanelModel, pictures: Thumbnails) {
         self.model = model
-        pictures = Thumbnails(store: model.store)
+        self.pictures = pictures
     }
 
     var isOpen: Bool { clip != nil }
@@ -69,7 +70,7 @@ final class QuickLook {
     func close() {
         guard isOpen else { return }
         opening += 1
-        reading += 1
+        reading?.cancel()
         (clip, content, focused) = (nil, .loading, nil)
         Task { [pictures] in await pictures.forgetAll() }
         onClose()
@@ -97,37 +98,48 @@ final class QuickLook {
 
     private func load(_ clip: Clip) {
         guard let model else { return }
-        reading += 1
+        reading?.cancel()
         self.clip = clip
         if model.isHidden(clip) {
             content = .hidden
             return
         }
         content = .loading
-        Task { [reading] in
+        reading = Task {
             let content = await read(clip, in: model)
-            if reading == self.reading { self.content = content }
+            if !Task.isCancelled { self.content = content }
         }
     }
 
     private func read(_ clip: Clip, in model: PanelModel) async -> Content {
         if clip.kind == .image {
-            return await pictures.picture(clip.id, side: Self.side, scale: 2).map(Content.picture) ?? .failed
+            // Before all cards: it is what the user looks at.
+            let picture = await pictures.picture(clip.id, side: Self.side, scale: 2, date: .distantFuture)
+            return picture.map(Content.picture) ?? .failed
         }
         let copied: Copied?
         do { copied = try await model.store.content(clip.id) } catch {
             model.log(error)
             return .failed
         }
-        guard let copied else { return .failed }
+        guard let copied, !Task.isCancelled else { return .failed }
         switch copied.kind {
         case .color: return .color(copied.text)
         case .files:
             let files = await model.findFiles(copied)
-            return files.isEmpty ? .gone : .files(files)
+            return files.isEmpty ? .gone : .files(await Self.look(at: files))
         case .text, .link, .image:
-            let text = copied.text.prefix(Self.limit)
-            return .text(String(text), isWhole: text.endIndex == copied.text.endIndex)
+            let (text, isWhole) = await TextLimit.beginning(of: copied.text, most: Self.limit)
+            return .text(text, isWhole: isWhole)
+        }
+    }
+
+    /// A slow disk can take its time, so a thread is used that nobody else waits for.
+    private static func look(at files: [URL]) async -> [QuickLookFile] {
+        await withCheckedContinuation { continuation in
+            DispatchQueue.global(qos: .userInitiated).async {
+                continuation.resume(returning: files.map(QuickLookFile.init))
+            }
         }
     }
 }

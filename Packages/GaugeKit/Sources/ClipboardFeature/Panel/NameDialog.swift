@@ -7,7 +7,7 @@ struct NameDialog: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            NameField(name: $form.name)
+            NameField(name: $form.name, isLocked: form.isLocked)
             DialogHintLine(hint: form.hint)
         }
     }
@@ -16,11 +16,12 @@ struct NameDialog: View {
 /// A field for a name, with the word above it.
 struct NameField: View {
     @Binding var name: String
+    let isLocked: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text("Name", bundle: .module).foregroundStyle(.quiet).accessibilityHidden(true)
-            FocusedField(text: $name, label: String(localized: "Name", bundle: .module))
+            FocusedField(text: $name, label: String(localized: "Name", bundle: .module), isLocked: isLocked)
         }
     }
 }
@@ -29,6 +30,7 @@ struct NameField: View {
 private struct FocusedField: NSViewRepresentable {
     @Binding var text: String
     let label: String
+    let isLocked: Bool
 
     func makeCoordinator() -> Coordinator { Coordinator() }
 
@@ -50,6 +52,10 @@ private struct FocusedField: NSViewRepresentable {
     func updateNSView(_ field: NSTextField, context: Context) {
         context.coordinator.onChange = { text = $0 }
         if field.stringValue != text { field.stringValue = text }
+        guard field.isEditable == isLocked else { return }
+        // Not turned off: it would lose the keyboard, and nothing of it could be copied.
+        (field.isEditable, field.isSelectable) = (!isLocked, true)
+        (field.currentEditor() as? NSTextView)?.isEditable = !isLocked
     }
 
     final class Coordinator: NSObject, NSTextFieldDelegate {

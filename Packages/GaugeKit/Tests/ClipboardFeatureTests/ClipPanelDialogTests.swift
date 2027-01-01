@@ -145,20 +145,77 @@ import Testing
         }
     }
 
+    private func window(_ sharing: NSWindow.SharingType = .readOnly) -> NSWindow {
+        let window = NSWindow(contentRect: .zero, styleMask: .borderless, backing: .buffered, defer: true)
+        window.isReleasedWhenClosed = false
+        window.sharingType = sharing
+        return window
+    }
+
+    private func menu(_ isOpen: Bool, _ harness: Harness) {
+        let name = isOpen ? NSMenu.didBeginTrackingNotification : NSMenu.didEndTrackingNotification
+        harness.center.post(name: name, object: isOpen ? NSMenu() : nil)
+    }
+
     @Test func menusHideFromCaptureAsThePanelDoes() async throws {
         try await Harness.run { harness async throws in
-            let menu = NSWindow(contentRect: .zero, styleMask: .borderless, backing: .buffered, defer: true)
-            menu.isReleasedWhenClosed = false
-            harness.menuWindows = [menu]
+            let (window, hidden) = (window(), window(.none))
             try await harness.open(with: "a")
-            harness.center.post(name: NSMenu.didBeginTrackingNotification, object: NSMenu())
-            #expect(menu.sharingType == .none)
+            harness.menuWindows = [window, hidden]
+            menu(true, harness)
+            #expect(window.sharingType == .none)
             // macOS uses the window again for other menus.
-            harness.center.post(name: NSMenu.didEndTrackingNotification, object: nil)
-            #expect(await waitUntil { menu.sharingType == .readOnly })
+            menu(false, harness)
+            #expect(await waitUntil { window.sharingType == .readOnly })
+            #expect(hidden.sharingType == .none)
+            harness.menuWindows = []
             harness.harness.settings.hidesFromCapture = false
-            harness.center.post(name: NSMenu.didBeginTrackingNotification, object: NSMenu())
-            #expect(menu.sharingType == .readOnly)
+            try harness.press("x", kVK_ANSI_X)
+            harness.menuWindows = [window]
+            menu(true, harness)
+            #expect(window.sharingType == .readOnly)
+        }
+    }
+
+    /// Such as the window of a tooltip, or of another part of Gauge.
+    @Test func whatWasThereBeforeTheMenuIsLeftAlone() async throws {
+        try await Harness.run { harness async throws in
+            let (other, later, menu) = (window(), window(), window())
+            harness.menuWindows = [other]
+            try await harness.open(with: "a")
+            harness.menuWindows = [other, later]
+            // The click that opens the menu.
+            try harness.mouse(.rightMouseDown, CGPoint(x: 5, y: 5))
+            harness.menuWindows = [other, later, menu]
+            self.menu(true, harness)
+            #expect(menu.sharingType == .none)
+            #expect(other.sharingType == .readOnly && later.sharingType == .readOnly)
+        }
+    }
+
+    /// Two menus right after each other, which macOS may show in the same window.
+    @Test func theTimerOfAMenuLeavesTheNextOneAlone() async throws {
+        try await Harness.run { harness async throws in
+            let window = window()
+            try await harness.open(with: "a")
+            var waits: [CheckedContinuation<Void, Never>] = []
+            harness.harness.mac.whileWaiting = { duration in
+                if duration == .seconds(2) { await withCheckedContinuation { waits.append($0) } }
+            }
+            harness.menuWindows = [window]
+            menu(true, harness)
+            menu(false, harness)
+            #expect(await waitUntil { waits.count == 1 })
+            // It is still fading.
+            try harness.mouse(.rightMouseDown, CGPoint(x: 5, y: 5))
+            menu(true, harness)
+            menu(false, harness)
+            #expect(await waitUntil { waits.count == 2 })
+            waits[0].resume()
+            try await Task.sleep(for: .milliseconds(30))
+            #expect(window.sharingType == .none)
+            waits[1].resume()
+            #expect(await waitUntil { window.sharingType == .readOnly })
         }
     }
 }

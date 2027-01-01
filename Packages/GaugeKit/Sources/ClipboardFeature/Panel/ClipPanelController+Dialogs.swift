@@ -51,8 +51,8 @@ extension ClipPanelController {
     /// Does what the key of `event` is for in the dialog. False when it is for its field or buttons.
     private func take(_ event: NSEvent, for form: DialogForm, in panel: ClipPanel) -> Bool {
         if !event.isARepeat { dropsHeldKeys = false }
-        // It was pressed for what was there before.
-        if dropsHeldKeys { return true }
+        // It was pressed for what was there before, or while nothing can be changed.
+        if dropsHeldKeys || form.isSaving { return true }
         var writesReturn = false
         if case .edit = form.dialog { writesReturn = true }
         switch PanelKeys.dialogCommand(for: event, writesReturn: writesReturn, isComposing: panel.isComposing) {
@@ -77,7 +77,7 @@ extension ClipPanelController {
     }
 }
 
-/// Dragging cards out, and the windows of menus.
+/// Dragging cards out.
 extension ClipPanelController {
     func connectDrag() {
         cardDrag.model = model
@@ -99,35 +99,5 @@ extension ClipPanelController {
         // The views don't hear that the button goes up.
         panel.releaseMouse()
         return true
-    }
-
-    /// Keeps menus out of what others see of the screen too: they have the names of collections. To be called as one
-    /// opens.
-    func hideMenus() {
-        setMenuSharing()
-        // Its window may come only now.
-        RunLoop.main.perform(inModes: [.eventTracking]) { [weak self] in
-            MainActor.assumeIsolated { self?.setMenuSharing() }
-        }
-    }
-
-    private func setMenuSharing() {
-        guard isOpen else { return }
-        guard model.settings.hidesFromCapture else { return }
-        for window in desktop.menuWindows() where !hiddenMenus.contains(window) {
-            window.sharingType = .none
-            hiddenMenus.append(window)
-        }
-    }
-
-    /// Gives the windows of menus back as they were, once they have faded: macOS uses them for Gauge's other menus too.
-    func freeMenus() {
-        guard !hiddenMenus.isEmpty else { return }
-        Task { [sleep = model.recorder.mac.sleep] in
-            await sleep(.seconds(2))
-            guard menu == nil else { return }
-            for window in hiddenMenus { window.sharingType = .readOnly }
-            hiddenMenus = []
-        }
     }
 }

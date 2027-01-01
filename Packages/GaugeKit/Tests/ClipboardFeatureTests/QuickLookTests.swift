@@ -89,12 +89,10 @@ import Testing
                         kind: .image, text: "", forms: [ClipForm(type: "public.png", data: chart)],
                         source: ClipSource()))
                 store.wait(1)
-                try await harness.open(with: String(repeating: "x", count: QuickLook.limit + 1))
+                let long = String(repeating: "x\n", count: QuickLook.limit / 2)
+                try await harness.open(with: long + "x")
                 harness.model.quickLook(try #require(harness.model.clips.first))
-                #expect(
-                    await waitUntil {
-                        look.content == .text(String(repeating: "x", count: QuickLook.limit), isWhole: false)
-                    })
+                #expect(await waitUntil { look.content == .text(long, isWhole: false) })
                 harness.model.move(1)
                 #expect(
                     await waitUntil {
@@ -106,7 +104,7 @@ import Testing
                 #expect(
                     await waitUntil {
                         if case .files(let urls) = look.content {
-                            urls.map(\.lastPathComponent) == ["a.txt", "b.txt"]
+                            urls.map(\.url.lastPathComponent) == ["a.txt", "b.txt"]
                         } else {
                             false
                         }

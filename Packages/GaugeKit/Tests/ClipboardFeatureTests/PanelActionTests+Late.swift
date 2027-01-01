@@ -226,7 +226,7 @@ extension PanelActionTests {
             let (id, asked) = (try harness.id("a"), PanelDialog.newCollection(for: []))
             model.dialog = asked
             let busy = await harness.keepStoreBusy()
-            let naming = Task { await model.rename(id, to: "Mine") }
+            let naming = Task { _ = await model.rename(id, to: "Mine") }
             try await Task.sleep(for: .milliseconds(30))
             model.didClose()
             let opening = Task { await harness.open() }

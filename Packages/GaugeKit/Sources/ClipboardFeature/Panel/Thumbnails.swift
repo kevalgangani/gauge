@@ -2,7 +2,7 @@ import CoreGraphics
 import Foundation
 
 /// Small pictures for the cards, made away from the main thread and one at a time, as a large one needs much memory.
-/// The last sixty are kept.
+/// The last ones are kept.
 actor Thumbnails {
     /// What became of a picture here.
     private enum Found {
@@ -14,22 +14,33 @@ actor Thumbnails {
 
     private let read: @Sendable (Int64) async -> Data?
     private let helper: PictureHelper
-    private let queue = PictureQueue()
-    private var pictures = KeptPictures(most: 60)
+    /// Others can have the same, and take turns with this.
+    private let queue: PictureQueue
+    /// Whether the helper keeps what it makes for this.
+    private let areKeptInHelper: Bool
+    private var pictures: KeptPictures
     /// Those the helper makes, or is to make.
     private var helped: [UUID: Task<CGImage?, Never>] = [:]
     /// Another number each time something is forgotten.
     private var round = 0
 
     /// `read` gives the data of the picture that was copied as an item. `helper` makes those small that Gauge doesn't
-    /// open itself.
-    init(helper: PictureHelper = PictureHelper(), read: @escaping @Sendable (Int64) async -> Data?) {
-        (self.helper, self.read) = (helper, read)
+    /// open itself. So many as `most` are kept. The helper keeps them too, unless they `areLarge`: few of those would
+    /// push out all others there.
+    init(
+        helper: PictureHelper = PictureHelper(), queue: PictureQueue = PictureQueue(), most: Int = 60,
+        areLarge: Bool = false, read: @escaping @Sendable (Int64) async -> Data?
+    ) {
+        (self.helper, self.queue, self.read) = (helper, queue, read)
+        (pictures, areKeptInHelper) = (KeptPictures(most: most), !areLarge)
     }
 
     /// The pictures in `store`.
-    init(store: ClipStore, helper: PictureHelper = PictureHelper()) {
-        self.init(helper: helper) { id in
+    init(
+        store: ClipStore, helper: PictureHelper = PictureHelper(), queue: PictureQueue = PictureQueue(), most: Int = 60,
+        areLarge: Bool = false
+    ) {
+        self.init(helper: helper, queue: queue, most: most, areLarge: areLarge) { id in
             guard let content = try? await store.content(id), content.kind == .image else { return nil }
             return content.forms.first?.data
         }
@@ -108,7 +119,9 @@ actor Thumbnails {
     private func help(_ key: PictureKey, _ date: Date, from read: @escaping @Sendable () async -> Data?) async
         -> CGImage?
     {
-        let task = Task { [helper] in await helper.picture(key.name, key.size, date: date, from: read) }
+        let task = Task { [helper, areKeptInHelper] in
+            await helper.picture(key.name, key.size, date: date, isKept: areKeptInHelper, from: read)
+        }
         let number = UUID()
         helped[number] = task
         defer { helped[number] = nil }

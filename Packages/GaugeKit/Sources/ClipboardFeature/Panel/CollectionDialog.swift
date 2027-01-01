@@ -11,13 +11,14 @@ struct CollectionDialog: View {
             if count > 0 {
                 Text("The \(count) items go into it.", bundle: .module).foregroundStyle(.quiet).padding(.bottom, 4)
             }
-            NameField(name: $form.name)
+            NameField(name: $form.name, isLocked: form.isLocked)
             DialogHintLine(hint: form.hint)
             HStack(spacing: 9) {
                 ForEach(CollectionColor.allCases, id: \.self) { color in
                     ColorButton(color: color, isChosen: form.color == color) { form.color = color }
                 }
             }
+            .disabled(form.isLocked)
             .accessibilityElement(children: .contain)
             .accessibilityLabel(Text("Color", bundle: .module))
         }

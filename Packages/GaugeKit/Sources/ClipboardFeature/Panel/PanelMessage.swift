@@ -15,6 +15,16 @@ enum PanelMessage {
     case cannotLoad
     /// What the user wanted last wasn't done.
     case failed
+    /// The editor would take too long with it.
+    case tooLong
+
+    private init(_ problem: PanelProblem) {
+        switch problem {
+        case .loading: self = .cannotLoad
+        case .action: self = .failed
+        case .tooLong: self = .tooLong
+        }
+    }
 
     /// Why nothing is saved now; nil when all is well, or the tool is off.
     private static func forSaving(_ recorder: Recorder) -> Self? {
@@ -40,7 +50,7 @@ enum PanelMessage {
 
     /// What the line below says; nil when there is nothing, or it is said above already.
     static func forLine(of model: PanelModel) -> Self? {
-        let message = model.problem.map { $0 == .loading ? cannotLoad : failed } ?? forSaving(model.recorder)
+        let message = model.problem.map(Self.init) ?? forSaving(model.recorder)
         return model.clips.isEmpty && message == forEmptyList(of: model) ? nil : message
     }
 
@@ -56,6 +66,7 @@ enum PanelMessage {
         case .cannotSave: LocalizedStringResource("New items aren't being saved", bundle: .clipboardFeature)
         case .cannotLoad: LocalizedStringResource("The history can't be read", bundle: .clipboardFeature)
         case .failed: LocalizedStringResource("That didn't work", bundle: .clipboardFeature)
+        case .tooLong: LocalizedStringResource("This text is too long to edit here.", bundle: .clipboardFeature)
         }
     }
 
@@ -87,7 +98,7 @@ enum PanelMessage {
             LocalizedStringResource(
                 "Gauge can't write its history, as on a full disk. It tries again each time you copy.",
                 bundle: .clipboardFeature)
-        case .cannotLoad: nil
+        case .cannotLoad, .tooLong: nil
         case .failed: LocalizedStringResource("Try it again.", bundle: .clipboardFeature)
         }
     }
@@ -101,7 +112,7 @@ enum PanelMessage {
         case .notAsked: LocalizedStringResource("Continue", bundle: .clipboardFeature)
         case .noAccess: LocalizedStringResource("Open System Settings", bundle: .clipboardFeature)
         case .cannotLoad: LocalizedStringResource("Try Again", bundle: .clipboardFeature)
-        case .nothingCopied, .notAskedYet, .cannotSave, .failed: nil
+        case .nothingCopied, .notAskedYet, .cannotSave, .failed, .tooLong: nil
         }
     }
 
@@ -114,7 +125,7 @@ enum PanelMessage {
         case .notAsked: model.recorder.askOnce()
         case .noAccess: model.recorder.mac.openPasteboardSettings()
         case .cannotLoad: Task { await model.load() }
-        case .nothingCopied, .notAskedYet, .cannotSave, .failed: break
+        case .nothingCopied, .notAskedYet, .cannotSave, .failed, .tooLong: break
         }
     }
 }

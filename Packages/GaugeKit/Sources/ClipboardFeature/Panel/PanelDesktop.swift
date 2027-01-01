@@ -52,7 +52,7 @@ struct PanelDesktop {
     /// Opens a menu with its corner at a point of a view, and returns once it is closed.
     var popUp: @MainActor (NSMenu, CGPoint, NSView) -> Void = { _ = $0.popUp(positioning: nil, at: $1, in: $2) }
 
-    /// The windows of the menus that are open now.
+    /// The windows on the screen that are as high as a menu, other than the panel.
     var menuWindows: () -> [NSWindow] = {
         NSApplication.shared.windows.filter { $0.isVisible && $0.level >= .popUpMenu && !($0 is ClipPanel) }
     }

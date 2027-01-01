@@ -8,6 +8,8 @@ final class ClipPanel: NSPanel {
     var onKey: (NSEvent) -> Bool = { _ in false }
     /// Gets each event of the left mouse button before the views, and says whether it took it.
     var onMouse: (NSEvent) -> Bool = { _ in false }
+    /// Runs when a key or button is pressed, before anything else hears of it.
+    var onPress: () -> Void = {}
     /// Runs when ⌘W is pressed.
     var onClose: () -> Void = {}
 
@@ -47,6 +49,7 @@ final class ClipPanel: NSPanel {
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
         // Everything here had it already. Sent to the views once more it would come back without end.
         if event === passing { return super.performKeyEquivalent(with: event) }
+        if event.type == .keyDown { onPress() }
         if take(event) { return true }
         // Dialogs have such keys too.
         if super.performKeyEquivalent(with: event) { return true }
@@ -61,6 +64,7 @@ final class ClipPanel: NSPanel {
     }
 
     override func sendEvent(_ event: NSEvent) {
+        if [.keyDown, .leftMouseDown, .rightMouseDown].contains(event.type) { onPress() }
         switch event.type {
         case .keyDown: if !take(event) { pass(event) }
         case .leftMouseDown, .leftMouseDragged, .leftMouseUp: if !onMouse(event) { super.sendEvent(event) }

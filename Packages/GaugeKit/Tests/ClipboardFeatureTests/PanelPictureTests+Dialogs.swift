@@ -37,6 +37,9 @@ extension PanelPictureTests {
             let model = harness.model
             try await draw(.edit, "Ask about", harness, named: "dialog-edit")
             try await write(panel: model, named: "dialog-edit-low", width: 996, height: 272)
+            let edited = try #require(model.form)
+            edited.refusePaste()
+            try await write(panel: model, named: "dialog-edit-too-long")
             try await draw(.edit, "let history", harness, named: "dialog-edit-code")
             try await draw(.edit, "Meet at", harness, named: "dialog-edit-styles")
             try await draw(.rename, "14 Harbour", harness, named: "dialog-name")
@@ -58,19 +61,43 @@ extension PanelPictureTests {
         }
     }
 
+    /// An item that was deleted while it was edited, and one that is too long for that.
+    @Test func whatCannotBeEdited() async throws {
+        try await Harness.run { harness async throws in
+            try await harness.fill()
+            let lines = String(repeating: "The path follows the river to the old mill. ", count: 1_000)
+            try await harness.store.save(lines)
+            await harness.open()
+            let model = harness.model
+            await model.perform(.edit)
+            try #require(model.dialog == nil && model.problem == .tooLong)
+            try await write(panel: model, named: "panel-too-long")
+            try await draw(.edit, "Ask about", harness, named: "dialog-edit-before")
+            let form = try #require(model.form)
+            form.text = "Ask about the venue before Thursday."
+            try await harness.store.store.delete(model.selection)
+            await form.confirm()?.value
+            try #require(form.hint == .deleted)
+            try await write(panel: model, named: "dialog-edit-deleted")
+        }
+    }
+
     @Test func quickLook() async throws {
         try await Harness.run { harness async throws in
             try await harness.fill()
-            try await Clips.withFiles(["Floor plan.txt", "Guest list.txt"]) { files in
+            try await Clips.withFiles(["Floor plan.txt", "Guest list.txt", "Venue.webloc"]) { files in
                 for file in files { try Data("Twelve chairs by the window, two long tables.".utf8).write(to: file) }
-                _ = try await harness.store.store.save(Clips.files(files))
+                _ = try await harness.store.store.save(Clips.files(Array(files.prefix(2))))
+                harness.store.wait(1)
+                _ = try await harness.store.store.save(Clips.files([files[2]]))
                 await harness.open()
                 let model = harness.model
-                let look = QuickLook(model: model)
+                let look = QuickLook(model: model, pictures: Thumbnails(store: model.store, most: 2, areLarge: true))
                 let samples: [(String, (Clip) -> Bool)] = [
                     ("quick-look", { $0.kind == .image }), ("quick-look-text", { $0.excerpt.hasPrefix("let history") }),
                     ("quick-look-color", { $0.kind == .color }), ("quick-look-hidden", \.isSecret),
-                    ("quick-look-files", { $0.kind == .files }),
+                    ("quick-look-web", { $0.kind == .files && $0.excerpt.contains("Venue") }),
+                    ("quick-look-files", { $0.kind == .files && $0.excerpt.contains("Floor") }),
                 ]
                 for (name, isIt) in samples {
                     let clip = try #require(model.clips.first(where: isIt))

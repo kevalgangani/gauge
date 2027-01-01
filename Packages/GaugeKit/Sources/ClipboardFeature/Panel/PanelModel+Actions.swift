@@ -118,7 +118,8 @@ extension PanelModel {
         case .copy: await copy(there, turn)
         // The queue stays when the panel closes, and hides what is hidden.
         case .addToQueue: addToQueue(there.map { $0.isSecret ? $0.withoutContent : $0 })
-        case .edit, .rename, .newCollection: ask(action, about: chosen)
+        case .edit: await edit(clip)
+        case .rename, .newCollection: ask(action, about: chosen)
         case .alwaysShow, .pin, .unpin, .move, .delete: await change(chosen.map(\.id), by: action)
         default: await look(at: clip, by: action, turn)
         }
@@ -176,11 +177,7 @@ extension PanelModel {
 
     private func ask(_ action: PanelAction, about chosen: [Clip]) {
         guard let clip = chosen.first else { return }
-        switch action {
-        case .edit: dialog = .edit(clip)
-        case .rename: dialog = .rename(clip)
-        default: dialog = .newCollection(for: chosen.map(\.id))
-        }
+        dialog = action == .rename ? .rename(clip) : .newCollection(for: chosen.map(\.id))
     }
 
     // MARK: Pasting and copying

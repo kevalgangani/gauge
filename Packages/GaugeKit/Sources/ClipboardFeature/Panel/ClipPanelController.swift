@@ -19,6 +19,8 @@ final class ClipPanelController {
     /// Keeps the pictures it made small, and knows which it couldn't, for as long as Gauge runs.
     private let helper: PictureHelper
     /// Has the helper forget what is deleted, also while the panel is closed.
+    /// Lets the cards and Quick Look make one picture at a time.
+    private let queue = PictureQueue()
     private let forgetting: Task<Void, Never>
     /// A new number each time it is opened.
     private(set) var opening = 0
@@ -34,8 +36,7 @@ final class ClipPanelController {
     var dropsHeldKeys = false
     /// Whether the user went to another app or Space while dragging a card, which closes the panel only after that.
     var wentElsewhere = false
-    /// The windows of menus that were kept out of what others see of the screen.
-    var hiddenMenus: [NSWindow] = []
+    private let menuHiding: MenuHiding
     private var stopWatchingClicks: (() -> Void)?
     /// When it closed because it lost the keyboard, in seconds since the Mac started.
     private var lostKeysAt: TimeInterval?
@@ -43,7 +44,10 @@ final class ClipPanelController {
     init(model: PanelModel, desktop: PanelDesktop = PanelDesktop(), helper: PictureHelper = PictureHelper()) {
         self.model = model
         self.desktop = desktop
-        quickLook = QuickLook(model: model)
+        menuHiding = MenuHiding(desktop.menuWindows)
+        quickLook = QuickLook(
+            model: model,
+            pictures: Thumbnails(store: model.store, helper: helper, queue: queue, most: 2, areLarge: true))
         self.helper = helper
         forgetting = Task { [store = model.store, changes = model.store.changes()] in
             for await _ in changes { await helper.forgetDeleted(in: store) }
@@ -80,7 +84,7 @@ final class ClipPanelController {
                 self?.close()
                 desktop.openSettings()
             }, onShow: { [weak self] in self?.updateShadow() },
-            pictures: CardPictures(store: model.store, icons: AppIcons(), helper: helper))
+            pictures: CardPictures(store: model.store, icons: AppIcons(), helper: helper, queue: queue))
     }
 
     // MARK: Opening and closing
@@ -108,6 +112,7 @@ final class ClipPanelController {
         let front = model.recorder.mac.frontPID()
         let app = givenBack ?? (front == getpid() ? nil : front)
         let loading = model.begin(from: app)
+        menuHiding.lookBefore()
         watch()
         show(on: screen)
         if givenBack != nil { startGivingBack() }
@@ -127,7 +132,7 @@ final class ClipPanelController {
         endGivingBack()
         menu?.cancelTracking()
         menu = nil
-        freeMenus()
+        menuHiding.menuClosed(model.recorder.mac.sleep)
         quickLook.close()
         cardDrag.cancel()
         hide()
@@ -187,6 +192,7 @@ final class ClipPanelController {
         let panel = ClipPanel()
         panel.onKey = { [weak self] in self?.take($0) == true }
         panel.onMouse = { [weak self] in self?.followMouse($0) == true }
+        panel.onPress = { [weak self] in if self?.menu == nil { self?.menuHiding.lookBefore() } }
         panel.onClose = { [weak self] in self?.close() }
         self.panel = panel
         followHiding()
@@ -236,11 +242,11 @@ extension ClipPanelController {
         on(NSWindow.didBecomeKeyNotification) { controller, _ in controller.returnToField() }
         on(NSMenu.didBeginTrackingNotification) {
             $0.menu = $1 as? NSMenu
-            $0.hideMenus()
+            if $0.model.settings.hidesFromCapture { $0.menuHiding.menuOpened() }
         }
         on(NSMenu.didEndTrackingNotification) { controller, _ in
             controller.menu = nil
-            controller.freeMenus()
+            controller.menuHiding.menuClosed(controller.model.recorder.mac.sleep)
             controller.closeWithoutKeys()
         }
         on(NSApplication.didResignActiveNotification) { controller, _ in controller.takeKeysBack() }

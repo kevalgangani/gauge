@@ -544,6 +544,12 @@
     "This item is hidden" : {
       "comment" : "Clipboard, a short note on the screen after a key did nothing: title. The item looks like a password, so its text isn't shown."
     },
+    "This item was deleted." : {
+      "comment" : "Clipboard, the panel with everything that was copied, dialogs 'Edit text' and 'Rename item', under the field: why it can't be saved. The item was deleted while the dialog was open. What was typed can still be copied from the field."
+    },
+    "This text is too long to edit here." : {
+      "comment" : "Clipboard, the panel with everything that was copied: a warning in the line at the bottom when the editor doesn't open, and in the dialog 'Edit text' when what was pasted isn't taken. Only very long texts are."
+    },
     "Try Again" : {
       "comment" : "Clipboard, the panel with everything that was copied, beside 'The history can't be read': a button."
     },

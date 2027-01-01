@@ -12,7 +12,7 @@ struct EditDialog: View {
                 if let text = form.text {
                     PlainText(
                         text: text, label: CardText.name(of: kind), isCode: CardText.looksLikeCode(text),
-                        onChange: { form.text = $0 })
+                        isLocked: form.isLocked, onTooLong: form.refusePaste, onChange: { form.text = $0 })
                 } else {
                     Color(nsColor: .textBackgroundColor)
                 }
