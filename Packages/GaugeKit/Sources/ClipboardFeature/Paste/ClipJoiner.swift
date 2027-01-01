@@ -31,7 +31,7 @@ enum ClipJoiner {
         if clips.count == 1, !plainText || first.kind == .image {
             return .one(removesTracking && first.kind == .link ? formsWithoutTracking(of: first) : first.forms, [])
         }
-        guard clips.allSatisfy({ isText($0, plainText: plainText) }) else { return .oneByOne }
+        guard canJoin(clips.map(\.kind), plainText: plainText) else { return .oneByOne }
         let texts = clips.flatMap { clip in
             switch clip.kind {
             case .link: [removesTracking ? LinkCleaner.cleaned(clip.text) : clip.text]
@@ -43,12 +43,17 @@ enum ClipJoiner {
         return .one([ClipForm(type: NSPasteboard.PasteboardType.string.rawValue, data: text)], [])
     }
 
+    /// Whether items of these kinds go on the clipboard together.
+    static func canJoin(_ kinds: [ClipKind], plainText: Bool) -> Bool {
+        kinds.count < 2 || kinds.allSatisfy { $0 == .files } || kinds.allSatisfy { isText($0, plainText: plainText) }
+    }
+
     /// Splits a mix into what is pasted one after another: neighboring texts together, and all else by itself.
     /// Files that are gone are left out.
     static func runs(of clips: [Copied], plainText: Bool) -> [Run] {
         var runs: [Run] = []
         for (index, clip) in clips.enumerated() where !isGone(clip) {
-            let isText = isText(clip, plainText: plainText)
+            let isText = isText(clip.kind, plainText: plainText)
             if isText, let last = runs.last, last.isText {
                 runs[runs.count - 1] = Run(clips: last.clips + [clip], isText: true, end: index + 1)
             } else {
@@ -59,8 +64,8 @@ enum ClipJoiner {
     }
 
     /// Whether it can be joined with other texts.
-    private static func isText(_ clip: Copied, plainText: Bool) -> Bool {
-        switch clip.kind {
+    private static func isText(_ kind: ClipKind, plainText: Bool) -> Bool {
+        switch kind {
         case .text, .link, .color: true
         case .files: plainText
         case .image: false
@@ -72,7 +77,7 @@ enum ClipJoiner {
     private static func isGone(_ clip: Copied) -> Bool { clip.kind == .files && urls(of: clip).isEmpty }
 
     /// Its files that can still be found, without asking the user for anything or mounting a disk.
-    private static func urls(of clip: Copied) -> [URL] {
+    static func urls(of clip: Copied) -> [URL] {
         clip.forms.compactMap { form in
             var isStale = false
             return try? URL(

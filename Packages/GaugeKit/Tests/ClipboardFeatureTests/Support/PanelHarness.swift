@@ -1,0 +1,100 @@
+import Foundation
+import GaugeTestSupport
+import Testing
+
+@testable import ClipboardFeature
+
+/// The panel's model with a made-up Mac and a store in a temporary folder. No window is there.
+@MainActor
+struct PanelHarness {
+    /// The app the panel is opened from.
+    static let app: pid_t = 501
+
+    /// What the model asked others to do.
+    final class Requests {
+        var opened: [URL] = []
+        var shownInFinder: [URL] = []
+        var queued: [[Clip]] = []
+        var refreshed: [Int64] = []
+        var quickLooks: [Clip] = []
+        var notices: [ClipboardNotice] = []
+    }
+
+    let mac = MadeUpMac()
+    let settings = ClipboardSettings(defaults: TestDefaults().defaults)
+    let store: StoreHarness
+    let recorder: Recorder
+    let model: PanelModel
+    let requests = Requests()
+
+    /// Runs `body` with a panel that is closed, and a recorder that is off.
+    static func run(_ body: @MainActor (PanelHarness) async throws -> Void) async throws {
+        try await StoreHarness.run { @MainActor store in
+            let harness = PanelHarness(store)
+            try await body(harness)
+            harness.store.letGo()
+            harness.model.didClose()
+            await harness.recorder.flush()
+            await harness.recorder.cleaning?.value
+        }
+    }
+
+    private init(_ store: StoreHarness) {
+        self.store = store
+        mac.front = Self.app
+        recorder = Recorder(mac: mac.mac, settings: settings, store: store.store)
+        let paster = Paster(mac: mac.mac, settings: settings) { [requests] in requests.notices.append($0) }
+        model = PanelModel(
+            store: store.store, recorder: recorder, paster: paster, settings: settings,
+            openURL: { [requests] in requests.opened.append($0) })
+        model.closePanel = { [mac] in
+            mac.log.append("close")
+            mac.hasKeyWindow = false
+        }
+        model.addToQueue = { [requests] in requests.queued.append($0) }
+        model.refresh = { [requests] in requests.refreshed.append($0) }
+        model.showInFinder = { [requests] in requests.shownInFinder += $0 }
+        model.quickLook = { [requests] in requests.quickLooks.append($0) }
+    }
+
+    /// Opens the panel, which then has the keyboard.
+    func open() async {
+        mac.hasKeyWindow = true
+        await model.willOpen(from: Self.app)
+    }
+
+    /// Saves each of `texts`, so the last is the first in the list, and opens the panel.
+    func open(with texts: String...) async throws {
+        for text in texts { try await store.save(text) }
+        await open()
+    }
+
+    var texts: [String] { model.clips.map(\.excerpt) }
+
+    /// The texts of what is selected, in the order it was chosen.
+    var selected: [String] {
+        model.selection.compactMap { id in model.clips.first { $0.id == id }?.excerpt }
+    }
+
+    func id(_ text: String) throws -> Int64 { try #require(model.clips.first { $0.excerpt == text }).id }
+
+    func select(_ texts: String...) throws {
+        for (index, text) in texts.enumerated() { model.select(try id(text), extending: index > 0, range: false) }
+    }
+
+    /// The texts that were put on the clipboard.
+    var written: [String] {
+        mac.written.map { written in
+            written.forms.filter { $0.type == "public.utf8-plain-text" }
+                .map { String(data: $0.data, encoding: .utf8) ?? "" }.joined()
+        }
+    }
+
+    /// Keeps the store busy until ``StoreHarness/letGo()``, by saving "busy".
+    func keepStoreBusy() async -> Task<Void, any Error> {
+        store.hold()
+        let busy = Task { _ = try await store.save("busy") }
+        _ = await waitUntil { store.isHolding }
+        return busy
+    }
+}

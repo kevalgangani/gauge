@@ -1,8 +1,18 @@
+import Foundation
+
 /// Items the user keeps together.
 struct ClipCollection: Identifiable, Equatable, Sendable {
     let id: Int64
     var name: String
     var color: CollectionColor
+
+    /// Whether `name` is that of a list every history has, in the language Gauge is shown in and in any case.
+    static func isReserved(_ name: String) -> Bool {
+        let names = [
+            String(localized: "History", bundle: .module), String(localized: "Pinned", bundle: .module),
+        ]
+        return names.contains { ClipStore.folded($0) == ClipStore.folded(name) }
+    }
 }
 
 /// The color of a collection. The words are saved, so they never change.
@@ -12,7 +22,7 @@ enum CollectionColor: String, CaseIterable, Sendable {
 
 /// Why a collection can't have a name.
 enum CollectionNameError: Error, Equatable {
-    /// Another one has it, in this or another case.
+    /// Another one has it, in this or another case, or a list that is always there.
     case taken
     /// There is nothing in it but space.
     case empty

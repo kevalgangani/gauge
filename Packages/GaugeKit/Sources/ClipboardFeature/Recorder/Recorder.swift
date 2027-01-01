@@ -82,6 +82,11 @@ final class Recorder {
     /// The cleaning that was asked for last. It waits for those before.
     @ObservationIgnored private(set) var cleaning: Task<Void, Never>?
 
+    /// Whether the panel is open, and no cleaning begins.
+    @ObservationIgnored private var holdsCleaning = false
+    /// The cleaning that is to come after that, by whether it may rewrite the file; nil for none.
+    @ObservationIgnored private var heldCleaning: Bool?
+
     init(mac: Mac, settings: ClipboardSettings, store: ClipStore) {
         self.mac = mac
         self.settings = settings
@@ -280,9 +285,10 @@ final class Recorder {
         hasFailed = true
         settle()
     }
+}
 
-    // MARK: Cleaning
-
+/// Cleaning, and quitting.
+extension Recorder {
     private func startCleaning() {
         clean(mayRewrite: true)
         stopCleaningHourly = mac.every(Self.hourly.interval, Self.hourly.tolerance) { [weak self] in
@@ -295,20 +301,48 @@ final class Recorder {
         stopCleaningHourly = nil
     }
 
+    /// From now on no cleaning begins, also none that waits for the store already. For when the panel opens: the store
+    /// does one thing after the other.
+    func holdCleaning() {
+        holdsCleaning = true
+        store.interruptCleaning()
+        cleaning?.cancel()
+    }
+
+    /// Cleaning may begin again, and does if it was to meanwhile.
+    func resumeCleaning() {
+        holdsCleaning = false
+        guard let mayRewrite = heldCleaning else { return }
+        heldCleaning = nil
+        clean(mayRewrite: mayRewrite)
+    }
+
     /// Deletes what is old or too much, once the cleanings before are done.
     private func clean(mayRewrite: Bool) {
+        guard !holdsCleaning else {
+            heldCleaning = mayRewrite || heldCleaning == true
+            return
+        }
         // From now on it gives way, also while it waits for its turn.
         let request = store.interrupter.request()
         cleaning = Task { [before = cleaning] in
-            await before?.value
+            await withTaskCancellationHandler {
+                await before?.value
+            } onCancel: {
+                before?.cancel()
+            }
             guard isOn, !isEnding, await open(), isOn, !isEnding else { return }
             do {
                 try await store.clean(
                     keepsFor: settings.keepsFor.seconds, limit: settings.sizeLimit.bytes, mayRewrite: mayRewrite,
                     since: request)
+            } catch is CancellationError {
+                // It comes below.
             } catch {
                 ClipFiles.logger.error("Couldn't clean the history: \(String(describing: error), privacy: .public)")
             }
+            // The panel opened before it began, or stopped its rewrite.
+            if Task.isCancelled { clean(mayRewrite: mayRewrite) }
         }
     }
 

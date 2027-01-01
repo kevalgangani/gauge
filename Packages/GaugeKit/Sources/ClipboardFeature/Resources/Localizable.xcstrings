@@ -37,6 +37,9 @@
     "General" : {
       "comment" : "Clipboard settings: the first tab, in the toolbar."
     },
+    "History" : {
+      "comment" : "Clipboard, the name of the list with everything that was copied, beside 'Pinned' and the user's own collections. No collection can have this name."
+    },
     "It may read what you copy, but can't write its history. It tries again each time you copy." : {
       "comment" : "Clipboard, the sheet about macOS's permission to read what other apps copy: below the title 'Gauge can't save right now'. 'It' is Gauge."
     },
@@ -63,6 +66,9 @@
     },
     "Pause Saving" : {
       "comment" : "Clipboard, menu of its icon in the menu bar: a command. Nothing that is copied is saved until 'Resume Saving' is chosen."
+    },
+    "Pinned" : {
+      "comment" : "Clipboard, the name of the list with the items the user pinned, beside 'History' and the user's own collections. No collection can have this name."
     },
     "Resume Saving" : {
       "comment" : "Clipboard, menu of its icon in the menu bar: a command, in place of 'Pause Saving' while that is so."

@@ -46,7 +46,8 @@ extension ClipStore {
     /// don't count. Files that belong to no item go too, and about once an hour what was deleted goes from the file.
     ///
     /// `mayRewrite`: whether the last of these is done. Not after a copy: one that gave way to something would begin
-    /// again at each. `request`: when it was asked for, if that was before this call.
+    /// again at each. `request`: when it was asked for, if that was before this call. When its task was cancelled
+    /// before its turn came, it throws a `CancellationError` and does nothing.
     nonisolated(nonsending) func clean(
         keepsFor: TimeInterval?, limit: Int, mayRewrite: Bool = true, since request: SQLiteInterrupter.Request? = nil
     ) async throws {
@@ -57,6 +58,7 @@ extension ClipStore {
     private func cleanAll(
         keepsFor: TimeInterval?, limit: Int, mayRewrite: Bool, since request: SQLiteInterrupter.Request
     ) throws {
+        try Task.checkCancellation()
         try interrupter.accepting(since: request) {
             try cleanAll(keepsFor: keepsFor, limit: limit, mayRewrite: mayRewrite)
         }

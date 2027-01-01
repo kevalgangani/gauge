@@ -41,6 +41,11 @@ final class Paster {
     /// Whether Gauge may press ⌘V now. It can be asked while the panel is open.
     var canPaste: Bool { settings.pastes && mac.hasAccessibility() && !mac.hasSecureInput() }
 
+    /// Whether items of these kinds go on the clipboard together. Others are pasted one after another, if at all.
+    func canCopy(_ kinds: [ClipKind], plainText: Bool) -> Bool {
+        ClipJoiner.canJoin(kinds, plainText: plainText || settings.plainText)
+    }
+
     /// Puts `clips` on the clipboard, for the user to paste. Items that don't go there together are refused.
     func copy(_ clips: [Copied], plainText: Bool) -> Outcome {
         guard case .one(let forms, let urls) = join(clips, plainText: plainText), !forms.isEmpty || !urls.isEmpty

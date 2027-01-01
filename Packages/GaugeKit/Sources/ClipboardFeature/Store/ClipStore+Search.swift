@@ -28,6 +28,20 @@ extension ClipStore {
         }
     }
 
+    /// How many items of the whole list there are from its start to the last of `ids`, with that one; 0 when none of
+    /// them is there.
+    func depth(of ids: [Int64]) throws -> Int {
+        try reading { database in
+            let places = try ids.compactMap { id in
+                try database.rows("SELECT position FROM clips WHERE id = ?", id) { $0.int64(at: 0) }.first
+            }
+            guard let last = places.min() else { return 0 }
+            return try database.rows("SELECT COUNT(*) FROM clips WHERE position >= ?", last) {
+                Int($0.int64(at: 0))
+            }.first ?? 0
+        }
+    }
+
     private static func condition(
         _ filter: ClipFilter, kind: ClipKind?, matching: String
     ) -> (sql: String, values: [(any SQLiteValue)?]) {
