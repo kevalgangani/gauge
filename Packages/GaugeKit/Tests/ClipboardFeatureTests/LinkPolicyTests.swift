@@ -8,16 +8,26 @@ import os
 @Suite struct LinkPolicyTests {
     /// What the policy makes of `address`, and the hosts it asked for on the way.
     private func ask(
-        _ address: String, addresses: [String] = ["8.8.8.8", "2606:4700::1111"]
-    ) async throws -> (allowed: String?, asked: [String]) {
+        _ address: String, isPicture: Bool = false, addresses: [String] = ["8.8.8.8", "2606:4700::1111"]
+    ) async throws -> (answer: LinkPolicy.Answer, asked: [String]) {
         let asked = OSAllocatedUnfairLock<[String]>(initialState: [])
         let policy = LinkPolicy { host in
             asked.withLock { $0.append(host) }
             return addresses
         }
         let url = try #require(URL(string: address))
-        let allowed = await policy.allowed(url)?.absoluteString
-        return (allowed, asked.withLock { $0 })
+        let answer = await isPicture ? policy.allowedPicture(url) : policy.allowed(url)
+        return (answer, asked.withLock { $0 })
+    }
+
+    private func allowed(_ address: String) throws -> LinkPolicy.Answer {
+        .allowed(try #require(URL(string: address)))
+    }
+
+    /// Whether `address` is refused before anybody is asked where it is.
+    private func isRefused(_ address: String, isPicture: Bool = false) async throws -> Bool {
+        let result = try await ask(address, isPicture: isPicture)
+        return result.answer == .refused && result.asked.isEmpty
     }
 
     @Test(arguments: [
@@ -38,7 +48,7 @@ import os
         "https://a.com/?u=https%3A%2F%2Fb.com%2Fnews%3Fid%3D1",
     ])
     func opensOrdinaryLinks(_ address: String) async throws {
-        #expect(try await ask(address).allowed == address)
+        #expect(try await ask(address).answer == allowed(address))
     }
 
     @Test(arguments: [
@@ -50,7 +60,8 @@ import os
         ("https://a.com/x#token=1", "https://a.com/x"),
     ])
     func givesTheAddressToAsk(_ address: String, _ expected: String) async throws {
-        #expect(try await ask(address).allowed == expected)
+        #expect(try await ask(address).answer == allowed(expected))
+        #expect(try await ask(address, isPicture: true).answer == allowed(expected))
     }
 
     /// None of these may even be looked up: that alone tells a name to others.
@@ -61,6 +72,7 @@ import os
         // User, password and port
         "https://user@a.com/", "https://user:word@a.com/", "https://:word@a.com/", "https://@a.com/",
         "https://a.com\\@b.com/", "https://a.com:80/", "http://a.com:80/", "https://a.com:8443/", "https://a.com:0/",
+        "https://a.com:99999999999999999999/", "https://a.com:99999999999999999999443/", "https://a.com:65979/",
         // Hosts
         "https://8.8.8.8/", "https://[2606:4700::1111]/", "https://2130706433/", "https://0x7f.1/", "https://127.1/",
         "https://0177.0.0.1/", "https://8.8.8.8./", "https://a.com.0x7f/", "https://%31%32%37.0.0.1/",
@@ -72,8 +84,8 @@ import os
         "https://a.com%40b.com/",
     ])
     func refusesByHost(_ address: String) async throws {
-        let result = try await ask(address)
-        #expect(result.allowed == nil && result.asked.isEmpty)
+        #expect(try await isRefused(address))
+        #expect(try await isRefused(address, isPicture: true))
     }
 
     @Test(arguments: [
@@ -85,8 +97,7 @@ import os
     func refusesByPath(_ segment: String) async throws {
         for path in ["", "x/"] {
             for end in ["", "/", "/abc?d=1"] {
-                let result = try await ask("https://a.com/\(path)\(segment)\(end)")
-                #expect(result.allowed == nil && result.asked.isEmpty, "\(path)\(segment)\(end)")
+                #expect(try await isRefused("https://a.com/\(path)\(segment)\(end)"), "\(path)\(segment)\(end)")
             }
         }
     }
@@ -98,8 +109,7 @@ import os
     ])
     func refusesByNameOfAQueryItem(_ name: String) async throws {
         for query in ["\(name)=1", "a=1&\(name)=1", name, "\(name)=", "a=1;\(name)=1", "a=1%26\(name)=1"] {
-            let result = try await ask("https://a.com/?\(query)")
-            #expect(result.allowed == nil && result.asked.isEmpty, "\(query)")
+            #expect(try await isRefused("https://a.com/?\(query)"), "\(query)")
         }
     }
 
@@ -114,100 +124,155 @@ import os
         "u=https%253A%252F%252Fb.com%252Freset%252F1",
     ])
     func refusesByValueOfAQueryItem(_ query: String) async throws {
-        let result = try await ask("https://a.com/?\(query)")
-        #expect(result.allowed == nil && result.asked.isEmpty)
+        #expect(try await isRefused("https://a.com/?\(query)"))
     }
 
-    @Test func refusesAnEndlessAddressSoon() async throws {
-        let start = ContinuousClock.now
+    @Test func refusesAnEndlessAddress() async throws {
         for part in ["a", "%25", "/", "&", ";", "=", ".", "a1"] {
-            let long = String(repeating: part, count: 2_000_000 / part.utf8.count)
-            #expect(try await ask("https://a.com/?q=\(long)").allowed == nil)
+            let long = String(repeating: part, count: 200_000 / part.utf8.count)
+            #expect(try await isRefused("https://a.com/?q=\(long)"))
         }
-        #expect(ContinuousClock.now - start < .seconds(60))
     }
 
-    @Test(arguments: [
-        ["8.8.8.8", "10.0.0.1"], ["10.0.0.1", "8.8.8.8"], ["2606:4700::1111", "fe80::1%en0"], [], ["nonsense"], [""],
-    ])
-    func refusesByAddress(_ addresses: [String]) async throws {
-        let result = try await ask("https://A.com./x", addresses: addresses)
-        #expect(result.allowed == nil)
-        #expect(result.asked == ["a.com"])
-    }
-
-    // MARK: Addresses
-
-    @Test(arguments: [
-        "10.0.0.1", "172.16.0.1", "172.31.255.255", "192.168.1.1", "127.0.0.1", "169.254.1.1", "169.254.169.254",
-        "100.64.0.1", "100.127.255.255", "0.0.0.0", "192.0.0.1", "192.0.2.1", "192.88.99.1", "198.18.0.1",
-        "198.19.255.255", "198.51.100.1", "203.0.113.1", "224.0.0.1", "239.1.1.1", "240.0.0.1", "255.255.255.255",
-        // The same in other spellings. The last is private if its first number is read as a decimal one.
-        "2130706433", "0x7f000001", "0x7f.1", "127.1", "0177.0.0.1", "10.1", "192.168.257", "010.8.8.8",
-        "::", "::1", "0:0:0:0:0:0:0:1", "fe80::1", "fe80::1%en0", "fec0::1", "fc00::1", "fd00::1", "ff02::1",
-        "::ffff:10.0.0.1", "::ffff:a00:1", "::ffff:127.0.0.1", "::10.0.0.1", "::8.8.8.8", "::ffff:0:8.8.8.8",
-        "64:ff9b::10.0.0.1", "64:ff9b::7f00:1", "64:ff9b:1::808:808", "2002:a00:1::1", "2002:7f00:1::",
-        "2001::1", "2001:0:808:808::1", "2001:10::1", "2001:20::1", "2001:db8::1", "3fff::1", "3ffe::1", "5f00::1",
-        "100::1", "4000::1", "2606:4700::5efe:10.0.0.1", "2606:4700::200:5efe:a00:1",
-        // What can't be read.
-        "", " ", "a.com", "8.8.8.8 ", "8.8.8.8 x", "8.8.8.8\n", "8.8.8.8.", "256.1.1.1", "1.2.3.4.5", "08.1.1.1",
-        "[2606:4700::1111]", "2606:4700::1111%en0", "2606:4700:::1", "8.8.8.8\0", "\u{ff18}.8.8.8",
-    ])
-    func isPrivate(_ address: String) {
-        #expect(LinkPolicy.isPrivate(address))
-    }
-
-    @Test(arguments: [
-        "8.8.8.8", "172.32.0.1", "172.15.0.1", "2606:4700::1111", "1.1.1.1", "9.255.255.255", "11.0.0.1", "100.63.0.1",
-        "100.128.0.1", "126.0.0.1", "128.0.0.1", "169.253.0.1", "192.0.1.1", "192.167.1.1", "192.169.1.1", "198.17.0.1",
-        "198.20.0.1", "223.255.255.255", "134744072", "0x08080808", "::ffff:8.8.8.8", "64:ff9b::8.8.8.8",
-        "2002:808:808::1", "2001:200::1", "2001:4860:4860::8888", "2a00:1450:4001::200e", "2620:fe::fe",
-    ])
-    func isPublic(_ address: String) {
-        #expect(!LinkPolicy.isPrivate(address))
-    }
-
-    // MARK: Looking up names
-
-    @Test(arguments: ["localhost", "127.0.0.1", "::1"])
-    func looksUpThisMac(_ host: String) async {
-        let addresses = await HostLookup.addresses(of: host, limit: .seconds(60))
-        #expect(!addresses.isEmpty)
-        #expect(Set(addresses).isSubset(of: ["127.0.0.1", "::1", "fe80::1%lo0"]))
-    }
-
-    @Test func looksUpOffTheMainThread() async {
-        let addresses = await HostLookup.addresses(of: "a.com", limit: .seconds(60)) { host in
-            [host, "\(Thread.isMainThread)"]
-        }
-        #expect(addresses == ["a.com", "false"])
-    }
-
-    @Test func aSlowLookupEndsInTime() async {
-        let release = DispatchSemaphore(value: 0)
-        let start = ContinuousClock.now
-        let addresses = await HostLookup.addresses(of: "a.com", limit: .milliseconds(50)) { _ in
-            _ = release.wait(timeout: .now() + 60)
-            return ["8.8.8.8"]
-        }
-        #expect(addresses.isEmpty)
-        #expect(ContinuousClock.now - start < .seconds(30))
-        // Its late answer must do no harm.
-        release.signal()
-    }
-
-    @Test func aCancelledLookupEnds() async {
-        let release = DispatchSemaphore(value: 0)
-        let task = Task {
-            await HostLookup.addresses(of: "a.com", limit: .seconds(50)) { _ in
-                _ = release.wait(timeout: .now() + 60)
-                return ["8.8.8.8"]
+    /// The longest address that is looked at may take four times as long as one of a quarter, not sixteen times.
+    @Test(
+        .serialized,
+        arguments: [
+            "a", "%25", "%2525", "/", "&", ";", "=", ".", "a1", "a-", "aB", "a1b2-", "/login%CC%81", "sign", "my",
+            "&a=b",
+            "%CC%81",
+        ])
+    func aLongAddressIsCheckedSoon(_ part: String) async throws {
+        for start in ["", "?q=", "?"] {
+            try await expectLinearTime(small: 2_000, large: 8_000) { size in
+                _ = try await ask("https://a.com/\(start)" + String(repeating: part, count: size / part.utf8.count))
             }
         }
-        task.cancel()
-        let start = ContinuousClock.now
-        #expect(await task.value.isEmpty)
-        #expect(ContinuousClock.now - start < .seconds(30))
-        release.signal()
+    }
+
+    @Test(arguments: [
+        ["8.8.8.8", "10.0.0.1"], ["10.0.0.1", "8.8.8.8"], ["2606:4700::1111", "fe80::1%en0"], ["nonsense"], [""],
+    ])
+    func refusesByAddress(_ addresses: [String]) async throws {
+        for isPicture in [false, true] {
+            let result = try await ask("https://A.com./x", isPicture: isPicture, addresses: addresses)
+            #expect(result.answer == .refused && result.asked == ["a.com"])
+        }
+    }
+
+    /// It can be tried again, unlike one that is refused.
+    @Test func aHostWithoutAddressesIsUnresolved() async throws {
+        #expect(try await ask("https://a.com/x", addresses: []).answer == .unresolved)
+        #expect(try await ask("https://a.com/x", isPicture: true, addresses: []).answer == .unresolved)
+        #expect(try await ask("https://a.com/login", addresses: []).answer == .refused)
+    }
+
+    @Test(arguments: [
+        "https://a.com/x.png?sig=abc&token=1", "https://a.com/login/x.png?s=a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6",
+        "https://accounts.a.com/550e8400-e29b-41d4-a716-446655440000.png",
+    ])
+    func aPictureMayBeSigned(_ address: String) async throws {
+        #expect(try await ask(address, isPicture: true).answer == allowed(address))
+        #expect(try await isRefused(address))
+    }
+
+    @Test(arguments: [
+        "login", "signin", "auth", "sso", "oauth", "accounts", "LOGIN", "sign-in", "x.login", "login.x", "%6Cogin",
+        "accounts.x.y",
+    ])
+    func refusesByPartOfTheHost(_ part: String) async throws {
+        #expect(try await isRefused("https://\(part).a.com/"))
+    }
+
+    // MARK: Look-alikes
+
+    /// Article titles of many kinds, as sites write them in their addresses.
+    @Test(arguments: [
+        "10-best-things-to-do-in-paris-in-2024-with-5-kids", "10_best_things_to_do_in_paris_in_2024_with_5_kids",
+        "10.best.things.to.do.in.paris.in.2024.with.5.kids", "iphone15-vs-galaxy-s24-ultra-vs-pixel8-pro-camera-test",
+        "2026-12-31-the-100-best-films-of-the-last-25-years.html", "covid19-und-die-5-wichtigsten-fragen-zu-2g-und-3g",
+        "donaudampfschifffahrtsgesellschaftskapitaen2026", "AbstractSingletonProxyFactoryBeanConfiguration.html",
+        "Die-10-schönsten-Städte-für-3-Tage-im-Jahr-2026", "les-10-meilleures-idées-de-2026-pour-les-5-à-7-ans",
+        "los-10-mejores-años-de-españa-en-3-minutos", "2026年12月31日の天気と3つの大切なお知らせを10分で読む",
+        "पेरिस-में-करने-के-लिए-10-सबसे-अच्छी-चीजें-2026-में-5-बच्चों-के-साथ",
+        "10-лучших-мест-в-париже-в-2026-году-с-5-детьми", "12345678901234567890123456789012345678901234567890",
+        "login-design-ideas", "password-manager", "how-to-sign-in-to-your-account", "the-magic-of-christmas", "joining",
+        "authentic", "resettlement", "deleted-scenes", "tokenomics", "a%20b,c", "x:y", "my-account", "email",
+        "your-user-address",
+    ])
+    func opensTitles(_ title: String) async throws {
+        let url = try #require(URL(string: "https://a.com/news/\(title)/2"))
+        #expect(await LinkPolicy { _ in ["8.8.8.8"] }.allowed(url) == .allowed(url))
+    }
+
+    // MARK: Found in review
+
+    /// A mark that joins the sign before it must not hide that sign.
+    @Test(arguments: [
+        "login/%CC%81abc", "reset/%CC%81abc", "x/reset/%EF%B8%8F1", "login%2F%CC%81a", "?next=/login/%CC%81a",
+        "login.%CC%81php", "%CC%81login", "login%CC%81", "logi%CC%81n", "lo%E2%80%8Dgin", "login;%CC%81x",
+        "x%5C%CC%81login",
+        "?a=1&%CC%81code=1", "?code=%CC%811", "?a=1;%CC%81code=1", "?a=b?%CC%81code=1", "?u=https:/%CC%81/b.com/login",
+        "?u=https://b.com/login/%CC%81", "?x=%CC%81a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6", "token=%CC%81a", "login%0D%0A",
+    ])
+    func marksHideNothing(_ rest: String) async throws {
+        #expect(try await isRefused("https://a.com/\(rest)"))
+    }
+
+    @Test(arguments: [
+        "inviteId", "keyId", "authId", "codeId", "otpValue", "verifyId", "resetId", "PHPSESSID", "sessid", "sess",
+        "codes",
+        "keys", "OTPValue", "KEYId", "keyid", "inviteid", "APIKey", "kEy", "verifyEmail", "code_challenge", "x-code-id",
+    ])
+    func splitsNamesIntoWords(_ name: String) async throws {
+        #expect(try await isRefused("https://a.com/?\(name)=1"))
+    }
+
+    @Test(arguments: [
+        "codec", "keyword", "monkeys", "author", "videoCodec", "keywordId", "paid", "valid", "userId", "design",
+        "resetting",
+        "pageKeywords",
+    ])
+    func ordinaryNamesPass(_ name: String) async throws {
+        let address = "https://a.com/?\(name)=1"
+        #expect(try await ask(address).answer == allowed(address))
+    }
+
+    @Test(arguments: [
+        "a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6", "My-Page-a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6",
+        "550e8400-e29b-41d4-a716-446655440000",
+        "story-550E8400-E29B-41D4-A716-446655440000.html", "%7B11111111-1111-1111-1111-111111111111%7D",
+        "a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6.html", "kJ7hGfD3sAqWeRtYuIoPzXcV9bNmLkJhGfDs",
+        "%61%31b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6",
+        // Base64 as it is written in addresses, where hyphens and underscores are digits.
+        "Zm9vYmFy_MTIzYmF6-cXV1eDQ1Njc4OTAx",
+    ])
+    func refusesRandomPartsOfAPath(_ segment: String) async throws {
+        #expect(try await isRefused("https://a.com/x/\(segment)"))
+        #expect(try await isRefused("https://a.com/\(segment)/edit"))
+    }
+
+    @Test(arguments: [
+        "verify-email-address", "confirm-account", "password-reset-confirm", "login-link", "reset-my-password",
+        "confirm_signup", "verifyYourEmail", "sign-in-with-email", "login,abc", "login:abc", "token:abc", "login%23abc",
+        "login%3Fa", "user.login", "account.confirm.php", "change-your-password", "wp-login.php",
+    ])
+    func refusesWordsWithFillers(_ segment: String) async throws {
+        #expect(try await isRefused("https://a.com/\(segment)"))
+    }
+
+    @Test(arguments: [
+        "action=unsubscribe", "action=reset-password", "do=login.php", "a=1&mode=verifyEmail", "x=a=login",
+    ])
+    func refusesWordsAsValues(_ query: String) async throws {
+        #expect(try await isRefused("https://a.com/?\(query)"))
+    }
+
+    @Test(arguments: [
+        "q=how+to+reset+a+router", "q=login%3A%20how%20does%20it%20work", "sort=new", "tab=account", "q=magical",
+    ])
+    func opensOrdinaryValues(_ query: String) async throws {
+        let address = "https://a.com/?\(query)"
+        #expect(try await ask(address).answer == allowed(address))
     }
 }

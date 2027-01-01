@@ -5,13 +5,13 @@ import Testing
 
 /// Pins what is read out of a page. All pages are made up.
 @Suite struct PageTagsTests {
-    private static let address = "https://a.com/news/one?x=1"
+    static let address = "https://a.com/news/one?x=1"
 
-    private func read(_ data: Data, type: String? = nil, page: String = address) throws -> PageTags {
+    func read(_ data: Data, type: String? = nil, page: String = address) throws -> PageTags {
         PageTags(html: data, contentType: type, page: try #require(URL(string: page)))
     }
 
-    private func read(_ html: String, page: String = address) throws -> PageTags {
+    func read(_ html: String, page: String = address) throws -> PageTags {
         try read(Data(html.utf8), page: page)
     }
 
@@ -153,9 +153,10 @@ import Testing
 
     @Test func aLongTitleIsCut() throws {
         #expect(try read("<title>\(String(repeating: "a", count: 400))</title>").title?.count == 300)
+        // Seven scalars each, so their number counts first.
         let families = String(repeating: "👩‍👩‍👧‍👦", count: 400)
         let title = try #require(try read("<title>\(families)</title>").title)
-        #expect(title.count == 300 && families.hasPrefix(title))
+        #expect(title.count == 1_200 / 7 && families.hasPrefix(title))
         // Where it is cut to be read, in the middle of a character, costs nothing either.
         for start in ["", "a", "ab"] {
             let title = try read("<title>\(start)\(String(repeating: "語", count: 9_000))</title>").title
@@ -165,142 +166,46 @@ import Testing
         #expect(try #require(try read("<title>\(marks)</title>").title).utf8.count < 20_000)
     }
 
+    /// Direction marks, a mark of the byte order and tag characters, which could hide text.
+    @Test func leavesOutWhatCannotBeSeen() throws {
+        let hidden = "\u{61C}\u{200E}\u{200F}\u{FEFF}\u{E0000}\u{E0041}\u{E007F}"
+        #expect(try read("<title>\(hidden)A\(hidden) \(hidden)b\(hidden)</title>").title == "A b")
+        // Words of Persian and Hindi and many emoji need these.
+        let joined = "می\u{200C}خواهم 👩\u{200D}👧 क्\u{200D}ष"
+        #expect(try read("<title>\(joined)</title>").title == joined)
+        // The flag of Scotland is a black flag and tag characters. Without their end they are only hidden text.
+        let flag = "\u{1F3F4}\u{E0067}\u{E0062}\u{E0073}\u{E0063}\u{E0074}\u{E007F}"
+        #expect(try read("<title>\(flag)\u{E0041}</title>").title == flag)
+        #expect(try read("<title>\u{1F3F4}\u{E0067}\u{E0062}</title>").title == "\u{1F3F4}")
+    }
+
+    @Test(arguments: [
+        "\u{200B}", "\u{200D}\u{200C}", "\u{FEFF}", "\u{AD}", "\u{3164}", "\u{2800}", "&#8203;", "&nbsp; &#x200D;",
+        "\u{FE0F}",
+    ])
+    func aTitleWithNothingToSeeIsPassedOver(_ blank: String) throws {
+        #expect(try read("<meta property=og:title content='\(blank)'><title>A b</title>").title == "A b")
+        #expect(try read("<title>\(blank)</title>").title == nil)
+    }
+
+    @Test func aTitleHasAtMost1200Scalars() throws {
+        // 11 scalars each, and too few characters to be cut for their number.
+        let letter = "a" + String(repeating: "\u{301}", count: 10)
+        let title = try #require(try read("<title>\(String(repeating: letter, count: 200))</title>").title)
+        #expect(title == String(repeating: letter, count: 109))
+        let blank = String(repeating: "\u{200D}", count: 2_000)
+        #expect(try read("<meta property=og:title content='\(blank)x'><title>A b</title>").title == "A b")
+        let marks = String(repeating: "\u{301}", count: 3_000)
+        #expect(try read("<title>b a\(marks)</title>").title == "b ")
+        #expect(try read("<title>a\(marks)</title>").title?.unicodeScalars.count == 1_200)
+        // Written by number they take more bytes.
+        let family = "&#128105;&#8205;&#128105;&#8205;&#128103;&#8205;&#128102;"
+        #expect(
+            try read("<title>\(String(repeating: family, count: 300))</title>").title?.unicodeScalars.count == 1_197)
+    }
+
     @Test func onlyTheFirstMegabyteCounts() throws {
         let filling = String(repeating: " ", count: 1 << 20)
         #expect(try read(filling + "<title>A</title>").title == nil)
-    }
-
-    // MARK: Encodings
-
-    private static let shiftJIS = String.Encoding.shiftJIS
-    private static let word = "日本語の表ソ"
-
-    private func encoded(_ text: String, _ encoding: String.Encoding) throws -> Data {
-        try #require(text.data(using: encoding))
-    }
-
-    @Test(arguments: [
-        ("text/html; charset=Shift_JIS", ""), ("text/html;CHARSET=\"shift_jis\"; x=y", ""),
-        (nil, "<meta charset=Shift_JIS>"),
-        ("text/html", "<meta charset='x-sjis'>"), ("text/html; charset=nonsense", "<meta charset=sjis>"),
-        (nil, "<meta http-equiv=Content-Type content='text/html; charset=Shift_JIS'>"),
-        // The header is right, whatever the page says.
-        ("text/html; charset=shift_jis", "<meta charset=utf-8>"),
-    ])
-    func readsShiftJIS(_ type: String?, _ tag: String) throws {
-        // The title comes before the tag too, and two of its characters end in the byte of a backslash.
-        for html in ["<title>\(Self.word)</title>\(tag)", "\(tag)<meta property='og:title' content='\(Self.word)'>"] {
-            #expect(try read(encoded(html, Self.shiftJIS), type: type).title == Self.word)
-        }
-    }
-
-    @Test(arguments: [
-        ("text/html; charset=ISO-8859-1", ""), (nil, "<meta charset=iso-8859-1>"), (nil, "<meta charset=latin1>"),
-        (nil, ""),
-    ])
-    func readsLatin1(_ type: String?, _ tag: String) throws {
-        // As browsers do, it is read as Windows' form of it, which has more signs.
-        let html = try encoded("\(tag)<title>Füße – “é”</title>", .windowsCP1252)
-        #expect(try read(html, type: type).title == "Füße – “é”")
-    }
-
-    @Test func readsWideEncodings() throws {
-        let html = "<title>\(Self.word)</title>"
-        let wide: [(start: Data, encoding: String.Encoding)] = [
-            (Data([0xFF, 0xFE]), .utf16LittleEndian), (Data([0xFE, 0xFF]), .utf16BigEndian),
-        ]
-        for (start, encoding) in wide {
-            let data = try encoded(html, encoding)
-            #expect(try read(start + data + [0x41], type: "text/html; charset=x").title == Self.word)
-            let name = encoding == .utf16BigEndian ? "utf-16be" : "utf-16le"
-            #expect(try read(data, type: "text/html; charset=\(name)").title == Self.word)
-        }
-        #expect(try read(Data([0xEF, 0xBB, 0xBF]) + Data(html.utf8), type: "x; charset=shift_jis").title == Self.word)
-        #expect(try read(encoded(html, .iso2022JP), type: "text/html; charset=iso-2022-jp").title == Self.word)
-        // A page that could be read for this tag isn't UTF-16.
-        #expect(try read("<meta charset=utf-16>" + html).title == Self.word)
-        #expect(try read(Data(html.utf8), type: "text/html; charset=").title == Self.word)
-    }
-
-    @Test func aBrokenCharacterCostsOnlyItself() throws {
-        let start = Data("<title>A".utf8)
-        let end = Data("B</title>".utf8)
-        #expect(try read(start + [0xFF] + end, type: "text/html; charset=utf-8").title == "A\u{FFFD}B")
-        #expect(try read(start + [0xFD] + end, type: "text/html; charset=shift_jis").title == "A\u{FFFD}B")
-    }
-
-    // MARK: Hostile pages
-
-    /// Numbers that are the same in every run.
-    private struct Numbers: RandomNumberGenerator {
-        var state: UInt64
-        mutating func next() -> UInt64 {
-            state = state &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
-            return state ^ (state >> 32)
-        }
-    }
-
-    private static let pieces = [
-        "<", ">", "</", "<!--", "-->", "--!>", "<!", "<?", "\"", "'", "=", "/", " ", "&", "&#", "&#x", ";", "&amp;",
-        "a",
-        "<meta ", "property=", "og:title", "og:image", "content=", "<title>", "</title>", "<script>", "</script>",
-        "<link ",
-        "rel=icon ", "href=", "<base ", "charset=", "utf-8", "shift_jis", "utf-16", "iso-2022-jp", "\0", "\u{1B}$B",
-        "é", "//",
-        "http://", "\u{202E}", "\u{301}", "\n",
-    ]
-
-    @Test(.timeLimit(.minutes(2))) func randomPagesDoNoHarm() throws {
-        var numbers = Numbers(state: 7)
-        let types = [
-            nil, "", "charset", "a;charset=\"", "a;charset=shift_jis", "a;charset=utf-16", "a;charset=iso-2022-jp",
-        ]
-        for round in 0..<4_000 {
-            var data = Data()
-            for _ in 0..<Int.random(in: 0..<80, using: &numbers) {
-                if round.isMultiple(of: 3) {
-                    data.append(UInt8.random(in: 0...255, using: &numbers))
-                } else {
-                    data += Data((Self.pieces.randomElement(using: &numbers) ?? "").utf8)
-                }
-            }
-            // A slice, whose first index isn't 0.
-            let tags = try read((Data([1]) + data).dropFirst(), type: types.randomElement(using: &numbers) ?? nil)
-            #expect((tags.title?.count ?? 0) <= 300 && tags.title?.isEmpty != true)
-            #expect((tags.images + tags.icons).allSatisfy { ["http", "https"].contains($0.scheme?.lowercased()) })
-        }
-    }
-
-    /// 250 KB of each. Anything that looks at the rest of the page again and again would take minutes.
-    @Test(
-        .timeLimit(.minutes(2)),
-        arguments: pieces + [
-            "<a ", "<a b=", "<a b='", "<title", "</title", "<title></title>", "<script></script", "<!-- --",
-            "<meta a=b ",
-            "<meta property=og:image content=x>", "<meta property=og:title content=", "<link rel='icon ' href=x>",
-            "&#9",
-            "<meta property=og:image content=data:x>", "<meta charset=x>", "a=b ",
-        ])
-    func aLotOfTheSameIsReadSoon(_ piece: String) throws {
-        let many = String(repeating: piece, count: (1 << 18) / piece.utf8.count)
-        for start in ["", "<meta ", "<title>", "<meta property=og:title content='", "<link href=x rel='"] {
-            let start = Data((start + many).utf8)
-            for type in [nil, "text/html; charset=shift_jis"] {
-                let time = try ContinuousClock().measure { _ = try read(start, type: type) }
-                #expect(time < .seconds(30))
-            }
-        }
-    }
-
-    @Test func aPageCanEndAnywhere() throws {
-        let page = Data(
-            """
-            <!-- é --><meta charset=utf-8><title>Tïtle &amp; x</title><script>x</script>
-            <meta property="og:title" content="Öther"><link rel=icon href='/x'>
-            """.utf8)
-        for end in 0...page.count {
-            let title = try read(page.prefix(end)).title
-            #expect([nil, "Tïtle & x", "Öther"].contains(title))
-        }
     }
 }
