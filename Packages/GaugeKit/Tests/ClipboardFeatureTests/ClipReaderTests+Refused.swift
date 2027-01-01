@@ -89,6 +89,27 @@ extension ClipReaderTests {
         #expect(read([item([.string: half, .html: half])]) == .skipped)
     }
 
+    /// Whatever it is, all of it together counts.
+    @Test func theLimitIsForEveryKind() throws {
+        let file = FileManager.default.temporaryDirectory.appending(path: "gauge-\(UUID().uuidString).txt")
+        try Data().write(to: file)
+        defer { try? FileManager.default.removeItem(at: file) }
+        let board = NSPasteboard.withUniqueName()
+        defer { board.releaseGlobally() }
+        let kinds: [[any NSPasteboardWriting]] = [
+            [file as NSURL, file as NSURL], [NSColor.red], [text("hello")], [text("hel"), text("lo")],
+            [item([.png: Data(count: 20)])], [item([.URL: Data("https://a.com".utf8)])],
+        ]
+        for objects in kinds {
+            board.clearContents()
+            board.writeObjects(objects)
+            let size = try copied(ClipReader().read(board, front: front, rules: IgnoreRules())).byteCount
+            let exact = ClipReader(limit: size).read(board, front: front, rules: IgnoreRules())
+            #expect(try copied(exact).byteCount == size)
+            #expect(ClipReader(limit: size - 1).read(board, front: front, rules: IgnoreRules()) == .skipped)
+        }
+    }
+
     @Test func secretsCopiedTogetherAreMarked() throws {
         #expect(try copied(read([text("xK9mQ2vL8pR4"), text("T7#kLp9!vQ2z")])).isSecret)
         #expect(try !copied(read([text("a"), text("b")])).isSecret)

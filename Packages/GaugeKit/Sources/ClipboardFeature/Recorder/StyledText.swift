@@ -1,43 +1,16 @@
 import AppKit
 
-/// The text in a form with styles, to look for words in it. Nothing is fetched for it.
+/// Looks for words in a form with styles. Nothing is fetched for it, and when in doubt the answer is yes: without
+/// the form only the styles are lost.
 enum StyledText {
     /// The longest form that is read, in bytes. It is read on the main thread.
-    static let sizeLimit = 5_000_000
+    static let sizeLimit = 1_000_000
 
-    /// The text `form` shows, as ``comparable(_:)`` makes it; nil when it can't be read safely.
-    static func text(of form: ClipForm) -> String? {
-        guard form.data.count <= sizeLimit else { return nil }
-        let text =
-            switch NSPasteboard.PasteboardType(form.type) {
-            case .rtf: rtfText(form.data)
-            case .html: HTMLText.text(of: form.data)
-            default: String?.none
-            }
-        return text.map(comparable)
-    }
-
-    /// `text` with one space wherever it has space of any kind, and without characters nobody sees, such as soft
-    /// hyphens.
-    static func comparable(_ text: String) -> String {
-        var result = String.UnicodeScalarView()
-        var isAfterSpace = true
-        for scalar in text.unicodeScalars {
-            if scalar.properties.isWhitespace {
-                if !isAfterSpace { result.append(" ") }
-                isAfterSpace = true
-            } else if scalar.isASCII || !scalar.properties.isDefaultIgnorableCodePoint {
-                result.append(scalar)
-                isAfterSpace = false
-            }
-        }
-        return String(result)
-    }
-
-    /// AppKit reads RTF by itself. HTML it would hand to WebKit, which opens what the page names.
-    private static func rtfText(_ data: Data) -> String? {
-        guard data.starts(with: Data(#"{\rtf"#.utf8)) else { return nil }
-        let options = [NSAttributedString.DocumentReadingOptionKey.documentType: NSAttributedString.DocumentType.rtf]
-        return try? NSAttributedString(data: data, options: options, documentAttributes: nil).string
+    /// Whether one of `words` may be in `form`, in its text or in the markup around it.
+    static func mayHave(_ words: ListedWords, in form: ClipForm) -> Bool {
+        guard form.data.count <= sizeLimit else { return true }
+        let isRTF = form.type == NSPasteboard.PasteboardType.rtf.rawValue
+        guard let texts = isRTF ? RTFText.texts(of: form.data) : HTMLText.texts(of: form.data) else { return true }
+        return texts.contains(where: words.mayBeIn)
     }
 }

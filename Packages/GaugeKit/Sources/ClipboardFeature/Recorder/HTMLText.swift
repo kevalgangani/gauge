@@ -1,16 +1,15 @@
 import Foundation
 
-/// Takes the text out of HTML: no tags, comments, styles or scripts.
+/// Takes the text out of HTML, going through the bytes once.
 ///
-/// It goes through the bytes once, and gives up on what it isn't sure to read as a browser does.
+/// It gives up on everything it isn't sure to read as a browser does, rather than know all of HTML.
 struct HTMLText {
-    /// Tags within a word. Any other starts a new one.
-    private static let inline: Set<String> = [
-        "a", "abbr", "b", "bdi", "bdo", "big", "cite", "code", "del", "dfn", "em", "font", "i", "ins", "kbd", "mark",
-        "q", "s", "samp", "small", "span", "strike", "strong", "sub", "sup", "tt", "u", "var", "wbr",
+    /// Elements with rules of their own for what is in them.
+    private static let unread: Set<String> = [
+        "iframe", "math", "noembed", "noframes", "plaintext", "script", "svg", "xmp",
     ]
-    /// Elements whose content isn't shown.
-    private static let hidden: Set<String> = ["script", "style"]
+    /// Elements with only text in them, where a tag or a comment is text as well.
+    private static let onlyText: Set<String> = ["textarea", "title"]
     private static let named: [String: String] = [
         "amp": "&", "lt": "<", "gt": ">", "quot": "\"", "apos": "'", "nbsp": "\u{A0}", "shy": "\u{AD}",
         "ndash": "\u{2013}", "mdash": "\u{2014}", "hellip": "\u{2026}", "lsquo": "\u{2018}", "rsquo": "\u{2019}",
@@ -30,100 +29,127 @@ struct HTMLText {
     private var index = 0
     private var text: [UInt8] = []
 
-    /// The text `data` shows; nil when that can't be told for sure.
-    static func text(of data: Data) -> String? {
+    /// The source and the text it shows; nil when that can't be told for sure.
+    ///
+    /// Tags leave nothing behind, so a word isn't split by one.
+    static func texts(of data: Data) -> [String]? {
         let isWide = data.starts(with: [0xFF, 0xFE]) || data.starts(with: [0xFE, 0xFF])
         guard let source = String(data: data, encoding: isWide ? .utf16 : .utf8) else { return nil }
-        var html = HTMLText(source)
-        // A zero or an escape means another encoding than it seems.
-        guard !html.bytes.contains(where: { $0 == 0 || $0 == 0x1B }), html.read() else { return nil }
-        return String(bytes: html.text, encoding: .utf8)
-    }
-
-    private init(_ source: String) {
         var bytes = Array(source.utf8)
         while bytes.last == 0 { bytes.removeLast() }
-        self.bytes = bytes
+        // A zero or an escape means another encoding than it seems.
+        guard !bytes.contains(where: { $0 == 0 || $0 == 0x1B }) else { return nil }
+        var html = HTMLText(bytes)
+        guard html.removeTags(), let shown = decoded(html.text, isStrict: true),
+            let markup = decoded(bytes, isStrict: false)
+        else { return nil }
+        return [markup, shown]
     }
 
-    /// Whether all of it could be read.
-    private mutating func read() -> Bool {
-        while index < bytes.count {
-            switch bytes[index] {
-            case UInt8(ascii: "<"): guard readTag() else { return false }
-            case UInt8(ascii: "&"): guard readReference() else { return false }
-            default: readText()
-            }
-        }
-        return true
-    }
-
-    private mutating func readText() {
-        let end = bytes[index...].firstIndex { $0 == UInt8(ascii: "<") || $0 == UInt8(ascii: "&") } ?? bytes.count
-        text += bytes[index..<end]
-        index = end
-    }
-
-    /// Takes the character at `index` as it is.
-    private mutating func readOne() -> Bool {
-        text.append(bytes[index])
-        index += 1
-        return true
-    }
+    private init(_ bytes: [UInt8]) { self.bytes = bytes }
 
     // MARK: Tags
 
-    private mutating func readTag() -> Bool {
-        if has("<!--", at: index) { return skip(past: "-->", from: index + 2) }
-        if has("<!", at: index) || has("<?", at: index) { return skip(past: ">", from: index) }
+    /// Whether all could be read.
+    private mutating func removeTags() -> Bool {
+        while index < bytes.count {
+            let tag = bytes[index...].firstIndex(of: UInt8(ascii: "<")) ?? bytes.count
+            text += bytes[index..<tag]
+            index = tag
+            if index < bytes.count, !removeTag() { return false }
+        }
+        return true
+    }
+
+    private mutating func removeTag() -> Bool {
+        if has("<!--", at: index) { return removeComment() }
+        if has("<!", at: index) || has("<?", at: index) { return skip(past: UInt8(ascii: ">")) }
         let isEnd = has("</", at: index)
         let start = index + (isEnd ? 2 : 1)
-        guard start < bytes.count, Self.isLetter(bytes[start]) else { return readOne() }
-        let nameEnd = bytes[start...].firstIndex(where: Self.endsName) ?? bytes.count
-        let name = String(bytes: bytes[start..<nameEnd], encoding: .utf8)?.lowercased() ?? ""
-        guard let end = endOfTag(from: nameEnd) else { return false }
-        index = end
-        if !Self.inline.contains(name) { text.append(UInt8(ascii: " ")) }
-        guard !isEnd, Self.hidden.contains(name) else { return true }
-        while index < bytes.count {
-            if has("</" + name, at: index) { return true }
-            index = bytes[(index + 1)...].firstIndex(of: UInt8(ascii: "<")) ?? bytes.count
+        guard start < bytes.count, Self.isLetter(bytes[start]) else {
+            // "1 < 2" has an ordinary one.
+            text.append(bytes[index])
+            index += 1
+            return !isEnd
+        }
+        index = bytes[start...].firstIndex(where: Self.endsName) ?? bytes.count
+        guard let name = String(bytes: bytes[start..<index].map(Self.small), encoding: .utf8), skipAttributes() else {
+            return false
+        }
+        return isEnd || readContent(of: name)
+    }
+
+    /// Whether what follows the start of the element `name` can be read as usual. Styles are passed over.
+    private mutating func readContent(of name: String) -> Bool {
+        guard !Self.unread.contains(name) else { return false }
+        if Self.onlyText.contains(name) {
+            guard let next = bytes[index...].firstIndex(of: UInt8(ascii: "<")) else { return false }
+            return hasEnd(of: name, at: next)
+        }
+        guard name == "style" else { return true }
+        while let next = bytes[index...].firstIndex(of: UInt8(ascii: "<")) {
+            index = next
+            if hasEnd(of: name, at: next) { return true }
+            index += 1
         }
         return false
     }
 
-    /// Where the tag is over: at a `>` that isn't in the value of an attribute.
-    private func endOfTag(from start: Int) -> Int? {
-        var position = start
-        var quote: UInt8?
-        var isValue = false
-        while position < bytes.count {
-            let byte = bytes[position]
-            position += 1
-            if let open = quote {
-                if byte == open { quote = nil }
-            } else if byte == UInt8(ascii: ">") {
-                return position
-            } else if isValue, byte == UInt8(ascii: "\"") || byte == UInt8(ascii: "'") {
-                quote = byte
-                isValue = false
-            } else if !Self.isSpace(byte) {
-                isValue = byte == UInt8(ascii: "=")
-            }
-        }
-        return nil
+    private func hasEnd(of name: String, at position: Int) -> Bool {
+        let end = position + 2 + name.utf8.count
+        return has("</" + name, at: position) && end < bytes.count && Self.endsName(bytes[end])
     }
 
-    private mutating func skip(past end: StaticString, from start: Int) -> Bool {
-        var position = start
-        while position < bytes.count {
-            if has("\(end)", at: position) {
-                index = position + end.utf8CodeUnitCount
+    /// Passes over a comment. Browsers end some earlier than at `-->`; those aren't read.
+    private mutating func removeComment() -> Bool {
+        index += 4
+        guard !has(">", at: index), !has("->", at: index) else { return false }
+        while let next = bytes[index...].firstIndex(of: UInt8(ascii: "-")) {
+            index = next
+            if has("--!>", at: index) { return false }
+            if has("-->", at: index) {
+                index += 3
                 return true
             }
-            position += 1
+            index += 1
         }
         return false
+    }
+
+    /// Goes past the end of a tag, as the HTML standard says: a `>` in quotes is part of a value, but quotes are
+    /// only quotes right after a name and a `=`.
+    private mutating func skipAttributes() -> Bool {
+        while true {
+            skip { Self.isSpace($0) || $0 == UInt8(ascii: "/") }
+            guard index < bytes.count else { return false }
+            if bytes[index] == UInt8(ascii: ">") {
+                index += 1
+                return true
+            }
+            index += 1
+            skip { !Self.endsName($0) && $0 != UInt8(ascii: "=") }
+            skip(while: Self.isSpace)
+            guard has("=", at: index) else { continue }
+            index += 1
+            skip(while: Self.isSpace)
+            if has("\"", at: index) || has("'", at: index) {
+                let quote = bytes[index]
+                index += 1
+                guard skip(past: quote) else { return false }
+            } else {
+                skip { !Self.isSpace($0) && $0 != UInt8(ascii: ">") }
+            }
+        }
+    }
+
+    private mutating func skip(while isSkipped: (UInt8) -> Bool) {
+        while index < bytes.count, isSkipped(bytes[index]) { index += 1 }
+    }
+
+    private mutating func skip(past byte: UInt8) -> Bool {
+        guard let end = bytes[index...].firstIndex(of: byte) else { return false }
+        index = end + 1
+        return true
     }
 
     /// Whether `word`, in small letters, is at `position`, in letters of either kind.
@@ -138,38 +164,44 @@ struct HTMLText {
 
     // MARK: Characters written by name or number
 
-    private mutating func readReference() -> Bool {
-        let rest = bytes[(index + 1)...].prefix(32)
-        if rest.first == UInt8(ascii: "#") { return readNumber(rest.dropFirst()) }
-        let name = rest.prefix { Self.isLetter($0) || Self.isDigit($0) }
-        // "AT&T" has an ordinary one.
-        guard !name.isEmpty, name.endIndex < bytes.count, bytes[name.endIndex] == UInt8(ascii: ";") else {
-            return readOne()
+    /// `bytes` with the characters that are written by name or number. One that isn't known stays as it is, or if
+    /// `isStrict`, makes it nil.
+    private static func decoded(_ bytes: [UInt8], isStrict: Bool) -> String? {
+        var result: [UInt8] = []
+        var index = 0
+        while let start = bytes[index...].firstIndex(of: UInt8(ascii: "&")) {
+            result += bytes[index..<start]
+            let name = bytes[(start + 1)...].prefix { isLetter($0) || isDigit($0) || $0 == UInt8(ascii: "#") }
+            let hasEnd = name.endIndex < bytes.count && bytes[name.endIndex] == UInt8(ascii: ";")
+            if name.isEmpty {
+                result.append(bytes[start])
+                index = start + 1
+            } else if hasEnd, let character = String(bytes: name, encoding: .utf8).flatMap(character) {
+                result += Array(character.utf8)
+                index = name.endIndex + 1
+            } else if isStrict {
+                // Browsers know some without the semicolon too.
+                return nil
+            } else {
+                result += bytes[start..<name.endIndex]
+                index = name.endIndex
+            }
         }
-        guard let character = Self.character(named: String(bytes: name, encoding: .utf8) ?? "") else { return false }
-        text += Array(character.utf8)
-        index = name.endIndex + 1
-        return true
+        result += bytes[index...]
+        return String(bytes: result, encoding: .utf8)
     }
 
-    private mutating func readNumber(_ rest: ArraySlice<UInt8>) -> Bool {
-        let isHex = rest.first.map(Self.small) == UInt8(ascii: "x")
-        let digits = (isHex ? rest.dropFirst() : rest).prefix {
-            Self.isDigit($0) || isHex && (UInt8(ascii: "a")...UInt8(ascii: "f")).contains(Self.small($0))
-        }
-        guard !digits.isEmpty else { return readOne() }
-        guard let value = UInt32(String(bytes: digits, encoding: .utf8) ?? "", radix: isHex ? 16 : 10),
-            // Browsers take the numbers from 128 to 159 for other characters than Unicode does.
-            value != 0, !(0x80...0x9F).contains(value), let scalar = Unicode.Scalar(value)
-        else { return false }
-        text += Array(String(scalar).utf8)
-        index = digits.endIndex
-        if index < bytes.count, bytes[index] == UInt8(ascii: ";") { index += 1 }
-        return true
-    }
-
-    private static func character(named name: String) -> String? {
+    /// The character for `eacute`, `#233` or `#xE9`.
+    private static func character(_ name: String) -> String? {
         if let character = named[name] { return character }
+        if name.hasPrefix("#") {
+            let isHex = name.dropFirst().first?.lowercased() == "x"
+            // Browsers take the numbers from 128 to 159 for other characters than Unicode does.
+            guard let value = UInt32(name.dropFirst(isHex ? 2 : 1), radix: isHex ? 16 : 10), value != 0,
+                !(0x80...0x9F).contains(value)
+            else { return nil }
+            return Unicode.Scalar(value).map { String($0) }
+        }
         guard let letter = name.first, let mark = accents[String(name.dropFirst())] else { return nil }
         return "\(letter)\(mark)"
     }
@@ -181,13 +213,11 @@ struct HTMLText {
         (0x41...0x5A).contains(byte) ? byte + 32 : byte
     }
 
-    private static func isLetter(_ byte: UInt8) -> Bool {
-        (UInt8(ascii: "a")...UInt8(ascii: "z")).contains(small(byte))
-    }
+    private static func isLetter(_ byte: UInt8) -> Bool { (0x61...0x7A).contains(small(byte)) }
 
-    private static func isDigit(_ byte: UInt8) -> Bool { (UInt8(ascii: "0")...UInt8(ascii: "9")).contains(byte) }
+    private static func isDigit(_ byte: UInt8) -> Bool { (0x30...0x39).contains(byte) }
 
-    private static func isSpace(_ byte: UInt8) -> Bool { byte == 0x20 || (0x09...0x0D).contains(byte) }
+    private static func isSpace(_ byte: UInt8) -> Bool { [0x20, 0x09, 0x0A, 0x0C, 0x0D].contains(byte) }
 
     private static func endsName(_ byte: UInt8) -> Bool {
         isSpace(byte) || byte == UInt8(ascii: "/") || byte == UInt8(ascii: ">")

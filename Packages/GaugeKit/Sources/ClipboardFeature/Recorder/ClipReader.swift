@@ -14,6 +14,8 @@ struct ClipReader {
     static let remoteType = NSPasteboard.PasteboardType("com.apple.is-remote-clipboard")
     /// The most bytes an item may have.
     static let sizeLimit = 50_000_000
+    /// The limit of this reader. Tests have a smaller one.
+    var limit = Self.sizeLimit
 
     /// The forms of a picture, the best first. One is kept.
     private static let pictureTypes: [NSPasteboard.PasteboardType] = [
@@ -42,6 +44,7 @@ struct ClipReader {
         let content: (copied: Copied, texts: [String])?
         do { content = try self.content(of: items, source: source) } catch { return .skipped }
         guard let content else { return .nothing }
+        guard content.copied.byteCount <= limit else { return .skipped }
         guard var kept = rules.applied(to: content.copied, texts: content.texts) else { return .skipped }
         // An app may add its mark after the text, to the same copy and without changing the count. So the marks
         // are looked at again. After another copy they can't be.
@@ -78,7 +81,7 @@ struct ClipReader {
     /// texts it was put together from.
     private func content(of items: [NSPasteboardItem], source: ClipSource) throws -> (Copied, [String])? {
         let files = items.compactMap(fileURL)
-        if !files.isEmpty { return copied(files, source: source).map { ($0, []) } }
+        if !files.isEmpty { return try copied(files, source: source).map { ($0, []) } }
         let texts = try texts(in: items) { $0.string(forType: .string) }
         if texts.isEmpty, let picture = picture(in: items) {
             try checkSize(picture.data.count)
@@ -91,7 +94,7 @@ struct ClipReader {
         return addresses.isEmpty ? nil : try copied(addresses, styles: [.URL, .rtf, .html], source: source)
     }
 
-    private func checkSize(_ size: Int) throws { if size > Self.sizeLimit { throw TooLarge() } }
+    private func checkSize(_ size: Int) throws { if size > limit { throw TooLarge() } }
 
     private func form(_ type: NSPasteboard.PasteboardType, of item: NSPasteboardItem) -> ClipForm? {
         guard item.types.contains(type), let data = item.data(forType: type), !data.isEmpty else { return nil }
@@ -109,9 +112,14 @@ struct ClipReader {
     }
 
     /// References to `files`, without opening them; nil when all are gone.
-    private func copied(_ files: [URL], source: ClipSource) -> Copied? {
-        let kept = files.compactMap { file in
-            (try? file.bookmarkData()).map { (url: file, bookmark: $0) }
+    private func copied(_ files: [URL], source: ClipSource) throws -> Copied? {
+        var kept: [(url: URL, bookmark: Data)] = []
+        var size = 0
+        for file in files {
+            guard let bookmark = try? file.bookmarkData() else { continue }
+            size += bookmark.count
+            try checkSize(size)
+            kept.append((file, bookmark))
         }
         return kept.isEmpty ? nil : Copied(files: kept, source: source)
     }
