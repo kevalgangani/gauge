@@ -1,0 +1,72 @@
+import GaugeTestSupport
+import SwiftUI
+import Testing
+
+@testable import ClipboardFeature
+
+/// The dialogs of the panel, and Quick Look.
+extension PanelPictureTests {
+    /// Opens the dialog of `action` for the item that begins with `text`, and draws it.
+    private func draw(_ action: PanelAction, _ text: String, _ harness: Harness, named name: String) async throws {
+        let model = harness.model
+        let clip = try #require(model.clips.first { $0.excerpt.hasPrefix(text) })
+        model.select(clip.id, extending: false, range: false)
+        await model.perform(action)
+        let form = try #require(model.form)
+        if action == .edit { #expect(await waitUntil { form.text != nil }) }
+        try await write(panel: model, named: name)
+    }
+
+    @Test func dialogs() async throws {
+        try await Harness.run { harness async throws in
+            try await harness.fill()
+            _ = try await harness.store.store.save(
+                StoreHarness.copied("Meet at the harbor at six.", styles: #"{\rtf1 \b Meet}"#))
+            await harness.open()
+            let model = harness.model
+            try await draw(.edit, "Ask about", harness, named: "dialog-edit")
+            try await write(panel: model, named: "dialog-edit-low", width: 996, height: 272)
+            try await draw(.edit, "let history", harness, named: "dialog-edit-code")
+            try await draw(.edit, "Meet at", harness, named: "dialog-edit-styles")
+            try await draw(.rename, "14 Harbour", harness, named: "dialog-name")
+            try await draw(.newCollection, "Ask about", harness, named: "dialog-collection")
+            let form = try #require(model.form)
+            form.name = "travel"
+            try await write(panel: model, named: "dialog-collection-taken")
+            try await write(panel: model, named: "dialog-collection-low", width: 996, height: 272)
+            try await write(
+                PanelView(model: model).environment(\.layoutDirection, .rightToLeft)
+                    .environment(\._colorSchemeContrast, .increased),
+                named: "dialog-collection-right-to-left-contrast", size: PanelViewTests.size)
+            model.dialog = nil
+            for index in [1, 2, 3] { model.select(model.clips[index].id, extending: index != 1, range: false) }
+            await model.perform(.delete)
+            try await write(panel: model, named: "dialog-delete")
+        }
+    }
+
+    @Test func quickLook() async throws {
+        try await Harness.run { harness async throws in
+            try await harness.fill()
+            try await Clips.withFiles(["Floor plan.txt", "Guest list.txt"]) { files in
+                for file in files { try Data("Twelve chairs by the window, two long tables.".utf8).write(to: file) }
+                _ = try await harness.store.store.save(Clips.files(files))
+                await harness.open()
+                let model = harness.model
+                let look = QuickLook(model: model)
+                let samples: [(String, (Clip) -> Bool)] = [
+                    ("quick-look", { $0.kind == .image }), ("quick-look-text", { $0.excerpt.hasPrefix("let history") }),
+                    ("quick-look-color", { $0.kind == .color }), ("quick-look-hidden", \.isSecret),
+                    ("quick-look-files", { $0.kind == .files }),
+                ]
+                for (name, isIt) in samples {
+                    look.show(try #require(model.clips.first(where: isIt)))
+                    #expect(await waitUntil { look.content != .loading })
+                    try await write(
+                        PanelView(model: model, quickLook: look), named: name, size: PanelViewTests.size)
+                }
+                look.close()
+            }
+        }
+    }
+}

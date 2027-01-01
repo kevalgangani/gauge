@@ -24,7 +24,7 @@ import Testing
         }
     }
 
-    private func write(_ view: some View, named name: String, size: CGSize) async throws {
+    func write(_ view: some View, named name: String, size: CGSize) async throws {
         for isDark in [false, true] {
             let host = NSHostingView(
                 // The blur of what is behind a window can't be drawn: this is the look without it.
@@ -41,7 +41,7 @@ import Testing
         }
     }
 
-    private func write(
+    func write(
         panel model: PanelModel, named name: String, width: CGFloat = 1_412, height: CGFloat = 338
     ) async throws {
         try await write(PanelView(model: model), named: name, size: CGSize(width: width, height: height))

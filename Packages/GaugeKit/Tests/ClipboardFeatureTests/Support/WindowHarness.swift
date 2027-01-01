@@ -38,6 +38,11 @@ final class WindowHarness {
     /// The menus that were to open, and where in the window.
     private(set) var menus: [(menu: NSMenu, place: CGPoint)] = []
 
+    /// The windows of open menus.
+    var menuWindows: [NSWindow] = []
+    /// What was dragged out of the panel.
+    private(set) var drags: [[NSDraggingItem]] = []
+
     var model: PanelModel { harness.model }
     var panel: ClipPanel { get throws { try #require(controller.panel) } }
 
@@ -75,7 +80,8 @@ final class WindowHarness {
             reducesMotion: { true }, hasKeys: { _ in self.hasKeys },
             showInFinder: { self.shownInFinder += $0 }, openURL: { self.opened.append($0) },
             openSettings: { self.settingsAsked.append(self.controller.isOpen) },
-            popUp: { self.menus.append(($0, $2.convert($1, to: nil))) },
+            popUp: { self.menus.append(($0, $2.convert($1, to: nil))) }, menuWindows: { self.menuWindows },
+            drag: { _, items, _, _ in self.drags.append(items) },
             center: center, workspace: workspace, locks: locks)
     }
 
@@ -101,6 +107,14 @@ final class WindowHarness {
     /// Hands it over as any event, which macOS does with a shortcut that nobody took. It is too late to wait.
     func send(_ characters: String, _ code: Int, _ modifiers: NSEvent.ModifierFlags) throws {
         try panel.sendEvent(event(characters, code, modifiers, at: uptime + 60))
+    }
+
+    /// Hands the panel an event of the mouse at a point in the window.
+    func mouse(_ type: NSEvent.EventType, _ place: CGPoint) throws {
+        let event = NSEvent.mouseEvent(
+            with: type, location: place, modifierFlags: [], timestamp: uptime, windowNumber: 0, context: nil,
+            eventNumber: 0, clickCount: 1, pressure: 1)
+        try panel.sendEvent(#require(event))
     }
 
     private func event(

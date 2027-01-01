@@ -16,6 +16,8 @@ import Testing
     @Test func itSaysWhatToDo() {
         #expect(lines(.copied) == ["Copied. Press ⌘V to paste."])
         #expect(lines(.notTogether) == ["These can't be pasted together right now", "Paste them one at a time."])
+        #expect(lines(.notCopiedTogether) == ["These can't be copied together", "Copy them one at a time."])
+        #expect(lines(.hidden) == ["This item is hidden", "Choose Show Hidden Text first."])
         #expect(lines(.filesGone) == ["The files can't be found"])
         #expect(lines(.failed) == ["That couldn't be copied"])
     }

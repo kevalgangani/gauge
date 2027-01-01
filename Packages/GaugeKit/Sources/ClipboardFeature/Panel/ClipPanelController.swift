@@ -10,20 +10,28 @@ final class ClipPanelController {
     let model: PanelModel
     private(set) var panel: ClipPanel?
     private(set) var isOpen = false
+    let quickLook: QuickLook
+    let cardDrag = CardDrag()
     /// Opens the menu with all actions.
     var showMenu: () -> Void = {}
 
-    private let desktop: PanelDesktop
+    let desktop: PanelDesktop
     /// A new number each time it is opened.
-    private var opening = 0
+    private(set) var opening = 0
     private var screen: PanelDesktop.Screen?
     private var observers: [(center: NotificationCenter, token: any NSObjectProtocol)] = []
     private var lockObserver: LockObserver?
     /// The menu of Gauge that is open, which can have the keyboard.
-    private var menu: NSMenu?
+    private(set) var menu: NSMenu?
     /// Whether Gauge is about to give the focus to the app before it, as a dropdown was open. The panel loses the
     /// keyboard with that and takes it back.
     private var isGivingBack = false
+    /// Whether keys that were down before a dialog opened do nothing in it.
+    var dropsHeldKeys = false
+    /// Whether the user went to another app or Space while dragging a card, which closes the panel only after that.
+    var wentElsewhere = false
+    /// The windows of menus that were kept out of what others see of the screen.
+    var hiddenMenus: [NSWindow] = []
     private var stopWatchingClicks: (() -> Void)?
     /// When it closed because it lost the keyboard, in seconds since the Mac started.
     private var lostKeysAt: TimeInterval?
@@ -31,6 +39,7 @@ final class ClipPanelController {
     init(model: PanelModel, desktop: PanelDesktop = PanelDesktop()) {
         self.model = model
         self.desktop = desktop
+        quickLook = QuickLook(model: model)
         model.closePanel = { [weak self] in self?.close() }
         model.showInFinder = { [weak self] urls in
             self?.close()
@@ -44,12 +53,16 @@ final class ClipPanelController {
             guard let self else { return }
             ClipMenu.open(for: self.model, in: panel, popUp: desktop.popUp)
         }
+        model.quickLook = { [quickLook] in quickLook.show($0) }
+        quickLook.onClose = { [weak self] in self?.returnFocus() }
+        model.onDialog = { [weak self] in self?.dialogChanged() }
+        connectDrag()
     }
 
     /// The view in the window.
     private var content: some View {
         PanelView(
-            model: model,
+            model: model, quickLook: quickLook,
             openSettings: { [weak self, desktop] in
                 self?.close()
                 desktop.openSettings()
@@ -98,6 +111,9 @@ final class ClipPanelController {
         endGivingBack()
         menu?.cancelTracking()
         menu = nil
+        freeMenus()
+        quickLook.close()
+        cardDrag.cancel()
         hide()
         model.didClose()
     }
@@ -153,6 +169,7 @@ final class ClipPanelController {
     private func makePanel() -> ClipPanel {
         let panel = ClipPanel()
         panel.onKey = { [weak self] in self?.take($0) == true }
+        panel.onMouse = { [weak self] in self?.followMouse($0) == true }
         panel.onClose = { [weak self] in self?.close() }
         self.panel = panel
         followHiding()
@@ -173,9 +190,10 @@ final class ClipPanelController {
 
 /// The keys.
 extension ClipPanelController {
-    /// Does what the key of `event` is for. False when it is for the search field, or for a dialog.
+    /// Does what the key of `event` is for. False when it is for a field.
     private func take(_ event: NSEvent) -> Bool {
-        guard isOpen, model.dialog == nil, let panel else { return false }
+        guard isOpen, let panel else { return false }
+        if let isTaken = takeInCover(event, in: panel) { return isTaken }
         let command = PanelKeys.command(
             for: event, searchIsEmpty: model.search.isEmpty, searchHasSelection: panel.hasSelectedText,
             isComposing: panel.isComposing)
@@ -198,9 +216,13 @@ extension ClipPanelController {
     /// From now on closes it when the user goes elsewhere. `app` is the one in front.
     private func watch(from app: pid_t?) {
         on(NSWindow.didResignKeyNotification) { controller, _ in controller.closeWithoutKeys() }
-        on(NSMenu.didBeginTrackingNotification) { $0.menu = $1 as? NSMenu }
+        on(NSMenu.didBeginTrackingNotification) {
+            $0.menu = $1 as? NSMenu
+            $0.hideMenus()
+        }
         on(NSMenu.didEndTrackingNotification) { controller, _ in
             controller.menu = nil
+            controller.freeMenus()
             controller.closeWithoutKeys()
         }
         on(NSApplication.didResignActiveNotification) { controller, _ in controller.takeKeysBack() }
@@ -209,11 +231,14 @@ extension ClipPanelController {
         on(NSWorkspace.didActivateApplicationNotification, from: desktop.workspace) { controller, _ in
             // macOS can tell late of the one it was opened from. Of Gauge the keyboard tells.
             let front = controller.model.recorder.mac.frontPID()
-            if front != app, front != getpid() { controller.close() }
+            if front != app, front != getpid() { controller.closeUnlessDragging() }
+        }
+        on(NSWorkspace.activeSpaceDidChangeNotification, from: desktop.workspace) { controller, _ in
+            controller.closeUnlessDragging()
         }
         for name in [
-            NSWorkspace.activeSpaceDidChangeNotification, NSWorkspace.willSleepNotification,
-            NSWorkspace.screensDidSleepNotification, NSWorkspace.sessionDidResignActiveNotification,
+            NSWorkspace.willSleepNotification, NSWorkspace.screensDidSleepNotification,
+            NSWorkspace.sessionDidResignActiveNotification,
         ] {
             on(name, from: desktop.workspace) { controller, _ in controller.close() }
         }
@@ -240,11 +265,15 @@ extension ClipPanelController {
         lockObserver = nil
     }
 
+    /// A card is dragged to another app, and the panel waits for the drop.
+    private func closeUnlessDragging() { if cardDrag.isDragging { wentElsewhere = true } else { close() } }
+
     /// Closes it if neither it nor anything of its own has the keyboard. That is known only once the window that gets
     /// it has it.
-    private func closeWithoutKeys() {
+    func closeWithoutKeys() {
         Task { [opening] in
-            guard isOpen, opening == self.opening, menu == nil, !isGivingBack, let panel, !desktop.hasKeys(panel)
+            guard isOpen, opening == self.opening, menu == nil, !isGivingBack, !cardDrag.isDragging, let panel,
+                !desktop.hasKeys(panel)
             else { return }
             lostKeysAt = desktop.uptime()
             close()

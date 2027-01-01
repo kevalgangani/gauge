@@ -6,6 +6,8 @@ import Carbon.HIToolbox
 final class ClipPanel: NSPanel {
     /// Gets each key before anything in the window or in Gauge's main menu, and says whether it took it.
     var onKey: (NSEvent) -> Bool = { _ in false }
+    /// Gets each event of the left mouse button before the views, and says whether it took it.
+    var onMouse: (NSEvent) -> Bool = { _ in false }
     /// Runs when ⌘W is pressed.
     var onClose: () -> Void = {}
 
@@ -59,8 +61,20 @@ final class ClipPanel: NSPanel {
     }
 
     override func sendEvent(_ event: NSEvent) {
-        guard event.type == .keyDown else { return super.sendEvent(event) }
-        if !take(event) { pass(event) }
+        switch event.type {
+        case .keyDown: if !take(event) { pass(event) }
+        case .leftMouseDown, .leftMouseDragged, .leftMouseUp: if !onMouse(event) { super.sendEvent(event) }
+        default: super.sendEvent(event)
+        }
+    }
+
+    /// Tells the views that the button that is down went up, far from all of them, so it is no click.
+    func releaseMouse() {
+        let event = NSEvent.mouseEvent(
+            with: .leftMouseUp, location: CGPoint(x: -10_000, y: -10_000), modifierFlags: [],
+            timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: windowNumber, context: nil, eventNumber: 0,
+            clickCount: 1, pressure: 0)
+        if let event { super.sendEvent(event) }
     }
 
     /// Hands a key to the view with the focus, and on from there.

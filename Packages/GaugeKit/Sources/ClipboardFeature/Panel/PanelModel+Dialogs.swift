@@ -21,6 +21,12 @@ enum PanelProblem: Equatable {
 
 /// What the panel's dialogs do once the user confirms them. Each closes its dialog when that worked.
 extension PanelModel {
+    /// Another dialog opened, or the one that was open closed.
+    func dialogChanged() {
+        form = dialog.map { DialogForm($0, of: self) }
+        onDialog()
+    }
+
     /// The whole text of `id`, for editing; nil when it can't be read, and ``problem`` says so. Also nil when the panel
     /// was closed meanwhile.
     func text(of id: Int64) async -> String? {

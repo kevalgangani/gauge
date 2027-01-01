@@ -64,10 +64,11 @@ extension PanelActionTests {
             // A picture and a text don't go on the clipboard together: that is off, with a reason.
             let all = model.clips.map(\.id)
             #expect(model.actions(for: all).contains(.copy))
-            #expect(model.refusal(of: .copy, for: all) == .notTogether && model.refusal(of: .copy, for: texts) == nil)
+            #expect(
+                model.refusal(of: .copy, for: all) == .notCopiedTogether && model.refusal(of: .copy, for: texts) == nil)
             model.selectAll()
             await model.perform(.copy)
-            #expect(harness.requests.notices == [.notTogether])
+            #expect(harness.requests.notices == [.notCopiedTogether])
             #expect(harness.mac.log.isEmpty)
             #expect(model.actions(for: []).isEmpty && model.actions(for: [99]).isEmpty)
         }
@@ -175,10 +176,16 @@ extension PanelActionTests {
             let clip = try #require(model.clips.first)
             await model.perform(.edit)
             #expect(model.dialog == .edit(clip))
+            // Nothing is done behind a dialog.
+            await model.perform(.rename)
+            #expect(model.dialog == .edit(clip))
+            model.dialog = nil
             await model.perform(.rename)
             #expect(model.dialog == .rename(clip))
+            model.dialog = nil
             await model.perform(.newCollection)
             #expect(model.dialog == .newCollection(for: [clip.id]))
+            model.dialog = nil
             await model.perform(.quickLook)
             #expect(harness.requests.quickLooks == [clip])
         }

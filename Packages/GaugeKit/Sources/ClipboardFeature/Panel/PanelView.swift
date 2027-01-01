@@ -4,6 +4,7 @@ import SwiftUI
 /// Everything in the panel: the top row, the cards or why there are none, and the keys.
 struct PanelView: View {
     let model: PanelModel
+    private let quickLook: QuickLook?
     @Binding private var isQueueOpen: Bool
     private let openSettings: () -> Void
     private let onShow: () -> Void
@@ -17,13 +18,16 @@ struct PanelView: View {
     @State private var now: Date
 
     /// `isQueueOpen`: whether the queue's box is open, which the button beside the types says and changes.
+    /// `quickLook` lies over the cards while it is open.
     /// `openSettings` opens Clipboard's page in Settings.
     /// `onShow` runs when something is drawn for the first time. The list isn't waited for longer than `patience`.
     init(
-        model: PanelModel, isQueueOpen: Binding<Bool> = .constant(false), openSettings: @escaping () -> Void = {},
-        onShow: @escaping () -> Void = {}, patience: Duration = .milliseconds(200), pictures: CardPictures? = nil
+        model: PanelModel, quickLook: QuickLook? = nil, isQueueOpen: Binding<Bool> = .constant(false),
+        openSettings: @escaping () -> Void = {}, onShow: @escaping () -> Void = {},
+        patience: Duration = .milliseconds(200), pictures: CardPictures? = nil
     ) {
         self.model = model
+        self.quickLook = quickLook
         _isQueueOpen = isQueueOpen
         self.openSettings = openSettings
         self.onShow = onShow
@@ -34,6 +38,9 @@ struct PanelView: View {
 
     /// Until then it is only clear: the search field is there from the start, and has the keyboard.
     private var isShown: Bool { model.hasLoaded || isLate }
+
+    /// Whether something lies over the cards. Then nothing behind it can be used.
+    private var isCovered: Bool { model.form != nil || quickLook?.isOpen == true }
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: PanelBackground.radius, style: .continuous)
@@ -52,6 +59,9 @@ struct PanelView: View {
             HintBar(model: model)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .disabled(isCovered)
+        .accessibilityHidden(isCovered || !isShown)
+        .overlay { cover }
         .clipShape(shape)
         // Not clipped: macOS cuts the blur itself, and the window's shadow follows that.
         .background { PanelBackground(isSolid: isSolid) }
@@ -75,6 +85,15 @@ struct PanelView: View {
             guard model.isOpen else { return }
             now = model.store.now()
             while (try? await Task.sleep(for: .seconds(60), tolerance: .seconds(5))) != nil { now = model.store.now() }
+        }
+    }
+
+    @ViewBuilder private var cover: some View {
+        if let form = model.form {
+            // A new one for each dialog, or the field would keep the text of the last.
+            PanelCover { DialogBox(form: form) }.id(ObjectIdentifier(form))
+        } else if let quickLook, let clip = quickLook.clip {
+            PanelCover(onClick: quickLook.close) { QuickLookBox(look: quickLook, clip: clip) }
         }
     }
 

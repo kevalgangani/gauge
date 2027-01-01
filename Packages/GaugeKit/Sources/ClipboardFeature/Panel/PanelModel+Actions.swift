@@ -52,9 +52,16 @@ extension PanelModel {
         }
         return switch action {
         case .paste, .pastePlain: paster.refusal(toPaste: kinds, plainText: action == .pastePlain)
-        case .copy: paster.canCopy(kinds, plainText: false) ? nil : .notTogether
+        case .copy: paster.canCopy(kinds, plainText: false) ? nil : .notCopiedTogether
         default: nil
         }
+    }
+
+    /// Says why `action` isn't among those of `chosen`, when a key asked for it.
+    private func explain(_ action: PanelAction, for chosen: [Clip]) {
+        guard [.edit, .quickLook].contains(action) else { return }
+        let isShown = !chosen.contains(where: isHidden)
+        paster.explain(chosen.count > 1 ? .oneAtATime : isShown ? .notEditable : .hidden)
     }
 
     /// What is only for one item. What would show a hidden one is left out.
@@ -99,10 +106,10 @@ extension PanelModel {
         // A menu says which of the two it means.
         let isToggle = action == .pin && ids == nil
         let ids = ids ?? (action == .delete ? idsToDelete : nil)
-        guard let chosen = await chosen(ids), let clip = chosen.first else { return }
+        guard let chosen = await items(for: action, ids), let clip = chosen.first else { return }
         let offered = actions(of: chosen)
         let action = isToggle && !offered.contains(.pin) ? .unpin : action
-        guard offered.contains(action) else { return }
+        guard offered.contains(action) else { return explain(action, for: chosen) }
         problem = nil
         if let refusal = refusal(of: action, with: chosen) { return paster.explain(refusal) }
         let there = chosen.filter { !missing.contains($0.id) }
@@ -123,6 +130,14 @@ extension PanelModel {
     func press(_ action: PanelAction) -> Task<Void, Never> {
         let ids = action == .delete ? idsToDelete : nil
         return Task { await perform(action, on: ids) }
+    }
+
+    /// The items for `action`; nil when it isn't to be done any more.
+    private func items(for action: PanelAction, _ ids: [Int64]?) async -> [Clip]? {
+        // The key before this one may open a dialog. Nothing is done behind it.
+        guard dialog == nil, let chosen = await chosen(ids), dialog == nil else { return nil }
+        // Of several, the key shows the one in focus.
+        return action == .quickLook && ids == nil ? chosen.filter { $0.id == selection.last } : chosen
     }
 
     private var idsToDelete: [Int64] { awaitsSelection ? [] : selection }
@@ -146,7 +161,7 @@ extension PanelModel {
     /// Pastes the item at place `number` of the list, counted from 1.
     func quickPaste(_ number: Int) async {
         let turn = nextTurn()
-        guard await isReady(), clips.indices.contains(number - 1) else { return }
+        guard await isReady(), dialog == nil, clips.indices.contains(number - 1) else { return }
         select(clips[number - 1].id, extending: false, range: false)
         await perform(.paste, on: nil, turn)
     }
@@ -232,7 +247,7 @@ extension PanelModel {
 
     /// All that was copied as `clips`. What is gone is left out, and when that is everything, ``problem`` says so.
     /// Nothing when the panel was closed meanwhile, unless `evenIfClosed`.
-    private func contents(
+    func contents(
         of clips: [Clip], evenIfClosed: Bool = false
     ) async -> [(id: Int64, content: Copied)] {
         let opening = opening
@@ -257,7 +272,7 @@ extension PanelModel {
     }
 
     /// What was asked for is done, so nothing is said when only this fails.
-    private func moveToFront(_ ids: [Int64]) async {
+    func moveToFront(_ ids: [Int64]) async {
         do { try await store.touch(ids) } catch { log(error) }
     }
 

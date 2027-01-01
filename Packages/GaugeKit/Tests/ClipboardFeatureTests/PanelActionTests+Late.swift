@@ -97,7 +97,7 @@ extension PanelActionTests {
             #expect(model.refusal(of: .paste, for: ids) == .notTogether)
             harness.mac.hasAccessibility = false
             #expect(model.refusal(of: .pastePlain, for: ids) == .needsAccessibility)
-            #expect(model.refusal(of: .copy, for: ids) == .notTogether)
+            #expect(model.refusal(of: .copy, for: ids) == .notCopiedTogether)
             #expect(model.refusal(of: .addToQueue, for: ids) == nil && model.refusal(of: .delete, for: ids) == nil)
             #expect(model.refusal(of: .paste, for: [ids[0]]) == nil)
             #expect(model.actions(for: ids).starts(with: [.paste, .pastePlain, .copy]))
