@@ -25,8 +25,11 @@ extension ClipStore {
     private static let sparedBytes: Int64 = 20_000_000
 
     /// Deletes all but what is pinned or in a collection, and the history of a newer Gauge that was moved aside.
-    /// Then the file is rewritten, so nothing of it is left there.
-    nonisolated(nonsending) func clear() async throws { try await clearAll(since: interrupter.request()) }
+    /// Then the file is rewritten, so nothing of it is left there. If that gives way, ``finishClearing(since:)`` and
+    /// the next cleaning do it, however short ago the last one was. `request`: as for a cleaning.
+    nonisolated(nonsending) func clear(since request: SQLiteInterrupter.Request? = nil) async throws {
+        try await clearAll(since: request ?? interrupter.request())
+    }
 
     private func clearAll(since request: SQLiteInterrupter.Request) throws {
         try interrupter.accepting(since: request) { try clearAll() }
@@ -36,14 +39,37 @@ extension ClipStore {
         try changing { database, edit in
             let ids = try database.rows("SELECT id FROM clips WHERE \(Self.isLoose)") { $0.int64(at: 0) }
             try remove(ids, in: database, &edit)
+            // What was deleted before is cleared too.
+            if try edit.erases || database.scalarInteger(ClipSchema.owesRewrite) != nil {
+                try database.execute(ClipSchema.oweClearing)
+            }
         }
         files.removeUnsupported()
+        hasRewriteFailed = false
         rewrite()
+    }
+
+    /// Whether a ``clear()`` gave way before the file was rewritten. Not when that failed, as on a full disk: then it
+    /// waits like any other.
+    var isClearingOwed: Bool {
+        guard !hasRewriteFailed else { return false }
+        return (try? reading { try $0.scalarInteger(ClipSchema.owesClearing) }) != nil
+    }
+
+    /// Does what ``isClearingOwed`` says, if anything, and no other cleaning. `request`: as for a cleaning.
+    nonisolated(nonsending) func finishClearing(since request: SQLiteInterrupter.Request? = nil) async throws {
+        try await finish(since: request ?? interrupter.request())
+    }
+
+    private func finish(since request: SQLiteInterrupter.Request) throws {
+        try Task.checkCancellation()
+        interrupter.accepting(since: request) { if isClearingOwed { rewrite() } }
     }
 
     /// Deletes what is older than `keepsFor` seconds, if given, then the oldest until the rest takes `limit` bytes
     /// at most, its previews and what the search needs included. Pinned items and those in a collection stay and
-    /// don't count. Files that belong to no item go too, and about once an hour what was deleted goes from the file.
+    /// don't count. Files that belong to no item go too, and about once an hour what was deleted goes from the file,
+    /// or at once what ``clear(since:)`` left.
     ///
     /// `mayRewrite`: whether the last of these is done. Not after a copy: one that gave way to something would begin
     /// again at each. `request`: when it was asked for, if that was before this call. When its task was cancelled
@@ -82,7 +108,8 @@ extension ClipStore {
         try delete(ids)
         if !isLogEmpty { emptyLog() }
         if mayRewrite {
-            if lastRewrite.map({ abs(now().timeIntervalSince($0)) >= Self.rewriteInterval }) ?? true { rewrite() }
+            let isTime = lastRewrite.map { abs(now().timeIntervalSince($0)) >= Self.rewriteInterval } ?? true
+            if isTime || isClearingOwed { rewrite() }
             noticeLateRewrite()
         }
         // A power loss could still bring back what refers to them.
@@ -100,9 +127,9 @@ extension ClipStore {
         try ClipStoreError.translating { try files.removeAll(except: used) }
     }
 
-    /// Stops a rewrite of the file that runs, or that is to come in a ``clear()`` or
-    /// ``clean(keepsFor:limit:mayRewrite:since:)`` that was asked for, so the store can answer. Nothing else stops, and
-    /// a cleaning asked for later that may rewrite begins it again. Returns at once.
+    /// Stops a rewrite of the file that runs, or that is to come in something that was asked for, so the store can
+    /// answer. Nothing else stops. A cleaning asked for later that may rewrite does it, if it is time for one or this
+    /// stopped a clearing. Returns at once. See ``Recorder/giveWay()``.
     nonisolated func interruptCleaning() { interrupter.interrupt() }
 
     /// Writes the search's index and the file anew if something was deleted since the last time. Until then pieces of
@@ -112,18 +139,20 @@ extension ClipStore {
     /// That it is to be done is in the file, so a crash doesn't lose it. When it fails, as on a full disk, nothing is
     /// harmed and a cleaning an hour later tries again.
     private func rewrite() {
-        let last = lastRewrite
+        let last = (lastRewrite, hasRewriteFailed)
         do {
             guard try reading({ try $0.scalarInteger(ClipSchema.owesRewrite) }) != nil, !interrupter.isStopped
             else { return }
-            lastRewrite = now()
+            (lastRewrite, hasRewriteFailed) = (now(), true)
             let isDone = try reading(rewriteAll(in:))
             // The old pages are in the file until the log is written to it.
             emptyLog()
-            if isDone, isLogEmpty { try reading { try $0.execute(ClipSchema.rewritten) } }
+            guard isDone, isLogEmpty else { return }
+            try reading { try $0.execute(ClipSchema.rewritten) }
+            hasRewriteFailed = false
         } catch {
             if (error as? ClipStoreError)?.isInterruption == true {
-                lastRewrite = last
+                (lastRewrite, hasRewriteFailed) = last
             } else {
                 ClipFiles.logger.error("Couldn't rewrite the history: \(String(describing: error), privacy: .public)")
             }

@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import SQLiteKit
 
 /// Saves what is copied, while the tool is on.
 ///
@@ -24,6 +25,8 @@ final class Recorder {
     private static let waiting = (interval: 2.0, tolerance: 0.4)
     /// The same for cleaning.
     private static let hourly = (interval: 3_600.0, tolerance: 60.0)
+    /// How long after a copy a clearing that gave way goes on. Another copy puts it off again.
+    private static let quiet: Duration = .seconds(10)
     /// How long after a copy it is read: some apps mark it as private just after putting its text there.
     private static let delay: Duration = .milliseconds(100)
     /// How often it looks again at a copy with nothing in it: some apps empty the clipboard first and write to it
@@ -81,6 +84,8 @@ final class Recorder {
     @ObservationIgnored private var saving: Task<Void, Never>?
     /// The cleaning that was asked for last. It waits for those before.
     @ObservationIgnored private(set) var cleaning: Task<Void, Never>?
+    /// Waits to finish a clearing.
+    @ObservationIgnored private var finishing: Task<Void, Never>?
 
     /// Whether the panel is open, and no cleaning begins.
     @ObservationIgnored private var holdsCleaning = false
@@ -253,7 +258,7 @@ final class Recorder {
         }
         guard case .copied(var copied) = result else { return }
         // A rewrite takes seconds, in which the next copies would be missed.
-        store.interruptCleaning()
+        giveWay()
         guard await open(), isCurrent(), let source = mac.source(front, rules) else { return }
         copied.source = source
         do {
@@ -297,6 +302,7 @@ extension Recorder {
     }
 
     private func stopCleaning() {
+        finishing?.cancel()
         stopCleaningHourly?()
         stopCleaningHourly = nil
     }
@@ -312,9 +318,31 @@ extension Recorder {
     /// Cleaning may begin again, and does if it was to meanwhile.
     func resumeCleaning() {
         holdsCleaning = false
-        guard let mayRewrite = heldCleaning else { return }
-        heldCleaning = nil
-        clean(mayRewrite: mayRewrite)
+        if let mayRewrite = heldCleaning {
+            heldCleaning = nil
+            clean(mayRewrite: mayRewrite)
+        }
+        finishClearing()
+    }
+
+    /// Stops a rewrite of the history's file, so the store can answer. If the user's clearing isn't finished then, it
+    /// goes on a while after the last of these calls; anything else waits for the hourly cleaning.
+    func giveWay() {
+        store.interruptCleaning()
+        finishing?.cancel()
+        guard !isEnding else { return }
+        finishing = Task {
+            // Nothing waits when there is nothing to do, as after nearly every copy.
+            guard await store.isClearingOwed, !Task.isCancelled else { return }
+            await mac.sleep(Self.quiet)
+            if !Task.isCancelled { finishClearing() }
+        }
+    }
+
+    /// Finishes a clearing that gave way, if there is one. While the panel is open that waits until it is closed.
+    private func finishClearing() {
+        guard !holdsCleaning else { return }
+        enqueue { [store] in try await store.finishClearing(since: $0) }
     }
 
     /// Deletes what is old or too much, once the cleanings before are done.
@@ -323,6 +351,21 @@ extension Recorder {
             heldCleaning = mayRewrite || heldCleaning == true
             return
         }
+        enqueue { [settings, store] request in
+            try await store.clean(
+                keepsFor: settings.keepsFor.seconds, limit: settings.sizeLimit.bytes, mayRewrite: mayRewrite,
+                since: request)
+        } whenPutOff: { [weak self] in
+            self?.clean(mayRewrite: mayRewrite)
+        }
+    }
+
+    /// Runs `work` once the cleanings before are done. `whenPutOff`: what is done when the panel opened before it began
+    /// or stopped its rewrite.
+    private func enqueue(
+        _ work: @escaping @MainActor (SQLiteInterrupter.Request) async throws -> Void,
+        whenPutOff: @escaping @MainActor () -> Void = {}
+    ) {
         // From now on it gives way, also while it waits for its turn.
         let request = store.interrupter.request()
         cleaning = Task { [before = cleaning] in
@@ -333,16 +376,13 @@ extension Recorder {
             }
             guard isOn, !isEnding, await open(), isOn, !isEnding else { return }
             do {
-                try await store.clean(
-                    keepsFor: settings.keepsFor.seconds, limit: settings.sizeLimit.bytes, mayRewrite: mayRewrite,
-                    since: request)
+                try await work(request)
             } catch is CancellationError {
                 // It comes below.
             } catch {
                 ClipFiles.logger.error("Couldn't clean the history: \(String(describing: error), privacy: .public)")
             }
-            // The panel opened before it began, or stopped its rewrite.
-            if Task.isCancelled { clean(mayRewrite: mayRewrite) }
+            if Task.isCancelled { whenPutOff() }
         }
     }
 

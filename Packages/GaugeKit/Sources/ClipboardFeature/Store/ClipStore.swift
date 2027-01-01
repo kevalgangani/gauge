@@ -35,6 +35,8 @@ actor ClipStore {
     private(set) var isLogEmpty = false
     /// When the file was last rewritten, or that was tried.
     var lastRewrite: Date?
+    /// Whether that failed, so it isn't tried again before its time.
+    var hasRewriteFailed = false
     /// Whether the last cleaning that may rewrite the file left that undone for more than a day.
     var isRewriteLate = false
     private let announcer = ClipAnnouncer()

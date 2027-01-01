@@ -85,6 +85,8 @@ extension ClipErasingTests {
             let count = try await fill(harness)
             let probe = try harness.database()
             if clears {
+                // A clearing needn't wait either way.
+                try await store.clean(keepsFor: nil, limit: .max)
                 let all = try await store.clips(.all, kind: nil, matching: "", offset: 0, limit: 99).map(\.id)
                 try await store.setPinned(true, all)
                 try await harness.save("to be cleared")
