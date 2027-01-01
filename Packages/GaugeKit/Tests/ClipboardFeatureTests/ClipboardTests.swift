@@ -138,6 +138,36 @@ import Testing
         }
     }
 
+    /// From the same app as with the shortcut. Turned off, nothing watches the pointer any more.
+    @Test func thePointerAtTheEdgeOpensTheHistory() async throws {
+        try await RecorderHarness.run { harness async throws in
+            let edge = EdgeHarness()
+            harness.settings.opensAtEdge = true
+            harness.mac.front = 501
+            let tool = Clipboard(
+                settings: harness.settings, recorder: harness.recorder, desktop: PanelDesktop(takeKeys: { _ in }),
+                edgeDesktop: edge.desktop, readText: { _ in nil })
+            tool.isEnabled = true
+            await edge.move(700, 0)
+            await edge.pass(0.3)
+            #expect(tool.panel?.isOpen == true && tool.panel?.model.app == 501)
+            #expect(tool.canOpenAtEdge)
+            edge.changeDock(EdgeDesktop.Dock(autohides: true))
+            #expect(!tool.canOpenAtEdge && !edge.isWatched)
+            edge.changeDock(EdgeDesktop.Dock())
+            #expect(edge.isWatched)
+            // Nobody told of this one.
+            edge.dock = EdgeDesktop.Dock(autohides: true)
+            tool.checkEdge()
+            #expect(!tool.canOpenAtEdge && !edge.isWatched)
+            edge.dock = EdgeDesktop.Dock()
+            tool.checkEdge()
+            #expect(tool.canOpenAtEdge && edge.isWatched)
+            tool.isEnabled = false
+            #expect(!edge.isWatched && tool.panel?.isOpen == false)
+        }
+    }
+
     @Test func theIconIsDimmedWhilePausedOrWithoutAccess() async throws {
         try await RecorderHarness.run { harness async throws in
             let tool = Clipboard(settings: harness.settings, recorder: harness.recorder, readText: { _ in nil })
