@@ -53,7 +53,7 @@ import Testing
             #expect(await helper.size(of: data) == CGSize(width: 30, height: 20))
             #expect(folder.text("arguments") == "--make-picture-small size\n")
             #expect(try Data(contentsOf: folder.url.appending(path: "input")) == data)
-            #expect(try PictureHelper.reply(to: Self.turned("public.tiff"), nil) == Data("20 30".utf8))
+            #expect(try PictureQuestion.size.answer(to: Self.turned("public.tiff")) == Data("20 30".utf8))
         }
     }
 

@@ -35,6 +35,15 @@ import Testing
         }
     }
 
+    /// As a picture of a link's page.
+    @Test(arguments: PackedPicture.allCases) func aPreviewTakesLittle(_ kind: PackedPicture) async {
+        await #expect(processExitsWith: .exitCode(0)) { [kind] in
+            try await Self.measure(kind) { data in
+                _ = await PictureHelper(program: nil).preview(of: data, width: 900)
+            }
+        }
+    }
+
     @Test(arguments: PackedPicture.allCases) func savingTakesLittle(_ kind: PackedPicture) async {
         await #expect(processExitsWith: .exitCode(0)) { [kind] in
             try await Self.measure(kind) { data in

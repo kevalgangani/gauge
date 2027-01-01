@@ -5,7 +5,7 @@ import Testing
 
 @testable import ClipboardFeature
 
-/// Which pictures Gauge decodes itself: a JPEG with few notes, and what is left of a PNG without all but the picture.
+/// Which pictures Gauge decodes itself: what is left of a JPEG or a PNG without all but the picture.
 /// Any other goes to the helper, however small it is.
 extension PictureHelperTests {
     /// How often the helper is started for a card with the picture `data`.
@@ -65,7 +65,8 @@ extension PictureHelperTests {
         // Its number, size and place, and how long it is shown.
         png.insert(Self.chunk("fcTL", [0, 50, 50, 0, 0, 0x0001_000A]))
         #expect(try await starts(for: png.data) == 0)
-        let source = try #require(CopiedPicture.cleanedPNG(png.data))
+        let cleaned = try #require(PictureFile.cleaned(png.data))
+        let source = try #require(CGImageSourceCreateWithData(cleaned as CFData, nil))
         let properties = try #require(CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any])
         let about = try #require(properties[kCGImagePropertyPNGDictionary] as? [CFString: Any])
         #expect(about[kCGImagePropertyAPNGDelayTime] == nil)
@@ -80,31 +81,58 @@ extension PictureHelperTests {
         #expect(try await starts(for: png.data) == 1)
     }
 
-    @Test func aJPEGWithManyNotesGoesToIt() async throws {
-        #expect(try await starts(for: try #require(PackedPicture.jpeg(words: 2_000))) == 0)
-        #expect(try await starts(for: try #require(PackedPicture.jpeg(words: 20_000))) == 1)
+    /// What is left out can be anything. One that nobody can follow isn't cleaned.
+    @Test func aJPEGIsCleanedOrGoesToIt() async throws {
+        #expect(try await starts(for: try #require(PackedPicture.jpeg(words: 20_000))) == 0)
+        #expect(try await starts(for: try Self.picture(50, 50, type: "public.jpeg").dropLast(2)) == 1)
     }
 
-    @Test func aJPEGIsLookedThroughToItsPicture() throws {
-        let data = try Self.picture(50, 50, type: "public.jpeg")
-        func part(_ kind: UInt8, _ count: Int, _ name: String = "") -> Data {
-            Data([0xFF, kind, UInt8((count + 2) >> 8), UInt8((count + 2) & 255)]) + Data(name.utf8)
-                + Data(count: count - name.utf8.count)
+    // MARK: Previews of links
+
+    /// The types that pages use besides those go to it, and what it sends is cleaned.
+    @Test func aPreviewIsMadeByItWhenGaugeCant() async throws {
+        let jpeg = try #require(PackedPicture.makerNote.data)
+        try await Self.inFolder(#"echo "$*" >> arguments; cat > /dev/null; cat answer"#) { folder in
+            try folder.save(jpeg, "answer")
+            let helper = PictureHelper(program: folder.program)
+            for data in [Self.webP, try Self.picture(50, 50, type: "com.compuserve.gif"), jpeg.dropLast(2)] {
+                let preview = await helper.preview(of: data, width: 90)
+                #expect(preview != nil && preview == PictureFile.cleaned(jpeg))
+            }
+            #expect(folder.text("arguments") == String(repeating: "--make-picture-small preview 90\n", count: 3))
+            // Too wide for what was asked.
+            #expect(await helper.preview(of: Self.webP, width: 20) == nil)
         }
-        func many(_ name: String) -> Data { (0..<9).reduce(Data()) { all, _ in all + part(0xE2, 65_000, name) } }
-        func with(_ parts: Data...) -> Bool {
-            CopiedPicture.hasFewNotes(data.prefix(2) + parts.reduce(Data(), +) + data.dropFirst(2))
+    }
+
+    @Test func otherPreviewsStartNothing() async throws {
+        try await Self.inFolder("cat > /dev/null; cat answer") { folder in
+            try folder.save(try Self.picture(40, 20), "answer")
+            let helper = PictureHelper(program: folder.program)
+            for type in ["public.png", "public.jpeg", "com.microsoft.ico"] {
+                #expect(await helper.preview(of: try Self.picture(64, 64, type: type), width: 90) != nil, "\(type)")
+            }
+            let broken = try Self.picture(64, 64).dropLast(12)
+            let tiff = try Self.picture(64, 64, type: "public.tiff")
+            for data in [Data("no picture".utf8), Data(), broken, tiff] {
+                #expect(await helper.preview(of: data, width: 90) == nil)
+            }
+            #expect(folder.starts == 0)
         }
-        #expect(with())
-        #expect(with(part(0xE1, 65_000), part(0xED, 65_000)))
-        let most = [0xE1, 0xED, 0xFE, 0xE1].reduce(Data()) { $0 + part($1, 65_000) }
-        #expect(with(most) && !with(most, part(0xE1, 9_000)))
-        // A profile for printing, and something else in its place.
-        #expect(with(many("ICC_PROFILE\0")) && !with(many("MPF\0")))
-        // Something between two parts, a length that is none, and an end in the middle.
-        #expect(!with(Data([0])) && !with(Data([0xFF, 0xFF])) && !with(Data([0xFF, 0xE1, 0, 1])))
-        #expect(!CopiedPicture.hasFewNotes(data.prefix(30)) && !CopiedPicture.hasFewNotes(Data()))
-        // The same in the middle of other data.
-        #expect(CopiedPicture.hasFewNotes((Data([1, 2, 3]) + data).dropFirst(3)))
+    }
+
+    /// Anything else than a PNG or a JPEG of that size.
+    @Test(arguments: ["gif", "large", "words"]) func aBadPreviewIsNone(_ kind: String) async throws {
+        try await Self.inFolder("cat > /dev/null; cat answer") { folder in
+            let answer: Data
+            switch kind {
+            case "gif": answer = try Self.picture(40, 20, type: "com.compuserve.gif")
+            case "large": answer = try Self.picture(40, 200)
+            default: answer = Data("words".utf8)
+            }
+            try folder.save(answer, "answer")
+            #expect(await PictureHelper(program: folder.program).preview(of: Self.webP, width: 90) == nil)
+            #expect(folder.starts == 1)
+        }
     }
 }

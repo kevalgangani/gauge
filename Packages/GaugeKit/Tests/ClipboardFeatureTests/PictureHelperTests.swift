@@ -202,17 +202,21 @@ import os
 
     @Test func itsAnswerIsASmallPicture() throws {
         let data = try Self.picture(600, 300)
-        let answer = try #require(PictureHelper.reply(to: data, Self.wanted))
+        let answer = try #require(PictureQuestion.picture(Self.wanted).answer(to: data))
         let picture = try #require(PictureDecoder.picture(inAnswer: answer, Self.wanted))
         #expect(picture.width == 60 && picture.height == 30)
         let place = PictureSize(room: CGSize(width: 60, height: 60), fills: true)
-        let filling = try #require(PictureHelper.reply(to: data, place))
+        let filling = try #require(PictureQuestion.picture(place).answer(to: data))
         #expect(PictureDecoder.picture(inAnswer: filling, place)?.width == 120)
         #expect(
-            PictureHelper.reply(to: Self.webP, Self.wanted).flatMap { PictureDecoder.source($0) }?.type == "public.png")
-        #expect(PictureHelper.reply(to: Data("no picture".utf8), Self.wanted) == nil)
-        #expect(PictureHelper.reply(to: data, nil) == Data("600 300".utf8))
-        #expect(PictureHelper.reply(to: Data("no picture".utf8), nil) == nil)
+            PictureQuestion.picture(Self.wanted).answer(to: Self.webP).flatMap { PictureDecoder.source($0) }?.type
+                == "public.png")
+        #expect(PictureQuestion.size.answer(to: data) == Data("600 300".utf8))
+        let preview = try #require(PictureQuestion.preview(width: 90).answer(to: data))
+        #expect(MadeUpPicture.look(at: preview) == .init("public.jpeg", 90, 45))
+        for question in [PictureQuestion.picture(Self.wanted), .size, .preview(width: 90)] {
+            #expect(question.answer(to: Data("no picture".utf8)) == nil)
+        }
     }
 
     /// Going on would start a second Gauge.
@@ -229,12 +233,15 @@ import os
     }
 
     @Test func itIsntStartedForOtherArguments() {
-        #expect(
-            PictureHelper.wanted(["60", "30", "fit"]) == PictureSize(room: CGSize(width: 60, height: 30), fills: false))
+        let size = PictureSize(room: CGSize(width: 60, height: 30), fills: false)
+        #expect(PictureQuestion(["60", "30", "fit"]) == .picture(size))
+        #expect(PictureQuestion(["size"]) == .size && PictureQuestion(["preview", "900"]) == .preview(width: 900))
         for wrong in [
-            ["60", "30", ""], ["0", "30", "fit"], ["60", "99999", "fit"], ["x", "30", "fit"], ["60", "30"],
+            ["60", "30", ""], ["0", "30", "fit"], ["60", "99999", "fit"], ["x", "30", "fit"], ["60", "30"], [],
+            ["60", "fit", "30"], ["060", "30", "fit"], ["preview"], ["preview", "0"], ["preview", "99999"], ["900"],
+            ["size", "900"], ["preview", "900", "900"],
         ] {
-            #expect(PictureHelper.wanted(wrong[...]) == nil, "\(wrong)")
+            #expect(PictureQuestion(wrong) == nil, "\(wrong)")
         }
     }
 }

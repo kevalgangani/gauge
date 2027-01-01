@@ -150,11 +150,11 @@ import UniformTypeIdentifiers
         #expect(PictureFile.cleaned(icon + picture) == nil)
     }
 
-    @Test func otherKindsStayAsTheyAre() {
-        for type in [UTType.jpeg, .gif] {
-            let data = MadeUpPicture.data(50, 50, type: type)
-            #expect(PictureFile.cleaned(data) == data)
+    @Test func otherKindsArentCleaned() {
+        for type in [UTType.gif, .tiff, .bmp] {
+            #expect(PictureFile.cleaned(MadeUpPicture.data(50, 50, type: type)) == nil)
         }
+        #expect(PictureFile.cleaned(Data()) == nil)
     }
 
     /// Phones put a second one behind the first, such as how bright each place is. macOS then gives it an alpha

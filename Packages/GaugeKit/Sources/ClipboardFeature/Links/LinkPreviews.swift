@@ -35,10 +35,12 @@ final class LinkPreviews {
         self.loader = loader
     }
 
-    /// One that asks the sites themselves.
-    convenience init(store: ClipStore, settings: ClipboardSettings) {
+    /// One that asks the sites themselves. `helper` opens what Gauge doesn't.
+    convenience init(store: ClipStore, settings: ClipboardSettings, helper: PictureHelper) {
         let policy = LinkPolicy { await HostLookup.addresses(of: $0) }
-        let loader = PreviewLoader(store: store, settings: settings, fetcher: PageFetcher(policy: policy))
+        let loader = PreviewLoader(
+            store: store, settings: settings, fetcher: PageFetcher(policy: policy),
+            small: { await helper.preview(of: $0, width: $1) })
         self.init(store: store, settings: settings, loader: loader)
     }
 

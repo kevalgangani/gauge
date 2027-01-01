@@ -46,7 +46,7 @@ public final class Clipboard: SettingsTool {
         let recorder = store.map { Recorder(mac: .live, settings: settings, store: $0, helper: helper) }
         self.init(
             settings: settings, recorder: recorder, store: store,
-            links: store.map { LinkPreviews(store: $0, settings: settings) },
+            links: store.map { LinkPreviews(store: $0, settings: settings, helper: helper) },
             desktop: PanelDesktop(giveBackFocus: giveBackFocus, openSettings: openSettings),
             edgeDesktop: EdgeDesktop(), helper: helper, readText: readText)
     }

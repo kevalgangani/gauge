@@ -47,6 +47,7 @@ final class PreviewHarness {
         loader = PreviewLoader(
             store: stored.store, settings: settings,
             fetcher: PageFetcher(policy: policy, protocolClasses: [StubProtocol.self]),
+            small: { await PictureHelper(program: nil).preview(of: $0, width: $1) },
             sleep: { [waits, isLate] duration in
                 waits.withLock { $0.append(duration) }
                 while !isLate.withLock({ $0 }), !Task.isCancelled { try? await Task.sleep(for: .milliseconds(5)) }

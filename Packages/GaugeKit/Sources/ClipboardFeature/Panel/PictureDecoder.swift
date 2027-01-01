@@ -55,7 +55,7 @@ enum PictureDecoder {
     static func canDecode(_ type: String, _ size: CGSize, isInterlaced: Bool) -> Bool {
         let pixels = size.width * size.height
         switch type {
-        // Always decoded a part at a time.
+        // Always decoded a part at a time. ``JPEGFile`` has a limit for its scans, which each take time.
         case "public.jpeg": return pixels <= 250e6
         // One with a palette is decoded whole, with 4 bytes for each pixel, and an interlaced one with up to 8.
         case "public.png": return pixels <= (isInterlaced ? 30e6 : 60e6)
@@ -122,7 +122,7 @@ enum PictureDecoder {
 
     /// The picture in an answer; nil when it isn't what was asked for. Whoever sent it has opened a stranger's file.
     static func picture(inAnswer data: Data, _ wanted: PictureSize) -> CGImage? {
-        guard data.count <= mostBytes(wanted), let source = CopiedPicture.cleanedPNG(data),
+        guard data.count <= mostBytes(wanted), case .safe(let source, answerType) = CopiedPicture(data),
             CGImageSourceGetCount(source) == 1, let about = about(source), !about.isInterlaced,
             max(about.size.width, about.size.height) <= wanted.longest
         else { return nil }

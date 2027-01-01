@@ -12,17 +12,12 @@ actor PictureHelper {
         let file: URL?
     }
 
-    /// What starts the process, before the width and height wanted and whether it fills them.
+    /// What starts the process, before the ``PictureQuestion``.
     static let argument = "--make-picture-small"
-    /// What comes in place of those when only the size of the picture is wanted.
-    private static let sizeOnly = "size"
     /// What the process ends with when it can't open the picture, and when that takes too much memory.
     private static let (unreadable, tooMuchMemory): (Int32, Int32) = (65, 71)
     /// The most memory the process may take, in bytes. A photo of a phone needs less than 20 MB.
     static let mostMemory: UInt64 = 300_000_000
-
-    /// The most bytes that an answer with a size can have.
-    private static let mostOfSize = 100
 
     private let program: URL?
     private let timeout: Duration
@@ -84,7 +79,7 @@ actor PictureHelper {
         let round = round
         guard !failed.contains(name), !Task.isCancelled, let data = await read() else { return nil }
         do {
-            let answer = try await answer(to: data, wanted)
+            let answer = try await answer(to: data, .picture(wanted), within: timeout)
             if let picture = answer.flatMap({ PictureDecoder.picture(inAnswer: $0, wanted) }) {
                 // What was forgotten meanwhile doesn't come back.
                 if round == self.round { made.keep(picture, as: PictureKey(name: name, size: wanted)) }
@@ -97,34 +92,37 @@ actor PictureHelper {
         return nil
     }
 
-    private func answer(to data: Data, _ wanted: PictureSize) async throws -> Data? {
-        let arguments =
-            [wanted.room.width, wanted.room.height].map { String(Int($0)) } + [wanted.fills ? "fill" : "fit"]
-        return try await answer(to: data, arguments, within: timeout, most: PictureDecoder.mostBytes(wanted))
-    }
-
     /// The size that the picture `data` is shown in; nil when there is none, or it takes too long to find out. Most
     /// of them need no process. This waits for none of the pictures that are made small.
     @concurrent nonisolated func size(of data: Data) async -> CGSize? {
         let (size, isForeign) = CopiedPicture.size(of: data)
         guard isForeign else { return size }
-        let answer = try? await answer(to: data, [Self.sizeOnly], within: sizeTimeout, most: Self.mostOfSize)
+        let answer = try? await answer(to: data, .size, within: sizeTimeout)
         return answer.flatMap { $0 }.flatMap(PictureDecoder.size(inAnswer:))
+    }
+
+    /// `data`, which a web page sent, as the preview of a link, `width` pixels wide at most; nil when it is no picture,
+    /// or one that is too large. What ``PictureFile`` can clean needs no process. This waits for no other picture.
+    @concurrent nonisolated func preview(of data: Data, width: Int) async -> Data? {
+        if let cleaned = PictureFile.cleaned(data) { return PreviewPictures.small(cleaned: cleaned, width: width) }
+        guard PreviewPictures.isForHelper(data) else { return nil }
+        let answer = try? await answer(to: data, .preview(width: width), within: timeout)
+        return answer.flatMap { $0 }.flatMap { PreviewPictures.checked($0, width: width) }
     }
 
     /// What the process prints; nil when it doesn't end as it should. Throws when the task was cancelled, or when it
     /// couldn't be started.
     private nonisolated func answer(
-        to data: Data, _ arguments: [String], within timeout: Duration, most: Int
+        to data: Data, _ question: PictureQuestion, within timeout: Duration
     ) async throws -> Data? {
         guard let program else { throw CocoaError(.fileNoSuchFile) }
         try Task.checkCancellation()
         let process = Process()
         process.executableURL = program
-        process.arguments = [Self.argument] + arguments
+        process.arguments = [Self.argument] + question.arguments
         process.standardError = FileHandle.nullDevice
         process.qualityOfService = .userInitiated
-        let helper = try HelperProcess(starting: process, input: data, most: most)
+        let helper = try HelperProcess(starting: process, input: data, most: question.mostBytes)
         let deadline = Task {
             // What the Mac sleeps doesn't count.
             try await SuspendingClock().sleep(for: timeout)
@@ -148,33 +146,15 @@ actor PictureHelper {
     static func runIfAsked(_ arguments: [String] = CommandLine.arguments) {
         guard arguments.dropFirst().first == argument else { return }
         // Going on would start a second Gauge.
-        let (rest, wanted) = (arguments.dropFirst(2), wanted(arguments.dropFirst(2)))
-        guard wanted != nil || rest.elementsEqual([sizeOnly]) else { exit(EX_USAGE) }
+        guard let question = PictureQuestion(Array(arguments.dropFirst(2))) else { exit(EX_USAGE) }
         HelperLife.endWithParent()
         // Before the picture is there.
         let watch = MemoryWatch(limit: mostMemory) { _exit(tooMuchMemory) }
         defer { watch.stop() }
-        guard let data = try? FileHandle.standardInput.readToEnd(), let answer = reply(to: data, wanted) else {
+        guard let data = try? FileHandle.standardInput.readToEnd(), let answer = question.answer(to: data) else {
             exit(unreadable)
         }
         try? FileHandle.standardOutput.write(contentsOf: answer)
         exit(0)
-    }
-
-    static func wanted(_ arguments: ArraySlice<String>) -> PictureSize? {
-        let sides = arguments.dropLast().compactMap { Int($0) }
-        guard arguments.count == 3, sides.count == 2, sides.allSatisfy({ (1...10_000).contains($0) }),
-            let way = arguments.last,
-            ["fill", "fit"].contains(way)
-        else { return nil }
-        return PictureSize(room: CGSize(width: sides[0], height: sides[1]), fills: way == "fill")
-    }
-
-    /// What the process prints about the picture in `data`, with nil as `wanted` only its size; nil when it can't open
-    /// that.
-    static func reply(to data: Data, _ wanted: PictureSize?) -> Data? {
-        guard let (source, _) = PictureDecoder.source(data) else { return nil }
-        guard let wanted else { return PictureDecoder.answer(sizeOf: source) }
-        return PictureDecoder.decode(source, wanted).flatMap(PictureDecoder.answer)
     }
 }

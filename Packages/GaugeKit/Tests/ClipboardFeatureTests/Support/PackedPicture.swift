@@ -11,6 +11,8 @@ enum PackedPicture: String, CaseIterable, Codable {
     case tiff
     /// A list of 280,000 words in what programs wrote down.
     case jpeg
+    /// What an iPhone writes for itself, a list whose entries are all the same list, six times over.
+    case makerNote
 
     var data: Data? {
         switch self {
@@ -23,6 +25,7 @@ enum PackedPicture: String, CaseIterable, Codable {
             return png.data
         case .tiff: return Self.tiff(text: 10_000_000)
         case .jpeg: return Self.jpeg(words: 280_000)
+        case .makerNote: return Self.jpeg(depth: 6)
         }
     }
 
@@ -68,6 +71,34 @@ enum PackedPicture: String, CaseIterable, Codable {
                     + Data(bytes(place, 4).reversed()) + whole[place..<min(place + 65_000, whole.count)])
         }
         return plain.prefix(2) + notes + plain.dropFirst(2)
+    }
+
+    /// A JPEG whose notes name one text 10 to the power of `depth` times. With 7 it is 3.5 GB, with 20 it never ends,
+    /// so never more than 6 here.
+    private static func jpeg(depth: Int) -> Data? {
+        guard depth <= 6, let plain = try? PictureHelperTests.picture(50, 50, type: "public.jpeg") else { return nil }
+        func number(_ number: Int, _ count: Int) -> Data { Data(bytes(number, count).reversed()) }
+        // A text of 64 letters, and lists of ten times what is before them.
+        let things =
+            [Data([0x5F, 0x10, 64]) + Data(repeating: 65, count: 64)]
+            + (0..<depth).map { Data([0xAA]) + Data(repeating: UInt8($0), count: 10) }
+        var list = Data("bplist00".utf8)
+        var places = Data()
+        for thing in things {
+            places += number(list.count, 2)
+            list += thing
+        }
+        let end = list.count
+        list += places + Data(count: 6) + Data([2, 1]) + number(things.count, 8) + number(things.count - 1, 8)
+        list += number(end, 8)
+        /// A list of one tag.
+        func tag(_ tag: Int, _ kind: Int, _ count: Int, _ value: Int) -> Data {
+            number(1, 2) + number(tag, 2) + number(kind, 2) + number(count, 4) + number(value, 4) + number(0, 4)
+        }
+        let note = Data("Apple iOS\0".utf8) + Data([0, 1]) + Data("MM".utf8) + tag(3, 7, list.count, 32) + list
+        let notes = Data("Exif\0\0MM\0*".utf8) + number(8, 4) + tag(0x8769, 4, 1, 26) + tag(0x927C, 7, note.count, 44)
+        let part = notes + note
+        return plain.prefix(2) + Data([0xFF, 0xE1]) + number(part.count + 2, 2) + part + plain.dropFirst(2)
     }
 
     /// The most memory this process took until now, in megabytes.
