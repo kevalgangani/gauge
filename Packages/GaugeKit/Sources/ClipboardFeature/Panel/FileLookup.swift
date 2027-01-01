@@ -88,6 +88,9 @@ final class FileLookup {
 
     init(mac: Mac) { self.mac = mac }
 
+    /// Whether no search goes on.
+    var isIdle: Bool { !searches.values.contains { $0.found == nil } }
+
     /// The files of `items`. One whose disk says nothing for ``answerTime`` has files that are
     /// ``FoundFiles/File/unknown``. One that isn't wanted any more is missing, as are all when the task is canceled.
     ///

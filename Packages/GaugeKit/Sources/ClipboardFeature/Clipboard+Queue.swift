@@ -1,4 +1,4 @@
-import Foundation
+import SwiftUI
 
 /// The queue, and what joins it.
 extension Clipboard {
@@ -7,6 +7,18 @@ extension Clipboard {
     var isQueueOpen: Bool {
         get { queue?.isOpen == true }
         set { queue?.isOpen = newValue && settings.isEnabled }
+    }
+
+    /// Lets `panel` and the queue work together, and its button for that.
+    func connect(_ panel: ClipPanelController) {
+        connect(panel.model)
+        panel.isQueueOpen = Binding { [weak self] in
+            self?.isQueueOpen == true
+        } set: { [weak self] in
+            self?.isQueueOpen = $0
+        }
+        panel.queued = { [weak queue] in queue?.entries.count ?? 0 }
+        panel.model.readImage = { [weak imageText] in await imageText?.readNow($0) }
     }
 
     /// Lets `panel` and the queue work together. `panel` has to have been made with ``paster``.

@@ -37,14 +37,16 @@ public final class Clipboard: SettingsTool {
 
     /// The tool, with the settings saved in the standard user defaults. It keeps what is copied in `directory`, a
     /// folder of its own; with nil it reads and saves nothing. `readText` gives the text in the picture at a URL:
-    /// empty when there is none, and nil when it got no answer. It throws when it couldn't begin. `giveBackFocus`
+    /// empty when there is none, and nil when it got no answer. It throws when it couldn't begin. `readTextNow`
+    /// does the same while the user waits for it, and is the same if none is given. `giveBackFocus`
     /// closes an open dropdown of the app, gives the focus back to the app that had it before, and returns that one's
     /// process, or nil when there is nothing to give back: what is chosen in the history goes there. `openSettings`
     /// opens the tool's page in Settings.
     public convenience init(
         directory: URL?, giveBackFocus: @escaping @MainActor () -> pid_t? = { nil },
         openSettings: @escaping @MainActor () -> Void = {},
-        readText: @escaping @Sendable (URL) async throws -> String?
+        readText: @escaping @Sendable (URL) async throws -> String?,
+        readTextNow: (@Sendable (URL) async throws -> String?)? = nil
     ) {
         let settings = ClipboardSettings()
         let store = directory.map { ClipStore(directory: $0) }
@@ -54,7 +56,7 @@ public final class Clipboard: SettingsTool {
             settings: settings, recorder: recorder, store: store,
             links: store.map { LinkPreviews(store: $0, settings: settings, helper: helper) },
             desktop: PanelDesktop(giveBackFocus: giveBackFocus, openSettings: openSettings),
-            edgeDesktop: EdgeDesktop(), helper: helper, readText: readText)
+            edgeDesktop: EdgeDesktop(), helper: helper, readText: readText, readTextNow: readTextNow)
     }
 
     init(
@@ -63,14 +65,16 @@ public final class Clipboard: SettingsTool {
         queueDesktop: QueueDesktop = QueueDesktop(), edgeDesktop: EdgeDesktop? = nil,
         isLowPower: @escaping () -> Bool = { ProcessInfo.processInfo.isLowPowerModeEnabled },
         temporaryFolder: URL = ImageTextReader.standardFolder, helper: PictureHelper = PictureHelper(),
-        readText: @escaping @Sendable (URL) async throws -> String?
+        readText: @escaping @Sendable (URL) async throws -> String?,
+        readTextNow: (@Sendable (URL) async throws -> String?)? = nil
     ) {
         self.settings = settings
         self.recorder = recorder
         self.links = links
         imageText = store.map {
             ImageTextReader(
-                store: $0, settings: settings, read: readText, isLowPower: isLowPower, folder: temporaryFolder)
+                store: $0, settings: settings, read: readText, readNow: readTextNow, isLowPower: isLowPower,
+                folder: temporaryFolder)
         }
         let paster = recorder.map { paster ?? Self.makePaster(mac: $0.mac, settings: settings) }
         self.paster = paster
@@ -107,14 +111,7 @@ public final class Clipboard: SettingsTool {
             imageText?.isPaused = status == .paused
         }
         recorder?.onSave = { [weak self] in self?.wasSaved($0) }
-        if let panel {
-            connect(panel.model)
-            panel.isQueueOpen = Binding { [weak self] in
-                self?.isQueueOpen == true
-            } set: { [weak self] in
-                self?.isQueueOpen = $0
-            }
-        }
+        if let panel { connect(panel) }
     }
 
     /// One that says on the screen what couldn't be pasted.

@@ -18,6 +18,8 @@ final class ClipPanelController {
     var onOpen: () -> Void = {}
     /// Whether the queue's box is open. Set before the panel is opened for the first time.
     var isQueueOpen = Binding.constant(false)
+    /// How many items are in the queue. Set at the same time.
+    var queued: () -> Int = { 0 }
 
     let desktop: PanelDesktop
     /// Keeps the pictures it made small, and knows which it couldn't, for as long as Gauge runs.
@@ -83,7 +85,7 @@ final class ClipPanelController {
     /// The view in the window.
     private var content: some View {
         PanelView(
-            model: model, quickLook: quickLook, isQueueOpen: isQueueOpen,
+            model: model, quickLook: quickLook, isQueueOpen: isQueueOpen, queued: queued,
             openSettings: { [weak self, desktop] in
                 self?.close()
                 desktop.openSettings()

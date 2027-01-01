@@ -57,7 +57,8 @@ struct QueueRow: View {
                 QueueIcon(clip: entry.clip)
             }
             VStack(alignment: .leading, spacing: 0) {
-                Text(verbatim: entry.clip.isSecret ? "••••••••" : title).opacity(isMissing || isSilent ? 0.45 : 1)
+                Text(verbatim: entry.clip.isSecret && entry.clip.name == nil ? "••••••••" : title).opacity(
+                    isMissing || isSilent ? 0.45 : 1)
                 Group {
                     if isMissing {
                         Text("Can't be found", bundle: .module)
@@ -113,10 +114,10 @@ struct QueueRow: View {
         return (phrases + [end].compactMap { $0 }).joined(separator: ", ")
     }
 
-    /// What a row calls `clip`, in one line. Of a hidden one it says only that.
+    /// What a row calls `clip`, in one line. Of a hidden one it says only that, or the name the user gave it.
     static func title(of clip: Clip) -> String {
-        if clip.isSecret { return String(localized: "Hidden item", bundle: .module) }
         if let name = clip.name { return name }
+        if clip.isSecret { return String(localized: "Hidden item", bundle: .module) }
         let lines = clip.excerpt.split(whereSeparator: \.isNewline)
             .map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
         switch clip.kind {

@@ -476,6 +476,29 @@
     "Queue" : {
       "comment" : "Clipboard, the panel with everything that was copied: a button that is on or off. It opens a small box with the items that are to be pasted one after the other, and everything copied while that is open joins them."
     },
+    "Queue, %lld items" : {
+      "comment" : "Clipboard, the panel with everything that was copied: what VoiceOver says for the button 'Queue' while items are in the queue. The number is how many.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Queue, %lld item"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Queue, %lld items"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Quick Look" : {
       "comment" : "Clipboard, the panel with everything that was copied, menu of a card, and read by VoiceOver: a command. Shows the item large. macOS's own name for this, as in Finder's File menu."
     },

@@ -51,11 +51,13 @@ import Testing
         #expect(QueueRow.title(of: Self.clip(try #require(ClipKind(rawValue: kind)), text)) == title)
     }
 
-    @Test func aNameIsShownUnlessTheItemIsHidden() {
+    @Test func aNameIsShownAlsoOfAHiddenItem() {
         var clip = Self.clip(.text, "a")
         clip.name = "Seat"
         #expect(QueueRow.title(of: clip) == "Seat")
         clip.isSecret = true
+        #expect(QueueRow.title(of: clip) == "Seat")
+        clip.name = nil
         #expect(QueueRow.title(of: clip) == "Hidden item")
     }
 

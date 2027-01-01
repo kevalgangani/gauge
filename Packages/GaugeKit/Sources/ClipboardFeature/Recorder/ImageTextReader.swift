@@ -37,6 +37,7 @@ final class ImageTextReader {
     private let store: ClipStore
     private let settings: ClipboardSettings
     private let read: @Sendable (URL) async throws -> String?
+    private let readNow: @Sendable (URL) async throws -> String?
     private let isLowPower: () -> Bool
     private let folder: URL
     private let center: NotificationCenter
@@ -63,18 +64,23 @@ final class ImageTextReader {
     private var reading: Task<Answer, any Error>?
     /// How often the process ended without an answer, by picture.
     private var failures: [Int64: Int] = [:]
+    /// Reads those that the user asked for.
+    private var asked: [UUID: Task<String?, Never>] = [:]
 
     /// `read` gives the text in the picture at a URL, which is empty when there is none, and nil when it began and got
     /// no answer. It throws when it couldn't begin, and ends early when its task is cancelled.
+    /// `readNow` does the same while the user waits for it, and is the same if none is given.
     /// `folder` is this reader's own: whatever is in it at the start is deleted.
     init(
         store: ClipStore, settings: ClipboardSettings, read: @escaping @Sendable (URL) async throws -> String?,
-        isLowPower: @escaping () -> Bool, folder: URL = ImageTextReader.standardFolder,
+        readNow: (@Sendable (URL) async throws -> String?)? = nil, isLowPower: @escaping () -> Bool,
+        folder: URL = ImageTextReader.standardFolder,
         center: NotificationCenter = .default
     ) {
         self.store = store
         self.settings = settings
         self.read = read
+        self.readNow = readNow ?? read
         self.isLowPower = isLowPower
         self.folder = folder
         self.center = center
@@ -114,9 +120,42 @@ final class ImageTextReader {
     func flush() async {
         isEnding = true
         reading?.cancel()
+        for task in asked.values { task.cancel() }
         observer.map(center.removeObserver)
         observer = nil
         await work?.value
+        for task in asked.values { _ = await task.value }
+    }
+
+    /// The text in the picture `id` that the user asks for, also while the Mac saves power or texts aren't kept. Nil
+    /// when it couldn't be read. It doesn't wait for the one that is being read.
+    func readNow(_ id: Int64) async -> String? {
+        guard !isEnding else { return nil }
+        let number = UUID()
+        let task = Task { await text(of: id) }
+        asked[number] = task
+        defer { asked[number] = nil }
+        return await task.value
+    }
+
+    private func text(of id: Int64) async -> String? {
+        do {
+            try await store.open()
+            let text = try await Self.text(of: id, in: store, folder, readNow).text
+            guard let text, !Task.isCancelled else { return nil }
+            // It needn't be read again, if texts are kept.
+            guard settings.isEnabled, settings.readsImages, !owesDeletion else { return text }
+            try await store.setImageText(text, id)
+            if !settings.readsImages {
+                // That was turned off meanwhile, and the texts may have been deleted before this one came.
+                owesDeletion = true
+                apply()
+            }
+            return text
+        } catch {
+            log(error)
+            return nil
+        }
     }
 
     private func start() {
