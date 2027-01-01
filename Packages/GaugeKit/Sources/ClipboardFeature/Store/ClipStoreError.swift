@@ -29,6 +29,12 @@ enum ClipStoreError: Error, Equatable {
         return SQLiteError(code: code, message: "").isCorruption
     }
 
+    /// Whether SQLite may have had no room to write.
+    var mayLackRoom: Bool {
+        guard case .database(let code) = self else { return false }
+        return SQLiteError(code: code, message: "").mayLackRoom
+    }
+
     /// Whether SQLite was told to stop.
     var isInterruption: Bool {
         guard case .database(let code) = self else { return false }

@@ -1,6 +1,7 @@
 import Foundation
 import SQLiteKit
 import Testing
+import os
 
 @testable import ClipboardFeature
 
@@ -37,32 +38,139 @@ extension ClipErasingTests {
 
     private func allowDeleting(_ harness: Harness) throws { try harness.database().execute("DROP TRIGGER stop") }
 
-    /// The deletion is tried at the start and fails. Then nothing changes before it is done.
-    @Test(arguments: Change.allCases) func nothingChangesBeforeALateClearing(change: Change) async throws {
+    /// A store that was opened with such a note, and what the changes are for.
+    private struct Late {
+        let store: ClipStore
+        let pinned: Int64
+        let collected: Int64
+    }
+
+    /// Has "pinned", "collected" and "cleared", and a note as if Gauge had ended before the deletion. That is tried at
+    /// the start of another store, and fails.
+    private func startLate(_ harness: Harness) async throws -> Late {
+        let pinned = try await harness.save("pinned").id
+        try await harness.store.setPinned(true, [pinned])
+        let collected = try await harness.save("collected").id
+        _ = try await harness.store.addCollection("C", .blue, with: [collected])
+        try await harness.save("cleared")
+        try harness.noteClearing()
+        try forbidDeleting(harness)
+        let again = try await harness.reopened()
+        #expect(try await harness.list() == ["cleared", "collected", "pinned"])
+        #expect(harness.files.hasClearing)
+        harness.wait(1)
+        return Late(store: again, pinned: pinned, collected: collected)
+    }
+
+    @Test(arguments: Change.allCases) func aLateClearingComesBeforeAnyChange(change: Change) async throws {
         try await Harness.run { harness in
-            let pinned = try await harness.save("pinned").id
-            try await harness.store.setPinned(true, [pinned])
-            let collected = try await harness.save("collected").id
-            _ = try await harness.store.addCollection("C", .blue, with: [collected])
-            try await harness.save("cleared")
-            try harness.noteClearing()
-            try forbidDeleting(harness)
-            let again = try await harness.reopened()
-            for _ in 0..<2 {
-                await #expect(throws: ClipStoreError.self) {
-                    try await change.make(again, pinned: pinned, collected: collected)
-                }
-            }
-            #expect(try await harness.list() == ["cleared", "collected", "pinned"])
-            #expect(harness.files.hasClearing)
+            let late = try await startLate(harness)
+            let (again, pinned) = (late.store, late.pinned)
             try allowDeleting(harness)
-            harness.wait(1)
-            try await change.make(again, pinned: pinned, collected: collected)
+            try await change.make(again, pinned: pinned, collected: late.collected)
             #expect(try await harness.list() == change.left)
             try await again.finishClearing()
             _ = try await harness.reopened()
             #expect(try await harness.list() == change.left)
             #expect(!harness.files.hasClearing)
+        }
+    }
+
+    /// If it still can't be done then, it is given up, and the change is made. Later it would delete too much.
+    @Test(arguments: Change.allCases) func aLateClearingThatFailsStopsNoChange(change: Change) async throws {
+        try await Harness.run { harness in
+            let late = try await startLate(harness)
+            let (again, pinned) = (late.store, late.pinned)
+            try await change.make(again, pinned: pinned, collected: late.collected)
+            let all = (change == .copiesNew ? ["new"] : []) + ["cleared", "collected", "pinned"]
+            #expect(try await harness.list() == all)
+            #expect(!harness.files.hasClearing)
+            try allowDeleting(harness)
+            try await again.setPinned(true, [pinned])
+            try await again.setPinned(false, [pinned])
+            try await again.clean(keepsFor: nil, limit: .max)
+            _ = try await harness.reopened()
+            #expect(try await harness.list() == all)
+            // The user can still ask again.
+            try await again.clear()
+            #expect(try await harness.list() == (change == .takesOut ? [] : ["collected"]))
+        }
+    }
+
+    /// Gauge is killed on the way: the files are as they were just then.
+    @Test func aClearingThatWasCutOffGoesOnAtTheNextStart() async throws {
+        try await Harness.run { harness in
+            let pinned = try await harness.save("pinned").id
+            try await harness.store.setPinned(true, [pinned])
+            for number in 0..<450 { try await harness.save("text \(number)") }
+            let copy = harness.parent.appending(path: "Killed")
+            let from = harness.directory
+            let hasCopied = OSAllocatedUnfairLock(initialState: false)
+            harness.whenAskedForTime {
+                // In the second batch: the first is on the disk, and this one isn't.
+                guard
+                    let left = try? SQLiteDatabase(url: from.appending(path: ClipStore.fileName))
+                        .scalarInteger("SELECT COUNT(*) FROM clips"), left < 451,
+                    !hasCopied.withLock({ $0 })
+                else { return }
+                hasCopied.withLock { $0 = true }
+                try? FileManager.default.copyItem(at: from, to: copy)
+            }
+            try await harness.store.clear()
+            harness.whenAskedForTime {}
+            let database = try SQLiteDatabase(url: copy.appending(path: ClipStore.fileName))
+            let left = try database.scalarInteger("SELECT COUNT(*) FROM clips") ?? 0
+            #expect(left > 1)
+            #expect(left < 451)
+            #expect(ClipFiles(directory: copy).clearing != nil)
+            let again = ClipStore(directory: copy)
+            try await again.open()
+            #expect(try await again.count(.all, kind: nil, matching: "") == 1)
+            try await again.setPinned(false, [pinned])
+            _ = try await again.save(Harness.copied("new"))
+            let third = ClipStore(directory: copy)
+            try await third.open()
+            #expect(try await third.count(.all, kind: nil, matching: "") == 2)
+        }
+    }
+
+    /// Saves texts that aren't in the index, and limits all files to what the database takes: room for a copy, and too
+    /// little to delete everything at once, as each page that is overwritten is in the log first.
+    private static func fillDisk(_ harness: Harness) async throws {
+        for number in 0..<100 { try await harness.save("\(number) " + letters(60_000), isSecret: true) }
+        #expect(try ClipSchema.emptyLog(of: harness.database()))
+        let size = try Data(contentsOf: harness.file).count
+        #expect(size > 6_000_000)
+        limitFiles(to: rlim_t(size))
+    }
+
+    private static func letters(_ count: Int) -> String {
+        String((0..<count).map { _ in "abcdefghijklmnopqrstuvwxyz     ".randomElement() ?? " " })
+    }
+
+    /// It runs in a process of its own, as the limit is for all of a process.
+    @Test func clearingWorksOnANearlyFullDisk() async {
+        await #expect(processExitsWith: .success) {
+            try await Harness.run { harness in
+                try await Self.fillDisk(harness)
+                try await harness.store.clear(mayRewrite: false)
+                limitFiles(to: .max)
+                #expect(try await harness.list().isEmpty)
+            }
+        }
+    }
+
+    /// Else what it took would be missing for the next one too.
+    @Test func aChangeWithoutRoomLeavesNothingInTheLog() async {
+        await #expect(processExitsWith: .success) {
+            try await Harness.run { harness in
+                try await Self.fillDisk(harness)
+                await #expect(throws: ClipStoreError.self) { try await harness.store.delete(Array(1...100)) }
+                #expect(try Data(contentsOf: URL(filePath: harness.file.path + "-wal")).isEmpty)
+                try await harness.store.setPinned(true, [1])
+                limitFiles(to: .max)
+                #expect(try await harness.store.count(.pinned, kind: nil, matching: "") == 1)
+            }
         }
     }
 

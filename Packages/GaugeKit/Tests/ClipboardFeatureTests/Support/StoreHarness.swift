@@ -12,28 +12,36 @@ struct StoreHarness: Sendable {
     let parent: URL
     let store: ClipStore
     private let clock: OSAllocatedUnfairLock<Date>
-    /// Whether the store waits in the middle of its next change.
-    private let isHeld: OSAllocatedUnfairLock<Bool>
+    /// Until when the store waits in the middle of its next change; nil when it doesn't.
+    private let holdEnd: OSAllocatedUnfairLock<ContinuousClock.Instant?>
     /// Whether it does so now.
     private let isStuck: OSAllocatedUnfairLock<Bool>
     /// What the store is told is free on its volume, one after the other; the last one stays. Empty for what is.
     private let space: OSAllocatedUnfairLock<[Int64]>
     /// Happens whenever it asks for that, as it does in the middle of a rewrite.
-    private let asking: OSAllocatedUnfairLock<@Sendable () -> Void>
+    private let asking: OSAllocatedUnfairLock<ClipStore.Hook>
     /// Happens whenever it asks for the time, as it does in the middle of a clearing.
-    private let timing: OSAllocatedUnfairLock<@Sendable () -> Void>
+    private let timing: OSAllocatedUnfairLock<ClipStore.Hook>
 
     var directory: URL { parent.appending(path: "Clipboard", directoryHint: .isDirectory) }
     var file: URL { directory.appending(path: ClipStore.fileName) }
 
-    /// Runs `body` with a store that is open, and removes its folder afterwards. Not within another one: see
-    /// ``StoreTurns``.
+    /// Runs `body` with a store that is open, and removes its folder afterwards. Inside another one it
+    /// fails; see ``StoreTurns``.
     static func run(
         isolation: isolated (any Actor)? = #isolation, prepare: (StoreHarness) throws -> Void = { _ in },
         _ body: (StoreHarness) async throws -> Void
     ) async throws {
+        if StoreTurns.hasTurn { throw StoreTurns.Nested() }
         await StoreTurns.shared.take()
         defer { StoreTurns.shared.giveBack() }
+        try await StoreTurns.$hasTurn.withValue(true) { try await runAlone(prepare: prepare, body) }
+    }
+
+    private static func runAlone(
+        isolation: isolated (any Actor)? = #isolation, prepare: (StoreHarness) throws -> Void,
+        _ body: (StoreHarness) async throws -> Void
+    ) async throws {
         let parent = FileManager.default.temporaryDirectory
             .appending(path: "gauge-clipboard-tests/\(UUID().uuidString)", directoryHint: .isDirectory)
         defer { try? FileManager.default.removeItem(at: parent) }
@@ -48,29 +56,29 @@ struct StoreHarness: Sendable {
         let clock = OSAllocatedUnfairLock(initialState: Date(timeIntervalSinceReferenceDate: 800_000_000))
         let space = OSAllocatedUnfairLock<[Int64]>(initialState: [])
         self.parent = parent
-        let isHeld = OSAllocatedUnfairLock(initialState: false)
+        let holdEnd = OSAllocatedUnfairLock<ContinuousClock.Instant?>(initialState: nil)
         self.clock = clock
-        self.isHeld = isHeld
+        self.holdEnd = holdEnd
         let isStuck = OSAllocatedUnfairLock(initialState: false)
         self.isStuck = isStuck
         self.space = space
-        let asking = OSAllocatedUnfairLock<@Sendable () -> Void>(initialState: {})
+        let asking = OSAllocatedUnfairLock(initialState: ClipStore.Hook())
         self.asking = asking
-        let timing = OSAllocatedUnfairLock<@Sendable () -> Void>(initialState: {})
+        let timing = OSAllocatedUnfairLock(initialState: ClipStore.Hook())
         self.timing = timing
         store = ClipStore(
             directory: parent.appending(path: "Clipboard", directoryHint: .isDirectory),
             now: {
-                while isHeld.withLock({ $0 }) {
+                while let end = holdEnd.withLock({ $0 }), .now < end {
                     isStuck.withLock { $0 = true }
                     usleep(200)
                 }
                 isStuck.withLock { $0 = false }
-                timing.withLock { $0 }()
+                timing.withLock { $0 }.run()
                 return clock.withLock { $0 }
             },
             freeSpace: { directory in
-                asking.withLock { $0 }()
+                asking.withLock { $0 }.run()
                 let told = space.withLock { $0.count > 1 ? $0.removeFirst() : $0.first }
                 return told ?? ClipFiles.freeSpace(at: directory)
             })
@@ -78,19 +86,20 @@ struct StoreHarness: Sendable {
 
     var now: Date { clock.withLock { $0 } }
 
-    /// Makes the store slow: whatever asks for the time, as saving does, goes on only after ``letGo()``.
-    func hold() { isHeld.withLock { $0 = true } }
+    /// Makes the store slow: whatever asks for the time, as saving does, goes on only after ``letGo()``. Without that
+    /// it goes on after `limit`: a test that hangs would take the thread from all others.
+    func hold(atMost limit: Duration = .seconds(30)) { holdEnd.withLock { $0 = .now + limit } }
     var isHolding: Bool { isStuck.withLock { $0 } }
-    func letGo() { isHeld.withLock { $0 = false } }
+    func letGo() { holdEnd.withLock { $0 = nil } }
 
     func wait(_ seconds: TimeInterval) { clock.withLock { $0 += seconds } }
 
     /// Tells the store that so many bytes are free each time it asks, and the last one from then on. None for what is.
     func setFreeSpace(_ bytes: Int64...) { space.withLock { $0 = bytes } }
 
-    func whenAskedForSpace(_ action: @escaping @Sendable () -> Void) { asking.withLock { $0 = action } }
+    func whenAskedForSpace(_ action: @escaping @Sendable () -> Void) { asking.withLock { $0.run = action } }
 
-    func whenAskedForTime(_ action: @escaping @Sendable () -> Void) { timing.withLock { $0 = action } }
+    func whenAskedForTime(_ action: @escaping @Sendable () -> Void) { timing.withLock { $0.run = action } }
 
     /// Has the next rewrite wait in its middle, when the index is done and the file isn't, until it is told to stop.
     /// If nobody does that, it goes on after 10 seconds. Returns whether it waits or has waited.

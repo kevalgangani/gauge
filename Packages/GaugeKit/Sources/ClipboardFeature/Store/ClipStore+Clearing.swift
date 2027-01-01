@@ -6,6 +6,10 @@ import SQLiteKit
 /// First a note is put beside the database, then the items are deleted together with a mark in the database that the
 /// rewrite is owed, and the rewrite takes away both. The mark is what counts; see ``ClipFiles/Clearing``.
 extension ClipStore {
+    /// The most items that are deleted in one transaction, and about the most bytes they have in the database. Each
+    /// page that is overwritten is in SQLite's log first, so the whole history at once would need its size once more.
+    private static let batch = (count: 200, bytes: 2_000_000)
+
     /// Deletes all but what is pinned or in a collection, and the history of a newer Gauge that was moved aside.
     /// Then the file is rewritten, so nothing of it is left there. If that gives way, ``finishClearing(since:)`` and
     /// the next cleaning do it, however short ago the last one was.
@@ -63,28 +67,45 @@ extension ClipStore {
         }
     }
 
-    /// Deletes what was there when `clearing` was asked for.
+    /// Deletes what was there when `clearing` was asked for, a part at a time. If it ends on the way, what is deleted
+    /// stays so, and the note still asks for the rest.
     private func carryOut(_ clearing: ClipFiles.Clearing) throws {
         isCarryingOut = true
         defer { isCarryingOut = false }
-        try changing { database, edit in
-            let ids = try database.rows("SELECT id FROM clips WHERE \(Self.isLoose) AND id <= ?", clearing.highest) {
-                $0.int64(at: 0)
-            }
-            try remove(ids, in: database, &edit)
-            // What was deleted before is cleared too.
-            if try edit.erases || database.scalarInteger(ClipSchema.owesRewrite) != nil {
-                try ClipSchema.oweClearing(since: now(), in: database)
-            }
-            try ClipSchema.settleClearing(clearing.number, in: database)
-        }
+        while try !deleteBatch(of: clearing) {}
         pendingClearing = nil
         files.removeUnsupported()
         hasRewriteFailed = false
         settleNote()
     }
 
-    /// The user is told that it failed, and decides whether to ask again. So it isn't done later.
+    /// Deletes some items, and with the last of them writes down that the clearing is done. Whether it is.
+    private func deleteBatch(of clearing: ClipFiles.Clearing) throws -> Bool {
+        try changing { database, edit in
+            let found = try database.rows(
+                """
+                SELECT id, indexBytes + COALESCE((SELECT SUM(LENGTH(data)) FROM forms WHERE clip = id), 0)
+                FROM clips WHERE \(Self.isLoose) AND id <= ? ORDER BY id LIMIT ?
+                """, clearing.highest, Self.batch.count
+            ) { (id: $0.int64(at: 0), bytes: $0.int64(at: 1)) }
+            var bytes: Int64 = 0
+            let batch = found.prefix { item in
+                defer { bytes += item.bytes }
+                return bytes < Self.batch.bytes
+            }
+            try remove(batch.map(\.id), in: database, &edit)
+            // What was deleted before is cleared too.
+            if try edit.erases || database.scalarInteger(ClipSchema.owesRewrite) != nil {
+                try ClipSchema.oweClearing(since: now(), in: database)
+            }
+            let isDone = batch.count == found.count && found.count < Self.batch.count
+            if isDone { try ClipSchema.settleClearing(clearing.number, in: database) }
+            return isDone
+        }
+    }
+
+    /// The user is told that it failed, or only worked in part, and decides whether to ask again. So it isn't done
+    /// later.
     private func refuseClearing() {
         if let pendingClearing { refusedClearing = pendingClearing.number }
         pendingClearing = nil
@@ -107,11 +128,7 @@ extension ClipStore {
         // Opening finds the note.
         if wasOpened, !isOpen { try open() }
         guard let clearing = pendingClearing else { return }
-        let isDue = try reading { database in
-            try database.scalarInteger(ClipSchema.identity) == clearing.database
-                && clearing.number > database.scalarInteger(ClipSchema.lastClearing) ?? 0
-        }
-        if isDue {
+        if try isDue(clearing) {
             try carryOut(clearing)
         } else {
             pendingClearing = nil
@@ -119,7 +136,31 @@ extension ClipStore {
         }
     }
 
-    /// The same where nobody waits for it. If it fails, the next change or cleaning that may rewrite tries again.
+    /// Whether `clearing` is of this database and isn't done.
+    private func isDue(_ clearing: ClipFiles.Clearing) throws -> Bool {
+        try reading { database in
+            try database.scalarInteger(ClipSchema.identity) == clearing.database
+                && clearing.number > database.scalarInteger(ClipSchema.lastClearing) ?? 0
+        }
+    }
+
+    /// The same before a change. If it fails, it is given up and the user is told: it may need more room than the
+    /// change, and after that it would delete too much.
+    func settlePending() throws {
+        do {
+            try carryOutPending()
+        } catch {
+            guard isOpen, let clearing = pendingClearing else { throw error }
+            ClipFiles.logger.error("Gave up clearing the history: \(Self.code(of: error), privacy: .public)")
+            // The database may have been damaged, and another one have taken its place.
+            let isRefused = (try? isDue(clearing)) ?? true
+            refuseClearing()
+            if isRefused { onRefusedClearing.withLock { $0 }.run() }
+        }
+    }
+
+    /// The same where nobody waits for it. If it fails, the next cleaning that may rewrite tries again, and the next
+    /// change for the last time.
     func resumeClearing() {
         do {
             try carryOutPending()

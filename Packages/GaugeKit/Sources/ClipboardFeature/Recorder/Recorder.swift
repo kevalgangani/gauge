@@ -40,10 +40,15 @@ final class Recorder {
     private(set) var status = Status.off
     /// Whether the user wants macOS to ask, and it hasn't yet. See ``askOnce()``.
     private(set) var hasAsked = false
+    /// Whether the user wanted the history cleared and it couldn't be, or only in part. ``ClipboardNotice/notCleared``
+    /// has the words. It is so until a clearing works, or Gauge quits.
+    var hasFailedToClear = false
     private var isPausedNow = false
 
     /// Gets each item that was saved.
     @ObservationIgnored var onSave: ((Clip) -> Void)?
+    /// Tells the user that the history couldn't be cleared.
+    @ObservationIgnored var onFailedClearing: (() -> Void)?
     /// Gets each new ``status``.
     @ObservationIgnored var onStatusChange: ((Status) -> Void)?
 
@@ -97,6 +102,9 @@ final class Recorder {
         self.mac = mac
         self.settings = settings
         self.store = store
+        store.onRefusedClearing.withLock {
+            $0.run = { [weak self] in Task(priority: .high) { @MainActor in self?.sayNotCleared() } }
+        }
     }
 
     /// Whether the user paused it. That ends when the tool is turned off or Gauge quits.

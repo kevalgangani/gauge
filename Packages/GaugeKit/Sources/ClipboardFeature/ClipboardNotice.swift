@@ -1,7 +1,7 @@
 import GaugeUI
 import SwiftUI
 
-/// What the screen says for a moment when chosen items couldn't be pasted.
+/// What the screen says for a moment when chosen items couldn't be pasted, or the history couldn't be cleared.
 enum ClipboardNotice: Equatable {
     /// They are on the clipboard, and the rest is up to the user.
     case copied
@@ -13,12 +13,14 @@ enum ClipboardNotice: Equatable {
     case filesGone
     /// The clipboard didn't take it.
     case failed
+    /// The user wanted the history cleared. As long as that is so, other places say the same.
+    case notCleared
 
     /// How long it stays before fading, in seconds.
     var duration: TimeInterval {
         switch self {
         case .copied, .failed, .filesGone: 2.5
-        case .needsAccessibility, .notTogether: 4
+        case .needsAccessibility, .notTogether, .notCleared: 4
         }
     }
 
@@ -31,6 +33,7 @@ enum ClipboardNotice: Equatable {
             LocalizedStringResource("These can't be pasted together right now", bundle: .clipboardFeature)
         case .filesGone: LocalizedStringResource("The files can't be found", bundle: .clipboardFeature)
         case .failed: LocalizedStringResource("That couldn't be copied", bundle: .clipboardFeature)
+        case .notCleared: LocalizedStringResource("Your history couldn't be cleared", bundle: .clipboardFeature)
         }
     }
 
@@ -40,6 +43,8 @@ enum ClipboardNotice: Equatable {
             LocalizedStringResource(
                 "Allow it in System Settings, under \(AccessibilityList.name).", bundle: .clipboardFeature)
         case .notTogether: LocalizedStringResource("Paste them one at a time.", bundle: .clipboardFeature)
+        case .notCleared:
+            LocalizedStringResource("Make room on your disk, then clear it again.", bundle: .clipboardFeature)
         case .copied, .failed, .filesGone: nil
         }
     }
@@ -48,7 +53,7 @@ enum ClipboardNotice: Equatable {
         switch self {
         case .copied: "checkmark"
         case .needsAccessibility: "lock"
-        case .notTogether, .failed, .filesGone: "exclamationmark.triangle"
+        case .notTogether, .failed, .filesGone, .notCleared: "exclamationmark.triangle"
         }
     }
 }

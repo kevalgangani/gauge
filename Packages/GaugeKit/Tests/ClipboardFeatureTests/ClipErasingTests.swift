@@ -6,7 +6,7 @@ import Testing
 @testable import ClipboardFeature
 
 /// Lets this process write no file beyond `size` bytes, as on a full disk.
-private func limitFiles(to size: rlim_t) {
+func limitFiles(to size: rlim_t) {
     signal(SIGXFSZ, SIG_IGN)
     var limit = rlimit()
     getrlimit(RLIMIT_FSIZE, &limit)

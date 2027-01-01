@@ -8,6 +8,15 @@ import os
 final class StoreTurns: Sendable {
     static let shared = StoreTurns(count: (ProcessInfo.processInfo.activeProcessorCount + 1) / 2)
 
+    /// Whether the test that runs has one.
+    @TaskLocal static var hasTurn = false
+
+    struct Nested: Error, CustomStringConvertible {
+        var description: String {
+            "StoreHarness.run is inside another one. Both take a turn, so enough such tests would wait for each other."
+        }
+    }
+
     private struct State {
         var free: Int
         var waiting: [CheckedContinuation<Void, Never>] = []

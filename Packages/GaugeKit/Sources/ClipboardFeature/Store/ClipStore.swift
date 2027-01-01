@@ -15,6 +15,12 @@ actor ClipStore {
     /// The most bytes of a form that are in the database; more go to a file.
     static let blobLimit = 65_536
 
+    /// Something that is done at a certain moment. On its own in a lock, a closure would be wrapped once more each time
+    /// it is taken out, until the stack is full.
+    struct Hook: Sendable {
+        var run: @Sendable () -> Void = {}
+    }
+
     /// What a change leaves to do when it is saved or given up.
     struct Edit {
         /// The files it wrote, which go again if it fails.
@@ -42,14 +48,16 @@ actor ClipStore {
     var isRewriteLate = false
     /// Since when a clearing is owed, as the file says. Anyone can ask, also while the store is busy.
     let clearingSince = OSAllocatedUnfairLock<Date?>(initialState: nil)
-    /// The clearing that the note asks for and that isn't carried out. Nothing else changes before it is, so it can't
-    /// reach what came or was let go of since.
+    /// The clearing that the note asks for and that isn't carried out. The next change does it first or gives it up, so
+    /// it can't reach what came or was let go of since.
     var pendingClearing: ClipFiles.Clearing?
     /// Whether that is being done.
     var isCarryingOut = false
     /// The number of a clearing that the user was told had failed, until the database has it. It and those before
     /// aren't to be carried out any more.
     var refusedClearing: Int64?
+    /// Happens when a clearing that came late couldn't be done and is given up, so the user can be told.
+    let onRefusedClearing = OSAllocatedUnfairLock(initialState: Hook())
     private let announcer = ClipAnnouncer()
 
     /// A store in `directory`, which is its own: others mustn't put anything there. Nothing is read or written
@@ -127,9 +135,9 @@ actor ClipStore {
     }
 
     /// Runs `body` in a transaction, and says that something changed. A clearing that is still to be carried out comes
-    /// first, and if that fails, so does this.
+    /// first, or is given up.
     func changing<T>(_ body: (SQLiteDatabase, inout Edit) throws -> T) throws -> T {
-        try carryOutPending()
+        try settlePending()
         var edit = Edit()
         do {
             let result = try reading { database in
@@ -152,6 +160,8 @@ actor ClipStore {
             return result
         } catch {
             files.remove(edit.written)
+            // What was written until then can be as large as the file, and is missing for the next change.
+            if (error as? ClipStoreError)?.mayLackRoom == true { emptyLog() }
             throw error
         }
     }

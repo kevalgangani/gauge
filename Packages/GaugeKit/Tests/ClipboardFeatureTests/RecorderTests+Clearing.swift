@@ -184,28 +184,65 @@ extension RecorderTests {
         }
     }
 
-    /// A clearing from before the start can't be done, and a copy would be taken for a part of it.
-    @Test func aCopyThatCantBeSavedBeforeALateClearingIsTold() async throws {
+    private static let forbidDeleting =
+        "CREATE TRIGGER stop BEFORE DELETE ON clips BEGIN SELECT RAISE(ABORT, ''); END"
+
+    /// A clearing from before the start still can't be done. The copy is saved, and the user is told once.
+    @Test func aLateClearingThatFailsIsToldAndStopsNoCopy() async throws {
         try await Harness.run(isOn: false) { harness async throws in
             try await harness.store.save("cleared")
             try harness.store.noteClearing()
             let database = try harness.store.database()
-            try database.execute(
-                "CREATE TRIGGER stop BEFORE DELETE ON clips BEGIN SELECT RAISE(ABORT, ''); END")
+            try database.execute(Self.forbidDeleting)
             harness.settings.isEnabled = true
             let recorder = restarted(harness)
+            var told = 0
+            recorder.onFailedClearing = { told += 1 }
             recorder.apply()
             await cleaned(recorder)
-            harness.mac.copy("a")
-            await recorder.check()
-            #expect(recorder.status == .cannotSave)
-            #expect(try await harness.list() == ["cleared"])
+            #expect(!recorder.hasFailedToClear)
+            for text in ["a", "b"] {
+                harness.store.wait(1)
+                harness.mac.copy(text)
+                await recorder.check()
+                #expect(recorder.status == .saving)
+                #expect(await waitUntil { recorder.hasFailedToClear })
+            }
+            #expect(told == 1)
+            #expect(try await harness.list() == ["b", "a", "cleared"])
             try database.execute("DROP TRIGGER stop")
-            harness.mac.copy("b")
-            await recorder.check()
-            #expect(recorder.status == .saving)
-            #expect(try await harness.list() == ["b"])
+            await cleaned(recorder)
+            #expect(recorder.hasFailedToClear)
+            try await recorder.clearHistory()
+            #expect(!recorder.hasFailedToClear)
+            #expect(told == 1)
+            #expect(try await harness.list().isEmpty)
             await recorder.flush()
+        }
+    }
+
+    /// The same words each time, also when a part of it is deleted.
+    @Test func aClearingThatFailsIsTold() async throws {
+        try await Harness.run(isOn: false) { harness async throws in
+            for number in 0..<450 { try await harness.store.save("text \(number)") }
+            let database = try harness.store.database()
+            try database.execute(
+                "CREATE TRIGGER stop BEFORE DELETE ON clips WHEN OLD.id = 440 BEGIN SELECT RAISE(ABORT, ''); END")
+            var told = 0
+            harness.recorder.onFailedClearing = { told += 1 }
+            for number in 1...2 {
+                await #expect(throws: ClipStoreError.self) { try await harness.recorder.clearHistory() }
+                #expect(harness.recorder.hasFailedToClear)
+                #expect(told == number)
+            }
+            let left = try await harness.store.store.count(.all, kind: nil, matching: "")
+            #expect(left > 0)
+            #expect(left < 450)
+            #expect(!harness.store.files.hasClearing || harness.store.files.clearing == nil)
+            try database.execute("DROP TRIGGER stop")
+            try await harness.recorder.clearHistory()
+            #expect(!harness.recorder.hasFailedToClear)
+            #expect(try await harness.list().isEmpty)
         }
     }
 

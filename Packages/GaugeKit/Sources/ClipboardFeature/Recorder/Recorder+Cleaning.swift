@@ -72,7 +72,8 @@ extension Recorder {
     // MARK: Clearing
 
     /// Deletes the whole history but what is pinned or in a collection, for the user, whether or not the tool is on.
-    /// Returns when it is deleted, and throws when it couldn't be. What is left in the file goes after that.
+    /// Returns when it is deleted. When it couldn't be, or only in part, it says so and throws. What is left in the
+    /// file goes after that.
     func clearHistory() async throws {
         guard !isEnding else { throw CancellationError() }
         // The user waits for this, and it ends with a rewrite too.
@@ -83,11 +84,22 @@ extension Recorder {
             let (wasOpen, result) = await store.openAndClear()
             if !wasOpen { closesStore = !isOn }
             _ = await before?.result
-            try result.get()
+            do {
+                try result.get()
+                hasFailedToClear = false
+            } catch {
+                sayNotCleared()
+                throw error
+            }
         }
         clearing = task
         defer { finishClearing() }
         try await task.value
+    }
+
+    func sayNotCleared() {
+        hasFailedToClear = true
+        onFailedClearing?()
     }
 
     /// Finishes a clearing that gave way or that Gauge didn't live to finish, if there is one. While the panel is open
