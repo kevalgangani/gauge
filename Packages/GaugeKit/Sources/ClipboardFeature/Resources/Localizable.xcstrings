@@ -43,7 +43,7 @@
       "comment" : "Clipboard, the small floating box with the queue, items that are pasted one after another: a button. Takes all items out of the queue. They stay in the history. Keep it short: it stands beside 'Paste Next' and 'Paste All'."
     },
     "Clipboard" : {
-      "comment" : "Clipboard, the icon in the menu bar: what VoiceOver calls it. The name of the tool that keeps what was copied."
+      "comment" : "Clipboard, the icon in the menu bar and the window with the history: what VoiceOver calls them. The name of the tool that keeps what was copied."
     },
     "Close queue" : {
       "comment" : "Clipboard, the small floating box with the queue, items that are pasted one after another: tooltip of the x at its top right, and what VoiceOver calls it. The items stay in the queue."
@@ -139,7 +139,7 @@
       "comment" : "Clipboard, menu of its icon in the menu bar: a command, in place of 'Pause Saving' while that is so."
     },
     "Show History" : {
-      "comment" : "Clipboard: title of a keyboard shortcut in Settings. It shows the list of everything that was copied."
+      "comment" : "Clipboard: title of a keyboard shortcut in Settings, and the command in the menu of its icon in the menu bar. It shows the list of everything that was copied."
     },
     "Show in menu bar" : {
       "comment" : "Clipboard settings: a switch. Whether the tool's icon is in the menu bar."

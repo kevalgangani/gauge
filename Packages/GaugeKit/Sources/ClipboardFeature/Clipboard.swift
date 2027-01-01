@@ -5,7 +5,7 @@ import SwiftUI
 
 /// Keeps what is copied, to find and paste it again. Nothing of it leaves the Mac.
 ///
-/// It is off until the user turns it on in Settings. What it saves isn't shown anywhere yet.
+/// It is off until the user turns it on in Settings.
 @MainActor
 @Observable
 public final class Clipboard: SettingsTool {
@@ -19,49 +19,75 @@ public final class Clipboard: SettingsTool {
     @ObservationIgnored let recorder: Recorder?
     /// Leads the user to allowing it.
     @ObservationIgnored let access: AccessSetup?
+    /// Finds the text in the pictures of the history; nil where nothing is saved.
+    @ObservationIgnored let imageText: ImageTextReader?
     /// Pastes for the panel and the queue, one after the other; nil without a recorder, as all below.
     @ObservationIgnored let paster: Paster?
+    /// The window with the history.
+    @ObservationIgnored let panel: ClipPanelController?
     /// The items that are pasted in turn.
     @ObservationIgnored let queue: PasteQueue?
     /// Shows them.
     @ObservationIgnored let queueBox: QueueBoxController?
-    /// Reads the text in a picture, for the search.
-    @ObservationIgnored private let readText: @Sendable (URL) async -> String?
 
     /// The tool, with the settings saved in the standard user defaults. It keeps what is copied in `directory`, a
-    /// folder of its own; with nil it reads and saves nothing. `readText` gives the text in the picture at a URL, or
-    /// nil when it finds none.
-    public convenience init(directory: URL?, readText: @escaping @Sendable (URL) async -> String?) {
+    /// folder of its own; with nil it reads and saves nothing. `readText` gives the text in the picture at a URL:
+    /// empty when there is none, and nil when it got no answer. It throws when it couldn't begin. `giveBackFocus`
+    /// closes an open dropdown of the app, gives the focus back to the app that had it before, and returns that one's
+    /// process, or nil when there is nothing to give back: what is chosen in the history goes there.
+    public convenience init(
+        directory: URL?, giveBackFocus: @escaping @MainActor () -> pid_t? = { nil },
+        readText: @escaping @Sendable (URL) async throws -> String?
+    ) {
         let settings = ClipboardSettings()
-        let recorder = directory.map {
-            Recorder(mac: .live, settings: settings, store: ClipStore(directory: $0))
-        }
-        self.init(settings: settings, recorder: recorder, readText: readText)
+        let store = directory.map { ClipStore(directory: $0) }
+        let recorder = store.map { Recorder(mac: .live, settings: settings, store: $0) }
+        self.init(
+            settings: settings, recorder: recorder, store: store,
+            desktop: PanelDesktop(giveBackFocus: giveBackFocus), readText: readText)
     }
 
     init(
-        settings: ClipboardSettings, recorder: Recorder? = nil, paster: Paster? = nil,
-        queueDesktop: QueueDesktop = QueueDesktop(),
-        readText: @escaping @Sendable (URL) async -> String?
+        settings: ClipboardSettings, recorder: Recorder? = nil, store: ClipStore? = nil, paster: Paster? = nil,
+        desktop: PanelDesktop = PanelDesktop(), queueDesktop: QueueDesktop = QueueDesktop(),
+        isLowPower: @escaping () -> Bool = { ProcessInfo.processInfo.isLowPowerModeEnabled },
+        temporaryFolder: URL = ImageTextReader.standardFolder,
+        readText: @escaping @Sendable (URL) async throws -> String?
     ) {
         self.settings = settings
         self.recorder = recorder
-        self.readText = readText
-        let paster = paster ?? recorder.map { Self.makePaster(mac: $0.mac, settings: settings) }
+        imageText = store.map {
+            ImageTextReader(
+                store: $0, settings: settings, read: readText, isLowPower: isLowPower, folder: temporaryFolder)
+        }
+        let paster = recorder.map { paster ?? Self.makePaster(mac: $0.mac, settings: settings) }
+        self.paster = paster
+        panel = recorder.flatMap { recorder in
+            paster.map { paster in
+                let model = PanelModel(
+                    store: recorder.store, recorder: recorder, paster: paster, settings: settings,
+                    openURL: desktop.openURL)
+                return ClipPanelController(model: model, desktop: desktop)
+            }
+        }
         let queue = recorder.flatMap { recorder in
             paster.map { PasteQueue(mac: recorder.mac, store: recorder.store, paster: $0) }
         }
-        self.paster = paster
         self.queue = queue
         queueBox = queue.map { QueueBoxController(queue: $0, settings: settings, desktop: queueDesktop) }
         access = recorder.map { AccessSetup(recorder: $0) }
-        recorder?.onStatusChange = { [weak access] _ in access?.follow() }
+        recorder?.onStatusChange = { [weak access, weak imageText] status in
+            access?.follow()
+            imageText?.isPaused = status == .paused
+        }
         recorder?.onSave = { [weak self] in self?.wasSaved($0) }
+        if let panel { connect(panel.model) }
     }
 
     /// One that says on the screen what couldn't be pasted.
     private static func makePaster(mac: Mac, settings: ClipboardSettings) -> Paster {
-        let notices = NoticePanel()
+        // Over the panel, which stays open when several items can't be pasted together.
+        let notices = NoticePanel(level: .popUpMenu)
         return Paster(mac: mac, settings: settings) {
             notices.show(ClipboardNoticeView(notice: $0), for: $0.duration)
         }
@@ -79,16 +105,23 @@ public final class Clipboard: SettingsTool {
         }
     }
 
-    /// Starts or stops the saving to match the settings. Turned off, it has no queue.
+    /// Starts or stops the saving, and the reading of pictures, to match the settings. Turned off, it has no history
+    /// open and no queue.
     public func apply() {
         recorder?.apply()
-        if !settings.isEnabled { queue?.turnOff() }
+        imageText?.apply()
+        if !settings.isEnabled {
+            panel?.close()
+            queue?.turnOff()
+        }
     }
 
     /// Waits for the copy that is being saved, and ends all else.
     public func flush() async {
         queue?.turnOff()
+        let ending = Task { [imageText] in await imageText?.flush() }
         await recorder?.flush()
+        await ending.value
     }
 
     /// Whether the sheet about macOS's permission is open.
@@ -100,8 +133,8 @@ public final class Clipboard: SettingsTool {
     /// The sheet about macOS's permission.
     public var setup: AnyView { AnyView(access.map { AccessSheet(access: $0) }) }
 
-    /// What its shortcuts do. Settings records their keys already. Until there is a history to show, and while the
-    /// queue is empty, the keys stay with other apps.
+    /// What its shortcuts do. While the queue is empty, the keys of Paste Next stay with other apps, as both do while
+    /// the tool is off.
     public var shortcuts: [FeatureShortcut] {
         [
             FeatureShortcut(
@@ -110,7 +143,7 @@ public final class Clipboard: SettingsTool {
                     """
                     Works in any app, instead of what the app does with these keys. ⇧⌘V is often Paste and Match Style.
                     """, bundle: .clipboardFeature),
-                isActive: { false }, action: {}),
+                isActive: { [settings] in settings.isEnabled }, action: { [panel] in panel?.toggle() }),
             FeatureShortcut(
                 id: Self.pasteNextID, title: LocalizedStringResource("Paste Next", bundle: .clipboardFeature),
                 detail: LocalizedStringResource(

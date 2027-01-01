@@ -20,7 +20,7 @@ struct QueueHarness {
             let desktop = MadeUpDesktop()
             let tool = Clipboard(
                 settings: panel.settings, recorder: panel.recorder, paster: panel.model.paster,
-                queueDesktop: desktop.desktop, readText: { _ in nil })
+                desktop: PanelDesktop(takeKeys: { _ in }), queueDesktop: desktop.desktop, readText: { _ in nil })
             guard let queue = tool.queue else { return }
             tool.connect(panel.model)
             panel.settings.isEnabled = true

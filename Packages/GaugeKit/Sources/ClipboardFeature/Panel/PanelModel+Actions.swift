@@ -174,6 +174,9 @@ extension PanelModel {
             closePanel()
             didClose()
         }
+        await waitForReturn(of: app)
+        // Here too, only what the user chose meanwhile stops it.
+        guard paster.isNewest(turn) else { return }
         let outcome = await paster.paste(items.map(\.content), plainText: plainText, into: app, in: turn)
         let done =
             switch outcome {
@@ -183,6 +186,19 @@ extension PanelModel {
             }
         await moveToFront(items.prefix(done).map(\.id))
         await keepSelected(items.dropFirst(done).map(\.id))
+    }
+
+    /// How long an app that gets the focus back from a dropdown of Gauge is waited for.
+    static let returnTime: Duration = .seconds(1)
+    private static let returnSteps = 20
+
+    /// Waits while Gauge is still in front, until `app` or another one is. It is at most ``returnTime``.
+    private func waitForReturn(of app: pid_t?) async {
+        guard app != nil, !isOpen else { return }
+        for _ in 0..<Self.returnSteps {
+            guard recorder.mac.frontPID() == getpid() else { return }
+            await recorder.mac.sleep(Self.returnTime / Self.returnSteps)
+        }
     }
 
     /// Copies also when the panel is closed right after the key, but not over what was copied meanwhile.

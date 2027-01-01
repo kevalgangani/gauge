@@ -1,15 +1,19 @@
 import AppKit
 import SwiftUI
 
-/// What the panel's parts lie on: the blurred desktop, as under menus, or a plain color when the
+/// What a floating panel's parts lie on: the blurred desktop, as under menus, or a plain color when the
 /// user wants nothing to show through.
-struct PanelBackground: View {
-    let isSolid: Bool
+public struct PanelBackground: View {
+    /// How round its corners are: about as a window's.
+    public static let radius: CGFloat = 16
 
-    /// About as round as a window's corners.
-    static let radius: CGFloat = 16
+    private let isSolid: Bool
 
-    var body: some View {
+    /// A plain color when `isSolid`, as with Reduce Transparency, and the blurred desktop otherwise.
+    public init(isSolid: Bool) { self.isSolid = isSolid }
+
+    /// The background, as large as the room it gets.
+    public var body: some View {
         let shape = RoundedRectangle(cornerRadius: Self.radius, style: .continuous)
         Group {
             if isSolid {
@@ -25,7 +29,7 @@ struct PanelBackground: View {
 }
 
 /// AppKit's own blur. SwiftUI's materials take on the look of a window that isn't in use, which
-/// this panel never is.
+/// these panels never are to it: another app stays the active one.
 private struct BlurredDesktop: NSViewRepresentable {
     let radius: CGFloat
 

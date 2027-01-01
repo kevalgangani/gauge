@@ -218,10 +218,10 @@ import Testing
             @MainActor func titles() -> [String] {
                 harness.tool.menu.map { if case .action(let title, _, _) = $0 { title } else { "" } }
             }
-            #expect(!titles().contains("Paste Next"))
+            #expect(titles() == ["Show History", "Pause Saving"])
             await harness.line(up: "a")
-            #expect(titles() == ["Paste Next", "Pause Saving"])
-            guard case .action(_, let id, let run) = harness.tool.menu.first else { return }
+            #expect(titles() == ["Show History", "Paste Next", "Pause Saving"])
+            guard case .action(_, let id, let run) = harness.tool.menu.dropFirst().first else { return }
             #expect(id == "clipboard.pasteNext")
             run()
             #expect(await waitUntil { harness.written == ["a"] })

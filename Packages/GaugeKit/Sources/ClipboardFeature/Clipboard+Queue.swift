@@ -9,7 +9,7 @@ extension Clipboard {
         set { queue?.isOpen = newValue && settings.isEnabled }
     }
 
-    /// Opens or closes the box. The panel's Queue button calls it.
+    /// Opens or closes the box. The panel's Queue button will call it.
     func toggleQueue() { isQueueOpen.toggle() }
 
     /// Lets `panel` and the queue work together. `panel` has to have been made with ``paster``.
@@ -31,5 +31,6 @@ extension Clipboard {
     /// Gets each item that was saved. All that do something with it are called here, and their order doesn't matter.
     func wasSaved(_ clip: Clip) {
         queue?.collect([clip])
+        if clip.kind == .image { imageText?.apply() }
     }
 }
