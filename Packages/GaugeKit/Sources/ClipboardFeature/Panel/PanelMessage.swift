@@ -2,7 +2,7 @@ import SwiftUI
 
 /// What the panel says in place of the cards, or in the line below them.
 @MainActor
-enum PanelMessage {
+enum PanelMessage: Equatable {
     case nothingCopied, nothingPinned, emptyCollection, noMatches
     /// The user paused the saving.
     case paused
@@ -11,6 +11,8 @@ enum PanelMessage {
     /// macOS doesn't allow it.
     case noAccess
     case cannotSave
+    /// The user wanted the history cleared, and all or a part of it is still there.
+    case notCleared(ClearingFailure)
     /// The list couldn't be read.
     case cannotLoad
     /// What the user wanted last wasn't done.
@@ -49,9 +51,12 @@ enum PanelMessage {
         }
     }
 
-    /// What the line below says; nil when there is nothing, or it is said above already.
+    /// What the line below says; nil when there is nothing, or it is said above already. That something wasn't cleared
+    /// comes before why nothing new is saved: whoever clears the history relies on it.
     static func forLine(of model: PanelModel) -> Self? {
-        let message = model.problem.map(forProblem) ?? forSaving(model.recorder)
+        let message =
+            model.problem.map(forProblem) ?? model.recorder.failedClearing.map(Self.notCleared)
+            ?? forSaving(model.recorder)
         return model.clips.isEmpty && message == forEmptyList(of: model) ? nil : message
     }
 
@@ -67,6 +72,7 @@ enum PanelMessage {
         case .notAsked, .notAskedYet, .noAccess:
             LocalizedStringResource("Not saving yet", bundle: .clipboardFeature)
         case .cannotSave: LocalizedStringResource("New items aren't being saved", bundle: .clipboardFeature)
+        case .notCleared(let failure): ClipboardNotice.notCleared(failure).title
         case .cannotLoad: LocalizedStringResource("The history can't be read", bundle: .clipboardFeature)
         case .failed: Self.didNotWork
         case .skippedLink: PanelProblem.skippedLink.previewText ?? Self.didNotWork
@@ -102,10 +108,14 @@ enum PanelMessage {
             LocalizedStringResource(
                 "Gauge can't write its history, as on a full disk. It tries again each time you copy.",
                 bundle: .clipboardFeature)
+        case .notCleared(let failure): ClipboardNotice.notCleared(failure).detail
         case .cannotLoad, .skippedLink, .noPreview: nil
         case .failed: LocalizedStringResource("Try it again.", bundle: .clipboardFeature)
         }
     }
+
+    /// Whether the line below says ``detail`` too if there is room, as ``title`` alone doesn't say what to do.
+    var showsDetailInLine: Bool { if case .notCleared = self { true } else { false } }
 
     /// The button that helps; nil for none.
     var button: LocalizedStringResource? {
@@ -116,7 +126,7 @@ enum PanelMessage {
         case .notAsked: LocalizedStringResource("Continue", bundle: .clipboardFeature)
         case .noAccess: LocalizedStringResource("Open System Settings", bundle: .clipboardFeature)
         case .cannotLoad: LocalizedStringResource("Try Again", bundle: .clipboardFeature)
-        case .nothingCopied, .notAskedYet, .cannotSave, .failed, .skippedLink, .noPreview: nil
+        case .nothingCopied, .notAskedYet, .cannotSave, .notCleared, .failed, .skippedLink, .noPreview: nil
         }
     }
 
@@ -129,7 +139,7 @@ enum PanelMessage {
         case .notAsked: model.recorder.askOnce()
         case .noAccess: model.recorder.mac.openPasteboardSettings()
         case .cannotLoad: Task { await model.load() }
-        case .nothingCopied, .notAskedYet, .cannotSave, .failed, .skippedLink, .noPreview: break
+        case .nothingCopied, .notAskedYet, .cannotSave, .notCleared, .failed, .skippedLink, .noPreview: break
         }
     }
 }

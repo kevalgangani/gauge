@@ -85,6 +85,19 @@ import Testing
         }
     }
 
+    /// Also where only the first line has room.
+    @Test(arguments: [ClearingFailure.noRoom, .other])
+    func linesAboutAClearing(_ failure: ClearingFailure) async throws {
+        try await Harness.run { harness async throws in
+            try await harness.fill()
+            await harness.open()
+            harness.recorder.failedClearing = failure
+            let name = "panel-not-cleared-" + (failure == .noRoom ? "no-room" : "busy")
+            try await write(panel: harness.model, named: name)
+            try await write(panel: harness.model, named: name + "-narrow", width: 600)
+        }
+    }
+
     /// Pictures whose size nobody could tell: a wide one, a tall one and a small one.
     @Test func picturesWithoutASize() async throws {
         try await Harness.run { harness async throws in

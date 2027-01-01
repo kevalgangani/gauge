@@ -12,7 +12,8 @@ import Testing
     /// Copies a picture, runs `meanwhile` while it waits for its size, and returns what is saved in the end. Each time
     /// `copy` is called, a text is copied that waits behind it.
     private func saved(
-        _ meanwhile: @MainActor (RecorderHarness, _ copy: @MainActor (String) async throws -> Void) async throws -> Void,
+        _ meanwhile:
+            @MainActor (RecorderHarness, _ copy: @MainActor (String) async throws -> Void) async throws -> Void,
         then: @MainActor (RecorderHarness) async throws -> Void = { _ in }
     ) async throws -> [String] {
         var saved: [String] = []

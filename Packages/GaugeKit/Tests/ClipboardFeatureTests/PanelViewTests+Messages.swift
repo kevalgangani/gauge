@@ -80,6 +80,35 @@ extension PanelViewTests {
         }
     }
 
+    /// As long as it is so, and why as well: the first line alone wouldn't help.
+    @Test(arguments: [ClearingFailure.noRoom, .other])
+    func theLineSaysThatTheHistoryCouldntBeCleared(_ failure: ClearingFailure) async throws {
+        try await PanelHarness.run { harness async throws in
+            try await harness.open(with: "a")
+            let title = "Your history couldn't be cleared"
+            let detail = failure == .noRoom ? "Make room on your disk, then clear it again." : "Try again."
+            @MainActor func says(_ found: [AccessibilityElement]) -> Bool {
+                found.contains { $0.spoken.contains(title) && $0.spoken.contains(detail) }
+            }
+            let hosted = host(harness.model)
+            #expect(!says(try await hosted.elements()))
+            let database = try harness.store.database()
+            if failure == .noRoom { harness.store.setFreeSpace(0) } else { try database.execute("BEGIN IMMEDIATE") }
+            await #expect(throws: ClipStoreError.self) { try await harness.recorder.clearHistory() }
+            if failure == .noRoom { harness.store.setFreeSpace() } else { try database.execute("COMMIT") }
+            #expect(harness.recorder.failedClearing == failure)
+            #expect(says(try await hosted.elements(until: says)))
+            // Saving is paused too, which the user knows.
+            harness.settings.isEnabled = true
+            harness.recorder.apply()
+            harness.recorder.isPaused = true
+            #expect(says(try await hosted.elements()))
+            try await harness.recorder.clearHistory()
+            let after = try await hosted.elements { !says($0) }
+            #expect(!says(after) && after.contains { $0.spoken.contains("Saving is paused") })
+        }
+    }
+
     /// There is nothing to press: trying again is the same command.
     @Test(arguments: [
         (PanelProblem.skippedLink, "Gauge doesn't open links like this one"),
