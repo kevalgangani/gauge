@@ -16,12 +16,13 @@ extension ClipStore {
         }
     }
 
-    /// Makes a collection. Throws a ``CollectionNameError`` when it can't have this name.
-    func addCollection(_ name: String, _ color: CollectionColor) throws -> ClipCollection {
+    /// Makes a collection with `ids` in it, or neither. Throws a ``CollectionNameError`` when it can't have this name.
+    func addCollection(_ name: String, _ color: CollectionColor, with ids: [Int64] = []) throws -> ClipCollection {
         try changing { database, _ in
             let name = try freeName(name, for: nil, in: database)
             try database.run("INSERT INTO collections(name, color) VALUES (?, ?)", name, color.rawValue)
             let id = try database.scalarInteger("SELECT last_insert_rowid()") ?? 0
+            for clip in ids { try database.run("UPDATE clips SET collection = ? WHERE id = ?", id, clip) }
             return ClipCollection(id: id, name: name, color: color)
         }
     }

@@ -46,6 +46,45 @@ extension PanelModelTests {
         }
     }
 
+    @Test func anArrowRightAfterTypingIsForTheResults() async throws {
+        try await Harness.run { harness async throws in
+            let model = harness.model
+            try await harness.open(with: "x1", "x2", "other", "x3")
+            model.search = "x"
+            model.move(1)
+            await model.perform(.copy)
+            #expect(harness.written == ["x2"] && harness.selected == ["x2"])
+            model.search = ""
+            model.move(-1)
+            model.move(1)
+            await model.settle()
+            #expect(harness.selected == ["x3"])
+        }
+    }
+
+    /// One of the files is on a disk that doesn't answer.
+    @Test func missingFilesAreFoundAlthoughOneHangs() async throws {
+        try await Harness.run { harness async throws in
+            try await Clips.withFiles(["slow.txt", "gone.txt"]) { files in
+                let gone = try await harness.store.store.save(Clips.files([files[1]])).id
+                _ = try await harness.store.store.save(Clips.files([files[0]]))
+                try FileManager.default.removeItem(at: files[1])
+                let hang = Hang()
+                harness.model.findFiles = {
+                    $0.text == "slow.txt" ? await hang.wait(for: $0) : await $0.foundFiles()
+                }
+                await harness.open()
+                #expect(await waitUntil { hang.count == 1 })
+                harness.model.didClose()
+                await harness.open()
+                #expect(await waitUntil { harness.model.missing == [gone] })
+                // Nobody waits for the same file twice.
+                #expect(hang.count == 1)
+                hang.letGo()
+            }
+        }
+    }
+
     @Test func movingStopsAtTheEnds() async throws {
         try await Harness.run { harness async throws in
             try await harness.open(with: "a", "b", "c")

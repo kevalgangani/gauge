@@ -82,6 +82,9 @@
     "That couldn't be copied" : {
       "comment" : "Clipboard, a notice on the screen for a few seconds: what the user chose couldn't be put on the clipboard."
     },
+    "The files can't be found" : {
+      "comment" : "Clipboard, a notice on the screen for a few seconds, and the reason why 'Paste' and other commands are off: the files of the chosen items were deleted or moved to the Trash, or are on a disk that isn't connected. It can be one file."
+    },
     "These can't be pasted together right now" : {
       "comment" : "Clipboard, a notice on the screen for a few seconds, first line: the user chose several items, such as a picture and a text, that can't be on the clipboard together, and something keeps Gauge from pasting them one after another, such as a password field."
     },

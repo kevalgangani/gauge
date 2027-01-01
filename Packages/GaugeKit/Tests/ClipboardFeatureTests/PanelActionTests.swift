@@ -186,7 +186,13 @@ import Testing
                 try FileManager.default.removeItem(at: files[0])
                 await harness.open()
                 #expect(await waitUntil { model.missing == [gone] })
-                #expect(model.actions(for: [gone]) == [.rename, .pin, .newCollection, .delete])
+                #expect(model.actions(for: [gone]) == model.actions(for: [there]))
+                for action in model.actions(for: [gone]) {
+                    let isOff = ![.rename, .pin, .newCollection, .delete].contains(action)
+                    #expect(model.refusal(of: action, for: [gone]) == (isOff ? .filesGone : nil), "\(action)")
+                    #expect(model.refusal(of: action, for: [there]) == nil)
+                }
+                #expect(model.refusal(of: .paste, for: [gone, there]) == nil)
                 model.select(gone, extending: false, range: false)
                 for action in [PanelAction.paste, .pastePlain, .copy, .addToQueue] { await model.perform(action) }
                 #expect(harness.mac.log.isEmpty && harness.requests.queued.isEmpty && model.isOpen)

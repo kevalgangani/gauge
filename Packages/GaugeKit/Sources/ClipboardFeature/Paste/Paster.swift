@@ -46,6 +46,17 @@ final class Paster {
         ClipJoiner.canJoin(kinds, plainText: plainText || settings.plainText)
     }
 
+    /// Why items of these kinds can't be pasted now; nil when they can, or can at least be copied for the user to
+    /// paste.
+    func refusal(toPaste kinds: [ClipKind], plainText: Bool) -> ClipboardNotice? {
+        canPaste || canCopy(kinds, plainText: plainText) ? nil : mixRefusal
+    }
+
+    private var mixRefusal: ClipboardNotice { mac.hasAccessibility() ? .notTogether : .needsAccessibility }
+
+    /// Says why something isn't done.
+    func explain(_ notice: ClipboardNotice) { show(notice) }
+
     /// Puts `clips` on the clipboard, for the user to paste. Items that don't go there together are refused.
     func copy(_ clips: [Copied], plainText: Bool) -> Outcome {
         guard case .one(let forms, let urls) = join(clips, plainText: plainText), !forms.isEmpty || !urls.isEmpty
@@ -101,7 +112,7 @@ final class Paster {
     /// Pastes a mix. Whatever can prevent it is looked at before the first item is written.
     private func pasteEach(_ clips: [Copied], plainText: Bool, into app: pid_t?) async -> Outcome {
         guard canPaste(into: app), await keysAreReleased(), canPaste(into: app) else {
-            show(mac.hasAccessibility() ? .notTogether : .needsAccessibility)
+            show(mixRefusal)
             return .refused
         }
         var (done, last) = (0, Int?.none)

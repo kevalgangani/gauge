@@ -32,6 +32,21 @@ import Testing
         }
     }
 
+    @Test func itIsMadeWithItsItemsOrNotAtAll() async throws {
+        try await Harness.run { harness in
+            let clip = try await harness.save("a")
+            let other = try harness.database()
+            try other.execute("CREATE TRIGGER full BEFORE UPDATE ON clips BEGIN SELECT RAISE(ABORT, 'full'); END")
+            await #expect(throws: ClipStoreError.self) {
+                try await harness.store.addCollection("Work", .blue, with: [clip.id])
+            }
+            #expect(try await harness.store.collections().isEmpty)
+            try other.execute("DROP TRIGGER full")
+            let work = try await harness.store.addCollection("Work", .blue, with: [clip.id])
+            #expect(try await harness.store.clip(clip.id)?.collectionID == work.id)
+        }
+    }
+
     @Test func deletingOneKeepsItsItems() async throws {
         try await Harness.run { harness in
             let clip = try await harness.save("a")

@@ -9,13 +9,14 @@ import Testing
     /// What the panel does with a key. `plain` is what it types without Command, if that differs.
     private func command(
         _ characters: String, plain: String? = nil, code: Int, _ modifiers: NSEvent.ModifierFlags = [],
-        searchIsEmpty: Bool = true, searchHasSelection: Bool = false, isComposing: Bool = false
+        searchIsEmpty: Bool = true, searchHasSelection: Bool = false, isComposing: Bool = false,
+        isARepeat: Bool = false
     ) throws -> PanelCommand? {
         let event = try #require(
             NSEvent.keyEvent(
                 with: .keyDown, location: .zero, modifierFlags: modifiers, timestamp: 0, windowNumber: 0,
                 context: nil, characters: characters, charactersIgnoringModifiers: plain ?? characters,
-                isARepeat: false, keyCode: UInt16(code)))
+                isARepeat: isARepeat, keyCode: UInt16(code)))
         return PanelKeys.command(
             for: event, searchIsEmpty: searchIsEmpty, searchHasSelection: searchHasSelection,
             isComposing: isComposing)
@@ -111,6 +112,32 @@ import Testing
         #expect(try command("\u{7F}", code: kVK_Delete, .command) == .action(.delete))
         #expect(try command("\u{7F}", code: kVK_Delete) == nil)
         #expect(try command("\u{7F}", code: kVK_Delete, [.command, .option]) == nil)
+    }
+
+    /// There it deletes what was typed, as in any field.
+    @Test func commandDeleteInASearchIsTheFields() throws {
+        for isARepeat in [false, true] {
+            #expect(
+                try command("\u{7F}", code: kVK_Delete, .command, searchIsEmpty: false, isARepeat: isARepeat) == nil)
+        }
+        // Once the field is empty, the key that is still held doesn't go on to the cards.
+        #expect(try command("\u{7F}", code: kVK_Delete, .command, isARepeat: true) == .ignore)
+    }
+
+    @Test(arguments: [
+        ("\u{7F}", kVK_Delete, true), ("c", kVK_ANSI_C, true), ("p", kVK_ANSI_P, true), ("k", kVK_ANSI_K, true),
+        ("1", kVK_ANSI_1, true), ("\r", kVK_Return, false), (" ", kVK_Space, false), ("\u{1B}", kVK_Escape, false),
+    ])
+    func aHeldKeyActsOnce(_ characters: String, _ code: Int, _ withCommand: Bool) throws {
+        let modifiers: NSEvent.ModifierFlags = withCommand ? .command : []
+        #expect(try command(characters, code: code, modifiers) != nil)
+        #expect(try command(characters, code: code, modifiers, isARepeat: true) == .ignore)
+    }
+
+    @Test func aHeldArrowGoesOn() throws {
+        #expect(try command("\u{F703}", code: kVK_RightArrow, Self.arrows, isARepeat: true) == .move(1))
+        #expect(try command("a", code: kVK_ANSI_A, isARepeat: true) == nil)
+        #expect(try command(" ", code: kVK_Space, searchIsEmpty: false, isARepeat: true) == nil)
     }
 
     @Test func escapeCloses() throws {

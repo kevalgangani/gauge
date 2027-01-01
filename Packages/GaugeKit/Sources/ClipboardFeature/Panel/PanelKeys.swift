@@ -11,6 +11,8 @@ enum PanelCommand: Equatable {
     /// Opens the menu with all actions.
     case menu
     case close, selectAll
+    /// Does nothing, and the search field mustn't get the key either: it is a held one that did something before.
+    case ignore
 }
 
 /// Tells the keys of the panel from those its search field gets.
@@ -18,11 +20,22 @@ enum PanelKeys {
     /// What the key of `event` does; nil when the search field gets it.
     ///
     /// `isComposing`: whether an input method is writing in the field (`hasMarkedText()` of its editor). It needs the
-    /// arrows, Return, Space and Escape then.
+    /// arrows, Return, Space and Escape then. A held key that acts only once gives ``PanelCommand/ignore`` from then
+    /// on, which isn't the field's either.
     static func command(
         for event: NSEvent, searchIsEmpty: Bool, searchHasSelection: Bool, isComposing: Bool
     ) -> PanelCommand? {
-        guard event.type == .keyDown, !isComposing else { return nil }
+        guard event.type == .keyDown, !isComposing,
+            let command = command(of: event, searchIsEmpty: searchIsEmpty, searchHasSelection: searchHasSelection)
+        else { return nil }
+        // A held key moves on and on, but pastes or deletes once.
+        if event.isARepeat, case .move = command { return command }
+        return event.isARepeat ? .ignore : command
+    }
+
+    private static func command(
+        of event: NSEvent, searchIsEmpty: Bool, searchHasSelection: Bool
+    ) -> PanelCommand? {
         // Arrows and the keypad have marks of their own, and Caps Lock changes nothing.
         switch event.modifierFlags.intersection([.command, .shift, .option, .control]) {
         case []: return plain(Int(event.keyCode), searchIsEmpty: searchIsEmpty)
@@ -51,7 +64,8 @@ enum PanelKeys {
     private static func withCommand(
         _ event: NSEvent, searchIsEmpty: Bool, searchHasSelection: Bool
     ) -> PanelCommand? {
-        if Int(event.keyCode) == kVK_Delete { return .action(.delete) }
+        // In a search it deletes what was typed.
+        if Int(event.keyCode) == kVK_Delete { return searchIsEmpty ? .action(.delete) : nil }
         return switch letter(of: event) {
         case "k": .menu
         case "p": .action(.pin)

@@ -9,13 +9,15 @@ enum ClipboardNotice: Equatable {
     case needsAccessibility
     /// Several such items, and something else prevents it, such as a password field.
     case notTogether
+    /// The files were deleted, or are on a disk that isn't there.
+    case filesGone
     /// The clipboard didn't take it.
     case failed
 
     /// How long it stays before fading, in seconds.
     var duration: TimeInterval {
         switch self {
-        case .copied, .failed: 2.5
+        case .copied, .failed, .filesGone: 2.5
         case .needsAccessibility, .notTogether: 4
         }
     }
@@ -27,6 +29,7 @@ enum ClipboardNotice: Equatable {
             LocalizedStringResource("Gauge can't paste these together yet", bundle: .clipboardFeature)
         case .notTogether:
             LocalizedStringResource("These can't be pasted together right now", bundle: .clipboardFeature)
+        case .filesGone: LocalizedStringResource("The files can't be found", bundle: .clipboardFeature)
         case .failed: LocalizedStringResource("That couldn't be copied", bundle: .clipboardFeature)
         }
     }
@@ -37,7 +40,7 @@ enum ClipboardNotice: Equatable {
             LocalizedStringResource(
                 "Allow it in System Settings, under \(AccessibilityList.name).", bundle: .clipboardFeature)
         case .notTogether: LocalizedStringResource("Paste them one at a time.", bundle: .clipboardFeature)
-        case .copied, .failed: nil
+        case .copied, .failed, .filesGone: nil
         }
     }
 
@@ -45,7 +48,7 @@ enum ClipboardNotice: Equatable {
         switch self {
         case .copied: "checkmark"
         case .needsAccessibility: "lock"
-        case .notTogether, .failed: "exclamationmark.triangle"
+        case .notTogether, .failed, .filesGone: "exclamationmark.triangle"
         }
     }
 }
