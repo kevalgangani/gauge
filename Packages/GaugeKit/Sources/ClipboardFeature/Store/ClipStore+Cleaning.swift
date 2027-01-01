@@ -32,7 +32,8 @@ extension ClipStore {
     /// index, and for many items no more than this. In trials it took nine tenths of that at most.
     private static let roomAround = (item: Int64(200_000), most: Int64(1_000_000))
     /// Up to here a deletion is small. It needs what it takes and spares nothing, as it may be what the user does
-    /// because the disk is full.
+    /// because the disk is full. So does one that deletes larger files than that, as it makes room, and one of a
+    /// single item, as it can't be done in smaller parts.
     private static let smallRoom: Int64 = 3_000_000
 
     /// Deletes what is older than `keepsFor` seconds, if given, then the oldest until the rest takes `limit` bytes
@@ -202,12 +203,13 @@ extension ClipStore {
 
     // MARK: Parts
 
-    /// As many of `ids`, from the first on, as are deleted together.
+    /// As many of `ids`, from the first on, as are deleted together. A large one is on its own.
     func firstBatch(of ids: ArraySlice<Int64>, in database: SQLiteDatabase) throws -> [Int64] {
         var (part, bytes) = ([Int64](), Int64(0))
-        for id in ids.prefix(Self.batch.count) where bytes < Self.batch.bytes {
+        for id in ids.prefix(Self.batch.count) {
+            bytes += try size(of: id, in: database).stored
+            guard part.isEmpty || bytes <= Self.batch.bytes else { break }
             part.append(id)
-            bytes += try storedBytes(of: id, in: database)
         }
         return part
     }
@@ -219,21 +221,27 @@ extension ClipStore {
 
     /// The bytes that are to be free before `ids` are deleted.
     func room(toDelete ids: [Int64], in database: SQLiteDatabase) throws -> Int64 {
-        let bytes = try ids.reduce(0) { try $0 + storedBytes(of: $1, in: database) }
-        let taken = 2 * bytes + min(Int64(ids.count) * Self.roomAround.item, Self.roomAround.most)
+        let sizes = try ids.map { try size(of: $0, in: database) }
+        let taken =
+            2 * sizes.reduce(0) { $0 + $1.stored } + min(Int64(ids.count) * Self.roomAround.item, Self.roomAround.most)
         let isSmall = taken <= Self.smallRoom && ids.count < Self.batch.count
-        return isSmall ? taken : taken + Self.sparedBytes
+        let makesRoom = sizes.reduce(0) { $0 + $1.inFiles } > taken
+        return isSmall || makesRoom || ids.count == 1 ? taken : taken + Self.sparedBytes
     }
 
-    /// The bytes of `id` that are in the database, and not in files.
-    private func storedBytes(of id: Int64, in database: SQLiteDatabase) throws -> Int64 {
-        let bytes = try database.rows(
+    /// The bytes of `id` that are in the database, and those in files of its own.
+    private func size(of id: Int64, in database: SQLiteDatabase) throws -> (stored: Int64, inFiles: Int64) {
+        let sizes = try database.rows(
             """
-            SELECT indexBytes + COALESCE((SELECT SUM(LENGTH(data)) FROM forms WHERE clip = clips.id), 0)
+            SELECT indexBytes, byteCount, COALESCE((SELECT SUM(LENGTH(data)) FROM forms WHERE clip = clips.id), 0),
+                COALESCE((SELECT byteCount FROM previews WHERE clip = clips.id), 0)
             FROM clips WHERE id = ?
             """, id
-        ) { $0.int64(at: 0) }
-        return bytes.first ?? 0
+        ) { row in
+            let inDatabase = row.int64(at: 2)
+            return (row.int64(at: 0) + inDatabase, row.int64(at: 1) - inDatabase + row.int64(at: 3))
+        }
+        return sizes.first ?? (0, 0)
     }
 
     /// Deletes every preview of a link, for when the user turns them off.

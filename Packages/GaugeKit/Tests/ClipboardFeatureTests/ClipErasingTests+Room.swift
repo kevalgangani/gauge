@@ -111,6 +111,59 @@ extension ClipErasingTests {
         }
     }
 
+    /// Pictures are files, which go with them: what is cleared makes more room than it takes on the way.
+    @Test(arguments: Deletion.allCases + [nil]) func manyPicturesNeedNoRoomToSpare(deletion: Deletion?) async throws {
+        try await Harness.run { harness in
+            var ids: [Int64] = []
+            for byte in UInt8(0)..<220 { ids.append(try await harness.store.save(Harness.picture(byte)).id) }
+            harness.wait(1)
+            harness.setFreeSpace(1_500_000)
+            if let deletion {
+                try await deletion.run(harness.store, ids)
+            } else {
+                try await harness.store.clear()
+            }
+            #expect(try await count(harness) == 0)
+            #expect(try harness.files("Blobs").isEmpty)
+        }
+    }
+
+    /// One picture doesn't make up for the log of many texts.
+    @Test func aFewPicturesDoNotMakeRoomForMuchText() async throws {
+        try await Harness.run { harness in
+            _ = try await harness.store.save(Harness.picture())
+            _ = try await fill(harness, 50)
+            harness.setFreeSpace(Self.little)
+            await #expect(throws: Self.noRoom) { try await harness.store.clear() }
+            #expect(try await count(harness) == 51)
+        }
+    }
+
+    /// It can't be split, and its part of the index is reckoned at five times its length.
+    @Test(arguments: Deletion.allCases + [nil]) func aLongTextNeedsOnlyWhatItTakes(deletion: Deletion?) async throws {
+        try await Harness.run { harness in
+            var ids = [try await harness.save("short").id]
+            ids.append(try await harness.save(Self.words(600_000)).id)
+            harness.wait(1)
+            let needed = try await harness.store.room(toDelete: [ids[1]])
+            #expect(needed < 6_000_000)
+            func run() async throws {
+                // All that the user names goes at once.
+                if let deletion {
+                    try await deletion.run(harness.store, deletion == .chosen ? [ids[1]] : ids)
+                } else {
+                    try await harness.store.clear()
+                }
+            }
+            harness.setFreeSpace(needed - 1)
+            await #expect(throws: Self.noRoom) { try await run() }
+            #expect(try await harness.store.clip(ids[1]) != nil)
+            harness.setFreeSpace(needed)
+            try await run()
+            #expect(try await harness.store.clip(ids[1]) == nil)
+        }
+    }
+
     /// When the room goes on the way, what is left is the newest.
     @Test(arguments: [Deletion.old, .tooMuch]) func theOldestGoFirst(deletion: Deletion) async throws {
         try await Harness.run { harness in
@@ -127,7 +180,7 @@ extension ClipErasingTests {
     }
 
     /// The same disk for real: what a small deletion asks for is enough, in a history with much in it.
-    @Test(arguments: [(1, 10), (1, 60_000), (5, 1_000), (20, 100), (150, 100), (30, 9_000)])
+    @Test(arguments: [(1, 10), (1, 60_000), (5, 1_000), (20, 100), (150, 100), (30, 9_000), (1, 600_000)])
     func aDeletionTakesNoMoreRoomThanItAsksFor(count: Int, length: Int) async throws {
         try await Harness.run { harness in
             for _ in 0..<600 { try await harness.save(Self.words(300)) }
