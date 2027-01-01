@@ -47,6 +47,25 @@ import Testing
         try await write(PanelView(model: model), named: name, size: CGSize(width: width, height: height))
     }
 
+    /// As it is on a screen: with its blur, and the controls on glass.
+    private func write(
+        glass model: PanelModel, named name: String, _ direction: LayoutDirection = .leftToRight,
+        isQueueOpen: Bool = false, scrolledTo place: Double? = nil
+    ) async throws {
+        let view = PanelView(model: model, isQueueOpen: .constant(isQueueOpen))
+            .environment(\.layoutDirection, direction)
+        for isDark in [false, true] {
+            let window = DesktopWindow.make(view, PanelViewTests.size, over: Desktop())
+            defer { window.close() }
+            if let place, let lists = window.contentView?.first(ListScroller.self) {
+                lists.layoutSubtreeIfNeeded()
+                let most = lists.documentRect.width - lists.bounds.width
+                lists.scroll(to: CGPoint(x: most * place, y: 0))
+            }
+            try await WindowRenderer.write(window, named: name, isDark: isDark)
+        }
+    }
+
     // MARK: The panel
 
     @Test func panel() async throws {
@@ -55,6 +74,8 @@ import Testing
             await harness.open()
             let model = harness.model
             try await write(panel: model, named: "panel")
+            try await write(glass: model, named: "native-panel")
+            try await write(glass: model, named: "native-panel-queue", isQueueOpen: true)
             for index in [1, 2, 0] { model.select(model.clips[index].id, extending: index != 1, range: false) }
             try await write(panel: model, named: "panel-several")
             // With Increase Contrast.
@@ -84,12 +105,35 @@ import Testing
         }
     }
 
+    @Test func manyCollections() async throws {
+        try await Harness.run { harness async throws in
+            let names = [
+                "Travel", "Recipes", "Reading list", "Gifts", "Garden", "Music", "House", "Bicycles", "Films",
+                "Letters",
+                "Everything for the summer in the hills",
+            ]
+            try await harness.fill(
+                collections: names.enumerated().map {
+                    ($1, CollectionColor.allCases[$0 % CollectionColor.allCases.count])
+                })
+            await harness.open()
+            harness.model.filter = .collection(try #require(harness.model.collections.last).id)
+            await harness.model.settle()
+            try await write(panel: harness.model, named: "panel-many")
+            try await write(glass: harness.model, named: "native-panel-many")
+            for (name, place) in [("start", 0), ("middle", 0.5)] {
+                try await write(glass: harness.model, named: "native-panel-many-\(name)", scrolledTo: place)
+            }
+        }
+    }
+
     @Test func rightToLeft() async throws {
         try await Harness.run { harness async throws in
             try await harness.fill()
             await harness.open()
             let view = PanelView(model: harness.model).environment(\.layoutDirection, .rightToLeft)
             try await write(view, named: "panel-right-to-left", size: PanelViewTests.size)
+            try await write(glass: harness.model, named: "native-panel-right-to-left", .rightToLeft)
         }
     }
 

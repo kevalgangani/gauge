@@ -213,15 +213,21 @@ final class ClipPanelController {
 
 /// The keys.
 extension ClipPanelController {
-    /// Does what the key of `event` is for. False when it is for a field.
+    /// Does what the key of `event` is for. False when it is for a field or the control with the focus.
     private func take(_ event: NSEvent) -> Bool {
         guard isOpen, let panel else { return false }
+        // First, so that nothing behind a dialog or Quick Look gets a key.
         if let isTaken = takeInCover(event, in: panel) { return isTaken }
+        return !panel.isForControl(event) && takeForCards(event, in: panel)
+    }
+
+    /// The panel's own keys. What is none of them is typed in the search field.
+    private func takeForCards(_ event: NSEvent, in panel: ClipPanel) -> Bool {
         let command = PanelKeys.command(
             for: event, searchIsEmpty: model.search.isEmpty, searchHasSelection: panel.hasSelectedText,
             isComposing: panel.isComposing)
         switch command {
-        case nil: return false
+        case nil: return panel.typeInSearch(event)
         case .ignore: break
         case .move(let step): model.move(step)
         case .action(let action): model.press(action)
