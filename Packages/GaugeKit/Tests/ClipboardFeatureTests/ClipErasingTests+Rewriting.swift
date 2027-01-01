@@ -176,25 +176,31 @@ extension ClipErasingTests {
         }
     }
 
-    /// Whatever runs when it is called, only a rewrite stops.
+    /// Whatever runs when it is called, only a rewrite stops. How many of them do is up to how the threads take turns.
     @Test func onlyARewriteStops() async throws {
         try await Harness.run { harness in
             let store = harness.store
             let thread = Thread { while !Thread.current.isCancelled { store.interruptCleaning() } }
             thread.start()
             defer { thread.cancel() }
-            var stopped = 0
             let probe = try harness.database()
             for number in 0..<150 {
                 let clip = try await harness.save("text \(number) " + String(repeating: "word ", count: 500))
                 try await store.rename(clip.id, to: "name \(number)")
                 if number.isMultiple(of: 3) { try await store.delete([clip.id]) }
+                // If one gets through, the next would wait for its hour and there would be nothing to stop.
+                harness.wait(3_600)
                 try await store.clean(keepsFor: nil, limit: .max)
-                if try probe.scalarInteger(ClipSchema.owesRewrite) != nil { stopped += 1 }
             }
-            #expect(stopped > 0)
+            // This one surely doesn't begin.
+            try await store.delete([try await harness.save("last").id])
+            let request = await store.interrupter.request()
+            store.interruptCleaning()
+            try await store.clean(keepsFor: nil, limit: .max, since: request)
+            #expect(try probe.scalarInteger(ClipSchema.owesRewrite) == 1)
             thread.cancel()
             while !thread.isFinished { usleep(1_000) }
+            // Nothing is left of the calls.
             try await store.clean(keepsFor: nil, limit: .max)
             #expect(try probe.scalarInteger(ClipSchema.owesRewrite) == nil)
             #expect(try await store.count(.all, kind: nil, matching: "name") == 100)
