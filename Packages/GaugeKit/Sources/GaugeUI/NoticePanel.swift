@@ -8,12 +8,15 @@ public final class NoticePanel {
     private(set) var panel: NSPanel?
     private var hideWork: DispatchWorkItem?
 
-    /// A panel that shows nothing yet.
-    public init() {}
+    private let level: NSWindow.Level
+
+    /// A panel that shows nothing yet. `level` is how high it floats, for a notice that belongs over a higher window.
+    public init(level: NSWindow.Level = .statusBar) { self.level = level }
 
     /// Shows `notice` for `duration` seconds, in place of any that shows.
     public func show(_ notice: some View, for duration: TimeInterval) {
         let panel = panel ?? Self.makePanel()
+        panel.level = level
         self.panel = panel
         let host = NSHostingView(rootView: notice)
         panel.contentView = host

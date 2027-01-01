@@ -12,6 +12,7 @@ import Testing
 final class ToolClickTests {
     private let tool = PlainTool(menuBarID: "tool.second")
     private let controller: StatusBarController
+    private let activator = QuietActivator()
     /// How often the tool's primary action ran.
     private var ran = 0
     /// The menus that opened.
@@ -20,7 +21,7 @@ final class ToolClickTests {
     init() {
         controller = StatusBarController(
             features: [OrderItemsFeature(itemIDs: ["cpu"])], settings: SettingsStore(defaults: TestDefaults().defaults),
-            sampler: Sampler(), activator: QuietActivator())
+            sampler: Sampler(), activator: activator)
         controller.openMenu = { [unowned self] in opened.append(contentsOf: [$0.menu].compactMap(\.self)) }
     }
 
@@ -95,6 +96,25 @@ final class ToolClickTests {
             menu.delegate?.menuWillOpen?(menu)
         }
         #expect(await waitUntil { !self.controller.isAnyDropdownOpen })
+    }
+
+    /// As the history does, which opens over other apps: the app before the dropdown has to be known at once, and
+    /// not only when the dropdown is gone.
+    @Test(arguments: [true, false])
+    func aToolCanGiveTheFocusBackFirst(byIcon: Bool) async throws {
+        var given: pid_t?
+        tool.primaryAction = { given = self.controller.giveBackFocus() }
+        let statusItem = try show()
+        await controller.waitForItems()
+        controller.toggleDropdown(itemID: "cpu")
+        #expect(await waitUntil { self.controller.shownDropdownIDs == ["cpu"] })
+        activator.previous = 501
+        // A click closes the dropdown before it runs the tool. A shortcut doesn't.
+        if byIcon { try click(statusItem, .leftMouseUp) } else { tool.primaryAction?() }
+        #expect(given == 501)
+        #expect(controller.entries["cpu"]?.popover.isOpen == false)
+        #expect(await waitUntil { !self.controller.isAnyDropdownOpen })
+        #expect(controller.giveBackFocus() == nil)
     }
 
     /// VoiceOver has no right click.

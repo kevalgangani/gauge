@@ -1,0 +1,87 @@
+import AppKit
+import QuickLookUI
+
+/// What the panel's window asks the Mac, and how it hears that it is to close. Tests answer themselves.
+@MainActor
+struct PanelDesktop {
+    /// A screen, and the part of it that neither the menu bar nor the Dock takes.
+    struct Screen: Equatable {
+        let id: CGDirectDisplayID
+        let visible: CGRect
+    }
+
+    /// Puts the panel in front and gives it the keyboard. Tests don't: it would be taken from whoever uses the Mac.
+    var takeKeys: (ClipPanel) -> Void = { panel in
+        panel.orderFrontRegardless()
+        panel.makeKey()
+    }
+    /// Closes the dropdown of Gauge that is open or about to close, and gives the focus back to the app that had it
+    /// before. Returns that app, which comes forward a moment later; nil when there is nothing to give back.
+    var giveBackFocus: () -> pid_t? = { nil }
+    /// When the mouse button was pressed for the click that is being handled, in seconds since the Mac started; nil
+    /// when it isn't a click.
+    var clickBegan: () -> TimeInterval? = {
+        guard NSApplication.shared.currentEvent?.type == .leftMouseUp else { return nil }
+        let age = CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: .leftMouseDown)
+        return ProcessInfo.processInfo.systemUptime - age
+    }
+    /// Seconds since the Mac started, as events have them.
+    var uptime: () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }
+    /// Runs an action at each press of a mouse button that isn't on the panel, until what it returns is called. The
+    /// click does what it always does.
+    var watchClicks: @MainActor (ClipPanel, @escaping @MainActor () -> Void) -> @MainActor () -> Void = {
+        PanelDesktop.watchClicks(beside: $0, $1)
+    }
+    /// Every screen there is.
+    var screens: () -> [Screen] = { NSScreen.screens.compactMap(Screen.init) }
+    /// The one with the pointer.
+    var screenWithPointer: () -> Screen? = {
+        let screen = NSScreen.screens.first { NSMouseInRect(NSEvent.mouseLocation, $0.frame, false) }
+        return (screen ?? .main).flatMap(Screen.init)
+    }
+    var reducesMotion: () -> Bool = { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
+    /// Whether the panel has the keyboard, or something that belongs to it.
+    var hasKeys: (ClipPanel) -> Bool = { panel in
+        NSApplication.shared.windows.contains { $0.isKeyWindow && ($0 is QLPreviewPanel || $0.isPart(of: panel)) }
+    }
+    /// Selects files in Finder.
+    var showInFinder: ([URL]) -> Void = { NSWorkspace.shared.activateFileViewerSelecting($0) }
+    var openURL: (URL) -> Void = { NSWorkspace.shared.open($0) }
+
+    /// Tells of windows, menus and screens, and of Gauge itself.
+    var center = NotificationCenter.default
+    /// Tells of other apps, Spaces and sleep.
+    var workspace = NSWorkspace.shared.notificationCenter
+    /// Tells that the screen was locked.
+    var locks: NotificationCenter = DistributedNotificationCenter.default()
+
+    private static func watchClicks(
+        beside panel: ClipPanel, _ action: @escaping @MainActor () -> Void
+    ) -> @MainActor () -> Void {
+        let clicks: NSEvent.EventTypeMask = [.leftMouseDown, .rightMouseDown, .otherMouseDown]
+        let others = NSEvent.addGlobalMonitorForEvents(matching: clicks) { _ in MainActor.assumeIsolated(action) }
+        let own = NSEvent.addLocalMonitorForEvents(matching: clicks) { event in
+            MainActor.assumeIsolated { if event.window?.isPart(of: panel) != true { action() } }
+            return event
+        }
+        return { [others, own].compactMap(\.self).forEach(NSEvent.removeMonitor) }
+    }
+
+    /// What macOS calls that. It has no constant.
+    static let locked = Notification.Name("com.apple.screenIsLocked")
+}
+
+extension PanelDesktop.Screen {
+    fileprivate init?(_ screen: NSScreen) {
+        let key = NSDeviceDescriptionKey("NSScreenNumber")
+        guard let id = screen.deviceDescription[key] as? CGDirectDisplayID else { return nil }
+        self.init(id: id, visible: screen.visibleFrame)
+    }
+}
+
+extension NSWindow {
+    /// Whether it is `window`, or a popover, menu or sheet of it.
+    func isPart(of window: NSWindow) -> Bool {
+        self === window || (sheetParent ?? parent)?.isPart(of: window) == true
+    }
+}

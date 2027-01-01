@@ -36,6 +36,14 @@ extension StatusBarController: NSPopoverDelegate {
         }
     }
 
+    /// Closes an open dropdown and gives focus back now, and not only once the dropdown is gone. For a window that
+    /// gets the keyboard while the user's app stays the active one. Returns that app's process, as
+    /// ``DropdownActivating/returnFocus()`` does, also for a dropdown that is closing already.
+    func giveBackFocus() -> pid_t? {
+        closeAllDropdowns(nil)
+        return activator.returnFocus()
+    }
+
     /// Opens or closes the dropdown of the instance with `itemID`, as a click on it does.
     func toggleDropdown(itemID: String) {
         // AppKit raises an exception for a popover at a view without a window.

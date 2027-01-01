@@ -113,3 +113,8 @@ final class Gate {
 
     func open() { isOpen = true }
 }
+
+extension PanelModel {
+    /// Opens it and waits for the list.
+    func willOpen(from app: pid_t?) async { await begin(from: app).value }
+}
