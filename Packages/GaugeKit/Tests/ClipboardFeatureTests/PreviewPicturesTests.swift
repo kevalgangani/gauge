@@ -64,6 +64,15 @@ enum MadeUpPicture {
         return CGImageDestinationFinalize(target) ? data as Data : Data()
     }
 
+    /// An icon of 64 by 64 pixels with `picture` in it, which is usually a PNG.
+    static func icon(holding picture: Data) -> Data {
+        var icon = Data([0, 0, 1, 0, 1, 0, 64, 64, 0, 0, 1, 0, 32, 0])
+        for number in [UInt32(picture.count), 22] {
+            withUnsafeBytes(of: number.littleEndian) { icon.append(contentsOf: $0) }
+        }
+        return icon + picture
+    }
+
     static func depth(of data: Data) -> Int? {
         let source = CGImageSourceCreateWithData(data as CFData, nil)
         let properties = source.flatMap { CGImageSourceCopyPropertiesAtIndex($0, 0, nil) } as? [CFString: Any]
@@ -140,11 +149,9 @@ enum MadeUpPicture {
     }
 
     /// Those that pages use say how deep they are. One that doesn't is refused.
-    @Test(arguments: [UTType.png, .jpeg, .gif, .ico, UTType("public.avif") ?? .data])
+    @Test(arguments: [UTType.png, .jpeg, .gif, .ico])
     func theUsualKindsAreRead(_ type: UTType) throws {
         let data = MadeUpPicture.data(64, 64, type: type)
-        // A Mac without an encoder for one, such as a virtual one, can't make it.
-        guard !data.isEmpty else { return }
         #expect(try small(data).width == 64)
     }
 
@@ -161,11 +168,11 @@ enum MadeUpPicture {
         #expect(try small(MadeUpPicture.data(64, 64, type: .ico, frames: 2)).width == 64)
     }
 
-    /// What such a file says about its size can be wrong, and ImageIO believes the picture inside. One can also say
-    /// that it is an AVIF, which is the same container.
+    /// What such a file says about its size can be wrong by far, whatever it calls itself.
     @Test(arguments: [UTType.heic, UTType("public.avif") ?? .data])
-    func whatIsInsideAContainerCounts(_ type: UTType) throws {
+    func aContainerIsNotRead(_ type: UTType) throws {
         let data = MadeUpPicture.data(64, 64, type: type)
+        // A Mac without an encoder for one, such as a virtual one, can't make it.
         guard !data.isEmpty else { return }
         for (brand, kind) in [("heic", "public.heic"), ("mif1", "public.heif"), ("avif", "public.avif")] {
             var renamed = data
@@ -174,8 +181,11 @@ enum MadeUpPicture {
                 renamed.replaceSubrange(start..<(start + 4), with: Data(brand.utf8))
             }
             #expect(MadeUpPicture.look(at: renamed)?.type == kind)
-            #expect((PreviewPictures.small(renamed) != nil) == (type != .heic && brand == "avif"), "\(brand)")
+            #expect(PreviewPictures.small(renamed) == nil, "\(brand)")
+            #expect(PreviewPictures.small(MadeUpPicture.icon(holding: renamed)) == nil, "\(brand)")
         }
+        // The icon is a sound one otherwise.
+        #expect(try small(MadeUpPicture.icon(holding: MadeUpPicture.data(64, 64))).width == 64)
     }
 
     @Test func webPIsRead() throws {

@@ -171,7 +171,10 @@ final class PageRequest: NSObject, Sendable {
         var isPage: Bool
 
         static let page = Wanted(accept: "text/html,application/xhtml+xml", limit: 1 << 20, isPage: true)
-        static func picture(limit: Int) -> Wanted { Wanted(accept: "image/*", limit: limit, isPage: false) }
+        /// Some sites choose by this what they send, so those that ``PreviewPictures`` reads come first. The last is
+        /// for sites that would otherwise send nothing.
+        private static let pictures = "image/webp,image/png,image/jpeg,image/gif,image/x-icon,image/*;q=0.1"
+        static func picture(limit: Int) -> Wanted { Wanted(accept: pictures, limit: limit, isPage: false) }
 
         func takes(_ type: String?) -> Bool {
             guard let type = type?.lowercased() else { return false }

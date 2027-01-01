@@ -108,6 +108,10 @@ import Testing
             _ = await site.fetcher.page(site.url("/a"))
             _ = await site.fetcher.picture(site.url("/c.png"))
             #expect(site.requests.count == 3)
+            // Some sites choose the kind of a picture by this.
+            let accept = site.requests.last?.value(forHTTPHeaderField: "Accept") ?? ""
+            #expect(accept.hasPrefix("image/webp,image/png,image/jpeg,image/gif,image/x-icon,"))
+            #expect(!accept.contains("avif") && !accept.contains("hei"))
             for request in site.requests {
                 let headers = request.allHTTPHeaderFields ?? [:]
                 #expect(Set(headers.keys) == ["Accept", "Accept-Encoding", "Accept-Language", "User-Agent"])

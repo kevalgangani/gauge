@@ -6,20 +6,20 @@ import UniformTypeIdentifiers
 enum PreviewPictures {
     /// The most room a picture may take in memory, in bytes, as ``fits(width:height:depth:isMoving:)`` counts it: a
     /// small file can be a huge picture. That is an estimate, as what ImageIO really takes depends on the kind.
-    /// Measured at this limit on macOS 27.3, it was 140 MB for a lossless WebP, 120 MB for an AVIF, 75 MB for other
-    /// WebP, moving or not, and 60 MB or less for the rest.
+    /// Measured at this limit on macOS 27.3, it was 140 MB for a lossless WebP, 75 MB for other WebP, moving or not,
+    /// 72 MB for an ICO, 56 MB for a PNG of 16 bits, 43 MB for a moving GIF or PNG, 19 MB for a PNG of 8 bits and
+    /// 15 MB for a JPEG.
     private static let mostBytes = 64_000_000.0
-    private static let avif = "public.avif"
     /// The most sizes of an icon that are looked at.
     private static let mostSizes = 32
     private static let quality = 0.8
 
     /// Those that pages use, and that are pixels and nothing else. ImageIO also reads PDF, raw photos, and TIFF, which
-    /// packs huge pictures into small files. HEIC isn't among them, as its file can claim to be smaller than the
-    /// picture in it, and ImageIO finds out only while it reads that.
+    /// packs huge pictures into small files. HEIC and AVIF aren't among them: their container can hold a picture far
+    /// larger than it says, and ImageIO finds out only while it reads that.
     private static let types: Set<String> = [
         UTType.png.identifier, UTType.jpeg.identifier, UTType.gif.identifier, UTType.webP.identifier,
-        UTType.ico.identifier, avif,
+        UTType.ico.identifier,
     ]
 
     /// `data` as a JPEG of at most `width` pixels, or as a PNG when it has transparency, and with nothing of what else
@@ -27,7 +27,7 @@ enum PreviewPictures {
     static func small(_ data: Data, width: Int = 900) -> Data? {
         let options = [kCGImageSourceShouldCache: false] as CFDictionary
         guard let source = CGImageSourceCreateWithData(data as CFData, options),
-            let type = CGImageSourceGetType(source) as String?, types.contains(type), type != avif || isOnlyAV1(data),
+            let type = CGImageSourceGetType(source) as String?, types.contains(type),
             let (index, size) = largest(in: source, isIcon: type == UTType.ico.identifier)
         else { return nil }
         let scale = min(1, Double(width) / size.width, Double(2 * width) / size.height)
@@ -38,28 +38,6 @@ enum PreviewPictures {
             kCGImageSourceThumbnailMaxPixelSize: side, kCGImageSourceShouldCacheImmediately: true,
         ]
         return CGImageSourceCreateThumbnailAtIndex(source, index, thumbnail as CFDictionary).flatMap(encoded)
-    }
-
-    /// Whether all pictures in the AVIF `data` are AV1. It is the same container as HEIC, and ImageIO goes by the name
-    /// at its start alone, so one that says AVIF can have a picture of HEIC, or of another kind, in it.
-    private static func isOnlyAV1(_ data: Data) -> Bool {
-        // A film has its pictures in this, and a page's picture has none.
-        guard data.range(of: Data("moov".utf8)) == nil else { return false }
-        // Each thing in the container has an entry with this name, which says what it is.
-        let entry = Data("infe".utf8)
-        // not a text: names in the file
-        let known = ["av01", "grid", "Exif", "mime"].map { Data($0.utf8) }
-        var hasPicture = false
-        var rest = data[...]
-        while let found = rest.range(of: entry) {
-            rest = rest[found.upperBound...]
-            // After it come the version, three flags, the number of the thing in two or four bytes, and two more.
-            guard let version = rest.first, version == 2 || version == 3 else { return false }
-            let kind = rest.dropFirst(version == 2 ? 8 : 10).prefix(4)
-            guard known.contains(kind) else { return false }
-            hasPicture = true
-        }
-        return hasPicture
     }
 
     /// Whether a picture of that many pixels, with `depth` bits for each color, is small enough to be read. All of the
