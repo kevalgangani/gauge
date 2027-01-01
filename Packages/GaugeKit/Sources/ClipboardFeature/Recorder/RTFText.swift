@@ -8,7 +8,9 @@ enum RTFText {
         // AppKit reads RTF by itself. HTML it would hand to WebKit, which opens what the page names.
         let options = [NSAttributedString.DocumentReadingOptionKey.documentType: NSAttributedString.DocumentType.rtf]
         guard let text = try? NSAttributedString(data: source, options: options, documentAttributes: nil),
-            let markup = String(data: data, encoding: .utf8)
+            let markup = String(data: data, encoding: .utf8),
+            // All of it may be in a group that was passed over.
+            !text.string.allSatisfy(\.isWhitespace)
         else { return nil }
         return [markup, text.string]
     }
@@ -17,7 +19,7 @@ enum RTFText {
     /// knows the name of, and one that isn't there takes milliseconds: a small text can name thousands.
     private static func withoutFonts(_ data: Data) -> Data? {
         let bytes = [UInt8](data)
-        guard hasOnlyWesternBytes(data, bytes) else { return nil }
+        guard hasOnlyWesternBytes(data, bytes), !hasBinaryData(data, bytes) else { return nil }
         let table = Data(#"\fonttbl"#.utf8)
         // Of the same length, so nothing else moves.
         let skipped = Data(#"\*\fonts"#.utf8)
@@ -31,6 +33,16 @@ enum RTFText {
             result.replaceSubrange(start..<end, with: skipped)
         }
         return result
+    }
+
+    /// Whether `\bin` is anywhere. What follows it are bytes, also where they look like the end of a group, and
+    /// AppKit doesn't know that in a group it passes over.
+    private static func hasBinaryData(_ data: Data, _ bytes: [UInt8]) -> Bool {
+        let word = Data(#"\bin"#.utf8)
+        return places(of: word, in: data).contains { place in
+            let end = place + word.count
+            return end >= bytes.count || !isLetter(bytes[end])
+        }
     }
 
     /// Whether every letter can be told without its font. One above 127 can't, unless all fonts are Western.
@@ -48,9 +60,20 @@ enum RTFText {
                 return allowed.contains { value.elementsEqual($0.utf8) }
             }
         }
-        let pages = follows(#"\ansicpg"#, ["1252"])
-        return !pages.isEmpty && pages.allSatisfy { $0 } && follows(#"\fcharset"#, ["0", "1", "2"]).allSatisfy { $0 }
+        // What is said after a letter isn't for that one.
+        guard let page = places(of: Data(#"\ansicpg"#.utf8), in: data).first, isInHeader(page, bytes) else {
+            return false
+        }
+        return follows(#"\ansicpg"#, ["1252"]).allSatisfy { $0 }
+            && follows(#"\fcharset"#, ["0", "1", "2"]).allSatisfy { $0 }
             && follows(#"\cpg"#, []).isEmpty
+    }
+
+    /// Whether there are only control words before `place`, as at the start of any RTF.
+    private static func isInHeader(_ place: Int, _ bytes: [UInt8]) -> Bool {
+        // They take a few dozen bytes.
+        guard place <= 500, let start = String(bytes: bytes[..<place], encoding: .ascii) else { return false }
+        return start.wholeMatch(of: /\{(?:\\[a-z]+(?:-?[0-9]+)?\s*)+/) != nil
     }
 
     private static func places(of word: Data, in data: Data) -> [Int] {

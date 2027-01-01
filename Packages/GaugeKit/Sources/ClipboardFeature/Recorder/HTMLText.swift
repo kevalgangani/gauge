@@ -25,6 +25,13 @@ struct HTMLText {
         "cedil": "\u{327}", "ring": "\u{30A}", "caron": "\u{30C}",
     ]
 
+    /// The names of ``named`` that browsers know without the semicolon too, as they do most letters with a mark.
+    private static let openNames: Set<String> = [
+        "amp", "lt", "gt", "quot", "nbsp", "shy", "laquo", "raquo", "middot", "copy", "reg", "deg", "szlig", "aelig",
+        // not a text: letters of Danish and Norwegian
+        "AElig", "oslash", "Oslash",
+    ]
+
     private let bytes: [UInt8]
     private var index = 0
     private var text: [UInt8] = []
@@ -165,30 +172,51 @@ struct HTMLText {
     // MARK: Characters written by name or number
 
     /// `bytes` with the characters that are written by name or number. One that isn't known stays as it is, or if
-    /// `isStrict`, makes it nil.
+    /// `isStrict`, makes it nil, as does one without its semicolon.
     private static func decoded(_ bytes: [UInt8], isStrict: Bool) -> String? {
         var result: [UInt8] = []
         var index = 0
         while let start = bytes[index...].firstIndex(of: UInt8(ascii: "&")) {
             result += bytes[index..<start]
-            let name = bytes[(start + 1)...].prefix { isLetter($0) || isDigit($0) || $0 == UInt8(ascii: "#") }
-            let hasEnd = name.endIndex < bytes.count && bytes[name.endIndex] == UInt8(ascii: ";")
+            let name = name(in: bytes[(start + 1)...])
+            index = name.endIndex
             if name.isEmpty {
                 result.append(bytes[start])
-                index = start + 1
-            } else if hasEnd, let character = String(bytes: name, encoding: .utf8).flatMap(character) {
+                continue
+            }
+            let next = index < bytes.count ? bytes[index] : nil
+            let hasEnd = next == UInt8(ascii: ";")
+            if hasEnd || !isStrict, let word = String(bytes: name, encoding: .utf8), let character = character(word),
+                hasEnd || isKnownOpen(word, before: next)
+            {
                 result += Array(character.utf8)
-                index = name.endIndex + 1
+                if hasEnd { index += 1 }
             } else if isStrict {
-                // Browsers know some without the semicolon too.
                 return nil
             } else {
-                result += bytes[start..<name.endIndex]
-                index = name.endIndex
+                result += bytes[start..<index]
             }
         }
         result += bytes[index...]
         return String(bytes: result, encoding: .utf8)
+    }
+
+    /// The name or number `bytes` begin with. A number ends at its last digit, whatever follows.
+    private static func name(in bytes: ArraySlice<UInt8>) -> ArraySlice<UInt8> {
+        guard bytes.first == UInt8(ascii: "#") else { return bytes.prefix { isLetter($0) || isDigit($0) } }
+        let number = bytes.dropFirst()
+        let isHex = number.first.map(small) == UInt8(ascii: "x")
+        let digits = number.dropFirst(isHex ? 1 : 0).prefix {
+            isDigit($0) || isHex && (UInt8(ascii: "a")...UInt8(ascii: "f")).contains(small($0))
+        }
+        return bytes[bytes.startIndex..<digits.endIndex]
+    }
+
+    /// Whether a browser takes `name` in an attribute for a character though `next` isn't a semicolon. With a `=` it
+    /// is a part of an address.
+    private static func isKnownOpen(_ name: String, before next: UInt8?) -> Bool {
+        if name.hasPrefix("#") { return true }
+        return next != UInt8(ascii: "=") && (named[name] == nil || openNames.contains(name))
     }
 
     /// The character for `eacute`, `#233` or `#xE9`.

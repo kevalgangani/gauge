@@ -44,6 +44,10 @@ import Testing
     @Test(arguments: [
         "<p class=\"secret project\">a</p>", "<!-- Secret Project -->a", "<style>/* secret project */</style>a",
         "<a title=\"secret&nbsp;project\">a</a>",
+        // Browsers know these without the semicolon.
+        "<a title=\"secret&nbsp project\">a</a>", "<a title='secret&nbsp\nproject'>a</a>",
+        "<a title=\"&#115ecret project\">a</a>", "<a title=\"&#115ecret; project\">a &#115ecret project</a>",
+        "<a title=\"secret&#x20project\">a</a>", "<a title=\"secr&shy&shy;et project\">a</a>",
     ])
     func aWordInTheMarkupLeavesTheHTMLOut(_ html: String) { #expect(!keeps("public.html", Data(html.utf8))) }
 
@@ -51,6 +55,17 @@ import Testing
         let html = Data("<a href=\"https://a.com/?q=1&copy=Falcon\">a</a>".utf8)
         #expect(!keeps("public.html", html, "falcon") && !keeps("public.html", html, "copy"))
         #expect(keeps("public.html", html, "eagle"))
+    }
+
+    /// Without a semicolon it is no character when more of a name or a `=` follows.
+    @Test func thePartsOfAnAddressStayAsTheyAre() {
+        let html = Data("<a href=\"https://a.com/?a=1&b=2&nbsp=3&nbspace=4&#=5\">a</a>".utf8)
+        for word in ["?a=1&b=2&", "2&nbsp=3", "&nbspace=4&#=5"] { #expect(!keeps("public.html", html, word)) }
+        #expect(keeps("public.html", html))
+    }
+
+    @Test func aLetterWrittenByNameNeedsNoSemicolon() {
+        #expect(!keeps("public.html", Data("<a title=\"caf&eacute\">a</a>".utf8), "café"))
     }
 
     @Test(arguments: [
@@ -89,12 +104,18 @@ import Testing
         #"{\rtf1 my \b secret\b0\~pro\i ject}"#, #"{\rtf1{\fonttbl{\f0 Arial;}}\f0 secret\par project}"#,
         #"{\rtf1{\info{\title secret project}}a}"#, #"{\rtf1 x\fonttbl{\f0 a;}se\b cret project}"#,
         #"{\rtf1 \{\fonttbl{\f0 a;}se\b cret project}"#, #"{\rtf1 \u115 ?ecret project}"#,
+        // What is in a group that is passed over, or after bytes that only some readers pass over.
+        #"{\rtf1{\fonttbl\f0 \bin2 }}se\b cret project}"#, #"{\rtf1{\fonttbl{\f0 Helvetica;}se\b cret project}}"#,
+        #"{\rtf1 a{\pict\bin1 }}b}"#,
     ])
     func aWordOnlyInRTFLeavesTheRTFOut(_ rtf: String) { #expect(!keeps("public.rtf", Data(rtf.utf8))) }
 
     @Test(arguments: [
         #"{\rtf1\ansi\ansicpg1252{\fonttbl\f0\fswiss\fcharset0 Helvetica;}\f0 my project, caf\'e9}"#,
         #"{\rtf1\ansi\ansicpg1252{\fonttbl{\f0\fcharset204 Arial;}}\f0 my project}"#,
+        // Only looks like the other one: the tray of a printer.
+        #"{\rtf1\ansi\binfsxn7{\fonttbl{\f0 Arial;}}\f0 my project}"#,
+        "{\\rtf1\\adeflang1025\\ansi\r\n\\ansicpg1252{\\fonttbl{\\f0 Arial;}}\\f0 caf\\'e9}",
     ])
     func otherRTFIsKept(_ rtf: String) { #expect(keeps("public.rtf", Data(rtf.utf8))) }
 
@@ -102,6 +123,11 @@ import Testing
     @Test func lettersOfAnotherAlphabetAreReadOrLeaveTheRTFOut() {
         let accent = #"{\rtf1\ansi\ansicpg1252{\fonttbl\f0\fcharset0 Helvetica;}\f0 caf\b \'e9}"#
         #expect(!keeps("public.rtf", Data(accent.utf8), "café"))
+        // Said after the letter, the code page comes too late.
+        for late in [
+            #"{\rtf1{\fonttbl{\f0 Helvetica;}}\plain caf\b \'e9\ansicpg1252 }"#,
+            #"{\rtf1 caf\b \'e9\ansicpg1252 }"#, #"{\rtf1{\fonttbl{\f0 a;}}\ansicpg1252 caf\b \'e9}"#,
+        ] { #expect(!keeps("public.rtf", Data(late.utf8), "café")) }
         let cyrillic = #"{\rtf1\ansi\ansicpg1252{\fonttbl{\f0\fcharset204 Arial;}}\f0\'e0\'e1}"#
         #expect(!keeps("public.rtf", Data(cyrillic.utf8)))
         #expect(!keeps("public.rtf", Data(#"{\rtf1 \'e9}"#.utf8)))
