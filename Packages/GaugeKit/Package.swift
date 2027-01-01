@@ -132,7 +132,7 @@ let package = Package(
             resources: [.process("Resources/Localizable.xcstrings")]),
         .testTarget(
             name: "SwitcherFeatureTests",
-            dependencies: ["SwitcherFeature", "GaugeCore", "GaugeUI", "GaugeTestSupport"]),
+            dependencies: ["SwitcherFeature", "GaugeCore", "GaugeUI", "HotkeyKit", "GaugeTestSupport"]),
         // The Copy Text tool: reads the text in an area of the screen, in a process of its own.
         .target(
             name: "CopyTextFeature", dependencies: ["GaugeUI"],
@@ -151,7 +151,7 @@ let package = Package(
             dependencies: [
                 "GaugeUI", "CPUFeature", "GPUFeature", "MemoryFeature", "SensorsFeature", "NetworkFeature",
                 "DiskFeature", "BatteryFeature", "BluetoothFeature", "SoundFeature", "KeepAwakeFeature",
-                "ClockFeature", "SwitcherFeature", "CopyTextFeature", "ClipboardFeature",
+                "ClockFeature", "SwitcherFeature", "CopyTextFeature", "ClipboardFeature", "HotkeyKit",
             ]),
         .testTarget(
             name: "GaugeFeaturesTests",

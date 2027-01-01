@@ -133,9 +133,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func setClipboardHotkeysOnceOn() {
         DefaultToolHotkeys.whenOn { [clipboard] in
             clipboard.isEnabled
-        } run: { [dropdownHotkeys] in
+        } run: { [dropdownHotkeys, appSwitcher] in
             DefaultToolHotkeys.setOnce(
-                store: HotkeyCenter.shared, defaults: .standard, names: dropdownHotkeys.names)
+                store: HotkeyCenter.shared, defaults: .standard, names: dropdownHotkeys.names,
+                inUse: FeatureRegistry.ownHotkeys(of: appSwitcher))
             dropdownHotkeys.refresh()
         }
     }

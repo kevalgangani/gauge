@@ -141,8 +141,9 @@ final class AppPagePicturesTests {
         defer { app.clipboard.isEnabled = false }
         try await write(.clipboard, named: "clipboard-off")
         app.clipboard.isEnabled = true
-        DefaultToolHotkeys.setOnce(store: shortcuts, defaults: TestDefaults().defaults, names: hotkeys.names)
+        DefaultToolHotkeys.setOnce(store: shortcuts, defaults: TestDefaults().defaults, names: hotkeys.names, inUse: [])
         try await write(.clipboard, named: "clipboard-on")
+        try await write(.clipboard, named: "clipboard-on-whole", height: 1080)
     }
 
     /// The sheet about macOS's permission, which this Mac may never ask for, in each of its steps.

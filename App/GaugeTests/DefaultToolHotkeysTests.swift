@@ -14,7 +14,9 @@ import Testing
     private let showKeys = Hotkey(carbonKeyCode: 9, carbonModifiers: cmdKey | shiftKey)
     private let pasteNextKeys = Hotkey(carbonKeyCode: 9, carbonModifiers: cmdKey | controlKey)
 
-    private func set() { DefaultToolHotkeys.setOnce(store: store, defaults: defaults, names: names) }
+    private func set(inUse: [Hotkey] = []) {
+        DefaultToolHotkeys.setOnce(store: store, defaults: defaults, names: names, inUse: inUse)
+    }
 
     @Test func firstTurningOnSetsBothKeys() {
         set()
@@ -32,6 +34,13 @@ import Testing
         store.setHotkey(nil, named: "copyText.area")
         set()
         #expect(store.hotkey(named: "clipboard.show") == nil)
+    }
+
+    /// The App Switcher keeps its keys in its own settings, and sees them before any shortcut does.
+    @Test func aKeyOfTheAppSwitcherIsLeftOut() {
+        set(inUse: [showKeys])
+        #expect(store.hotkey(named: "clipboard.show") == nil)
+        #expect(store.hotkey(named: "clipboard.pasteNext") == pasteNextKeys)
     }
 
     @Test func removedKeysStayRemoved() {
