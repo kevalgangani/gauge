@@ -15,6 +15,17 @@ enum PanelCommand: Equatable {
     case ignore
 }
 
+/// What becomes of a key with Command that isn't the panel's own.
+enum LeftoverKey {
+    /// Gauge's main menu gets it, where the commands for editing are.
+    case menu
+    /// The search field gets it, past the menu.
+    case field
+    case close
+    /// It is swallowed. The menu bar shows the menus of another app, so Gauge mustn't quit or hide.
+    case nothing
+}
+
 /// Tells the keys of the panel from those its search field gets.
 enum PanelKeys {
     /// What the key of `event` does; nil when the search field gets it.
@@ -75,6 +86,24 @@ enum PanelKeys {
         default: digit(of: event).map { .quickPaste($0) }
         }
     }
+
+    /// What becomes of a key with Command for which ``command(for:searchIsEmpty:searchHasSelection:isComposing:)`` has
+    /// nothing.
+    static func leftover(_ event: NSEvent) -> LeftoverKey {
+        if fieldKeys.contains(Int(event.keyCode)) { return .field }
+        let others = event.modifierFlags.intersection([.shift, .option, .control])
+        return switch letter(of: event) {
+        case "w" where others.isEmpty: .close
+        case "z" where others == .shift: .menu
+        case "x", "c", "v", "a", "z", ",": others.isEmpty ? .menu : .nothing
+        default: .nothing
+        }
+    }
+
+    /// With Command they move in a text or delete some of it.
+    private static let fieldKeys: Set = [
+        kVK_Delete, kVK_ForwardDelete, kVK_LeftArrow, kVK_RightArrow, kVK_UpArrow, kVK_DownArrow, kVK_Home, kVK_End,
+    ]
 
     private static func isReturn(_ key: Int) -> Bool { key == kVK_Return || key == kVK_ANSI_KeypadEnter }
 

@@ -9,8 +9,9 @@ protocol DropdownActivating {
     /// Makes the dropdown's window key.
     func makeKey(_ window: NSWindow?)
     /// Gives focus back to the app that was frontmost before `activateApp`, if Gauge still
-    /// has it.
-    func returnFocus()
+    /// has it. Returns that app's process, which comes forward a moment later; nil when nothing is given back.
+    @discardableResult
+    func returnFocus() -> pid_t?
 }
 
 /// Opens dropdowns active, in one click.
@@ -60,11 +61,14 @@ final class AppDropdownActivator: DropdownActivating {
     /// Does nothing if the user already switched to another app (Gauge is no longer
     /// active), the previous app quit, or Settings is open (Gauge is then a regular app
     /// that keeps focus).
-    func returnFocus() {
-        guard let previous else { return }
+    func returnFocus() -> pid_t? {
+        guard let previous else { return nil }
         self.previous = nil
-        guard NSApp.isActive, NSApp.activationPolicy() == .accessory, !previous.isTerminated else { return }
+        guard NSApp.isActive, NSApp.activationPolicy() == .accessory, !previous.isTerminated else {
+            return nil
+        }
         NSApp.yieldActivation(to: previous)
         previous.activate(from: .current, options: [])
+        return previous.processIdentifier
     }
 }

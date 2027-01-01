@@ -1,25 +1,6 @@
 import Foundation
 import Observation
 
-/// What the panel asks before it does something.
-enum PanelDialog: Equatable {
-    /// Changing a text. ``PanelModel/text(of:)`` has all of it.
-    case edit(Clip)
-    case rename(Clip)
-    /// Making a collection, and putting these items into it.
-    case newCollection(for: [Int64])
-    /// Whether these items are to be deleted.
-    case delete([Int64])
-}
-
-/// What went wrong, for the panel to say. It has nothing of what was copied.
-enum PanelProblem: Equatable {
-    /// The list couldn't be read.
-    case loading
-    /// What the user wanted last wasn't done.
-    case action
-}
-
 /// What the panel shows, and what is selected in it. It knows no view and no window.
 ///
 /// The list is read from the store, a part at a time and again after each change. Each reading has a number, and only
@@ -61,6 +42,8 @@ final class PanelModel {
     /// What went wrong last; nil once it is right again, or the user does something else.
     var problem: PanelProblem?
     private(set) var isOpen = false
+    /// Whether the store answered since it was opened, if only with a ``problem``. Until then there is nothing to show.
+    private(set) var hasLoaded = false
 
     /// Closes the window. It has lost the keyboard when this returns: ⌘V would go there otherwise.
     @ObservationIgnored var closePanel: () -> Void = {}
@@ -80,7 +63,7 @@ final class PanelModel {
     @ObservationIgnored let recorder: Recorder
     @ObservationIgnored let paster: Paster
     @ObservationIgnored let settings: ClipboardSettings
-    @ObservationIgnored let openURL: (URL) -> Void
+    @ObservationIgnored var openURL: (URL) -> Void
 
     /// The app that was in front when the panel was opened.
     @ObservationIgnored private(set) var app: pid_t?
@@ -110,8 +93,8 @@ final class PanelModel {
     @ObservationIgnored private var startsSelection = true
     /// What a stopped paste left.
     @ObservationIgnored private var left: [Int64] = []
-    /// The steps of arrow keys that came before the list they are meant for.
-    @ObservationIgnored private var steps: [Int] = []
+    /// What arrow keys and ⌘A are to do, which came before the list they are meant for.
+    @ObservationIgnored private var steps: [() -> Void] = []
     /// Whether the user selected, searched for or did something since it was opened.
     @ObservationIgnored private var hasChosen = false
     /// Where a range begins.
@@ -137,22 +120,25 @@ final class PanelModel {
 
     // MARK: Opening and closing
 
-    /// Lists everything and selects the newest, or what a stopped paste left. To be called before the panel shows,
-    /// with the app in front. Until ``didClose()``, no cleaning keeps the store busy.
-    func willOpen(from app: pid_t?) async {
+    /// Lists everything and selects the newest, or what a stopped paste left. To be called as the panel opens, with
+    /// the app in front. Nothing of the last time is left when this returns, and keys can act at once; the task ends
+    /// when the list is there. Until ``didClose()``, no cleaning keeps the store busy.
+    @discardableResult
+    func begin(from app: pid_t?) -> Task<Void, Never> {
         didClose()
         self.app = app
         opening += 1
         recorder.holdCleaning()
         (search, filter, kind) = ("", .all, nil)
-        if shown != query { (clips, total) = ([], 0) }
+        (clips, total, selection, hasLoaded) = ([], 0, [], false)
         (shown, needsAll, limit) = (nil, true, Self.pageSize)
         (startsSelection, hasChosen, lookedFor, steps) = (true, false, [:], [])
         isOpen = true
         listening = Task { [weak self, changes = store.changes()] in
             for await _ in changes { await self?.load() }
         }
-        await load()
+        read()
+        return Task { await loaded() }
     }
 
     /// Hides what was shown, and ends all that isn't needed any more. To be called however the panel closes.
@@ -269,7 +255,7 @@ final class PanelModel {
         } catch {
             guard number == reading else { return }
             log(error)
-            problem = .loading
+            (problem, hasLoaded) = (.loading, true)
             limit = max(Self.pageSize, clips.count)
             // They aren't what was searched for.
             if shown != nil, query != shown { (clips, total) = ([], 0) }
@@ -284,7 +270,7 @@ final class PanelModel {
         let new = (isAll ? [] : old) + found.filter { !known.contains($0.id) }.map(presentable)
         if new != old { clips = new }
         let isOther = shown != nil && shown != query
-        (shown, needsAll) = (query, false)
+        (shown, needsAll, hasLoaded) = (query, false, true)
         if problem == .loading { problem = nil }
         if startsSelection {
             let listed = Set(new.map(\.id))
@@ -292,7 +278,7 @@ final class PanelModel {
             selection = kept.isEmpty ? new.first.map { [$0.id] } ?? [] : kept
             (startsSelection, left, anchor) = (false, [], selection.last)
             let steps = steps
-            for step in steps { move(step) }
+            for step in steps { step() }
             self.steps = []
         } else {
             // The neighbors in another list say nothing.
@@ -333,8 +319,13 @@ extension PanelModel {
         }
     }
 
-    /// Selects every item that is loaded.
+    /// Selects every item that is loaded, or that is about to be.
     func selectAll() {
+        if awaitsSelection {
+            hasChosen = true
+            steps.append { [weak self] in self?.selectAll() }
+            return
+        }
         choose()
         selection = clips.map(\.id)
     }
@@ -347,7 +338,7 @@ extension PanelModel {
     func move(_ step: Int) {
         if awaitsSelection {
             hasChosen = true
-            steps.append(step)
+            steps.append { [weak self] in self?.move(step) }
             return
         }
         guard !clips.isEmpty else { return }

@@ -64,7 +64,7 @@ import Testing
     /// A tool whose panel never shows.
     private func tool(_ harness: RecorderHarness) -> Clipboard {
         Clipboard(
-            settings: harness.settings, recorder: harness.recorder, desktop: PanelDesktop(isOnScreen: false),
+            settings: harness.settings, recorder: harness.recorder, desktop: PanelDesktop(takeKeys: { _ in }),
             readText: { _ in nil })
     }
 
@@ -92,7 +92,6 @@ import Testing
             for run in [try #require(tool.primaryAction), try #require(tool.shortcuts.first).action, show] {
                 run()
                 #expect(panel.isOpen)
-                #expect(await waitUntil { panel.isShown })
                 run()
                 #expect(!panel.isOpen)
             }

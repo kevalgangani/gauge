@@ -58,8 +58,12 @@ public enum FeatureRegistry {
 
     /// Clipboard, off until it's turned on in Settings. It keeps what is copied in `directory`, a folder of its own.
     /// With nil, as under unit tests, it reads and saves nothing. It doesn't read text in pictures yet.
-    @MainActor public static func makeClipboard(directory: URL?) -> any MenuBarTool {
-        Clipboard(directory: directory) { _ in nil }
+    /// `giveBackFocus` closes an open dropdown, gives the focus back to the app before it and returns that app's
+    /// process; nil when there is nothing to give back.
+    @MainActor public static func makeClipboard(
+        directory: URL?, giveBackFocus: @escaping @MainActor () -> pid_t?
+    ) -> any MenuBarTool {
+        Clipboard(directory: directory, giveBackFocus: giveBackFocus) { _ in nil }
     }
 
     /// In a process that was started only to read a text for Copy Text: does so and ends it.

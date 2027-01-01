@@ -29,7 +29,7 @@ extension Clipboard: MenuBarTool {
     /// Opens the history, or closes it. The menu then opens on a right click.
     public var primaryAction: (@MainActor () -> Void)? {
         guard let panel else { return nil }
-        return { panel.toggle() }
+        return { panel.iconClicked() }
     }
 
     /// The menu's lines. The app adds the one that opens Settings.

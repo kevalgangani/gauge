@@ -10,8 +10,21 @@ struct PanelDesktop {
         let visible: CGRect
     }
 
-    /// False in tests, which would otherwise take the keyboard from whoever uses the Mac.
-    var isOnScreen = true
+    /// Puts the panel in front and gives it the keyboard. Tests don't: it would be taken from whoever uses the Mac.
+    var takeKeys: (ClipPanel) -> Void = { panel in
+        panel.orderFrontRegardless()
+        panel.makeKey()
+    }
+    /// Closes the dropdown of Gauge that is open or about to close, and gives the focus back to the app that had it
+    /// before. Returns that app, which comes forward a moment later; nil when there is nothing to give back.
+    var giveBackFocus: () -> pid_t? = { nil }
+    /// When the mouse button was pressed for the click that is being handled, in seconds since the Mac started; nil
+    /// when it isn't a click.
+    var clickBegan: () -> TimeInterval? = {
+        guard NSApplication.shared.currentEvent?.type == .leftMouseUp else { return nil }
+        let age = CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: .leftMouseDown)
+        return ProcessInfo.processInfo.systemUptime - age
+    }
     /// Every screen there is.
     var screens: () -> [Screen] = { NSScreen.screens.compactMap(Screen.init) }
     /// The one with the pointer.
@@ -28,7 +41,7 @@ struct PanelDesktop {
     var showInFinder: ([URL]) -> Void = { NSWorkspace.shared.activateFileViewerSelecting($0) }
     var openURL: (URL) -> Void = { NSWorkspace.shared.open($0) }
 
-    /// Tells of windows, menus and screens.
+    /// Tells of windows, menus and screens, and of Gauge itself.
     var center = NotificationCenter.default
     /// Tells of other apps, Spaces and sleep.
     var workspace = NSWorkspace.shared.notificationCenter

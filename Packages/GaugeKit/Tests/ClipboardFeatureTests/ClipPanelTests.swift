@@ -61,14 +61,13 @@ import Testing
     @Test func theSameKeysCloseIt() async throws {
         try await Harness.run { harness async throws in
             harness.controller.toggle()
-            #expect(await waitUntil { harness.controller.isShown })
+            #expect(harness.controller.isOpen)
             harness.controller.toggle()
-            #expect(!harness.controller.isOpen && !harness.controller.isShown && !harness.model.isOpen)
+            #expect(!harness.controller.isOpen && !harness.model.isOpen)
         }
     }
 
-    /// Also while the list is still being read, and then it doesn't show after all.
-    @Test func closedBeforeItShowsItStaysClosed() async throws {
+    @Test func closedWhileItsListIsReadItStaysClosed() async throws {
         try await Harness.run { harness async throws in
             harness.controller.toggle()
             harness.controller.toggle()
@@ -81,7 +80,7 @@ import Testing
             harness.harness.store.letGo()
             try await busy.value
             #expect(try await harness.harness.store.list() == ["busy"])
-            #expect(!harness.controller.isOpen && !harness.controller.isShown && !harness.model.isOpen)
+            #expect(!harness.controller.isOpen && !harness.model.isOpen)
             try await harness.open()
             #expect(harness.harness.texts == ["busy"])
         }
@@ -97,7 +96,7 @@ import Testing
                 paster: harness.model.paster, settings: settings, openURL: { _ in })
             let controller = ClipPanelController(model: model, desktop: harness.desktop)
             controller.open()
-            #expect(await waitUntil { controller.isShown })
+            #expect(await waitUntil { model.hasLoaded })
             #expect(model.problem == .loading)
             controller.close()
         }
@@ -130,7 +129,7 @@ import Testing
             let close = harness.model.closePanel
             harness.model.closePanel = {
                 close()
-                mac.hasKeyWindow = harness.controller.isShown
+                mac.hasKeyWindow = harness.controller.isOpen
             }
             try await harness.open(with: "a", "b")
             #expect(try harness.press("2", kVK_ANSI_2, .command))
@@ -152,7 +151,7 @@ import Testing
     }
 
     /// The editor of a search field, in which an input method can write.
-    private func edit(_ text: String, in panel: ClipPanel) throws -> NSTextView {
+    func edit(_ text: String, in panel: ClipPanel) throws -> NSTextView {
         let editor = NSTextView(frame: CGRect(x: 0, y: 0, width: 100, height: 20))
         try #require(panel.contentView).addSubview(editor)
         editor.string = text
@@ -218,6 +217,15 @@ import Testing
             let file = URL(filePath: "/tmp/a.txt")
             harness.model.showInFinder([file])
             #expect(harness.shownInFinder == [file] && !harness.controller.isOpen)
+        }
+    }
+
+    @Test func itMakesRoomForTheBrowser() async throws {
+        try await Harness.run { harness async throws in
+            try await harness.open(with: "https://example.com/a")
+            await harness.model.perform(.openLink)
+            #expect(harness.opened == [URL(string: "https://example.com/a")])
+            #expect(!harness.controller.isOpen)
         }
     }
 }
