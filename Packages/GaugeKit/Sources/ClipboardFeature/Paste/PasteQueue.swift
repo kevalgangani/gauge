@@ -17,10 +17,14 @@ final class PasteQueue {
 
     /// A key or button that was pressed, with what was true then.
     private struct Press {
-        /// The entries there were, to paste all of them; nil to paste the first.
-        let all: Set<UUID>?
+        /// The entries there were. What is copied later isn't meant.
+        let known: Set<UUID>
+        /// Whether all of them are to be pasted, and not only the first.
+        let isForAll: Bool
         /// The app in front.
         let app: pid_t?
+        /// The opening of the panel that was open, see ``panelOpening``.
+        let opening: Int?
         let turn: PasteTurn
     }
 
@@ -51,6 +55,8 @@ final class PasteQueue {
 
     /// Closes the panel. It has lost the keyboard when this returns: ⌘V would go there otherwise.
     @ObservationIgnored var closePanel: () -> Void = {}
+    /// A number for each opening of the panel; nil while it is closed.
+    @ObservationIgnored var panelOpening: () -> Int? = { nil }
     /// Finds the files of an item that are still there.
     @ObservationIgnored var findFiles: @Sendable (Copied) async -> [URL] = { await $0.foundFiles() }
 
@@ -177,7 +183,10 @@ final class PasteQueue {
     @discardableResult
     func press(all: Bool = false) -> Task<Void, Never> {
         pressedAt = mac.now()
-        presses.append(Press(all: all ? Set(entries.map(\.id)) : nil, app: mac.frontPID(), turn: paster.takeTurn()))
+        presses.append(
+            Press(
+                known: Set(entries.map(\.id)), isForAll: all, app: mac.frontPID(), opening: panelOpening(),
+                turn: paster.takeTurn()))
         if let working { return working }
         let task = Task {
             while !Task.isCancelled, !presses.isEmpty {
@@ -193,9 +202,12 @@ final class PasteQueue {
 
     /// What `press` is for, as the queue is now.
     private func chosen(by press: Press) -> [Entry] {
-        guard let all = press.all else { return next.map { [$0] } ?? [] }
-        return entries.filter { all.contains($0.id) && !missing.contains($0.id) }
+        let there = entries.filter { press.known.contains($0.id) && !missing.contains($0.id) }
+        return press.isForAll ? there : Array(there.prefix(1))
     }
+
+    /// Whether the user has opened the panel since, and is to keep it.
+    private func isOverruled(_ press: Press) -> Bool { panelOpening().map { $0 != press.opening } ?? false }
 
     /// What became of it; nil when it came too late, or there was nothing to paste.
     private func paste(_ press: Press) async -> Paster.Outcome? {
@@ -205,11 +217,13 @@ final class PasteQueue {
             guard paster.isNewest(press.turn) else { return nil }
             // Read only now, so that it is what the history has.
             guard let items = await contents(for: press) else { return .failed }
-            guard paster.isNewest(press.turn), !paster.yieldsToPanel(press.turn) else { return nil }
+            guard paster.isNewest(press.turn), !paster.yieldsToPanel(press.turn), !isOverruled(press) else {
+                return nil
+            }
             // One was deleted, moved or edited meanwhile, or the user holds the keys again.
             guard items.map(\.entry) == chosen(by: press), paster.isReady else { continue }
             // The rows say it of those that were marked before.
-            let gone = press.all.map(missing.intersection) ?? missing
+            let gone = missing.intersection(press.known)
             if !gone.isSubset(of: known) || items.isEmpty && !gone.isEmpty { paster.explain(.filesGone) }
             return items.isEmpty ? nil : await paste(items, press)
         }
@@ -225,19 +239,40 @@ final class PasteQueue {
             return .refused
         }
         closePanel()
+        var left: Set<UUID> = []
         let outcome = await paster.paste(
-            contents, plainText: false, into: press.app, in: press.turn, waitingForKeys: keyWait)
+            contents, plainText: false, into: press.app, in: press.turn, waitingForKeys: keyWait
+        ) { [self] places in
+            let chosen = places.map { items[$0] }
+            let latest = await latest(of: chosen)
+            left.formUnion(chosen.map(\.entry.id).filter { latest[$0] == nil })
+            return chosen.compactMap { latest[$0.entry.id] }
+        }
         let done =
             switch outcome {
             case .pasted, .copied: items.count
             case .stopped(let done): done
             case .refused, .failed: 0
             }
-        let finished = items.prefix(done).map(\.entry)
+        let finished = items.prefix(done).map(\.entry).filter { !left.contains($0.id) }
         entries.removeAll { entry in finished.contains { $0.id == entry.id } }
         // They were used last. What was asked for is done, so nothing is said when only this fails.
         do { try await store.touch(finished.map(\.clip.id)) } catch { log(error) }
         return outcome
+    }
+
+    /// What `items` are now, without those that were taken out or deleted. What can't be read stays as it was.
+    private func latest(of items: [Item]) async -> [UUID: Copied] {
+        store.interruptCleaning()
+        var latest: [UUID: Copied] = [:]
+        for item in items {
+            do { latest[item.entry.id] = try await store.content(item.entry.clip.id) } catch {
+                log(error)
+                latest[item.entry.id] = item.content
+            }
+        }
+        let there = Set(entries.map(\.id))
+        return latest.filter { there.contains($0.key) }
     }
 
     /// All that was copied as the items `press` is for, without those that are ``missing``. Items that were deleted
@@ -247,7 +282,7 @@ final class PasteQueue {
         store.interruptCleaning()
         var read: [Item] = []
         do {
-            for entry in entries where press.all?.contains(entry.id) ?? true {
+            for entry in entries where press.known.contains(entry.id) {
                 guard let content = try await store.content(entry.clip.id) else {
                     forget([entry.clip.id])
                     continue
@@ -255,7 +290,7 @@ final class PasteQueue {
                 let search = content.kind == .files ? look(for: entry, content) : nil
                 let item = Item(entry: entry, content: content, search: search)
                 // Only the first that is there.
-                if press.all == nil, await isThere(item) { return [item] }
+                if !press.isForAll, await isThere(item) { return [item] }
                 read.append(item)
             }
         } catch {
@@ -263,7 +298,7 @@ final class PasteQueue {
             paster.explain(.failed)
             return nil
         }
-        guard press.all != nil else { return [] }
+        guard press.isForAll else { return [] }
         var found: [Item] = []
         // They were all looked for at the same time.
         for item in read where await isThere(item) { found.append(item) }

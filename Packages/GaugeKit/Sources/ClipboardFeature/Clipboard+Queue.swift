@@ -21,6 +21,7 @@ extension Clipboard {
         }
         // The recorder passes over what Gauge itself copied.
         panel.onCopy = { [weak queue] in queue?.collect($0) }
+        queue?.panelOpening = { [weak panel] in panel.flatMap { $0.isOpen ? $0.opening : nil } }
         queue?.closePanel = { [weak panel] in
             guard let panel, panel.isOpen else { return }
             panel.closePanel()

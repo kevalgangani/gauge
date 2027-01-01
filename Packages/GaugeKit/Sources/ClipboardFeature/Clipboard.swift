@@ -65,6 +65,7 @@ public final class Clipboard: SettingsTool {
         }
         let paster = recorder.map { paster ?? Self.makePaster(mac: $0.mac, settings: settings) }
         self.paster = paster
+        paster?.recorder = recorder
         panel = recorder.flatMap { recorder in
             paster.map { paster in
                 let model = PanelModel(

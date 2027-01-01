@@ -20,6 +20,10 @@ final class MadeUpMac {
     var isMarked = false
     /// Happens while something is read.
     var whileReading: () -> Void = {}
+    /// Happens before something is read away from the main thread; nil to read at once.
+    var beforeReading: (() async -> Void)?
+    /// Whether the time an app has to give what was copied passes at once. It doesn't pass at all otherwise.
+    var passesReadTime = false
     /// Happens while one form is read, which makes macOS ask.
     var whileAsking: () -> Void = {}
     /// Whether that reading gets something.
@@ -43,6 +47,8 @@ final class MadeUpMac {
     /// Happen before ⌘V is pressed, and before something is written.
     var onPress: () -> Void = {}
     var onWrite: () -> Void = {}
+    /// Happens between the emptying of the clipboard and the writing, which is then refused.
+    var whileEmpty: (() -> Void)?
     /// Happens right after something was written.
     var afterWrite: () -> Void = {}
     /// Whether the time a disk has to answer passes at once. It doesn't pass at all otherwise, as files are looked for
@@ -90,13 +96,10 @@ final class MadeUpMac {
                 self.counts += 1
                 return self.count
             },
-            read: { front, rules in
-                self.reads.append(front)
-                let (contents, count) = (self.contents, self.count)
-                self.whileReading()
-                // As the real one does.
-                guard count == self.count, !(self.isMarked && rules.skipsPrivate) else { return .skipped }
-                return contents
+            read: { self.read($0, $1) },
+            readAside: { front, rules in
+                await self.beforeReading?()
+                return self.read(front, rules)
             },
             readOneForm: { _, _ in
                 self.questions += 1
@@ -110,6 +113,10 @@ final class MadeUpMac {
             now: { self.time },
             sleep: { duration in
                 if duration == PasteQueue.diskTime, !self.passesDiskTime {
+                    try? await Task.sleep(for: .seconds(60))
+                    return
+                }
+                if duration == Recorder.takingTime, !self.passesReadTime {
                     try? await Task.sleep(for: .seconds(60))
                     return
                 }
@@ -139,12 +146,28 @@ final class MadeUpMac {
             })
     }
 
+    private func read(_ front: ClipSource, _ rules: IgnoreRules) -> ClipReader.Result {
+        reads.append(front)
+        let (contents, count) = (contents, count)
+        whileReading()
+        // As the real one does.
+        guard count == self.count, !(isMarked && rules.skipsPrivate), !rules.skips(front) else { return .skipped }
+        return contents
+    }
+
     private func write(_ forms: [ClipForm], _ urls: [URL]) -> Int? {
         onWrite()
         log.append("write")
         // It is emptied in any case.
         count += 1
+        if let whileEmpty {
+            whileEmpty()
+            return nil
+        }
         guard takesItems else { return nil }
+        // The reader passes over what has Gauge's own mark.
+        contents = .skipped
+        isMarked = false
         written.append((forms, urls))
         let own = count
         afterWrite()

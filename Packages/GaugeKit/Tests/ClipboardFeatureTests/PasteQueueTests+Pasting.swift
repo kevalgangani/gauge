@@ -253,7 +253,8 @@ extension PasteQueueTests {
             }
             await harness.queue.pasteNext()
             #expect(harness.presses == 1 && harness.written == ["a"])
-            #expect(harness.queue.entries.isEmpty && harness.notices.isEmpty)
+            #expect(harness.notices.isEmpty)
+            #expect(await waitUntil { harness.texts == ["another app's"] })
         }
     }
 

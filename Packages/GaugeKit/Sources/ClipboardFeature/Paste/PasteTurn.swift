@@ -28,7 +28,10 @@ extension Paster {
 
     /// Puts `clips` on the clipboard, unless they come too late. Whether it did.
     func copy(_ clips: [Copied], plainText: Bool, in turn: PasteTurn) async -> Bool {
-        await waitForLast()
+        repeat {
+            await waitForLast()
+            await takeCopy()
+        } while !Task.isCancelled && hasToWait
         guard isNewest(turn), turn.otherCopies == otherCopies, copy(clips, plainText: plainText) == .copied else {
             return false
         }
@@ -39,12 +42,13 @@ extension Paster {
     /// Pastes `clips` as ``paste(_:plainText:into:waitingForKeys:)`` does, unless they come too late. To be called
     /// after ``waitForLast()``.
     func paste(
-        _ clips: [Copied], plainText: Bool, into app: pid_t?, in turn: PasteTurn, waitingForKeys wait: KeyWait = .short
+        _ clips: [Copied], plainText: Bool, into app: pid_t?, in turn: PasteTurn, waitingForKeys wait: KeyWait = .short,
+        latest: (([Int]) async -> [Copied])? = nil
     ) async -> Outcome {
         guard isNewest(turn) else { return .refused }
         let written = writtenTurn
         writtenTurn = turn.number
-        let outcome = await paste(clips, plainText: plainText, into: app, waitingForKeys: wait)
+        let outcome = await paste(clips, plainText: plainText, into: app, waitingForKeys: wait, latest: latest)
         // It put nothing there.
         if [.refused, .failed, .stopped(done: 0)].contains(outcome), writtenTurn == turn.number {
             writtenTurn = written

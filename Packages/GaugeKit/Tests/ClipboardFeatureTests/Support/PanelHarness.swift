@@ -44,6 +44,7 @@ struct PanelHarness {
         mac.front = Self.app
         recorder = Recorder(mac: mac.mac, settings: settings, store: store.store)
         let paster = Paster(mac: mac.mac, settings: settings) { [requests] in requests.notices.append($0) }
+        paster.recorder = recorder
         model = PanelModel(
             store: store.store, recorder: recorder, paster: paster, settings: settings,
             openURL: { [requests] in requests.opened.append($0) })

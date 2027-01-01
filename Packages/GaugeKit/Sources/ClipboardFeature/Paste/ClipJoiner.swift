@@ -16,7 +16,9 @@ enum ClipJoiner {
         /// Whether texts can be added.
         let isText: Bool
         /// How many items of the mix are done once it is pasted.
-        var end: Int
+        var end: Int { (places.last ?? -1) + 1 }
+        /// Where its items are in the mix.
+        var places: [Int]
     }
 
     /// Puts `clips` together in their order. One keeps all its forms, files stay files, and everything with a text
@@ -55,9 +57,9 @@ enum ClipJoiner {
         for (index, clip) in clips.enumerated() where !isGone(clip) {
             let isText = isText(clip.kind, plainText: plainText)
             if isText, let last = runs.last, last.isText {
-                runs[runs.count - 1] = Run(clips: last.clips + [clip], isText: true, end: index + 1)
+                runs[runs.count - 1] = Run(clips: last.clips + [clip], isText: true, places: last.places + [index])
             } else {
-                runs.append(Run(clips: [clip], isText: isText, end: index + 1))
+                runs.append(Run(clips: [clip], isText: isText, places: [index]))
             }
         }
         return runs
@@ -78,12 +80,14 @@ enum ClipJoiner {
 
     /// Its files that can still be found, without asking the user for anything or mounting a disk.
     static func urls(of clip: Copied) -> [URL] {
-        clip.forms.compactMap { form in
-            var isStale = false
-            return try? URL(
-                resolvingBookmarkData: form.data, options: [.withoutUI, .withoutMounting],
-                bookmarkDataIsStale: &isStale)
-        }
+        clip.forms.compactMap { url(of: $0.data) }
+    }
+
+    /// The same for the file of one bookmark.
+    static func url(of bookmark: Data) -> URL? {
+        var isStale = false
+        return try? URL(
+            resolvingBookmarkData: bookmark, options: [.withoutUI, .withoutMounting], bookmarkDataIsStale: &isStale)
     }
 
     // MARK: Tracking

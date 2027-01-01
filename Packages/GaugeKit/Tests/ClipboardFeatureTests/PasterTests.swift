@@ -154,12 +154,20 @@ import Testing
             copies -= 1
         }
         #expect(await paste([Clips.text("a")]) == .pasted)
-        #expect(texts == ["a", "a"] && mac.log == ["released", "write", "write", "press"])
+        #expect(texts == ["a", "a"] && mac.log.filter { $0 != "released" } == ["write", "write", "press"])
         #expect(notices.shown.isEmpty)
+        // Also when it came while the clipboard was empty.
+        mac.log = []
+        mac.whileEmpty = { [mac] in
+            mac.whileEmpty = nil
+            mac.copy("b")
+        }
+        #expect(await paste([Clips.text("a")]) == .pasted)
+        #expect(mac.log.filter { $0 != "released" } == ["write", "write", "press"] && notices.shown.isEmpty)
         // ⌘V would paste the other one.
         (copies, mac.log) = (9, [])
         #expect(await paste([Clips.text("a")]) == .failed)
-        #expect(mac.log == ["released", "write", "write"] && notices.shown == [.failed])
+        #expect(mac.log.filter { $0 != "released" } == ["write", "write"] && notices.shown == [.failed])
     }
 
     @Test(arguments: [1, 2]) func whatIsCanceledDoesNothingAndSaysNothing(count: Int) async {

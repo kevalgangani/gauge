@@ -30,12 +30,6 @@ extension PanelModel {
 }
 
 extension Copied {
-    /// Its files that are still there. A slow disk can take its time, so a thread is used that nobody else waits for.
-    func foundFiles() async -> [URL] {
-        await withCheckedContinuation { continuation in
-            DispatchQueue.global(qos: .userInitiated).async {
-                continuation.resume(returning: ClipJoiner.urls(of: self))
-            }
-        }
-    }
+    /// Its files that are still there.
+    func foundFiles() async -> [URL] { await FileFinder.shared.files(of: forms.map(\.data)) }
 }

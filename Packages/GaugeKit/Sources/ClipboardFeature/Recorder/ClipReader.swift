@@ -3,8 +3,7 @@ import AppKit
 /// Makes one item for the history of what is on a pasteboard, or refuses it.
 ///
 /// It looks at the types first, and asks only for the data it keeps: an app may make each form at the moment it
-/// is asked for, and a form nobody wants can be large.
-@MainActor
+/// is asked for, and a form nobody wants can be large. Until then the reader waits, so it can work on any thread.
 struct ClipReader {
     /// Marks what Gauge put on the clipboard from the history, so it isn't saved again.
     static let ownType = NSPasteboard.PasteboardType("io.github.keval6706.gauge.clipboard")
