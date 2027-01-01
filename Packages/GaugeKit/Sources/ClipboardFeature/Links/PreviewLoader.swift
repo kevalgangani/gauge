@@ -7,18 +7,29 @@ import SQLiteKit
 /// is never saved. An item that is deleted, hidden or edited while its page loads gets nothing.
 @MainActor
 final class PreviewLoader {
+    /// What came of a link, for the user who asked for it.
+    enum Outcome {
+        case loaded
+        /// Gauge doesn't open such a link.
+        case skipped
+        /// The site refused, or had nothing to show, or there is no network. An older preview stays.
+        case nothing
+    }
+
     /// One link that is loaded or waits for its turn.
     @MainActor private final class Job {
         let id: Int64
-        /// Tells whether the item was edited.
-        let excerpt: String
+        /// The whole of it. It tells whether the item was edited.
+        let address: String
         let isRefresh: Bool
         var task: Task<Void, Never>?
+        /// Nil when it was stopped, or the item isn't the same any more.
+        var outcome: Outcome?
         private var isDone = false
         private var waiting: [CheckedContinuation<Void, Never>] = []
 
-        init(_ clip: Clip, isRefresh: Bool) {
-            (id, excerpt) = (clip.id, clip.excerpt)
+        init(_ link: ClipStore.Link, isRefresh: Bool) {
+            (id, address) = (link.clip.id, link.address)
             self.isRefresh = isRefresh
         }
 
@@ -46,20 +57,25 @@ final class PreviewLoader {
         var isOffline = false
         /// Whether there may be a picture, or more of the page, that couldn't be had.
         var hasMissed = false
+
+        /// Whether the site gave anything to show this time.
+        var hasCome: Bool {
+            guard case .page = page else { return false }
+            return title != nil || image != nil || icon != nil
+        }
     }
 
     private static let mostAtOnce = 2
     /// With more than these waiting, the newest comes first.
     private static let fewWaiting = 4
     private static let mostTries = 3
-    /// How long Gauge's own requests for a link may take in all, and Apple's after them.
+    /// How long the requests for a link may take in all.
     private static let timeLimit: Duration = .seconds(15)
     private static let iconWidth = 128
 
     private let store: ClipStore
     private let settings: ClipboardSettings
     private let fetcher: PageFetcher
-    private let apple: @MainActor (URL) async -> (title: String?, last: URL?)?
     private let sleep: @Sendable (Duration) async -> Void
 
     /// In the order they were copied.
@@ -70,16 +86,14 @@ final class PreviewLoader {
     /// How many wait in ``stop()`` for that to be none. Until then nothing begins.
     private var stopping: [CheckedContinuation<Void, Never>] = []
 
-    /// `apple` is ``AppleFetcher/fetch(_:)``. Both it and `sleep` end early when their task is cancelled.
+    /// `sleep` ends early when its task is cancelled.
     init(
         store: ClipStore, settings: ClipboardSettings, fetcher: PageFetcher,
-        apple: @escaping @MainActor (URL) async -> (title: String?, last: URL?)?,
         sleep: @escaping @Sendable (Duration) async -> Void = { try? await Task.sleep(for: $0) }
     ) {
         self.store = store
         self.settings = settings
         self.fetcher = fetcher
-        self.apple = apple
         self.sleep = sleep
     }
 
@@ -92,28 +106,37 @@ final class PreviewLoader {
         await counted {
             if isSkipped || mustSkip(clip) {
                 await saving { try await $0.skipPreview(clip.id) }
-            } else if clip.preview == nil {
-                await run(add(clip))
+            } else if clip.preview == nil, let link = await link(of: clip), isOn {
+                await run(add(link))
             }
         }
     }
 
     /// Loads the preview of `id` once more. The old one stays until there is a new one, also when that fails. A link
-    /// that was skipped stays so.
-    func refresh(_ id: Int64) async {
-        guard isOn else { return }
+    /// that was skipped stays so. Nil when it was stopped, or there is no such link.
+    @discardableResult
+    func refresh(_ id: Int64) async -> Outcome? {
+        guard isOn else { return nil }
+        var outcome: Outcome?
         await counted {
-            guard let link = await link(id), link.clip.preview?.state != .skipped, isOn else { return }
-            await run(add(link.clip, isRefresh: true))
+            guard let link = await link(id), isOn else { return }
+            guard link.clip.preview?.state != .skipped else {
+                outcome = .skipped
+                return
+            }
+            let job = add(link, isRefresh: true)
+            await run(job)
+            outcome = job.outcome
         }
+        return outcome
     }
 
     /// Tries those again that had no network or were interrupted. For when the panel opens, which mustn't wait for it.
     func retryWaiting() async {
         guard isOn else { return }
         await counted {
-            guard let clips = await saving({ try await $0.linksToRetry() }), isOn else { return }
-            for job in clips.map({ add($0) }) { await job.wait() }
+            guard let links = await saving({ try await $0.linksToRetry() }), isOn else { return }
+            for job in links.map({ add($0) }) { await job.wait() }
         }
     }
 
@@ -147,12 +170,12 @@ final class PreviewLoader {
 
     // MARK: Taking turns
 
-    /// Puts `clip` at the end, if it isn't there or loaded already.
-    private func add(_ clip: Clip, isRefresh: Bool = false) -> Job {
-        if let job = (running + waiting).first(where: { $0.id == clip.id && $0.excerpt == clip.excerpt }) {
+    /// Puts `link` at the end, if it isn't there or loaded already.
+    private func add(_ link: ClipStore.Link, isRefresh: Bool = false) -> Job {
+        if let job = (running + waiting).first(where: { $0.id == link.clip.id && $0.address == link.address }) {
             return job
         }
-        let job = Job(clip, isRefresh: isRefresh)
+        let job = Job(link, isRefresh: isRefresh)
         waiting.append(job)
         startNext()
         return job
@@ -180,24 +203,30 @@ final class PreviewLoader {
     // MARK: Loading
 
     private func load(_ job: Job) async {
-        guard let link = await link(job.id), link.clip.excerpt == job.excerpt, isGoing else { return }
+        guard let link = await link(job.id), link.address == job.address, isGoing else { return }
         let old = link.clip.preview
         guard job.isRefresh ? old?.state != .skipped : old == nil || old?.state == .waiting else { return }
-        guard !mustSkip(link.clip) else { return await saving { try await $0.skipPreview(job.id) } ?? () }
+        guard !mustSkip(link.clip) else {
+            job.outcome = .skipped
+            return await saving { try await $0.skipPreview(job.id) } ?? ()
+        }
         let findings = Findings()
         // From a try that got the page but not its picture.
         if old?.state == .waiting { findings.title = old?.title }
         if let url = URL(string: link.address) { await limited { await self.ask(url, findings) } }
-        await askApple(link, findings)
         guard isGoing else { return }
         let new = preview(of: link, findings, tries: job.isRefresh ? 1 : (old?.tries ?? 0) + 1)
         // One that is worse than what is there is no reason to lose that.
         if let old, [.ready, .noImage].contains(old.state),
             findings.hasMissed || ![.ready, .noImage].contains(new.state)
         {
+            job.outcome = new.state == .skipped ? .skipped : .nothing
             return
         }
         await saving { try await $0.setPreview(new, image: findings.image, icon: findings.icon, of: link) }
+        // It may have been deleted, hidden or edited meanwhile.
+        guard let now = await self.link(job.id), now.clip.preview?.state == new.state else { return }
+        job.outcome = new.state == .skipped ? .skipped : findings.hasCome ? .loaded : .nothing
     }
 
     /// Whether the work under way is still wanted.
@@ -218,8 +247,8 @@ final class PreviewLoader {
         timer.cancel()
     }
 
-    /// Gauge's own requests: the page, its pictures until one can be used, and without one its icon. Nothing more is
-    /// asked once the policy refused an address.
+    /// Asks for the page, its pictures until one can be used, and without one its icon. Nothing more is asked once the
+    /// policy refused an address.
     private func ask(_ url: URL, _ findings: Findings) async {
         findings.page = await fetcher.page(url)
         guard case .page(let tags, _) = findings.page else { return }
@@ -249,21 +278,6 @@ final class PreviewLoader {
         return nil
     }
 
-    /// Asks Apple's for the title when the site doesn't let Gauge in. By then the policy accepted every address on the
-    /// way, and it must accept the one where Apple's ended too.
-    private func askApple(_ link: ClipStore.Link, _ findings: Findings) async {
-        guard case .siteRefused(let last) = findings.page else { return }
-        // Apple's never looks for a picture.
-        findings.hasMissed = true
-        guard isGoing, let now = await self.link(link.clip.id), now.address == link.address, !mustSkip(now.clip),
-            isGoing
-        else { return }
-        await limited { [apple, fetcher] in
-            guard let answer = await apple(last), let end = answer.last, await fetcher.accepts(end) else { return }
-            findings.title = answer.title ?? findings.title
-        }
-    }
-
     /// Away from the main thread, as it takes a while.
     private static func small(_ data: Data, width: Int) async -> Data? {
         await Task.detached(priority: .utility) { PreviewPictures.small(data, width: width) }.value
@@ -275,9 +289,9 @@ final class PreviewLoader {
             switch findings.page {
             case _ where findings.image != nil: .ready
             case .policyRefused: .skipped
-            case .offline: canTry ? .waiting : findings.title == nil ? .unreachable : .noImage
-            case .failed: .unreachable
-            case .siteRefused: findings.title == nil ? .unreachable : .noImage
+            case .offline where canTry: .waiting
+            // An earlier try can have got the title.
+            case .offline, .failed: findings.title == nil ? .unreachable : .noImage
             case .page: findings.isOffline && canTry ? .waiting : .noImage
             }
         return LinkPreview(state: state, title: state == .skipped ? nil : findings.title, site: link.site, tries: tries)
@@ -286,6 +300,12 @@ final class PreviewLoader {
     // MARK: The store
 
     private func link(_ id: Int64) async -> ClipStore.Link? { await saving { try await $0.link(id) } ?? nil }
+
+    /// Only a long link is read from the store, so the others keep the order in which they were copied.
+    private func link(of clip: Clip) async -> ClipStore.Link? {
+        if let link = ClipStore.Link(whole: clip) { return link }
+        return await link(clip.id)
+    }
 
     @discardableResult
     private func saving<Value: Sendable>(_ body: (ClipStore) async throws -> Value) async -> Value? {
@@ -307,6 +327,14 @@ extension ClipStore {
         /// The whole of it, as it was copied.
         let address: String
 
+        init(clip: Clip, address: String) { (self.clip, self.address) = (clip, address) }
+
+        /// Nil when `clip` has only the start of it.
+        init?(whole clip: Clip) {
+            guard clip.characterCount <= Clip.excerptLimit else { return nil }
+            self.init(clip: clip, address: clip.excerpt)
+        }
+
         /// The host as it is shown on the card.
         var site: String {
             let host = URL(string: address)?.host(percentEncoded: false)?.lowercased() ?? ""
@@ -317,18 +345,20 @@ extension ClipStore {
     /// The link `id`; nil when it was deleted or is something else by now.
     func link(_ id: Int64) throws -> Link? {
         guard let clip = try clip(id), clip.kind == .link else { return nil }
-        guard clip.characterCount > Clip.excerptLimit else { return Link(clip: clip, address: clip.excerpt) }
-        return try content(id).map { Link(clip: clip, address: $0.text) }
+        return try Link(whole: clip) ?? content(id).map { Link(clip: clip, address: $0.text) }
     }
 
     /// The links that are still to be loaded, the oldest first.
-    func linksToRetry() throws -> [Clip] {
-        try reading { database in
+    func linksToRetry() throws -> [Link] {
+        let ids = try reading { database in
             try database.rows(
                 // not a text: SQL
                 "\(Self.selectClips) WHERE state = ? ORDER BY position", LinkPreview.State.waiting.rawValue,
-                read: Self.clip(from:))
+                read: Self.clip(from:)
+            ).map(\.id)
         }
+        // One whose text can't be read is no reason to leave the others.
+        return ids.compactMap { try? link($0) }
     }
 
     /// Says that the link `id` is still to be loaded, if it has no preview.

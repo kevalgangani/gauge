@@ -136,6 +136,7 @@ extension ClipStore {
         try changing { database, edit in
             // It may have been deleted while the page was loading.
             guard let old = try clip(id, in: database) else { return }
+            edit.onlyPreviews = [id]
             try removePreview(of: id, in: database, &edit)
             func file(_ data: Data?, _ given: String?, _ old: String?) throws -> ClipFiles.File? {
                 if let data {
