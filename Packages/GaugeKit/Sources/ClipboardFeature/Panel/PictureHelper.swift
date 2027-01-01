@@ -69,8 +69,9 @@ actor PictureHelper {
     }
 
     private func make(_ name: Name, _ wanted: PictureSize, from read: @Sendable () async -> Data?) async -> CGImage? {
-        guard !failed.contains(name), !Task.isCancelled, let data = await read() else { return nil }
+        // Before the picture is read, as its item can be deleted meanwhile.
         let round = round
+        guard !failed.contains(name), !Task.isCancelled, let data = await read() else { return nil }
         do {
             let answer = try await answer(to: data, wanted)
             if let picture = answer.flatMap({ PictureDecoder.picture(inAnswer: $0, wanted) }) {

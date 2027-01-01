@@ -22,24 +22,13 @@ struct PictureSize: Hashable, Sendable {
 
 /// Opens pictures that anybody may have made, and makes them small.
 enum PictureDecoder {
-    /// How many pixels a picture may have that Gauge decodes itself, by what it is. None takes more than some 250 MB.
-    /// Their files don't lie about the size. In others, such as HEIC and AVIF, a small picture can be made of huge
-    /// parts.
-    ///
-    /// ImageIO makes many of them small a part at a time, but decodes others whole, depending on their kind of color.
-    /// So each has the limit of the kind that takes most, whatever it says it has.
-    private static let most: [String: Double] = [
-        // Always a part at a time.
-        "public.jpeg": 250e6,
-        // With a palette, 4 bytes for each pixel.
-        "public.png": 60e6, "com.microsoft.bmp": 60e6,
-        // Up to 8 bytes with all its frames and what they are drawn on.
-        "com.compuserve.gif": 30e6,
-        // With 32 bits for each color, 16 bytes.
-        "public.tiff": 15e6,
-    ]
-    /// The same for an interlaced PNG, which takes up to 8 bytes for each pixel.
-    private static let mostInterlaced = 30e6
+    /// What a picture says about itself.
+    private struct About {
+        let size: CGSize
+        let isInterlaced: Bool
+        /// Whether it is a PNG with frames, also when it has only one.
+        let isAnimated: Bool
+    }
 
     /// What `data` is, whatever it was called when it was copied; nil when it is no picture.
     static func source(_ data: Data) -> (source: CGImageSource, type: String)? {
@@ -50,33 +39,47 @@ enum PictureDecoder {
         return (source, type)
     }
 
-    /// Whether Gauge may make the picture small itself.
+    /// Whether Gauge may make the picture small itself. What doesn't say enough about itself isn't for Gauge.
     static func isOwn(_ source: CGImageSource, _ type: String) -> Bool {
-        guard most[type] != nil else { return false }
-        // One without a size is broken, which takes nothing to find out.
-        guard let (size, isInterlaced) = size(of: source) else { return true }
-        return canDecode(type, size, isInterlaced: isInterlaced)
+        guard let about = about(source), !about.isAnimated else { return false }
+        return canDecode(type, about.size, isInterlaced: about.isInterlaced)
+    }
+
+    /// Whether Gauge itself may make a picture of `size` small that isn't animated. Only types whose memory was
+    /// measured are here, each with the limit of its kind of color that takes most: just below it, a PNG took up to
+    /// 247 MB and a JPEG 122.
+    ///
+    /// All others go to the helper at any size. A tiny file can hold a huge picture, and ImageIO doesn't always say
+    /// what it takes: a TIFF can have any number of channels, and in a HEIC a small picture can be made of huge parts.
+    static func canDecode(_ type: String, _ size: CGSize, isInterlaced: Bool) -> Bool {
+        let pixels = size.width * size.height
+        switch type {
+        // Always decoded a part at a time.
+        case "public.jpeg": return pixels <= 250e6
+        // One with a palette is decoded whole, with 4 bytes for each pixel, and an interlaced one with up to 8.
+        case "public.png": return pixels <= (isInterlaced ? 30e6 : 60e6)
+        default: return false
+        }
     }
 
     /// The picture made small, whatever that takes; nil when it can't be opened.
     static func decode(_ source: CGImageSource, _ wanted: PictureSize) -> CGImage? {
-        size(of: source).flatMap { decode(source, longest: wanted.longest(of: $0.size)) }
+        about(source).flatMap { decode(source, longest: wanted.longest(of: $0.size)) }
     }
 
-    /// The size that the picture says it has, which is read without decoding it.
-    private static func size(of source: CGImageSource) -> (size: CGSize, isInterlaced: Bool)? {
+    /// What the picture says about itself, which is read without decoding it; nil when it has no size.
+    private static func about(_ source: CGImageSource) -> About? {
         guard let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
             let width = properties[kCGImagePropertyPixelWidth] as? Double,
             let height = properties[kCGImagePropertyPixelHeight] as? Double, width > 0, height > 0
         else { return nil }
         let png = properties[kCGImagePropertyPNGDictionary] as? [CFString: Any]
-        return (CGSize(width: width, height: height), (png?[kCGImagePropertyPNGInterlaceType] as? Int ?? 0) != 0)
-    }
-
-    /// Whether making a picture of `size` small takes little enough memory. A tiny file can hold a huge one.
-    static func canDecode(_ type: String, _ size: CGSize, isInterlaced: Bool) -> Bool {
-        guard let most = most[type] else { return false }
-        return size.width * size.height <= (isInterlaced ? min(most, mostInterlaced) : most)
+        return About(
+            size: CGSize(width: width, height: height),
+            isInterlaced: (png?[kCGImagePropertyPNGInterlaceType] as? Int ?? 0) != 0,
+            // ImageIO gives a delay for each PNG that it puts together from frames, which takes up to 16 bytes for
+            // each pixel, and for no other.
+            isAnimated: png?[kCGImagePropertyAPNGDelayTime] != nil)
     }
 
     /// The picture, upright and never larger than it is.
@@ -106,8 +109,8 @@ enum PictureDecoder {
     /// The picture in an answer; nil when it isn't what was asked for. Whoever sent it has opened a stranger's file.
     static func picture(inAnswer data: Data, _ wanted: PictureSize) -> CGImage? {
         guard data.count <= mostBytes(wanted), let (source, type) = source(data), type == answerType,
-            CGImageSourceGetCount(source) == 1, let (size, isInterlaced) = size(of: source), !isInterlaced,
-            max(size.width, size.height) <= wanted.longest
+            CGImageSourceGetCount(source) == 1, let about = about(source), !about.isInterlaced,
+            max(about.size.width, about.size.height) <= wanted.longest
         else { return nil }
         return CGImageSourceCreateImageAtIndex(
             source, 0, [kCGImageSourceShouldCacheImmediately: true] as CFDictionary)

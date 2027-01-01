@@ -50,6 +50,20 @@ extension PictureHelperTests {
         }
     }
 
+    /// Its item can be deleted, or the tool turned off, before there is anything to make a picture of.
+    @Test func whatIsForgottenWhileItIsReadIsntKept() async throws {
+        try await Self.inFolder("cat > /dev/null; cat answer") { folder in
+            try folder.save(try Self.picture(50, 25), "answer")
+            let helper = PictureHelper(program: folder.program)
+            let picture = await helper.picture(.init(id: 1, file: nil), Self.wanted, date: .now) {
+                await helper.forgetAll()
+                return Self.webP
+            }
+            #expect(picture?.width == 50)
+            #expect(await helper.count == 0)
+        }
+    }
+
     /// Whether it keeps so many pictures soon.
     private func keeps(_ count: Int, _ helper: PictureHelper) async -> Bool {
         let end = ContinuousClock.now + .seconds(5)

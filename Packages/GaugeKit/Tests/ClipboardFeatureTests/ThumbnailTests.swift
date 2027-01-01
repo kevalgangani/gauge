@@ -46,14 +46,14 @@ import os
         #expect(picture.width == 452 && picture.height == 339)
     }
 
-    /// What is larger goes to the helper.
+    /// The rest goes to the helper: what is larger, and any other type at any size.
     @Test(arguments: [
-        (UTType.jpeg, false, 12_000.0, 9_000.0, true), (.png, false, 6_016, 3_384, true),
-        (.png, false, 18_048, 3_384, false), (.png, true, 5_120, 2_880, true), (.png, true, 6_000, 6_000, false),
-        (.bmp, false, 7_000, 7_000, true), (.bmp, false, 9_000, 9_000, false), (.tiff, false, 5_000, 3_000, true),
-        (.tiff, false, 5_000, 3_001, false), (.gif, false, 6_000, 5_000, true), (.gif, false, 6_001, 5_000, false),
-        (.webP, false, 100, 100, false), (.heic, false, 100, 100, false), (.png, false, 1e300, 1e300, false),
-    ]) func largePhotosAndScreenshotsAreDecoded(
+        (UTType.jpeg, false, 12_000.0, 9_000.0, true), (.jpeg, false, 16_000, 16_000, false),
+        (.png, false, 6_016, 3_384, true), (.png, false, 18_048, 3_384, false), (.png, true, 5_120, 2_880, true),
+        (.png, true, 6_000, 6_000, false), (.png, false, 1e300, 1e300, false), (.tiff, false, 10, 10, false),
+        (.gif, false, 10, 10, false), (.bmp, false, 10, 10, false), (.webP, false, 10, 10, false),
+        (.heic, false, 10, 10, false),
+    ]) func onlyPhotosAndScreenshotsAreDecodedInGauge(
         _ type: UTType, _ isInterlaced: Bool, _ width: Double, _ height: Double, _ isDecoded: Bool
     ) {
         let size = CGSize(width: width, height: height)

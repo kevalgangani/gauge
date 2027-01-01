@@ -125,61 +125,6 @@ import os
         #expect(await !helper.hasFailed(name))
     }
 
-    /// What ImageIO finds in the data decides, and not a name.
-    @Test func onlyForeignFormatsGoToIt() async throws {
-        try await Self.inFolder("cat > /dev/null; cat answer") { folder in
-            try folder.save(try Self.picture(40, 20), "answer")
-            let helper = PictureHelper(program: folder.program)
-            for type in ["public.png", "public.jpeg", "public.tiff", "com.compuserve.gif", "com.microsoft.bmp"] {
-                let data = try Self.picture(50, 50, type: type)
-                let thumbnails = Thumbnails(helper: helper) { _ in data }
-                #expect(await thumbnails.picture(1, side: 25, scale: 2)?.width == 50)
-            }
-            _ = await Thumbnails(helper: helper) { _ in Data("no picture".utf8) }.picture(1, side: 25, scale: 2)
-            #expect(folder.starts == 0)
-            try folder.save(Self.webP, "preview.png")
-            let thumbnails = Thumbnails(helper: helper) { _ in nil }
-            let place = CGSize(width: 20, height: 10)
-            let file = folder.url.appending(path: "preview.png")
-            #expect(await thumbnails.picture(at: file, of: 1, covering: place, scale: 2)?.width == 40)
-            #expect(folder.starts == 1)
-            // It is kept as any other.
-            _ = await thumbnails.picture(at: file, of: 1, covering: place, scale: 2)
-            #expect(folder.starts == 1)
-        }
-    }
-
-    /// A TIFF of one color, which is little data at any size.
-    private static func tiff(_ width: Int, _ height: Int, bits: Int) throws -> Data {
-        let isFloat = bits == 32
-        let info = CGImageAlphaInfo.none.rawValue | (isFloat ? CGBitmapInfo.floatComponents.rawValue : 0)
-        let order = isFloat ? CGBitmapInfo.byteOrder32Little.rawValue : 0
-        let context = try #require(
-            CGContext(
-                data: nil, width: width, height: height, bitsPerComponent: bits, bytesPerRow: 0,
-                space: CGColorSpaceCreateDeviceGray(), bitmapInfo: info | order))
-        let data = NSMutableData()
-        let target = try #require(CGImageDestinationCreateWithData(data, "public.tiff" as CFString, 1, nil))
-        let packed = [kCGImagePropertyTIFFDictionary: [kCGImagePropertyTIFFCompression: 5]] as CFDictionary
-        CGImageDestinationAddImage(target, try #require(context.makeImage()), packed)
-        #expect(CGImageDestinationFinalize(target))
-        return data as Data
-    }
-
-    /// ImageIO decodes some of them whole, with up to 16 bytes for each pixel.
-    @Test func largeTIFFsGoToIt() async throws {
-        try await Self.inFolder("cat > /dev/null; cat answer") { folder in
-            try folder.save(try Self.picture(50, 25), "answer")
-            let helper = PictureHelper(program: folder.program)
-            let (small, large) = (try Self.tiff(3_000, 2_000, bits: 8), try Self.tiff(5_000, 4_000, bits: 32))
-            _ = await Thumbnails(helper: helper) { _ in small }.picture(1, side: 25, scale: 2)
-            #expect(folder.starts == 0)
-            let picture = await Thumbnails(helper: helper) { _ in large }.picture(2, side: 25, scale: 2)
-            #expect(picture?.height == 25)
-            #expect(folder.starts == 1)
-        }
-    }
-
     // MARK: When it runs
 
     @Test func itEndsWithTheCardThatWantedIt() async throws {
