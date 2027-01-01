@@ -69,7 +69,7 @@ import Testing
 
     @Test func aRefusedLinkIsSkippedForGood() async throws {
         try await Harness.run { harness in
-            harness.applesAnswer = ("No", MadeUpPicture.data(9, 9))
+            harness.applesTitle = "No"
             harness.site["/a"] = .redirect("/login")
             for path in ["/a", "/login"] {
                 let clip = try await harness.load(path)
@@ -82,31 +82,47 @@ import Testing
 
     // MARK: Apple's
 
-    @Test func applesIsAskedOnlyWithoutAnImageOrWhenTheSiteRefused() async throws {
+    @Test(arguments: [401, 403, 429]) func applesIsAskedOnlyWhenTheSiteRefused(_ status: Int) async throws {
         try await Harness.run { harness in
-            harness.applesAnswer = ("Apple's title", MadeUpPicture.data(90, 60))
+            harness.applesTitle = "Apple's title"
             harness.put("With", at: "/with", picture: "/a.png")
-            #expect(try await harness.load("/with").preview?.title == "With")
+            harness.put("Without", at: "/without")
+            harness.site["/bare"] = .html("<p>Nothing")
             harness.site["/broken"] = .status(500)
+            #expect(try await harness.load("/with").preview?.title == "With")
+            #expect(try await harness.load("/without").preview?.title == "Without")
+            #expect(try await harness.load("/bare").preview?.title == nil)
             #expect(try await harness.load("/broken").preview?.state == .unreachable)
             #expect(harness.applesAsked.isEmpty)
 
-            harness.put("Without", at: "/without")
-            harness.site["/short"] = .redirect("/without")
-            let without = try await harness.load("/short").preview
-            #expect(without?.state == .ready && without?.title == "Without")
-            #expect(try harness.picture(without)?.width == 90)
-            harness.site["/refuses"] = .status(403)
-            let refused = try await harness.load("/refuses").preview
-            #expect(refused?.state == .ready && refused?.title == "Apple's title")
-            #expect(harness.applesAsked == [harness.site.url("/without"), harness.site.url("/refuses")])
+            harness.site["/short"] = .redirect("/refuses")
+            harness.site["/refuses"] = .status(status)
+            let refused = try await harness.load("/short").preview
+            #expect(refused?.state == .noImage && refused?.title == "Apple's title" && refused?.imageFile == nil)
+            #expect(harness.applesAsked == [harness.site.url("/refuses")])
         }
     }
 
-    /// It would load what the page names by itself, and nothing would check that.
-    @Test func applesIsNotAskedWhenAPictureWasRefused() async throws {
+    /// Where it was led to is only known at the end.
+    @Test(arguments: ["http://127.0.0.1/", "http://localhost:8080/", "https://inside.HOST/", "https://HOST/login"])
+    func whatApplesFoundAtARefusedAddressIsDropped(_ last: String) async throws {
         try await Harness.run { harness in
-            harness.applesAnswer = ("No", MadeUpPicture.data(9, 9))
+            harness.refuse("/a")
+            harness.applesTitle = "Inside"
+            harness.site.place("inside." + harness.site.host, at: ["192.168.0.1"])
+            harness.applesLast = URL(string: last.replacing("HOST", with: harness.site.host))
+            let preview = try await harness.load("/a").preview
+            #expect(preview?.state == .unreachable && preview?.title == nil && harness.applesAsked.count == 1)
+            harness.applesLast = harness.site.url("/elsewhere")
+            harness.refuse("/b")
+            #expect(try await harness.load("/b").preview?.title == "Inside")
+        }
+    }
+
+    /// Nor is anything else of the page.
+    @Test func afterARefusedPictureNothingIsAsked() async throws {
+        try await Harness.run { harness in
+            harness.applesTitle = "No"
             harness.site.place("inside." + harness.site.host, at: ["192.168.0.1"])
             harness.site["/a"] = .html(
                 """
@@ -115,16 +131,14 @@ import Testing
                 """)
             let image = try await harness.load("/a").preview
             #expect(image?.state == .noImage && image?.title == "A")
-            #expect(harness.site.asked == ["/a"])
             harness.site["/b"] = .html(
-                "<title>B</title><link rel=icon href=https://inside.\(harness.site.host)/a.png>")
+                "<title>B</title><link rel=icon href=https://inside.\(harness.site.host)/a.png><link rel=icon href=/c>")
             #expect(try await harness.load("/b").preview?.state == .noImage)
-            #expect(harness.site.asked == ["/a", "/b"] && harness.applesAsked.isEmpty)
-            // Nor when nobody knows where one is. That is no reason to try again for an icon.
+            // An icon whose host nobody knows is no reason to try again.
             harness.site.place("gone." + harness.site.host, at: [])
             harness.site["/c"] = .html("<title>C</title><link rel=icon href=https://gone.\(harness.site.host)/a.png>")
             #expect(try await harness.load("/c").preview?.state == .noImage)
-            #expect(harness.applesAsked.isEmpty)
+            #expect(harness.site.asked == ["/a", "/b", "/c", "/favicon.ico"] && harness.applesAsked.isEmpty)
         }
     }
 
@@ -237,12 +251,7 @@ import Testing
             let new = try await harness.preview(clip)
             #expect(new?.title == "New" && new?.imageFile != clip.preview?.imageFile)
             #expect(try harness.stored.files("Previews").count == 1)
-            // Apple's may have found the old one, and wasn't asked.
-            harness.site["/a"] = .html("<title>A</title><link rel=icon href=https://10.0.0.1/a.png>")
-            await harness.loader.refresh(clip.id)
-            #expect(try await harness.preview(clip) == new)
             // A page that has no picture any more isn't a failure.
-            harness.applesAnswer = ("New", nil)
             harness.put("Bare", at: "/a")
             await harness.loader.refresh(clip.id)
             #expect(try await harness.preview(clip)?.state == .noImage)

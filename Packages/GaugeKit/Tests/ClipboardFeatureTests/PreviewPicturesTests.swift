@@ -39,6 +39,30 @@ enum MadeUpPicture {
         return CGImageDestinationFinalize(target) ? data as Data : Data()
     }
 
+    /// One with `bits` for each color, interlaced if it is a PNG.
+    static func deep(_ width: Int, _ height: Int, bits: Int, type: UTType) -> Data {
+        let order = bits == 32 ? CGBitmapInfo.byteOrder32Little : .byteOrder16Little
+        let kind = bits == 32 ? CGBitmapInfo.floatComponents.rawValue : 0
+        let info = CGImageAlphaInfo.noneSkipLast.rawValue | order.rawValue | kind
+        let data = NSMutableData()
+        guard let space = CGColorSpace(name: CGColorSpace.sRGB),
+            let context = CGContext(
+                data: nil, width: width, height: height, bitsPerComponent: bits, bytesPerRow: 0, space: space,
+                bitmapInfo: info), let image = context.makeImage(),
+            let target = CGImageDestinationCreateWithData(data, type.identifier as CFString, 1, nil)
+        else { return Data() }
+        let interlaced = [kCGImagePropertyPNGDictionary: [kCGImagePropertyPNGInterlaceType: 1]]
+        let packed = [kCGImagePropertyTIFFDictionary: [kCGImagePropertyTIFFCompression: 5]]
+        CGImageDestinationAddImage(target, image, (type == .png ? interlaced : packed) as CFDictionary)
+        return CGImageDestinationFinalize(target) ? data as Data : Data()
+    }
+
+    static func depth(of data: Data) -> Int? {
+        let source = CGImageSourceCreateWithData(data as CFData, nil)
+        let properties = source.flatMap { CGImageSourceCopyPropertiesAtIndex($0, 0, nil) } as? [CFString: Any]
+        return properties?[kCGImagePropertyDepth] as? Int
+    }
+
     /// The type and the size of a picture.
     static func look(at data: Data) -> Look? {
         guard let source = CGImageSourceCreateWithData(data as CFData, nil), let type = CGImageSourceGetType(source),
@@ -87,6 +111,44 @@ enum MadeUpPicture {
         #expect(!data.isEmpty && data.count < 1_000_000 && PreviewPictures.small(data) == nil)
     }
 
+    /// Deep ones take more room for each pixel.
+    @Test func aDeepPictureHasFewerPixels() throws {
+        let small = MadeUpPicture.deep(1_000, 500, bits: 16, type: .png)
+        #expect(MadeUpPicture.depth(of: small) == 16)
+        #expect(try self.small(small) == Look("public.jpeg", 900, 450))
+        #expect(PreviewPictures.small(MadeUpPicture.deep(5_000, 4_000, bits: 16, type: .png)) == nil)
+        let floats = MadeUpPicture.deep(5_656, 5_656, bits: 32, type: .tiff)
+        #expect(MadeUpPicture.depth(of: floats) == 32 && PreviewPictures.small(floats) == nil)
+    }
+
+    @Test func itCountsTheRoomAPictureTakes() {
+        func fits(_ width: Double, _ height: Double, _ depth: Double?) -> Bool {
+            PreviewPictures.fits(width: width, height: height, depth: depth)
+        }
+        #expect(fits(8_000, 4_000, 8) && !fits(8_000, 4_001, 8))
+        #expect(fits(8_000, 4_000, 1) && !fits(8_000, 4_001, 1))
+        #expect(fits(4_000, 4_000, 16) && !fits(4_000, 4_001, 16) && fits(4_000, 4_000, 10))
+        #expect(!fits(10, 10, 32) && !fits(10, 10, nil) && !fits(10, 10, 0))
+    }
+
+    /// Those that pages use say how deep they are. One that doesn't is refused.
+    @Test(arguments: [UTType.png, .jpeg, .gif, .heic, .ico, UTType("public.avif") ?? .data])
+    func theUsualKindsAreRead(_ type: UTType) throws {
+        let data = MadeUpPicture.data(64, 64, type: type)
+        // A Mac without an encoder for one, such as a virtual one, can't make it.
+        guard !data.isEmpty else { return }
+        #expect(try small(data).width == 64)
+    }
+
+    @Test func webPIsRead() throws {
+        // Two by two pixels.
+        let data = try #require(
+            Data(
+                base64Encoded:
+                    "UklGRjwAAABXRUJQVlA4IDAAAADQAQCdASoCAAIAAUAmJaACdLoB+AADsAD+8ut//NgVzXPv9//S4P0uD9Lg/9KQAAA="))
+        #expect(try small(data).width == 2)
+    }
+
     @Test func dataThatIsNoPictureIsNil() {
         let svg = #"<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"><rect width="9" height="9"/></svg>"#
         let pdf = NSMutableData()
@@ -97,7 +159,10 @@ enum MadeUpPicture {
             context.closePDF()
         }
         #expect(pdf.length > 0)
-        for data in [Data(), Data("<html>".utf8), Data(svg.utf8), pdf as Data, MadeUpPicture.data(90, 90).prefix(40)] {
+        for data in [
+            Data(), Data("<html>".utf8), Data(svg.utf8), pdf as Data, MadeUpPicture.data(90, 90, type: .tiff),
+            MadeUpPicture.data(90, 90, type: .bmp), MadeUpPicture.data(90, 90).prefix(40),
+        ] {
             #expect(PreviewPictures.small(data) == nil)
         }
     }

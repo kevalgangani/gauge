@@ -4,17 +4,17 @@ import UniformTypeIdentifiers
 
 /// Makes the picture of a page small enough to keep. Anyone can have made it.
 enum PreviewPictures {
-    /// The most pixels of a picture that is read: a small file can be a huge picture, and each takes 4 bytes or more.
-    static let mostPixels = 32_000_000
+    /// The most room a picture may take in memory, in bytes: a small file can be a huge picture.
+    private static let mostBytes = 128_000_000.0
     /// The most sizes of an icon that are looked at.
     private static let mostSizes = 32
     private static let quality = 0.8
 
-    /// Those that are pixels and nothing else. ImageIO also reads PDF, and raw photos of many cameras.
+    /// Those that pages use, and that are pixels and nothing else. ImageIO also reads PDF, raw photos, and TIFF, which
+    /// packs huge pictures into small files.
     private static let types: Set<String> = [
         UTType.png.identifier, UTType.jpeg.identifier, UTType.gif.identifier, UTType.webP.identifier,
-        UTType.heic.identifier, UTType.heif.identifier, UTType.tiff.identifier, UTType.bmp.identifier,
-        UTType.ico.identifier, "public.avif", "com.microsoft.cur",
+        UTType.heic.identifier, UTType.heif.identifier, UTType.ico.identifier, "public.avif",
     ]
 
     /// `data` as a JPEG of at most `width` pixels, or as a PNG when it has transparency, and with nothing of what else
@@ -35,6 +35,13 @@ enum PreviewPictures {
         return CGImageSourceCreateThumbnailAtIndex(source, index, thumbnail as CFDictionary).flatMap(encoded)
     }
 
+    /// Whether a picture of that many pixels, with `depth` bits for each color, is small enough to be read. All of the
+    /// types above say how deep they are (checked on macOS 27.3), so one that doesn't isn't to be trusted.
+    static func fits(width: Double, height: Double, depth: Double?) -> Bool {
+        guard let depth, (1...16).contains(depth) else { return false }
+        return width * height * 4 * max(1, depth / 8) <= mostBytes
+    }
+
     /// The picture to take, and its size as it is shown. An icon has several sizes; of any other file it is the one
     /// that counts as the first. Nil when that one is too large.
     private static func largest(in source: CGImageSource, isIcon: Bool) -> (index: Int, size: CGSize)? {
@@ -48,7 +55,7 @@ enum PreviewPictures {
         guard let properties = CGImageSourceCopyPropertiesAtIndex(source, index, nil) as? [CFString: Any],
             let width = properties[kCGImagePropertyPixelWidth] as? Double, width >= 1,
             let height = properties[kCGImagePropertyPixelHeight] as? Double, height >= 1,
-            width * height <= Double(mostPixels)
+            fits(width: width, height: height, depth: properties[kCGImagePropertyDepth] as? Double)
         else { return nil }
         // From 5 on, a photo is turned on its side.
         let isTurned = (properties[kCGImagePropertyOrientation] as? Int ?? 1) >= 5

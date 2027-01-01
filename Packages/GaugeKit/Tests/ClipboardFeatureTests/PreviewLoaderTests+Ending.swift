@@ -1,6 +1,7 @@
 import Foundation
 import GaugeTestSupport
 import Testing
+import os
 
 @testable import ClipboardFeature
 
@@ -13,7 +14,7 @@ extension PreviewLoaderTests {
             harness.appleHangs = true
             var clips: [Clip] = []
             for number in 0..<5 {
-                harness.put("\(number)", at: "/\(number)")
+                harness.refuse("/\(number)")
                 clips.append(try await harness.copy("/\(number)"))
             }
             let loads = clips.map { clip in Task { await harness.loader.load(clip, isSkipped: false) } }
@@ -25,7 +26,7 @@ extension PreviewLoaderTests {
             harness.appleHangs = false
             for load in loads { await load.value }
             #expect(harness.applesAsked.count == 5)
-            for clip in clips { #expect(try await harness.preview(clip)?.state == .noImage) }
+            for clip in clips { #expect(try await harness.preview(clip)?.state == .unreachable) }
         }
     }
 
@@ -36,7 +37,7 @@ extension PreviewLoaderTests {
             harness.appleHangs = true
             var clips: [Clip] = []
             for number in 0..<count {
-                harness.put("\(number)", at: "/\(number)")
+                harness.refuse("/\(number)")
                 clips.append(try await harness.copy("/\(number)"))
             }
             // The first takes one of the two places all the time, so the others come one by one.
@@ -55,7 +56,7 @@ extension PreviewLoaderTests {
     @Test func oneLinkIsLoadedOnce() async throws {
         try await Harness.run { harness in
             harness.appleHangs = true
-            harness.put("A", at: "/a")
+            harness.refuse("/a")
             let clip = try await harness.copy("/a")
             let first = Task { await harness.loader.load(clip, isSkipped: false) }
             #expect(await waitUntil { harness.applesAsked.count == 1 })
@@ -91,11 +92,11 @@ extension PreviewLoaderTests {
 
     @Test func applesHasFifteenSecondsToo() async throws {
         try await Harness.run { harness in
-            harness.put("A", at: "/a")
+            harness.refuse("/a")
             harness.appleHangs = true
             harness.whenAppleIsAsked = { harness.isLate.withLock { $0 = true } }
             let preview = try await harness.load("/a").preview
-            #expect(preview?.state == .noImage && harness.applesAsked.count == 1)
+            #expect(preview?.state == .unreachable && harness.applesAsked.count == 1)
         }
     }
 
@@ -106,7 +107,7 @@ extension PreviewLoaderTests {
             harness.put("A", at: "/a", picture: "/a.png")
             let ready = try await harness.load("/a")
             #expect(ready.preview?.state == .ready)
-            harness.put("B", at: "/b")
+            harness.refuse("/b")
             harness.appleHangs = true
             var clips: [Clip] = []
             for query in 0..<4 { clips.append(try await harness.copy("/b?\(query)")) }
@@ -144,8 +145,8 @@ extension PreviewLoaderTests {
 
     @Test func aDeletedItemGetsNoPreview() async throws {
         try await Harness.run { harness in
-            harness.applesAnswer = ("A", MadeUpPicture.data(9, 9))
-            harness.put("A", at: "/a")
+            harness.applesTitle = "A"
+            harness.refuse("/a")
             let clip = try await harness.copy("/a")
             harness.whenAppleIsAsked = { try? await harness.store.delete([clip.id]) }
             await harness.loader.load(clip, isSkipped: false)
@@ -157,8 +158,8 @@ extension PreviewLoaderTests {
 
     @Test func whatIsTurnedOffHiddenOrEditedMeanwhileIsNotSaved() async throws {
         try await Harness.run { harness in
-            harness.applesAnswer = ("A", MadeUpPicture.data(9, 9))
-            harness.put("A", at: "/a")
+            harness.applesTitle = "A"
+            harness.refuse("/a")
             let store = harness.store
             let hidden = try await harness.copy("/a?1")
             harness.whenAppleIsAsked = { _ = try? await harness.copy("/a?1", isSecret: true) }
@@ -178,11 +179,51 @@ extension PreviewLoaderTests {
         }
     }
 
-    // MARK: Apple's title
+    // MARK: Apple's
 
     @Test func applesTitleIsCleanedLikeAPages() {
         #expect(AppleFetcher.title(" A &amp; <b>\u{202E}\n B ") == "A &amp; <b> B")
         #expect(AppleFetcher.title(String(repeating: "a", count: 400))?.count == 300)
         #expect(AppleFetcher.title(" \n") == nil && AppleFetcher.title(nil) == nil)
+    }
+
+    @Test func applesAnswersOnce() async throws {
+        let page = URL(filePath: "/a")
+        var stops = 0
+        let request = AppleRequest(
+            start: { url, answer in
+                answer(("first", url))
+                answer(("second", nil))
+            }, stop: { stops += 1 })
+        let answer = await request.answer(to: page)
+        #expect(answer?.title == "first" && answer?.last == page && stops == 0)
+        #expect(await AppleRequest(start: { $1(nil) }, stop: {}).answer(to: page) == nil)
+    }
+
+    /// It ends at once, and what comes later is for nobody.
+    @Test func applesEndsWhenItIsCancelled() async throws {
+        var late: (@Sendable (AppleRequest.Answer?) -> Void)?
+        var (stops, starts) = (0, 0)
+        let request = AppleRequest(
+            start: { _, answer in
+                late = answer
+                starts += 1
+            }, stop: { stops += 1 })
+        let task = Task { await request.answer(to: URL(filePath: "/a")) == nil }
+        #expect(await waitUntil { starts == 1 })
+        task.cancel()
+        #expect(await task.value && stops == 1)
+        late?(("late", nil))
+        try await Task.sleep(for: .milliseconds(20))
+
+        let ended = OSAllocatedUnfairLock(initialState: 0)
+        for _ in 0..<2_000 {
+            Task.detached {
+                withUnsafeCurrentTask { $0?.cancel() }
+                let request = await AppleRequest(start: { _, _ in }, stop: {})
+                if await request.answer(to: URL(filePath: "/a")) == nil { ended.withLock { $0 += 1 } }
+            }
+        }
+        #expect(await waitUntil(timeout: .seconds(60)) { ended.withLock { $0 } == 2_000 })
     }
 }

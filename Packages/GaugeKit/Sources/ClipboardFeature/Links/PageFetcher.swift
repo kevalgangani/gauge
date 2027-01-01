@@ -45,20 +45,46 @@ struct PageFetcher: Sendable {
     /// How long one request may take, in seconds.
     private static let timeLimit: TimeInterval = 10
 
+    /// Where a connection was made to.
+    struct Connection: Equatable, Sendable {
+        /// The address; nil when macOS doesn't say.
+        var address: String?
+        /// Whether that is a proxy's, which says nothing about the site.
+        var isProxy = false
+
+        /// Whether it went to this Mac or into the local network.
+        var wentInside: Bool { !isProxy && address.map(LinkPolicy.isPrivate) == true }
+
+        /// Those a request made, as macOS reports them at its end.
+        static func all(in metrics: URLSessionTaskMetrics) -> [Connection] {
+            metrics.transactionMetrics.map { Connection(address: $0.remoteAddress, isProxy: $0.isProxyConnection) }
+        }
+    }
+
     private let policy: LinkPolicy
     private let protocolClasses: [AnyClass]
+    private let connections: @Sendable (URLSessionTaskMetrics) -> [Connection]
 
-    /// `protocolClasses` answer in place of the network, for tests.
-    init(policy: LinkPolicy, protocolClasses: [AnyClass] = []) {
+    /// For tests, `protocolClasses` answer in place of the network, and `connections` says where that was.
+    init(
+        policy: LinkPolicy, protocolClasses: [AnyClass] = [],
+        connections: @escaping @Sendable (URLSessionTaskMetrics) -> [Connection] = Connection.all(in:)
+    ) {
         self.policy = policy
         self.protocolClasses = protocolClasses
+        self.connections = connections
+    }
+
+    /// Whether the policy accepts `url`, for an address that something else has asked.
+    func accepts(_ url: URL) async -> Bool {
+        if case .allowed = await policy.allowed(url) { true } else { false }
     }
 
     /// Reads what the page at `url` says about itself.
     func page(_ url: URL) async -> Result {
         switch await load(url, .page, check: policy.allowed) {
-        case .body(let data, let type, let last):
-            .page(PageTags(html: data, contentType: type, page: last), last: last)
+        case .body(let data, let type, let last, let isWhole):
+            Self.page(PageTags(html: data, contentType: type, page: last), last: last, isWhole: isWhole)
         case .siteRefused(let last): .siteRefused(last: last)
         case .policyRefused: .policyRefused
         case .offline: .offline
@@ -66,10 +92,15 @@ struct PageFetcher: Sendable {
         }
     }
 
+    /// A page that came only in part, as its time was over, counts if it got to a title or a picture.
+    private static func page(_ tags: PageTags, last: URL, isWhole: Bool) -> Result {
+        isWhole || tags.title != nil || !tags.images.isEmpty ? .page(tags, last: last) : .failed
+    }
+
     /// Loads the picture at `url`, of at most `limit` bytes.
     func picture(_ url: URL, limit: Int = pictureLimit) async -> Picture {
         switch await load(url, .picture(limit: limit), check: policy.allowedPicture) {
-        case .body(let data, _, _): .data(data)
+        case .body(let data, _, _, _): .data(data)
         case .policyRefused: .policyRefused
         case .offline: .offline
         case .siteRefused, .failed: .failed
@@ -79,7 +110,7 @@ struct PageFetcher: Sendable {
     // MARK: Asking
 
     private enum Loaded {
-        case body(Data, type: String?, last: URL)
+        case body(Data, type: String?, last: URL, isWhole: Bool)
         case siteRefused(last: URL)
         case policyRefused, offline, failed
     }
@@ -97,11 +128,12 @@ struct PageFetcher: Sendable {
             // A lookup that is cancelled finds nothing, which says nothing about the network.
             if Task.isCancelled { return .failed }
             guard case .allowed(let address) = answer else { return answer == .refused ? .policyRefused : .offline }
-            let end = await PageRequest(wanted).run(address, in: session)
+            let end = await PageRequest(wanted, connections: connections).run(address, in: session)
             if Task.isCancelled { return .failed }
             switch end {
             case .redirect(let target): next = target
-            case .body(let data, let type): return .body(data, type: type, last: address)
+            case .body(let data, let type, let isWhole):
+                return .body(data, type: type, last: address, isWhole: isWhole)
             case .siteRefused: return .siteRefused(last: address)
             case .wentInside: return .policyRefused
             case .offline: return .offline
@@ -126,15 +158,10 @@ struct PageFetcher: Sendable {
         return configuration
     }
 
-    /// Whether a connection to `address` went to this Mac or into the local network.
-    static func isInside(_ address: String?, isProxy: Bool) -> Bool {
-        guard let address, !isProxy else { return false }
-        return LinkPolicy.isPrivate(address)
-    }
 }
 
 /// One request, without its redirects. It reads the answer as it comes and stops when it has enough.
-private final class PageRequest: NSObject, Sendable {
+final class PageRequest: NSObject, Sendable {
     /// What is asked for, and how much of it is read.
     struct Wanted: Sendable {
         var accept: String
@@ -155,7 +182,8 @@ private final class PageRequest: NSObject, Sendable {
     }
 
     enum End: Sendable {
-        case body(Data, type: String?)
+        /// Not whole when the time was over before the end, which is so only for a page.
+        case body(Data, type: String?, isWhole: Bool)
         case redirect(URL)
         case siteRefused
         /// The connection was made to an address that the policy refuses.
@@ -169,6 +197,12 @@ private final class PageRequest: NSObject, Sendable {
         /// Set as soon as nothing more is read.
         var end: End?
         var wentInside = false
+        /// Whether what could be the end of the head was seen.
+        var mayHaveHeadEnd = false
+        /// How long the page must be before it is gone through for the end of its head.
+        var nextLook = 0
+        /// What came of it, if that was known before somebody waited for it.
+        var result: End?
         var continuation: CheckedContinuation<End, Never>?
     }
 
@@ -181,9 +215,17 @@ private final class PageRequest: NSObject, Sendable {
     ]
 
     private let wanted: Wanted
+    private let connections: @Sendable (URLSessionTaskMetrics) -> [PageFetcher.Connection]
     private let state = OSAllocatedUnfairLock(initialState: State())
 
-    init(_ wanted: Wanted) { self.wanted = wanted }
+    init(
+        _ wanted: Wanted,
+        connections: @escaping @Sendable (URLSessionTaskMetrics) -> [PageFetcher.Connection] =
+            PageFetcher.Connection.all(in:)
+    ) {
+        self.wanted = wanted
+        self.connections = connections
+    }
 
     func run(_ url: URL, in session: URLSession) async -> End {
         var request = URLRequest(url: url)
@@ -194,7 +236,12 @@ private final class PageRequest: NSObject, Sendable {
         task.delegate = self
         return await withTaskCancellationHandler {
             await withCheckedContinuation { continuation in
-                state.withLock { $0.continuation = continuation }
+                // A task that was cancelled before may have ended already.
+                let result = state.withLock { state in
+                    if state.result == nil { state.continuation = continuation }
+                    return state.result
+                }
+                if let result { return continuation.resume(returning: result) }
                 task.resume()
             }
         } onCancel: {
@@ -216,8 +263,20 @@ private final class PageRequest: NSObject, Sendable {
         return nil
     }
 
-    /// Whether `data` has the end tag of a head after `start`.
-    private static func hasHeadEnd(_ data: Data, from start: Int) -> Bool {
+    /// Whether the head ends in what was read so far, of which the first `known` bytes aren't new.
+    ///
+    /// The same letters can be in a script or a comment, so the whole page is gone through to tell. That is done only
+    /// each time it got twice as long, or a page full of them would take forever.
+    private static func hasHeadEnd(_ state: inout State, known: Int) -> Bool {
+        // The tag can have begun in the piece before.
+        if !state.mayHaveHeadEnd { state.mayHaveHeadEnd = mayHaveHeadEnd(state.body, from: max(0, known - 6)) }
+        guard state.mayHaveHeadEnd, state.body.count >= state.nextLook else { return false }
+        state.nextLook = 2 * state.body.count
+        return PageScanner(Array(state.body)).hasHeadEnd
+    }
+
+    /// Whether `data` has, after `start`, what looks like the end tag of a head.
+    private static func mayHaveHeadEnd(_ data: Data, from start: Int) -> Bool {
         let tag = Array("</head".utf8)
         return data.withUnsafeBytes { bytes in
             guard bytes.count > tag.count else { return false }
@@ -277,9 +336,8 @@ extension PageRequest: URLSessionDataDelegate {
             let known = state.body.count
             state.body.append(data.prefix(wanted.limit - known))
             if wanted.isPage {
-                // The tag can have begun in the piece before.
-                if state.body.count == wanted.limit || Self.hasHeadEnd(state.body, from: max(0, known - 6)) {
-                    state.end = .body(state.body, type: state.type)
+                if state.body.count == wanted.limit || Self.hasHeadEnd(&state, known: known) {
+                    state.end = .body(state.body, type: state.type, isWhole: true)
                 }
             } else if known + data.count > wanted.limit {
                 state.end = .failed
@@ -291,18 +349,20 @@ extension PageRequest: URLSessionDataDelegate {
 
     /// Comes before the next one, also when the task was cancelled.
     func urlSession(_ session: URLSession, task: URLSessionTask, didFinishCollecting metrics: URLSessionTaskMetrics) {
-        let wentInside = metrics.transactionMetrics.contains {
-            PageFetcher.isInside($0.remoteAddress, isProxy: $0.isProxyConnection)
-        }
+        let wentInside = connections(metrics).contains(where: \.wentInside)
         state.withLock { $0.wentInside = wentInside }
     }
 
     func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: (any Error)?) {
         let (end, continuation) = state.withLock { state in
-            let whole = state.body.isEmpty ? End.failed : .body(state.body, type: state.type)
-            let end = state.end ?? error.map(Self.end(for:)) ?? whole
-            defer { state = State() }
-            return (state.wentInside ? .wentInside : end, state.continuation)
+            let isLate = (error as? URLError)?.code == .timedOut
+            let usable: End? =
+                error == nil || isLate && wanted.isPage
+                ? .body(state.body, type: state.type, isWhole: error == nil) : nil
+            let found = state.end ?? (state.body.isEmpty ? nil : usable) ?? error.map(Self.end(for:)) ?? .failed
+            let end = state.wentInside ? End.wentInside : found
+            defer { state = State(result: end) }
+            return (end, state.continuation)
         }
         continuation?.resume(returning: end)
     }

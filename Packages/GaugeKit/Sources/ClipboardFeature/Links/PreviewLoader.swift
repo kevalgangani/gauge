@@ -42,9 +42,6 @@ final class PreviewLoader {
         var icon: Data?
         /// Whether the policy refused an address, so that nothing more is asked.
         var isRefused = false
-        /// Whether Apple's may be asked. It would load what the page names by itself, so the policy must have
-        /// accepted all of it.
-        var mayAskApple = true
         /// Whether a picture couldn't be had for want of a network.
         var isOffline = false
         /// Whether there may be a picture that couldn't be had.
@@ -62,7 +59,7 @@ final class PreviewLoader {
     private let store: ClipStore
     private let settings: ClipboardSettings
     private let fetcher: PageFetcher
-    private let apple: @MainActor (URL) async -> (title: String?, picture: Data?)?
+    private let apple: @MainActor (URL) async -> (title: String?, last: URL?)?
     private let sleep: @Sendable (Duration) async -> Void
 
     /// In the order they were copied.
@@ -76,7 +73,7 @@ final class PreviewLoader {
     /// `apple` is ``AppleFetcher/fetch(_:)``. Both it and `sleep` end early when their task is cancelled.
     init(
         store: ClipStore, settings: ClipboardSettings, fetcher: PageFetcher,
-        apple: @escaping @MainActor (URL) async -> (title: String?, picture: Data?)?,
+        apple: @escaping @MainActor (URL) async -> (title: String?, last: URL?)?,
         sleep: @escaping @Sendable (Duration) async -> Void = { try? await Task.sleep(for: $0) }
     ) {
         self.store = store
@@ -243,36 +240,25 @@ final class PreviewLoader {
     private func picture(_ url: URL, _ limit: Int, width: Int, _ findings: Findings) async -> Data? {
         switch await fetcher.picture(url, limit: limit) {
         case .data(let data): return await Self.small(data, width: width)
-        case .policyRefused: (findings.isRefused, findings.mayAskApple) = (true, false)
-        case .offline: (findings.isOffline, findings.mayAskApple) = (true, false)
+        case .policyRefused: findings.isRefused = true
+        case .offline: findings.isOffline = true
         case .failed: break
         }
         return nil
     }
 
-    /// Asks Apple's when the site has no picture for Gauge, or doesn't let it in.
+    /// Asks Apple's for the title when the site doesn't let Gauge in. By then the policy accepted every address on the
+    /// way, and it must accept the one where Apple's ended too.
     private func askApple(_ link: ClipStore.Link, _ findings: Findings) async {
-        let last: URL
-        switch findings.page {
-        case .page(_, let url) where findings.image == nil: last = url
-        case .siteRefused(let url): last = url
-        default: return
-        }
-        guard findings.mayAskApple, isGoing, let now = await self.link(link.clip.id), now.address == link.address,
-            !mustSkip(now.clip), isGoing
-        else {
-            findings.hasMissed = true
-            return
-        }
-        await limited { [apple] in
-            guard let answer = await apple(last) else {
-                findings.hasMissed = true
-                return
-            }
-            if findings.title == nil { findings.title = answer.title }
-            guard let data = answer.picture else { return }
-            findings.image = await Self.small(data, width: 900)
-            if findings.image == nil { findings.hasMissed = true }
+        guard case .siteRefused(let last) = findings.page else { return }
+        // Apple's never looks for a picture.
+        findings.hasMissed = true
+        guard isGoing, let now = await self.link(link.clip.id), now.address == link.address, !mustSkip(now.clip),
+            isGoing
+        else { return }
+        await limited { [apple, fetcher] in
+            guard let answer = await apple(last), let end = answer.last, await fetcher.accepts(end) else { return }
+            findings.title = answer.title ?? findings.title
         }
     }
 

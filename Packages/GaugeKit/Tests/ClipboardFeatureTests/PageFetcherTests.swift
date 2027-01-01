@@ -7,13 +7,13 @@ import Testing
 @Suite struct PageFetcherTests {
     typealias Answer = StubSite.Answer
 
-    private func withSite(_ body: (StubSite) async throws -> Void) async rethrows {
+    func withSite(_ body: (StubSite) async throws -> Void) async rethrows {
         let site = StubSite()
         defer { site.close() }
         try await body(site)
     }
 
-    private func title(_ result: PageFetcher.Result) -> String? {
+    func title(_ result: PageFetcher.Result) -> String? {
         guard case .page(let tags, _) = result else { return nil }
         return tags.title
     }
@@ -127,11 +127,28 @@ import Testing
     }
 
     /// What the connection was made to, once it is known. A proxy's address says nothing about the site.
-    @Test func aConnectionIntoTheLocalNetworkIsSeen() {
-        #expect(PageFetcher.isInside("192.168.0.1", isProxy: false))
-        #expect(PageFetcher.isInside("fe80::1%en0", isProxy: false))
-        #expect(!PageFetcher.isInside("8.8.8.8", isProxy: false) && !PageFetcher.isInside(nil, isProxy: false))
-        #expect(!PageFetcher.isInside("127.0.0.1", isProxy: true))
+    @Test(arguments: [
+        (PageFetcher.Connection(address: "192.168.0.1"), true), (.init(address: "fe80::1%en0"), true),
+        (.init(address: "8.8.8.8"), false), (.init(address: nil), false),
+        (.init(address: "127.0.0.1", isProxy: true), false),
+    ])
+    func aConnectionIntoTheLocalNetworkIsSeen(_ connection: PageFetcher.Connection, _ isInside: Bool) async {
+        await withSite { site in
+            site["/a"] = .html("<title>A</title></head>")
+            site["/b"] = .redirect("/a")
+            site["/c"] = .status(403)
+            site["/d.png"] = .picture(Data([1]))
+            let fetcher = site.fetcher(connectedTo: connection)
+            #expect(await title(fetcher.page(site.url("/a"))) == (isInside ? nil : "A"))
+            for path in ["/a", "/b", "/c"] {
+                #expect(await (fetcher.page(site.url(path)) == .policyRefused) == isInside)
+            }
+            #expect(await (fetcher.picture(site.url("/d.png")) == .policyRefused) == isInside)
+            // The redirect wasn't followed.
+            #expect(
+                site.asked
+                    == (isInside ? ["/a", "/a", "/b", "/c", "/d.png"] : ["/a", "/a", "/b", "/a", "/c", "/d.png"]))
+        }
     }
 
     // MARK: How much is read
@@ -148,6 +165,32 @@ import Testing
             site["/endless"] = Answer(body: [Data("<title>C</title>".utf8)] + Array(repeating: filler, count: 100))
             #expect(await title(site.fetcher.page(site.url("/endless"))) == "C")
             #expect(site.sent - afterHead < 3_000_000)
+        }
+    }
+
+    /// Only the end of the head counts, and not text that looks like it.
+    @Test(arguments: ["<script>'</head>'</script>", "<!-- </head> -->", "<style></head ></style>"])
+    func whatLooksLikeTheEndIsPassed(_ start: String) async throws {
+        await withSite { site in
+            let filler = Data(repeating: 0x20, count: 20_000)
+            let pieces = [start, "<title>A</title></head>"].map { Data($0.utf8) }
+            site["/a"] = Answer(body: pieces + Array(repeating: filler, count: 100))
+            #expect(await title(site.fetcher.page(site.url("/a"))) == "A")
+            #expect(site.sent < 1_000_000)
+        }
+    }
+
+    /// Each of these could be the end, and looking at the whole page again for each would take minutes.
+    @Test func manyFalseEndsTakeNoTime() async throws {
+        let session = URLSession(configuration: PageFetcher.configuration([StubProtocol.self]))
+        defer { session.invalidateAndCancel() }
+        let task = session.dataTask(with: URL(filePath: "/"))
+        try await expectLinearTime(small: 1 << 15, large: 1 << 17) { size in
+            let request = PageRequest(.page)
+            request.urlSession(session, dataTask: task, didReceive: Data("<script>".utf8))
+            for _ in 0..<(size / 8) {
+                request.urlSession(session, dataTask: task, didReceive: Data("</head >".utf8))
+            }
         }
     }
 
@@ -176,47 +219,6 @@ import Testing
         await withSite { site in
             site["/a"] = Answer()
             #expect(await site.fetcher.page(site.url("/a")) == .failed)
-        }
-    }
-
-    // MARK: Failures
-
-    @Test(arguments: [401, 403, 429]) func aSiteThatRefuses(_ status: Int) async throws {
-        await withSite { site in
-            site["/a"] = .redirect("/b")
-            site["/b"] = .status(status)
-            #expect(await site.fetcher.page(site.url("/a")) == .siteRefused(last: site.url("/b")))
-        }
-    }
-
-    @Test(arguments: [204, 304, 404, 410, 500, 503]) func otherAnswersAreFailures(_ status: Int) async throws {
-        await withSite { site in
-            site["/a"] = .status(status)
-            #expect(await site.fetcher.page(site.url("/a")) == .failed)
-        }
-    }
-
-    @Test(arguments: [
-        (URLError.Code.notConnectedToInternet, PageFetcher.Result.offline), (.cannotFindHost, .offline),
-        (.networkConnectionLost, .offline), (.timedOut, .failed), (.cannotConnectToHost, .failed),
-        (.serverCertificateUntrusted, .failed),
-    ])
-    func itTellsAMissingNetworkFromOtherFailures(_ code: URLError.Code, _ expected: PageFetcher.Result) async {
-        await withSite { site in
-            site["/a"] = .failure(code)
-            #expect(await site.fetcher.page(site.url("/a")) == expected)
-            let picture = await site.fetcher.picture(site.url("/a"))
-            #expect(picture == (expected == .offline ? .offline : .failed))
-        }
-    }
-
-    @Test(.timeLimit(.minutes(1))) func aCancelledRequestEndsAtOnce() async throws {
-        await withSite { site in
-            site["/a"] = .hanging
-            let task = Task { await site.fetcher.page(site.url("/a")) }
-            while site.asked.isEmpty { try? await Task.sleep(for: .milliseconds(5)) }
-            task.cancel()
-            #expect(await task.value == .failed)
         }
     }
 

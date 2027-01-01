@@ -19,8 +19,8 @@ final class StubProtocol: URLProtocol, @unchecked Sendable {
         }
         guard let site, let url = request.url else { return fail(.notConnectedToInternet) }
         let answer = site.answer(to: request)
-        if let failure = answer.failure { return fail(failure) }
-        guard !answer.hangs,
+        if let failure = answer.failure, answer.body.isEmpty { return fail(failure) }
+        guard !answer.hangs || !answer.body.isEmpty,
             let response = HTTPURLResponse(
                 url: url, statusCode: answer.status, httpVersion: "HTTP/1.1", headerFields: answer.headers)
         else { return }
@@ -28,17 +28,22 @@ final class StubProtocol: URLProtocol, @unchecked Sendable {
             client?.urlProtocol(self, wasRedirectedTo: URLRequest(url: target), redirectResponse: response)
         }
         client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .allowed)
-        send(answer.body[...], to: site)
+        send(answer.body[...], of: answer, to: site)
     }
 
     /// One piece after the other, as from a network, until the session has enough.
-    private func send(_ pieces: ArraySlice<Data>, to site: StubSite) {
+    private func send(_ pieces: ArraySlice<Data>, of answer: StubSite.Answer, to site: StubSite) {
         guard !isStopped.withLock({ $0 }) else { return }
-        guard let piece = pieces.first else { return client?.urlProtocolDidFinishLoading(self) ?? () }
+        guard let piece = pieces.first else {
+            if let failure = answer.failure { return fail(failure) }
+            if !answer.hangs { client?.urlProtocolDidFinishLoading(self) }
+            return
+        }
         site.count(piece.count)
         client?.urlProtocol(self, didLoad: piece)
         // The client is only to be called from here, and needs a moment to say that it has enough.
-        let next = Timer(timeInterval: 0.002, repeats: false) { _ in self.send(pieces.dropFirst(), to: site) }
+        let next = Timer(timeInterval: 0.002, repeats: false) { _ in self.send(pieces.dropFirst(), of: answer, to: site)
+        }
         RunLoop.current.add(next, forMode: .common)
     }
 
@@ -53,8 +58,9 @@ final class StubSite: Sendable {
         var status = 200
         var headers = ["Content-Type": "text/html; charset=utf-8"]
         var body: [Data] = []
+        /// What goes wrong after the body, or at once without one.
         var failure: URLError.Code?
-        /// Whether it never answers.
+        /// Whether it never ends; without a body it doesn't even answer.
         var hangs = false
 
         static func html(_ text: String) -> Answer { Answer(body: [Data(text.utf8)]) }
@@ -120,6 +126,11 @@ final class StubSite: Sendable {
     }
 
     var fetcher: PageFetcher { PageFetcher(policy: policy, protocolClasses: [StubProtocol.self]) }
+
+    /// One whose connections were all made to `connection`.
+    func fetcher(connectedTo connection: PageFetcher.Connection) -> PageFetcher {
+        PageFetcher(policy: policy, protocolClasses: [StubProtocol.self], connections: { _ in [connection] })
+    }
 
     private func key(of request: URLRequest) -> String {
         let path = request.url?.path() ?? ""

@@ -15,7 +15,9 @@ final class PreviewHarness {
 
     /// What Apple's was asked for, and what it answers.
     private(set) var applesAsked: [URL] = []
-    var applesAnswer: (title: String?, picture: Data?)?
+    var applesTitle: String?
+    /// Where Apple's was in the end, if that isn't where it was sent.
+    var applesLast: URL?
     /// Whether Apple's answers only when it is cancelled.
     var appleHangs = false
     /// Runs when Apple's is asked.
@@ -51,11 +53,11 @@ final class PreviewHarness {
             })
     }
 
-    private func askApple(_ url: URL) async -> (title: String?, picture: Data?)? {
+    private func askApple(_ url: URL) async -> (title: String?, last: URL?)? {
         applesAsked.append(url)
         await whenAppleIsAsked()
         while appleHangs, !Task.isCancelled { try? await Task.sleep(for: .milliseconds(5)) }
-        return appleHangs ? nil : applesAnswer
+        return appleHangs ? nil : applesTitle.map { ($0, applesLast ?? url) }
     }
 
     /// Saves a link to `path` as if it was copied.
@@ -81,6 +83,9 @@ final class PreviewHarness {
     func picture(_ preview: LinkPreview?) throws -> MadeUpPicture.Look? {
         try preview?.imageFile.flatMap { MadeUpPicture.look(at: try Data(contentsOf: store.previewFile($0))) }
     }
+
+    /// Lets nobody but Apple's in at each of `paths`.
+    func refuse(_ paths: String...) { for path in paths { site[path] = .status(403) } }
 
     /// Puts a page with a title, and a picture if there is to be one, at `path`.
     func put(_ title: String, at path: String, picture: String? = nil) {
