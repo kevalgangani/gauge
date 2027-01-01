@@ -20,7 +20,7 @@ final class ClipPanelController {
     private var opening = 0
     private var screen: PanelDesktop.Screen?
     private var observers: [(center: NotificationCenter, token: any NSObjectProtocol)] = []
-    private var lockObserver: LockObserver?
+    private var away: AwayObserver?
     /// The menu of Gauge that is open, which can have the keyboard.
     private var menu: NSMenu?
     /// Whether Gauge is about to give the focus to the app before it, as a dropdown was open. The panel loses the
@@ -200,13 +200,7 @@ extension ClipPanelController {
             let front = controller.model.recorder.mac.frontPID()
             if front != app, front != getpid() { controller.close() }
         }
-        for name in [
-            NSWorkspace.activeSpaceDidChangeNotification, NSWorkspace.willSleepNotification,
-            NSWorkspace.screensDidSleepNotification, NSWorkspace.sessionDidResignActiveNotification,
-        ] {
-            on(name, from: desktop.workspace) { controller, _ in controller.close() }
-        }
-        lockObserver = LockObserver(desktop.locks) { [weak self] in self?.close() }
+        away = AwayObserver(workspace: desktop.workspace, locks: desktop.locks) { [weak self] in self?.close() }
     }
 
     /// Runs `action` with the object of each notification called `name`. They all come on the main thread.
@@ -225,8 +219,8 @@ extension ClipPanelController {
     private func stopWatching() {
         for (center, token) in observers { center.removeObserver(token) }
         observers = []
-        lockObserver?.stop()
-        lockObserver = nil
+        away?.stop()
+        away = nil
     }
 
     /// Closes it if neither it nor anything of its own has the keyboard. That is known only once the window that gets
@@ -283,28 +277,4 @@ extension ClipPanelController {
         move(panel, to: PanelPlacement.frame(in: now.visible), alpha: 1)
         updateShadow()
     }
-}
-
-/// Hears that the screen was locked.
-@MainActor
-private final class LockObserver {
-    private let center: NotificationCenter
-    private let action: () -> Void
-
-    init(_ center: NotificationCenter, action: @escaping () -> Void) {
-        self.center = center
-        self.action = action
-        if let center = center as? DistributedNotificationCenter {
-            // Otherwise macOS may keep it until Gauge is the active app, which it isn't then.
-            center.addObserver(
-                self, selector: #selector(wasLocked), name: PanelDesktop.locked, object: nil,
-                suspensionBehavior: .deliverImmediately)
-        } else {
-            center.addObserver(self, selector: #selector(wasLocked), name: PanelDesktop.locked, object: nil)
-        }
-    }
-
-    func stop() { center.removeObserver(self) }
-
-    @objc private func wasLocked() { action() }
 }

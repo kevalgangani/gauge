@@ -26,6 +26,8 @@ public final class Clipboard: SettingsTool {
     @ObservationIgnored let links: LinkPreviews?
     /// The window with the history.
     @ObservationIgnored let panel: ClipPanelController?
+    /// Opens the history at the edge of the screen; nil where there is none.
+    @ObservationIgnored let edge: EdgeWatcher?
 
     /// The tool, with the settings saved in the standard user defaults. It keeps what is copied in `directory`, a
     /// folder of its own; with nil it reads and saves nothing. `readText` gives the text in the picture at a URL:
@@ -42,12 +44,12 @@ public final class Clipboard: SettingsTool {
         self.init(
             settings: settings, recorder: recorder, store: store,
             links: store.map { LinkPreviews(store: $0, settings: settings) },
-            desktop: PanelDesktop(giveBackFocus: giveBackFocus), readText: readText)
+            desktop: PanelDesktop(giveBackFocus: giveBackFocus), edgeDesktop: EdgeDesktop(), readText: readText)
     }
 
     init(
         settings: ClipboardSettings, recorder: Recorder? = nil, store: ClipStore? = nil,
-        links: LinkPreviews? = nil, desktop: PanelDesktop = PanelDesktop(),
+        links: LinkPreviews? = nil, desktop: PanelDesktop = PanelDesktop(), edgeDesktop: EdgeDesktop? = nil,
         isLowPower: @escaping () -> Bool = { ProcessInfo.processInfo.isLowPowerModeEnabled },
         temporaryFolder: URL = ImageTextReader.standardFolder,
         readText: @escaping @Sendable (URL) async throws -> String?
@@ -74,6 +76,12 @@ public final class Clipboard: SettingsTool {
             panel.onOpen = { [links] in links?.retryWaiting() }
             return panel
         }
+        edge = edgeDesktop.flatMap { [settings, panel] desktop in
+            panel.map { panel in
+                EdgeWatcher(
+                    settings: settings, desktop: desktop, isOpen: { panel.model.isOpen }, open: { panel.open() })
+            }
+        }
         access = recorder.map { AccessSetup(recorder: $0) }
         recorder?.onStatusChange = { [weak access, weak imageText] status in
             access?.follow()
@@ -97,12 +105,20 @@ public final class Clipboard: SettingsTool {
         }
     }
 
+    /// Whether the history can open at the edge of the screen now. It can't with a hidden Dock at the bottom.
+    var canOpenAtEdge: Bool { edge?.isPossible ?? true }
+
+    /// Asks again how the Dock is set, for ``canOpenAtEdge``. To be called when the tab with that setting appears, as
+    /// macOS may not have told of a change.
+    func checkEdge() { edge?.apply() }
+
     /// Starts or stops the saving, the reading of pictures and the previews to match the settings. Turned off, it has
     /// no history open.
     public func apply() {
         recorder?.apply()
         imageText?.apply()
         links?.apply()
+        edge?.apply()
         if !settings.isEnabled { panel?.close() }
     }
 
