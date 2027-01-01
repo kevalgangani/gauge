@@ -238,6 +238,9 @@
     "macOS will ask you whether it may. After that, one switch in System Settings is needed." : {
       "comment" : "Clipboard, the sheet about macOS's permission to read what other apps copy: below the title 'Gauge needs to read what you copy'. 'It' is Gauge."
     },
+    "Make room on your disk, then clear it again." : {
+      "comment" : "Clipboard, second line, below 'Your history couldn't be cleared'. 'It' is the history."
+    },
     "Move to %@" : {
       "comment" : "Clipboard, the panel with everything that was copied, a command VoiceOver offers for a card: puts the item into a collection. %@ is the name the user gave that, such as 'Travel'."
     },
@@ -420,6 +423,9 @@
     "Try Again" : {
       "comment" : "Clipboard, the panel with everything that was copied, beside 'The history can't be read': a button."
     },
+    "Try again." : {
+      "comment" : "Clipboard, second line, below 'Your history couldn't be cleared', when it isn't the disk that is full."
+    },
     "Try another word or show everything." : {
       "comment" : "Clipboard, the panel with everything that was copied, below 'No matches', above the button 'Show All'."
     },
@@ -443,6 +449,9 @@
     },
     "Works in any app, instead of what the app does with these keys. ⇧⌘V is often Paste and Match Style." : {
       "comment" : "Clipboard settings: below the shortcut 'Show History', whose keys are ⇧⌘V at first. Paste and Match Style: as macOS names this command in the Edit menu of its apps."
+    },
+    "Your history couldn't be cleared" : {
+      "comment" : "Clipboard, a notice on the screen for a few seconds, and a line in the history's window and on its settings page for as long as it is so, first line: the user chose 'Clear History…' and not everything could be deleted."
     },
     "⌘-click" : {
       "comment" : "Clipboard, the panel with everything that was copied, the line of keys at the bottom: a click with the Command key held, before the words 'Select several'. Keep the sign."

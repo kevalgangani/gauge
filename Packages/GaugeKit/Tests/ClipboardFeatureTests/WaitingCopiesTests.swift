@@ -12,7 +12,8 @@ import Testing
     /// Copies a picture, runs `meanwhile` while it waits for its size, and returns what is saved in the end. Each time
     /// `copy` is called, a text is copied that waits behind it.
     private func saved(
-        _ meanwhile: @MainActor (RecorderHarness, _ copy: @MainActor (String) async throws -> Void) async throws -> Void
+        _ meanwhile: @MainActor (RecorderHarness, _ copy: @MainActor (String) async throws -> Void) async throws -> Void,
+        then: @MainActor (RecorderHarness) async throws -> Void = { _ in }
     ) async throws -> [String] {
         var saved: [String] = []
         let script = #"cat > /dev/null; while [ ! -e go ]; do sleep 0.02; done; printf "30 20""#
@@ -36,10 +37,11 @@ import Testing
                 }
                 try folder.save(Data(), "go")
                 for check in checks { await check.value }
+                try await then(harness)
                 saved = try await harness.store.store.clips(.all, kind: nil, matching: "", offset: 0, limit: 10)
                     .map { $0.kind == .image ? "picture" : $0.excerpt }
-                // What isn't saved makes no sound either.
-                #expect(announced == saved.count)
+                // What isn't saved makes no sound either. These two weren't copied.
+                #expect(announced == saved.filter { !["old", "other"].contains($0) }.count)
             }
         }
         return saved
@@ -57,6 +59,117 @@ import Testing
             try await copy("after")
         }
         #expect(saved == ["after"])
+    }
+
+    // MARK: Clear History
+
+    /// Makes the clearing of anything fail, until it is taken away.
+    private static let forbidDeleting =
+        "CREATE TRIGGER stop BEFORE DELETE ON clips BEGIN SELECT RAISE(ABORT, ''); END"
+
+    /// The same through what the user does, also when the clearing is still to come in the store.
+    @Test(arguments: [false, true]) func whatWaitsGoesWithClearHistory(_ isStoreSlow: Bool) async throws {
+        let saved = try await saved { harness, copy in
+            let store = harness.store
+            try await store.save("old")
+            try await copy("before")
+            guard isStoreSlow else {
+                try await harness.recorder.clearHistory()
+                return try await copy("after")
+            }
+            store.hold()
+            let other = Task { try await store.store.touch([1]) }
+            #expect(await waitUntil { store.isHolding })
+            let clearing = Task { try await harness.recorder.clearHistory() }
+            for _ in 0..<20 { await Task.yield() }
+            try await copy("after")
+            store.letGo()
+            try await clearing.value
+            try await other.value
+        }
+        #expect(saved == ["after"])
+    }
+
+    /// Then all that was there is there still, and the picture is no exception.
+    @Test func whatWaitsIsSavedWhenTheClearingFails() async throws {
+        let saved = try await saved { harness, copy in
+            try await harness.store.save("old")
+            let database = try harness.store.database()
+            try database.execute(Self.forbidDeleting)
+            try await copy("before")
+            await #expect(throws: ClipStoreError.self) { try await harness.recorder.clearHistory() }
+            try await copy("after")
+            #expect(harness.recorder.hasFailedToClear)
+        }
+        #expect(saved == ["after", "before", "picture", "old"])
+    }
+
+    /// The one that works is enough, whatever became of the other.
+    @Test(arguments: [false, true]) func oneClearingOfTwoIsEnough(_ isFirst: Bool) async throws {
+        let saved = try await saved { harness, copy in
+            try await harness.store.save("old")
+            let database = try harness.store.database()
+            for works in [isFirst, !isFirst] {
+                try database.execute(works ? "DROP TRIGGER IF EXISTS stop" : Self.forbidDeleting)
+                if !works { try await harness.store.save("other") }
+                try? await harness.recorder.clearHistory()
+            }
+            try await copy("after")
+        }
+        #expect(saved == (isFirst ? ["after", "other"] : ["after"]))
+    }
+
+    /// The rewrite after the clearing gives way to what waited, and isn't forgotten.
+    @Test func theRestOfTheClearingIsDoneAfterIt() async throws {
+        func owes(_ harness: Harness) throws -> Bool {
+            try harness.store.database().scalarInteger(ClipSchema.owesRewrite) != nil
+        }
+        let saved = try await saved { harness, _ in
+            try await harness.store.save("old")
+            let isRewriting = await harness.store.holdRewrite(after: 1)
+            try await harness.recorder.clearHistory()
+            #expect(await waitUntil { isRewriting() })
+        } then: { harness in
+            #expect(await waitUntil { (try? owes(harness)) == false })
+        }
+        #expect(saved.isEmpty)
+    }
+
+    /// One from before the start is of what was there then.
+    @Test func aLateClearingIsNotOfWhatWaits() async throws {
+        let saved = try await saved { harness, copy in
+            try await harness.store.save("old")
+            try await copy("b")
+            try harness.store.noteClearing()
+            await harness.store.store.loadClearing()
+        }
+        #expect(saved == ["b", "picture"])
+    }
+
+    /// Quitting waits for both, and for no size.
+    @Test(arguments: [true, false]) func quittingDuringAClearing(_ works: Bool) async throws {
+        try await PictureHelperTests.inFolder("exec sleep 60") { folder in
+            let helper = PictureHelper(program: folder.program, sizeTimeout: .seconds(50))
+            try await Harness.run(helper: helper) { harness async throws in
+                try await harness.store.save("old")
+                if !works { try harness.store.database().execute(Self.forbidDeleting) }
+                let tiff = try PictureHelperTests.picture(30, 20, type: "public.tiff")
+                let form = ClipForm(type: "public.tiff", data: tiff)
+                harness.mac.copy(.copied(Copied(kind: .image, text: "", forms: [form], source: ClipSource())))
+                let check = Task { await harness.recorder.check() }
+                #expect(await waitUntil { folder.starts == 1 })
+                let clearing = Task { try await harness.recorder.clearHistory() }
+                #expect(await waitUntil { harness.recorder.clearing != nil })
+                let start = ContinuousClock.now
+                await harness.recorder.flush()
+                #expect(ContinuousClock.now - start < .seconds(10))
+                // Nothing comes after it.
+                #expect(try await harness.list() == (works ? [] : ["", "old"]))
+                await check.value
+                _ = await clearing.result
+                #expect(try await harness.list() == (works ? [] : ["", "old"]))
+            }
+        }
     }
 
     @Test func aTextThatIsBeingReadWhenTheHistoryIsClearedIsNotSaved() async throws {

@@ -138,22 +138,14 @@ extension RecorderTests {
         }
     }
 
-    /// Turns the recorder on with a history whose file is to be rewritten, which takes a while, and waits for the
-    /// beginning of that.
+    /// Turns the recorder on with a history whose file is to be rewritten, and waits for the middle of that, where it
+    /// stays until something stops it.
     private func startRewrite(_ harness: Harness) async throws {
-        for _ in 0..<12 {
-            try await harness.store.save((0..<13_000).map { _ in UUID().uuidString }.joined(separator: " "))
-        }
-        try await harness.store.store.delete([1])
-        #expect(try ClipSchema.emptyLog(of: harness.store.database()))
+        try await harness.store.store.delete([try await harness.store.save("old").id])
+        let isRewriting = await harness.store.holdRewrite()
         harness.settings.isEnabled = true
         harness.recorder.apply()
-        let log = harness.store.file.path + "-wal"
-        let hasBegun = await waitUntil {
-            let size = (try? FileManager.default.attributesOfItem(atPath: log))?[.size] as? Int
-            return (size ?? 0) > 0
-        }
-        #expect(hasBegun)
+        #expect(await waitUntil { isRewriting() })
     }
 
     private func owesRewrite(_ harness: Harness) throws -> Bool {

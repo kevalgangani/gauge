@@ -32,6 +32,12 @@ package struct SQLiteError: Error, Equatable {
     /// True when SQLite was told to stop.
     package var isInterruption: Bool { code & 0xFF == SQLITE_INTERRUPT }
 
+    /// True when there may have been no room: some volumes only say that writing failed.
+    package var mayLackRoom: Bool { [SQLITE_FULL, SQLITE_IOERR].contains(code & 0xFF) }
+
+    /// True when another connection was in the way.
+    package var isBusy: Bool { code & 0xFF == SQLITE_BUSY }
+
     /// True when SQLite says the file is damaged or isn't a database at all.
     package var isCorruption: Bool {
         let primary = code & 0xFF

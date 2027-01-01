@@ -19,16 +19,16 @@ final class WaitingCopies {
     init(helper: PictureHelper) { self.helper = helper }
 
     /// Runs `save` with the size of `copied`, if it is a picture that has one, once those before are saved. When there
-    /// is nothing to wait for, that is done when this returns.
-    func add(_ copied: Copied, _ save: @escaping @MainActor (CGSize?) async -> Void) async {
+    /// is nothing to wait for, that is done when this returns. `save` also gets whether it waited.
+    func add(_ copied: Copied, _ save: @escaping @MainActor (CGSize?, Bool) async -> Void) async {
         let size = copied.kind == .image ? copied.forms.first.map { measure($0.data) } : nil
-        guard size != nil || count > 0 else { return await save(nil) }
+        guard size != nil || count > 0 else { return await save(nil, false) }
         count += 1
         last = Task { [before = last] in
             await before?.value
             let found = await size?.value
             if let size { sizes.remove(size) }
-            await save(found)
+            await save(found, true)
             count -= 1
         }
     }
