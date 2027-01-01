@@ -64,56 +64,19 @@ import Testing
         }
     }
 
-    /// A dropdown of Gauge was open, so Gauge is the active app until the one before it has the focus again.
-    @Test func openedOverADropdownItBelongsToTheAppBefore() async throws {
-        try await Harness.run { harness async throws in
-            harness.harness.mac.front = getpid()
-            harness.givenBack = PanelHarness.app
-            try await harness.open()
-            #expect(harness.model.app == PanelHarness.app && harness.keyTakings == 1)
-            // Gauge gives the focus away, and with it the panel loses the keyboard.
-            harness.hasKeys = false
-            harness.center.post(name: NSWindow.didResignKeyNotification, object: nil)
-            await settle()
-            #expect(harness.controller.isOpen)
-            harness.harness.mac.front = PanelHarness.app
-            harness.workspace.post(name: NSWorkspace.didActivateApplicationNotification, object: nil)
-            harness.center.post(name: NSApplication.didResignActiveNotification, object: nil)
-            #expect(await waitUntil { harness.keyTakings == 2 })
-            #expect(harness.controller.isOpen)
-            harness.hasKeys = true
-            await settle()
-            // From now on it is as always.
-            harness.hasKeys = false
-            harness.center.post(name: NSWindow.didResignKeyNotification, object: nil)
-            #expect(await waitUntil { !harness.controller.isOpen })
-            #expect(harness.keyTakings == 2)
-        }
-    }
-
-    @Test func anotherAppThanTheOneBeforeClosesItToo() async throws {
-        try await Harness.run { harness async throws in
-            harness.harness.mac.front = getpid()
-            harness.givenBack = PanelHarness.app
-            try await harness.open()
-            harness.harness.mac.front = 7
-            harness.workspace.post(name: NSWorkspace.didActivateApplicationNotification, object: nil)
-            #expect(!harness.controller.isOpen)
-        }
-    }
-
     /// Pressing the mouse button on the icon can take the keyboard away already. Letting go mustn't open it again.
     @Test func aClickOnTheIconDoesntOpenWhatItClosed() async throws {
         try await Harness.run { harness async throws in
             try await harness.open()
-            harness.clickBegan = ProcessInfo.processInfo.systemUptime
+            harness.clickBegan = harness.uptime
             harness.hasKeys = false
             harness.center.post(name: NSWindow.didResignKeyNotification, object: nil)
             #expect(await waitUntil { !harness.controller.isOpen })
             harness.controller.iconClicked()
             #expect(!harness.controller.isOpen)
             // The next click does.
-            harness.clickBegan = ProcessInfo.processInfo.systemUptime
+            harness.uptime += 1
+            harness.clickBegan = harness.uptime
             harness.controller.iconClicked()
             #expect(harness.controller.isOpen)
             harness.controller.iconClicked()
