@@ -107,7 +107,7 @@
       "comment" : "Clipboard, the sheet about macOS's permission to read what other apps copy, second step, above the button 'Open System Settings'. 'Paste from Other Apps' is a list in System Settings under Privacy & Security and 'Allow' a choice there: use macOS's own words for both. Keep the asterisks, which make the word bold. Also in the panel, below 'Not saving yet'."
     },
     "Clipboard" : {
-      "comment" : "Clipboard, the icon in the menu bar: what VoiceOver calls it. The name of the tool that keeps what was copied."
+      "comment" : "Clipboard, the icon in the menu bar and the window with the history: what VoiceOver calls them. The name of the tool that keeps what was copied."
     },
     "Clipboard Settings" : {
       "comment" : "Clipboard, the panel with everything that was copied: the button with a gear. Its tooltip, and what VoiceOver calls it."
@@ -349,7 +349,7 @@
       "comment" : "Clipboard, the panel with everything that was copied, menu of a card, and read by VoiceOver: a command for a hidden text, one that looks like a password. Shows it until the panel closes."
     },
     "Show History" : {
-      "comment" : "Clipboard: title of a keyboard shortcut in Settings. It shows the list of everything that was copied. Also a button in the panel, where a list such as 'Pinned' is empty: it goes to the list with everything."
+      "comment" : "Clipboard: title of a keyboard shortcut in Settings, and the command in the menu of its icon in the menu bar. It shows the list of everything that was copied. Also a button in the panel, where a list such as 'Pinned' is empty: it goes to the list with everything."
     },
     "Show in Finder" : {
       "comment" : "Clipboard, the panel with everything that was copied, menu of a card, and read by VoiceOver: a command for files. macOS's own name for this."

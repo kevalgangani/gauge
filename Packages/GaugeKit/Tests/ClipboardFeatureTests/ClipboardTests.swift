@@ -22,15 +22,17 @@ import Testing
         #expect(self.tool().isEnabled)
     }
 
-    /// Settings records the keys of both. Neither takes them from other apps while it would do nothing: there is
-    /// no history to show yet, and the queue is empty.
+    /// Turned off, or with nothing in the queue, the keys stay with other apps.
     @Test(arguments: [false, true])
-    func itsShortcutsLeaveTheirKeysToOtherAppsUntilTheyDoSomething(isEnabled: Bool) {
+    func itsShortcutsAnswerOnlyWhenTheyDoSomething(isEnabled: Bool) {
         let tool = tool()
         tool.isEnabled = isEnabled
         #expect(tool.shortcuts.map(\.id) == ["clipboard.show", "clipboard.pasteNext"])
         #expect(tool.shortcuts.map { String(localized: $0.title) } == ["Show History", "Paste Next"])
-        #expect(tool.shortcuts.allSatisfy { !$0.isActive() && $0.detail != nil })
+        #expect(tool.shortcuts.allSatisfy { $0.detail != nil })
+        #expect(tool.shortcuts.map { $0.isActive() } == [isEnabled, false])
+        tool.isEnabled.toggle()
+        #expect(tool.shortcuts.map { $0.isActive() } == [!isEnabled, false])
     }
 
     @Test func itsIconIsThereAtFirstAndCanBeHidden() {
@@ -50,6 +52,7 @@ import Testing
         tool.apply()
         await tool.flush()
         #expect(tool.menu.isEmpty && !tool.isMenuBarDimmed && !tool.isSettingUp)
+        #expect(tool.primaryAction == nil)
     }
 
     private func title(_ tool: Clipboard) -> [String] {
@@ -58,19 +61,50 @@ import Testing
         }
     }
 
-    /// Without a history to show, a click opens the menu, to which the app adds the line that opens Settings.
+    /// A tool whose panel never shows.
+    private func tool(_ harness: RecorderHarness) -> Clipboard {
+        Clipboard(
+            settings: harness.settings, recorder: harness.recorder, desktop: PanelDesktop(takeKeys: { _ in }),
+            readText: { _ in nil })
+    }
+
     @Test func itsMenuPausesAndResumes() async throws {
         try await RecorderHarness.run { harness async throws in
-            let tool = Clipboard(settings: harness.settings, recorder: harness.recorder, readText: { _ in nil })
-            #expect(tool.primaryAction == nil)
-            #expect(title(tool) == ["Pause Saving"])
-            guard case .action(_, _, let pause) = tool.menu.first else { return }
+            let tool = tool(harness)
+            #expect(title(tool) == ["Show History", "Pause Saving"])
+            guard case .action(_, _, let pause) = tool.menu.last else { return }
             pause()
             #expect(harness.recorder.status == .paused)
-            #expect(title(tool) == ["Resume Saving"])
-            guard case .action(_, _, let resume) = tool.menu.first else { return }
+            #expect(title(tool) == ["Show History", "Resume Saving"])
+            guard case .action(_, _, let resume) = tool.menu.last else { return }
             resume()
             #expect(harness.recorder.status == .saving)
+        }
+    }
+
+    /// The icon, the shortcut and the menu, which shows the shortcut's keys.
+    @Test func allThreeOpenTheHistoryAndCloseIt() async throws {
+        try await RecorderHarness.run { harness async throws in
+            let tool = tool(harness)
+            let panel = try #require(tool.panel)
+            guard case .action(_, let id, let show) = tool.menu.first else { return }
+            #expect(id == "clipboard.show")
+            for run in [try #require(tool.primaryAction), try #require(tool.shortcuts.first).action, show] {
+                run()
+                #expect(panel.isOpen)
+                run()
+                #expect(!panel.isOpen)
+            }
+        }
+    }
+
+    @Test func turnedOffItClosesTheHistory() async throws {
+        try await RecorderHarness.run { harness async throws in
+            let tool = tool(harness)
+            tool.panel?.open()
+            #expect(tool.panel?.isOpen == true)
+            tool.isEnabled = false
+            #expect(tool.panel?.isOpen == false)
         }
     }
 
