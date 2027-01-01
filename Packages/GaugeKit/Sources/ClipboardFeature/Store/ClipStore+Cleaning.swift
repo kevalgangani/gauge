@@ -1,10 +1,10 @@
 import Foundation
 import SQLiteKit
 
-/// Deleting: what the user clears, what is old or too much, and what nobody refers to.
+/// Deleting: what is old or too much, and what nobody refers to.
 extension ClipStore {
     /// What is neither pinned nor in a collection. Only this is deleted without being named.
-    private static let isLoose = "NOT isPinned AND collection IS NULL"  // not a text: SQL
+    static let isLoose = "NOT isPinned AND collection IS NULL"  // not a text: SQL
 
     /// How long cleaning waits before it rewrites the file once more: a long history takes a while. A little less than
     /// the hour between two cleanings, as no timer is exact.
@@ -24,26 +24,21 @@ extension ClipStore {
     /// What is left for everything else, in any case.
     private static let sparedBytes: Int64 = 20_000_000
 
-    /// Deletes all but what is pinned or in a collection, and the history of a newer Gauge that was moved aside.
-    /// Then the file is rewritten, so nothing of it is left there.
-    nonisolated(nonsending) func clear() async throws { try await clearAll(since: interrupter.request()) }
-
-    private func clearAll(since request: SQLiteInterrupter.Request) throws {
-        try interrupter.accepting(since: request) { try clearAll() }
-    }
-
-    private func clearAll() throws {
-        try changing { database, edit in
-            let ids = try database.rows("SELECT id FROM clips WHERE \(Self.isLoose)") { $0.int64(at: 0) }
-            try remove(ids, in: database, &edit)
-        }
-        files.removeUnsupported()
-        rewrite()
-    }
+    /// The most items that are deleted in one transaction when nobody named them, and about the most bytes they have
+    /// in the database. Each page that is overwritten is in SQLite's log first, so a whole history at once would need
+    /// its size once more.
+    static let batch = (count: 200, bytes: Int64(2_000_000))
+    /// What the log takes for a deletion: twice the bytes of the items, for each item what is changed around it in the
+    /// index, and for many items no more than this. In trials it took nine tenths of that at most.
+    private static let roomAround = (item: Int64(200_000), most: Int64(1_000_000))
+    /// Up to here a deletion is small. It needs what it takes and spares nothing, as it may be what the user does
+    /// because the disk is full.
+    private static let smallRoom: Int64 = 3_000_000
 
     /// Deletes what is older than `keepsFor` seconds, if given, then the oldest until the rest takes `limit` bytes
     /// at most, its previews and what the search needs included. Pinned items and those in a collection stay and
-    /// don't count. Files that belong to no item go too, and about once an hour what was deleted goes from the file.
+    /// don't count. Files that belong to no item go too, and about once an hour what was deleted goes from the file,
+    /// or at once what ``clear(since:)`` left.
     ///
     /// `mayRewrite`: whether the last of these is done. Not after a copy: one that gave way to something would begin
     /// again at each. `request`: when it was asked for, if that was before this call. When its task was cancelled
@@ -67,7 +62,7 @@ extension ClipStore {
     private func cleanAll(keepsFor: TimeInterval?, limit: Int, mayRewrite: Bool) throws {
         // The clock may have been moved back: an item from the future isn't old.
         let oldest = keepsFor.map { now() - $0 } ?? .distantPast
-        let ids = try reading { database in
+        var ids = try reading { database in
             try database.rows(
                 """
                 SELECT id FROM (
@@ -77,14 +72,30 @@ extension ClipStore {
                 WHERE total > ?2
                 UNION ALL SELECT id FROM clips WHERE \(Self.isLoose) AND date < ?1
                 """, oldest, limit
-            ) { $0.int64(at: 0) }
+            ) { $0.int64(at: 0) }[...]
         }
-        try delete(ids)
+        while !ids.isEmpty {
+            ids = try changing { database, edit in
+                let part = try firstBatch(of: ids, in: database)
+                try checkRoom(toDelete: part, in: database)
+                try remove(part, in: database, &edit)
+                return ids.dropFirst(part.count)
+            }
+        }
         if !isLogEmpty { emptyLog() }
         if mayRewrite {
-            if lastRewrite.map({ abs(now().timeIntervalSince($0)) >= Self.rewriteInterval }) ?? true { rewrite() }
+            resumeClearing()
+            if isRewriteDue || isClearingOwed { rewrite() }
             noticeLateRewrite()
         }
+        try removeLostFiles()
+    }
+
+    /// Whether the last rewrite is long enough ago for another.
+    var isRewriteDue: Bool { lastRewrite.map { abs(now().timeIntervalSince($0)) >= Self.rewriteInterval } ?? true }
+
+    /// Deletes the files that belong to no item.
+    func removeLostFiles() throws {
         // A power loss could still bring back what refers to them.
         guard isLogEmpty else { return }
         let used = try reading { database in
@@ -100,9 +111,9 @@ extension ClipStore {
         try ClipStoreError.translating { try files.removeAll(except: used) }
     }
 
-    /// Stops a rewrite of the file that runs, or that is to come in a ``clear()`` or
-    /// ``clean(keepsFor:limit:mayRewrite:since:)`` that was asked for, so the store can answer. Nothing else stops, and
-    /// a cleaning asked for later that may rewrite begins it again. Returns at once.
+    /// Stops a rewrite of the file that runs, or that is to come in something that was asked for, so the store can
+    /// answer. Nothing else stops. A cleaning asked for later that may rewrite does it, if it is time for one or this
+    /// stopped a clearing. Returns at once. See ``Recorder/giveWay()``.
     nonisolated func interruptCleaning() { interrupter.interrupt() }
 
     /// Writes the search's index and the file anew if something was deleted since the last time. Until then pieces of
@@ -111,19 +122,27 @@ extension ClipStore {
     ///
     /// That it is to be done is in the file, so a crash doesn't lose it. When it fails, as on a full disk, nothing is
     /// harmed and a cleaning an hour later tries again.
-    private func rewrite() {
+    func rewrite() {
         let last = lastRewrite
         do {
-            guard try reading({ try $0.scalarInteger(ClipSchema.owesRewrite) }) != nil, !interrupter.isStopped
-            else { return }
-            lastRewrite = now()
+            guard try reading({ try $0.scalarInteger(ClipSchema.owesRewrite) }) != nil else { return }
+            // Gauge may have ended between the two parts of a clearing.
+            if try reading({ try $0.scalarInteger(ClipSchema.owesClearing) }) != nil { files.removeUnsupported() }
+            guard !interrupter.isStopped else {
+                hasRewriteFailed = false
+                return
+            }
+            (lastRewrite, hasRewriteFailed) = (now(), true)
             let isDone = try reading(rewriteAll(in:))
             // The old pages are in the file until the log is written to it.
             emptyLog()
-            if isDone, isLogEmpty { try reading { try $0.execute(ClipSchema.rewritten) } }
+            guard isDone, isLogEmpty else { return }
+            try reading { try $0.execute(ClipSchema.rewritten) }
+            hasRewriteFailed = false
+            settleNote()
         } catch {
             if (error as? ClipStoreError)?.isInterruption == true {
-                lastRewrite = last
+                (lastRewrite, hasRewriteFailed) = (last, false)
             } else {
                 ClipFiles.logger.error("Couldn't rewrite the history: \(String(describing: error), privacy: .public)")
             }
@@ -172,9 +191,48 @@ extension ClipStore {
     /// Throws unless `share` times what the file uses is free, and some more. A full volume would keep SQLite from
     /// writing its log to the file, and then nothing could be saved or deleted any more.
     private func checkRoom(for share: Double, in database: SQLiteDatabase) throws {
-        let needed = try Int64(Double(usedBytes(of: database)) * share) + Self.sparedBytes
+        try checkRoom(Int64(Double(usedBytes(of: database)) * share) + Self.sparedBytes)
+    }
+
+    private func checkRoom(_ needed: Int64) throws {
         guard let free = freeSpace(files.directory), free < needed else { return }
         throw SQLiteError.full
+    }
+
+    // MARK: Parts
+
+    /// As many of `ids`, from the first on, as are deleted together.
+    func firstBatch(of ids: ArraySlice<Int64>, in database: SQLiteDatabase) throws -> [Int64] {
+        var (part, bytes) = ([Int64](), Int64(0))
+        for id in ids.prefix(Self.batch.count) where bytes < Self.batch.bytes {
+            part.append(id)
+            bytes += try storedBytes(of: id, in: database)
+        }
+        return part
+    }
+
+    /// The same as for a rewrite, before `ids` are deleted.
+    func checkRoom(toDelete ids: [Int64], in database: SQLiteDatabase) throws {
+        try checkRoom(room(toDelete: ids, in: database))
+    }
+
+    /// The bytes that are to be free before `ids` are deleted.
+    func room(toDelete ids: [Int64], in database: SQLiteDatabase) throws -> Int64 {
+        let bytes = try ids.reduce(0) { try $0 + storedBytes(of: $1, in: database) }
+        let taken = 2 * bytes + min(Int64(ids.count) * Self.roomAround.item, Self.roomAround.most)
+        let isSmall = taken <= Self.smallRoom && ids.count < Self.batch.count
+        return isSmall ? taken : taken + Self.sparedBytes
+    }
+
+    /// The bytes of `id` that are in the database, and not in files.
+    private func storedBytes(of id: Int64, in database: SQLiteDatabase) throws -> Int64 {
+        let bytes = try database.rows(
+            """
+            SELECT indexBytes + COALESCE((SELECT SUM(LENGTH(data)) FROM forms WHERE clip = clips.id), 0)
+            FROM clips WHERE id = ?
+            """, id
+        ) { $0.int64(at: 0) }
+        return bytes.first ?? 0
     }
 
     /// Deletes every preview of a link, for when the user turns them off.

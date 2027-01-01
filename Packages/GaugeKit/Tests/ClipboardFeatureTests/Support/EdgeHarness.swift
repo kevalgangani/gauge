@@ -1,6 +1,7 @@
 import AppKit
 import GaugeTestSupport
 import Observation
+import Testing
 
 @testable import ClipboardFeature
 
@@ -37,7 +38,14 @@ final class EdgeHarness {
     /// Runs when the pointer moves; nil while nobody watches it.
     private(set) var onMove: (@MainActor () -> Void)?
     private var onDockChange: (@MainActor () -> Void)?
-    private var sleepers: [(end: TimeInterval, continuation: CheckedContinuation<Void, Never>)] = []
+    /// A wait that hasn't ended. `task`: what waits, unless it was given up before.
+    private struct Sleeper {
+        let end: TimeInterval
+        let task: Task<Void, Never>?
+        let continuation: CheckedContinuation<Void, Never>
+    }
+
+    private var sleepers: [Sleeper] = []
 
     var isWatched: Bool { onMove != nil }
     /// How many waits there are, also those that were given up.
@@ -60,7 +68,10 @@ final class EdgeHarness {
             }, sinceButton: { self.uptime - self.lastButton }, uptime: { self.uptime },
             sleep: { duration in
                 let end = self.uptime + duration / .seconds(1)
-                await withCheckedContinuation { self.sleepers.append((end, $0)) }
+                let task = Task.isCancelled ? nil : self.watcher.waiting
+                await withCheckedContinuation {
+                    self.sleepers.append(Sleeper(end: end, task: task, continuation: $0))
+                }
             },
             watchMoves: { action in
                 self.startings += 1
@@ -115,5 +126,17 @@ final class EdgeHarness {
         onDockChange?()
     }
 
-    func settle() async { for _ in 0..<50 { await Task.yield() } }
+    /// Waits until the watcher has dealt with all that it was told. When a wait ends, it goes on by way of Swift's
+    /// threads, and those can take any time.
+    func settle() async {
+        // A change of the setting or the panel comes to it in the next turn of the main actor.
+        await Task { @MainActor in }.value
+        let isQuiet = await waitUntil { [self] in
+            guard let waiting = watcher.waiting else { return true }
+            return sleepers.contains { $0.task == waiting }
+        }
+        #expect(isQuiet)
+        // It may have opened the panel.
+        await Task { @MainActor in }.value
+    }
 }

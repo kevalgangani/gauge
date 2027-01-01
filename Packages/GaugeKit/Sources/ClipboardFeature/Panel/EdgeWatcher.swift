@@ -85,7 +85,8 @@ final class EdgeWatcher {
     @ObservationIgnored private var observers: [AnyObject] = []
     /// Where the pointer came to rest at the edge, and when.
     @ObservationIgnored private var rest: (x: CGFloat, since: TimeInterval)?
-    @ObservationIgnored private var waiting: Task<Void, Never>?
+    /// Waits while the pointer rests; nil while it doesn't.
+    @ObservationIgnored private(set) var waiting: Task<Void, Never>?
     /// Whether the history was open since the pointer came to the edge. Then it has to leave first.
     @ObservationIgnored private var hasToLeave = false
 

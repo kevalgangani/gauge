@@ -238,7 +238,7 @@ extension PanelModel {
         let opening = opening
         func isOver() -> Bool { !evenIfClosed && (!isOpen || opening != self.opening) }
         // Writing the file anew can take seconds.
-        store.interruptCleaning()
+        recorder.giveWay()
         var contents: [(id: Int64, content: Copied)] = []
         do {
             for clip in clips {

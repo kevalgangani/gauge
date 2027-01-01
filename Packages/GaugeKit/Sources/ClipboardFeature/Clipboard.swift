@@ -64,9 +64,11 @@ public final class Clipboard: SettingsTool {
         panel = recorder.map { recorder in
             // Over the panel, which stays open when several items can't be pasted together.
             let notices = NoticePanel(level: .popUpMenu)
-            let paster = Paster(mac: recorder.mac, settings: settings) {
-                notices.show(ClipboardNoticeView(notice: $0), for: $0.duration)
+            let show = { (notice: ClipboardNotice) in
+                notices.show(ClipboardNoticeView(notice: notice), for: notice.duration)
             }
+            recorder.onFailedClearing = { show(.notCleared($0)) }
+            let paster = Paster(mac: recorder.mac, settings: settings, show: show)
             let model = PanelModel(
                 store: recorder.store, recorder: recorder, paster: paster, settings: settings,
                 openURL: desktop.openURL)
