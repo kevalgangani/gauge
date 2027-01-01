@@ -7,6 +7,8 @@ import Testing
 extension LinkPolicyTests {
     private static let hex = "a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6"
     private static let uuid = "550e8400-e29b-41d4-a716-446655440000"
+    /// 32 bytes, as they are written in addresses.
+    private static let base64 = "q3Zt8LwXv1Rk_9sYb2NfHc7-TgPd4MjUe6QaVx0KoBi"
 
     /// Whether `rest`, after a host, may be opened.
     private func opens(_ rest: String, on host: String = "a.com") async throws -> Bool {
@@ -59,32 +61,31 @@ extension LinkPolicyTests {
         #expect(try await !opens("?\(name)=1"))
     }
 
-    // MARK: Titles with an identifier
+    // MARK: Random parts
 
+    /// Known losses: ordinary articles that get no preview. Their sites write a random identifier beside the title, as
+    /// others do beside "complete your registration", and no list tells all such requests from titles.
     @Test(arguments: [
         "Our-Page-Title-\(hex)", "how-the-west-was-won-\(uuid)", "some-news-from-rome-\(hex).html",
         "die-schönsten-städte-europas-a-\(uuid)", "новости-дня-сегодня-\(hex)", "दिल्ली-की-खबर-\(uuid)",
         "\(hex)-news-from-rome", "Der-Weg-ist-das-Ziel-\(hex)", "東京-の-天気-\(hex)", "create-a-website-with-swift-\(hex)",
-        "The-10-best-films-ever-\(hex)",
+        "The-10-best-films-ever-\(hex)", "My-Page-\(hex)", "how-to-reset-a-router-\(uuid)",
+        "the-secret-garden-book-\(hex)",
     ])
-    func opensTitlesWithAnIdentifier(_ segment: String) async throws {
-        #expect(try await opens("x/" + segment))
+    func losesTitlesWithAnIdentifier(_ segment: String) async throws {
+        #expect(try await !opens("x/" + segment))
     }
 
     @Test(arguments: [
-        hex, uuid, "My-Page-\(hex)", "story-\(uuid)", "reset-your-password-\(hex)", "how-to-reset-a-router-\(uuid)",
-        "please-sign-in-here-\(uuid)", "please-verifyemail-now-then-\(hex)", "one_two_three-\(hex)",
-        "ABCD-EFGH-IJKL-\(hex)", "kJhG-fDsA-qWeR-\(hex)", "a1-b2-c3-\(hex)", "one-two-\(hex)?a=three",
-        // Too short to be words, but for those between.
-        "My-Page-Title-\(hex)", "a-b-c-\(hex)", "to-be-or-not-\(hex)", "go-to-my-page-\(hex)", "ab-cd-ef-gh-\(uuid)",
-        // Nothing but words that are often with the listed ones.
-        "complete-your-registration-\(hex)", "finish-setting-up-your-account-\(hex)",
-        "continue-to-your-account-\(uuid)", "create-your-account-\(hex)", "claim-your-free-gift-\(hex)",
-        "Create-Your-Account-\(hex)", "finish-setting-up-your-account-kJ7hGfD3sAqWeRtYuIoPzXcV9bNmLkJhGfDs",
-        "the-secret-garden-book-\(hex)",
+        "complete-your-registration", "create-your-account-fr", "confirming-your-email-address",
+        "subscribe-to-our-newsletter", "how-the-west-was-won", "Create-Your-Account", "reset-your-password",
+        "finish-setting-up-your-account", "claim-your-free-gift", "a-b-c", "one_two_three", "ABCD-EFGH-IJKL",
     ])
-    func refusesIdentifiersWithoutATitle(_ segment: String) async throws {
-        #expect(try await !opens("x/" + segment))
+    func refusesIdentifiersWhateverIsBeside(_ text: String) async throws {
+        for random in [Self.hex, Self.uuid, Self.base64] {
+            #expect(try await !opens("x/\(text)-\(random)"), "\(random)")
+            #expect(try await !opens("\(text)-\(random)/edit"), "\(random)")
+        }
     }
 
     @Test(arguments: ["commit", "commits", "blob", "tree", "raw", "blame", "Commit"])
@@ -154,6 +155,9 @@ extension LinkPolicyTests {
     @Test(arguments: [
         "magic+mouse", "Reset+Buttons", "login+abc", "login%20abc", "Magic%20Mouse%202", "login:%20how%20it%20works",
         "oauth2+guide", "the+login+123",
+        // The first word that isn't often with the listed ones has no digit.
+        "magic+mouse+2", "verify+email+templates+2027", "login+with+oauth2+guide", "Login:+chapter+2",
+        "login.php+explained", "/magic.html%20mouse%202",
     ])
     func opensValuesOfSeveralWords(_ value: String) async throws {
         #expect(try await opens("?name=\(value)"))
@@ -162,6 +166,14 @@ extension LinkPolicyTests {
     @Test(arguments: [
         "login+a1b2c3", "login%20123456", "verify+my+email", "reset+password", "sign-in+a1", "verify-123456+x",
         "x/login+a1b2c3", "b.com/reset+password",
+        // More words of the same kind before the code.
+        "verify+email+a1b2c3", "reset+your+password+a1b2c3", "verify+your+e-mail:+a1b2c3", "confirm+password-reset+a1",
+        "login+oauth2+guide", "login+with+oauth2+a1b2c3", "verify+my+email2+x",
+        // Blanks around an address, and after it.
+        "/login.php%20", "https://b.com/verify.html%20", "%20/login.php", "+/user.login+", "/login.php%20/x",
+        "%0Alogin:abc%0A", "/reset.aspx%20x1", "login.php+a1b2c3", "login:abc+a1", "reset,now+a1", "user.login+a1",
+        "/login.php%3Bx+a1", "reset.html+your+password+a1b2c3", "sign.in+a1",
+        "sign.in%20",
     ])
     func refusesValuesOfSeveralWords(_ value: String) async throws {
         #expect(try await !opens("?name=\(value)"))

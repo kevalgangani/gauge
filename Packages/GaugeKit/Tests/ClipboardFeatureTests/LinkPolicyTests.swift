@@ -140,7 +140,7 @@ import os
         arguments: [
             "a", "%25", "%2525", "/", "&", ";", "=", ".", "a1", "a-", "aB", "a1b2-", "/login%CC%81", "sign", "my",
             "&a=b",
-            "%CC%81",
+            "%CC%81", "reset+", "login.",
         ])
     func aLongAddressIsCheckedSoon(_ part: String) {
         expectLinearTime(small: 2_000, large: 8_000) { size in
