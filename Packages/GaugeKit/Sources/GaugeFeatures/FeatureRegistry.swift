@@ -60,7 +60,12 @@ public enum FeatureRegistry {
     /// With nil, as under unit tests, it reads and saves nothing. Copy Text's reader finds the text in its pictures,
     /// whether or not that tool is on.
     @MainActor public static func makeClipboard(directory: URL?) -> any MenuBarTool {
-        Clipboard(directory: directory) { await TextReadingHelper.text(in: $0, priority: .background) }
+        Clipboard(directory: directory) { try await readText(in: $0) }
+    }
+
+    /// The text in the picture `file`, for Clipboard. `program` is this one; tests have their own.
+    static func readText(in file: URL, program: URL? = Bundle.main.executableURL) async throws -> String? {
+        try await TextReadingHelper.text(in: file, priority: .background, program: program)
     }
 
     /// In a process that was started only to read the text in a picture: does so and ends it.

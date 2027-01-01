@@ -20,16 +20,25 @@ final class MadeUpReading {
     private(set) var running = 0
     private(set) var mostAtOnce = 0
     private(set) var stopped = 0
+    private(set) var startsFailed = 0
     /// Whether a reading goes on until this is false or it is stopped.
     var isSlow = false
     /// Whether a reading that is stopped gives its text all the same.
     var ignoresStops = false
-    /// What is found in the next pictures, one after the other; the last one stays. Nil is a failure.
+    /// Whether the process can't be started.
+    var cannotStart = false
+    /// The pictures at which the process dies.
+    var deadly: [Data] = []
+    /// What is found in the next pictures, one after the other; the last one stays. Nil is for a process that died.
     var texts: [String?] = ["words"]
     /// Happens while a picture is read.
     var whileReading: () async -> Void = {}
 
-    func read(_ file: URL) async -> String? {
+    func read(_ file: URL) async throws -> String? {
+        if cannotStart {
+            startsFailed += 1
+            throw CocoaError(.fileNoSuchFile)
+        }
         running += 1
         defer { running -= 1 }
         mostAtOnce = max(mostAtOnce, running)
@@ -40,6 +49,7 @@ final class MadeUpReading {
             Given(
                 file: file, data: try? Data(contentsOf: file), mode: mode(file),
                 folderMode: mode(file.deletingLastPathComponent())))
+        if let data = given.last?.data, deadly.contains(data) { return nil }
         let text = texts.count > 1 ? texts.removeFirst() : texts.first ?? nil
         await whileReading()
         while isSlow, !Task.isCancelled { try? await Task.sleep(for: .milliseconds(1)) }
@@ -81,7 +91,7 @@ struct ImageTextHarness {
     private init(_ store: StoreHarness) {
         self.store = store
         reader = ImageTextReader(
-            store: store.store, settings: settings, read: { [reading] in await reading.read($0) },
+            store: store.store, settings: settings, read: { [reading] in try await reading.read($0) },
             isLowPower: { [power] in power.isLow },
             folder: store.parent.appending(path: "Temporary", directoryHint: .isDirectory), center: center)
     }

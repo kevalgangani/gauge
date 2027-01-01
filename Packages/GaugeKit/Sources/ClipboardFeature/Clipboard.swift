@@ -23,9 +23,9 @@ public final class Clipboard: SettingsTool {
     @ObservationIgnored let imageText: ImageTextReader?
 
     /// The tool, with the settings saved in the standard user defaults. It keeps what is copied in `directory`, a
-    /// folder of its own; with nil it reads and saves nothing. `readText` gives the text in the picture at a URL, or
-    /// nil when it finds none.
-    public convenience init(directory: URL?, readText: @escaping @Sendable (URL) async -> String?) {
+    /// folder of its own; with nil it reads and saves nothing. `readText` gives the text in the picture at a URL:
+    /// empty when there is none, and nil when it got no answer. It throws when it couldn't begin.
+    public convenience init(directory: URL?, readText: @escaping @Sendable (URL) async throws -> String?) {
         let settings = ClipboardSettings()
         let store = directory.map { ClipStore(directory: $0) }
         let recorder = store.map { Recorder(mac: .live, settings: settings, store: $0) }
@@ -35,7 +35,8 @@ public final class Clipboard: SettingsTool {
     init(
         settings: ClipboardSettings, recorder: Recorder? = nil, store: ClipStore? = nil,
         isLowPower: @escaping () -> Bool = { ProcessInfo.processInfo.isLowPowerModeEnabled },
-        temporaryFolder: URL = ImageTextReader.standardFolder, readText: @escaping @Sendable (URL) async -> String?
+        temporaryFolder: URL = ImageTextReader.standardFolder,
+        readText: @escaping @Sendable (URL) async throws -> String?
     ) {
         self.settings = settings
         self.recorder = recorder

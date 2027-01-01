@@ -98,7 +98,7 @@ import Testing
             let tool = Clipboard(
                 settings: harness.settings, recorder: harness.recorder, store: store, isLowPower: { false },
                 temporaryFolder: harness.store.parent.appending(path: "Temporary"),
-                readText: { [reading] in await reading.read($0) })
+                readText: { [reading] in try await reading.read($0) })
             tool.apply()
             harness.mac.copy(.copied(try ImageTextHarness.picture(1)))
             await harness.recorder.check()

@@ -1,17 +1,25 @@
 import Foundation
+import GaugeCore
 import Observation
 
 /// Finds the text in the pictures of the history, so the search finds them by it. It reads one at a time, the newest
 /// first, and nothing while the Mac saves power.
 @MainActor
 final class ImageTextReader {
-    /// Where a picture is while it is read: in the user's own temporary folder.
-    nonisolated static let standardFolder = FileManager.default.temporaryDirectory
-        .appending(path: "gauge-clipboard-images", directoryHint: .isDirectory)
+    /// How often the process may end without an answer at one picture. Then that counts as one without text.
+    private static let tries = 3
+
+    /// Where a picture is while it is read: in the user's own temporary folder, in one of this app's.
+    nonisolated static let standardFolder = standardFolder(bundleID: Log.subsystem)
+
+    nonisolated static func standardFolder(bundleID: String) -> URL {
+        FileManager.default.temporaryDirectory
+            .appending(path: "\(bundleID).clipboard-images", directoryHint: .isDirectory)
+    }
 
     private let store: ClipStore
     private let settings: ClipboardSettings
-    private let read: @Sendable (URL) async -> String?
+    private let read: @Sendable (URL) async throws -> String?
     private let isLowPower: () -> Bool
     private let folder: URL
     private let center: NotificationCenter
@@ -33,12 +41,15 @@ final class ImageTextReader {
     /// Does one thing after the other, until there is nothing left. It is never cancelled, only ``reading`` is.
     private var work: Task<Void, Never>?
     /// Reads the one picture.
-    private var reading: Task<String, any Error>?
+    private var reading: Task<String?, any Error>?
+    /// How often the process ended without an answer, by picture.
+    private var failures: [Int64: Int] = [:]
 
-    /// `read` gives the text in the picture at a URL, or nil when it finds none or fails, and ends early when its task
-    /// is cancelled. `folder` is this reader's own: whatever is in it at the start is deleted.
+    /// `read` gives the text in the picture at a URL, which is empty when there is none, and nil when it began and got
+    /// no answer. It throws when it couldn't begin, and ends early when its task is cancelled.
+    /// `folder` is this reader's own: whatever is in it at the start is deleted.
     init(
-        store: ClipStore, settings: ClipboardSettings, read: @escaping @Sendable (URL) async -> String?,
+        store: ClipStore, settings: ClipboardSettings, read: @escaping @Sendable (URL) async throws -> String?,
         isLowPower: @escaping () -> Bool, folder: URL = ImageTextReader.standardFolder,
         center: NotificationCenter = .default
     ) {
@@ -142,7 +153,16 @@ final class ImageTextReader {
             reading = nil
             // Whatever it gave, nobody looked at the whole picture.
             if task.isCancelled { return true }
-            try await store.setImageText(result.get(), id)
+            let text = try result.get()
+            if text == nil {
+                failures[id, default: 0] += 1
+                guard failures[id, default: 0] >= Self.tries else {
+                    ClipFiles.logger.notice("Nobody could look for text in a picture")
+                    return false
+                }
+            }
+            try await store.setImageText(text ?? "", id)
+            failures[id] = nil
             return true
         } catch {
             log(error)
@@ -150,25 +170,22 @@ final class ImageTextReader {
         }
     }
 
-    /// The text in the picture `id`; empty when there is none or it can't be read.
+    /// The text in the picture `id`; empty when there is none or it can't be opened, and nil when nobody could look.
     private nonisolated static func text(
-        of id: Int64, in store: ClipStore, _ folder: URL, _ read: @Sendable (URL) async -> String?
-    ) async throws -> String {
+        of id: Int64, in store: ClipStore, _ folder: URL, _ read: @Sendable (URL) async throws -> String?
+    ) async throws -> String? {
         // Without a size it is no picture that macOS can open. Or it was deleted meanwhile.
-        guard try await store.clip(id)?.pixelSize != nil,
-            // One whose file can't be read is a failure too. Otherwise those behind it would wait forever.
-            let picture = try? await store.content(id)?.forms.first
-        else { return "" }
+        guard try await store.clip(id)?.pixelSize != nil, let picture = try await store.picture(id) else { return "" }
         let file = folder.appending(path: UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: file) }
         try FileManager.default.createDirectory(
             at: folder, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
         guard
             FileManager.default.createFile(
-                atPath: file.path, contents: picture.data, attributes: [.posixPermissions: 0o600])
+                atPath: file.path, contents: picture, attributes: [.posixPermissions: 0o600])
         else { throw CocoaError(.fileWriteUnknown) }
         try Task.checkCancellation()
-        return await read(file) ?? ""
+        return try await read(file)
     }
 
     /// Without the text of the error: it can have a path in it.

@@ -4,6 +4,8 @@ import GaugeTestSupport
 import ImageIO
 import Testing
 import UniformTypeIdentifiers
+import Vision
+import os
 
 @testable import CopyTextFeature
 
@@ -50,8 +52,10 @@ import UniformTypeIdentifiers
     @Test func itIsToldThePictureAndNoScripts() async throws {
         try await inFolder { folder in
             let program = try script(#"echo "{\"lines\":[],\"codes\":[\"$1\",\"$2\",\"$3\",\"$#\"]}""#, in: folder)
-            let found = try await TextReadingHelper.run(program, on: "/made-up/a.png", priority: .background)
-            #expect(found.codes == ["--read-text", "/made-up/a.png", "", "3"])
+            let found = try await TextReadingHelper.run(program, on: "/made-up/a.png", for: .searching)
+            #expect(found.codes == ["--read-text-to-search", "/made-up/a.png", "", "3"])
+            let copied = try await TextReadingHelper.run(program, on: "/made-up/a.png", [.hindi, .thai])
+            #expect(copied.codes == ["--read-text", "/made-up/a.png", "hindi,thai", "3"])
         }
     }
 
@@ -102,16 +106,92 @@ import UniformTypeIdentifiers
 
     // MARK: The text
 
-    @Test func itGivesTheLinesAndNoCodes() async {
+    @Test func itGivesTheLinesAndNoCodes() async throws {
         let file = URL(filePath: "/made-up/a.png")
-        let text = await TextReadingHelper.text(in: file) { picture in
+        let text = try await TextReadingHelper.text(in: file) { picture in
             #expect(picture == file.path)
             return found(["first", " ", "second"], codes: ["code"])
         }
         #expect(text == "first\nsecond")
         // What a code says can be a key, as those for signing in do.
-        #expect(await TextReadingHelper.text(in: file) { _ in found([], codes: ["code"]) } == nil)
-        #expect(await TextReadingHelper.text(in: file) { _ in throw Failure() } == nil)
+        #expect(try await TextReadingHelper.text(in: file) { _ in found([], codes: ["code"]) } == "")
+        await #expect(throws: Failure.self) { try await TextReadingHelper.text(in: file) { _ in throw Failure() } }
+    }
+
+    private func text(_ commands: String) async throws -> String? {
+        var text: String?
+        try await inFolder { folder in
+            let program = try script(commands, in: folder)
+            text = try await TextReadingHelper.text(
+                in: folder.appending(path: "a.png"), priority: .background, program: program)
+        }
+        return text
+    }
+
+    /// Only what the process says of the picture is an answer. Everything else may pass.
+    @Test func aProcessThatDiesDidNotLook() async throws {
+        #expect(try await text("exit \(TextReadingHelper.unreadable)") == "")
+        #expect(try await text("kill -9 $$") == nil)
+        #expect(try await text("kill -TERM $$") == nil)
+        #expect(try await text("exit 1") == nil)
+        #expect(try await text("echo nonsense") == nil)
+    }
+
+    @Test func aProgramThatIsGoneIsNoAnswer() async throws {
+        for program in [URL(filePath: "/made-up/Gauge"), nil] {
+            await #expect(throws: (any Error).self) {
+                try await TextReadingHelper.text(
+                    in: URL(filePath: "/made-up/a.png"), priority: .background, program: program)
+            }
+        }
+    }
+
+    // MARK: In the process
+
+    @Test func itSaysWhetherThePictureIsToBlame() async throws {
+        try await inFolder { folder in
+            let file = folder.appending(path: "a.png")
+            try Data("no picture".utf8).write(to: file)
+            #expect(TextReadingHelper.reply(to: file.path, [], for: .searching).status == TextReadingHelper.unreadable)
+            try FileManager.default.removeItem(at: file)
+            #expect(TextReadingHelper.reply(to: file.path, [], for: .searching).status == 1)
+        }
+    }
+
+    /// Copy Text has to give something now. What is kept for the search can wait for the better model.
+    @Test func onlyCopyTextTakesThePoorerReading() throws {
+        let context = try #require(
+            CGContext(
+                data: nil, width: 40, height: 40, bitsPerComponent: 8, bytesPerRow: 0,
+                space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue))
+        let image = try #require(context.makeImage())
+        func read(_ purpose: TextReadingHelper.Purpose) throws -> ReadText {
+            try TextReadingHelper.read(image, [], for: purpose) { _, level, _ in
+                guard level == .fast else { throw Failure() }
+                return found(["poor"]).lines
+            }
+        }
+        #expect(try read(.copying) == found(["poor"]))
+        #expect(throws: Failure.self) { try read(.searching) }
+    }
+
+    /// After a crash of Gauge nobody else ends the process.
+    @Test func itNoticesThatItsParentIsGone() async throws {
+        let parent = Process()
+        parent.executableURL = URL(filePath: "/bin/sleep")
+        parent.arguments = ["60"]
+        try parent.run()
+        let ends = OSAllocatedUnfairLock(initialState: 0)
+        TextReadingHelper.whenGone(parent.processIdentifier) { ends.withLock { $0 += 1 } }
+        try await Task.sleep(for: .milliseconds(50))
+        #expect(ends.withLock { $0 } == 0)
+        parent.terminate()
+        #expect(await waitUntil { ends.withLock { $0 } > 0 })
+        // It was gone before anybody looked.
+        parent.waitUntilExit()
+        let late = OSAllocatedUnfairLock(initialState: 0)
+        TextReadingHelper.whenGone(parent.processIdentifier) { late.withLock { $0 += 1 } }
+        #expect(await waitUntil { late.withLock { $0 } > 0 })
     }
 
     // MARK: The picture
@@ -133,24 +213,28 @@ import UniformTypeIdentifiers
     /// A whole display is read as it is, as large as they come.
     @Test func anAreaOfADisplayKeepsItsSize() async throws {
         try await inFolder { folder in
-            let image = try #require(TextReadingHelper.picture(try save(7_680, 4_320, in: folder)))
+            let image = try #require(TextReadingHelper.picture(try save(7_680, 4_320, in: folder), for: .searching))
             #expect(image.width == 7_680 && image.height == 4_320)
         }
     }
 
     @Test func aHugePictureIsReadSmaller() async throws {
         try await inFolder { folder in
-            let image = try #require(TextReadingHelper.picture(try save(16_000, 5_000, in: folder)))
+            let image = try #require(TextReadingHelper.picture(try save(16_000, 5_000, in: folder), for: .searching))
             #expect(image.width * image.height <= TextReadingHelper.largest)
             #expect(image.width * image.height > TextReadingHelper.largest * 9 / 10)
             #expect(abs(Double(image.width) / Double(image.height) - 3.2) < 0.01)
+            // Copy Text opens what it took as it is.
+            let whole = TextReadingHelper.picture(folder.appending(path: "a.png"), for: .copying)
+            #expect(whole?.width == 16_000)
         }
     }
 
     /// A photo from a phone is saved on its side, with a note how it is held.
     @Test func aTurnedPictureIsReadUpright() async throws {
         try await inFolder { folder in
-            let image = try #require(TextReadingHelper.picture(try save(60, 40, orientation: 6, in: folder)))
+            let file = try save(60, 40, orientation: 6, in: folder)
+            let image = try #require(TextReadingHelper.picture(file, for: .searching))
             #expect(image.width == 40 && image.height == 60)
         }
     }
