@@ -67,7 +67,7 @@ public final class Clipboard: SettingsTool {
             let show = { (notice: ClipboardNotice) in
                 notices.show(ClipboardNoticeView(notice: notice), for: notice.duration)
             }
-            recorder.onFailedClearing = { show(.notCleared) }
+            recorder.onFailedClearing = { show(.notCleared($0)) }
             let paster = Paster(mac: recorder.mac, settings: settings, show: show)
             let model = PanelModel(
                 store: recorder.store, recorder: recorder, paster: paster, settings: settings,

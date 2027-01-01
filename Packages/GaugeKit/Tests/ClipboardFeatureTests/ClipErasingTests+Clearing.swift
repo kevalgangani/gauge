@@ -107,7 +107,7 @@ extension ClipErasingTests {
         try await Harness.run { harness in
             let store = harness.store
             try await harness.save("SECRETWORD")
-            harness.setFreeSpace(0)
+            harness.setFreeSpace(StoreHarness.tooLittleToRewrite)
             try await store.clear()
             harness.setFreeSpace()
             #expect(await !store.isClearingOwed)

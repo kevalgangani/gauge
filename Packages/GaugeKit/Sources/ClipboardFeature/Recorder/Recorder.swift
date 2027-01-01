@@ -40,15 +40,16 @@ final class Recorder {
     private(set) var status = Status.off
     /// Whether the user wants macOS to ask, and it hasn't yet. See ``askOnce()``.
     private(set) var hasAsked = false
-    /// Whether the user wanted the history cleared and it couldn't be, or only in part. ``ClipboardNotice/notCleared``
-    /// has the words. It is so until a clearing works, or Gauge quits.
-    var hasFailedToClear = false
+    /// Why the history couldn't be cleared, or only in part, when the user wanted it.
+    /// ``ClipboardNotice/notCleared(_:)`` has the words. It is so until a clearing works, or Gauge quits.
+    var failedClearing: ClearingFailure?
+    var hasFailedToClear: Bool { failedClearing != nil }
     private var isPausedNow = false
 
     /// Gets each item that was saved.
     @ObservationIgnored var onSave: ((Clip) -> Void)?
     /// Tells the user that the history couldn't be cleared.
-    @ObservationIgnored var onFailedClearing: (() -> Void)?
+    @ObservationIgnored var onFailedClearing: ((ClearingFailure) -> Void)?
     /// Gets each new ``status``.
     @ObservationIgnored var onStatusChange: ((Status) -> Void)?
 
@@ -61,6 +62,8 @@ final class Recorder {
     /// Whether Gauge could read while macOS said that it hadn't asked. Then it doesn't ask, until it says something
     /// else or Gauge quits.
     @ObservationIgnored private var isUnasked = false
+    /// Why the store couldn't be opened the last time.
+    @ObservationIgnored private(set) var openError: ClipStoreError?
     /// Whether the last try to save failed.
     @ObservationIgnored private var hasFailed = false
     /// The change count of what was dealt with.
@@ -102,8 +105,10 @@ final class Recorder {
         self.mac = mac
         self.settings = settings
         self.store = store
-        store.onRefusedClearing.withLock {
-            $0.run = { [weak self] in Task(priority: .high) { @MainActor in self?.sayNotCleared() } }
+        store.onLateClearing.withLock {
+            $0.run = { [weak self] failure in
+                Task(priority: .high) { @MainActor in self?.lateClearingEnded(failure) }
+            }
         }
     }
 
@@ -290,8 +295,10 @@ final class Recorder {
     func open() async -> Bool {
         do {
             try await openStore()
+            openError = nil
             return true
         } catch {
+            openError = error as? ClipStoreError
             fail(error)
             return false
         }

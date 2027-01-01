@@ -86,9 +86,9 @@ extension Recorder {
             _ = await before?.result
             do {
                 try result.get()
-                hasFailedToClear = false
+                failedClearing = nil
             } catch {
-                sayNotCleared()
+                sayNotCleared(ClearingFailure(error))
                 throw error
             }
         }
@@ -97,10 +97,18 @@ extension Recorder {
         try await task.value
     }
 
-    func sayNotCleared() {
-        hasFailedToClear = true
-        onFailedClearing?()
+    private func sayNotCleared(_ failure: ClearingFailure) {
+        failedClearing = failure
+        onFailedClearing?(failure)
     }
+
+    /// Gets how a clearing from before the start went, when a change or the next try ended it.
+    func lateClearingEnded(_ failure: ClearingFailure?) {
+        if let failure { sayNotClearedLate(failure) } else { failedClearing = nil }
+    }
+
+    /// The user may have been told already, when it failed at the start.
+    private func sayNotClearedLate(_ failure: ClearingFailure) { if !hasFailedToClear { sayNotCleared(failure) } }
 
     /// Finishes a clearing that gave way or that Gauge didn't live to finish, if there is one. While the panel is open
     /// that waits until it is closed.
@@ -134,12 +142,22 @@ extension Recorder {
     private func endClearing() async {
         guard !isOn, !isEnding else { return }
         if await store.isClearingLeft {
+            // Nothing is saved that would tell it.
+            if let failure = await failureOfLateClearing() { sayNotClearedLate(failure) }
             // One that gave way has its next try already.
             if await !store.isClearingOwed { finishLater(.seconds(Self.hourly.interval)) { true } }
         } else if closesStore {
             closesStore = false
             await store.close()
         }
+    }
+
+    /// Why what the user had cleared before the start is still there; nil when it isn't, or that isn't known to have
+    /// failed.
+    private func failureOfLateClearing() async -> ClearingFailure? {
+        if await store.isOpen { return await store.failureOfPending }
+        guard store.files.clearing != nil, let openError, !openError.isBusy else { return nil }
+        return ClearingFailure(openError)
     }
 
     /// Opens the store if it isn't open.

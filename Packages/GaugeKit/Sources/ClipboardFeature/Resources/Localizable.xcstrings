@@ -127,6 +127,9 @@
     "These can't be pasted together right now" : {
       "comment" : "Clipboard, a notice on the screen for a few seconds, first line: the user chose several items, such as a picture and a text, that can't be on the clipboard together, and something keeps Gauge from pasting them one after another, such as a password field."
     },
+    "Try again." : {
+      "comment" : "Clipboard, second line, below 'Your history couldn't be cleared', when it isn't the disk that is full."
+    },
     "What you copy from now on is kept on this Mac." : {
       "comment" : "Clipboard, the sheet about macOS's permission to read what other apps copy: below the title 'Gauge now saves what you copy'."
     },

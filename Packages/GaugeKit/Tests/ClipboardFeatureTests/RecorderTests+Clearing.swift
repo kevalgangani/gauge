@@ -119,7 +119,7 @@ extension RecorderTests {
             let gate = Gate()
             harness.mac.whileWaiting = { if $0 == .seconds(3_600) { await gate.wait() } }
             try await harness.store.save("a")
-            harness.store.setFreeSpace(0)
+            harness.store.setFreeSpace(StoreHarness.tooLittleToRewrite)
             try await harness.recorder.clearHistory()
             #expect(await waitUntil { gate.waiting == 1 })
             #expect(try owes(harness))
@@ -197,7 +197,7 @@ extension RecorderTests {
             harness.settings.isEnabled = true
             let recorder = restarted(harness)
             var told = 0
-            recorder.onFailedClearing = { told += 1 }
+            recorder.onFailedClearing = { _ in told += 1 }
             recorder.apply()
             await cleaned(recorder)
             #expect(!recorder.hasFailedToClear)
@@ -229,7 +229,7 @@ extension RecorderTests {
             try database.execute(
                 "CREATE TRIGGER stop BEFORE DELETE ON clips WHEN OLD.id = 440 BEGIN SELECT RAISE(ABORT, ''); END")
             var told = 0
-            harness.recorder.onFailedClearing = { told += 1 }
+            harness.recorder.onFailedClearing = { _ in told += 1 }
             for number in 1...2 {
                 await #expect(throws: ClipStoreError.self) { try await harness.recorder.clearHistory() }
                 #expect(harness.recorder.hasFailedToClear)

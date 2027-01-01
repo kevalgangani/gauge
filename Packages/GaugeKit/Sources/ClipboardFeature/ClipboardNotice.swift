@@ -14,7 +14,7 @@ enum ClipboardNotice: Equatable {
     /// The clipboard didn't take it.
     case failed
     /// The user wanted the history cleared. As long as that is so, other places say the same.
-    case notCleared
+    case notCleared(ClearingFailure)
 
     /// How long it stays before fading, in seconds.
     var duration: TimeInterval {
@@ -43,8 +43,9 @@ enum ClipboardNotice: Equatable {
             LocalizedStringResource(
                 "Allow it in System Settings, under \(AccessibilityList.name).", bundle: .clipboardFeature)
         case .notTogether: LocalizedStringResource("Paste them one at a time.", bundle: .clipboardFeature)
-        case .notCleared:
+        case .notCleared(.noRoom):
             LocalizedStringResource("Make room on your disk, then clear it again.", bundle: .clipboardFeature)
+        case .notCleared(.other): LocalizedStringResource("Try again.", bundle: .clipboardFeature)
         case .copied, .failed, .filesGone: nil
         }
     }

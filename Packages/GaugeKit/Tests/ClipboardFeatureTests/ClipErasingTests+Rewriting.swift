@@ -83,7 +83,7 @@ extension ClipErasingTests {
                 try await store.setPinned(true, all)
                 try await harness.save("to be cleared")
             }
-            let isRewriting = await harness.holdRewrite()
+            let isRewriting = await harness.holdRewrite(after: clears ? 1 : 0)
             async let cleaning: Void =
                 clears ? store.clear() : store.clean(keepsFor: nil, limit: .max)
             #expect(await waitUntil { isRewriting() })
@@ -121,7 +121,7 @@ extension ClipErasingTests {
         try await Harness.run { harness in
             let store = harness.store
             try await store.delete([try await harness.save("a").id])
-            harness.setFreeSpace(0)
+            harness.setFreeSpace(StoreHarness.tooLittleToRewrite)
             try await store.clean(keepsFor: nil, limit: .max)
             harness.wait(80_000)
             // It counts from the first.
@@ -139,7 +139,7 @@ extension ClipErasingTests {
             #expect(await !store.isRewriteLate)
             // The next time starts anew.
             try await store.delete([try await harness.save("c").id])
-            harness.setFreeSpace(0)
+            harness.setFreeSpace(StoreHarness.tooLittleToRewrite)
             harness.wait(3_600)
             try await store.clean(keepsFor: nil, limit: .max)
             #expect(await !store.isRewriteLate)
@@ -250,8 +250,9 @@ extension ClipErasingTests {
             _ = try await fill(harness)
             let size = try FileManager.default.attributesOfItem(atPath: harness.file.path)[.size] as? Int64 ?? 0
             #expect(size > 10_000_000)
+            try await harness.store.clear(mayRewrite: false)
             harness.setFreeSpace(size * 3 / 2 + 20_000_000, 21_000_000)
-            try await harness.store.clear()
+            try await harness.store.finishClearing()
             #expect(try harness.database().scalarInteger(ClipSchema.owesRewrite) == nil)
             let left = try FileManager.default.attributesOfItem(atPath: harness.file.path)[.size] as? Int64 ?? .max
             #expect(left < 1_000_000)

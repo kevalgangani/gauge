@@ -21,6 +21,11 @@ actor ClipStore {
         var run: @Sendable () -> Void = {}
     }
 
+    /// Gets how a clearing that came late went: nil when it was carried out. In a type of its own like ``Hook``.
+    struct LateClearingHook: Sendable {
+        var run: @Sendable (ClearingFailure?) -> Void = { _ in }
+    }
+
     /// What a change leaves to do when it is saved or given up.
     struct Edit {
         /// The files it wrote, which go again if it fails.
@@ -55,11 +60,14 @@ actor ClipStore {
     var pendingClearing: ClipFiles.Clearing?
     /// Whether that is being done.
     var isCarryingOut = false
+    /// Why the last try failed where nobody waited for it; nil when it didn't, or when another connection was in the
+    /// way.
+    var lateFailure: ClearingFailure?
     /// The number of a clearing that the user was told had failed, until the database has it. It and those before
     /// aren't to be carried out any more.
     var refusedClearing: Int64?
-    /// Happens when a clearing that came late couldn't be done and is given up, so the user can be told.
-    let onRefusedClearing = OSAllocatedUnfairLock(initialState: Hook())
+    /// Happens when a clearing that came late was carried out, or is given up, so the user can be told.
+    let onLateClearing = OSAllocatedUnfairLock(initialState: LateClearingHook())
     private let announcer = ClipAnnouncer()
 
     /// A store in `directory`, which is its own: others mustn't put anything there. Nothing is read or written
@@ -299,9 +307,12 @@ actor ClipStore {
         }
     }
 
-    /// Deletes `ids` with all that belongs to them.
+    /// Deletes `ids` with all that belongs to them, all or none.
     func delete(_ ids: [Int64]) throws {
         guard !ids.isEmpty else { return }
-        try changing { try remove(ids, in: $0, &$1) }
+        try changing { database, edit in
+            try checkRoom(toDelete: ids, in: database)
+            try remove(ids, in: database, &edit)
+        }
     }
 }

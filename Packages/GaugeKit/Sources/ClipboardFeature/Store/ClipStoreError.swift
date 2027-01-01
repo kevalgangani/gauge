@@ -1,6 +1,18 @@
 import Foundation
 import SQLiteKit
 
+/// Why the history couldn't be cleared, as far as the user can do something about it.
+enum ClearingFailure: Equatable, Sendable {
+    /// There may be no room on the disk.
+    case noRoom
+    /// Anything else. Asking again may work.
+    case other
+
+    init(_ error: any Error) {
+        self = (error as? ClipStoreError)?.mayLackRoom == true ? .noRoom : .other
+    }
+}
+
 /// Why the store couldn't do something. It has codes only: a message of SQLite can quote what was copied.
 enum ClipStoreError: Error, Equatable {
     /// The store wasn't opened.
@@ -29,10 +41,19 @@ enum ClipStoreError: Error, Equatable {
         return SQLiteError(code: code, message: "").isCorruption
     }
 
-    /// Whether SQLite may have had no room to write.
+    /// Whether there may have been no room to write.
     var mayLackRoom: Bool {
+        switch self {
+        case .database(let code): SQLiteError(code: code, message: "").mayLackRoom
+        case .file(let code): code == CocoaError.fileWriteOutOfSpace.rawValue
+        case .notOpen, .notFound: false
+        }
+    }
+
+    /// Whether another connection was in the way, which passes.
+    var isBusy: Bool {
         guard case .database(let code) = self else { return false }
-        return SQLiteError(code: code, message: "").mayLackRoom
+        return SQLiteError(code: code, message: "").isBusy
     }
 
     /// Whether SQLite was told to stop.

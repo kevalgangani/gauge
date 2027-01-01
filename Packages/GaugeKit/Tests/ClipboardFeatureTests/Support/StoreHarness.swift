@@ -97,13 +97,17 @@ struct StoreHarness: Sendable {
     /// Tells the store that so many bytes are free each time it asks, and the last one from then on. None for what is.
     func setFreeSpace(_ bytes: Int64...) { space.withLock { $0 = bytes } }
 
+    /// Enough to delete a few items, and too little to write the file anew.
+    static let tooLittleToRewrite: Int64 = 10_000_000
+
     func whenAskedForSpace(_ action: @escaping @Sendable () -> Void) { asking.withLock { $0.run = action } }
 
     func whenAskedForTime(_ action: @escaping @Sendable () -> Void) { timing.withLock { $0.run = action } }
 
     /// Has the next rewrite wait in its middle, when the index is done and the file isn't, until it is told to stop.
-    /// If nobody does that, it goes on after 10 seconds. Returns whether it waits or has waited.
-    func holdRewrite() async -> @Sendable () -> Bool {
+    /// If nobody does that, it goes on after 10 seconds. `deletions`: how many transactions delete something before.
+    /// Each asks for the space too. Returns whether it waits or has waited.
+    func holdRewrite(after deletions: Int = 0) async -> @Sendable () -> Bool {
         let interrupter = await store.interrupter
         let asked = OSAllocatedUnfairLock(initialState: 0)
         whenAskedForSpace {
@@ -111,10 +115,10 @@ struct StoreHarness: Sendable {
                 asked += 1
                 return asked
             }
-            guard count == 2 else { return }
+            guard count == deletions + 2 else { return }
             for _ in 0..<10_000 where !interrupter.isStopped { usleep(1_000) }
         }
-        return { asked.withLock { $0 } >= 2 }
+        return { asked.withLock { $0 } >= deletions + 2 }
     }
 
     /// Saves `text` a second after the last one.
