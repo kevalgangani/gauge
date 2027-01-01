@@ -67,6 +67,7 @@ final class ClipboardSettings {
         static let hidesFromCapture = "clipboard.hidesFromCapture"
         static let skippedApps = "clipboard.skippedApps"
         static let skippedWords = "clipboard.skippedWords"
+        static let owesPreviewDeletion = "clipboard.owesPreviewDeletion"
     }
 
     /// Whether the tool is on.
@@ -103,6 +104,19 @@ final class ClipboardSettings {
     var skippedApps: [String] { didSet { defaults.set(skippedApps, forKey: Key.skippedApps) } }
     /// The words that keep a text from being saved.
     var skippedWords: [String] { didSet { defaults.set(skippedWords, forKey: Key.skippedWords) } }
+
+    /// Whether previews were turned off and the old ones are still to be deleted. It isn't a setting, but it is saved
+    /// here and not in the store: what keeps that from deleting them would keep it from noting this too.
+    var owesPreviewDeletion: Bool {
+        get { defaults.bool(forKey: Key.owesPreviewDeletion) }
+        set {
+            if newValue {
+                defaults.set(true, forKey: Key.owesPreviewDeletion)
+            } else {
+                defaults.removeObject(forKey: Key.owesPreviewDeletion)
+            }
+        }
+    }
 
     /// The apps from which nothing is saved until the user changes the list: those that keep passwords.
     static let firstSkippedApps = ["com.apple.Passwords", "com.apple.keychainaccess", "com.1password.1password"]

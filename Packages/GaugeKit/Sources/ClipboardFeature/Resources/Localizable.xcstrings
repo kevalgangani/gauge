@@ -103,6 +103,9 @@
     "can't be found" : {
       "comment" : "Clipboard, the panel with everything that was copied. VoiceOver says it as a part of a card, between commas, as in 'Link, Destinations on the rise, from Safari, 2 minutes ago': the copied files were moved or deleted."
     },
+    "Cancel" : {
+      "comment" : "Clipboard settings, tab Links: the question before previews of links are turned on. The button that leaves them off."
+    },
     "Choose **Allow** for Gauge under Paste from Other Apps. Until then, nothing is saved." : {
       "comment" : "Clipboard, the sheet about macOS's permission to read what other apps copy, second step, above the button 'Open System Settings'. 'Paste from Other Apps' is a list in System Settings under Privacy & Security and 'Allow' a choice there: use macOS's own words for both. Keep the asterisks, which make the word bold. Also in the panel, below 'Not saving yet'."
     },
@@ -169,11 +172,26 @@
     "Gauge can't write its history, as on a full disk. It tries again each time you copy." : {
       "comment" : "Clipboard, the panel with everything that was copied, below 'New items aren't being saved'."
     },
+    "Gauge couldn't get a preview" : {
+      "comment" : "Clipboard, the line at the bottom of the history's panel, after the user chose Refresh Preview: the site refused, sent nothing to show, or there is no network. A preview from before stays."
+    },
+    "Gauge doesn't open links like this one" : {
+      "comment" : "Clipboard, the line at the bottom of the history's panel, after the user chose Refresh Preview for a link that Gauge leaves alone, such as one for signing in. Don't say that it is never opened."
+    },
     "Gauge needs to read what you copy" : {
       "comment" : "Clipboard, the sheet about macOS's permission to read what other apps copy: title of its first step."
     },
     "Gauge now saves what you copy" : {
       "comment" : "Clipboard, the sheet about macOS's permission to read what other apps copy: title of its last step, and what VoiceOver says then."
+    },
+    "Gauge opens each link you copy to get its title and image." : {
+      "comment" : "Clipboard settings, tab Links: below the switch 'Show previews of links'. 'Its' is the title of the web page and the picture that the page offers for previews."
+    },
+    "Gauge skips links that look like sign-in, password reset or local network links." : {
+      "comment" : "Clipboard settings, tab Links: the question before previews of links are turned on. The second paragraph. Don't promise that such links are never opened: Gauge can't recognize all of them."
+    },
+    "Gauge will open each link you copy to get its title and image. Each site sees your IP address, as when you visit it." : {
+      "comment" : "Clipboard settings, tab Links: the question before previews of links are turned on. The first paragraph. The user agrees to this, so it has to be exact."
     },
     "General" : {
       "comment" : "Clipboard settings: the first tab, in the toolbar."
@@ -206,7 +224,7 @@
       "comment" : "Clipboard, the panel with everything that was copied. VoiceOver says it first of a card: the kind of item. In lists of kinds the same words are in the plural."
     },
     "Links" : {
-      "comment" : "Clipboard, the panel with everything that was copied, the menu that limits the list to one kind: copied addresses of web pages."
+      "comment" : "Clipboard: copied links to web pages. In the panel with everything that was copied, an entry of the menu that limits the list to one kind; in Clipboard's settings the second tab, in the toolbar."
     },
     "Looks like a password or key" : {
       "comment" : "Clipboard, the panel with everything that was copied, on a card: why a text is hidden, below the words 'Hidden text'. Key: as in 'API key', not one of a keyboard."
@@ -321,6 +339,9 @@
     "Remove from Collection" : {
       "comment" : "Clipboard, the panel with everything that was copied, a command VoiceOver offers for a card: takes the item out of the collection it is in. It stays in the history."
     },
+    "Remove tracking from links" : {
+      "comment" : "Clipboard settings, tab Links: a switch. 'Tracking' is the part of a web address that only tells the site where its visitor came from."
+    },
     "Rename…" : {
       "comment" : "Clipboard, the panel with everything that was copied, menu of a card, and read by VoiceOver: a command. Opens a dialog to give the item a name."
     },
@@ -356,6 +377,18 @@
     },
     "Show in menu bar" : {
       "comment" : "Clipboard settings: a switch. Whether the tool's icon is in the menu bar."
+    },
+    "Show Previews" : {
+      "comment" : "Clipboard settings, tab Links: the question before previews of links are turned on. The button that turns them on."
+    },
+    "Show previews of links" : {
+      "comment" : "Clipboard settings, tab Links: a switch. With it on, the history shows each copied link with the picture and title of its page."
+    },
+    "Show previews of links?" : {
+      "comment" : "Clipboard settings, tab Links: the question before previews of links are turned on. Its title."
+    },
+    "Takes out parts such as utm_source and fbclid when you paste." : {
+      "comment" : "Clipboard settings, tab Links: below the switch 'Remove tracking from links'. utm_source and fbclid are names in web addresses and stay as they are."
     },
     "Text" : {
       "comment" : "Clipboard, the panel with everything that was copied. VoiceOver says it first of a card: the kind of item. In lists of kinds the same words are in the plural. Also in the menu that limits the list to one kind."
@@ -404,6 +437,9 @@
     },
     "What you copy is kept again once you resume." : {
       "comment" : "Clipboard, the panel with everything that was copied, below 'Saving is paused', above the button 'Resume Saving'."
+    },
+    "With previews on, each site sees your IP address, as when you visit it. Gauge skips links that look like sign-in, password reset or local network links." : {
+      "comment" : "Clipboard settings, tab Links: the note below the two switches. Don't promise that such links are never opened: Gauge can't recognize all of them."
     },
     "Works in any app, instead of what the app does with these keys. ⇧⌘V is often Paste and Match Style." : {
       "comment" : "Clipboard settings: below the shortcut 'Show History', whose keys are ⇧⌘V at first. Paste and Match Style: as macOS names this command in the Edit menu of its apps."
