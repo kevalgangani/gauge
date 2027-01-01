@@ -74,7 +74,7 @@ An unavailable feature (for example Battery on a desktop Mac, or Sensors with no
 
 1. Feature modules depend on `GaugeCore`, `GaugeUI` and `SystemKit`, and never on each other.
 2. `GaugeCore`, `HistoryKit` and `SystemKit` never import SwiftUI or AppKit. One exception: `SystemKit/Processes` imports AppKit for `NSRunningApplication` alone, the only API that says which processes are apps.
-3. Only `SystemKit` imports `IOKit` or `CPrivateHID`. Only `HistoryKit` imports `SQLite3`. Only `HotkeyKit` imports `KeyboardShortcuts`.
+3. Only `SystemKit` imports `IOKit` or `CPrivateHID`. Only `SQLiteKit` imports `SQLite3`. Only `HotkeyKit` imports `KeyboardShortcuts`.
 4. Only `GaugeFeatures` imports feature modules; the app sees features only as `any Feature`.
 5. Everything is `internal` unless the next layer up needs it; every `public` symbol has a `///` doc comment.
 6. Feature modules never import `HistoryKit`. A feature only describes what to record (see [ADDING_A_FEATURE.md](ADDING_A_FEATURE.md#8-history)); the app owns the recorder.

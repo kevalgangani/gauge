@@ -44,9 +44,10 @@ let package = Package(
             name: "HotkeyKit",
             dependencies: [.product(name: "KeyboardShortcuts", package: "KeyboardShortcuts")]),
         .testTarget(name: "HotkeyKitTests", dependencies: ["HotkeyKit", "GaugeTestSupport"]),
-        .target(
-            name: "HistoryKit", dependencies: ["GaugeCore"],
-            linkerSettings: [.linkedLibrary("sqlite3")]),
+        // The one wrapper around the system's SQLite, for the modules that keep a database.
+        .target(name: "SQLiteKit", linkerSettings: [.linkedLibrary("sqlite3")]),
+        .testTarget(name: "SQLiteKitTests", dependencies: ["SQLiteKit"]),
+        .target(name: "HistoryKit", dependencies: ["GaugeCore", "SQLiteKit"]),
         .testTarget(name: "HistoryKitTests", dependencies: ["HistoryKit", "GaugeCore"]),
         .target(
             name: "CPrivateHID",
