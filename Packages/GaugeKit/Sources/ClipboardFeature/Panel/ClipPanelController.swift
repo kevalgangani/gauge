@@ -145,25 +145,17 @@ extension ClipPanelController {
         let command = PanelKeys.command(
             for: event, searchIsEmpty: model.search.isEmpty, searchHasSelection: panel.hasSelectedText,
             isComposing: panel.isComposing)
-        guard let command else { return false }
-        if case .move(let step) = command {
-            model.move(step)
-        } else if !event.isARepeat {
-            // Held a little too long, a key would delete one item after the other.
-            run(command)
-        }
-        return true
-    }
-
-    private func run(_ command: PanelCommand) {
         switch command {
+        case nil: return false
+        case .ignore: break
         case .move(let step): model.move(step)
-        case .action(let action): Task { await model.perform(action) }
+        case .action(let action): model.press(action)
         case .quickPaste(let number): Task { await model.quickPaste(number) }
         case .menu: showMenu()
         case .close: close()
         case .selectAll: model.selectAll()
         }
+        return true
     }
 }
 

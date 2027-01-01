@@ -199,6 +199,17 @@ import Testing
         }
     }
 
+    /// What was selected when the key was pressed, and not what is by the time it is deleted.
+    @Test func deleteIsForWhatIsSelectedThen() async throws {
+        try await Harness.run { harness async throws in
+            try await harness.open(with: "a", "b", "c")
+            #expect(try harness.press("\u{7F}", kVK_Delete, .command))
+            try harness.press("\u{F701}", kVK_DownArrow, [.function, .numericPad])
+            #expect(await waitUntil { harness.harness.texts == ["b", "a"] })
+            #expect(try await harness.harness.store.list() == ["b", "a"])
+        }
+    }
+
     // MARK: Finder
 
     @Test func itMakesRoomForFinder() async throws {
