@@ -13,6 +13,7 @@ extension Paster {
     /// The turn of an action that begins now, to be taken when the user asks for it.
     func takeTurn() -> PasteTurn {
         lastTurn += 1
+        recorder?.noticeCopy()
         return PasteTurn(number: lastTurn, otherCopies: otherCopies)
     }
 

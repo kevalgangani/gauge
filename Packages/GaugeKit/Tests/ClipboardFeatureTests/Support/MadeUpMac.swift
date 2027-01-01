@@ -20,10 +20,6 @@ final class MadeUpMac {
     var isMarked = false
     /// Happens while something is read.
     var whileReading: () -> Void = {}
-    /// Happens before something is read away from the main thread; nil to read at once.
-    var beforeReading: (() async -> Void)?
-    /// Whether the time an app has to give what was copied passes at once. It doesn't pass at all otherwise.
-    var passesReadTime = false
     /// Happens while one form is read, which makes macOS ask.
     var whileAsking: () -> Void = {}
     /// Whether that reading gets something.
@@ -97,10 +93,6 @@ final class MadeUpMac {
                 return self.count
             },
             read: { self.read($0, $1) },
-            readAside: { front, rules in
-                await self.beforeReading?()
-                return self.read(front, rules)
-            },
             readOneForm: { _, _ in
                 self.questions += 1
                 self.whileAsking()
@@ -112,11 +104,7 @@ final class MadeUpMac {
             playSound: { self.sounds += 1 },
             now: { self.time },
             sleep: { duration in
-                if duration == PasteQueue.diskTime, !self.passesDiskTime {
-                    try? await Task.sleep(for: .seconds(60))
-                    return
-                }
-                if duration == Recorder.takingTime, !self.passesReadTime {
+                if duration == FileFinder.answerTime, !self.passesDiskTime {
                     try? await Task.sleep(for: .seconds(60))
                     return
                 }

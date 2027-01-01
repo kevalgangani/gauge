@@ -14,6 +14,8 @@ struct QueueRow: View {
     private var isNext: Bool { queue.next?.id == entry.id }
     /// Whether its files are gone.
     private var isMissing: Bool { queue.missing.contains(entry.id) }
+    /// Whether the disk with its files doesn't answer.
+    private var isSilent: Bool { queue.silent.contains(entry.id) }
 
     var body: some View {
         HStack(spacing: 9) {
@@ -46,16 +48,24 @@ struct QueueRow: View {
                 .fontWeight(isNext ? .bold : .regular)
                 .foregroundStyle(isNext ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
                 .frame(minWidth: 16, alignment: .trailing)
-            if isMissing {
-                Image(systemName: "questionmark.folder").foregroundStyle(.secondary).frame(width: QueueIcon.side)
+            if isMissing || isSilent {
+                Image(systemName: isMissing ? "questionmark.folder" : "externaldrive.badge.xmark").foregroundStyle(
+                    .secondary
+                ).frame(width: QueueIcon.side)
             } else {
                 QueueIcon(clip: entry.clip, store: queue.store)
             }
             VStack(alignment: .leading, spacing: 0) {
-                Text(verbatim: entry.clip.isSecret ? "••••••••" : title).opacity(isMissing ? 0.45 : 1)
-                if isMissing {
-                    Text("Can't be found", bundle: .module).font(.caption).foregroundStyle(.secondary)
+                Text(verbatim: entry.clip.isSecret ? "••••••••" : title).opacity(isMissing || isSilent ? 0.45 : 1)
+                Group {
+                    if isMissing {
+                        Text("Can't be found", bundle: .module)
+                    } else if isSilent {
+                        Text("Its disk doesn't respond", bundle: .module)
+                    }
                 }
+                .font(.caption)
+                .foregroundStyle(.secondary)
             }
             .lineLimit(1)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -87,8 +97,15 @@ struct QueueRow: View {
 
     private func spoken(_ title: String) -> String {
         let phrases = [(place + 1).formatted(), title]
-        let end = isMissing ? [String(localized: "can't be found", bundle: .module)] : []
-        return (phrases + end).joined(separator: ", ")
+        let end: String? =
+            if isMissing {
+                String(localized: "can't be found", bundle: .module)
+            } else if isSilent {
+                String(localized: "its disk doesn't respond", bundle: .module)
+            } else {
+                nil
+            }
+        return (phrases + [end].compactMap { $0 }).joined(separator: ", ")
     }
 
     /// What a row calls `clip`, in one line. Of a hidden one it says only that.

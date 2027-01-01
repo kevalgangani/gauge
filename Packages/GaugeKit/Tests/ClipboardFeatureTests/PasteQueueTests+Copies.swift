@@ -8,7 +8,7 @@ import Testing
 extension PasteQueueTests {
     /// How far the recorder is with a copy when Gauge wants to replace it.
     enum Phase: CaseIterable {
-        case unnoticed, noticed, reading, saved
+        case unnoticed, noticed, saved
     }
 
     enum Content: CaseIterable {
@@ -66,21 +66,13 @@ extension PasteQueueTests {
                 if phase == .noticed {
                     mac.whileWaiting = { if $0 == .milliseconds(100) { await gate.wait() } else { await goOn($0) } }
                 }
-                if phase == .reading { mac.beforeReading = { await gate.wait() } }
                 mac.copy(.copied(content.copied))
                 switch phase {
                 case .unnoticed: break
                 case .saved: await harness.panel.recorder.check()
-                case .noticed, .reading:
+                case .noticed:
                     mac.fire(0.5)
                     _ = await waitUntil { gate.waiting == 1 }
-                    // It comes soon after the keys are released.
-                    if phase == .reading {
-                        Task {
-                            try? await Task.sleep(for: .milliseconds(20))
-                            gate.open()
-                        }
-                    }
                 }
             }
             await harness.queue.pasteNext()
@@ -204,42 +196,54 @@ extension PasteQueueTests {
         }
     }
 
-    /// The app adds it after the text, while Gauge reads.
-    @Test func aMarkThatComesWhileItIsReadCounts() async throws {
+    /// Some apps mark it just after putting it there. It is as old as for the timer before it is read.
+    @Test(arguments: [true, false]) func aMarkThatComesLateCounts(isPanel: Bool) async throws {
         try await Harness.run { harness async throws in
-            await harness.line(up: "a")
-            harness.mac.copy("private")
-            harness.mac.whileReading = {
-                harness.mac.whileReading = {}
-                Task { harness.mac.isMarked = true }
-            }
-            await harness.queue.pasteNext()
-            #expect(harness.presses == 1)
+            try await harness.panel.open(with: "a")
+            let mac = harness.mac
+            harness.queue.add(harness.panel.model.clips)
+            mac.copy("private")
+            mac.whileWaiting = { _ in mac.isMarked = true }
+            if isPanel { await harness.panel.model.perform(.copy) } else { await harness.queue.pasteNext() }
+            #expect(harness.written == ["a"])
+            #expect(mac.waits.reduce(.zero, +) == .milliseconds(100))
             #expect(try await texts(harness, 1) == ["a"])
         }
     }
 
-    // MARK: Apps that take their time
-
-    /// Nobody can get it once Gauge has written.
-    @Test func aCopyThatDoesNotComeHoldsNothingUp() async throws {
+    /// Nothing more is waited for, and it is from the app that was in front then.
+    @Test func aCopyIsNoticedWhileTheKeysAreHeld() async throws {
         try await Harness.run { harness async throws in
-            await harness.line(up: "a", "b")
-            let gate = Gate()
-            harness.mac.beforeReading = { await gate.wait() }
-            harness.mac.passesReadTime = true
-            harness.mac.copy("late")
-            let began = harness.mac.time
+            await harness.line(up: "a")
+            let (mac, began) = (harness.mac, harness.mac.time)
+            mac.keysAreDown = true
+            mac.whileWaiting = { _ in
+                switch began.duration(to: mac.time) {
+                case .milliseconds(50): mac.copy("late")
+                case .milliseconds(150): mac.app = ClipSource(bundleID: "com.example.other")
+                case .milliseconds(250): mac.keysAreDown = false
+                default: break
+                }
+            }
             await harness.queue.pasteNext()
-            #expect(harness.written == ["a"] && harness.presses == 1 && harness.notices.isEmpty)
-            #expect(began.duration(to: harness.mac.time) <= .milliseconds(500))
-            harness.mac.beforeReading = nil
-            gate.open()
-            #expect(try await texts(harness, 2) == ["a", "b"])
-            await harness.copy("next")
-            #expect(try await texts(harness, 3) == ["a", "b", "next"])
+            #expect(harness.presses == 1 && began.duration(to: mac.time) == .milliseconds(250))
+            let late = try await history(harness, 2).first { $0.excerpt == "late" }
+            #expect(late?.source.bundleID == "com.example.front")
         }
     }
+
+    /// The timer leaves alone what Gauge wrote.
+    @Test func whatGaugeWroteIsNotReadAgain() async throws {
+        try await Harness.run { harness async throws in
+            await harness.line(up: "a")
+            await harness.queue.pasteNext()
+            let (reads, waits) = (harness.mac.reads.count, harness.mac.waits.count)
+            for _ in 0..<2 { await harness.panel.recorder.check() }
+            #expect(harness.mac.reads.count == reads && harness.mac.waits.count == waits)
+        }
+    }
+
+    // MARK: A copy that comes in parts
 
     /// Some apps empty the clipboard first and write to it later, which is one change.
     @Test(arguments: [2, 99]) func anEmptyCopyIsLookedAtForAWhile(looks: Int) async throws {
@@ -247,10 +251,8 @@ extension PasteQueueTests {
             await harness.line(up: "a")
             harness.mac.copy(.nothing)
             var left = looks
-            harness.mac.whileReading = {
-                left -= 1
-                if left == 0 { Task { harness.mac.fill("late") } }
-            }
+            harness.mac.whileReading = { left -= 1 }
+            harness.mac.whileWaiting = { _ in if left == 0 { harness.mac.fill("late") } }
             let began = harness.mac.time
             await harness.queue.pasteNext()
             harness.mac.whileReading = {}
@@ -287,6 +289,30 @@ extension PasteQueueTests {
             #expect(harness.queue.entries.isEmpty)
             // It wasn't used.
             if change == .removed { #expect(try await store.clips([entry.clip.id]).first?.date == before) }
+        }
+    }
+
+    /// Unlike one that was taken out, it wasn't meant to go.
+    @Test(arguments: [true, false]) func filesThatAreGoneBeforeTheirPartStay(isSilent: Bool) async throws {
+        try await Harness.run { harness async throws in
+            try await Clips.withFiles(["a.txt"]) { files in
+                try await harness.add(Clips.text("a"), try Clips.files(files), Clips.text("b"))
+                let hang = Hang()
+                harness.mac.onPress = {
+                    if isSilent {
+                        harness.mac.passesDiskTime = true
+                        harness.queue.findFiles = { await hang.wait(for: $0) }
+                    } else {
+                        harness.queue.findFiles = { _ in [] }
+                    }
+                }
+                await harness.queue.pasteAll()
+                #expect(harness.written == ["a", "b"] && harness.presses == 2)
+                #expect(harness.texts == ["a.txt"])
+                #expect(harness.queue.missing.count == (isSilent ? 0 : 1))
+                #expect(harness.notices == [isSilent ? .filesLeftOut : .filesGone])
+                hang.letGo()
+            }
         }
     }
 

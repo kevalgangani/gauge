@@ -33,11 +33,16 @@ final class PasteQueue {
         let entry: Entry
         let content: Copied
         /// The answer about its files, if it has any.
-        let search: AsyncStream<Bool>?
+        let search: AsyncStream<FileAnswer>?
     }
 
-    /// How long a disk has to answer. Its files count as gone after that.
-    static let diskTime: Duration = .seconds(2)
+    /// What is known about the files of an item.
+    private enum FileAnswer {
+        case there, gone
+        /// Their disk didn't answer in time.
+        case silence
+    }
+
     /// How long after the last press the user can hold the keys of the shortcut.
     private static let keyTime: Duration = .seconds(10)
     /// How often it asks whether all can be pasted now while they can't, and how late that may be.
@@ -48,6 +53,8 @@ final class PasteQueue {
     /// The entries whose files couldn't be found when they were to be pasted. They stay, as their disk may come back,
     /// and are looked for again at each press. Others are pasted meanwhile.
     private(set) var missing: Set<UUID> = [] { didSet { if missing != oldValue { lookForRefusal() } } }
+    /// The entries whose disk didn't answer in time. Their files may be there, so nothing is pasted in place of them.
+    private(set) var silent: Set<UUID> = [] { didSet { if silent != oldValue { lookForRefusal() } } }
     /// Whether its box is open. What is copied joins the queue only then.
     var isOpen = false { didSet { if isOpen != oldValue { lookForRefusal() } } }
     /// Why all of them can't be pasted now; nil when they can, or can at least be copied as one.
@@ -69,7 +76,7 @@ final class PasteQueue {
     /// When that was last.
     @ObservationIgnored private var pressedAt: ContinuousClock.Instant
     /// The answers about files that are being looked for, by entry. The first one counts.
-    @ObservationIgnored private var searches: [UUID: AsyncStream<Bool>] = [:]
+    @ObservationIgnored private var searches: [UUID: AsyncStream<FileAnswer>] = [:]
     /// Does what was pressed; nil when that is done.
     @ObservationIgnored private var working: Task<Void, Never>?
     /// Looks for items that were deleted or changed, while there are any.
@@ -124,6 +131,7 @@ final class PasteQueue {
 
     private func entriesChanged() {
         missing.formIntersection(entries.map(\.id))
+        silent.formIntersection(entries.map(\.id))
         lookForRefusal()
         if entries.isEmpty {
             listening?.cancel()
@@ -154,7 +162,7 @@ final class PasteQueue {
     /// Nobody tells when Accessibility is given or a password field has the keyboard, so it is asked now and then while
     /// the box shows the answer.
     private func lookForRefusal() {
-        let kinds = entries.filter { !missing.contains($0.id) }.map(\.clip.kind)
+        let kinds = entries.filter { !missing.contains($0.id) && !silent.contains($0.id) }.map(\.clip.kind)
         let found = paster.refusal(toPaste: kinds, plainText: false)
         if found != refusal { refusal = found }
         let asks = isOpen && !ClipJoiner.canJoin(kinds, plainText: false)
@@ -167,8 +175,10 @@ final class PasteQueue {
         }
     }
 
-    // MARK: Pasting
+}
 
+/// Pasting.
+extension PasteQueue {
     /// Pastes the first item into the app in front and removes it. Waits for the end of that.
     func pasteNext() async { await press().value }
 
@@ -203,7 +213,8 @@ final class PasteQueue {
     /// What `press` is for, as the queue is now.
     private func chosen(by press: Press) -> [Entry] {
         let there = entries.filter { press.known.contains($0.id) && !missing.contains($0.id) }
-        return press.isForAll ? there : Array(there.prefix(1))
+        // What comes after one that may be there isn't the next.
+        return (press.isForAll ? there : Array(there.prefix(1))).filter { !silent.contains($0.id) }
     }
 
     /// Whether the user has opened the panel since, and is to keep it.
@@ -222,12 +233,25 @@ final class PasteQueue {
             }
             // One was deleted, moved or edited meanwhile, or the user holds the keys again.
             guard items.map(\.entry) == chosen(by: press), paster.isReady else { continue }
-            // The rows say it of those that were marked before.
-            let gone = missing.intersection(press.known)
-            if !gone.isSubset(of: known) || items.isEmpty && !gone.isEmpty { paster.explain(.filesGone) }
+            if let notice = notice(of: press, hasItems: !items.isEmpty, known: known) {
+                paster.explain(notice)
+                // The next press in line would paste what comes after those files.
+                if notice == .diskIsSilent { return .refused }
+            }
             return items.isEmpty ? nil : await paste(items, press)
         }
         return nil
+    }
+
+    /// What is to be said about files that `press` is for and that can't be pasted. The rows say it of those that were
+    /// marked as gone before, in `known`.
+    private func notice(of press: Press, hasItems: Bool, known: Set<UUID>) -> ClipboardNotice? {
+        let meant = entries.map(\.id).filter { press.known.contains($0) && !missing.contains($0) }
+        if (press.isForAll ? meant : Array(meant.prefix(1))).contains(where: silent.contains) {
+            return hasItems ? .filesLeftOut : .diskIsSilent
+        }
+        let gone = missing.intersection(press.known)
+        return !gone.isSubset(of: known) || !hasItems && !gone.isEmpty ? .filesGone : nil
     }
 
     private var keyWait: Paster.KeyWait { .until { self.pressedAt + Self.keyTime } }
@@ -258,15 +282,28 @@ final class PasteQueue {
         entries.removeAll { entry in finished.contains { $0.id == entry.id } }
         // They were used last. What was asked for is done, so nothing is said when only this fails.
         do { try await store.touch(finished.map(\.clip.id)) } catch { log(error) }
-        return outcome
+        guard outcome == .pasted else { return outcome }
+        // Their files were there at first.
+        if !left.isDisjoint(with: silent) {
+            paster.explain(press.isForAll ? .filesLeftOut : .diskIsSilent)
+            return .refused
+        }
+        if !left.isDisjoint(with: missing) { paster.explain(.filesGone) }
+        return .pasted
     }
 
-    /// What `items` are now, without those that were taken out or deleted. What can't be read stays as it was.
+    /// What `items` are now, without those that were taken out or deleted, or whose files aren't there any more. What
+    /// can't be read stays as it was.
     private func latest(of items: [Item]) async -> [UUID: Copied] {
         store.interruptCleaning()
         var latest: [UUID: Copied] = [:]
         for item in items {
-            do { latest[item.entry.id] = try await store.content(item.entry.clip.id) } catch {
+            do {
+                guard let content = try await store.content(item.entry.clip.id) else { continue }
+                let search = content.kind == .files ? look(for: item.entry, content) : nil
+                guard await answer(of: search) == .there else { continue }
+                latest[item.entry.id] = content
+            } catch {
                 log(error)
                 latest[item.entry.id] = item.content
             }
@@ -289,8 +326,14 @@ final class PasteQueue {
                 }
                 let search = content.kind == .files ? look(for: entry, content) : nil
                 let item = Item(entry: entry, content: content, search: search)
-                // Only the first that is there.
-                if !press.isForAll, await isThere(item) { return [item] }
+                // Only the first that isn't gone. One whose disk doesn't answer keeps its turn.
+                if !press.isForAll {
+                    switch await answer(of: search) {
+                    case .there: return [item]
+                    case .gone: continue
+                    case .silence: return []
+                    }
+                }
                 read.append(item)
             }
         } catch {
@@ -301,7 +344,7 @@ final class PasteQueue {
         guard press.isForAll else { return [] }
         var found: [Item] = []
         // They were all looked for at the same time.
-        for item in read where await isThere(item) { found.append(item) }
+        for item in read where await answer(of: item.search) == .there { found.append(item) }
         return found
     }
 
@@ -309,38 +352,39 @@ final class PasteQueue {
 
     /// Looks for the files of `entry`, and marks it when they are gone or their disk doesn't answer in time. One that
     /// is still looked for isn't looked for twice. An answer that comes later changes the mark.
-    private func look(for entry: Entry, _ content: Copied) -> AsyncStream<Bool> {
+    private func look(for entry: Entry, _ content: Copied) -> AsyncStream<FileAnswer> {
         if let search = searches[entry.id] { return search }
-        let (answers, answer) = AsyncStream.makeStream(of: Bool.self)
+        let (answers, answer) = AsyncStream.makeStream(of: FileAnswer.self)
         searches[entry.id] = answers
         let clock = Task { [weak self, mac] in
-            await mac.sleep(Self.diskTime)
+            await mac.sleep(FileFinder.answerTime)
             guard !Task.isCancelled else { return }
-            self?.mark(entry.id, isMissing: true)
-            answer.yield(false)
+            self?.mark(entry.id, .silence)
+            answer.yield(.silence)
             answer.finish()
         }
         Task { [weak self, findFiles] in
-            let isGone = await findFiles(content).isEmpty
+            let found: FileAnswer = await findFiles(content).isEmpty ? .gone : .there
             clock.cancel()
             self?.searches[entry.id] = nil
-            self?.mark(entry.id, isMissing: isGone)
-            answer.yield(!isGone)
+            self?.mark(entry.id, found)
+            answer.yield(found)
             answer.finish()
         }
         return answers
     }
 
-    /// Whether `item` can be pasted. An answer that was given up before is over, and the files aren't there.
-    private func isThere(_ item: Item) async -> Bool {
-        guard let search = item.search else { return true }
-        for await isThere in search { return isThere }
-        return false
+    /// The answer of `search`; without one there are no files to find. One that was given up before has none.
+    private func answer(of search: AsyncStream<FileAnswer>?) async -> FileAnswer {
+        guard let search else { return .there }
+        for await answer in search { return answer }
+        return .silence
     }
 
-    private func mark(_ id: UUID, isMissing: Bool) {
+    private func mark(_ id: UUID, _ answer: FileAnswer) {
         guard entries.contains(where: { $0.id == id }) else { return }
-        if isMissing { missing.insert(id) } else { missing.remove(id) }
+        if answer == .gone { missing.insert(id) } else { missing.remove(id) }
+        if answer == .silence { silent.insert(id) } else { silent.remove(id) }
     }
 
     /// The errors of the store have codes only.

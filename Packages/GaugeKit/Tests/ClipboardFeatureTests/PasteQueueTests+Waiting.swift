@@ -152,13 +152,19 @@ extension PasteQueueTests {
                 try await harness.add(try Clips.files(files), Clips.text("b"), Clips.text("c"), Clips.text("d"))
                 queue.findFiles = { await hang.wait(for: $0) }
                 harness.mac.passesDiskTime = true
-                await queue.press(all: all).value
-                #expect(harness.written == [all ? "b\nc\nd" : "b"])
-                #expect(queue.missing.count == 1 && harness.notices == [.filesGone])
+                queue.press(all: all)
+                // In line behind it, it would paste what comes after those files.
+                await queue.press().value
+                #expect(harness.written == (all ? ["b\nc\nd"] : []))
+                #expect(queue.silent.count == 1 && queue.missing.isEmpty && harness.texts.first == "a.txt")
+                #expect(harness.notices == (all ? [.filesLeftOut, .diskIsSilent] : [.diskIsSilent]))
+                // Each time, and at once.
                 await queue.pasteNext()
+                #expect(harness.notices.last == .diskIsSilent && harness.notices.count == (all ? 3 : 2))
+                #expect(harness.texts.first == "a.txt" && harness.mac.written.count == (all ? 1 : 0))
                 #expect(harness.mac.waits.filter { $0 == .seconds(2) }.count == 1 && hang.count == 1)
                 hang.letGo()
-                #expect(await waitUntil { queue.missing.isEmpty })
+                #expect(await waitUntil { queue.silent.isEmpty })
                 queue.findFiles = { await $0.foundFiles() }
                 harness.mac.passesDiskTime = false
                 await queue.pasteNext()

@@ -107,6 +107,20 @@ import Testing
         }
     }
 
+    @Test func filesOnASilentDiskAreMarked() async throws {
+        try await Harness.run { harness async throws in
+            let hang = Hang()
+            harness.queue.isOpen = true
+            harness.queue.findFiles = { await hang.wait(for: $0) }
+            harness.mac.passesDiskTime = true
+            try await harness.add(try await Clips.withFiles(["a.txt"]) { try Clips.files($0) })
+            await harness.queue.pasteNext()
+            let elements = try await hosted(harness).elements()
+            #expect(elements.contains { $0.label == "1, a.txt, its disk doesn't respond" })
+            hang.letGo()
+        }
+    }
+
     static func clip(_ kind: ClipKind, _ text: String) -> Clip {
         Clip(
             id: 1, kind: kind, excerpt: text, source: ClipSource(), date: .now, isPinned: false, isSecret: false,
@@ -128,15 +142,23 @@ import Testing
         let gone = try await Clips.withFiles(["Packing list.pdf"]) { try Clips.files($0) }
         // Pasting the one below it finds that out.
         try await draw("missing", [gone, Clips.text("Ferry times")] + several, pasting: 1)
+        let share = try await Clips.withFiles(["Tickets.pdf"]) { try Clips.files($0) }
+        try await draw("silent-disk", [share] + several, pasting: 1, isSilent: true)
     }
 
     private func draw(
-        _ name: String, _ items: [Copied], hasAccessibility: Bool = true, pasting count: Int = 0
+        _ name: String, _ items: [Copied], hasAccessibility: Bool = true, pasting count: Int = 0, isSilent: Bool = false
     ) async throws {
         try await Harness.run { harness async throws in
             harness.mac.hasAccessibility = hasAccessibility
             harness.queue.isOpen = true
             for item in items { try await harness.add(item) }
+            let hang = Hang()
+            if isSilent {
+                harness.mac.passesDiskTime = true
+                harness.queue.findFiles = { await hang.wait(for: $0) }
+            }
+            defer { hang.letGo() }
             for _ in 0..<count { await harness.queue.pasteNext() }
             #expect(await waitUntil { harness.tool.queueBox?.panel?.contentView != nil })
             try await Task.sleep(for: .milliseconds(100))

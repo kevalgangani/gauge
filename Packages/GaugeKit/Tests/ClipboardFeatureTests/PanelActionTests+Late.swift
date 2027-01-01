@@ -256,3 +256,35 @@ final class Hang: Sendable {
 
     func letGo() { state.withLock { $0.isOver = true } }
 }
+
+/// Files on a disk that doesn't answer.
+extension PanelActionTests {
+    @Test(arguments: [PanelAction.paste, .copy]) func aDiskThatDoesNotAnswerHoldsNothingUp(
+        action: PanelAction
+    ) async throws {
+        try await PanelHarness.run { harness async throws in
+            try await Clips.withFiles(["a.txt", "b.txt"]) { files in
+                let (model, hang) = (harness.model, Hang())
+                let clips = [
+                    try await harness.store.store.save(Clips.files([files[0]])),
+                    try await harness.store.store.save(Clips.files([files[1]])),
+                    try await harness.store.save("c"),
+                ]
+                model.findFiles = { await hang.wait(for: $0) }
+                await harness.open()
+                harness.mac.passesDiskTime = true
+                await model.perform(action, on: [clips[0].id])
+                #expect(harness.requests.notices == [.diskIsSilent] && model.isOpen && harness.mac.written.isEmpty)
+                // Nobody knows whether they are gone.
+                #expect(model.missing.isEmpty && model.problem == nil)
+                harness.mac.hasKeyWindow = false
+                // The disk is waited for once, and not once for each.
+                let waits = harness.mac.waits.filter { $0 == .seconds(2) }.count
+                await model.perform(action == .copy ? .paste : action, on: clips.map(\.id))
+                #expect(harness.written == ["c"] && harness.requests.notices == [.diskIsSilent, .filesLeftOut])
+                #expect(harness.mac.waits.filter { $0 == .seconds(2) }.count == waits + 2)
+                hang.letGo()
+            }
+        }
+    }
+}

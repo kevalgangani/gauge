@@ -17,6 +17,8 @@ import Testing
         #expect(lines(.copied) == ["Copied. Press ⌘V to paste."])
         #expect(lines(.notTogether) == ["These can't be pasted together right now", "Paste them one at a time."])
         #expect(lines(.filesGone) == ["The files can't be found"])
+        #expect(lines(.diskIsSilent) == ["The disk with these files doesn't respond"])
+        #expect(lines(.filesLeftOut) == ["Some files were left out", "Their disk doesn't respond."])
         #expect(lines(.failed) == ["That couldn't be copied"])
     }
 
@@ -31,7 +33,8 @@ import Testing
     @Test func pictures() async throws {
         let notices: [(ClipboardNotice, String)] = [
             (.copied, "copied"), (.needsAccessibility, "needs-accessibility"), (.notTogether, "not-together"),
-            (.failed, "failed"), (.filesGone, "files-gone"),
+            (.failed, "failed"), (.filesGone, "files-gone"), (.diskIsSilent, "disk-silent"),
+            (.filesLeftOut, "files-left-out"),
         ]
         for (notice, name) in notices {
             let view = ClipboardNoticeView(notice: notice).fixedSize().padding(20)

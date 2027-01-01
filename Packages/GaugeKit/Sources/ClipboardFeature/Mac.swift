@@ -1,6 +1,5 @@
 import AppKit
 import Carbon.HIToolbox
-import GaugeCore
 import GaugeUI
 
 /// What Clipboard asks the Mac. Tests answer themselves.
@@ -12,9 +11,6 @@ struct Mac {
     var changeCount: () -> Int
     /// Reads what is on the clipboard and was copied while this app was in front.
     var read: (ClipSource, IgnoreRules) -> ClipReader.Result
-    /// The same without holding up the main thread: an app may take its time to give what was copied. Nil for a Mac
-    /// that reads at once.
-    var readAside: ((ClipSource, IgnoreRules) async -> ClipReader.Result)?
     /// Reads one form of what is on the clipboard, so that macOS asks, and says whether it got anything. See
     /// ``ClipReader/readOneForm(of:front:rules:)``.
     var readOneForm: (ClipSource, IgnoreRules) -> Bool
@@ -59,7 +55,6 @@ extension Mac {
             access: { PasteboardAccess(to: board) },
             changeCount: { board.changeCount },
             read: { ClipReader().read(board, front: $0, rules: $1) },
-            readAside: { [name = board.name] in await Self.read(name, front: $0, rules: $1) },
             readOneForm: { ClipReader().readOneForm(of: board, front: $0, rules: $1) },
             source: { ClipReader().source(on: board, front: $0, rules: $1) },
             frontApp: {
@@ -90,22 +85,6 @@ extension Mac {
             modifiersAreDown: { KeyPresser.modifiersAreDown() },
             pressPaste: { KeyPresser.pressPaste() })
     }
-
-    /// Reads while something else may be written there, and then gets no more. Each has a thread of its own, as an app
-    /// that doesn't answer would hold up the next.
-    private static func read(
-        _ name: NSPasteboard.Name, front: ClipSource, rules: IgnoreRules
-    ) async -> ClipReader.Result {
-        await withCheckedContinuation { continuation in
-            reading.async {
-                let result = ClipReader().read(NSPasteboard(name: name), front: front, rules: rules)
-                continuation.resume(returning: result)
-            }
-        }
-    }
-
-    private static let reading = DispatchQueue(
-        label: "\(Log.subsystem).clipboard.reading", qos: .userInitiated, attributes: .concurrent)
 
     /// Puts each of `urls` on `board` as an item, and `forms` in the first.
     private static func write(_ forms: [ClipForm], _ urls: [URL], to board: NSPasteboard) -> Int? {

@@ -11,14 +11,18 @@ enum ClipboardNotice: Equatable {
     case notTogether
     /// The files were deleted, or are on a disk that isn't there.
     case filesGone
+    /// The disk with the files is there and doesn't answer, as a share whose server is away.
+    case diskIsSilent
+    /// The same of only some of several items. The others were pasted.
+    case filesLeftOut
     /// The clipboard didn't take it.
     case failed
 
     /// How long it stays before fading, in seconds.
     var duration: TimeInterval {
         switch self {
-        case .copied, .failed, .filesGone: 2.5
-        case .needsAccessibility, .notTogether: 4
+        case .copied, .failed, .filesGone, .diskIsSilent: 2.5
+        case .needsAccessibility, .notTogether, .filesLeftOut: 4
         }
     }
 
@@ -30,6 +34,9 @@ enum ClipboardNotice: Equatable {
         case .notTogether:
             LocalizedStringResource("These can't be pasted together right now", bundle: .clipboardFeature)
         case .filesGone: LocalizedStringResource("The files can't be found", bundle: .clipboardFeature)
+        case .diskIsSilent:
+            LocalizedStringResource("The disk with these files doesn't respond", bundle: .clipboardFeature)
+        case .filesLeftOut: LocalizedStringResource("Some files were left out", bundle: .clipboardFeature)
         case .failed: LocalizedStringResource("That couldn't be copied", bundle: .clipboardFeature)
         }
     }
@@ -40,7 +47,8 @@ enum ClipboardNotice: Equatable {
             LocalizedStringResource(
                 "Allow it in System Settings, under \(AccessibilityList.name).", bundle: .clipboardFeature)
         case .notTogether: LocalizedStringResource("Paste them one at a time.", bundle: .clipboardFeature)
-        case .copied, .failed, .filesGone: nil
+        case .filesLeftOut: LocalizedStringResource("Their disk doesn't respond.", bundle: .clipboardFeature)
+        case .copied, .failed, .filesGone, .diskIsSilent: nil
         }
     }
 
@@ -48,7 +56,7 @@ enum ClipboardNotice: Equatable {
         switch self {
         case .copied: "checkmark"
         case .needsAccessibility: "lock"
-        case .notTogether, .failed, .filesGone: "exclamationmark.triangle"
+        case .notTogether, .failed, .filesGone, .diskIsSilent, .filesLeftOut: "exclamationmark.triangle"
         }
     }
 }

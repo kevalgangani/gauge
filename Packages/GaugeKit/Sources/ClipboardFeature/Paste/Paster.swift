@@ -333,6 +333,7 @@ final class Paster {
                 case .until(let end): end()
                 }
             guard !Task.isCancelled, mac.now() < end else { return false }
+            recorder?.noticeCopy()
             await mac.sleep(Self.keyWait.step)
         }
         return true

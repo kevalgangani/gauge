@@ -25,7 +25,7 @@ final class Recorder {
     /// The same for cleaning.
     private static let hourly = (interval: 3_600.0, tolerance: 60.0)
     /// How long after a copy it is read: some apps mark it as private just after putting its text there.
-    private static let delay: Duration = .milliseconds(100)
+    static let delay: Duration = .milliseconds(100)
     /// How often it looks again at a copy with nothing in it: some apps empty the clipboard first and write to it
     /// later, which is one change.
     private static let furtherLooks = 2
@@ -35,6 +35,8 @@ final class Recorder {
         let count: Int
         /// The app that was in front when it was noticed.
         let front: ClipSource
+        /// When that was.
+        let time: ContinuousClock.Instant
         /// How often it was read.
         var looks = 0
     }
@@ -62,7 +64,7 @@ final class Recorder {
     @ObservationIgnored private var hasFailed = false
     /// The change count of what was dealt with.
     @ObservationIgnored var lastCount = 0
-    /// The copy that is being read, and may still turn out not to be saved.
+    /// The copy that is to be read, or that may still turn out not to be saved.
     @ObservationIgnored private(set) var savingCopy: Noted?
     /// The copy to read next: one that came during a slow save, or one that was empty.
     @ObservationIgnored var noted: Noted?
@@ -222,14 +224,14 @@ final class Recorder {
         guard saving == nil, taking.saving == nil else {
             // By the time it is read, another app may be in front.
             if count != lastCount, count != savingCopy?.count, count != noted?.count {
-                noted = Noted(count: count, front: mac.frontApp())
+                noted = Noted(count: count, front: mac.frontApp(), time: mac.now())
             }
             return
         }
         let known = noted.flatMap { $0.count == count ? $0 : nil }
         noted = nil
         guard known != nil || count != lastCount else { return }
-        let copy = known ?? Noted(count: count, front: mac.frontApp())
+        let copy = known ?? Noted(count: count, front: mac.frontApp(), time: mac.now())
         savingCopy = copy
         let task = Task {
             await save(copy)
@@ -252,10 +254,10 @@ final class Recorder {
         access = currentAccess()
         guard access == .allowed else { return settle() }
         lastCount = copy.count
-        let result = await read(copy)
+        let result = mac.read(front, rules)
         guard isWanted() else { return }
         if result == .nothing, copy.looks < Self.furtherLooks {
-            noted = Noted(count: copy.count, front: front, looks: copy.looks + 1)
+            noted = Noted(count: copy.count, front: front, time: copy.time, looks: copy.looks + 1)
             return
         }
         guard case .copied(var copied) = result else { return taking.finish(copy.count) }
