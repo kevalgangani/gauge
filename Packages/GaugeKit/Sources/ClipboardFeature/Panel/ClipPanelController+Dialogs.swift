@@ -99,11 +99,17 @@ extension ClipPanelController {
         }
     }
 
+    /// Forgets an old drag, which would keep the panel open. None can be running when this is called.
+    func forgetDrag() {
+        cardDrag.forget()
+        wentElsewhere = false
+    }
+
     /// Looks at the mouse for a drag. True when one begins with `event`.
     func followMouse(_ event: NSEvent) -> Bool {
+        if event.type == .leftMouseDown { forgetDrag() }
         guard isOpen, model.dialog == nil, !quickLook.isOpen, let panel, cardDrag.follow(event, in: panel)
         else { return false }
-        wentElsewhere = false
         // The views don't hear that the button goes up.
         panel.releaseMouse()
         return true

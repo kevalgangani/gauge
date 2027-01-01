@@ -50,6 +50,9 @@ final class CardDrag: NSObject, NSDraggingSource {
     /// Forgets the button that is down.
     func cancel() { press = nil }
 
+    /// Forgets a drag that macOS never said the end of, as when the panel closed in the middle of it.
+    func forget() { dragged = nil }
+
     private func begin(_ event: NSEvent, in window: NSWindow) {
         press = nil
         // With Control it opens the menu.

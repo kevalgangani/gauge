@@ -110,6 +110,7 @@ final class ClipPanelController {
         guard !isOpen, let screen = desktop.screenWithPointer() else { return }
         isOpen = true
         opening += 1
+        forgetDrag()
         let givenBack = desktop.giveBackFocus()
         let front = model.recorder.mac.frontPID()
         let app = givenBack ?? (front == getpid() ? nil : front)
