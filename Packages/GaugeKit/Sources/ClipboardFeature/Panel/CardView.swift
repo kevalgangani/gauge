@@ -30,8 +30,8 @@ struct CardPictures {
     /// Where a picture or icon of a ``LinkPreview`` is.
     let file: (String) -> URL
 
-    init(store: ClipStore, icons: AppIcons) {
-        thumbnails = Thumbnails(store: store)
+    init(store: ClipStore, icons: AppIcons, helper: PictureHelper = PictureHelper()) {
+        thumbnails = Thumbnails(store: store, helper: helper)
         self.icons = icons
         file = { store.previewFile($0) }
     }

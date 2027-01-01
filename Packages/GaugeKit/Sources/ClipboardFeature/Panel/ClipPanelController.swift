@@ -16,6 +16,10 @@ final class ClipPanelController {
     var showMenu: () -> Void = {}
 
     let desktop: PanelDesktop
+    /// Keeps the pictures it made small, and knows which it couldn't, for as long as Gauge runs.
+    private let helper: PictureHelper
+    /// Has the helper forget what is deleted, also while the panel is closed.
+    private let forgetting: Task<Void, Never>
     /// A new number each time it is opened.
     private(set) var opening = 0
     private var screen: PanelDesktop.Screen?
@@ -36,10 +40,14 @@ final class ClipPanelController {
     /// When it closed because it lost the keyboard, in seconds since the Mac started.
     private var lostKeysAt: TimeInterval?
 
-    init(model: PanelModel, desktop: PanelDesktop = PanelDesktop()) {
+    init(model: PanelModel, desktop: PanelDesktop = PanelDesktop(), helper: PictureHelper = PictureHelper()) {
         self.model = model
         self.desktop = desktop
         quickLook = QuickLook(model: model)
+        self.helper = helper
+        forgetting = Task { [store = model.store, changes = model.store.changes()] in
+            for await _ in changes { await helper.forgetDeleted(in: store) }
+        }
         model.closePanel = { [weak self] in self?.close() }
         model.showInFinder = { [weak self] urls in
             self?.close()
@@ -59,6 +67,11 @@ final class ClipPanelController {
         connectDrag()
     }
 
+    deinit { forgetting.cancel() }
+
+    /// Drops the small pictures that are kept while it is closed.
+    func forgetPictures() { Task { [helper] in await helper.forgetAll() } }
+
     /// The view in the window.
     private var content: some View {
         PanelView(
@@ -66,7 +79,8 @@ final class ClipPanelController {
             openSettings: { [weak self, desktop] in
                 self?.close()
                 desktop.openSettings()
-            }, onShow: { [weak self] in self?.updateShadow() })
+            }, onShow: { [weak self] in self?.updateShadow() },
+            pictures: CardPictures(store: model.store, icons: AppIcons(), helper: helper))
     }
 
     // MARK: Opening and closing
@@ -146,6 +160,7 @@ final class ClipPanelController {
         guard let panel else { return }
         panel.orderOut(nil)
         panel.stopWaiting()
+        // Also ends what makes a picture small.
         panel.contentView = nil
         // Ends the rising, if it was closed that soon.
         move(panel, to: panel.frame, alpha: 1)
@@ -204,7 +219,7 @@ extension ClipPanelController {
         case .ignore: break
         case .move(let step): model.move(step)
         case .action(let action): model.press(action)
-        case .quickPaste(let number): Task { await model.quickPaste(number) }
+        case .quickPaste(let number): model.pressQuickPaste(number)
         case .menu: showMenu()
         case .close: close()
         case .selectAll: model.selectAll()

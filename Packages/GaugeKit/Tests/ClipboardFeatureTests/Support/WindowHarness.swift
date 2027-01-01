@@ -47,20 +47,22 @@ final class WindowHarness {
     var panel: ClipPanel { get throws { try #require(controller.panel) } }
 
     /// Runs `body` with a window that is closed.
-    static func run(_ body: @MainActor (WindowHarness) async throws -> Void) async throws {
+    static func run(
+        helper: PictureHelper = PictureHelper(program: nil), _ body: @MainActor (WindowHarness) async throws -> Void
+    ) async throws {
         try await PanelHarness.run { harness async throws in
-            let window = WindowHarness(harness)
+            let window = WindowHarness(harness, helper)
             try await body(window)
             window.controller.close()
             window.isPatient = false
         }
     }
 
-    private init(_ harness: PanelHarness) {
+    private init(_ harness: PanelHarness, _ helper: PictureHelper) {
         self.harness = harness
         controller = ClipPanelController(
             model: harness.model, desktop: PanelDesktop(takeKeys: { _ in }, popUp: { _, _, _ in }))
-        controller = ClipPanelController(model: harness.model, desktop: desktop)
+        controller = ClipPanelController(model: harness.model, desktop: desktop, helper: helper)
         harness.mac.whileWaiting = { await self.wait($0) }
     }
 

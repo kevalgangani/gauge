@@ -10,7 +10,7 @@ struct ImageCard: View {
         let fit = ImageFit(clip.pixelSize, in: CardView.content, scale: scale)
         ZStack {
             Color(nsColor: .secondarySystemFill)
-            CardPicture(source: .clip(clip.id, side: fit.side)) { isLoading in
+            CardPicture(source: .clip(clip.id, side: fit.side), date: clip.date) { isLoading in
                 if !isLoading {
                     Image(systemName: "photo").font(.system(size: 28)).foregroundStyle(.quiet)
                         .accessibilityHidden(true)

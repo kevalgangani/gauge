@@ -46,30 +46,18 @@ import os
         #expect(picture.width == 452 && picture.height == 339)
     }
 
-    /// An interlaced one is decoded whole, so a small file could take all memory.
-    @Test func aPictureThatWouldTakeTooMuchMemoryIsntDecoded() async throws {
-        let large = try Self.png(6_000, 6_000, isInterlaced: true)
-        #expect(await Reader(large).thumbnails.picture(1, side: 226, scale: 2) == nil)
-        try await Clips.withFiles(["large.png"]) { files in
-            let file = try #require(files.first)
-            try large.write(to: file)
-            let size = CGSize(width: 226, height: 112)
-            #expect(await Thumbnails { _ in nil }.picture(at: file, of: 1, covering: size, scale: 2) == nil)
-        }
-        let small = try Self.png(600, 400, isInterlaced: true)
-        #expect(await Reader(small).thumbnails.picture(1, side: 226, scale: 2)?.width == 452)
-    }
-
+    /// What is larger goes to the helper.
     @Test(arguments: [
-        (UTType.jpeg, false, 12_000.0, 9_000.0, true), (.png, false, 18_048, 3_384, true),
-        (.png, false, 16_000, 16_000, false), (.png, true, 6_016, 3_384, true), (.png, true, 16_000, 16_000, false),
-        (.gif, false, 12_000, 9_000, false), (.webP, false, 12_000, 9_000, false), (.heic, false, 12_000, 9_000, true),
-        (.png, false, 1e300, 1e300, false),
+        (UTType.jpeg, false, 12_000.0, 9_000.0, true), (.png, false, 6_016, 3_384, true),
+        (.png, false, 18_048, 3_384, false), (.png, true, 5_120, 2_880, true), (.png, true, 6_000, 6_000, false),
+        (.bmp, false, 7_000, 7_000, true), (.bmp, false, 9_000, 9_000, false), (.tiff, false, 5_000, 3_000, true),
+        (.tiff, false, 5_000, 3_001, false), (.gif, false, 6_000, 5_000, true), (.gif, false, 6_001, 5_000, false),
+        (.webP, false, 100, 100, false), (.heic, false, 100, 100, false), (.png, false, 1e300, 1e300, false),
     ]) func largePhotosAndScreenshotsAreDecoded(
         _ type: UTType, _ isInterlaced: Bool, _ width: Double, _ height: Double, _ isDecoded: Bool
     ) {
         let size = CGSize(width: width, height: height)
-        #expect(Thumbnails.canDecode(type.identifier, size, isInterlaced: isInterlaced) == isDecoded)
+        #expect(PictureDecoder.canDecode(type.identifier, size, isInterlaced: isInterlaced) == isDecoded)
     }
 
     @Test func picturesAreMadeOneAtATime() async throws {
