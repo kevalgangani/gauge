@@ -40,7 +40,7 @@ import Testing
     @Test func wordsAreFoundFastInALongText() {
         let text = copied(String(repeating: "lorem ipsum dolor é ", count: 250_000))
         let rules = IgnoreRules(words: ["one", "two", "three", "four", "five"], secrets: .save)
-        let time = ContinuousClock().measure { #expect(rules.applied(to: text) == text) }
+        let time = processorTime { #expect(rules.applied(to: text) == text) }
         #expect(time < .seconds(1))
     }
 
