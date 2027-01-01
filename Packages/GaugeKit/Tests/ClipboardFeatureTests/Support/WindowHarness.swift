@@ -43,6 +43,10 @@ final class WindowHarness {
 
     /// The windows of open menus.
     var menuWindows: [NSWindow] = []
+    /// What others could see of each window that was added to the panel, when it was.
+    private(set) var added: [NSWindow.SharingType] = []
+    /// What was selected in Quick Look and copied.
+    private(set) var copied: [String] = []
     /// What was dragged out of the panel.
     private(set) var drags: [[NSDraggingItem]] = []
 
@@ -83,6 +87,12 @@ final class WindowHarness {
                 return { self.clickElsewhere = nil }
             }, screens: { self.screens }, screenWithPointer: { self.pointer },
             reducesMotion: { true }, hasKeys: { _ in self.hasKeys },
+            addWindow: { panel, window in
+                // Nobody sees it, should the panel be on the screen.
+                window.alphaValue = 0
+                self.added.append(window.sharingType)
+                panel.addChildWindow(window, ordered: .above)
+            }, copy: { self.copied.append(($0.string as NSString).substring(with: $0.selectedRange)) },
             showInFinder: { self.shownInFinder += $0 }, openURL: { self.opened.append($0) },
             openSettings: { self.settingsAsked.append(self.controller.isOpen) },
             popUp: { self.menus.append(($0, $2.convert($1, to: nil))) }, menuWindows: { self.menuWindows },

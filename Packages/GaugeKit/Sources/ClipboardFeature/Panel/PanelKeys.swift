@@ -125,6 +125,11 @@ enum PanelKeys {
         }
     }
 
+    /// Whether it is ⌘C, which copies what is selected.
+    static func isCopy(_ event: NSEvent) -> Bool {
+        event.modifierFlags.intersection([.command, .shift, .option, .control]) == .command && letter(of: event) == "c"
+    }
+
     /// What becomes of a key with Command for which ``command(for:searchIsEmpty:searchHasSelection:isComposing:)`` has
     /// nothing.
     static func leftover(_ event: NSEvent) -> LeftoverKey {

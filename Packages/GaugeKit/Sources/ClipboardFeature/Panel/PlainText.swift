@@ -6,6 +6,12 @@ import SwiftUI
 struct PlainText: NSViewRepresentable {
     /// The corners of one that is changed, as those of a large text field.
     static let radius: CGFloat = 7
+    /// Around a text that is only read.
+    static let readingInset = CGSize(width: 9, height: 10)
+
+    static func font(isCode: Bool) -> NSFont {
+        isCode ? .monospacedSystemFont(ofSize: 12, weight: .regular) : .preferredFont(forTextStyle: .body)
+    }
 
     let text: String
     /// What VoiceOver calls it.
@@ -33,10 +39,10 @@ struct PlainText: NSViewRepresentable {
         view.isAutomaticTextReplacementEnabled = false
         view.isAutomaticSpellingCorrectionEnabled = false
         view.smartInsertDeleteEnabled = false
-        view.font = isCode ? .monospacedSystemFont(ofSize: 12, weight: .regular) : .preferredFont(forTextStyle: .body)
+        view.font = Self.font(isCode: isCode)
         view.textColor = .labelColor
         view.backgroundColor = .textBackgroundColor
-        view.textContainerInset = CGSize(width: onChange == nil ? 9 : 4, height: onChange == nil ? 10 : 7)
+        view.textContainerInset = onChange == nil ? Self.readingInset : CGSize(width: 4, height: 7)
         view.isVerticallyResizable = true
         view.autoresizingMask = .width
         view.maxSize = CGSize(width: CGFloat.greatestFiniteMagnitude, height: .greatestFiniteMagnitude)
@@ -101,6 +107,9 @@ struct PlainText: NSViewRepresentable {
 
     private final class TextView: NSTextView, DialogField {
         var takesKeyboard = false
+
+        /// In Quick Look it is selected with the mouse, though its window never has the keyboard.
+        override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()

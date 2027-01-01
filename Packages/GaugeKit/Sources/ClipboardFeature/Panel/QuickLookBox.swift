@@ -1,12 +1,15 @@
+import GaugeUI
 import QuickLookUI
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// What ``QuickLook`` shows, with its name above it.
+/// What ``QuickLook`` shows, with its name above it, in a window of its own.
 struct QuickLookBox: View {
     let look: QuickLook
-    let clip: Clip
 
+    @Environment(\.accessibilityReduceTransparency) private var isSolid
+    /// Brings VoiceOver to this window, which never has the keyboard.
+    @AccessibilityFocusState private var isRead: Bool
     @State private var page = 0
 
     private var files: [QuickLookFile] { if case .files(let files) = look.content { files } else { [] } }
@@ -14,22 +17,25 @@ struct QuickLookBox: View {
     private var file: QuickLookFile? { files.indices.contains(page) ? files[page] : files.first }
 
     var body: some View {
-        VStack(spacing: 0) {
-            header.padding(EdgeInsets(top: 8, leading: 14, bottom: 8, trailing: 8))
-            Divider()
-            content.frame(maxWidth: .infinity, maxHeight: .infinity)
+        if let clip = look.clip {
+            let shape = RoundedRectangle(cornerRadius: PanelBackground.radius, style: .continuous)
+            VStack(spacing: 0) {
+                header(of: clip).padding(.horizontal, 10).frame(height: QuickLookSize.bar - 1)
+                Divider()
+                content(of: clip).frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+            .clipShape(shape)
+            .background { PanelBackground(isSolid: isSolid, isDense: true) }
+            .onChange(of: clip.id) { page = 0 }
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel(Text("Quick Look", bundle: .module))
+            .onAppear { isRead = true }
         }
-        .frame(maxWidth: 900, maxHeight: .infinity)
-        .coverGround()
-        .onChange(of: clip.id) { page = 0 }
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(Text("Quick Look", bundle: .module))
-        .accessibilityAddTraits(.isModal)
     }
 
     // MARK: Above
 
-    private var title: String {
+    private func title(of clip: Clip) -> String {
         if look.content == .hidden { return clip.name ?? CardText.hiddenName(of: clip.kind) }
         if let name = clip.name ?? file?.url.lastPathComponent { return name }
         if case .color(let code) = look.content { return code }
@@ -37,25 +43,32 @@ struct QuickLookBox: View {
         return CardText.name(of: clip.kind)
     }
 
-    private var header: some View {
+    /// Like the title bar of a window: closing it at the start, and the name in the middle.
+    private func header(of clip: Clip) -> some View {
         HStack(spacing: 10) {
-            Text(verbatim: title).fontWeight(.semibold).lineLimit(1).truncationMode(.middle)
-                .accessibilityAddTraits(.isHeader)
-            detail.foregroundStyle(.quiet).lineLimit(1).fixedSize()
-            Spacer(minLength: 0)
-            if files.count > 1 { pager.fixedSize() }
             Button {
                 look.close()
             } label: {
-                Image(systemName: "xmark").frame(width: 24, height: 24).contentShape(Rectangle())
+                Image(systemName: "xmark.circle.fill").symbolRenderingMode(.hierarchical).imageScale(.large)
+                    .frame(width: 24, height: 24).contentShape(Rectangle())
             }
             .buttonStyle(.borderless)
             .help(Text("Close Quick Look", bundle: .module))
             .accessibilityLabel(Text("Close Quick Look", bundle: .module))
+            .frame(maxWidth: .infinity, alignment: .leading)
+            HStack(spacing: 8) {
+                Text(verbatim: title(of: clip)).font(.headline).lineLimit(1).truncationMode(.middle)
+                    .accessibilityAddTraits(.isHeader)
+                    .accessibilityFocused($isRead)
+                detail(of: clip).foregroundStyle(.quiet).lineLimit(1).fixedSize()
+            }
+            .layoutPriority(1)
+            // A stack has its room also with nothing in it.
+            HStack { if files.count > 1 { pager.fixedSize() } }.frame(maxWidth: .infinity, alignment: .trailing)
         }
     }
 
-    @ViewBuilder private var detail: some View {
+    @ViewBuilder private func detail(of clip: Clip) -> some View {
         switch look.content {
         case .text(_, isWhole: false): Text("Only the beginning is shown", bundle: .module)
         case .picture:
@@ -89,7 +102,7 @@ struct QuickLookBox: View {
 
     // MARK: Content
 
-    @ViewBuilder private var content: some View {
+    @ViewBuilder private func content(of clip: Clip) -> some View {
         switch look.content {
         case .loading: Color.clear
         case .hidden: HiddenCard(kind: clip.kind)
@@ -101,7 +114,7 @@ struct QuickLookBox: View {
             Image(decorative: picture, scale: 2).resizable().scaledToFit()
                 // A small one isn't blown up.
                 .frame(maxWidth: CGFloat(picture.width), maxHeight: CGFloat(picture.height))
-                .padding(10)
+                .padding(QuickLookSize.margin)
                 .accessibilityElement()
                 .accessibilityLabel(Text(verbatim: clip.imageText ?? CardText.name(of: .image)))
         case .color(let code): ColorCard(code: code)

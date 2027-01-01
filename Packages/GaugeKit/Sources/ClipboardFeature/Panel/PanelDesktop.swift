@@ -45,6 +45,10 @@ struct PanelDesktop {
     var hasKeys: (ClipPanel) -> Bool = { panel in
         NSApplication.shared.windows.contains { $0.isKeyWindow && ($0 is QLPreviewPanel || $0.isPart(of: panel)) }
     }
+    /// Makes a window one of the panel, in front of it, which also shows it.
+    var addWindow: (ClipPanel, NSWindow) -> Void = { $0.addChildWindow($1, ordered: .above) }
+    /// Copies what is selected in a text.
+    var copy: (NSText) -> Void = { $0.copy(nil) }
     /// Selects files in Finder.
     var showInFinder: ([URL]) -> Void = { NSWorkspace.shared.activateFileViewerSelecting($0) }
     var openURL: (URL) -> Void = { NSWorkspace.shared.open($0) }
@@ -53,9 +57,11 @@ struct PanelDesktop {
     /// Opens a menu with its corner at a point of a view, and returns once it is closed.
     var popUp: @MainActor (NSMenu, CGPoint, NSView) -> Void = { _ = $0.popUp(positioning: nil, at: $1, in: $2) }
 
-    /// The windows on the screen that are as high as a menu, other than the panel.
+    /// The windows on the screen that are as high as a menu, other than the panel and its Quick Look.
     var menuWindows: () -> [NSWindow] = {
-        NSApplication.shared.windows.filter { $0.isVisible && $0.level >= .popUpMenu && !($0 is ClipPanel) }
+        NSApplication.shared.windows.filter {
+            $0.isVisible && $0.level >= .popUpMenu && !($0 is ClipPanel) && !($0 is QuickLookPanel)
+        }
     }
     /// Begins to drag items out of a view, with the event of the mouse that it begins with.
     var drag: @MainActor (NSView, [NSDraggingItem], NSEvent, any NSDraggingSource) -> Void = {

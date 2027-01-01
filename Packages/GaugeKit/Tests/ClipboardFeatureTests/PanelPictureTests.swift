@@ -50,9 +50,9 @@ import Testing
     /// As it is on a screen: with its blur, and the controls on glass.
     func write(
         glass model: PanelModel, named name: String, _ direction: LayoutDirection = .leftToRight,
-        quickLook: QuickLook? = nil, isQueueOpen: Bool = false, scrolledTo place: Double? = nil
+        isQueueOpen: Bool = false, scrolledTo place: Double? = nil
     ) async throws {
-        let view = PanelView(model: model, quickLook: quickLook, isQueueOpen: .constant(isQueueOpen))
+        let view = PanelView(model: model, isQueueOpen: .constant(isQueueOpen))
             .environment(\.layoutDirection, direction)
         for isDark in [false, true] {
             let window = DesktopWindow.make(view, PanelViewTests.size, over: Desktop())

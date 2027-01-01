@@ -11,6 +11,7 @@ final class ClipPanelController {
     private(set) var panel: ClipPanel?
     private(set) var isOpen = false
     let quickLook: QuickLook
+    let quickLookWindow: QuickLookWindow
     let cardDrag = CardDrag()
     /// Opens the menu with all actions.
     var showMenu: () -> Void = {}
@@ -26,7 +27,7 @@ final class ClipPanelController {
     private let forgetting: Task<Void, Never>
     /// A new number each time it is opened.
     private(set) var opening = 0
-    private var screen: PanelDesktop.Screen?
+    private(set) var screen: PanelDesktop.Screen?
     private var observers: [(center: NotificationCenter, token: any NSObjectProtocol)] = []
     private var away: AwayObserver?
     /// The menu of Gauge that is open, which can have the keyboard.
@@ -50,6 +51,7 @@ final class ClipPanelController {
         quickLook = QuickLook(
             model: model,
             pictures: Thumbnails(store: model.store, helper: helper, queue: queue, most: 2, areLarge: true))
+        quickLookWindow = QuickLookWindow(quickLook)
         self.helper = helper
         forgetting = Task { [store = model.store, changes = model.store.changes()] in
             for await _ in changes { await helper.forgetDeleted(in: store) }
@@ -67,8 +69,7 @@ final class ClipPanelController {
             guard let self else { return }
             ClipMenu.open(for: self.model, in: panel, popUp: desktop.popUp)
         }
-        model.quickLook = { [quickLook] in quickLook.show($0) }
-        quickLook.onClose = { [weak self] in self?.returnFocus() }
+        connectQuickLook()
         model.onDialog = { [weak self] in self?.dialogChanged() }
         connectDrag()
     }
@@ -81,7 +82,7 @@ final class ClipPanelController {
     /// The view in the window.
     private var content: some View {
         PanelView(
-            model: model, quickLook: quickLook,
+            model: model,
             openSettings: { [weak self, desktop] in
                 self?.close()
                 desktop.openSettings()
@@ -213,6 +214,7 @@ final class ClipPanelController {
             Task { @MainActor in self?.followHiding() }
         }
         panel?.sharingType = isHidden ? .none : .readOnly
+        quickLookWindow.panel.sharingType = isHidden ? .none : .readOnly
     }
 }
 
@@ -221,7 +223,7 @@ extension ClipPanelController {
     /// Does what the key of `event` is for. False when it is for a field or the control with the focus.
     private func take(_ event: NSEvent) -> Bool {
         guard isOpen, let panel else { return false }
-        // First, so that nothing behind a dialog or Quick Look gets a key.
+        // First, so that nothing behind a dialog gets a key, and nothing unseen while Quick Look is open.
         if let isTaken = takeInCover(event, in: panel) { return isTaken }
         return !panel.isForControl(event) && takeForCards(event, in: panel)
     }
@@ -354,6 +356,7 @@ extension ClipPanelController {
         guard now != screen else { return }
         screen = now
         move(panel, to: PanelPlacement.frame(in: now.visible), alpha: 1)
+        if quickLook.isOpen { quickLookWindow.move(in: now.visible) }
         updateShadow()
     }
 }

@@ -5,8 +5,6 @@ import SwiftUI
 /// It comes as the system's alerts do, and goes at once: a dialog that fades away would still have the keyboard, and
 /// show what was typed.
 struct PanelCover<Content: View>: View {
-    /// What a click beside the content does.
-    var onClick: () -> Void = {}
     @ViewBuilder let content: Content
 
     @Environment(\.accessibilityReduceMotion) private var isStill
@@ -16,7 +14,7 @@ struct PanelCover<Content: View>: View {
     var body: some View {
         let isShown = isThere || isStill
         ZStack {
-            Color.black.opacity(isShown ? 0.25 : 0).contentShape(Rectangle()).onTapGesture(perform: onClick)
+            Color.black.opacity(isShown ? 0.25 : 0).contentShape(Rectangle()).onTapGesture {}
                 .accessibilityHidden(true)
             content.padding(12).scaleEffect(isShown ? 1 : 0.96).opacity(isShown ? 1 : 0)
         }

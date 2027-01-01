@@ -1,6 +1,6 @@
 import AppKit
 
-/// The keys and the focus while something lies over the cards: a dialog or Quick Look.
+/// The keys and the focus while a dialog lies over the cards, or Quick Look is open.
 extension ClipPanelController {
     /// A dialog opened, or the one that was open closed.
     func dialogChanged() {
@@ -46,10 +46,10 @@ extension ClipPanelController {
     }
 
     /// Does what the key of `event` is for in the dialog or Quick Look. False when it is for a field or button there,
-    /// and nil when nothing lies over the cards.
+    /// and nil when neither is open.
     func takeInCover(_ event: NSEvent, in panel: ClipPanel) -> Bool? {
         if let form = model.form { return take(event, for: form, in: panel) }
-        return quickLook.isOpen ? takeInQuickLook(event, in: panel) : nil
+        return quickLook.isOpen ? takeInQuickLook(event) : nil
     }
 
     /// Does what the key of `event` is for in the dialog. False when it is for its field or buttons.
@@ -72,18 +72,6 @@ extension ClipPanelController {
         case .cancel: form.cancel()
         case .confirm: form.confirm()
         case .ignore: break
-        }
-        return true
-    }
-
-    /// Does what the key of `event` is for in Quick Look.
-    private func takeInQuickLook(_ event: NSEvent, in panel: ClipPanel) -> Bool {
-        switch PanelKeys.quickLookCommand(for: event, hasSelection: panel.hasSelectedText) {
-        case nil: return false
-        case .close, .action(.quickLook): quickLook.close()
-        case .move(let step): model.move(step)
-        case .action(let action): model.press(action)
-        default: break
         }
         return true
     }
@@ -112,8 +100,9 @@ extension ClipPanelController {
     /// Looks at the mouse for a drag. True when one begins with `event`.
     func followMouse(_ event: NSEvent) -> Bool {
         if event.type == .leftMouseDown { forgetDrag() }
-        guard isOpen, model.dialog == nil, !quickLook.isOpen, let panel, cardDrag.follow(event, in: panel)
-        else { return false }
+        guard isOpen, model.dialog == nil, let panel else { return false }
+        closeQuickLook(for: event, in: panel)
+        guard cardDrag.follow(event, in: panel) else { return false }
         // The views don't hear that the button goes up.
         panel.releaseMouse()
         return true

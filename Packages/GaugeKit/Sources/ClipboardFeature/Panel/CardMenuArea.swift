@@ -20,7 +20,7 @@ final class CardMenuView: NSView {
     var id: Int64?
     /// Whether the strip begins at the right.
     var isMirrored = false
-    /// Whether a dialog or Quick Look lies over it.
+    /// Whether a dialog lies over it.
     var isCovered = false
 
     override func hitTest(_ point: NSPoint) -> NSView? {
