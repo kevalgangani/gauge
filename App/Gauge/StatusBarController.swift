@@ -213,14 +213,12 @@ final class StatusBarController: NSObject {
 
     // MARK: - Status items
 
-    /// Refreshes a shown instance's label for its current options, a spacer's width, or whether a
-    /// tool's icon is dimmed.
+    /// Refreshes a shown instance's label for its current options, or a spacer's width.
     private func restyle(_ instance: MenuBarInstance) {
         if let spacer = spacers[instance.id] {
             spacer.length = settings.spacerWidth(id: instance.id).points
         }
         if instance.isCombined { restyleCombined() }
-        toolItems[instance.id]?.updateDimming()
         guard let entry = entries[instance.id], let item = instance.item else { return }
         let options = item.options(in: settings, instanceID: instance.id)
         entry.statusItem.button?.setAccessibilityLabel(Self.accessibilityLabel(instance, item: item, options: options))

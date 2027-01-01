@@ -118,12 +118,16 @@ final class ToolClickTests {
     @Test func aDimmedToolLooksDisabled() async throws {
         let button = try #require(try show().button)
         let created = controller.creationLog
+        var (reloads, listings) = (0, 0)
+        controller.onShownModulesChange = { _, _ in reloads += 1 }
+        controller.onItemsChange = { listings += 1 }
         #expect(!button.appearsDisabled)
         tool.isMenuBarDimmed = true
         #expect(await waitUntil { button.appearsDisabled })
         tool.isMenuBarDimmed = false
         #expect(await waitUntil { !button.appearsDisabled })
-        // The same icon all along.
+        // Nothing else was done for it: the same icon all along, and no item listed or drawn again.
+        #expect(reloads == 0 && listings == 0)
         #expect(controller.creationLog == created)
         #expect(controller.toolItems["tool.second"]?.statusItem.button === button)
     }

@@ -135,23 +135,40 @@ extension StatusBarController {
         logCreation(id)
     }
 
-    /// Fills the menu bar again, and has Settings list its items again, each time a tool or its
-    /// icon is switched on or off. One that is only dimmed, or no longer, keeps its icon: with the same
-    /// items to show, ``reload()`` makes none anew.
+    /// Keeps the tools' icons as the tools say, from now on.
     func followTools() {
+        followSwitches()
+        tools.map(\.menuBarID).forEach(followDimming)
+    }
+
+    /// Fills the menu bar again, and has Settings list its items again, each time a tool or its
+    /// icon is switched on or off.
+    private func followSwitches() {
         withObservationTracking {
             for tool in tools {
                 _ = tool.isInMenuBar
                 _ = tool.isEnabled
-                _ = tool.isMenuBarDimmed
             }
         } onChange: { [weak self] in
             // The switch has its new value only after this.
             Task { @MainActor in
                 guard let self else { return }
-                self.followTools()
+                self.followSwitches()
                 self.reload()
                 self.onItemsChange?()
+            }
+        }
+    }
+
+    /// Dims the icon of the tool with `menuBarID`, or no longer, each time the tool says so. Nothing else
+    /// changes for it.
+    private func followDimming(ofTool menuBarID: String) {
+        withObservationTracking {
+            _ = tools.first { $0.menuBarID == menuBarID }?.isMenuBarDimmed
+        } onChange: { [weak self] in
+            Task { @MainActor in
+                self?.followDimming(ofTool: menuBarID)
+                self?.toolItems[menuBarID]?.updateDimming()
             }
         }
     }
