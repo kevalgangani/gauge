@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 import Testing
 
 @testable import ClipboardFeature
@@ -93,9 +93,9 @@ import Testing
     /// The longest that is read, made to take long.
     @Test(arguments: ["<", "<!", "<a ", "&", "<b>", "&#", "<a b='", "<!-- -->", "</style", "&amp;", "<title>", "&a"])
     func nastyHTMLTakesNoTime(_ part: String) {
-        let html = Data(String(repeating: part, count: StyledText.sizeLimit / part.utf8.count).utf8)
-        let time = processorTime { _ = keeps("public.html", html) }
-        #expect(time < .seconds(3))
+        expectLinearTime(small: StyledText.sizeLimit / 16, large: StyledText.sizeLimit) { size in
+            _ = keeps("public.html", Data(String(repeating: part, count: size / part.utf8.count).utf8))
+        }
     }
 
     // MARK: RTF
@@ -143,22 +143,39 @@ import Testing
         #expect(!keeps("public.rtf", Data("no RTF".utf8)))
     }
 
-    /// macOS looks for each font that isn't there, which takes milliseconds.
-    @Test func manyMissingFontsTakeNoTime() {
-        func fonts(_ name: String, number: (Int) -> Int = { $0 }) -> String {
-            (0..<10_000).map { #"{\f\#(number($0))\fnil \#(name)\#($0)\#(UInt32.random(in: 0 ... .max));}"# }.joined()
-        }
-        let use = (0..<10_000).map { #"\f\#($0) a"# }.joined()
-        let eachUsed = (0..<2000).map { #"{\fonttbl{\f0 Gone\#($0)\#(UInt32.random(in: 0 ... .max));}}\f0 a"# }
-        for rtf in [
-            #"{\rtf1{\fonttbl"# + fonts("Lost") + "}" + use + "}",
-            #"{\rtf1{\fonttbl"# + fonts("Same") { $0 % 2 } + "}" + use + "}",
-            #"{\rtf1{\*\fonttbl"# + fonts("Star") + "}" + use + "}",
-            #"{\rtf1{\fonttbl1"# + fonts("One") + "}" + use + "}",
-            #"{\rtf1"# + fonts("Outside") + use + "}", #"{\rtf1"# + eachUsed.joined() + "}",
-        ] {
-            let time = ContinuousClock().measure { _ = keeps("public.rtf", Data(rtf.utf8)) }
-            #expect(time < .seconds(1))
+    /// macOS looks for each font that isn't there, and the more there are the longer each takes: 1,000 take it a
+    /// second. So all of them must take less time than a fifth of them does there, on a busy Mac too.
+    @Test(arguments: [
+        (#"{\rtf1{\fonttbl"#, "}"), (#"{\rtf1{\*\fonttbl"#, "}"), (#"{\rtf1{\fonttbl1"#, "}"), (#"{\rtf1"#, ""),
+    ])
+    func manyMissingFontsTakeNoTime(_ start: String, _ end: String) {
+        for numbers in [1_000, 2] {
+            let fonts = (0..<1_000).map { #"{\f\#($0 % numbers)\fnil \#(lostFont());}"# }
+            let use = (0..<1_000).map { #"\f\#($0) a"# }
+            expectFast(start + fonts.joined() + end + use.joined() + "}")
         }
     }
+
+    @Test func manyTablesOfMissingFontsTakeNoTime() {
+        let fonts = (0..<1_000).map { _ in #"{\fonttbl{\f0 \#(lostFont());}}\f0 a"# }
+        expectFast(#"{\rtf1"# + fonts.joined() + "}")
+    }
+
+    private func expectFast(_ rtf: String, sourceLocation: SourceLocation = #_sourceLocation) {
+        let fonts = (0..<200).map { #"{\f\#($0)\fnil \#(lostFont());}"# }
+        let use = (0..<200).map { #"\f\#($0) a"# }
+        let few = Data((#"{\rtf1{\fonttbl"# + fonts.joined() + "}" + use.joined() + "}").utf8)
+        let options = [NSAttributedString.DocumentReadingOptionKey.documentType: NSAttributedString.DocumentType.rtf]
+        let limit = processorTime {
+            #expect(throws: Never.self) {
+                try NSAttributedString(data: few, options: options, documentAttributes: nil)
+            }
+        }
+        // The cores aren't equally fast.
+        let times = (0..<3).map { _ in processorTime { _ = keeps("public.rtf", Data(rtf.utf8)) } }
+        #expect(times.contains { $0 < limit }, "\(times), at most \(limit)", sourceLocation: sourceLocation)
+    }
+
+    /// The name of a font macOS hasn't looked for yet.
+    private func lostFont() -> String { "Lost\(UInt64.random(in: 0 ... .max))" }
 }
