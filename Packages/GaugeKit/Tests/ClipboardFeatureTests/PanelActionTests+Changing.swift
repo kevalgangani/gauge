@@ -61,10 +61,13 @@ extension PanelActionTests {
                 model.actions(for: texts) == [
                     .paste, .pastePlain, .copy, .addToQueue, .pin, .move(collection.id), .newCollection, .delete,
                 ])
-            // A picture and a text don't go on the clipboard together.
-            #expect(!model.actions(for: model.clips.map(\.id)).contains(.copy))
+            // A picture and a text don't go on the clipboard together: that is off, with a reason.
+            let all = model.clips.map(\.id)
+            #expect(model.actions(for: all).contains(.copy))
+            #expect(model.refusal(of: .copy, for: all) == .notTogether && model.refusal(of: .copy, for: texts) == nil)
             model.selectAll()
             await model.perform(.copy)
+            #expect(harness.requests.notices == [.notTogether])
             #expect(harness.mac.log.isEmpty)
             #expect(model.actions(for: []).isEmpty && model.actions(for: [99]).isEmpty)
         }
@@ -125,6 +128,9 @@ extension PanelActionTests {
             #expect(model.clips.first?.isPinned == true)
             model.selectAll()
             await model.perform(.pin)
+            #expect(model.clips.allSatisfy { $0.isPinned })
+            // A menu that was opened before says Pin, and means it.
+            await model.perform(.pin, on: model.selection)
             #expect(model.clips.allSatisfy { $0.isPinned })
             // ⌘P on what is pinned.
             await model.perform(.pin)
