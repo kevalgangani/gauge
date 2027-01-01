@@ -187,12 +187,23 @@ enum ClipSchema {
     static let owesRewrite = "SELECT value FROM meta WHERE key = 'owesRewrite'"
     /// When that was, in seconds since 2001; nothing when all is done.
     static let owedSince = "SELECT value FROM meta WHERE key = 'owedSince'"
-    /// Remembers that the user cleared the history, in the transaction that does, so the rewrite isn't put off.
-    static let oweClearing = "INSERT OR IGNORE INTO meta(key, value) VALUES ('owesClearing', 1)"  // not a text: SQL
-    /// Whether that was since the file was last rewritten.
+    /// Remembers that the user cleared the history, in the transaction that does, so the rewrite isn't put off. For
+    /// how long that is owed counts from the first one.
+    static func oweClearing(_ token: Int64, since date: Date, in database: SQLiteDatabase) throws {
+        // not a text: SQL
+        try database.run("INSERT OR REPLACE INTO meta(key, value) VALUES ('owesClearing', ?)", token)
+        try database.run(
+            "INSERT OR IGNORE INTO meta(key, value) VALUES ('clearingSince', ?)",  // not a text: SQL
+            Int64(date.timeIntervalSinceReferenceDate))
+    }
+
+    /// The token of the last clearing since the file was last rewritten.
     static let owesClearing = "SELECT value FROM meta WHERE key = 'owesClearing'"
+    /// When the first of them was, in seconds since 2001.
+    static let clearingSince = "SELECT value FROM meta WHERE key = 'clearingSince'"
     /// Says that the file was rewritten, which settles all of these.
-    static let rewritten = "DELETE FROM meta WHERE key IN ('owesRewrite', 'owedSince', 'owesClearing')"
+    static let rewritten =
+        "DELETE FROM meta WHERE key IN ('owesRewrite', 'owedSince', 'owesClearing', 'clearingSince')"
 
     /// Makes the search's index anew from the texts that are there. SQLite only marks the pieces of a deleted text,
     /// and its `optimize` is quicker, but leaves them when the index is already in one part.

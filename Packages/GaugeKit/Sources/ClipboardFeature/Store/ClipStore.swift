@@ -1,5 +1,6 @@
 import Foundation
 import SQLiteKit
+import os
 
 /// The clipboard history on this Mac: what was copied, the collections, and the previews of links.
 ///
@@ -39,6 +40,8 @@ actor ClipStore {
     var hasRewriteFailed = false
     /// Whether the last cleaning that may rewrite the file left that undone for more than a day.
     var isRewriteLate = false
+    /// Since when a clearing is owed, as the file says. Anyone can ask, also while the store is busy.
+    let clearingSince = OSAllocatedUnfairLock<Date?>(initialState: nil)
     private let announcer = ClipAnnouncer()
 
     /// A store in `directory`, which is its own: others mustn't put anything there. Nothing is read or written
@@ -62,6 +65,16 @@ actor ClipStore {
         wasOpened = true
         // After a crash, what was deleted may still be in the log.
         emptyLog()
+        resumeClearing()
+    }
+
+    /// Whether the history's file is open.
+    var isOpen: Bool { database != nil }
+
+    /// Closes the history's file. Whatever needs it opens it again.
+    func close() {
+        database?.close()
+        database = nil
     }
 
     /// Says when something in the history changed. Changes that come while nobody looks are one.
@@ -78,7 +91,7 @@ actor ClipStore {
     /// `body` runs once more. When more is damaged, an empty database takes its place and this throws.
     func reading<T>(_ body: (SQLiteDatabase) throws -> T) throws -> T {
         guard wasOpened else { throw ClipStoreError.notOpen }
-        // It was damaged and couldn't be replaced; try again until it works.
+        // It was closed, or it was damaged and couldn't be replaced; then this tries again until it works.
         if database == nil { try open() }
         guard let database else { throw ClipStoreError.notOpen }
         do {

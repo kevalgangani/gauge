@@ -18,6 +18,8 @@ struct StoreHarness: Sendable {
     private let isStuck: OSAllocatedUnfairLock<Bool>
     /// What the store is told is free on its volume, one after the other; the last one stays. Empty for what is.
     private let space: OSAllocatedUnfairLock<[Int64]>
+    /// Happens whenever it asks for that, as it does in the middle of a rewrite.
+    private let asking: OSAllocatedUnfairLock<@Sendable () -> Void>
 
     var directory: URL { parent.appending(path: "Clipboard", directoryHint: .isDirectory) }
     var file: URL { directory.appending(path: ClipStore.fileName) }
@@ -47,6 +49,8 @@ struct StoreHarness: Sendable {
         let isStuck = OSAllocatedUnfairLock(initialState: false)
         self.isStuck = isStuck
         self.space = space
+        let asking = OSAllocatedUnfairLock<@Sendable () -> Void>(initialState: {})
+        self.asking = asking
         store = ClipStore(
             directory: parent.appending(path: "Clipboard", directoryHint: .isDirectory),
             now: {
@@ -58,6 +62,7 @@ struct StoreHarness: Sendable {
                 return clock.withLock { $0 }
             },
             freeSpace: { directory in
+                asking.withLock { $0 }()
                 let told = space.withLock { $0.count > 1 ? $0.removeFirst() : $0.first }
                 return told ?? ClipFiles.freeSpace(at: directory)
             })
@@ -74,6 +79,8 @@ struct StoreHarness: Sendable {
 
     /// Tells the store that so many bytes are free each time it asks, and the last one from then on. None for what is.
     func setFreeSpace(_ bytes: Int64...) { space.withLock { $0 = bytes } }
+
+    func whenAskedForSpace(_ action: @escaping @Sendable () -> Void) { asking.withLock { $0 = action } }
 
     /// Saves `text` a second after the last one.
     @discardableResult
@@ -114,10 +121,15 @@ struct StoreHarness: Sendable {
 
     /// Another store in the same folder, as after a restart.
     func reopened() async throws -> ClipStore {
-        let store = ClipStore(directory: directory, now: { clock.withLock { $0 } })
+        let store = another()
         try await store.open()
         return store
     }
+
+    /// The same before it is opened.
+    func another() -> ClipStore { ClipStore(directory: directory, now: { clock.withLock { $0 } }) }
+
+    var files: ClipFiles { ClipFiles(directory: directory) }
 
     /// Whether `text` is anywhere in the database's file or in its log.
     func isOnDisk(_ text: String, in suffixes: [String] = ["", "-wal"]) throws -> Bool {
