@@ -19,7 +19,8 @@ struct CardPicture<Placeholder: View>: View {
     @State private var isLoading = true
 
     var body: some View {
-        Group {
+        // Not a group: that is nothing at all while the placeholder is empty, and then the task never begins.
+        ZStack {
             if let picture {
                 Image(decorative: picture, scale: scale).resizable()
             } else {

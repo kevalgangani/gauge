@@ -7,6 +7,7 @@ struct TextCard: View {
     private static let padding: CGFloat = 12
 
     let text: String
+    @Environment(\.layoutDirection) private var direction
 
     var body: some View {
         let isCode = CardText.looksLikeCode(text)
@@ -18,5 +19,8 @@ struct TextCard: View {
             // No line is cut in two at the bottom.
             .lineLimit(isCode ? 10 : 9)
             .padding(Self.padding)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            // Code is never written from right to left.
+            .environment(\.layoutDirection, isCode ? .leftToRight : direction)
     }
 }

@@ -9,7 +9,7 @@ struct ImageCard: View {
     var body: some View {
         let fit = ImageFit(clip.pixelSize, in: CardView.content, scale: scale)
         ZStack {
-            Color(nsColor: .tertiarySystemFill)
+            Color(nsColor: .secondarySystemFill)
             CardPicture(source: .clip(clip.id, side: fit.side)) { isLoading in
                 if !isLoading {
                     Image(systemName: "photo").font(.system(size: 28)).foregroundStyle(.secondary)

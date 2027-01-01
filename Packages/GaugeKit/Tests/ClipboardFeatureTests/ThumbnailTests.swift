@@ -8,7 +8,7 @@ import os
 @testable import ClipboardFeature
 
 /// Pins that pictures are made small, kept for a while, and not made for nothing.
-@Suite struct ThumbnailTests {
+@Suite(.serialized) struct ThumbnailTests {
     /// A PNG of one color, in gray so that a large one is quick to make.
     private static func png(_ width: Int, _ height: Int) throws -> Data {
         let context = try #require(
@@ -99,6 +99,29 @@ import os
             let id = try await harness.store.save(copied).id
             let picture = await Thumbnails(store: harness.store).picture(id, side: 10, scale: 1)
             #expect(picture?.width == 10)
+        }
+    }
+
+    /// The picture of an image card, and a site's icon: nothing is drawn in their place while they load.
+    @Test @MainActor func cardsInSightLoadTheirPictures() async throws {
+        try await StoreHarness.run { @MainActor harness in
+            let id = try await harness.save(SampleClips.coast).id
+            try await harness.store.setPreview(
+                LinkPreview(state: .noImage, title: "Ten walks", site: "", tries: 1), image: nil,
+                icon: SampleClips.iconPicture, id)
+            let link = try #require(await harness.store.clip(id))
+            let form = ClipForm(type: "public.png", data: try #require(SampleClips.chartPicture))
+            let image = try await harness.store.save(
+                Copied(kind: .image, text: "", forms: [form], source: SampleClips.preview))
+            for clip in [link, image] {
+                let pictures = CardPictures(store: harness.store, icons: AppIcons())
+                let card = CardView(clip: clip, state: CardState(), matching: "", now: SampleClips.now)
+                let hosted = HostedView(card.environment(\.cardPictures, pictures), width: 226)
+                _ = try await hosted.elements()
+                let end = ContinuousClock.now + .seconds(5)
+                while await pictures.thumbnails.count == 0, .now < end { try await Task.sleep(for: .milliseconds(20)) }
+                #expect(await pictures.thumbnails.count == 1, "\(clip.kind)")
+            }
         }
     }
 }

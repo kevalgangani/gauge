@@ -55,6 +55,10 @@ import Testing
             try await write(panel: model, named: "panel")
             for index in [1, 2, 0] { model.select(model.clips[index].id, extending: index != 1, range: false) }
             try await write(panel: model, named: "panel-several")
+            // With Increase Contrast.
+            try await write(
+                PanelView(model: model).environment(\._colorSchemeContrast, .increased),
+                named: "panel-several-contrast", size: PanelViewTests.size)
             model.search = "rainfall"
             await model.settle()
             try await write(panel: model, named: "panel-search")
@@ -141,7 +145,7 @@ import Testing
                 VStack(alignment: .leading, spacing: 8) {
                     Text(verbatim: sample.id).font(.headline)
                     CardView(
-                        clip: sample.clip, state: sample.state, matching: "", collection: nil, now: SampleClips.now)
+                        clip: sample.clip, state: sample.state, matching: "", now: SampleClips.now)
                 }
             }
         }

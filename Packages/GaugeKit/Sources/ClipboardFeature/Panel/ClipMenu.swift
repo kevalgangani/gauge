@@ -1,7 +1,8 @@
 import AppKit
 import SwiftUI
 
-/// What can be done with items, as the menu of a card, and for VoiceOver.
+/// What can be done with `ids`, as a menu and for VoiceOver. What is chosen is done with those, whatever is selected by
+/// then.
 @MainActor
 struct ClipMenu {
     let model: PanelModel
@@ -12,21 +13,16 @@ struct ClipMenu {
         model.actions(for: ids).filter { model.settings.pastes || ![.paste, .pastePlain].contains($0) }
     }
 
-    /// Does `action` with the items, and selects them before if they aren't.
-    func run(_ action: PanelAction) {
-        if let id = ids.last { model.choose(for: id) }
-        Task { await model.perform(action) }
-    }
+    /// Does `action` with the items. One that is off says why.
+    func run(_ action: PanelAction) { Task { await model.perform(action, on: ids) } }
 
     // MARK: Names
 
     /// What `action` is called, also where nothing around it says more.
     func name(of action: PanelAction) -> String {
         switch action {
-        case .paste:
-            ids.count > 1
-                ? String(localized: "Paste \(ids.count) Items", bundle: .module)
-                : String(localized: "Paste", bundle: .module)
+        case .paste where ids.count > 1: String(localized: "Paste \(ids.count) Items", bundle: .module)
+        case .paste: String(localized: "Paste", bundle: .module)
         case .pastePlain: String(localized: "Paste as Plain Text", bundle: .module)
         case .copy: String(localized: "Copy", bundle: .module)
         case .addToQueue: String(localized: "Add to Queue", bundle: .module)
@@ -34,18 +30,25 @@ struct ClipMenu {
         case .unpin: String(localized: "Unpin", bundle: .module)
         case .move(let id?): String(localized: "Move to \(collection(id)?.name ?? "")", bundle: .module)
         case .move(nil): String(localized: "Remove from Collection", bundle: .module)
-        case .newCollection: String(localized: "New Collection…", bundle: .module)
-        case .delete: String(localized: "Delete", bundle: .module)
-        default: nameForOne(action)
+        default: otherName(action)
         }
     }
 
-    private func nameForOne(_ action: PanelAction) -> String {
+    private func otherName(_ action: PanelAction) -> String {
         switch action {
         case .showHidden: String(localized: "Show Hidden Text", bundle: .module)
         case .alwaysShow: String(localized: "Always Show", bundle: .module)
         case .edit: String(localized: "Edit…", bundle: .module)
         case .rename: String(localized: "Rename…", bundle: .module)
+        case .newCollection: String(localized: "New Collection…", bundle: .module)
+        case .delete: String(localized: "Delete", bundle: .module)
+        default: nameOfLook(action)
+        }
+    }
+
+    /// The names of what shows an item elsewhere.
+    private func nameOfLook(_ action: PanelAction) -> String {
+        switch action {
         case .copyImageText: String(localized: "Copy Text from Image", bundle: .module)
         case .openLink: String(localized: "Open Link", bundle: .module)
         case .refreshPreview: String(localized: "Refresh Preview", bundle: .module)
@@ -97,6 +100,11 @@ struct ClipMenu {
             if let (key, modifiers) = Self.keys[action] {
                 (item.keyEquivalent, item.keyEquivalentModifierMask) = (key, modifiers)
             }
+            if let refusal = model.refusal(of: action, for: ids) {
+                item.isEnabled = false
+                item.toolTip = [refusal.title, refusal.detail].compactMap { $0.map { String(localized: $0) } }
+                    .joined(separator: "\n")
+            }
             return item
         }
         let members = model.clips.filter { ids.contains($0.id) && $0.collectionID == id }.count
@@ -110,17 +118,28 @@ struct ClipMenu {
         return item
     }
 
-    /// Opens the menu of what is selected, at the focused card in `window`: for ⌘K, and the button that says so.
-    static func open(for model: PanelModel, in window: NSWindow?) {
-        guard let id = model.selection.last, let content = window?.contentView else { return }
-        let menu = ClipMenu(model: model, ids: model.selection).menu()
-        // The card may be scrolled out of sight.
-        var place = CGPoint(x: content.bounds.midX, y: content.bounds.midY)
-        if let card = CardMenuView.find(id, in: content) {
-            let onCard = card.convert(CGPoint(x: 40, y: card.bounds.midY), to: content)
-            if content.bounds.contains(onCard) { place = onCard }
+    /// Opens the menu of what is selected in `window`: for ⌘K and the button that says so at the focused card, and for
+    /// a click on a card at `place`, a point in the window. With `id` only if that card is still selected by then.
+    static func open(for model: PanelModel, in window: NSWindow?, at place: CGPoint? = nil, of id: Int64? = nil) {
+        Task { [weak window] in
+            let ids = await model.idsForMenu()
+            guard let last = ids.last, id.map(ids.contains) ?? true, let content = window?.contentView else { return }
+            let menu = ClipMenu(model: model, ids: ids)
+            let point = place.map { content.convert($0, from: nil) } ?? middle(of: last, in: content)
+            // Not within this task: nothing else would run on the main actor until the menu closes.
+            RunLoop.main.perform {
+                MainActor.assumeIsolated { _ = menu.menu().popUp(positioning: nil, at: point, in: content) }
+            }
         }
-        menu.popUp(positioning: nil, at: place, in: content)
+    }
+
+    /// A point on the card of `id`, or the panel's middle when that is out of sight.
+    private static func middle(of id: Int64, in content: NSView) -> CGPoint {
+        if let card = CardMenuView.find(id, in: content) {
+            let point = card.convert(CGPoint(x: 40, y: card.bounds.midY), to: content)
+            if content.bounds.contains(point) { return point }
+        }
+        return CGPoint(x: content.bounds.midX, y: content.bounds.midY)
     }
 }
 
@@ -157,9 +176,6 @@ extension CollectionColor {
 
 /// What the cards ask of the model.
 extension PanelModel {
-    /// What a menu on the card of `id` is for: all that is selected if that card is, or else only it.
-    func targets(of id: Int64) -> [Int64] { selection.contains(id) ? selection : [id] }
-
     /// Selects `id` before its menu opens, unless it is selected already, alone or with others.
     func choose(for id: Int64) {
         if !selection.contains(id) { select(id, extending: false, range: false) }

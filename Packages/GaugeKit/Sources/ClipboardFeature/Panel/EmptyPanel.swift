@@ -12,7 +12,9 @@ struct EmptyPanel: View {
             if let shown {
                 VStack(spacing: 3) {
                     Text(shown.title).font(.system(size: 15, weight: .semibold))
-                    Text(shown.detail).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    if let detail = shown.detail {
+                        Text(detail).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    }
                 }
                 .accessibilityElement(children: .combine)
                 if let button = shown.button {

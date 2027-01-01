@@ -6,11 +6,11 @@ import Testing
 
 /// Pins what each card shows, and what VoiceOver says of it.
 @MainActor
-@Suite struct CardTests {
+@Suite(.serialized) struct CardTests {
     private func host(_ view: some View) -> HostedView { HostedView(view, width: 226) }
 
     private func card(_ clip: Clip, _ state: CardState = CardState(), matching: String = "") -> CardView {
-        CardView(clip: clip, state: state, matching: matching, collection: nil, now: SampleClips.now)
+        CardView(clip: clip, state: state, matching: matching, now: SampleClips.now)
     }
 
     /// All that VoiceOver can find in `view`.
@@ -30,7 +30,7 @@ import Testing
     @Test func eachKindHasItsName() {
         func spoken(_ clip: Clip, _ state: CardState = CardState(), matching: String = "") -> String {
             CardText.spoken(
-                clip, state, app: clip.source.name, matching: matching, collection: nil, now: SampleClips.now)
+                clip, state, app: clip.source.name, matching: matching, now: SampleClips.now)
         }
         #expect(spoken(SampleClips.clip(.text, "a\n b")) == "Text, a b, from Safari, 2 minutes ago")
         #expect(spoken(SampleClips.clip(.color, "#1F8FA6")) == "Color, #1F8FA6, from Safari, 2 minutes ago")
@@ -46,7 +46,7 @@ import Testing
         image.source = ClipSource(isOtherDevice: true)
         #expect(spoken(image) == "Image, Chart, pinned, from another device, now")
         #expect(
-            CardText.spoken(image, CardState(), app: nil, matching: "", collection: "Travel", now: SampleClips.now)
+            CardText.spoken(image, CardState(collection: "Travel"), app: nil, matching: "", now: SampleClips.now)
                 == "Image, Chart, pinned, in Travel, from another device, now")
     }
 

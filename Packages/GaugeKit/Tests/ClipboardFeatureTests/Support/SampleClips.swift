@@ -53,14 +53,13 @@ enum SampleClips {
         return renderer.cgImage.flatMap { NSBitmapImageRep(cgImage: $0).representation(using: .png, properties: [:]) }
     }
 
-    static var coastPicture: Data? { draw(Coast(), CGSize(width: 900, height: 470)) }
-    static var chartPicture: Data? { draw(Chart(), CGSize(width: 1280, height: 1130)) }
-    static var iconPicture: Data? {
-        draw(
-            Image(systemName: "figure.walk").font(.system(size: 80)).foregroundStyle(.white)
-                .frame(maxWidth: .infinity, maxHeight: .infinity).background(.teal),
-            CGSize(width: 128, height: 128))
-    }
+    // Drawn once.
+    static let coastPicture = draw(Coast(), CGSize(width: 900, height: 470))
+    static let chartPicture = draw(Chart(), CGSize(width: 1280, height: 1130))
+    static let iconPicture = draw(
+        Image(systemName: "figure.walk").font(.system(size: 80)).foregroundStyle(.white)
+            .frame(maxWidth: .infinity, maxHeight: .infinity).background(.teal),
+        CGSize(width: 128, height: 128))
 
     /// A bay with hills.
     private struct Coast: View {

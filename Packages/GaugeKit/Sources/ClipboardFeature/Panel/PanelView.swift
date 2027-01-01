@@ -48,7 +48,7 @@ struct PanelView: View {
 
 // MARK: - To be replaced
 
-/// What the panel's parts lie on. TODO(Task 10): `PanelBackground(isSolid:)` takes its place, once that is in GaugeUI.
+/// What the panel's parts lie on. `PanelBackground(isSolid:)` takes its place, once that is in GaugeUI.
 private struct PanelGround: View {
     let radius: CGFloat
     @Environment(\.accessibilityReduceTransparency) private var isSolid

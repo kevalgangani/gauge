@@ -72,7 +72,7 @@ struct LinkCard: View {
 
 /// What is behind a link's sign.
 private struct LinkGround: View {
-    var body: some View { Color(nsColor: .tertiarySystemFill) }
+    var body: some View { Color(nsColor: .secondarySystemFill) }
 }
 
 /// A sign on a small tile, in place of a link's picture.
@@ -103,7 +103,7 @@ private struct LoadingBar: View {
     @Environment(\.isPanelOpen) private var isOpen
 
     var body: some View {
-        let bar = RoundedRectangle(cornerRadius: radius, style: .continuous).fill(Color(nsColor: .tertiarySystemFill))
+        let bar = RoundedRectangle(cornerRadius: radius, style: .continuous).fill(Color(nsColor: .secondarySystemFill))
         if isOpen, !isStill {
             bar.phaseAnimator([1, 0.45]) { bar, opacity in
                 bar.opacity(opacity)

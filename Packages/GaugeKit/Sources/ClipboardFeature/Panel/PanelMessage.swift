@@ -59,7 +59,8 @@ enum PanelMessage {
         }
     }
 
-    var detail: LocalizedStringResource {
+    /// More about it; nil when ``button`` says enough.
+    var detail: LocalizedStringResource? {
         switch self {
         case .nothingCopied:
             LocalizedStringResource("Copy something in any app and it appears here.", bundle: .clipboardFeature)
@@ -73,7 +74,7 @@ enum PanelMessage {
             LocalizedStringResource("What you copy is kept again once you resume.", bundle: .clipboardFeature)
         case .notAsked:
             LocalizedStringResource(
-                "macOS will ask you whether it may. After that, one switch in System Settings is needed.",
+                "macOS will ask whether Gauge may read what you copy. After that, one switch in System Settings is needed.",
                 bundle: .clipboardFeature)
         case .notAskedYet:
             LocalizedStringResource(
@@ -86,7 +87,8 @@ enum PanelMessage {
             LocalizedStringResource(
                 "Gauge can't write its history, as on a full disk. It tries again each time you copy.",
                 bundle: .clipboardFeature)
-        case .cannotLoad, .failed: LocalizedStringResource("Try it again.", bundle: .clipboardFeature)
+        case .cannotLoad: nil
+        case .failed: LocalizedStringResource("Try it again.", bundle: .clipboardFeature)
         }
     }
 

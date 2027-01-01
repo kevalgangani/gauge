@@ -46,10 +46,10 @@ final class CardMenuView: NSView {
 
     override func mouseDown(with event: NSEvent) { rightMouseDown(with: event) }
 
-    override func menu(for event: NSEvent) -> NSMenu? {
-        guard let model, let id else { return nil }
+    override func rightMouseDown(with event: NSEvent) {
+        guard let model, let id else { return }
         model.choose(for: id)
-        return ClipMenu(model: model, ids: model.selection).menu()
+        ClipMenu.open(for: model, in: window, at: event.locationInWindow, of: id)
     }
 
     override func isAccessibilityElement() -> Bool { false }

@@ -12,9 +12,9 @@ enum CardText {
 
     /// The whole card in words, such as "Link, Destinations on the rise, from Safari, 2 minutes ago".
     ///
-    /// `app`: the name of the app it is from, if it is known. `collection`: the name of the one it is in.
+    /// `app`: the name of the app it is from, if it is known.
     static func spoken(
-        _ clip: Clip, _ state: CardState, app: String?, matching: String, collection: String?, now: Date
+        _ clip: Clip, _ state: CardState, app: String?, matching: String, now: Date
     ) -> String {
         var phrases = [state.isHidden ? hiddenName(of: clip.kind) : name(of: clip.kind)]
         let title = clip.name ?? title(of: clip, isHidden: state.isHidden)
@@ -24,7 +24,7 @@ enum CardText {
         }
         if state.isMissing { phrases.append(String(localized: "can't be found", bundle: .module)) }
         if clip.isPinned { phrases.append(String(localized: "pinned", bundle: .module)) }
-        if let collection { phrases.append(String(localized: "in \(collection)", bundle: .module)) }
+        if let collection = state.collection { phrases.append(String(localized: "in \(collection)", bundle: .module)) }
         if clip.source.isOtherDevice {
             phrases.append(String(localized: "from another device", bundle: .module))
         } else if let app {

@@ -93,10 +93,10 @@ struct CardStrip: View {
         guard model.isOpen, NSWorkspace.shared.isVoiceOverEnabled,
             let clip = model.clips.first(where: { $0.id == id })
         else { return }
-        let state = CardState(isHidden: model.isHidden(clip), isMissing: model.missing.contains(id))
-        let text = CardText.spoken(
-            clip, state, app: clip.source.name, matching: model.search, collection: model.collectionName(of: clip),
-            now: now)
+        let state = CardState(
+            isHidden: model.isHidden(clip), isMissing: model.missing.contains(id),
+            collection: model.collectionName(of: clip))
+        let text = CardText.spoken(clip, state, app: clip.source.name, matching: model.search, now: now)
         AccessibilityNotification.Announcement(text).post()
     }
 }
@@ -111,25 +111,23 @@ private struct StripCell: View {
     var body: some View {
         let state = CardState(
             isHidden: model.isHidden(clip), isMissing: model.missing.contains(clip.id), mark: mark,
-            isOneOfSeveral: model.selection.count > 1)
-        let menu = ClipMenu(model: model, ids: model.targets(of: clip.id))
-        CardView(
-            clip: clip, state: state, matching: model.search, collection: model.collectionName(of: clip), now: now
-        )
-        // Together, so the first click of two selects without waiting for the second.
-        .gesture(TapGesture(count: 2).onEnded { Task { await model.perform(.paste) } })
-        .simultaneousGesture(TapGesture().onEnded { model.click(clip.id, NSEvent.modifierFlags) })
-        .overlay { CardMenuArea(model: model, id: clip.id) }
-        .accessibilityAddTraits(mark == .none ? .isButton : [.isButton, .isSelected])
-        .accessibilityAction { menu.run(menu.offered.first ?? .pin) }
-        .accessibilityActions {
-            ForEach(menu.offered, id: \.self) { action in
-                Button {
-                    menu.run(action)
-                } label: {
-                    Text(verbatim: menu.name(of: action))
+            isOneOfSeveral: model.selection.count > 1, collection: model.collectionName(of: clip))
+        let menu = ClipMenu(model: model, ids: [clip.id])
+        CardView(clip: clip, state: state, matching: model.search, now: now)
+            // Together, so the first click of two selects without waiting for the second.
+            .gesture(TapGesture(count: 2).onEnded { Task { await model.perform(.paste, on: [clip.id]) } })
+            .simultaneousGesture(TapGesture().onEnded { model.click(clip.id, NSEvent.modifierFlags) })
+            .overlay { CardMenuArea(model: model, id: clip.id) }
+            .accessibilityAddTraits(mark == .none ? .isButton : [.isButton, .isSelected])
+            .accessibilityAction { menu.run(menu.offered.first ?? .pin) }
+            .accessibilityActions {
+                ForEach(menu.offered, id: \.self) { action in
+                    Button {
+                        menu.run(action)
+                    } label: {
+                        Text(verbatim: menu.name(of: action))
+                    }
                 }
             }
-        }
     }
 }

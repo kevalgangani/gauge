@@ -5,16 +5,17 @@ import Testing
 
 @testable import ClipboardFeature
 
-/// Pins what the whole panel shows, and that all of it can be reached.
+/// Pins what the whole panel shows, and that all of it can be reached. One after the other: whole panels keep the main
+/// actor busy, and other suites wait for it.
 @MainActor
-@Suite(.survivesRunLoopStops) struct PanelViewTests {
+@Suite(.serialized, .survivesRunLoopStops) struct PanelViewTests {
     static let size = CGSize(width: 1_412, height: 338)
 
-    private func host(_ model: PanelModel, width: CGFloat = size.width, height: CGFloat = size.height) -> HostedView {
+    func host(_ model: PanelModel, width: CGFloat = size.width, height: CGFloat = size.height) -> HostedView {
         HostedView(PanelView(model: model).frame(height: height), width: width)
     }
 
-    private func cards(in elements: [AccessibilityElement]) -> [AccessibilityElement] {
+    func cards(in elements: [AccessibilityElement]) -> [AccessibilityElement] {
         elements.filter { $0.label.contains(", from ") }
     }
 
@@ -78,14 +79,21 @@ import Testing
             let hosted = HostedView(view.environment(\.layoutDirection, direction), width: Self.size.width)
             _ = try await hosted.elements()
             harness.model.move(30)
-            try await Task.sleep(for: .seconds(1))
             @MainActor func place(in found: [AccessibilityElement]) -> CGFloat? {
                 cards(in: found).first { $0.label.hasPrefix("Text, Number 20, ") }?.frame.minX
             }
-            let before = place(in: try await hosted.elements())
+            // It glides there, and then stays for a while.
+            var (before, turns): (CGFloat?, Int) = (nil, 0)
+            _ = try await hosted.elements { found in
+                let now = place(in: found)
+                turns = now == before ? turns + 1 : 0
+                before = now
+                return now.map { (0..<Self.size.width).contains($0) } == true && turns == 15
+            }
             try await harness.store.save("New", from: "Notes")
             #expect(await waitUntil { harness.model.clips.count == 51 })
-            let after = place(in: try await hosted.elements())
+            _ = try await hosted.elements()
+            let after = place(in: try await hosted.elements { place(in: $0) == before })
             #expect(before != nil && before == after)
         }
     }
@@ -168,13 +176,43 @@ import Testing
             #expect(harness.selected == ["b"])
             model.click(try harness.id("d"), .command)
             #expect(harness.selected == ["b", "d"])
-            #expect(model.targets(of: try harness.id("b")) == model.selection)
-            #expect(model.targets(of: try harness.id("a")) == [try harness.id("a")])
+            // A menu on one of those is for all of them.
+            model.choose(for: try harness.id("b"))
             #expect(harness.selected == ["b", "d"])
             model.choose(for: try harness.id("a"))
             #expect(harness.selected == ["a"])
             model.click(try harness.id("c"), .shift)
             #expect(Set(harness.selected) == ["a", "b", "c"])
+        }
+    }
+
+    /// A menu can stay open while something else gets selected.
+    @Test func aMenuActsOnWhatItWasOpenedFor() async throws {
+        try await PanelHarness.run { harness async throws in
+            try await harness.open(with: "a", "b")
+            let model = harness.model
+            try harness.select("a")
+            let menu = ClipMenu(model: model, ids: await model.idsForMenu()).menu()
+            try harness.select("b")
+            menu.performActionForItem(at: try #require(menu.items.firstIndex { $0.title == "Delete" }))
+            #expect(await waitUntil { model.clips.count == 1 })
+            #expect(model.clips.map(\.excerpt) == ["b"])
+        }
+    }
+
+    @Test func whatCantBeDoneIsOffAndSaysWhy() async throws {
+        try await PanelHarness.run { harness async throws in
+            try await harness.fill()
+            await harness.open()
+            let model = harness.model
+            #expect(await waitUntil { !model.missing.isEmpty })
+            let gone = try #require(model.missing.first)
+            let items = ClipMenu(model: model, ids: [gone]).menu().items
+            let off = items.filter { !$0.isEnabled && $0.action != nil }
+            let names = ["Paste", "Paste as Plain Text", "Copy", "Add to Queue", "Show in Finder", "Quick Look"]
+            #expect(off.map(\.title) == names)
+            #expect(off.allSatisfy { $0.toolTip == "The files can't be found" })
+            #expect(items.first { $0.title == "Delete" }?.isEnabled == true)
         }
     }
 
@@ -216,82 +254,6 @@ import Testing
             #expect(found.first { $0.label == "History" }?.isSelected == false)
             try #require(await hosted.element("New Collection")).press { model.dialog != nil }
             #expect(model.dialog == .newCollection(for: []))
-        }
-    }
-
-    // MARK: Messages
-
-    @Test(arguments: [Recorder.Status.paused, .needsAccess(.denied), .cannotSave])
-    func itSaysWhyNothingIsSaved(_ status: Recorder.Status) async throws {
-        try await PanelHarness.run { harness async throws in
-            harness.settings.isEnabled = true
-            if case .needsAccess(let access) = status { harness.mac.access = access }
-            harness.recorder.apply()
-            if status == .paused { harness.recorder.isPaused = true }
-            if status == .cannotSave {
-                // A long text goes into a folder that takes nothing.
-                let folder = harness.store.directory.appending(path: "Blobs")
-                try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: folder.path)
-                harness.mac.copy(String(repeating: "lost ", count: 20_000))
-                await harness.recorder.check()
-            }
-            #expect(harness.recorder.status == status)
-            await harness.open()
-            let hosted = host(harness.model)
-            let (title, button): (String, String?) =
-                switch status {
-                case .paused: ("Saving is paused", "Resume Saving")
-                case .needsAccess: ("Not saving yet", "Open System Settings")
-                default: ("New items aren't being saved", nil)
-                }
-            @MainActor func says(_ found: [AccessibilityElement]) -> Bool {
-                found.contains { $0.spoken.contains(title) }
-            }
-            let empty = try await hosted.elements(until: says)
-            #expect(says(empty))
-            // Once, and not in the line below too.
-            #expect(empty.filter { $0.canBePressed && $0.label == button }.count == (button == nil ? 0 : 1))
-            try await harness.store.save("old", from: "Notes")
-            let full = try await hosted.elements { says($0) && !cards(in: $0).isEmpty }
-            #expect(says(full) && !cards(in: full).isEmpty)
-            guard let button else { return }
-            try #require(full.first { $0.canBePressed && $0.label == button }).press()
-            if status == .paused {
-                #expect(!harness.recorder.isPaused)
-            } else {
-                #expect(harness.mac.settingsOpened == 1)
-            }
-        }
-    }
-
-    @Test func anEmptyListSaysWhatToDo() async throws {
-        try await PanelHarness.run { harness async throws in
-            await harness.open()
-            let model = harness.model
-            #expect(PanelMessage.forEmptyList(of: model) == .nothingCopied)
-            model.filter = .pinned
-            #expect(PanelMessage.forEmptyList(of: model) == .nothingPinned)
-            model.filter = .collection(1)
-            #expect(PanelMessage.forEmptyList(of: model) == .emptyCollection)
-            model.search = "x"
-            #expect(PanelMessage.forEmptyList(of: model) == .noMatches)
-            (model.search, model.kind) = ("", .image)
-            #expect(PanelMessage.forEmptyList(of: model) == .noMatches)
-            PanelMessage.noMatches.run(model)
-            #expect(model.filter == .all && model.search.isEmpty && model.kind == nil)
-            model.problem = .loading
-            #expect(PanelMessage.forEmptyList(of: model) == .cannotLoad)
-        }
-    }
-
-    @Test func theLineBelowSaysWhatWentWrong() async throws {
-        try await PanelHarness.run { harness async throws in
-            try await harness.open(with: "a")
-            #expect(PanelMessage.forLine(of: harness.model) == nil)
-            harness.model.problem = .action
-            let found = try await host(harness.model).elements()
-            #expect(found.contains { $0.spoken.contains("That didn't work") })
-            #expect(found.contains { $0.text == "1 item" })
         }
     }
 }

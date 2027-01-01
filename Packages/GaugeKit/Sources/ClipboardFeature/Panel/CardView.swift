@@ -18,6 +18,8 @@ struct CardState: Equatable {
     var mark = Mark.none
     /// Whether several are selected. Then each has a tick.
     var isOneOfSeveral = false
+    /// The name of the collection it is in.
+    var collection: String?
 }
 
 /// What the cards take their pictures from.
@@ -53,26 +55,23 @@ struct CardView: View {
     let state: CardState
     /// The words in the search field.
     let matching: String
-    /// The name of the collection it is in.
-    let collection: String?
     let now: Date
 
     @Environment(\.cardPictures) private var pictures
     @Environment(\.colorSchemeContrast) private var contrast
 
-    init(clip: Clip, state: CardState, matching: String, collection: String?, now: Date) {
+    init(clip: Clip, state: CardState, matching: String, now: Date) {
         // Nothing below can show what isn't there.
         self.clip = state.isHidden ? clip.withoutContent : clip
         self.state = state
         self.matching = matching
-        self.collection = collection
         self.now = now
     }
 
     var body: some View {
         VStack(spacing: 0) {
             content
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .frame(maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .topLeading)
                 .clipped()
             Divider()
             CardFooter(clip: clip, now: now)
@@ -91,7 +90,7 @@ struct CardView: View {
             Text(
                 verbatim: CardText.spoken(
                     clip, state, app: pictures?.icons.name(of: clip.source) ?? clip.source.name, matching: matching,
-                    collection: collection, now: now)))
+                    now: now)))
     }
 
     private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: Self.radius, style: .continuous) }

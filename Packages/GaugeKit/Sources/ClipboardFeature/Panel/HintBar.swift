@@ -45,7 +45,8 @@ struct HintBar: View {
         HStack(spacing: 18) {
             ForEach(hints) { keys($0.id, $0.name).accessibilityElement(children: .combine) }
             Button {
-                ClipMenu.open(for: model, in: NSApp.currentEvent?.window)
+                // VoiceOver presses it without an event.
+                ClipMenu.open(for: model, in: NSApp.currentEvent?.window ?? NSApp.keyWindow)
             } label: {
                 keys("⌘K", LocalizedStringResource("Actions", bundle: .clipboardFeature))
             }
@@ -71,11 +72,11 @@ struct HintBar: View {
                     message.run(model)
                 } label: {
                     Text(button)
-                }.buttonStyle(.link).padding(.leading, 4)
+                }.buttonStyle(.link).foregroundStyle(Color(nsColor: .linkColor)).padding(.leading, 4)
             }
         }
         .fixedSize()
-        .help(Text(message.detail))
+        .help(message.detail.map { Text($0) } ?? Text(verbatim: ""))
     }
 
     private var count: some View {
