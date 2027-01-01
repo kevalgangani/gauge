@@ -17,10 +17,10 @@ import Testing
 @MainActor
 @Suite(.serialized, .enabled(if: ProcessInfo.processInfo.environment["GAUGE_RENDER_DIR"] != nil))
 final class AppPagePicturesTests {
-    private let app: AppDelegate
+    let app: AppDelegate
     private let updater = FakeUpdater()
     private let loginItem = FakeLoginItem()
-    private let shortcuts = MemoryHotkeyStore()
+    let shortcuts = MemoryHotkeyStore()
     private let saved: [String: Any]
     private let domain: String
 
@@ -46,7 +46,7 @@ final class AppPagePicturesTests {
 
     private var model: SettingsModel { app.settingsModel }
 
-    private lazy var hotkeys: DropdownHotkeys = {
+    lazy var hotkeys: DropdownHotkeys = {
         let features = model.features
         return DropdownHotkeys(
             featureIDs: features.map { $0.featureID },
@@ -62,9 +62,10 @@ final class AppPagePicturesTests {
     }
 
     /// The Settings window at `page`, in both appearances. `before` runs once it is open.
-    private func write(
+    func write(
         _ page: SettingsDestination, named name: String, isConfigured: Bool = true, height: CGFloat = 640,
-        sidebarSize: SidebarRowSize? = nil, then before: (NSWindow) async throws -> Void = { _ in }
+        sidebarSize: SidebarRowSize? = nil, clipboard: Clipboard? = nil,
+        then before: (NSWindow) async throws -> Void = { _ in }
     ) async throws {
         for isDark in [false, true] {
             // Set before the window opens: glass that is there already keeps some of its old look.
@@ -74,7 +75,8 @@ final class AppPagePicturesTests {
             let content = NSHostingController(
                 rootView: environment(
                     SettingsView(
-                        model: model, appSwitcher: app.appSwitcher, copyText: app.copyText, clipboard: app.clipboard
+                        model: model, appSwitcher: app.appSwitcher, copyText: app.copyText,
+                        clipboard: clipboard ?? app.clipboard
                     )
                     .transformEnvironment(\.sidebarRowSize) { $0 = sidebarSize ?? $0 },
                     isConfigured: isConfigured))
@@ -133,77 +135,6 @@ final class AppPagePicturesTests {
         loginItem.needsApproval = true
         let rows = Form { Section { LaunchAtLoginRows(loginItem: loginItem) } }.formStyle(.grouped)
         try await WindowRenderer.write(rows.frame(height: 150), named: "general-login-approval", width: 686)
-    }
-
-    // MARK: - Tools
-
-    @Test func clipboard() async throws {
-        defer { app.clipboard.isEnabled = false }
-        try await write(.clipboard, named: "clipboard-off")
-        app.clipboard.isEnabled = true
-        DefaultToolHotkeys.setOnce(store: shortcuts, defaults: TestDefaults().defaults, names: hotkeys.names, inUse: [])
-        try await write(.clipboard, named: "clipboard-on")
-        try await write(.clipboard, named: "clipboard-on-whole", height: 1080)
-    }
-
-    /// The sheet about macOS's permission, which this Mac may never ask for, in each of its steps.
-    @Test func clipboardAccess() async throws {
-        let folder = FileManager.default.temporaryDirectory.appending(path: "gauge-\(UUID().uuidString)")
-        defer { try? FileManager.default.removeItem(at: folder) }
-        let settings = ClipboardSettings(defaults: TestDefaults().defaults)
-        var access = PasteboardAccess.notAsked
-        // Nothing is ever copied, and the sheet stays as long as it takes.
-        let mac = Mac(
-            access: { access }, changeCount: { 0 }, read: { _, _ in .nothing }, readOneForm: { _, _ in false },
-            source: { front, _ in front },
-            frontApp: { ClipSource() }, openPasteboardSettings: {}, playSound: {},
-            sleep: { _ in try? await Task.sleep(for: .seconds(60)) }, every: { _, _, _ in {} },
-            write: { _, _ in nil }, frontPID: { nil }, hasAccessibility: { false }, hasSecureInput: { false },
-            hasKeyWindow: { false }, modifiersAreDown: { false }, pressPaste: { false })
-        let recorder = Recorder(
-            mac: mac, settings: settings, store: ClipStore(directory: folder), helper: PictureHelper(program: nil))
-        let tool = Clipboard(settings: settings, recorder: recorder, readText: { _ in nil })
-        tool.isEnabled = true
-        let setup = try #require(tool.access)
-        try await WindowRenderer.write(Color.clear.frame(height: 10), named: "first", width: 10)
-        try await WindowRenderer.write(tool.setup, named: "access-1-explaining", width: 440)
-        setup.proceed()
-        try await WindowRenderer.write(tool.setup, named: "access-1-waiting", width: 440)
-        access = .asks
-        await recorder.check()
-        try await WindowRenderer.write(tool.setup, named: "access-2-allowing", width: 440)
-        access = .allowed
-        await recorder.check()
-        try await WindowRenderer.write(tool.setup, named: "access-3-done", width: 440)
-        try await clipboardCannotSave()
-        await recorder.flush()
-        await recorder.cleaning?.value
-    }
-
-    /// macOS allows it, but a file is where the history's folder would be.
-    private func clipboardCannotSave() async throws {
-        let file = FileManager.default.temporaryDirectory.appending(path: "gauge-\(UUID().uuidString)")
-        defer { try? FileManager.default.removeItem(at: file) }
-        try Data().write(to: file)
-        let settings = ClipboardSettings(defaults: TestDefaults().defaults)
-        var access = PasteboardAccess.asks
-        let mac = Mac(
-            access: { access }, changeCount: { 0 }, read: { _, _ in .nothing }, readOneForm: { _, _ in false },
-            source: { front, _ in front }, frontApp: { ClipSource() }, openPasteboardSettings: {}, playSound: {},
-            sleep: { _ in }, every: { _, _, _ in {} },
-            write: { _, _ in nil }, frontPID: { nil }, hasAccessibility: { false }, hasSecureInput: { false },
-            hasKeyWindow: { false }, modifiersAreDown: { false }, pressPaste: { false })
-        let store = ClipStore(directory: file.appending(path: "Clipboard"))
-        let recorder = Recorder(
-            mac: mac, settings: settings, store: store, helper: PictureHelper(program: nil))
-        let tool = Clipboard(settings: settings, recorder: recorder, readText: { _ in nil })
-        tool.isEnabled = true
-        await recorder.cleaning?.value
-        access = .allowed
-        await recorder.check()
-        #expect(tool.access?.step == .cannotSave)
-        try await WindowRenderer.write(tool.setup, named: "access-4-cannot-save", width: 440)
-        await recorder.flush()
     }
 
     // MARK: - Shortcuts
