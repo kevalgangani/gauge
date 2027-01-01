@@ -70,7 +70,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             features: features, settings: settings, sampler: sampler, controller: controller,
             historyRecorder: historyRecorder)
         settingsModel.toolShortcuts = tools.flatMap { tool in
-            tool.shortcuts.map { .init(shortcut: $0, appearance: .tool(tool.menuBarID)) }
+            tool.shortcuts.map { .init(shortcut: $0, appearance: .tool(tool.menuBarID), toolName: tool.menuBarTitle) }
         }
         self.settingsModel = settingsModel
         let notifier = Self.makeAlertNotifier()

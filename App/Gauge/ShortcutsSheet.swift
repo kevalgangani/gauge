@@ -12,7 +12,7 @@ struct ShortcutsSheet: View {
     @Environment(DropdownHotkeys.self) private var hotkeys
     @Environment(\.dismiss) private var dismiss
 
-    /// The window behind it can be as low as 640 points; longer lists scroll.
+    /// The window behind it is at least 672 points high with its toolbar; longer lists scroll.
     private static let height: CGFloat = 600
 
     var body: some View {
@@ -28,7 +28,7 @@ struct ShortcutsSheet: View {
                 }
                 Section {
                     ForEach(model.actionShortcuts) { action in
-                        row(action.shortcut.title, icon: action.appearance, name: action.id)
+                        row(action.title, icon: action.appearance, name: action.id)
                     }
                 } header: {
                     note("These work in any app too.")
@@ -96,7 +96,16 @@ extension SettingsModel {
     struct ActionShortcut: Identifiable {
         let shortcut: FeatureShortcut
         let appearance: SettingsPageAppearance
+        /// The name of the tool whose it is; nil for a module's.
+        var toolName: LocalizedStringResource?
         var id: String { shortcut.id }
+        /// What it is called away from the tool's own page.
+        var title: LocalizedStringResource {
+            guard let toolName else { return shortcut.title }
+            let (tool, action) = (String(localized: toolName), String(localized: shortcut.title))
+            // One that is called like its tool needs no more.
+            return tool == action ? shortcut.title : "\(tool): \(action)"
+        }
     }
 
     /// What the modules do by a shortcut of its own, in feature order.
@@ -120,7 +129,7 @@ extension SettingsModel {
     func moduleName(forHotkey name: String) -> String? {
         if name == DropdownHotkeys.combinedName { return String(localized: "Combined") }
         if let action = actionShortcuts.first(where: { $0.id == name }) {
-            return String(localized: action.shortcut.title)
+            return String(localized: action.title)
         }
         return features.first { DropdownHotkeys.name(for: $0.featureID) == name }
             .map { String(localized: type(of: $0).displayName) }
