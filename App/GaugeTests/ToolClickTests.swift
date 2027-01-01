@@ -20,7 +20,7 @@ final class ToolClickTests {
     init() {
         controller = StatusBarController(
             features: [OrderItemsFeature(itemIDs: ["cpu"])], settings: SettingsStore(defaults: TestDefaults().defaults),
-            sampler: Sampler())
+            sampler: Sampler(), activator: QuietActivator())
         controller.openMenu = { [unowned self] in opened.append(contentsOf: [$0.menu].compactMap(\.self)) }
     }
 
@@ -75,6 +75,26 @@ final class ToolClickTests {
         let button = try #require(try show().button)
         let mask = NSEvent.EventTypeMask(rawValue: UInt64(button.sendAction(on: .rightMouseUp)))
         #expect(mask == [.leftMouseUp, .rightMouseUp])
+    }
+
+    /// A click on a tool's icon doesn't count as one outside an open dropdown, which stays open otherwise.
+    @Test(arguments: [true, false])
+    func aClickClosesAnOpenDropdownFirst(hasPrimaryAction: Bool) async throws {
+        var openWhenRun: Bool?
+        if hasPrimaryAction { tool.primaryAction = { openWhenRun = self.controller.entries["cpu"]?.popover.isOpen } }
+        let statusItem = try show()
+        await controller.waitForItems()
+        controller.toggleDropdown(itemID: "cpu")
+        #expect(await waitUntil { self.controller.shownDropdownIDs == ["cpu"] })
+        if hasPrimaryAction {
+            try click(statusItem, .leftMouseUp)
+            #expect(openWhenRun == false)
+        } else {
+            // What macOS tells the delegate just before it draws the menu.
+            let menu = try #require(statusItem.menu)
+            menu.delegate?.menuWillOpen?(menu)
+        }
+        #expect(await waitUntil { !self.controller.isAnyDropdownOpen })
     }
 
     /// VoiceOver has no right click.

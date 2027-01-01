@@ -14,18 +14,22 @@ final class ToolStatusItem: NSObject, NSMenuDelegate {
     private let hotkey: @MainActor (String) -> Hotkey?
     private let openSettings: @MainActor () -> Void
     private let openMenu: @MainActor (NSStatusItem) -> Void
+    private let closeDropdowns: @MainActor () -> Void
 
     /// Adds the icon to the left of the existing items. `hotkey` gives the keys recorded for a shortcut's id,
     /// `openSettings` opens the tool's page, and `openMenu` the menu that the icon was just given.
+    /// `closeDropdowns` closes the dropdowns of other items, for which a click here isn't one outside of them.
     init(
         tool: any MenuBarTool, hotkey: @escaping @MainActor (String) -> Hotkey?,
         openSettings: @escaping @MainActor () -> Void,
-        openMenu: @escaping @MainActor (NSStatusItem) -> Void = { $0.button?.performClick(nil) }
+        openMenu: @escaping @MainActor (NSStatusItem) -> Void = { $0.button?.performClick(nil) },
+        closeDropdowns: @escaping @MainActor () -> Void = {}
     ) {
         self.tool = tool
         self.hotkey = hotkey
         self.openSettings = openSettings
         self.openMenu = openMenu
+        self.closeDropdowns = closeDropdowns
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         super.init()
         let name = String(localized: tool.menuBarTitle)
@@ -67,6 +71,7 @@ final class ToolStatusItem: NSObject, NSMenuDelegate {
 
     @objc private func clicked() {
         if NSApp.currentEvent?.opensMenu != true, let run = tool.primaryAction {
+            closeDropdowns()
             run()
         } else {
             showMenu()
@@ -87,6 +92,11 @@ final class ToolStatusItem: NSObject, NSMenuDelegate {
         let menu = NSMenu()
         menu.delegate = self
         return menu
+    }
+
+    /// However the menu was opened, also by macOS itself.
+    func menuWillOpen(_ menu: NSMenu) {
+        closeDropdowns()
     }
 
     /// Lists what the tool offers now.
@@ -120,7 +130,8 @@ extension StatusBarController {
         toolItems[id] = ToolStatusItem(
             tool: tool, hotkey: { HotkeyCenter.shared.hotkey(named: $0) },
             openSettings: { [weak self] in self?.openTool(id) },
-            openMenu: { [weak self] in self?.openMenu($0) })
+            openMenu: { [weak self] in self?.openMenu($0) },
+            closeDropdowns: { [weak self] in self?.closeAllDropdowns(nil) })
         logCreation(id)
     }
 
