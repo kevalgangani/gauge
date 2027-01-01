@@ -36,8 +36,9 @@ struct PanelDesktop {
     var screens: () -> [Screen] = { NSScreen.screens.compactMap(Screen.init) }
     /// The one with the pointer.
     var screenWithPointer: () -> Screen? = {
-        let screen = NSScreen.screens.first { NSMouseInRect(NSEvent.mouseLocation, $0.frame, false) }
-        return (screen ?? .main).flatMap(Screen.init)
+        let screens = NSScreen.screens
+        let index = PanelDesktop.index(of: NSEvent.mouseLocation, in: screens.map(\.frame))
+        return (index.map { screens[$0] } ?? .main).flatMap(Screen.init)
     }
     var reducesMotion: () -> Bool = { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
     /// Whether the panel has the keyboard, or something that belongs to it.
@@ -54,6 +55,12 @@ struct PanelDesktop {
     var workspace = NSWorkspace.shared.notificationCenter
     /// Tells that the screen was locked.
     var locks: NotificationCenter = DistributedNotificationCenter.default()
+
+    /// Which of `frames`, those of the screens, has the pointer at `point`. Its lowest row can be told as the very
+    /// bottom of the frame, which macOS's own rule gives to a screen below.
+    static func index(of point: CGPoint, in frames: [CGRect]) -> Int? {
+        frames.firstIndex { NSMouseInRect(point, $0, false) } ?? frames.firstIndex { $0.contains(point) }
+    }
 
     private static func watchClicks(
         beside panel: ClipPanel, _ action: @escaping @MainActor () -> Void
