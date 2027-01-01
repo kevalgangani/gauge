@@ -211,7 +211,7 @@
     "macOS hasn't asked yet. Copy something in any app, and it will." : {
       "comment" : "Clipboard, the sheet about macOS's permission to read what other apps copy: below the title of its first step, after 'Continue', when macOS didn't ask its question, as with an empty clipboard. Also in the panel, below 'Not saving yet'."
     },
-    "macOS will ask whether Gauge may read what you copy. After that, one switch in System Settings is needed." : {
+    "macOS will ask whether Gauge may read what you copy. Then turn on one switch in System Settings." : {
       "comment" : "Clipboard, the panel with everything that was copied, below 'Not saving yet' and above the button 'Continue', which makes macOS ask."
     },
     "macOS will ask you whether it may. After that, one switch in System Settings is needed." : {
