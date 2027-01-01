@@ -264,6 +264,9 @@
     "Hidden text" : {
       "comment" : "Clipboard, the panel with everything that was copied, on a card: what it is, when the text isn't shown because it looks like a password. VoiceOver says it too."
     },
+    "Hide Message" : {
+      "comment" : "Clipboard, the panel with everything that was copied, the line below the items: a small button, shown as a cross, that puts away the message that the history couldn't be cleared. Its name is shown when the pointer rests on it, and read by VoiceOver."
+    },
     "History" : {
       "comment" : "Clipboard, the name of the list with everything that was copied, beside 'Pinned' and the user's own collections. No collection can have this name."
     },

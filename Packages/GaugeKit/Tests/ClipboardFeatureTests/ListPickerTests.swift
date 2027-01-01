@@ -110,6 +110,7 @@ import Testing
             #expect(harness.model.filter == .pinned)
             try harness.press("\u{F702}", kVK_LeftArrow, [.function, .numericPad])
             try harness.press(" ", kVK_Space)
+            await harness.finishActions()
             #expect(harness.model.filter == .all && !harness.controller.quickLook.isOpen)
             #expect(harness.controller.isOpen)
             // All other keys do what they always do.

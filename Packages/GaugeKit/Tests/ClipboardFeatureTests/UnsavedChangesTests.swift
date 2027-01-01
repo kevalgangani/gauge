@@ -225,6 +225,18 @@ import Testing
         }
     }
 
+    @Test func itGoesWithTheWholeHistory() async throws {
+        try await Harness.run { harness async throws in
+            try await harness.open(with: "a")
+            try await open(.edit, harness).text = "typed"
+            harness.controller.close()
+            await settle()
+            #expect(harness.model.drafts.count == 1)
+            try await harness.harness.recorder.clearHistory()
+            #expect(await waitUntil { harness.model.drafts.isEmpty })
+        }
+    }
+
     @Test func aHiddenItemHasToBeShownFirst() async throws {
         try await Harness.run { harness async throws in
             let secret = "sample-Token4f7A91c2"

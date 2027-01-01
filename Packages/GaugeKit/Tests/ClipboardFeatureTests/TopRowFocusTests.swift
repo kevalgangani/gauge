@@ -147,6 +147,7 @@ import Testing
             content.addSubview(button)
             #expect(panel.makeFirstResponder(button))
             try harness.press(" ", kVK_Space)
+            await harness.finishActions()
             #expect(button.keys == [" "] && !harness.controller.quickLook.isOpen)
             // The arrows are for the cards, as no button needs them.
             let card = harness.model.selection

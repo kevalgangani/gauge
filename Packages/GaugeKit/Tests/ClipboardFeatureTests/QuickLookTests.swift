@@ -76,6 +76,27 @@ import Testing
         }
     }
 
+    /// It goes on with the item that is selected next, and closes when there is none.
+    @Test(arguments: [false, true]) func whatIsGoneIsShownNoMore(_ isCleared: Bool) async throws {
+        try await Harness.run { harness async throws in
+            let (look, store) = (harness.controller.quickLook, harness.harness.store.store)
+            try await harness.open(with: "a", "b")
+            let (first, last) = (try harness.harness.id("a"), try harness.harness.id("b"))
+            try await store.setPinned(true, [first])
+            try harness.press(" ", kVK_Space)
+            #expect(await waitUntil { look.content == .text("b", isWhole: true) })
+            func remove(_ id: Int64) async throws {
+                if isCleared { try await harness.harness.recorder.clearHistory() } else { try await store.delete([id]) }
+            }
+            try await remove(last)
+            #expect(await waitUntil { look.content == .text("a", isWhole: true) })
+            try await store.setPinned(false, [first])
+            try await remove(first)
+            #expect(await waitUntil { !look.isOpen })
+            #expect(harness.controller.isOpen && look.content == .loading)
+        }
+    }
+
     @Test func eachKindIsShown() async throws {
         try await Harness.run { harness async throws in
             let look = harness.controller.quickLook

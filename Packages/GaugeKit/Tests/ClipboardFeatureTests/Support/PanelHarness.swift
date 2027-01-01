@@ -96,6 +96,14 @@ struct PanelHarness {
         }
     }
 
+    /// Copies something that can't be saved: a long text goes into a folder that takes nothing.
+    func stopSaving() async throws {
+        let folder = store.directory.appending(path: "Blobs")
+        try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: folder.path)
+        mac.copy(String(repeating: "lost ", count: 20_000))
+        await recorder.check()
+    }
+
     /// Keeps the store busy until ``StoreHarness/letGo()``, by saving "busy".
     func keepStoreBusy() async -> Task<Void, any Error> {
         store.hold()

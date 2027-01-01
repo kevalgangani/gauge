@@ -50,6 +50,38 @@ import Testing
         }
     }
 
+    /// Nothing opens the picture for that: under the pointer is the tile that every picture has.
+    @Test func aPictureGoesAsItWasCopied() async throws {
+        try await PictureHelperTests.inFolder("cat > /dev/null; cat answer") { folder in
+            try folder.save(PictureHelperTests.picture(40, 40), "answer")
+            let (webP, png) = (PictureHelperTests.webP, try PictureHelperTests.picture(50, 50))
+            try await Harness.run(helper: PictureHelper(program: folder.program)) { harness async throws in
+                for (type, data) in [("org.webmproject.webp", webP), ("public.png", png)] {
+                    harness.harness.store.wait(1)
+                    let form = ClipForm(type: type, data: data)
+                    _ = try await harness.harness.store.store.save(
+                        Copied(kind: .image, text: "", forms: [form], source: ClipSource()))
+                }
+                try await harness.open()
+                // The card's own.
+                #expect(await waitUntil { folder.starts == 1 })
+                try await drag(try #require(harness.model.clips.last).id, harness)
+                let dragged = try #require(harness.drags.first?.first)
+                let item = try #require(dragged.item as? NSPasteboardItem)
+                #expect(item.types.map(\.rawValue) == ["org.webmproject.webp"])
+                #expect(item.data(forType: .init("org.webmproject.webp")) == webP)
+                let tile = try #require(dragged.imageComponents?.first?.contents as? NSImage)
+                harness.controller.cardDrag.ended([])
+                harness.forgetDrags()
+                try await drag(try #require(harness.model.clips.first).id, harness)
+                let other = try #require(harness.drags.first?.first?.imageComponents?.first?.contents as? NSImage)
+                #expect(tile.tiffRepresentation != nil && tile.tiffRepresentation == other.tiffRepresentation)
+                #expect(folder.starts == 1)
+                harness.controller.cardDrag.ended([])
+            }
+        }
+    }
+
     /// Texts become one, as when they are pasted, and all else is an item of its own.
     @Test func severalGoTogether() async throws {
         try await Clips.withFiles(["a.txt"]) { files in

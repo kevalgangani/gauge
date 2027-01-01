@@ -53,7 +53,7 @@ struct QuickLookFile: Equatable, Sendable {
     }
 
     static func canPreview(_ type: UTType, isHere: Bool) -> Bool {
-        isHere && !type.conforms(to: .directory) && !type.conforms(to: .vCard)
+        isHere && !type.conforms(to: .directory) && !type.conforms(to: .contact)
             && !online.contains { type.conforms(to: $0) }
     }
 

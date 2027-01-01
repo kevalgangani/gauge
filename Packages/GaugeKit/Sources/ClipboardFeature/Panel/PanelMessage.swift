@@ -54,13 +54,17 @@ enum PanelMessage: Equatable {
         }
     }
 
-    /// What the line below says; nil when there is nothing, or it is said above already. That something wasn't cleared
-    /// comes before why nothing new is saved: whoever clears the history relies on it.
+    /// What the line below says; nil when there is nothing, or it is said above already. What was just done comes
+    /// first, then that copies are lost, and then that something wasn't cleared: whoever clears the history relies on
+    /// it. Why else nothing is saved comes last: the user paused it, or has yet to allow it.
     static func forLine(of model: PanelModel) -> Self? {
-        let message =
-            model.problem.map(forProblem) ?? model.recorder.failedClearing.map(Self.notCleared)
-            ?? forSaving(model.recorder)
-        return model.clips.isEmpty && message == forEmptyList(of: model) ? nil : message
+        let (recorder, saving) = (model.recorder, forSaving(model.recorder))
+        let messages = [
+            model.problem.map(forProblem), saving == .cannotSave ? saving : nil,
+            recorder.hidesFailedClearing ? nil : recorder.failedClearing.map(Self.notCleared), saving,
+        ]
+        let above = model.clips.isEmpty ? forEmptyList(of: model) : nil
+        return messages.lazy.compactMap(\.self).first { $0 != above }
     }
 
     private static let didNotWork = LocalizedStringResource("That didn't work", bundle: .clipboardFeature)
@@ -120,6 +124,9 @@ enum PanelMessage: Equatable {
 
     /// Whether the line below says ``detail`` too if there is room, as ``title`` alone doesn't say what to do.
     var showsDetailInLine: Bool { if case .notCleared = self { true } else { false } }
+
+    /// Whether the user can put the line away. Nothing else ends it but clearing the history again.
+    var canBeHidden: Bool { if case .notCleared = self { true } else { false } }
 
     /// The button that helps; nil for none.
     var button: LocalizedStringResource? {

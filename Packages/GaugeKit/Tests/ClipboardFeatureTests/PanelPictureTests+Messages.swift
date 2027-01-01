@@ -57,12 +57,9 @@ extension PanelPictureTests {
 
     @Test func emptyWhenNothingCanBeSaved() async throws {
         try await Harness.run { harness async throws in
-            let folder = harness.store.directory.appending(path: "Blobs")
-            try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: folder.path)
             harness.settings.isEnabled = true
             harness.recorder.apply()
-            harness.mac.copy(String(repeating: "lost ", count: 20_000))
-            await harness.recorder.check()
+            try await harness.stopSaving()
             await harness.open()
             try await write(panel: harness.model, named: "empty-cannot-save")
             harness.model.problem = .loading

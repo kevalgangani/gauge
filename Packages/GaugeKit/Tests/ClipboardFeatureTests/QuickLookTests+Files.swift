@@ -23,13 +23,13 @@ extension QuickLookTests {
     }
 
     /// macOS makes the preview of these within Gauge, and asks the user for the contacts.
-    @Test(arguments: ["a.vcf", "a.VCF", "a.vcard"])
+    @Test(arguments: ["a.vcf", "a.VCF", "a.vcard", "a.abcdp"])
     func contactCardsArentPreviewed(_ name: String) async throws {
         try await Clips.withFiles([name]) { files in
             let file = QuickLookFile(try #require(files.first))
             #expect(!file.isPreviewed && file.size == 1, "\(file.type)")
         }
-        #expect(!QuickLookFile.canPreview(.vCard, isHere: true))
+        #expect(!QuickLookFile.canPreview(.vCard, isHere: true) && !QuickLookFile.canPreview(.contact, isHere: true))
     }
 
     @Test(arguments: ["a.txt", "a.pdf", "a.png", "a.mov", "a.swift", "a.docx", "a.json"])
@@ -181,7 +181,7 @@ extension QuickLookTests {
                     kind: .image, text: "",
                     forms: [ClipForm(type: "org.webmproject.webp", data: PictureHelperTests.webP)],
                     source: ClipSource())
-                _ = try await harness.harness.store.store.save(copied)
+                _ = try await harness.harness.store.store.save(copied, size: CGSize(width: 1_280, height: 1_130))
                 try await harness.open()
                 let look = harness.controller.quickLook
                 look.show(try #require(harness.model.clips.first))
@@ -189,6 +189,11 @@ extension QuickLookTests {
                     await waitUntil {
                         if case .picture(let picture) = look.content { picture.width == 40 } else { false }
                     })
+                // The size above is the one that was found out when it was copied, and not that of the answer.
+                let size = "\(1_280.formatted()) × \(1_130.formatted())"
+                let content = try #require(harness.panel.contentView)
+                let found = try await HostedView.elements(in: content) { $0.contains { $0.spoken.contains(size) } }
+                #expect(found.contains { $0.spoken.contains(size) })
                 // Only that of the card.
                 #expect(await helper.count <= 1)
             }

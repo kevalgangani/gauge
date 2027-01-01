@@ -114,6 +114,12 @@ final class WindowHarness {
         try panel.sendEvent(event(characters, code, modifiers, at: uptime + 60))
     }
 
+    func forgetDrags() { drags = [] }
+
+    /// Waits until what the keys before this began is done. They begin it in a task, in turn, and this takes the same
+    /// way with an action that a text doesn't have.
+    func finishActions() async { for _ in 0..<3 { await model.perform(.refreshPreview) } }
+
     /// Hands the panel an event of the mouse at a point in the window.
     func mouse(_ type: NSEvent.EventType, _ place: CGPoint) throws {
         let event = NSEvent.mouseEvent(

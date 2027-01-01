@@ -118,11 +118,20 @@ extension DialogTests {
         }
     }
 
-    @Test(arguments: [0, 1]) func aDeletedItemIsSaidAndTheTextCanBeCopied(_ index: Int) async throws {
+    /// Also when it went with all others.
+    @Test(arguments: [0, 1], [false, true])
+    func aDeletedItemIsSaidAndTheTextCanBeCopied(_ index: Int, _ isCleared: Bool) async throws {
         try await WindowHarness.run { harness async throws in
             try await harness.open(with: "a", "b")
             let form = try await type("mine", in: Self.actions[index], harness)
-            try await harness.harness.store.store.delete(harness.model.selection)
+            if isCleared {
+                try await harness.harness.recorder.clearHistory()
+                #expect(await waitUntil { harness.model.clips.isEmpty })
+                // What was typed is still there.
+                #expect(harness.model.form === form && Self.editor(harness)?.string.hasPrefix("mine") == true)
+            } else {
+                try await harness.harness.store.store.delete(harness.model.selection)
+            }
             await form.confirm()?.value
             #expect(harness.model.form === form && form.hint == .deleted && !form.canConfirm && !form.isSaving)
             #expect(String(localized: try #require(form.hint).text) == "This item was deleted.")
