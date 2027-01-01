@@ -181,4 +181,57 @@ extension PanelActionTests {
             #expect(harness.written == ["1"])
         }
     }
+
+    /// The user asked for the paste, so it goes ahead.
+    @Test(arguments: [false, true]) func anotherAppsCopyStopsNoPaste(isMix: Bool) async throws {
+        try await withSlowFile("b") { harness, hang in
+            let model = harness.model
+            let files = try #require(model.clips.first { $0.kind == .files }).id
+            let ids = isMix ? [try harness.id("b"), files] : [files]
+            let pasting = Task { await model.perform(.paste, on: ids) }
+            #expect(await waitUntil { hang.count == 2 })
+            harness.mac.copy("another app's")
+            hang.letGo()
+            await pasting.value
+            #expect(harness.mac.log.filter { $0 == "press" }.count == ids.count)
+            #expect(harness.mac.written.map(\.urls.count) == (isMix ? [0, 1] : [1]))
+            #expect(!model.isOpen && harness.requests.notices.isEmpty)
+        }
+    }
+
+    /// ⌘2 is the older of the two, however long it waits for the results.
+    @Test func aCopyAfterAQuickPasteWins() async throws {
+        try await Harness.run { harness async throws in
+            let model = harness.model
+            try await harness.open(with: "pear 1", "pear 2", "other")
+            let busy = await harness.keepStoreBusy()
+            model.search = "pear"
+            let pasting = Task { await model.quickPaste(2) }
+            try await Task.sleep(for: .milliseconds(30))
+            let copying = model.press(.copy)
+            try await Task.sleep(for: .milliseconds(30))
+            #expect(model.awaitsSelection)
+            harness.store.letGo()
+            try await busy.value
+            await pasting.value
+            await copying.value
+            // Either may be done first. A paste would end with "press".
+            #expect(harness.mac.log.last { $0 != "released" } == "write")
+        }
+    }
+
+    @Test func aPasteThatFailsDropsNoCopy() async throws {
+        try await Harness.run { harness async throws in
+            let (ids, gate) = try await savePictures(in: harness, slow: "1")
+            let reading = Task { await harness.model.perform(.copyImageText, on: [ids[0]]) }
+            #expect(await waitUntil { gate.waiting == 1 })
+            harness.mac.takesItems = false
+            await harness.model.perform(.paste, on: [try harness.id("text")])
+            #expect(harness.requests.notices == [.failed])
+            harness.mac.takesItems = true
+            gate.open()
+            await reading.value
+            #expect(harness.written == ["1"])
+        }
+    }
 }

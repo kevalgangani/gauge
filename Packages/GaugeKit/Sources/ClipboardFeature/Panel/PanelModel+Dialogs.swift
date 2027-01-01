@@ -1,5 +1,24 @@
 import Foundation
 
+/// What the panel asks before it does something.
+enum PanelDialog: Equatable {
+    /// Changing a text. ``PanelModel/text(of:)`` has all of it.
+    case edit(Clip)
+    case rename(Clip)
+    /// Making a collection, and putting these items into it.
+    case newCollection(for: [Int64])
+    /// Whether these items are to be deleted.
+    case delete([Int64])
+}
+
+/// What went wrong, for the panel to say. It has nothing of what was copied.
+enum PanelProblem: Equatable {
+    /// The list couldn't be read.
+    case loading
+    /// What the user wanted last wasn't done.
+    case action
+}
+
 /// What the panel's dialogs do once the user confirms them. Each closes its dialog when that worked.
 extension PanelModel {
     /// The whole text of `id`, for editing; nil when it can't be read, and ``problem`` says so. Also nil when the panel

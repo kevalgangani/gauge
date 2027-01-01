@@ -1,3 +1,4 @@
+import GaugeUI
 import SwiftUI
 
 /// Everything in the panel, each thing where the plan has it.

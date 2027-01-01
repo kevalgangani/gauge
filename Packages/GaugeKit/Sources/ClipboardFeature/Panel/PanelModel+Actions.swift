@@ -14,7 +14,7 @@ enum PanelAction: Hashable {
 }
 
 /// Which of several actions may still put something on the clipboard: the one that was begun last wins, whichever has
-/// read its items first, and what another app copied since stays.
+/// read its items first. What another app copied since stays, unless the user pastes.
 struct PanelTurn {
     let number: Int
     /// ``Paster/otherCopies`` when it was begun.
@@ -87,10 +87,15 @@ extension PanelModel {
     /// `ids`: what it is for, as a menu or dialog has it. They needn't be selected or listed any more, and those that
     /// were deleted are left out. Without them it is for what is selected. Right after typing it waits for the results
     /// then, but deletes nothing: nobody has seen what that would be.
-    func perform(_ action: PanelAction, on ids: [Int64]? = nil) async {
-        noteChoice()
+    func perform(_ action: PanelAction, on ids: [Int64]? = nil) async { await perform(action, on: ids, nextTurn()) }
+
+    private func nextTurn() -> PanelTurn {
         lastTurn += 1
-        let turn = PanelTurn(number: lastTurn, otherCopies: paster.otherCopies)
+        return PanelTurn(number: lastTurn, otherCopies: paster.otherCopies)
+    }
+
+    private func perform(_ action: PanelAction, on ids: [Int64]?, _ turn: PanelTurn) async {
+        noteChoice()
         // A menu says which of the two it means.
         let isToggle = action == .pin && ids == nil
         let ids = ids ?? (action == .delete ? idsToDelete : nil)
@@ -140,9 +145,10 @@ extension PanelModel {
 
     /// Pastes the item at place `number` of the list, counted from 1.
     func quickPaste(_ number: Int) async {
+        let turn = nextTurn()
         guard await isReady(), clips.indices.contains(number - 1) else { return }
         select(clips[number - 1].id, extending: false, range: false)
-        await perform(.paste)
+        await perform(.paste, on: nil, turn)
     }
 
     private func ask(_ action: PanelAction, about chosen: [Clip]) {
@@ -160,8 +166,9 @@ extension PanelModel {
         guard !isPasting else { return }
         let app = app
         let items = await contents(of: clips)
-        // The user may have pressed the key again.
-        guard !items.isEmpty, !isPasting, mayWrite(turn) else { return }
+        // The user may have pressed the key again, or copied something here. What another app copied stops no paste
+        // that was asked for.
+        guard !items.isEmpty, !isPasting, turn.number > writtenTurn else { return }
         isPasting = true
         defer {
             isPasting = false
@@ -172,11 +179,14 @@ extension PanelModel {
             closePanel()
             didClose()
         }
+        await waitForReturn(of: app)
+        // Here too, only what the user copied in the panel meanwhile stops it.
+        guard turn.number > writtenTurn else { return }
         let written = writtenTurn
         writtenTurn = turn.number
         let outcome = await paster.paste(items.map(\.content), plainText: plainText, into: app)
         // It put nothing there.
-        if outcome == .refused, writtenTurn == turn.number { writtenTurn = written }
+        if [.refused, .failed].contains(outcome), writtenTurn == turn.number { writtenTurn = written }
         let done =
             switch outcome {
             case .pasted, .copied: items.count
@@ -185,6 +195,19 @@ extension PanelModel {
             }
         await moveToFront(items.prefix(done).map(\.id))
         await keepSelected(items.dropFirst(done).map(\.id))
+    }
+
+    /// How long an app that gets the focus back from a dropdown of Gauge is waited for.
+    static let returnTime: Duration = .seconds(1)
+    private static let returnSteps = 20
+
+    /// Waits while Gauge is still in front, until `app` or another one is. It is at most ``returnTime``.
+    private func waitForReturn(of app: pid_t?) async {
+        guard app != nil, !isOpen else { return }
+        for _ in 0..<Self.returnSteps {
+            guard recorder.mac.frontPID() == getpid() else { return }
+            await recorder.mac.sleep(Self.returnTime / Self.returnSteps)
+        }
     }
 
     /// Whether nothing was put on the clipboard that is newer than `turn`.

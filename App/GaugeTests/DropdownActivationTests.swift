@@ -43,5 +43,8 @@ private final class RecordingActivator: DropdownActivating {
         steps.append("makeKey")
     }
 
-    func returnFocus() { steps.append("returnFocus") }
+    func returnFocus() -> pid_t? {
+        steps.append("returnFocus")
+        return nil
+    }
 }
