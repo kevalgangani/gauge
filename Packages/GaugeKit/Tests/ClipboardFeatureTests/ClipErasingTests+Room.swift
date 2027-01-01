@@ -111,6 +111,21 @@ extension ClipErasingTests {
         }
     }
 
+    /// When the room goes on the way, what is left is the newest.
+    @Test(arguments: [Deletion.old, .tooMuch]) func theOldestGoFirst(deletion: Deletion) async throws {
+        try await Harness.run { harness in
+            let ids = try await fill(harness, 100)
+            // Where an item is in the list counts, not when it was first copied.
+            try await harness.store.touch([ids[0]])
+            harness.wait(1)
+            harness.setFreeSpace(.max, Self.little)
+            await #expect(throws: Self.noRoom) { try await deletion.run(harness.store, ids) }
+            let left = try await harness.store.clips(.all, kind: nil, matching: "", offset: 0, limit: 200).map(\.id)
+            #expect(left.count < 100)
+            #expect(left == Array(([ids[0]] + ids.dropFirst().reversed()).prefix(left.count)))
+        }
+    }
+
     /// The same disk for real: what a small deletion asks for is enough, in a history with much in it.
     @Test(arguments: [(1, 10), (1, 60_000), (5, 1_000), (20, 100), (150, 100), (30, 9_000)])
     func aDeletionTakesNoMoreRoomThanItAsksFor(count: Int, length: Int) async throws {

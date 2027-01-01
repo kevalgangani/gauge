@@ -65,12 +65,13 @@ extension ClipStore {
         var ids = try reading { database in
             try database.rows(
                 """
-                SELECT id FROM (
-                    SELECT id, date, SUM(clips.byteCount + indexBytes + COALESCE(previews.byteCount, 0))
+                SELECT id, position FROM (
+                    SELECT id, position, SUM(clips.byteCount + indexBytes + COALESCE(previews.byteCount, 0))
                         OVER (ORDER BY position DESC) AS total
                     FROM clips LEFT JOIN previews ON clip = id WHERE \(Self.isLoose) AND date >= ?1)
                 WHERE total > ?2
-                UNION ALL SELECT id FROM clips WHERE \(Self.isLoose) AND date < ?1
+                UNION ALL SELECT id, position FROM clips WHERE \(Self.isLoose) AND date < ?1
+                ORDER BY position
                 """, oldest, limit
             ) { $0.int64(at: 0) }[...]
         }
