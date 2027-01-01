@@ -101,37 +101,25 @@ import Testing
         }
     }
 
-    /// `optimizes`: as where SQLite can't erase from the index piece by piece. `others` are deleted with it: many
-    /// at once are erased in another way than one.
-    @Test(arguments: [false, true], [0, 100])
-    func deletedTextIsNowhereInTheFile(optimizes: Bool, others: Int) async throws {
+    /// Only the start of a very long text is indexed: the rest would keep the store busy for seconds.
+    @Test func aLongTextIsFoundByItsStart() async throws {
         try await Harness.run { harness in
-            let store = harness.store
-            if optimizes { try await store.eraseByOptimizingForTesting() }
-            try await harness.save("something else")
-            let deleted = try await harness.save("qxzjvk")
-            let edited = try await harness.save("wqyxgf")
-            for number in 0..<50 { try await harness.save("filler \(number)") }
-            try await store.rename(deleted.id, to: "jzqwvx")
-            var ids = [deleted.id]
-            for number in 0..<others { ids.append(try await harness.save("other \(number)").id) }
-            try harness.database().execute("PRAGMA wal_checkpoint(TRUNCATE)")
-            let before = try Data(contentsOf: harness.file)
-            #expect(before.range(of: Data("qxzjvk".utf8)) != nil)
-
-            try await store.delete(ids)
-            _ = try await store.replaceText(edited.id, with: "plain")
-            // Nobody has to wait for a checkpoint: what is deleted is gone at once.
-            for suffix in ["", "-wal"] {
-                let bytes = try Data(contentsOf: URL(filePath: harness.file.path + suffix))
-                for word in ["qxzjvk", "wqyxgf", "jzqwvx"] {
-                    for start in 0...3 {
-                        let piece = String(word.dropFirst(start).prefix(3))
-                        #expect(bytes.range(of: Data(piece.utf8)) == nil, "\(piece) in \(suffix)")
+            let start = "first " + String(repeating: "x", count: 499_970)
+            // Two bytes each, so the limit is in the middle of one.
+            let text = start + " border" + String(repeating: "é", count: 30) + " beyond"
+            let clip = try await harness.save(text, from: "Notes")
+            for store in [harness.store, try await harness.reopened()] {
+                for name in ["Label", "Other"] {
+                    for query in ["first", "border", "notes"] {
+                        #expect(try await store.count(.all, kind: nil, matching: query) == 1, "\(query)")
                     }
+                    #expect(try await store.count(.all, kind: nil, matching: "beyond") == 0)
+                    try await store.rename(clip.id, to: name)
+                    #expect(try await store.count(.all, kind: nil, matching: name) == 1)
                 }
             }
-            #expect(try await harness.list(matching: "filler").count == 50)
+            let content = try harness.database().scalarText("SELECT content FROM search") ?? ""
+            #expect(content.utf8.count <= 500_020 && !content.contains("\u{FFFD}"))
         }
     }
 }

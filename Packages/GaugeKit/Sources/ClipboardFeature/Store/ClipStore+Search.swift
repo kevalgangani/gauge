@@ -87,27 +87,70 @@ extension ClipStore {
     /// How many texts are erased from the index one by one. From about here on, writing it anew is faster.
     private static let erasedOneByOne = 30
 
-    /// Brings what the search knows of `id` up to date: nothing when it is hidden. `text` is its whole text, if it
-    /// is at hand.
-    func index(_ id: Int64, text: String? = nil, in database: SQLiteDatabase, _ edit: inout Edit) throws {
+    /// How many bytes of a text, in UTF-8, the search knows. Indexing is most of the work of saving, and a text of
+    /// 48 MB would keep the store busy for many seconds.
+    static let indexedLength = 500_000
+
+    /// How much room a byte takes in `search`, where the text is once more beside its pieces. Measured with SQLite
+    /// 3.54 in texts of 60 to 60,000 bytes: 3.5 to 5.9 for prose, and 4.1 to 5.7 for random words, not counting what
+    /// a rewrite of the file gives back.
+    private static let indexFactor = 5
+
+    /// Brings what the search knows of `id` up to date: nothing when it is hidden.
+    func index(_ id: Int64, in database: SQLiteDatabase, _ edit: inout Edit) throws {
         guard let clip = try clip(id, in: database) else { return }
         let old = try database.rows("SELECT content FROM search WHERE rowid = ?", id) { $0.text(at: 0) }.first
         var new: String?
         if !clip.isSecret {
-            let whole = try text ?? wholeText(of: id, in: database) ?? clip.excerpt
             let parts = [
-                clip.name, clip.source.name, clip.preview?.title, clip.preview?.site, clip.imageText, whole,
+                clip.name, clip.source.name, clip.preview?.title, clip.preview?.site, clip.imageText,
+                try indexedText(of: id, in: database) ?? clip.excerpt,
             ]
             // No word of a query has a new line in it, so none is found across two of them.
             new = Self.folded(parts.compactMap(\.self).joined(separator: "\n"))
         }
         guard old != new else { return }
-        try unindex(id, in: database, &edit)
+        if old != nil { try unindex(id, in: database, &edit) }
         if let new { try database.run("INSERT INTO search(rowid, content) VALUES (?, ?)", id, new) }
+        let size = (new?.utf8.count ?? 0) * Self.indexFactor
+        try database.run("UPDATE clips SET indexBytes = ? WHERE id = ?", size, id)
     }
 
-    /// Takes `id` out of the search.
+    /// The start of the text of `id`, without reading the rest of it; nil when its file is gone.
+    private func indexedText(of id: Int64, in database: SQLiteDatabase) throws -> String? {
+        // One byte more tells whether the text goes on.
+        let limit = Self.indexedLength + 1
+        let own = try database.rows(
+            "SELECT substr(CAST(text AS BLOB), 1, ?) FROM clips WHERE id = ? AND text IS NOT NULL", limit, id
+        ) { $0.data(at: 0) }
+        if let own = own.first { return Self.start(of: own) }
+        let form = try database.rows(
+            "SELECT substr(data, 1, ?), file FROM forms WHERE clip = ? AND ordinal = 0", limit, id
+        ) { row in
+            guard let name = row.optionalText(at: 1) else { return row.data(at: 0) as Data? }
+            return try files.read(ClipFiles.File(folder: .blobs, name: name), limit: limit)
+        }
+        return form.first?.map(Self.start(of:))
+    }
+
+    /// The text in `data`, which has one byte more than is indexed if the text goes on: then it ends before the
+    /// character that may be cut in two.
+    private static func start(of data: Data) -> String {
+        let bytes = [UInt8](data)
+        var end = min(bytes.count, indexedLength)
+        // not the first byte of a letter
+        while end < bytes.count, end > 0, bytes[end] & 0xC0 == 0x80 { end -= 1 }
+        // The bytes are from a text, and cut between two letters.
+        // swiftlint:disable:next optional_data_string_conversion
+        var text = String(decoding: bytes[..<end], as: UTF8.self)
+        // An accent of the last one may be what comes next.
+        if end < bytes.count { text.removeLast() }
+        return text
+    }
+
+    /// Takes `id` out of the search, if it is in there.
     func unindex(_ id: Int64, in database: SQLiteDatabase, _ edit: inout Edit) throws {
+        guard try !database.rows("SELECT 1 FROM search WHERE rowid = ?", id, read: { _ in }).isEmpty else { return }
         edit.erases = true
         edit.unindexed += 1
         if edit.unindexed > Self.erasedOneByOne { try stopErasingIndex(in: database) }

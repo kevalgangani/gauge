@@ -1,12 +1,12 @@
 import Foundation
 import GaugeCore
-import SQLiteKit
 import os
 
 /// The store's folder: the database, and the two folders with what is too large for it.
 ///
 /// The names of the files in them are made here. None comes from what was copied, and one that isn't of this kind
-/// is never used as a path, so nothing outside the two folders can be read or deleted through it.
+/// is never used as a path, so nothing outside the two folders can be read or deleted through it. Nor through a link
+/// that someone puts in place of one of them: each is looked at right before it is used.
 struct ClipFiles: Sendable {
     /// One of the folders.
     enum Folder: String, CaseIterable {
@@ -33,16 +33,25 @@ struct ClipFiles: Sendable {
         excluded.isExcludedFromBackup = true
         var directory = directory
         try directory.setResourceValues(excluded)
-        for folder in Folder.allCases {
-            let url = url(of: folder)
-            // A link to another folder would have that one cleaned. Removing it leaves the other folder alone.
-            let type = try? FileManager.default.attributesOfItem(atPath: url.path)[.type] as? FileAttributeType
-            if let type, type != .typeDirectory { try FileManager.default.removeItem(atPath: url.path) }
-            try Self.makeFolder(url)
-        }
+        for folder in Folder.allCases { try secure(folder) }
     }
 
-    private static func makeFolder(_ url: URL) throws {
+    /// Makes sure that `folder` is a folder of the store's own. A link to another one is removed, which leaves that
+    /// one alone.
+    private func secure(_ folder: Folder) throws {
+        let url = url(of: folder)
+        let type = Self.type(of: url)
+        if type == .typeDirectory { return }
+        if type != nil { try FileManager.default.removeItem(atPath: url.path) }
+        try Self.makeFolder(url)
+    }
+
+    /// What is at `url`, without following a link; nil for nothing.
+    static func type(of url: URL) -> FileAttributeType? {
+        (try? FileManager.default.attributesOfItem(atPath: url.path))?[.type] as? FileAttributeType
+    }
+
+    static func makeFolder(_ url: URL) throws {
         try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
         try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: url.path)
     }
@@ -56,13 +65,18 @@ struct ClipFiles: Sendable {
 
     // MARK: Files
 
-    /// Puts `data` in a new file.
+    /// Puts `data` in a new file. It is on the disk when this returns, so a row that names it is never there first.
     func write(_ data: Data, to folder: Folder) throws -> File {
+        try secure(folder)
         let file = File(folder: folder, name: UUID().uuidString)
         let url = url(of: file)
         do {
             try data.write(to: url, options: .withoutOverwriting)
             try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
+            let handle = try FileHandle(forUpdating: url)
+            defer { try? handle.close() }
+            // Some disks can't do the first, which also empties the disk's own memory.
+            if fcntl(handle.fileDescriptor, F_FULLFSYNC) != 0 { try handle.synchronize() }
         } catch {
             // A full disk leaves a part of it.
             remove([file])
@@ -71,10 +85,13 @@ struct ClipFiles: Sendable {
         return file
     }
 
-    /// What is in `file`; nil when it is gone.
-    func read(_ file: File) throws -> Data? {
+    /// What is in `file`, or its first `limit` bytes; nil when it is gone.
+    func read(_ file: File, limit: Int? = nil) throws -> Data? {
         do {
-            return try Data(contentsOf: url(of: file))
+            guard let limit else { return try Data(contentsOf: url(of: file)) }
+            let handle = try FileHandle(forReadingFrom: url(of: file))
+            defer { try? handle.close() }
+            return try handle.read(upToCount: limit) ?? Data()
         } catch let error as CocoaError where error.code == .fileReadNoSuchFile {
             return nil
         }
@@ -88,23 +105,24 @@ struct ClipFiles: Sendable {
 
     /// Deletes `files`. One that stays is logged, and the next cleaning tries again.
     func remove(_ files: some Sequence<File>) {
-        for file in files { Self.remove(url(of: file)) }
+        for file in files where Self.type(of: url(of: file.folder)) == .typeDirectory { Self.remove(url(of: file)) }
     }
 
     /// Deletes every file in the two folders that isn't one of `kept`. Folders in them stay: none is the store's.
     func removeAll(except kept: Set<File>) throws {
         for folder in Folder.allCases {
+            try secure(folder)
             let folderURL = url(of: folder)
             for name in try FileManager.default.contentsOfDirectory(atPath: folderURL.path)
             where !kept.contains(File(folder: folder, name: name)) {
                 let url = folderURL.appendingPathComponent(name)
-                let type = try? FileManager.default.attributesOfItem(atPath: url.path)[.type] as? FileAttributeType
-                if type != .typeDirectory { Self.remove(url) }
+                if Self.type(of: url) != .typeDirectory { Self.remove(url) }
             }
         }
     }
 
-    private static func remove(_ url: URL) {
+    /// Deletes what is at `url`; of a link, only the link. What stays is logged.
+    static func remove(_ url: URL) {
         do {
             try FileManager.default.removeItem(atPath: url.path)
         } catch CocoaError.fileNoSuchFile {
@@ -112,73 +130,5 @@ struct ClipFiles: Sendable {
         } catch {
             logger.error("Couldn't delete a file of the history: \((error as NSError).code, privacy: .public)")
         }
-    }
-
-    // MARK: The database
-
-    private var database: URL { directory.appendingPathComponent(ClipStore.fileName) }
-
-    /// Opens the database or makes one. A damaged file is replaced, and one of a newer Gauge moved aside.
-    func openDatabase() throws -> SQLiteDatabase {
-        do {
-            if let database = try existingDatabase() { return database }
-        } catch let error as SQLiteError where error.isCorruption {
-            Self.logger.error("The history is damaged, starting a new one: \(error.code, privacy: .public)")
-            removeDatabase()
-        }
-        return try newDatabase()
-    }
-
-    /// Makes an empty database, in place of a damaged one if there is one.
-    func replaceDatabase() throws -> SQLiteDatabase {
-        removeDatabase()
-        return try newDatabase()
-    }
-
-    private func newDatabase() throws -> SQLiteDatabase {
-        guard let database = try existingDatabase() else {
-            // not a text: it is never shown
-            throw SQLiteError.cantOpen("The newer file couldn't be moved aside")
-        }
-        return database
-    }
-
-    /// The database, made if there is none; nil after moving aside one that a newer Gauge wrote.
-    private func existingDatabase() throws -> SQLiteDatabase? {
-        let path = database.path
-        // SQLite gives its companion files the permissions of this one.
-        if !FileManager.default.fileExists(atPath: path) { try Data().write(to: database) }
-        for file in Self.fileSet(of: database) where FileManager.default.fileExists(atPath: file.path) {
-            try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: file.path)
-        }
-        let opened = try SQLiteDatabase(url: database)
-        guard case .newer(let version) = try ClipSchema.open(opened) else { return opened }
-        opened.close()
-        Self.logger.notice("The history has the newer version \(version, privacy: .public); moving it aside")
-        try moveAside()
-        return nil
-    }
-
-    private static func fileSet(of url: URL) -> [URL] {
-        ["", "-wal", "-shm"].map { URL(fileURLWithPath: url.path + $0) }
-    }
-
-    private func removeDatabase() {
-        for file in Self.fileSet(of: database) { Self.remove(file) }
-    }
-
-    /// Moves the database and the files it refers to, in place of any moved before.
-    private func moveAside() throws {
-        let aside = directory.appendingPathComponent(ClipStore.unsupportedFileName)
-        var moves = Array(zip(Self.fileSet(of: database), Self.fileSet(of: aside)))
-        for folder in Folder.allCases {
-            moves.append((url(of: folder), directory.appendingPathComponent(folder.rawValue + ".unsupported")))
-        }
-        for (source, target) in moves {
-            Self.remove(target)
-            guard FileManager.default.fileExists(atPath: source.path) else { continue }
-            try FileManager.default.moveItem(at: source, to: target)
-        }
-        try prepare()
     }
 }

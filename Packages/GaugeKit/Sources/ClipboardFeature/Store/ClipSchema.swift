@@ -7,11 +7,13 @@ enum ClipSchema {
     /// The version this build writes.
     static let version: Int64 = 1
 
-    /// Settings of the connection, applied every time the file is opened. What is deleted is overwritten, and
-    /// SQLite's temporary files would be outside the store's folder, so there are none.
+    /// Settings of the connection, applied every time the file is opened. What is deleted is overwritten, as far as
+    /// SQLite does that; see ``ClipStore/rewrite()``. Its temporary files would be outside the store's folder, so
+    /// they are in memory.
     private static let pragmas = """
         PRAGMA journal_mode = WAL;
         PRAGMA synchronous = NORMAL;
+        PRAGMA checkpoint_fullfsync = ON;
         PRAGMA busy_timeout = 2000;
         PRAGMA secure_delete = ON;
         PRAGMA foreign_keys = ON;
@@ -25,6 +27,8 @@ enum ClipSchema {
     /// - `clips.staysShown`: the user said that it isn't to be hidden.
     /// - `clips.text`: the whole text, unless the first form is exactly that.
     /// - `forms.file`: the file the data is in, when it is too large for the table.
+    /// - `clips.indexBytes`: about how much room the item takes in `search`.
+    /// - `meta`: what the store has to remember, such as ``oweRewrite``.
     /// - `search`: a row for every item that isn't hidden, with the item's `id` as its `rowid`.
     private static let createV1 = """
         CREATE TABLE IF NOT EXISTS collections(
@@ -37,7 +41,8 @@ enum ClipSchema {
             hasStyles INTEGER NOT NULL DEFAULT 0, byteCount INTEGER NOT NULL DEFAULT 0,
             characterCount INTEGER NOT NULL DEFAULT 0, width REAL, height REAL, sourceID TEXT, sourceName TEXT,
             isOtherDevice INTEGER NOT NULL DEFAULT 0, name TEXT, excerpt TEXT NOT NULL DEFAULT '', imageText TEXT,
-            text TEXT);
+            text TEXT, indexBytes INTEGER NOT NULL DEFAULT 0);
+        CREATE TABLE IF NOT EXISTS meta(key TEXT PRIMARY KEY, value INTEGER NOT NULL);
         CREATE TABLE IF NOT EXISTS forms(
             clip INTEGER NOT NULL REFERENCES clips(id) ON DELETE CASCADE, ordinal INTEGER NOT NULL,
             type TEXT NOT NULL, data BLOB, file TEXT, PRIMARY KEY (clip, ordinal));
@@ -47,16 +52,17 @@ enum ClipSchema {
         CREATE VIRTUAL TABLE IF NOT EXISTS search USING fts5(content, tokenize='trigram');
         """
 
-    /// Each table's columns in version 1, in order.
-    private static let columns = [
+    /// Each table with its columns in version 1, in order. A table is after those it refers to.
+    private static let tables: KeyValuePairs = [
         "collections": ["id", "name", "color"],
         "clips": [
             "id", "digest", "position", "kind", "date", "isPinned", "collection", "isSecret", "staysShown",
             "hasStyles", "byteCount", "characterCount", "width", "height", "sourceID", "sourceName", "isOtherDevice",
-            "name", "excerpt", "imageText", "text",
+            "name", "excerpt", "imageText", "text", "indexBytes",
         ],
         "forms": ["clip", "ordinal", "type", "data", "file"],
         "previews": ["clip", "state", "title", "site", "imageFile", "iconFile", "tries", "byteCount"],
+        "meta": ["key", "value"],
         "search": ["content"],
     ]
 
@@ -82,16 +88,71 @@ enum ClipSchema {
                 try database.execute("PRAGMA user_version = \(version)")
             }
         }
-        for (table, expected) in columns {
-            let sql = "SELECT name FROM pragma_table_info(?) ORDER BY cid"
-            guard try database.rows(sql, table, read: { $0.text(at: 0) }) == expected else {
-                throw SQLiteError.corruption("")
-            }
+        do {
+            for (table, columns) in tables { try check(table, has: columns, in: "main", of: database) }
+            _ = try database.scalarInteger("SELECT rowid FROM search LIMIT 1")
+        } catch let error as SQLiteError where error.code == 1 {
+            // SQLITE_ERROR is what the index gives for itself when it can't be read at all.
+            throw SQLiteError.corruption("")
         }
         // After the check: on another table of this name it would fail, as if the disk were at fault.
         try database.execute("CREATE INDEX IF NOT EXISTS clipsByPosition ON clips(position)")
         return .ready
     }
+
+    private static func check(
+        _ table: String, has columns: [String], in schema: String, of database: SQLiteDatabase
+    ) throws {
+        let sql = "SELECT name FROM pragma_table_info(?, ?) ORDER BY cid"
+        guard try database.rows(sql, table, schema, read: { $0.text(at: 0) }) == columns else {
+            throw SQLiteError.corruption("")
+        }
+    }
+
+    /// Copies all but the search's index from the database at `path` to `new`, which is empty. Throws a corruption
+    /// error when any of it can't be read or isn't what it should be.
+    static func copyTables(from path: String, to new: SQLiteDatabase) throws {
+        // not a text: SQL
+        try new.run("ATTACH DATABASE ? AS old", path)
+        guard try new.scalarInteger("PRAGMA old.user_version") == version else { throw SQLiteError.corruption("") }
+        do {
+            try new.transaction {
+                for (table, columns) in tables where table != "search" {
+                    try check(table, has: columns, in: "old", of: new)
+                    let names = columns.joined(separator: ", ")
+                    // Without its indexes: one of them may be what is damaged.
+                    // not a text: SQL
+                    try new.execute("INSERT INTO main.\(table)(\(names)) SELECT \(names) FROM old.\(table) NOT INDEXED")
+                }
+                // The numbers that were given out, also those of deleted items.
+                try new.execute(
+                    // not a text: SQL
+                    """
+                    DELETE FROM main.sqlite_sequence;
+                    INSERT INTO main.sqlite_sequence(name, seq) SELECT name, seq FROM old.sqlite_sequence;
+                    """)
+            }
+        } catch let error as SQLiteError where error.code == 19 {
+            // SQLITE_CONSTRAINT: a value that the table can't have had.
+            throw SQLiteError.corruption("")
+        }
+        // not a text: SQL
+        try new.execute("DETACH DATABASE old")
+    }
+
+    /// Writes SQLite's log of changes to the file and empties it, as what was deleted is still in there. False when
+    /// another connection is in the way.
+    static func emptyLog(of database: SQLiteDatabase) throws -> Bool {
+        // That it was busy is no error, but the first column of a row.
+        try database.scalarInteger("PRAGMA wal_checkpoint(TRUNCATE)") == 0
+    }
+
+    /// Remembers that the file is to be rewritten, in the transaction that deletes something.
+    static let oweRewrite = "INSERT OR IGNORE INTO meta(key, value) VALUES ('owesRewrite', 1)"  // not a text: SQL
+    /// Whether something was deleted since the file was last rewritten.
+    static let owesRewrite = "SELECT value FROM meta WHERE key = 'owesRewrite'"
+    /// Says that the file was rewritten.
+    static let rewritten = "DELETE FROM meta WHERE key = 'owesRewrite'"
 
     /// Has the index for the search erase the pieces of a text with the text; otherwise they stay in the file.
     /// False where SQLite can't, and then ``optimizeIndex`` must be run after each deletion.

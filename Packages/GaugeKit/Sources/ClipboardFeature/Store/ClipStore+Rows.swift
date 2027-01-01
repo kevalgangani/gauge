@@ -103,14 +103,6 @@ extension ClipStore {
         return forms.contains(nil) ? nil : forms.compactMap(\.self)
     }
 
-    /// The whole text of `id`; nil when its file is gone.
-    func wholeText(of id: Int64, in database: SQLiteDatabase) throws -> String? {
-        let text = try database.rows("SELECT text FROM clips WHERE id = ?", id) { $0.optionalText(at: 0) }
-        guard let text = text.first else { return nil }
-        if let text { return text }
-        return try forms(of: id, in: database).map(Self.text(of:))
-    }
-
     /// The text of an item whose first form is exactly that.
     static func text(of forms: [ClipForm]) -> String {
         // `String(bytes:encoding:)` leaves out the mark some texts start with. These bytes are from a text.
@@ -182,6 +174,7 @@ extension ClipStore {
     /// Saves the text found in the picture `id`. An empty one says that there is none, and nil that nobody looked.
     func setImageText(_ text: String?, _ id: Int64) throws {
         try changing { database, edit in
+            if try clip(id, in: database)?.imageText != nil { edit.erases = true }
             try database.run("UPDATE clips SET imageText = ? WHERE id = ?", text, id)
             try index(id, in: database, &edit)
         }

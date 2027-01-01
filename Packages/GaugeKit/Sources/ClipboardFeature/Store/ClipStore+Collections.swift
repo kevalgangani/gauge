@@ -28,8 +28,9 @@ extension ClipStore {
 
     /// Changes the name and color of `id`. Throws a ``CollectionNameError`` when it can't have this name.
     func renameCollection(_ id: Int64, to name: String, _ color: CollectionColor) throws {
-        try changing { database, _ in
+        try changing { database, edit in
             let name = try freeName(name, for: id, in: database)
+            edit.erases = true
             try database.run("UPDATE collections SET name = ?, color = ? WHERE id = ?", name, color.rawValue, id)
         }
     }
@@ -47,7 +48,10 @@ extension ClipStore {
 
     /// Deletes the collection `id`. Its items stay in the history, and age like others from then on.
     func deleteCollection(_ id: Int64) throws {
-        try changing { database, _ in try database.run("DELETE FROM collections WHERE id = ?", id) }
+        try changing { database, edit in
+            edit.erases = true
+            try database.run("DELETE FROM collections WHERE id = ?", id)
+        }
     }
 
     /// Puts `ids` into a collection, out of the one they were in; nil puts them in none.

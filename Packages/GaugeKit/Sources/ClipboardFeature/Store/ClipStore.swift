@@ -9,8 +9,8 @@ import SQLiteKit
 actor ClipStore {
     /// The database's file name inside the store's folder.
     static let fileName = "Clipboard.sqlite"
-    /// Where a database written by a newer Gauge is moved, so an upgrade can find it again.
-    static let unsupportedFileName = "Clipboard.unsupported.sqlite"
+    /// The folder inside it where the history of a newer Gauge is moved, so an upgrade can find it again.
+    static let unsupportedFolderName = "Clipboard.unsupported"
     /// The most bytes of a form that are in the database; more go to a file.
     static let blobLimit = 65_536
 
@@ -20,7 +20,7 @@ actor ClipStore {
         var written: [ClipFiles.File] = []
         /// The files nobody refers to once it is saved.
         var obsolete: [ClipFiles.File] = []
-        /// Whether something that was copied was deleted, and must be gone from the file too.
+        /// Whether something that was copied or typed was deleted or replaced, and is to go from the files too.
         var erases = false
         /// How many items it took out of the search's index.
         var unindexed = 0
@@ -32,33 +32,39 @@ actor ClipStore {
     private var wasOpened = false
     /// Whether SQLite erases a deleted text from the search's index by itself.
     private var erasesIndex = true
+    private let mayEraseIndex: Bool
+    /// Whether nothing that was deleted is in SQLite's log of changes, and all that was deleted is so on the disk.
+    private(set) var isLogEmpty = false
+    /// When ``rewrite()`` last ran.
+    var lastRewrite: Date?
     private let announcer = ClipAnnouncer()
 
     /// A store in `directory`, which is its own: others mustn't put anything there. Nothing is read or written
-    /// until ``open()``.
-    init(directory: URL, now: @escaping @Sendable () -> Date = { Date() }) {
+    /// until ``open()``. With `erasesIndex` false it does as where SQLite can't erase a text from the search's index.
+    init(directory: URL, erasesIndex: Bool = true, now: @escaping @Sendable () -> Date = { Date() }) {
+        mayEraseIndex = erasesIndex
         files = ClipFiles(directory: directory)
         self.now = now
     }
 
-    /// Opens the history or makes an empty one. A damaged file is replaced and a newer one moved aside.
+    /// Opens the history or makes an empty one. One from a newer Gauge is moved aside. Of a damaged one all is kept but
+    /// the search's index, which is made anew; if more than that is damaged, it is replaced.
     func open() throws {
         guard database == nil else { return }
-        try ClipStoreError.translating {
-            try files.prepare()
-            use(try files.openDatabase())
-        }
+        try ClipStoreError.translating { use(try openDatabase()) }
         wasOpened = true
+        // After a crash, what was deleted may still be in the log.
+        emptyLog()
     }
 
     private func use(_ database: SQLiteDatabase) {
         self.database = database
-        erasesIndex = ClipSchema.erasesIndex(of: database)
+        eraseFromIndex(in: database)
     }
 
-    /// Ends the erasing by SQLite itself, as if it couldn't, to test what is done instead.
-    func eraseByOptimizingForTesting() throws {
-        try reading { try stopErasingIndex(in: $0) }
+    /// Has SQLite erase a deleted text from the search's index, if it can.
+    private func eraseFromIndex(in database: SQLiteDatabase) {
+        erasesIndex = mayEraseIndex && ClipSchema.erasesIndex(of: database)
     }
 
     /// Has the index written anew at the end of a change, in place of erasing every text from it.
@@ -78,31 +84,34 @@ actor ClipStore {
 
     // MARK: Working with the database
 
-    /// Runs `body` on the open database. When SQLite finds it damaged, an empty one takes its place.
+    /// Runs `body` on the open database. When SQLite finds only the search's index damaged, that is made anew and
+    /// `body` runs once more. When more is damaged, an empty database takes its place and this throws.
     func reading<T>(_ body: (SQLiteDatabase) throws -> T) throws -> T {
         guard wasOpened else { throw ClipStoreError.notOpen }
-        // The damaged file couldn't be replaced; try again until it works.
+        // It was damaged and couldn't be replaced; try again until it works.
         if database == nil { try open() }
         guard let database else { throw ClipStoreError.notOpen }
         do {
             return try ClipStoreError.translating { try body(database) }
         } catch let error as ClipStoreError where error.isCorruption {
-            replaceDatabase(after: error)
-            throw error
+            guard recover(), let database = self.database else { throw error }
+            return try ClipStoreError.translating { try body(database) }
         }
     }
 
-    private func replaceDatabase(after error: ClipStoreError) {
-        ClipFiles.logger.error(
-            "The history is damaged, starting a new one: \(String(describing: error), privacy: .public)")
+    /// Puts the damaged database right. True when nothing was lost.
+    private func recover() -> Bool {
         database?.close()
         database = nil
+        defer { announcer.announce() }
         do {
-            use(try ClipStoreError.translating { try files.replaceDatabase() })
+            let (database, isWhole) = try ClipStoreError.translating { try recoveredDatabase() }
+            use(database)
+            return isWhole
         } catch {
-            ClipFiles.logger.error("Couldn't make a new history: \(String(describing: error), privacy: .public)")
+            ClipFiles.logger.error("Couldn't recover the history: \(String(describing: error), privacy: .public)")
+            return false
         }
-        announcer.announce()
     }
 
     /// Runs `body` in a transaction, and says that something changed.
@@ -110,17 +119,23 @@ actor ClipStore {
         var edit = Edit()
         let erasedIndex = erasesIndex
         // Also when the change failed: what SQLite goes by then may not be what the file says.
-        defer { if erasedIndex, !erasesIndex, let database { erasesIndex = ClipSchema.erasesIndex(of: database) } }
+        defer { if erasedIndex, !erasesIndex, let database { eraseFromIndex(in: database) } }
         do {
             let result = try reading { database in
-                try database.transaction {
+                // This is the second time if the index was damaged.
+                files.remove(edit.written)
+                edit = Edit()
+                return try database.transaction {
                     let result = try body(database, &edit)
                     if edit.unindexed > 0, !erasesIndex { try database.execute(ClipSchema.optimizeIndex) }
+                    if edit.erases { try database.execute(ClipSchema.oweRewrite) }
                     return result
                 }
             }
-            files.remove(edit.obsolete)
             if edit.erases { emptyLog() }
+            // Until then the deletion may not be on the disk, and a power loss would bring back a row without its
+            // file. If that failed, cleaning deletes them.
+            if isLogEmpty { files.remove(edit.obsolete) }
             announcer.announce()
             return result
         } catch {
@@ -129,11 +144,14 @@ actor ClipStore {
         }
     }
 
-    /// Empties SQLite's log of changes, where what was deleted stays until it is overwritten.
-    private func emptyLog() {
+    /// Empties SQLite's log of changes, where what was deleted stays until it is overwritten. When that fails,
+    /// ``isLogEmpty`` says so and the next cleaning tries again.
+    func emptyLog() {
         do {
-            try reading { try $0.execute("PRAGMA wal_checkpoint(TRUNCATE)") }
+            isLogEmpty = try reading(ClipSchema.emptyLog(of:))
+            if !isLogEmpty { ClipFiles.logger.notice("The log is in use and couldn't be emptied") }
         } catch {
+            isLogEmpty = false
             ClipFiles.logger.error("Couldn't empty the log: \(String(describing: error), privacy: .public)")
         }
     }
@@ -161,7 +179,7 @@ actor ClipStore {
                     isSecret = isSecret OR (? AND NOT staysShown) WHERE id = ?
                 """, copied.source.bundleID, copied.source.name, copied.source.isOtherDevice, copied.isSecret, id)
             try moveToFront(id, in: database)
-            try index(id, text: copied.text, in: database, &edit)
+            try index(id, in: database, &edit)
             return try existing(id, in: database)
         }
     }
@@ -210,13 +228,15 @@ actor ClipStore {
     func rename(_ id: Int64, to name: String?) throws {
         let name = name?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         try changing { database, edit in
+            if try clip(id, in: database)?.name != nil { edit.erases = true }
             try database.run("UPDATE clips SET name = ? WHERE id = ?", name.isEmpty ? nil : name, id)
             try index(id, in: database, &edit)
         }
     }
 
     /// Makes `text` the whole content of `id`, without styles, and finds its kind again. It stays where it is, and
-    /// hidden if it was. Another item with this text goes, and leaves it the name, pin and collection it lacks.
+    /// hidden if it was. Another item with this text goes, and leaves it the name, pin and collection it lacks. If
+    /// that one was hidden, this one is too, unless the user said that it isn't to be.
     func replaceText(_ id: Int64, with text: String) throws -> Clip {
         try changing { database, edit in
             let old = try existing(id, in: database)
@@ -229,8 +249,11 @@ actor ClipStore {
                 let other = try existing(twin, in: database)
                 try remove([twin], in: database, &edit)
                 try database.run(
-                    "UPDATE clips SET name = ?, isPinned = ?, collection = ? WHERE id = ?", old.name ?? other.name,
-                    old.isPinned || other.isPinned, old.collectionID ?? other.collectionID, id)
+                    """
+                    UPDATE clips SET name = ?, isPinned = ?, collection = ?,
+                        isSecret = isSecret OR (? AND NOT staysShown) WHERE id = ?
+                    """, old.name ?? other.name, old.isPinned || other.isPinned,
+                    old.collectionID ?? other.collectionID, other.isSecret, id)
             }
             let digest = try database.rows("SELECT digest FROM clips WHERE id = ?", id) { $0.data(at: 0) }.first
             if digest != copied.digest {
@@ -239,7 +262,7 @@ actor ClipStore {
                 try removePreview(of: id, in: database, &edit)
             }
             try setContent(copied, of: id, in: database, &edit)
-            try index(id, text: main, in: database, &edit)
+            try index(id, in: database, &edit)
             return try existing(id, in: database)
         }
     }

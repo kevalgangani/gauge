@@ -18,15 +18,17 @@ import Testing
                 "red", "orange", "yellow", "green", "mint", "blue", "purple", "pink",
             ])
         #expect(ClipStore.fileName == "Clipboard.sqlite")
-        #expect(ClipStore.unsupportedFileName == "Clipboard.unsupported.sqlite")
+        #expect(ClipStore.unsupportedFolderName == "Clipboard.unsupported")
         let tables = [
             "clips": """
             id digest position kind date isPinned collection isSecret staysShown hasStyles byteCount \
-            characterCount width height sourceID sourceName isOtherDevice name excerpt imageText text
+            characterCount width height sourceID sourceName isOtherDevice name excerpt imageText text \
+            indexBytes
             """,
             "forms": "clip ordinal type data file",
             "collections": "id name color",
             "previews": "clip state title site imageFile iconFile tries byteCount",
+            "meta": "key value",
             "search": "content",
         ]
         try await Harness.run { harness in
@@ -99,23 +101,115 @@ import Testing
         }
     }
 
-    @Test func aNewerFileIsMovedAside() async throws {
-        let blob = UUID().uuidString
+    /// 300 items, the last 3 pinned.
+    private func fill(_ harness: Harness) async throws {
+        for number in 0..<300 { try await harness.save("text \(number)", isSecret: number == 0) }
+        try await harness.store.setPinned(true, [298, 299, 300])
+        // The number of a deleted item isn't given out again after a repair either.
+        try await harness.store.delete([try await harness.save("deleted").id])
+    }
+
+    private func expectAll(in store: ClipStore) async throws {
+        #expect(try await store.count(.all, kind: nil, matching: "") == 300)
+        #expect(try await store.count(.pinned, kind: nil, matching: "") == 3)
+        // All but the hidden one.
+        #expect(try await store.count(.all, kind: nil, matching: "text") == 299)
+        #expect(try await store.content(7) == Harness.copied("text 6"))
+        #expect(try await store.save(Harness.copied("new")).id == 302)
+    }
+
+    @Test(arguments: ["search_data", "search_idx", "search_content", "search_config", "search"])
+    func aDamagedIndexIsMadeAnewAtOpening(_ table: String) async throws {
         try await Harness.run { harness in
-            try harness.database().execute("CREATE TABLE future(x); PRAGMA user_version = 99")
-            let blobs = harness.directory.appending(path: "Blobs", directoryHint: .isDirectory)
-            try FileManager.default.createDirectory(at: blobs, withIntermediateDirectories: true)
-            try Data([1]).write(to: blobs.appending(path: blob))
+            try await fill(harness)
+            try harness.damage(table)
+            try await expectAll(in: try await harness.reopened())
+            #expect(try harness.database().scalarText("PRAGMA quick_check") == "ok")
+        }
+    }
+
+    @Test func aDamagedIndexIsMadeAnewInUse() async throws {
+        try await Harness.run { harness in
+            try await fill(harness)
+            try harness.damage("search")
+            // A change by another connection, so the store reads its pages again.
+            try harness.database().execute("PRAGMA user_version = 1")
+            // The call that finds it does what it is asked.
+            try await harness.save("found")
+            #expect(try await harness.list(matching: "found") == ["found"])
+            #expect(try await harness.store.count(.pinned, kind: nil, matching: "text") == 3)
+            #expect(try await harness.store.count(.all, kind: nil, matching: "") == 301)
+        }
+    }
+
+    @Test(arguments: ["", "-wal", "-shm"]) func aLinkInPlaceOfAFileIsntFollowed(_ suffix: String) async throws {
+        try await Harness.run { harness in
+            let outside = harness.parent.appending(path: "outside")
+            try SQLiteDatabase(url: outside).execute("CREATE TABLE mine(x); INSERT INTO mine VALUES (1)")
+            try FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: outside.path)
+            try Data(contentsOf: outside).write(to: harness.parent.appending(path: "copy"))
+            let link = URL(filePath: harness.file.path + suffix)
+            try FileManager.default.createSymbolicLink(at: link, withDestinationURL: outside)
         } _: { harness in
             try await harness.save("a")
-            try await harness.store.clean(keepsFor: nil, limit: .max)
             #expect(try await harness.list() == ["a"])
-            let aside = try SQLiteDatabase(
-                url: harness.directory.appending(path: ClipStore.unsupportedFileName))
-            #expect(try aside.scalarInteger("PRAGMA user_version") == 99)
-            // Its files are kept with it: without them the newer Gauge couldn't use it.
-            #expect(try harness.files("Blobs.unsupported") == [blob])
-            #expect(try harness.files("Blobs").isEmpty)
+            let outside = harness.parent.appending(path: "outside")
+            #expect(try Data(contentsOf: outside) == Data(contentsOf: harness.parent.appending(path: "copy")))
+            let mode = try FileManager.default.attributesOfItem(atPath: outside.path)[.posixPermissions] as? Int
+            #expect(mode == 0o644)
+        }
+    }
+
+    // MARK: A newer history
+
+    private static let blob = UUID().uuidString
+
+    private func makeNewer(_ harness: Harness) throws {
+        try harness.database().execute("CREATE TABLE future(x); PRAGMA user_version = 99")
+        let blobs = harness.directory.appending(path: "Blobs", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: blobs, withIntermediateDirectories: true)
+        try Data([1]).write(to: blobs.appending(path: Self.blob))
+    }
+
+    /// It is laid out as it was, so a newer Gauge can use it again.
+    private func expectAside(_ harness: Harness) async throws {
+        try await harness.save("a")
+        try await harness.store.clean(keepsFor: nil, limit: .max)
+        #expect(try await harness.list() == ["a"])
+        let folder = ClipStore.unsupportedFolderName
+        let aside = try SQLiteDatabase(url: harness.directory.appending(path: "\(folder)/\(ClipStore.fileName)"))
+        #expect(try aside.scalarInteger("PRAGMA user_version") == 99)
+        #expect(try harness.files("\(folder)/Blobs") == [Self.blob])
+        #expect(try harness.files("Blobs").isEmpty)
+        #expect(try !harness.files("").contains("Clipboard.moving"))
+    }
+
+    @Test func aNewerFileIsMovedAside() async throws {
+        try await Harness.run(prepare: makeNewer, expectAside)
+    }
+
+    /// `moved`: how far the move was when Gauge ended.
+    @Test(arguments: [[], ["Clipboard.sqlite"], ["Clipboard.sqlite", "Blobs"]])
+    func aMoveThatWasCutShortIsEnded(_ moved: [String]) async throws {
+        try await Harness.run(
+            prepare: { harness in
+                try makeNewer(harness)
+                let moving = harness.directory.appending(path: "Clipboard.moving", directoryHint: .isDirectory)
+                try FileManager.default.createDirectory(at: moving, withIntermediateDirectories: true)
+                for name in moved {
+                    try FileManager.default.moveItem(
+                        at: harness.directory.appending(path: name), to: moving.appending(path: name))
+                }
+            }, expectAside)
+    }
+
+    @Test func clearingDeletesTheNewerOneToo() async throws {
+        try await Harness.run(prepare: makeNewer) { harness in
+            let beside = harness.directory.appending(path: "beside")
+            try Data([1]).write(to: beside)
+            try await harness.store.clear()
+            let names = try harness.files("").filter { !$0.hasPrefix(ClipStore.fileName) }
+            #expect(names == ["Blobs", "Previews", "beside"])
         }
     }
 

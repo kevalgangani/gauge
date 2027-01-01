@@ -141,6 +141,22 @@ extension ClipStore {
         }
     }
 
+    @Test func editedToAHiddenTextItIsHiddenToo() async throws {
+        try await Harness.run { harness in
+            let store = harness.store
+            try await harness.save("hidden", isSecret: true)
+            let edited = try await harness.save("shown")
+            #expect(try await store.replaceText(edited.id, with: "hidden").isSecret)
+            #expect(try await harness.list(matching: "hidden").isEmpty)
+            // Unless the user said that it is to be shown.
+            try await harness.save("secret", isSecret: true)
+            let chosen = try await harness.save("chosen", isSecret: true)
+            try await store.stopHiding(chosen.id)
+            #expect(try await !store.replaceText(chosen.id, with: "secret").isSecret)
+            #expect(try await harness.list(matching: "secret") == ["secret"])
+        }
+    }
+
     @Test func itemsGoToTheFrontInTheOrderGiven() async throws {
         try await Harness.run { harness in
             var ids: [Int64] = []

@@ -51,6 +51,46 @@ import Testing
         }
     }
 
+    /// A text takes several times its size in the search, whatever it is made of.
+    @Test func theIndexCountsToo() async throws {
+        try await Harness.run { harness in
+            var random = SystemRandomNumberGenerator()
+            for _ in 0..<4 {
+                let letters = (0..<100_000).map { _ in "abcdefghijklmnopqrstuvwxyz    ".randomElement(using: &random) }
+                try await harness.save(String(letters.compactMap(\.self)))
+            }
+            try await harness.store.clean(keepsFor: nil, limit: 1_300_000)
+            #expect(try await harness.list().count == 2)
+            harness.wait(3_600)
+            try await harness.store.clean(keepsFor: nil, limit: .max)
+            let size = try FileManager.default.attributesOfItem(atPath: harness.file.path)[.size] as? Int ?? .max
+            #expect(size < 1_300_000)
+        }
+    }
+
+    /// The link is put there while the store is open.
+    @Test(arguments: ["Blobs", "Previews"]) func aLinkMadeLaterIsntFollowedEither(_ folder: String) async throws {
+        try await Harness.run { harness in
+            let outside = harness.parent.appending(path: "outside", directoryHint: .isDirectory)
+            try FileManager.default.createDirectory(at: outside, withIntermediateDirectories: true)
+            try Data([1]).write(to: outside.appending(path: "file"))
+            let url = harness.directory.appending(path: folder)
+            func link() throws {
+                try FileManager.default.removeItem(atPath: url.path)
+                try FileManager.default.createSymbolicLink(at: url, withDestinationURL: outside)
+            }
+            try link()
+            try await harness.store.clean(keepsFor: nil, limit: .max)
+            #expect(try FileManager.default.contentsOfDirectory(atPath: outside.path) == ["file"])
+            try link()
+            let clip = try await harness.store.save(Harness.picture())
+            let preview = LinkPreview(state: .ready, site: "", tries: 1)
+            try await harness.store.setPreview(preview, image: Data([1]), icon: nil, clip.id)
+            #expect(try FileManager.default.contentsOfDirectory(atPath: outside.path) == ["file"])
+            #expect(try await harness.store.content(clip.id) == Harness.picture())
+        }
+    }
+
     @Test func pinnedAndCollectedItemsStayAndDontCount() async throws {
         try await Harness.run { harness in
             let store = harness.store

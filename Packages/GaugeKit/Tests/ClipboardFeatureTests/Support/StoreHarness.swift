@@ -1,6 +1,7 @@
 import AppKit
 import Foundation
 import SQLiteKit
+import Testing
 import os
 
 @testable import ClipboardFeature
@@ -17,25 +18,26 @@ struct StoreHarness: Sendable {
 
     /// Runs `body` with a store that is open, and removes its folder afterwards.
     static func run(
-        prepare: (StoreHarness) throws -> Void = { _ in }, _ body: (StoreHarness) async throws -> Void
+        erasesIndex: Bool = true, prepare: (StoreHarness) throws -> Void = { _ in },
+        _ body: (StoreHarness) async throws -> Void
     ) async throws {
         let parent = FileManager.default.temporaryDirectory
             .appending(path: "gauge-clipboard-tests/\(UUID().uuidString)", directoryHint: .isDirectory)
         defer { try? FileManager.default.removeItem(at: parent) }
-        let harness = StoreHarness(parent: parent)
+        let harness = StoreHarness(parent: parent, erasesIndex: erasesIndex)
         try FileManager.default.createDirectory(at: harness.directory, withIntermediateDirectories: true)
         try prepare(harness)
         try await harness.store.open()
         try await body(harness)
     }
 
-    private init(parent: URL) {
+    private init(parent: URL, erasesIndex: Bool) {
         let clock = OSAllocatedUnfairLock(initialState: Date(timeIntervalSinceReferenceDate: 800_000_000))
         self.parent = parent
         self.clock = clock
         store = ClipStore(
             directory: parent.appending(path: "Clipboard", directoryHint: .isDirectory),
-            now: { clock.withLock { $0 } })
+            erasesIndex: erasesIndex, now: { clock.withLock { $0 } })
     }
 
     var now: Date { clock.withLock { $0 } }
@@ -77,6 +79,40 @@ struct StoreHarness: Sendable {
     /// The names of the files in one of the store's folders.
     func files(_ folder: String) throws -> [String] {
         try FileManager.default.contentsOfDirectory(atPath: directory.appending(path: folder).path).sorted()
+    }
+
+    /// Another store in the same folder, as after a restart.
+    func reopened() async throws -> ClipStore {
+        let store = ClipStore(directory: directory, now: { clock.withLock { $0 } })
+        try await store.open()
+        return store
+    }
+
+    /// Whether `text` is anywhere in the database's file or in its log.
+    func isOnDisk(_ text: String, in suffixes: [String] = ["", "-wal"]) throws -> Bool {
+        try suffixes.contains { suffix in
+            let file = URL(filePath: file.path + suffix)
+            guard FileManager.default.fileExists(atPath: file.path) else { return false }
+            return try Data(contentsOf: file).range(of: Data(text.utf8)) != nil
+        }
+    }
+
+    /// Overwrites every page of the tables whose names start with `prefix`.
+    func damage(_ prefix: String) throws {
+        let pages: [Int64]
+        do {
+            let database = try database()
+            _ = try database.scalarInteger("PRAGMA wal_checkpoint(TRUNCATE)")
+            pages = try database.rows(
+                "SELECT pageno FROM dbstat WHERE name LIKE ? || '%'", prefix, read: { $0.int64(at: 0) })
+        }
+        #expect(!pages.isEmpty)
+        let handle = try FileHandle(forWritingTo: file)
+        for page in pages {
+            try handle.seek(toOffset: UInt64(page - 1) * 4_096)
+            try handle.write(contentsOf: Data(repeating: 7, count: 4_096))
+        }
+        try handle.close()
     }
 
     /// The store's file, through a connection of the test's own.

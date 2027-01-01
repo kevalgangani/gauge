@@ -53,15 +53,25 @@ struct ClipStoreTimingTests {
             let opening = ContinuousClock.now
             try await again.open()
             print("opening: \(ContinuousClock.now - opening)")
+            let size = try FileManager.default.attributesOfItem(atPath: harness.file.path)[.size] ?? 0
+            try await store.delete([1])
+            let rewriting = ContinuousClock.now
+            try await store.clean(keepsFor: nil, limit: .max)
+            print("rewriting \(size) bytes: \(ContinuousClock.now - rewriting)")
+            try harness.damage("search_data")
+            let repairing = ContinuousClock.now
+            // The first store isn't used from here on: its file is another one now.
+            let repaired = try await harness.reopened()
+            print("making the index anew: \(ContinuousClock.now - repairing)")
             let clearing = ContinuousClock.now
-            try await store.clear()
+            try await repaired.clear()
             print("clearing: \(ContinuousClock.now - clearing)")
         }
     }
 
     @Test func aLongTextIsSavedSoon() async throws {
         try await Harness.run { harness in
-            for megabytes in [1, 5] {
+            for megabytes in [1, 5, 48] {
                 let text = text(megabytes, words: megabytes * 166_667)
                 let start = ContinuousClock.now
                 let clip = try await harness.save(text)
@@ -69,9 +79,16 @@ struct ClipStoreTimingTests {
                 let renaming = ContinuousClock.now
                 try await harness.store.rename(clip.id, to: "name")
                 print("renaming it: \(ContinuousClock.now - renaming)")
+                let editing = ContinuousClock.now
+                _ = try await harness.store.replaceText(clip.id, with: text + "!")
+                print("editing it: \(ContinuousClock.now - editing)")
                 let deleting = ContinuousClock.now
                 try await harness.store.delete([clip.id])
                 print("deleting it: \(ContinuousClock.now - deleting)")
+                let hindi = String(repeating: "बहुत अच्छा ", count: megabytes * 1_000_000 / 29)
+                let other = ContinuousClock.now
+                try await harness.save(hindi)
+                print("saving \(megabytes) MB of Hindi: \(ContinuousClock.now - other)")
             }
         }
     }
