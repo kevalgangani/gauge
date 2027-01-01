@@ -88,8 +88,6 @@ final class PanelModel {
     @ObservationIgnored private var shown: Query?
     /// Whether the list is to be read from its start, and not only what comes after it.
     @ObservationIgnored private var needsAll = true
-    /// The items whose previews changed since then. A search may count them no more, though they are still listed.
-    @ObservationIgnored var changedPreviews: Set<Int64> = []
     /// How many items are to be loaded.
     @ObservationIgnored private var limit = pageSize
 
@@ -236,19 +234,24 @@ final class PanelModel {
         let (query, isAll) = (query, needsAll)
         do {
             try await store.open()
-            let count = try await store.count(query.filter, kind: query.kind, matching: query.search)
             var limit = limit
             // What is new in front pushes nothing out at the end.
-            if isAll, query == shown { limit = max(limit, clips.count + count - total) }
+            if isAll, query == shown {
+                let count = try await store.count(query.filter, kind: query.kind, matching: query.search)
+                limit = max(limit, clips.count + count - total)
+            }
             if !left.isEmpty { limit = max(limit, try await store.depth(of: left)) }
             guard number == reading else { return }
-            let offset = isAll ? 0 : max(0, clips.count - changedPreviews.count)
-            let found = try await store.clips(
-                query.filter, kind: query.kind, matching: query.search, offset: offset, limit: limit - offset)
+            // By the last one that is listed, and not by how many are: late titles can change what a search finds.
+            let part = try await store.clips(
+                query.filter, kind: query.kind, matching: query.search, after: isAll ? nil : clips.last?.id,
+                limit: isAll ? limit : limit - clips.count)
             let collections = try await store.collections()
-            guard number == reading else { return }
-            show(found, of: query, isAll: isAll)
-            (total, self.limit) = (max(count, clips.count), limit)
+            // Without that one, the list is about to be read from its start.
+            guard number == reading, let part else { return }
+            show(part.clips, of: query, isAll: isAll)
+            // With more to come, the limit mustn't be out of reach.
+            (total, self.limit) = (clips.count + part.left, part.left > 0 ? min(limit, clips.count) : limit)
             if self.collections != collections { self.collections = collections }
             if case .collection(let id) = filter, !collections.contains(where: { $0.id == id }) { filter = .all }
         } catch {
@@ -268,7 +271,6 @@ final class PanelModel {
         let known = Set(isAll ? [] : old.map(\.id))
         let new = (isAll ? [] : old) + found.filter { !known.contains($0.id) }.map(presentable)
         if new != old { clips = new }
-        if isAll { changedPreviews = [] }
         let isOther = shown != nil && shown != query
         (shown, needsAll, hasLoaded) = (query, false, true)
         if problem == .loading { problem = nil }

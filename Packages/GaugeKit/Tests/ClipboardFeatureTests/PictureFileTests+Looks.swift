@@ -2,6 +2,7 @@ import CoreGraphics
 import Foundation
 import ImageIO
 import Testing
+import UniformTypeIdentifiers
 
 @testable import ClipboardFeature
 
@@ -61,6 +62,31 @@ extension PictureFileTests {
         let small = try #require(PreviewPictures.small(data))
         #expect(space(small) == CGColorSpace.displayP3 as String)
         for (found, expected) in zip(try color(small), try color(data)) { #expect(abs(found - expected) <= 4) }
+    }
+
+    /// A gray picture can't have the colors of others.
+    @Test func aGrayPictureWithALongProfileIsShown() throws {
+        var profile = try #require(CGColorSpace(name: CGColorSpace.genericGrayGamma2_2)?.copyICCData()) as Data
+        profile.append(Data(count: 3_100_000))
+        withUnsafeBytes(of: UInt32(profile.count).bigEndian) { profile.replaceSubrange(0..<4, with: $0) }
+        var png = try picture([120], profile: profile)
+        png.chunks[0].content[9] = 0
+        let space = try #require(CGColorSpace(iccData: profile as CFData))
+        let context = try #require(
+            CGContext(
+                data: nil, width: 4, height: 4, bitsPerComponent: 8, bytesPerRow: 0, space: space,
+                bitmapInfo: CGImageAlphaInfo.none.rawValue))
+        context.setFillColor(try #require(CGColor(colorSpace: space, components: [120 / 255, 1])))
+        context.fill(CGRect(x: 0, y: 0, width: 4, height: 4))
+        let jpeg = NSMutableData()
+        let target = try #require(CGImageDestinationCreateWithData(jpeg, UTType.jpeg.identifier as CFString, 1, nil))
+        CGImageDestinationAddImage(target, try #require(context.makeImage()), nil)
+        #expect(CGImageDestinationFinalize(target) && jpeg.length > 3_000_000)
+        for data in [png.data, jpeg as Data] {
+            let small = try #require(PreviewPictures.small(data))
+            #expect(MadeUpPicture.look(at: small) == .init("public.jpeg", 4, 4) && small.count < 20_000)
+            for found in try color(small) { #expect(abs(found - 120) <= 4) }
+        }
     }
 
     /// Without it the picture is still worth showing.

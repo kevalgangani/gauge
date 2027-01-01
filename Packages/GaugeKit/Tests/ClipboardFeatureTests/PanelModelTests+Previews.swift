@@ -97,6 +97,51 @@ extension PanelModelTests {
         }
     }
 
+    /// Titles that arrive after the first part is there, of links among its items and after them: some match from then
+    /// on, others no longer.
+    @Test(arguments: [(0, 0), (1, 0), (5, 0), (0, 1), (0, 5), (1, 1), (5, 5)])
+    func aLongSearchIsListedToItsEnd(_ new: Int, _ gone: Int) async throws {
+        try await PanelHarness.run { harness async throws in
+            var new = (0..<new).map { "https://new.com/\($0)" }
+            var gone = (0..<gone).map { "https://a.com/\($0)" }
+            var ids: [String: Int64] = [:]
+            // From the front on: one among the first 34 items, one among the next, and so on, of both kinds in turn.
+            let links = (0..<5).flatMap { place in [new, gone].compactMap { $0.dropFirst(place).first } }
+            for number in (0..<350).reversed() {
+                try await harness.store.save("harbor \(number)")
+                guard number % 34 == 16, number / 34 < links.count else { continue }
+                ids[links[number / 34]] = try await harness.store.save(links[number / 34]).id
+            }
+            for link in gone { try await setTitle("Harbor", of: try #require(ids[link]), harness) }
+            try await harness.store.save("no match")
+            await harness.open()
+            let model = harness.model
+            model.search = "harbor"
+            #expect(await waitUntil { model.clips.count == 100 && model.total == 350 + gone.count })
+            let first = harness.texts
+            for link in new { try await setTitle("Harbor", of: try #require(ids[link]), harness) }
+            for link in gone { try await setTitle("Other", of: try #require(ids[link]), harness) }
+            gone.removeAll { !first.contains($0) }
+            // The panel has followed them, unless it has none of them.
+            for link in gone { #expect(await shows("Other", on: link, harness)) }
+            try await Task.sleep(for: .milliseconds(50))
+            var count = 0
+            while model.clips.count > count {
+                count = model.clips.count
+                await model.loadMore()
+            }
+            let texts = harness.texts
+            #expect(Set(texts).count == texts.count && model.total == texts.count)
+            #expect(texts.filter { $0.hasPrefix("harbor") } == (0..<350).map { "harbor \($0)" })
+            // Those that were listed stay, and of the new ones those that come after them are there.
+            #expect(texts.starts(with: first))
+            new.removeAll { !texts.contains($0) }
+            #expect(texts.count == 350 + gone.count + new.count)
+            let places = model.clips.map(\.id)
+            #expect(places == places.sorted(by: >))
+        }
+    }
+
     /// What is hidden stays so.
     @Test func aHiddenCardShowsNoTitle() async throws {
         try await PanelHarness.run { harness async throws in

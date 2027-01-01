@@ -63,6 +63,32 @@ extension PreviewLoaderTests {
         }
     }
 
+    /// A card has only the start of a long link, and two can begin the same.
+    @Test func aLongLinkEditedNearItsEndIsLoaded() async throws {
+        try await Harness.run { harness in
+            let start = "/a?" + String(repeating: "x", count: Clip.excerptLimit)
+            harness.put("New", at: "/a")
+            harness.isHeld = true
+            let old = try await harness.copy(start + "1")
+            let first = Task { await harness.loader.load(old, isSkipped: false) }
+            #expect(await waitUntil { harness.site.lookups.count == 1 })
+            let new = try await harness.store.replaceText(old.id, with: harness.site.url(start + "2").absoluteString)
+            #expect(new.excerpt == old.excerpt && new.preview == nil)
+            let second = Task { await harness.loader.load(new, isSkipped: false) }
+            #expect(await waitUntil { harness.site.lookups.count == 2 })
+            // The same once more joins it, also when it is asked for in another way.
+            let others = [
+                Task { _ = await harness.loader.refresh(new.id) }, Task { await harness.loader.retryWaiting() },
+                Task { await harness.loader.load(new, isSkipped: false) },
+            ]
+            try await Task.sleep(for: .milliseconds(50))
+            #expect(harness.site.lookups.count == 2)
+            harness.isHeld = false
+            for task in [first, second] + others { await task.value }
+            #expect(try await harness.preview(new)?.title == "New")
+        }
+    }
+
     // MARK: Time
 
     @Test func afterFifteenSecondsItUsesWhatItHas() async throws {

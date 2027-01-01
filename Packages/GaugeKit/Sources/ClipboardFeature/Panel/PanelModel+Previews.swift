@@ -11,7 +11,6 @@ extension PanelModel {
         // What is being read may be from before.
         await loaded()
         let listed = clips.map(\.id).filter(ids.contains)
-        changedPreviews.formUnion(ids)
         guard !listed.isEmpty else { return }
         do {
             let found = try await store.clips(listed)
