@@ -51,7 +51,7 @@ final class Recorder {
 
     @ObservationIgnored let mac: Mac
     @ObservationIgnored private let settings: ClipboardSettings
-    @ObservationIgnored private let store: ClipStore
+    @ObservationIgnored let store: ClipStore
 
     /// What macOS said last, or that it lets Gauge read whatever it says.
     @ObservationIgnored private var access = PasteboardAccess.allowed

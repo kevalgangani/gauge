@@ -11,7 +11,7 @@
       "comment" : "Clipboard, the sheet about macOS's permission to read what other apps copy, second step, above the button 'Open System Settings'. 'Paste from Other Apps' is a list in System Settings under Privacy & Security and 'Allow' a choice there: use macOS's own words for both. Keep the asterisks, which make the word bold."
     },
     "Clipboard" : {
-      "comment" : "Clipboard, the icon in the menu bar: what VoiceOver calls it. The name of the tool that keeps what was copied."
+      "comment" : "Clipboard, the icon in the menu bar and the window with the history: what VoiceOver calls them. The name of the tool that keeps what was copied."
     },
     "Continue" : {
       "comment" : "Clipboard, the sheet about macOS's permission to read what other apps copy: the button of its first step. macOS then asks its question."
@@ -74,7 +74,7 @@
       "comment" : "Clipboard, menu of its icon in the menu bar: a command, in place of 'Pause Saving' while that is so."
     },
     "Show History" : {
-      "comment" : "Clipboard: title of a keyboard shortcut in Settings. It shows the list of everything that was copied."
+      "comment" : "Clipboard: title of a keyboard shortcut in Settings, and the command in the menu of its icon in the menu bar. It shows the list of everything that was copied."
     },
     "Show in menu bar" : {
       "comment" : "Clipboard settings: a switch. Whether the tool's icon is in the menu bar."
