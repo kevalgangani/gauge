@@ -1,4 +1,3 @@
-import AppKit
 import GaugeCore
 import GaugeUI
 import SwiftUI
@@ -10,7 +9,7 @@ struct AppRuleSettings: View {
     var body: some View {
         Section {
             ForEach(ChosenApp.sorted(settings.appRules.keys)) { app in
-                AppRow(app: app) {
+                ChosenAppRow(app: app) {
                     settings.appRules[app.id] = nil
                 } choice: {
                     Picker(selection: rule(for: app)) {
@@ -44,7 +43,7 @@ struct PausedAppSettings: View {
     var body: some View {
         Section {
             ForEach(ChosenApp.sorted(settings.previewPausedApps)) { app in
-                AppRow(app: app) {
+                ChosenAppRow(app: app) {
                     settings.previewPausedApps.removeAll { $0 == app.id }
                 } choice: {
                     EmptyView()
@@ -63,49 +62,6 @@ struct PausedAppSettings: View {
     }
 }
 
-/// An app the user has named, whether or not it is still installed.
-struct ChosenApp: Identifiable {
-    /// Its bundle identifier.
-    let id: String
-    let name: String
-    let icon: NSImage
-
-    /// The apps with `ids`, by name. One that is gone has its identifier for a name.
-    @MainActor
-    static func sorted(
-        _ ids: some Sequence<String>, from applications: any ApplicationResolving = WorkspaceApplications()
-    ) -> [ChosenApp] {
-        ids.map { id in
-            let app = applications.application(bundleID: id)
-            return ChosenApp(
-                id: id, name: app?.name ?? id, icon: app?.icon ?? NSWorkspace.shared.icon(for: .applicationBundle))
-        }
-        .sortedByName(\.name, id: \.id)
-    }
-}
-
-/// A chosen app with what is chosen for it and a button to take it off the list.
-private struct AppRow<Choice: View>: View {
-    let app: ChosenApp
-    let remove: () -> Void
-    @ViewBuilder let choice: Choice
-
-    var body: some View {
-        LabeledContent {
-            HStack {
-                choice
-                RemoveButton(Text(verbatim: app.name), action: remove)
-            }
-        } label: {
-            Label {
-                Text(verbatim: app.name)
-            } icon: {
-                Image(nsImage: app.icon).resizable().frame(width: 20, height: 20)
-            }
-        }
-    }
-}
-
 /// Asks for apps and passes on where they are.
 private struct AddAppsButton: View {
     let add: ([URL]) -> Void
@@ -119,16 +75,11 @@ extension SwitcherSettings {
     /// Gives each of the apps at `urls` that has no rule the one that leaves it out: whoever goes
     /// to the trouble of naming an app mostly wants to be rid of it.
     func addRules(forAppsAt urls: [URL]) {
-        for id in Self.bundleIdentifiers(at: urls) where appRules[id] == nil { appRules[id] = .never }
+        for id in ChosenApp.ids(at: urls) where appRules[id] == nil { appRules[id] = .never }
     }
 
     /// Takes no new pictures while one of the apps at `urls` is in front.
     func pauseNewPictures(inAppsAt urls: [URL]) {
-        previewPausedApps += Self.bundleIdentifiers(at: urls).filter { !previewPausedApps.contains($0) }
-    }
-
-    private static func bundleIdentifiers(at urls: [URL]) -> [String] {
-        urls.compactMap(WorkspaceApplications().bundleID(ofAppAt:))
-            .reduce(into: []) { if !$0.contains($1) { $0.append($1) } }
+        previewPausedApps += ChosenApp.ids(at: urls).filter { !previewPausedApps.contains($0) }
     }
 }

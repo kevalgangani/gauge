@@ -167,10 +167,22 @@ extension Recorder {
         if !wasOpen { closesStore = !isOn }
     }
 
+    // MARK: Looking
+
+    /// How much is in the history, also while the tool is off: then it is open only for that. Nil when there is none,
+    /// and none is made.
+    func contents() async throws -> HistoryContents? {
+        guard !isEnding, settings.isEnabled || store.files.hasDatabase else { return nil }
+        let (wasOpen, result) = await store.openAndCount()
+        if !wasOpen { closesStore = !isOn }
+        if !isOn { finishClearing() }
+        return try result.get()
+    }
+
     // MARK: Cleaning
 
     /// Deletes what is old or too much, once the cleanings before are done.
-    private func clean(mayRewrite: Bool) {
+    func clean(mayRewrite: Bool) {
         guard !holdsCleaning else {
             heldCleaning = mayRewrite || heldCleaning == true
             return

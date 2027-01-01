@@ -71,11 +71,7 @@ extension PanelModel {
 
     /// Why a collection can't be called `name`; nil when it can. `id` is the one that is renamed, if any.
     func nameError(_ name: String, for id: Int64? = nil) -> CollectionNameError? {
-        let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        if name.isEmpty { return .empty }
-        let others = collections.filter { $0.id != id }
-        let isTaken = others.contains { ClipStore.folded($0.name) == ClipStore.folded(name) }
-        return isTaken || ClipCollection.isReserved(name) ? .taken : nil
+        ClipCollection.nameError(name, for: id, among: collections)
     }
 
     /// Makes a collection and puts `ids` into it. Returns why it can't have this name. When something else fails,

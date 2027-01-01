@@ -28,7 +28,7 @@ import Testing
         let tool = tool()
         tool.isEnabled = isEnabled
         #expect(tool.shortcuts.map(\.id) == ["clipboard.show", "clipboard.pasteNext"])
-        #expect(tool.shortcuts.map { String(localized: $0.title) } == ["Show History", "Paste Next"])
+        #expect(tool.shortcuts.map { String(localized: $0.title) } == ["Show History", "Paste Next from Queue"])
         #expect(tool.shortcuts.allSatisfy { $0.detail != nil })
         #expect(tool.shortcuts.map { $0.isActive() } == [isEnabled, false])
         tool.isEnabled.toggle()
@@ -180,18 +180,5 @@ import Testing
             await tool.flush()
             #expect(reading.running == 0 && reading.stopped == 1)
         }
-    }
-
-    @Test func thePageHasOnlyRowsThatDoSomething() async throws {
-        let tool = tool()
-        tool.isEnabled = true
-        #expect(tool.tabs.map(\.id) == ["general", "links"])
-        #expect(tool.tabs.map { String(localized: $0.title) } == ["General", "Links"])
-        let page = HostedView(form: try #require(tool.tabs.first).content)
-        let elements = try await page.elements()
-        #expect(elements.map(\.spoken).filter { !$0.isEmpty } == ["Show in menu bar", "1"])
-        let box = try #require(elements.first { $0.role == NSAccessibility.Role.checkBox.rawValue })
-        box.press { !tool.isInMenuBar }
-        #expect(!tool.isInMenuBar)
     }
 }

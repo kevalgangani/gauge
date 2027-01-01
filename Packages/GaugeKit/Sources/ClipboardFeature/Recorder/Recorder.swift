@@ -216,7 +216,8 @@ final class Recorder {
         settle()
     }
 
-    private func currentAccess() -> PasteboardAccess {
+    /// Whether macOS lets Gauge read, as it says now.
+    func currentAccess() -> PasteboardAccess {
         let access = mac.access()
         if access != .notAsked { isUnasked = false }
         return isUnasked ? .allowed : access

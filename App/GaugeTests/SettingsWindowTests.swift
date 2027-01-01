@@ -37,6 +37,34 @@ struct SettingsWindowTests {
         }
     }
 
+    /// The tool's shortcuts are above the first tab's rows, and only there.
+    @Test func clipboardHasItsFourTabs() async throws {
+        let model = try #require(HostApp.delegate).settingsModel
+        let before = model.destination
+        defer { model.destination = before }
+        model.destination = .clipboard
+        let window = try await HostApp.openSettings()
+        defer { window.close() }
+        window.alphaValue = 0
+        // A shortcut's name is the label of its field.
+        func texts() -> [String] { AccessibilityElement(of: window).all.flatMap { [$0.text, $0.label] } }
+        #expect(await waitUntil { texts().contains("Open at the edge of the screen") })
+        #expect(Set(texts()).isSuperset(of: ["Show History", "Paste Next from Queue", "Permissions"]))
+        let bar = try #require(tabBar(of: window))
+        let titles = (0..<bar.segmentCount).map { bar.label(forSegment: $0) }
+        #expect(titles == ["General", "Links", "Collections", "Privacy"])
+        let rows = ["Show previews of links", "New Collection…", "Never save text with these words"]
+        for (index, row) in rows.enumerated() {
+            let tab = try #require(
+                AccessibilityElement(of: window).all.first {
+                    $0.role == NSAccessibility.Role.radioButton.rawValue && $0.label == titles[index + 1]
+                })
+            tab.press()
+            #expect(await waitUntil { texts().contains(row) }, "\(row)")
+            #expect(!texts().contains("Show History"), "\(row)")
+        }
+    }
+
     /// On a small screen there is less room than the window has at first.
     @Test func theWindowCanBeLowerThanItOpens() async throws {
         let window = try await HostApp.openSettings()

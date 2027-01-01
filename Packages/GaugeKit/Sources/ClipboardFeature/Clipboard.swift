@@ -28,6 +28,10 @@ public final class Clipboard: SettingsTool {
     @ObservationIgnored let panel: ClipPanelController?
     /// Opens the history at the edge of the screen; nil where there is none.
     @ObservationIgnored let edge: EdgeWatcher?
+    /// What its Settings pages show of the history; nil where nothing is saved.
+    @ObservationIgnored let summary: HistorySummary?
+    /// What its Settings pages ask the Mac.
+    @ObservationIgnored let pages: PageDesktop
 
     /// The tool, with the settings saved in the standard user defaults. It keeps what is copied in `directory`, a
     /// folder of its own; with nil it reads and saves nothing. `readText` gives the text in the picture at a URL:
@@ -50,6 +54,7 @@ public final class Clipboard: SettingsTool {
     init(
         settings: ClipboardSettings, recorder: Recorder? = nil, store: ClipStore? = nil,
         links: LinkPreviews? = nil, desktop: PanelDesktop = PanelDesktop(), edgeDesktop: EdgeDesktop? = nil,
+        pages: PageDesktop = PageDesktop(),
         isLowPower: @escaping () -> Bool = { ProcessInfo.processInfo.isLowPowerModeEnabled },
         temporaryFolder: URL = ImageTextReader.standardFolder,
         readText: @escaping @Sendable (URL) async throws -> String?
@@ -57,6 +62,8 @@ public final class Clipboard: SettingsTool {
         self.settings = settings
         self.recorder = recorder
         self.links = links
+        self.pages = pages
+        summary = recorder.map { HistorySummary(recorder: $0) }
         imageText = store.map {
             ImageTextReader(
                 store: $0, settings: settings, read: readText, isLowPower: isLowPower, folder: temporaryFolder)
@@ -154,20 +161,11 @@ public final class Clipboard: SettingsTool {
                     """, bundle: .clipboardFeature),
                 isActive: { [settings] in settings.isEnabled }, action: { [panel] in panel?.toggle() }),
             FeatureShortcut(
-                id: Self.pasteNextID, title: LocalizedStringResource("Paste Next", bundle: .clipboardFeature),
+                id: Self.pasteNextID,
+                title: LocalizedStringResource("Paste Next from Queue", bundle: .clipboardFeature),
                 detail: LocalizedStringResource(
                     "Pastes the next item of the queue, in any app.", bundle: .clipboardFeature),
                 isActive: { false }, action: {}),
-        ]
-    }
-
-    /// The tabs of its Settings page.
-    public var tabs: [SettingsToolTab] {
-        let general = LocalizedStringResource("General", bundle: .clipboardFeature)
-        let links = LocalizedStringResource("Links", bundle: .clipboardFeature)
-        return [
-            SettingsToolTab(id: "general", title: general, content: AnyView(GeneralTab(settings: settings))),
-            SettingsToolTab(id: "links", title: links, content: AnyView(LinksTab(settings: settings))),
         ]
     }
 }
