@@ -275,8 +275,10 @@ extension PanelModel {
         case .openLink: await openLink(clip)
         case .refreshPreview:
             let outcome = await refresh(clip.id)
-            // It can take seconds, and a dialog that opened since has a line of its own.
-            guard let outcome, outcome != .loaded, dialog == nil else { return }
+            // It can take seconds, in which the user may have gone on to something else. A dialog has its own line.
+            guard let outcome, outcome != .loaded, turn.number == lastTurn, dialog == nil, problem == nil,
+                clips.contains(where: { $0.id == clip.id })
+            else { return }
             fail(outcome == .skipped ? .skippedLink : .noPreview, in: opening)
         case .showInFinder:
             guard let content = await contents(of: [clip]).first?.content else { return }

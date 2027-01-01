@@ -50,7 +50,12 @@ extension PanelModel {
     /// Makes `text` the content of `id`. One with nothing but space in it isn't saved.
     func saveText(_ text: String, of id: Int64) async {
         guard !text.allSatisfy(\.isWhitespace) else { return }
-        await closing { wasEdited(try await $0.replaceText(id, with: text)) }
+        await closing { store in
+            let old = try await store.content(id)?.digest
+            let clip = try await store.replaceText(id, with: text)
+            // A link that stays as it was may be from before the user agreed to previews.
+            if let new = try? await store.content(id)?.digest, new != old { wasEdited(clip) }
+        }
     }
 
     /// Names `id`; an empty name takes away the one it has.

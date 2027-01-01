@@ -171,6 +171,57 @@ import Testing
         }
     }
 
+    /// Also when they were turned on again and Gauge quit meanwhile. What is loaded from then on stays.
+    @Test func aDeletionThatFailedIsDoneAfterARestart() async throws {
+        try await Harness.run { harness in
+            put(harness, "/a", "/b")
+            let (old, new) = (try await harness.copy("/a"), try await harness.copy("/b"))
+            let first = previews(harness)
+            first.apply()
+            first.load(old)
+            #expect(await wait(harness, for: [old], .ready))
+            let other = try harness.stored.database()
+            try other.execute("BEGIN IMMEDIATE")
+            harness.settings.linkPreviews = false
+            await first.refresh(new.id)
+            harness.settings.linkPreviews = true
+            await first.flush()
+            try other.execute("ROLLBACK")
+            #expect(try await states(harness, [old]) == [.ready])
+
+            let second = previews(harness)
+            second.apply()
+            second.load(new)
+            #expect(await wait(harness, for: [new], .ready))
+            #expect(try await states(harness, [old]) == [nil])
+            await second.flush()
+            let third = previews(harness)
+            third.apply()
+            await third.refresh(old.id)
+            #expect(try await states(harness, [old, new]) == [.ready, .ready])
+            await third.flush()
+        }
+    }
+
+    /// Its files aren't touched until it is on.
+    @Test func turnedOffWhileTheToolIsOffTheyGoLater() async throws {
+        try await run { harness, previews in
+            put(harness, "/a")
+            let clip = try await harness.copy("/a")
+            previews.load(clip)
+            #expect(await wait(harness, for: [clip], .ready))
+            harness.settings.isEnabled = false
+            for isOn in [false, true] {
+                harness.settings.linkPreviews = isOn
+                previews.apply()
+            }
+            try await Task.sleep(for: .milliseconds(50))
+            #expect(try await states(harness, [clip]) == [.ready])
+            harness.settings.isEnabled = true
+            #expect(await wait(harness, for: [clip], nil))
+        }
+    }
+
     @Test func refreshLoadsOnceMore() async throws {
         try await run { harness, previews in
             put(harness, "/a")

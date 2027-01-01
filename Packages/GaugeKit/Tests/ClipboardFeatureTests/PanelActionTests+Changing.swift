@@ -151,6 +151,31 @@ extension PanelActionTests {
         }
     }
 
+    /// By then the user may be doing something else.
+    @Test func aLateRefreshSaysNothing() async throws {
+        try await Harness.run { harness async throws in
+            harness.settings.linkPreviews = true
+            try await harness.open(with: "a", "https://a.com/x")
+            let model = harness.model
+            let id = try harness.id("https://a.com/x")
+            @MainActor func refresh(_ meanwhile: @escaping @MainActor () async -> Void) async {
+                model.refresh = { _ in
+                    await meanwhile()
+                    return .nothing
+                }
+                await model.perform(.refreshPreview, on: [id])
+            }
+            await refresh {}
+            #expect(model.problem == .noPreview)
+            await refresh { await model.perform(.pin, on: [id]) }
+            #expect(model.problem == nil)
+            await refresh { model.problem = .action }
+            #expect(model.problem == .action)
+            await refresh { model.remove([id]) }
+            #expect(model.problem == nil)
+        }
+    }
+
     @Test func pinAndCollectionGoBothWays() async throws {
         try await Harness.run { harness async throws in
             let model = harness.model

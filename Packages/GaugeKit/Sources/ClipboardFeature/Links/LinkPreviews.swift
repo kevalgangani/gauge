@@ -17,13 +17,15 @@ final class LinkPreviews {
     private var isEnding = false
     /// Whether links were loaded when it last looked.
     private var wasLoading = false
-    /// What the setting was when the tool was last seen on. At first as if it was on: Gauge may have quit before the
-    /// previews were deleted.
-    private var hadPreviews = true
+    /// Whether the setting was on when it last looked.
+    private var hadPreviews = false
+    /// Whether it looked for what is left from before, since it was made.
+    private var hasLooked = false
     /// A new number each time previews are turned off. What was copied before isn't loaded after that.
     private var turn = 0
-    /// Whether requests are to be ended, and previews to be deleted. Until both are done, nothing new begins.
-    private var (owesStop, owesDeletion) = (false, false)
+    /// Whether requests are to be ended, and previews to be deleted, as soon as possible. Until then nothing new
+    /// begins. A deletion that fails, or has to wait for the tool to be on, is noted in the settings.
+    private var (owesStop, isToDelete) = (false, false)
     /// Does both.
     private var ending: Task<Void, Never>?
 
@@ -52,13 +54,16 @@ final class LinkPreviews {
         let isLoading = settings.isEnabled && settings.linkPreviews
         if wasLoading, !isLoading { owesStop = true }
         wasLoading = isLoading
+        if hadPreviews, !settings.linkPreviews {
+            settings.owesPreviewDeletion = true
+            turn += 1
+        }
+        hadPreviews = settings.linkPreviews
         // While the tool is off, its files are left alone.
-        if settings.isEnabled, settings.linkPreviews != hadPreviews {
-            hadPreviews = settings.linkPreviews
-            if !hadPreviews {
-                owesDeletion = true
-                turn += 1
-            }
+        if settings.isEnabled {
+            // Gauge may have quit before anything was noted.
+            if settings.owesPreviewDeletion || !hasLooked && !settings.linkPreviews { isToDelete = true }
+            hasLooked = true
         }
         end()
     }
@@ -77,20 +82,17 @@ final class LinkPreviews {
 
     /// Begins with what is owed, if that isn't under way.
     private func end() {
-        guard owesStop || owesDeletion, ending == nil else { return }
+        guard owesStop || isToDelete, ending == nil else { return }
         ending = Task {
             // More can come while it works.
-            while owesStop || owesDeletion {
+            while owesStop || isToDelete {
                 if owesStop {
                     owesStop = false
                     await loader.stop()
                 } else {
-                    owesDeletion = false
-                    guard await deleteAll() else {
-                        // For the next time anything is asked of it.
-                        owesDeletion = true
-                        break
-                    }
+                    isToDelete = false
+                    // One that failed is for the next time anything is asked of it.
+                    settings.owesPreviewDeletion = await !deleteAll()
                 }
             }
             ending = nil
@@ -111,7 +113,7 @@ final class LinkPreviews {
     /// Waits until nothing from before the last change is left. False when something couldn't be deleted.
     private func settle() async -> Bool {
         while let ending { await ending.value }
-        return !owesDeletion
+        return !settings.owesPreviewDeletion
     }
 
     // MARK: Loading

@@ -51,13 +51,18 @@ struct MadeUpPNG {
             // A name, and how it is packed.
             default: Data("Comment\0\0".utf8)
             }
-        return Chunk(name: name, content: start + zeros(bytes))
+        return Chunk(name: name, content: start + pack(Data(count: bytes)))
     }
 
-    /// `count` zeros as zlib packs them.
-    private static func zeros(_ count: Int) -> Data {
-        let packed = try? (Data(count: count) as NSData).compressed(using: .zlib) as Data
-        return Data([0x78, 0x9C]) + (packed ?? Data()) + bytes(UInt32(count % 65_521) << 16 | 1)
+    /// `data` as zlib packs it.
+    static func pack(_ data: Data) -> Data {
+        let packed = try? (data as NSData).compressed(using: .zlib) as Data
+        var (low, high) = (UInt32(1), UInt32(0))
+        for byte in data {
+            low = (low + UInt32(byte)) % 65_521
+            high = (high + low) % 65_521
+        }
+        return Data([0x78, 0x9C]) + (packed ?? Data()) + bytes(high << 16 | low)
     }
 
     private static func bytes(_ number: UInt32) -> Data { withUnsafeBytes(of: number.bigEndian) { Data($0) } }

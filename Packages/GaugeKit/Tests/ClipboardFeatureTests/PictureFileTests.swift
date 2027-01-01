@@ -52,7 +52,7 @@ import UniformTypeIdentifiers
         // What comes after the end isn't read either.
         let cleaned = try #require(PictureFile.cleaned(png.data + Data(repeating: 7, count: 100)))
         let kept = MadeUpPNG(cleaned)
-        #expect(Set(kept.names).isSubset(of: ["IHDR", "sRGB", "gAMA", "cHRM", "IDAT", "IEND"]))
+        #expect(Set(kept.names).isSubset(of: ["IHDR", "iCCP", "sRGB", "gAMA", "cHRM", "IDAT", "IEND"]))
         #expect(kept.names.first == "IHDR" && kept.names.last == "IEND")
         let gammas = kept.chunks.filter { $0.name == "gAMA" }.map(\.content)
         #expect(gammas.count == 1)

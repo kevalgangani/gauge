@@ -13,6 +13,9 @@ enum PreviewPictures {
     /// The most sizes of an icon that are looked at.
     private static let mostSizes = 32
     private static let quality = 0.8
+    /// The longest color profile that is used, in bytes. Those of printing have up to about 3 MB. One of 7.5 MB took
+    /// 130 MB of memory.
+    private static let longestProfile = 3_000_000
 
     /// Those that pages use, and that are pixels and nothing else. ImageIO also reads PDF, raw photos, and TIFF, which
     /// packs huge pictures into small files. HEIC and AVIF aren't among them: their container can hold a picture far
@@ -88,7 +91,25 @@ enum PreviewPictures {
         [CGImageAlphaInfo.none, .noneSkipFirst, .noneSkipLast].contains(image.alphaInfo)
     }
 
+    /// `image` with a color profile of macOS's own. The one it came with is from the page, can take several megabytes,
+    /// and would be saved with it.
+    private static func inOwnColors(_ image: CGImage, isOpaque: Bool) -> CGImage? {
+        if image.colorSpace?.name == CGColorSpace.sRGB { return image }
+        if let profile = image.colorSpace?.copyICCData(), CFDataGetLength(profile) > longestProfile {
+            return CGColorSpace(name: CGColorSpace.sRGB).flatMap(image.copy(colorSpace:))
+        }
+        let alpha = isOpaque ? CGImageAlphaInfo.noneSkipLast : .premultipliedLast
+        guard let space = CGColorSpace(name: CGColorSpace.displayP3),
+            let context = CGContext(
+                data: nil, width: image.width, height: image.height, bitsPerComponent: 8, bytesPerRow: 0, space: space,
+                bitmapInfo: alpha.rawValue)
+        else { return nil }
+        context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+        return context.makeImage()
+    }
+
     private static func encoded(_ image: CGImage, isOpaque: Bool) -> Data? {
+        guard let image = inOwnColors(image, isOpaque: isOpaque) else { return nil }
         let type = isOpaque ? UTType.jpeg : .png
         let data = NSMutableData()
         guard let target = CGImageDestinationCreateWithData(data, type.identifier as CFString, 1, nil) else {

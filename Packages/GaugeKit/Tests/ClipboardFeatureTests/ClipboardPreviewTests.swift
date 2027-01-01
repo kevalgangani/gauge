@@ -118,6 +118,24 @@ import Testing
         }
     }
 
+    /// It may be from before the user agreed.
+    @Test func aLinkSavedAsItWasIsNotLoaded() async throws {
+        try await run { setup in
+            let model = try #require(setup.tool.panel?.model)
+            setup.harness.settings.linkPreviews = false
+            await setup.copy("/a")
+            setup.harness.settings.linkPreviews = true
+            setup.tool.panel?.open()
+            #expect(await waitUntil { model.hasLoaded })
+            let id = try #require(model.clips.first).id
+            await model.saveText(setup.site.url("/a").absoluteString, of: id)
+            try await Task.sleep(for: .milliseconds(100))
+            #expect(setup.site.lookups.isEmpty)
+            await model.saveText(setup.site.url("/b").absoluteString, of: id)
+            #expect(await waitUntil { setup.site.asked == ["/b"] })
+        }
+    }
+
     @Test func turnedOffTheToolKeepsThemAndAsksForNothing() async throws {
         try await run { setup in
             setup.put("Harbors", at: "/a")

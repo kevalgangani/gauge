@@ -21,7 +21,7 @@ final class PanelModel {
     }
 
     /// The items that are loaded. A hidden one has nothing of its content, unless it is in ``revealed``.
-    private(set) var clips: [Clip] = []
+    var clips: [Clip] = []
     /// How many there are, loaded or not.
     private(set) var total = 0
     private(set) var collections: [ClipCollection] = []
@@ -88,6 +88,8 @@ final class PanelModel {
     @ObservationIgnored private var shown: Query?
     /// Whether the list is to be read from its start, and not only what comes after it.
     @ObservationIgnored private var needsAll = true
+    /// The items whose previews changed since then. A search may count them no more, though they are still listed.
+    @ObservationIgnored var changedPreviews: Set<Int64> = []
     /// How many items are to be loaded.
     @ObservationIgnored private var limit = pageSize
 
@@ -137,7 +139,7 @@ final class PanelModel {
         (startsSelection, hasChosen, lookedFor, steps) = (true, false, [:], [])
         isOpen = true
         listening = Task { [weak self, changes = store.changes()] in
-            for await _ in changes { await self?.load() }
+            for await change in changes { await self?.follow(change) }
         }
         read()
         return Task { await loaded() }
@@ -158,11 +160,6 @@ final class PanelModel {
     }
 
     // MARK: Hidden items
-
-    /// Whether `clip` is hidden now. Then it has nothing of its content.
-    func isHidden(_ clip: Clip) -> Bool { clip.isSecret && !revealed.contains(clip.id) }
-
-    func presentable(_ clip: Clip) -> Clip { isHidden(clip) ? clip.withoutContent : clip }
 
     /// Shows the content of `id` until the panel closes.
     func reveal(_ id: Int64) async throws {
@@ -228,7 +225,7 @@ final class PanelModel {
         loading = Task { [reading] in await read(as: reading) }
     }
 
-    private func loaded() async {
+    func loaded() async {
         while let task = loading {
             await task.value
             if loading == task { loading = nil }
@@ -245,7 +242,7 @@ final class PanelModel {
             if isAll, query == shown { limit = max(limit, clips.count + count - total) }
             if !left.isEmpty { limit = max(limit, try await store.depth(of: left)) }
             guard number == reading else { return }
-            let offset = isAll ? 0 : clips.count
+            let offset = isAll ? 0 : max(0, clips.count - changedPreviews.count)
             let found = try await store.clips(
                 query.filter, kind: query.kind, matching: query.search, offset: offset, limit: limit - offset)
             let collections = try await store.collections()
@@ -271,6 +268,7 @@ final class PanelModel {
         let known = Set(isAll ? [] : old.map(\.id))
         let new = (isAll ? [] : old) + found.filter { !known.contains($0.id) }.map(presentable)
         if new != old { clips = new }
+        if isAll { changedPreviews = [] }
         let isOther = shown != nil && shown != query
         (shown, needsAll, hasLoaded) = (query, false, true)
         if problem == .loading { problem = nil }
