@@ -74,6 +74,17 @@ import Testing
         }
     }
 
+    @Test func linesAboutPreviews() async throws {
+        try await Harness.run { harness async throws in
+            try await harness.fill()
+            await harness.open()
+            harness.model.problem = .skippedLink
+            try await write(panel: harness.model, named: "panel-skipped-link")
+            harness.model.problem = .noPreview
+            try await write(panel: harness.model, named: "panel-no-preview")
+        }
+    }
+
     @Test func narrow() async throws {
         try await Harness.run { harness async throws in
             try await harness.fill(collections: [

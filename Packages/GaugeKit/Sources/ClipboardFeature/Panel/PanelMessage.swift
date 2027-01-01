@@ -15,6 +15,8 @@ enum PanelMessage {
     case cannotLoad
     /// What the user wanted last wasn't done.
     case failed
+    /// Why a link has no new preview, which the user asked for.
+    case skippedLink, noPreview
 
     /// Why nothing is saved now; nil when all is well, or the tool is off.
     private static func forSaving(_ recorder: Recorder) -> Self? {
@@ -38,11 +40,22 @@ enum PanelMessage {
         }
     }
 
+    private static func forProblem(_ problem: PanelProblem) -> Self {
+        switch problem {
+        case .loading: .cannotLoad
+        case .action: .failed
+        case .skippedLink: .skippedLink
+        case .noPreview: .noPreview
+        }
+    }
+
     /// What the line below says; nil when there is nothing, or it is said above already.
     static func forLine(of model: PanelModel) -> Self? {
-        let message = model.problem.map { $0 == .loading ? cannotLoad : failed } ?? forSaving(model.recorder)
+        let message = model.problem.map(forProblem) ?? forSaving(model.recorder)
         return model.clips.isEmpty && message == forEmptyList(of: model) ? nil : message
     }
+
+    private static let didNotWork = LocalizedStringResource("That didn't work", bundle: .clipboardFeature)
 
     var title: LocalizedStringResource {
         switch self {
@@ -55,7 +68,9 @@ enum PanelMessage {
             LocalizedStringResource("Not saving yet", bundle: .clipboardFeature)
         case .cannotSave: LocalizedStringResource("New items aren't being saved", bundle: .clipboardFeature)
         case .cannotLoad: LocalizedStringResource("The history can't be read", bundle: .clipboardFeature)
-        case .failed: LocalizedStringResource("That didn't work", bundle: .clipboardFeature)
+        case .failed: Self.didNotWork
+        case .skippedLink: PanelProblem.skippedLink.previewText ?? Self.didNotWork
+        case .noPreview: PanelProblem.noPreview.previewText ?? Self.didNotWork
         }
     }
 
@@ -87,7 +102,7 @@ enum PanelMessage {
             LocalizedStringResource(
                 "Gauge can't write its history, as on a full disk. It tries again each time you copy.",
                 bundle: .clipboardFeature)
-        case .cannotLoad: nil
+        case .cannotLoad, .skippedLink, .noPreview: nil
         case .failed: LocalizedStringResource("Try it again.", bundle: .clipboardFeature)
         }
     }
@@ -101,7 +116,7 @@ enum PanelMessage {
         case .notAsked: LocalizedStringResource("Continue", bundle: .clipboardFeature)
         case .noAccess: LocalizedStringResource("Open System Settings", bundle: .clipboardFeature)
         case .cannotLoad: LocalizedStringResource("Try Again", bundle: .clipboardFeature)
-        case .nothingCopied, .notAskedYet, .cannotSave, .failed: nil
+        case .nothingCopied, .notAskedYet, .cannotSave, .failed, .skippedLink, .noPreview: nil
         }
     }
 
@@ -114,7 +129,7 @@ enum PanelMessage {
         case .notAsked: model.recorder.askOnce()
         case .noAccess: model.recorder.mac.openPasteboardSettings()
         case .cannotLoad: Task { await model.load() }
-        case .nothingCopied, .notAskedYet, .cannotSave, .failed: break
+        case .nothingCopied, .notAskedYet, .cannotSave, .failed, .skippedLink, .noPreview: break
         }
     }
 }

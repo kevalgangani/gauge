@@ -79,4 +79,20 @@ extension PanelViewTests {
             #expect(found.contains { $0.text == "1 item" })
         }
     }
+
+    /// There is nothing to press: trying again is the same command.
+    @Test(arguments: [
+        (PanelProblem.skippedLink, "Gauge doesn't open links like this one"),
+        (.noPreview, "Gauge couldn't get a preview"),
+    ]) func theLineSaysWhyNoPreviewCame(_ problem: PanelProblem, _ title: String) async throws {
+        try await PanelHarness.run { harness async throws in
+            try await harness.open(with: "https://example.org/a")
+            harness.model.problem = problem
+            let message = try #require(PanelMessage.forLine(of: harness.model))
+            #expect(message.detail == nil && message.button == nil)
+            let found = try await host(harness.model).elements()
+            #expect(found.contains { $0.spoken.contains(title) })
+            #expect(!found.contains { $0.spoken.contains("That didn't work") })
+        }
+    }
 }
