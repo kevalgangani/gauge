@@ -1,5 +1,10 @@
 import AppKit
 
+extension NSPasteboard.PasteboardType {
+    /// Says which app something was copied in, by its bundle id, to those that keep what is copied.
+    static let source = Self("org.nspasteboard.source")
+}
+
 /// What a screenshot from the menu shows.
 enum Screenshot: Equatable {
     /// An area the user draws.
@@ -39,10 +44,15 @@ enum Screenshot: Equatable {
         return await ScreenArea.picture(arguments)
     }
 
-    /// Puts the picture in `file` on the clipboard, and says whether it could.
-    @MainActor static func copy(_ file: URL, to pasteboard: NSPasteboard = .general) -> Bool {
+    /// Puts the picture in `file` on the clipboard, and beside it the bundle id of the app it is from. Says
+    /// whether it could.
+    @MainActor static func copy(
+        _ file: URL, to pasteboard: NSPasteboard = .general, from source: String? = Bundle.main.bundleIdentifier
+    ) -> Bool {
         guard let picture = try? Data(contentsOf: file), !picture.isEmpty else { return false }
         pasteboard.clearContents()
-        return pasteboard.setData(picture, forType: .png)
+        guard pasteboard.setData(picture, forType: .png) else { return false }
+        if let source { pasteboard.setString(source, forType: .source) }
+        return true
     }
 }

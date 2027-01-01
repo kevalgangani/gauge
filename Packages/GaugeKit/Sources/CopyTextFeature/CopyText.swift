@@ -28,10 +28,7 @@ public final class CopyText: SettingsTool {
         /// Puts a picture on the clipboard, and says whether it could.
         var copyPicture: @MainActor (URL) -> Bool = { Screenshot.copy($0) }
         var discard: @MainActor (URL) -> Void = { ScreenArea.discard($0) }
-        var copy: @MainActor (String) -> Void = { text in
-            NSPasteboard.general.clearContents()
-            NSPasteboard.general.setString(text, forType: .string)
-        }
+        var copy: @MainActor (String) -> Void = { CopyText.copy($0) }
         var show: @MainActor (CopyTextNotice) -> Void
         /// Takes away what is shown.
         var hide: @MainActor () -> Void
@@ -118,6 +115,15 @@ public final class CopyText: SettingsTool {
         settings.remember(text)
         // Without a notice of its own, the one about reading would stay.
         if settings.showsNotice { mac.show(.copied(text)) } else { mac.hide() }
+    }
+
+    /// Puts `text` on the clipboard, and beside it the bundle id of the app it is from.
+    static func copy(
+        _ text: String, to pasteboard: NSPasteboard = .general, from source: String? = Bundle.main.bundleIdentifier
+    ) {
+        pasteboard.clearContents()
+        pasteboard.setString(text, forType: .string)
+        if let source { pasteboard.setString(source, forType: .source) }
     }
 
     /// Takes a screenshot, and puts it on the clipboard.
