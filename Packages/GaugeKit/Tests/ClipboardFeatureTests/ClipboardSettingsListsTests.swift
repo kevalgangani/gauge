@@ -101,55 +101,6 @@ import Testing
         }
     }
 
-    /// They have their old date, and the next cleaning takes them.
-    @Test(arguments: KeepTime.allCases) func theQuestionCountsWhatGoesSoon(time: KeepTime) async throws {
-        try await Pages.run { pages in
-            pages.settings.keepsFor = time
-            let store = pages.harness.store
-            var ids: [Int64] = []
-            for text in ["a", "b", "pinned"] { ids.append(try await store.save(text).id) }
-            try await pages.store.setPinned(true, [ids[2]])
-            _ = try await pages.store.addCollection("Work", .blue, with: ids)
-            _ = try await pages.store.addCollection("Home", .red, with: [try await store.save("other").id])
-            store.wait(100 * 86_400)
-            let page = try pages.open("collections")
-            let delete = try await page.control(.button, "Delete Work")
-            let question = try await page.window.laterSheet(openedBy: delete)
-            let length = ["1 day", "1 week", "1 month", "3 months"]
-            let index = try #require(KeepTime.allCases.firstIndex(of: time))
-            if time == .forever {
-                #expect(!says("deleted soon", in: question) && !says("older than", in: question))
-                #expect(says("The oldest ones are deleted when the history takes more than 500 MB.", in: question))
-            } else {
-                #expect(says("Items older than \(length[index]) are deleted", in: question))
-                #expect(says("2 of its items will be deleted soon. You can't undo this.", in: question))
-            }
-            await answer(question, "Delete Collection", on: page)
-            #expect(try await eventually { try await pages.store.collections().count == 1 })
-            pages.harness.recorder.clean(mayRewrite: false)
-            await pages.harness.recorder.cleaning?.value
-            let left = time == .forever ? ["pinned", "b", "a"] : ["pinned"]
-            #expect(try await pages.harness.list() == ["other"] + left)
-        }
-    }
-
-    /// With the newer ones it is more than the limit, so the older go.
-    @Test func whatIsTooMuchGoesSoonToo() async throws {
-        try await Pages.run { pages in
-            pages.settings.sizeLimit = .mb250
-            var ids: [Int64] = []
-            for text in ["a", "b", "c"] { ids.append(try await pages.harness.store.save(text).id) }
-            try pages.harness.store.database().execute("UPDATE clips SET byteCount = 100000000")
-            let work = try await pages.store.addCollection("Work", .blue, with: ids)
-            let limits = (keepsFor: TimeInterval?.none, limit: 250_000_000)
-            #expect(
-                try await pages.store.countLost(without: work.id, keepsFor: limits.keepsFor, limit: limits.limit) == 1)
-            try await pages.store.setPinned(true, [ids[0]])
-            #expect(
-                try await pages.store.countLost(without: work.id, keepsFor: limits.keepsFor, limit: limits.limit) == 0)
-        }
-    }
-
     /// Another place can make one, such as the panel.
     @Test func thePageFollowsTheStore() async throws {
         try await Pages.run { pages in

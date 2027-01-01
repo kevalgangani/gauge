@@ -27,6 +27,29 @@
         }
       }
     },
+    "%lld items in History will be deleted soon. You can't undo this." : {
+      "comment" : "Clipboard settings, tab Collections: the question before a collection is deleted, below what happens to its items: how many items are too old or too much then. They can be from the collection, or older ones that weren't in it. 'History' is the list of everything that was copied.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld item in History will be deleted soon. You can't undo this."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld items in History will be deleted soon. You can't undo this."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld items, %@" : {
       "comment" : "Clipboard settings, tab General: below 'Clear history': how many items there are that aren't kept for good, and how much room they take, as in '38 items, 24 MB'.",
       "localizations" : {
@@ -43,29 +66,6 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "%1$lld items, %2$@"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "%lld of its items will be deleted soon. You can't undo this." : {
-      "comment" : "Clipboard settings, tab Collections: the question before a collection is deleted, below what happens to its items: how many of them are too old already, or too much.",
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld of its items will be deleted soon. You can't undo this."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld of its items will be deleted soon. You can't undo this."
                 }
               }
             }
@@ -864,6 +864,9 @@
     },
     "This collection is empty" : {
       "comment" : "Clipboard, the panel with everything that was copied: a list the user made has no items."
+    },
+    "This collection was deleted." : {
+      "comment" : "Clipboard settings, tab Collections, dialog 'Rename collection', under the field: why the button 'Rename' is off. The collection was deleted while the dialog was open."
     },
     "This deletes all items except pinned ones and those in collections, and the whole history from a newer version of Gauge. You can't undo this." : {
       "comment" : "Clipboard settings, tab General: the question after 'Clear History…' when there is also a history that this version can't read. All of that one is deleted."

@@ -87,7 +87,17 @@ final class HistorySummary {
         }
     }
 
-    /// How many items of the collection `id` are deleted soon if it is; nil when that can't be told.
+    /// Whether the collection `id` was deleted meanwhile. False as long as that isn't known.
+    func isGone(_ id: Int64) -> Bool { contents.map { !$0.collections.contains { $0.id == id } } ?? false }
+
+    /// Calls `tell` with ``countLost(without:)`` now and after each change, until the task is cancelled.
+    func followLost(without id: Int64, _ tell: (Int?) -> Void) async {
+        let changes = recorder.store.changes()
+        tell(await countLost(without: id))
+        for await _ in changes { tell(await countLost(without: id)) }
+    }
+
+    /// How many items are deleted soon if the collection `id` is, its own or older ones; nil when that can't be told.
     func countLost(without id: Int64) async -> Int? {
         do {
             return try await recorder.countLost(without: id)

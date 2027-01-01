@@ -38,6 +38,11 @@ struct CollectionForm: View {
         failure as? CollectionNameError ?? summary.nameError(name, for: subject.id)
     }
 
+    /// Whether it was deleted while this is open. There is nothing to rename then.
+    private var isGone: Bool {
+        subject.id.map { failure as? ClipStoreError == .notFound || summary.isGone($0) } ?? false
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             Form {
@@ -85,6 +90,7 @@ struct CollectionForm: View {
     /// It always has its line, so nothing moves while a name is typed.
     @ViewBuilder private var hint: some View {
         switch nameError {
+        case _ where isGone: WarningLabel(Text("This collection was deleted.", bundle: .module))
         case .empty?: Text("A collection needs a name.", bundle: .module).foregroundStyle(.secondary)
         case .taken?: WarningLabel(Text("That name is already used.", bundle: .module))
         case nil where failure != nil: WarningLabel(Text("That couldn't be saved. Try again.", bundle: .module))
@@ -108,13 +114,13 @@ struct CollectionForm: View {
                 }
             }
             .keyboardShortcut(.defaultAction)
-            .disabled(nameError != nil)
+            .disabled(nameError != nil || isGone)
         }
         .padding([.horizontal, .bottom], 20)
     }
 
     private func save() {
-        guard nameError == nil, !isSaving else { return }
+        guard nameError == nil, !isGone, !isSaving else { return }
         isSaving = true
         Task {
             do {

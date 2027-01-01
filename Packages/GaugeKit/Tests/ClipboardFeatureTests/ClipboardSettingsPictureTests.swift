@@ -107,10 +107,14 @@ import Testing
             try await WindowRenderer.write(
                 CollectionForm(subject: .renamed(collection), summary: summary), named: "settings-collection-rename",
                 width: 400)
-            let taken = ClipCollection(id: 99, name: "recipes", color: .mint)
+            let taken = ClipCollection(id: collection.id, name: "recipes", color: .mint)
             try await WindowRenderer.write(
                 CollectionForm(subject: .renamed(taken), summary: summary), named: "settings-collection-taken",
                 width: 400)
+            let gone = ClipCollection(id: 99, name: "Travel", color: .mint)
+            try await WindowRenderer.write(
+                CollectionForm(subject: .renamed(gone), summary: summary), named: "settings-collection-gone", width: 400
+            )
         }
     }
 
@@ -125,12 +129,32 @@ import Testing
         }
     }
 
+    /// An old item comes into the collection while its question is open.
+    @Test func aQuestionThatChanges() async throws {
+        try await SettingsPages.run { pages in
+            try await fill(pages)
+            let recipes = try #require(try await pages.store.collections().first { $0.name == "Recipes" })
+            let old = try await pages.harness.store.save("old").id
+            try await pages.store.setPinned(true, [old])
+            try pages.harness.store.database().execute("UPDATE clips SET date = date - 5000000 WHERE id = \(old)")
+            for isDark in [false, true] {
+                try await drawQuestion(openedBy: "Delete Recipes", on: "collections", of: pages, isDark: isDark) {
+                    try await pages.store.move([old], toCollection: recipes.id)
+                    try await pages.store.setPinned(false, [old])
+                }
+                try await pages.store.setPinned(true, [old])
+            }
+        }
+    }
+
     private func drawQuestion(
-        openedBy button: String, on tab: String, of pages: SettingsPages, isDark: Bool
+        openedBy button: String, on tab: String, of pages: SettingsPages, isDark: Bool,
+        then change: (() async throws -> Void)? = nil
     ) async throws {
         let content = try #require(pages.tool.tabs.first { $0.id == tab }).content
         let isGeneral = tab == "general"
-        let name = isGeneral ? "settings-clear-question" : "settings-delete-question"
+        let name =
+            (isGeneral ? "settings-clear-question" : "settings-delete-question") + (change == nil ? "" : "-changed")
         let page = HostedView(
             Form { content }.formStyle(.grouped).frame(height: isGeneral ? 860 : 320), width: 686, isDark: isDark)
         let window = page.window
@@ -141,6 +165,7 @@ import Testing
         #expect(try await page.says(isGeneral ? "36 items" : "2 items"))
         let control = try await page.control(.button, button)
         let question = try await window.laterSheet(openedBy: control)
+        try await change?()
         try await Task.sleep(for: .seconds(1))
         // macOS moved it onto the screen. A transparent window has no picture, so it has to leave that first.
         window.setFrameOrigin(CGPoint(x: -6_000, y: 200))

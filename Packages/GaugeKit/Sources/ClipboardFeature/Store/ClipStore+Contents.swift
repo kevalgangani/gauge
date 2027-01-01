@@ -59,10 +59,12 @@ extension ClipStore {
         }
     }
 
-    /// How many items of `collection` the next cleaning would delete if that weren't there.
+    /// How many more items the next cleaning would delete if `collection` weren't there. They needn't have been in it:
+    /// its items count toward the limit then, and the oldest of all go.
     func countLost(without collection: Int64, keepsFor: TimeInterval?, limit: Int) throws -> Int {
         // not a text: SQL
         let isLoose = "NOT isPinned AND (collection IS NULL OR collection = \(collection))"
-        return try unwanted(keepsFor: keepsFor, limit: limit, where: isLoose).count { $0.collection == collection }
+        let now = Set(try unwanted(keepsFor: keepsFor, limit: limit, where: Self.isLoose))
+        return try unwanted(keepsFor: keepsFor, limit: limit, where: isLoose).count { !now.contains($0) }
     }
 }

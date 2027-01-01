@@ -189,9 +189,11 @@ extension Recorder {
         return try result.get()
     }
 
-    /// How many items of `collection` go with the next cleaning once that is deleted.
+    /// How many more items go with the next cleaning once `collection` is deleted. The user waits for it, so a rewrite
+    /// gives way.
     func countLost(without collection: Int64) async throws -> Int {
-        try await store.countLost(
+        giveWay()
+        return try await store.countLost(
             without: collection, keepsFor: settings.keepsFor.seconds, limit: settings.sizeLimit.bytes)
     }
 

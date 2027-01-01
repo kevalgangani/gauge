@@ -155,11 +155,13 @@ import Testing
             await #expect(throws: ClipStoreError.notFound) {
                 try await pages.store.renameCollection(id, to: "Job", .blue)
             }
-            AccessibilityElement(of: form).first(.button, label: "Rename")?.press()
-            #expect(
-                await waitUntil {
-                    AccessibilityElement(of: form).all.contains { $0.spoken.contains("That couldn't be saved.") }
-                })
+            @MainActor func says(_ text: String) -> Bool {
+                AccessibilityElement(of: form).all.contains { $0.spoken.contains(text) }
+            }
+            #expect(await waitUntil { says("This collection was deleted.") && !isOn("Rename", in: form) })
+            // Typing doesn't bring it back.
+            try await page.type("Jobs", into: "Name", of: form)
+            #expect(says("This collection was deleted.") && !isOn("Rename", in: form) && !says("Try again."))
             await answer(form, "Cancel", on: page)
         }
     }
