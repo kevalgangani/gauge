@@ -9,6 +9,11 @@ import Testing
 
     private func full(_ frame: CGRect) -> EdgeDesktop.Screen { EdgeDesktop.Screen(frame: frame, visible: frame) }
 
+    private func isAtEdge(_ point: CGPoint, _ screens: [EdgeDesktop.Screen]) -> Bool {
+        guard let screen = EdgeRule.screen(withLowestRowAt: point, in: screens) else { return false }
+        return EdgeRule.isAtEdge(point, screen: screen.frame, dock: nil)
+    }
+
     /// The lowest row can be told as 0, as 1, or as something between on a Retina screen.
     @Test(arguments: [(0, true), (0.5, true), (1, true), (1.5, false), (2, false), (-1, false)])
     func onlyTheLowestRowIsTheEdge(y: CGFloat, isAtEdge: Bool) {
@@ -17,8 +22,9 @@ import Testing
         #expect(EdgeRule.isAtEdge(CGPoint(x: -700, y: y - 300), screen: other, dock: nil) == isAtEdge)
     }
 
-    @Test(arguments: [(-1, false), (0, true), (1439.5, true), (1440, false)])
-    func besideTheScreenIsNoEdge(x: CGFloat, isAtEdge: Bool) {
+    /// At each end 20 pt are left to the corners, which can lock the Mac.
+    @Test(arguments: [(-1, false), (0, false), (19.5, false), (20, true), (1419.5, true), (1420, false), (1440, false)])
+    func theCornersAreNoEdge(x: CGFloat, isAtEdge: Bool) {
         #expect(EdgeRule.isAtEdge(CGPoint(x: x, y: 0), screen: screen, dock: nil) == isAtEdge)
     }
 
@@ -35,8 +41,8 @@ import Testing
         #expect(EdgeRule.isPossible(dockAutohides: false, dockIsAtBottom: false))
     }
 
-    /// Its width isn't known, so all but a tenth at each side counts as the Dock's.
-    @Test func theDockTakesTheMiddleOfItsScreen() {
+    /// Without its settings, all but a tenth at each side counts as the Dock's.
+    @Test func aDockNobodyCanReadTakesTheMiddleOfItsScreen() {
         let visible = CGRect(x: 1000, y: 80, width: 1000, height: 790)
         let screen = EdgeDesktop.Screen(frame: CGRect(x: 1000, y: 0, width: 1000, height: 900), visible: visible)
         #expect(EdgeRule.dockArea(on: screen) == CGRect(x: 1100, y: 0, width: 800, height: 80))
@@ -51,15 +57,15 @@ import Testing
     /// The second screen is below the right half of the first.
     @Test func whereAnotherScreenIsBelowThereIsNoEdge() {
         let screens = [full(screen), full(CGRect(x: 720, y: -1000, width: 1600, height: 1000))]
-        #expect(EdgeRule.isAtEdge(CGPoint(x: 719, y: 0), of: screens))
-        for y in [0, 0.5, 1] { #expect(!EdgeRule.isAtEdge(CGPoint(x: 720, y: y), of: screens)) }
-        #expect(EdgeRule.isAtEdge(CGPoint(x: 720, y: -1000), of: screens))
+        #expect(isAtEdge(CGPoint(x: 719, y: 0), screens))
+        for y in [0, 0.5, 1] { #expect(!isAtEdge(CGPoint(x: 720, y: y), screens)) }
+        #expect(isAtEdge(CGPoint(x: 740, y: -1000), screens))
     }
 
     @Test func aScreenBesideItTakesNoEdge() {
         let screens = [full(screen), full(CGRect(x: 1440, y: -200, width: 1600, height: 1000))]
-        #expect(EdgeRule.isAtEdge(CGPoint(x: 1439, y: 0), of: screens))
-        #expect(EdgeRule.isAtEdge(CGPoint(x: 1440, y: -200), of: screens))
-        #expect(!EdgeRule.isAtEdge(CGPoint(x: 1440, y: 0), of: screens))
+        #expect(isAtEdge(CGPoint(x: 1419, y: 0), screens))
+        #expect(isAtEdge(CGPoint(x: 1460, y: -200), screens))
+        #expect(!isAtEdge(CGPoint(x: 1460, y: 0), screens))
     }
 }

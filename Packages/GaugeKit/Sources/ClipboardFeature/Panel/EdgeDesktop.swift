@@ -25,6 +25,19 @@ struct EdgeDesktop {
         return Dock(
             autohides: defaults?.dockAutohides == true, isAtBottom: (defaults?.dockOrientation ?? "bottom") == "bottom")
     }
+    /// What stands in the Dock; nil when its settings can't be read.
+    var dockTiles: () -> DockTiles? = {
+        let defaults = UserDefaults(suiteName: UserDefaults.dockDomain)
+        let apps = NSWorkspace.shared.runningApplications.filter { $0.activationPolicy == .regular }
+        return DockTiles(setting: { defaults?.object(forKey: $0) }, running: apps.map(\.bundleIdentifier))
+    }
+    /// Seconds since a mouse button last went down or up.
+    var sinceButton: () -> TimeInterval = {
+        let types: [CGEventType] = [
+            .leftMouseDown, .leftMouseUp, .rightMouseDown, .rightMouseUp, .otherMouseDown, .otherMouseUp,
+        ]
+        return types.map { CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: $0) }.min() ?? 0
+    }
     /// Seconds since the Mac started.
     var uptime: () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }
     /// Waits this long, or until the task is cancelled.
@@ -37,6 +50,10 @@ struct EdgeDesktop {
     var watchDock: @MainActor (@escaping @MainActor () -> Void) -> AnyObject = { DockObserver(action: $0) }
     /// Tells of changed screens, also when the Dock takes more or less of one.
     var center = NotificationCenter.default
+    /// Tells of sleep and other Spaces.
+    var workspace = NSWorkspace.shared.notificationCenter
+    /// Tells that the screen was locked, and unlocked.
+    var locks: NotificationCenter = DistributedNotificationCenter.default()
 
     private static func watchMoves(_ action: @escaping @MainActor () -> Void) -> @MainActor () -> Void {
         let others = NSEvent.addGlobalMonitorForEvents(matching: .mouseMoved) { _ in MainActor.assumeIsolated(action) }

@@ -196,6 +196,21 @@ import Testing
         }
     }
 
+    /// Nothing told that it left, such as over a window of Gauge. Coming back, it opens.
+    @Test func closedWithThePointerElsewhereItOpensAgain() async {
+        await Harness.run { harness in
+            await harness.move(700, 0)
+            await harness.pass(0.3)
+            await harness.settle()
+            harness.moveUnseen(700, 300)
+            harness.panel.isOpen = false
+            await harness.settle()
+            await harness.move(700, 0)
+            await harness.pass(0.3)
+            #expect(harness.panel.openings == 2)
+        }
+    }
+
     /// The pointer lies at the edge, unseen since a drag, while the shortcut opens and closes the panel.
     @Test func afterTheShortcutThePointerHasToLeaveToo() async {
         await Harness.run { harness in
@@ -236,6 +251,15 @@ import Testing
             // Along the edge there is one wait, not one for each movement.
             for x in [100, 200, 300] { await harness.move(CGFloat(x), 0) }
             #expect(harness.waits == 1)
+        }
+    }
+
+    /// A hot corner can lock the Mac, and the history mustn't open behind the lock screen.
+    @Test(arguments: [5, 1435]) func theCornersDoNot(x: CGFloat) async {
+        await Harness.run { harness in
+            await harness.move(x, 0)
+            await harness.pass(1)
+            #expect(harness.panel.openings == 0)
         }
     }
 }

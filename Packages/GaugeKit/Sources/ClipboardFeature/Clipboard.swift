@@ -96,6 +96,10 @@ public final class Clipboard: SettingsTool {
     /// Whether the history can open at the edge of the screen now. It can't with a hidden Dock at the bottom.
     var canOpenAtEdge: Bool { edge?.isPossible ?? true }
 
+    /// Asks again how the Dock is set, for ``canOpenAtEdge``. To be called when the tab with that setting appears, as
+    /// macOS may not have told of a change.
+    func checkEdge() { edge?.apply() }
+
     /// Starts or stops the saving, and the reading of pictures, to match the settings. Turned off, it has no history
     /// open.
     public func apply() {

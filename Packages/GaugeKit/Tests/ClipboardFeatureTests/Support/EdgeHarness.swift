@@ -23,7 +23,13 @@ final class EdgeHarness {
     let center = NotificationCenter()
     var screens = [screen]
     var dock = EdgeDesktop.Dock()
-    var isButtonHeld = false
+    var tiles: DockTiles?
+    /// How often it was asked what stands in the Dock.
+    private(set) var tileReadings = 0
+    var isButtonHeld = false { didSet { lastButton = uptime } }
+    private var lastButton: TimeInterval = 0
+    let workspace = NotificationCenter()
+    let locks = NotificationCenter()
     private(set) var pointer = CGPoint(x: 500, y: 500)
     private(set) var uptime: TimeInterval = 100
     /// How often the monitors were added.
@@ -47,7 +53,11 @@ final class EdgeHarness {
     var desktop: EdgeDesktop {
         EdgeDesktop(
             screens: { self.screens }, pointer: { self.pointer }, isButtonHeld: { self.isButtonHeld },
-            dock: { self.dock }, uptime: { self.uptime },
+            dock: { self.dock },
+            dockTiles: {
+                self.tileReadings += 1
+                return self.tiles
+            }, sinceButton: { self.uptime - self.lastButton }, uptime: { self.uptime },
             sleep: { duration in
                 let end = self.uptime + duration / .seconds(1)
                 await withCheckedContinuation { self.sleepers.append((end, $0)) }
@@ -60,7 +70,7 @@ final class EdgeHarness {
             watchDock: { action in
                 self.onDockChange = action
                 return self.center
-            }, center: center)
+            }, center: center, workspace: workspace, locks: locks)
     }
 
     /// Runs `body` with a watcher that is on, and ends its waits.
@@ -86,6 +96,9 @@ final class EdgeHarness {
         onMove?()
         await settle()
     }
+
+    /// Moves it without telling, as during a drag.
+    func moveUnseen(_ x: CGFloat, _ y: CGFloat) { pointer = CGPoint(x: x, y: y) }
 
     /// Lets time pass with the pointer still.
     func pass(_ seconds: TimeInterval) async {

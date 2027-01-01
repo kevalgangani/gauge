@@ -126,6 +126,13 @@ import Testing
             #expect(!tool.canOpenAtEdge && !edge.isWatched)
             edge.changeDock(EdgeDesktop.Dock())
             #expect(edge.isWatched)
+            // Nobody told of this one.
+            edge.dock = EdgeDesktop.Dock(autohides: true)
+            tool.checkEdge()
+            #expect(!tool.canOpenAtEdge && !edge.isWatched)
+            edge.dock = EdgeDesktop.Dock()
+            tool.checkEdge()
+            #expect(tool.canOpenAtEdge && edge.isWatched)
             tool.isEnabled = false
             #expect(!edge.isWatched && tool.panel?.isOpen == false)
         }

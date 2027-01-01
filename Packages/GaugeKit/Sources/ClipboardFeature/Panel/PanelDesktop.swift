@@ -53,7 +53,7 @@ struct PanelDesktop {
     var center = NotificationCenter.default
     /// Tells of other apps, Spaces and sleep.
     var workspace = NSWorkspace.shared.notificationCenter
-    /// Tells that the screen was locked.
+    /// Tells that the screen was locked, and unlocked.
     var locks: NotificationCenter = DistributedNotificationCenter.default()
 
     /// Which of `frames`, those of the screens, has the pointer at `point`. Its lowest row can be told as the very
@@ -74,8 +74,9 @@ struct PanelDesktop {
         return { [others, own].compactMap(\.self).forEach(NSEvent.removeMonitor) }
     }
 
-    /// What macOS calls that. It has no constant.
+    /// What macOS calls that, and its end. They have no constants.
     static let locked = Notification.Name("com.apple.screenIsLocked")
+    static let unlocked = Notification.Name("com.apple.screenIsUnlocked")
 }
 
 extension PanelDesktop.Screen {
