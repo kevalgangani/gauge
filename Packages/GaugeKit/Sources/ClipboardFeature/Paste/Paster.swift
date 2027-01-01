@@ -23,15 +23,30 @@ final class Paster {
 
     /// How long keys the user holds are waited for: a second, in short steps.
     private static let keyWait = (step: Duration.milliseconds(50), steps: 20)
-    /// How long after one item the next one of a mix is pasted. The app has to have read the first by then.
+    /// How long after one item the next one is pasted. The app has to have read the first by then.
     private static let pause: Duration = .milliseconds(300)
 
     private let mac: Mac
     private let settings: ClipboardSettings
     private let show: (ClipboardNotice) -> Void
-    private var isPasting = false
+    private var isPasting = false {
+        didSet {
+            guard !isPasting else { return }
+            let waiting = waiting
+            self.waiting = []
+            for next in waiting { next.resume() }
+        }
+    }
+    /// Those who wait for the end of a paste.
+    private var waiting: [CheckedContinuation<Void, Never>] = []
+    /// When ⌘V was pressed last.
+    private var pressedAt: ContinuousClock.Instant?
     /// How often it changed the clipboard.
     private var changes = 0
+    /// The number of the last turn.
+    var lastTurn = 0
+    /// The number of the turn whose items were put on the clipboard last. Those begun before it come too late.
+    var writtenTurn = 0
 
     /// `show` gets what the screen is to say when something couldn't be pasted.
     init(mac: Mac, settings: ClipboardSettings, show: @escaping (ClipboardNotice) -> Void) {
@@ -58,6 +73,19 @@ final class Paster {
     }
 
     private var mixRefusal: ClipboardNotice { mac.hasAccessibility() ? .notTogether : .needsAccessibility }
+
+    /// Waits until nothing is being pasted, and the app in front had the time to read what was pasted last.
+    func waitForLast() async {
+        while !Task.isCancelled {
+            if isPasting {
+                await withCheckedContinuation { waiting.append($0) }
+            } else if let pressedAt, case let rest = mac.now().duration(to: pressedAt + Self.pause), rest > .zero {
+                await mac.sleep(rest)
+            } else {
+                return
+            }
+        }
+    }
 
     /// Says why something isn't done.
     func explain(_ notice: ClipboardNotice) { show(notice) }
@@ -111,7 +139,7 @@ final class Paster {
         if canPaste(into: app) {
             let areReleased = await keysAreReleased()
             guard mac.changeCount() == count else { return .stopped(done: 0) }
-            if areReleased, canPaste(into: app), mac.pressPaste() { return .pasted }
+            if areReleased, canPaste(into: app), press() { return .pasted }
         }
         show(.copied)
         return .copied
@@ -139,12 +167,18 @@ final class Paster {
             guard let count = write(forms, urls, of: run.clips) else {
                 return last == nil ? .failed : .stopped(done: done)
             }
-            guard canPaste(into: app), mac.changeCount() == count, mac.pressPaste() else {
+            guard canPaste(into: app), mac.changeCount() == count, press() else {
                 return .stopped(done: done)
             }
             (done, last) = (run.end, count)
         }
         return .pasted
+    }
+
+    private func press() -> Bool {
+        guard mac.pressPaste() else { return false }
+        pressedAt = mac.now()
+        return true
     }
 
     /// Whether ⌘V would reach `app`, and not Gauge or an app the user has gone to since.

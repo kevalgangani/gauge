@@ -1,6 +1,29 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%lld items" : {
+      "comment" : "Clipboard, the small floating box with the queue, items that are pasted one after another: what VoiceOver says for the number beside its title, how many items are in it.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld item"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld items"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Allow Gauge in System Settings" : {
       "comment" : "Clipboard, the sheet about macOS's permission to read what other apps copy: title of its second step."
     },
@@ -10,8 +33,14 @@
     "Choose **Allow** for Gauge under Paste from Other Apps. Until then, nothing is saved." : {
       "comment" : "Clipboard, the sheet about macOS's permission to read what other apps copy, second step, above the button 'Open System Settings'. 'Paste from Other Apps' is a list in System Settings under Privacy & Security and 'Allow' a choice there: use macOS's own words for both. Keep the asterisks, which make the word bold."
     },
+    "Clear" : {
+      "comment" : "Clipboard, the small floating box with the queue, items that are pasted one after another: a button. Takes all items out of the queue. They stay in the history. Keep it short: it stands beside 'Paste Next' and 'Paste All'."
+    },
     "Clipboard" : {
       "comment" : "Clipboard, the icon in the menu bar: what VoiceOver calls it. The name of the tool that keeps what was copied."
+    },
+    "Close queue" : {
+      "comment" : "Clipboard, the small floating box with the queue, items that are pasted one after another: tooltip of the x at its top right, and what VoiceOver calls it. The items stay in the queue."
     },
     "Continue" : {
       "comment" : "Clipboard, the sheet about macOS's permission to read what other apps copy: the button of its first step. macOS then asks its question."
@@ -19,8 +48,14 @@
     "Copied. Press ⌘V to paste." : {
       "comment" : "Clipboard, a notice on the screen for two seconds: the chosen item is on the clipboard, but Gauge couldn't paste it into the app in use by itself."
     },
+    "Copy items in any app and they line up here. Then paste them one after another." : {
+      "comment" : "Clipboard, the small floating box with the queue, items that are pasted one after another: what it says while it is empty."
+    },
     "Done" : {
       "comment" : "Clipboard, the sheet about macOS's permission to read what other apps copy: the button of its last step, which closes it."
+    },
+    "Empty the queue. The items stay in the history." : {
+      "comment" : "Clipboard, the small floating box with the queue, items that are pasted one after another: tooltip of the button 'Clear'."
     },
     "Gauge can't paste these together yet" : {
       "comment" : "Clipboard, a notice on the screen for a few seconds, first line: the user chose several items, such as a picture and a text, that can't be on the clipboard together, and Gauge may not press keys yet to paste them one after another."
@@ -37,8 +72,14 @@
     "General" : {
       "comment" : "Clipboard settings: the first tab, in the toolbar."
     },
+    "Hidden item" : {
+      "comment" : "Clipboard, the small floating box with the queue, items that are pasted one after another: what VoiceOver says for an item whose content isn't shown because it looks like a password."
+    },
     "History" : {
       "comment" : "Clipboard, the name of the list with everything that was copied, beside 'Pinned' and the user's own collections. No collection can have this name."
+    },
+    "Image" : {
+      "comment" : "Clipboard, the small floating box with the queue, items that are pasted one after another: what the line of a copied picture says, beside a small version of it."
     },
     "It may read what you copy, but can't write its history. It tries again each time you copy." : {
       "comment" : "Clipboard, the sheet about macOS's permission to read what other apps copy: below the title 'Gauge can't save right now'. 'It' is Gauge."
@@ -49,14 +90,26 @@
     "macOS will ask you whether it may. After that, one switch in System Settings is needed." : {
       "comment" : "Clipboard, the sheet about macOS's permission to read what other apps copy: below the title 'Gauge needs to read what you copy'. 'It' is Gauge."
     },
+    "Move Down" : {
+      "comment" : "Clipboard, the small floating box with the queue, items that are pasted one after another: a command VoiceOver offers for an item. Swaps it with the one below."
+    },
+    "Move Up" : {
+      "comment" : "Clipboard, the small floating box with the queue, items that are pasted one after another: a command VoiceOver offers for an item. Swaps it with the one above."
+    },
     "Not Now" : {
       "comment" : "Clipboard, the sheet about macOS's permission to read what other apps copy: the button that closes it without allowing anything."
     },
     "Open System Settings" : {
       "comment" : "Clipboard, the sheet about macOS's permission to read what other apps copy: the button of its second step. It opens the list 'Paste from Other Apps'."
     },
+    "Paste All" : {
+      "comment" : "Clipboard, the small floating box with the queue, items that are pasted one after another: a button. Pastes all items in order and takes them out of the queue. Keep it short: it stands beside 'Paste Next' and 'Clear'."
+    },
     "Paste Next" : {
-      "comment" : "Clipboard: title of a keyboard shortcut in Settings. It pastes the next of the items the user has lined up in a queue."
+      "comment" : "Clipboard: title of a keyboard shortcut in Settings, a command in the menu of the icon, and a button in the small floating box with the queue, where it stands beside 'Paste All' and 'Clear'. It pastes the next of the items the user has lined up in a queue."
+    },
+    "Paste queue" : {
+      "comment" : "Clipboard, the small floating box with the queue, items that are pasted one after another: its title, a noun: the queue for pasting. Everything copied while the box is open joins it."
     },
     "Paste them one at a time." : {
       "comment" : "Clipboard, a notice on the screen for a few seconds, second line, below 'These can't be pasted together right now'."
@@ -70,6 +123,9 @@
     "Pinned" : {
       "comment" : "Clipboard, the name of the list with the items the user pinned, beside 'History' and the user's own collections. No collection can have this name."
     },
+    "Remove from queue" : {
+      "comment" : "Clipboard, the small floating box with the queue, items that are pasted one after another: tooltip of the x at the end of an item's line, and what VoiceOver calls it. The item stays in the history."
+    },
     "Resume Saving" : {
       "comment" : "Clipboard, menu of its icon in the menu bar: a command, in place of 'Pause Saving' while that is so."
     },
@@ -78,6 +134,9 @@
     },
     "Show in menu bar" : {
       "comment" : "Clipboard settings: a switch. Whether the tool's icon is in the menu bar."
+    },
+    "Text" : {
+      "comment" : "Clipboard, the small floating box with the queue, items that are pasted one after another: what the line of a copied text says when there is nothing but space in it."
     },
     "That couldn't be copied" : {
       "comment" : "Clipboard, a notice on the screen for a few seconds: what the user chose couldn't be put on the clipboard."

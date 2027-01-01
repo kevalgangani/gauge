@@ -66,6 +66,8 @@ final class PanelModel {
     @ObservationIgnored var closePanel: () -> Void = {}
     /// Adds items to the queue.
     @ObservationIgnored var addToQueue: ([Clip]) -> Void = { _ in }
+    /// Gets the items that were just copied with ⌘C or the menu.
+    @ObservationIgnored var onCopy: ([Clip]) -> Void = { _ in }
     /// Fetches the preview of a link again.
     @ObservationIgnored var refresh: (Int64) async -> Void = { _ in }
     /// Gives the text in a picture, or nil when it finds none.
@@ -88,10 +90,6 @@ final class PanelModel {
     @ObservationIgnored private(set) var opening = 0
     /// Whether something is being pasted, which goes on after the panel is closed.
     @ObservationIgnored var isPasting = false
-    /// The number of the last action.
-    @ObservationIgnored var lastTurn = 0
-    /// The number of the action whose items were put on the clipboard last. Those begun before it come too late.
-    @ObservationIgnored var writtenTurn = 0
 
     /// The number of the last reading.
     @ObservationIgnored private var reading = 0

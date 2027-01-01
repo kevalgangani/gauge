@@ -40,6 +40,9 @@ final class MadeUpMac {
     var takesItems = true
     /// Whether ⌘V can be pressed.
     var pressesKeys = true
+    /// Happen before ⌘V is pressed, and before something is written.
+    var onPress: () -> Void = {}
+    var onWrite: () -> Void = {}
     /// What was done to paste: "write", "released" when no key was held any more, and "press".
     var log: [String] = []
     /// What was put on the clipboard.
@@ -49,6 +52,8 @@ final class MadeUpMac {
     private(set) var reads: [ClipSource] = []
     private(set) var counts = 0
     private(set) var waits: [Duration] = []
+    /// The time. It passes only while something waits.
+    private(set) var time = ContinuousClock.now
     private(set) var sounds = 0
     private(set) var settingsOpened = 0
     private var timers: [Int: (ticker: Ticker, action: @MainActor () -> Void)] = [:]
@@ -97,7 +102,9 @@ final class MadeUpMac {
             frontApp: { self.app },
             openPasteboardSettings: { self.settingsOpened += 1 },
             playSound: { self.sounds += 1 },
+            now: { self.time },
             sleep: { duration in
+                self.time += duration
                 self.waits.append(duration)
                 await self.whileWaiting(duration)
             },
@@ -117,12 +124,14 @@ final class MadeUpMac {
                 return self.keysAreDown
             },
             pressPaste: {
+                self.onPress()
                 self.log.append("press")
                 return self.pressesKeys
             })
     }
 
     private func write(_ forms: [ClipForm], _ urls: [URL]) -> Int? {
+        onWrite()
         log.append("write")
         // It is emptied in any case.
         count += 1

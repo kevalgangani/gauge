@@ -13,14 +13,6 @@ enum PanelAction: Hashable {
     case newCollection, delete
 }
 
-/// Which of several actions may still put something on the clipboard: the one that was begun last wins, whichever has
-/// read its items first. What another app copied since stays, unless the user pastes.
-struct PanelTurn {
-    let number: Int
-    /// ``Paster/otherCopies`` when it was begun.
-    let otherCopies: Int
-}
-
 /// What the user does with the selected items.
 extension PanelModel {
     /// What can be done with `ids`, in the order of the menu. Of several items only what all of them have. Some of it
@@ -87,14 +79,11 @@ extension PanelModel {
     /// `ids`: what it is for, as a menu or dialog has it. They needn't be selected or listed any more, and those that
     /// were deleted are left out. Without them it is for what is selected. Right after typing it waits for the results
     /// then, but deletes nothing: nobody has seen what that would be.
-    func perform(_ action: PanelAction, on ids: [Int64]? = nil) async { await perform(action, on: ids, nextTurn()) }
-
-    private func nextTurn() -> PanelTurn {
-        lastTurn += 1
-        return PanelTurn(number: lastTurn, otherCopies: paster.otherCopies)
+    func perform(_ action: PanelAction, on ids: [Int64]? = nil) async {
+        await perform(action, on: ids, paster.takeTurn())
     }
 
-    private func perform(_ action: PanelAction, on ids: [Int64]?, _ turn: PanelTurn) async {
+    private func perform(_ action: PanelAction, on ids: [Int64]?, _ turn: PasteTurn) async {
         noteChoice()
         // A menu says which of the two it means.
         let isToggle = action == .pin && ids == nil
@@ -145,7 +134,7 @@ extension PanelModel {
 
     /// Pastes the item at place `number` of the list, counted from 1.
     func quickPaste(_ number: Int) async {
-        let turn = nextTurn()
+        let turn = paster.takeTurn()
         guard await isReady(), clips.indices.contains(number - 1) else { return }
         select(clips[number - 1].id, extending: false, range: false)
         await perform(.paste, on: nil, turn)
@@ -162,13 +151,15 @@ extension PanelModel {
 
     // MARK: Pasting and copying
 
-    private func paste(_ clips: [Clip], plainText: Bool, _ turn: PanelTurn) async {
+    private func paste(_ clips: [Clip], plainText: Bool, _ turn: PasteTurn) async {
         guard !isPasting else { return }
-        let app = app
+        let (app, opening) = (app, opening)
         let items = await contents(of: clips)
+        await paster.waitForLast()
+        guard isOpen, opening == self.opening else { return }
         // The user may have pressed the key again, or copied something here. What another app copied stops no paste
         // that was asked for.
-        guard !items.isEmpty, !isPasting, turn.number > writtenTurn else { return }
+        guard !items.isEmpty, !isPasting, paster.isNewest(turn) else { return }
         isPasting = true
         defer {
             isPasting = false
@@ -179,11 +170,7 @@ extension PanelModel {
             closePanel()
             didClose()
         }
-        let written = writtenTurn
-        writtenTurn = turn.number
-        let outcome = await paster.paste(items.map(\.content), plainText: plainText, into: app)
-        // It put nothing there.
-        if [.refused, .failed].contains(outcome), writtenTurn == turn.number { writtenTurn = written }
+        let outcome = await paster.paste(items.map(\.content), plainText: plainText, into: app, in: turn)
         let done =
             switch outcome {
             case .pasted, .copied: items.count
@@ -194,22 +181,12 @@ extension PanelModel {
         await keepSelected(items.dropFirst(done).map(\.id))
     }
 
-    /// Whether nothing was put on the clipboard that is newer than `turn`.
-    private func mayWrite(_ turn: PanelTurn) -> Bool {
-        turn.number > writtenTurn && turn.otherCopies == paster.otherCopies
-    }
-
-    /// Puts `items` on the clipboard, unless they come too late. Whether it did.
-    private func write(_ items: [Copied], plainText: Bool, _ turn: PanelTurn) -> Bool {
-        guard mayWrite(turn), paster.copy(items, plainText: plainText) == .copied else { return false }
-        writtenTurn = turn.number
-        return true
-    }
-
     /// Copies also when the panel is closed right after the key, but not over what was copied meanwhile.
-    private func copy(_ clips: [Clip], _ turn: PanelTurn) async {
+    private func copy(_ clips: [Clip], _ turn: PasteTurn) async {
         let items = await contents(of: clips, evenIfClosed: true)
-        guard !items.isEmpty, write(items.map(\.content), plainText: false, turn) else { return }
+        guard !items.isEmpty, await paster.copy(items.map(\.content), plainText: false, in: turn) else { return }
+        let ids = Set(items.map(\.id))
+        onCopy(clips.filter { ids.contains($0.id) })
         await moveToFront(items.map(\.id))
         await load()
     }
@@ -247,7 +224,7 @@ extension PanelModel {
 
     // MARK: Looking at one
 
-    private func look(at clip: Clip, by action: PanelAction, _ turn: PanelTurn) async {
+    private func look(at clip: Clip, by action: PanelAction, _ turn: PasteTurn) async {
         let opening = opening
         switch action {
         case .showHidden:
@@ -266,14 +243,14 @@ extension PanelModel {
         }
     }
 
-    private func copyImageText(of clip: Clip, _ turn: PanelTurn) async {
+    private func copyImageText(of clip: Clip, _ turn: PasteTurn) async {
         let opening = opening
         var text = clip.imageText
         // This can take seconds, in which the user may have copied something else.
         if text == nil { text = await readImage(clip.id) }
         guard let text, !text.isEmpty else { return fail(in: opening) }
         let copied = Copied(kind: .text, text: text, forms: [ClipForm(plainText: text)], source: ClipSource())
-        _ = write([copied], plainText: true, turn)
+        _ = await paster.copy([copied], plainText: true, in: turn)
     }
 
     /// Opens the whole address, if it is one on the web.
