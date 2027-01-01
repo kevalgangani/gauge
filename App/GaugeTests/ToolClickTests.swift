@@ -56,6 +56,13 @@ final class ToolClickTests {
         try click(statusItem, .leftMouseUp, flags: .control)
         #expect(opened.count == 2)
         #expect(ran == 0)
+        // macOS has the delegate fill it as it opens.
+        let item = try #require(controller.toolItems["tool.second"])
+        for menu in opened {
+            #expect(menu.delegate === item)
+            item.menuNeedsUpdate(menu)
+            #expect(menu.items.map(\.title) == ["Gauge Settings"])
+        }
         // The menu is only there for that click.
         #expect(statusItem.menu == nil)
         try click(statusItem, .leftMouseUp)
