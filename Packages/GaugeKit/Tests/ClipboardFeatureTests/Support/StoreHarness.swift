@@ -26,11 +26,14 @@ struct StoreHarness: Sendable {
     var directory: URL { parent.appending(path: "Clipboard", directoryHint: .isDirectory) }
     var file: URL { directory.appending(path: ClipStore.fileName) }
 
-    /// Runs `body` with a store that is open, and removes its folder afterwards.
+    /// Runs `body` with a store that is open, and removes its folder afterwards. Not within another one: see
+    /// ``StoreTurns``.
     static func run(
         isolation: isolated (any Actor)? = #isolation, prepare: (StoreHarness) throws -> Void = { _ in },
         _ body: (StoreHarness) async throws -> Void
     ) async throws {
+        await StoreTurns.shared.take()
+        defer { StoreTurns.shared.giveBack() }
         let parent = FileManager.default.temporaryDirectory
             .appending(path: "gauge-clipboard-tests/\(UUID().uuidString)", directoryHint: .isDirectory)
         defer { try? FileManager.default.removeItem(at: parent) }

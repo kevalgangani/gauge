@@ -93,19 +93,20 @@ extension ClipErasingTests {
 
     /// Someone put another history in its place.
     @Test func theNoteOfAnotherHistoryDeletesNothing() async throws {
-        try await Harness.run { first in
-            try await first.save("a")
-            try first.noteClearing()
-            let note = try Data(contentsOf: first.files.note)
-            try await Harness.run { harness in
-                try await harness.save("b")
-                try note.write(to: harness.files.note)
-                let again = try await harness.reopened()
-                #expect(try await harness.list() == ["b"])
-                #expect(!harness.files.hasClearing)
-                try await again.clear()
-                #expect(try await harness.list().isEmpty)
-            }
+        var note = Data()
+        try await Harness.run { harness in
+            try await harness.save("a")
+            try harness.noteClearing()
+            note = try Data(contentsOf: harness.files.note)
+        }
+        try await Harness.run { harness in
+            try await harness.save("b")
+            try note.write(to: harness.files.note)
+            let again = try await harness.reopened()
+            #expect(try await harness.list() == ["b"])
+            #expect(!harness.files.hasClearing)
+            try await again.clear()
+            #expect(try await harness.list().isEmpty)
         }
     }
 
