@@ -38,6 +38,23 @@ struct ToolSettingsPane: View {
     }
 }
 
+extension View {
+    /// Shows what `tool` has to explain before it can work, as a sheet over the window: the switch in the sidebar
+    /// turns it on from any page.
+    func toolSetup(_ tool: (any SettingsTool)?) -> some View { modifier(ToolSetup(tool: tool)) }
+}
+
+/// A view of its own, so the window isn't drawn again for the sheet.
+private struct ToolSetup: ViewModifier {
+    let tool: (any SettingsTool)?
+
+    func body(content: Content) -> some View {
+        content.sheet(isPresented: Binding(get: { tool?.isSettingUp == true }, set: { tool?.isSettingUp = $0 })) {
+            tool?.setup
+        }
+    }
+}
+
 extension SettingsTool {
     /// The tabs of the tool's page for the toolbar, where `open` is the id of the one that is open; nil for a
     /// page that is all in one.

@@ -55,6 +55,12 @@ struct ClipReader {
         return .copied(kept)
     }
 
+    /// Where what is on `board` is from, as its marks say now; nil when it mustn't be saved. Nothing of the content
+    /// is read. To be asked right before saving what was read: an app may add a mark that late.
+    func source(on board: NSPasteboard, front: ClipSource, rules: IgnoreRules) -> ClipSource? {
+        allowedSource(of: board.pasteboardItems ?? [], front: front, rules: rules)
+    }
+
     /// Where `items` are from; nil when they mustn't be saved. No more than the types is read of a private item.
     private func allowedSource(of items: [NSPasteboardItem], front: ClipSource, rules: IgnoreRules) -> ClipSource? {
         let types = Set(items.flatMap(\.types))

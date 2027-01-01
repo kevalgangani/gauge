@@ -24,7 +24,7 @@ final class TerminationFlush {
         isPending = true
         Task {
             if await !runWithTimeout(timeout, flush) {
-                Self.logger.error("History flush didn't finish in time; quitting anyway")
+                Self.logger.error("Saving didn't finish in time; quitting anyway")
             }
             reply()
         }

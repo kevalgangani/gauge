@@ -18,6 +18,20 @@ extension Clipboard: MenuBarTool {
     /// The icon's name.
     public var menuBarTitle: LocalizedStringResource { LocalizedStringResource("Clipboard", bundle: .clipboardFeature) }
 
-    /// The menu's lines: none until there is a history to show. The app adds the one that opens Settings.
-    public var menu: [ToolMenuEntry] { [] }
+    /// Dimmed while nothing is saved: because the user paused that, or because macOS doesn't allow it.
+    public var isMenuBarDimmed: Bool {
+        switch recorder?.status {
+        case .paused, .needsAccess: true
+        case .off, .saving, .cannotSave, nil: false
+        }
+    }
+
+    /// The menu's line, until there is a history to show. The app adds the one that opens Settings.
+    public var menu: [ToolMenuEntry] {
+        guard let recorder else { return [] }
+        let title =
+            recorder.isPaused
+            ? String(localized: "Resume Saving", bundle: .module) : String(localized: "Pause Saving", bundle: .module)
+        return [.action(title: title) { recorder.isPaused.toggle() }]
+    }
 }

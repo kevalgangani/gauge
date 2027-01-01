@@ -6,6 +6,7 @@ import HotkeyKit
 import SwiftUI
 import Testing
 
+@testable import ClipboardFeature
 @testable import Gauge
 
 /// Takes pictures of General, Clipboard, the shortcuts sheet, About and Welcome in every state, for a visual
@@ -142,6 +143,35 @@ final class AppPagePicturesTests {
         app.clipboard.isEnabled = true
         DefaultToolHotkeys.setOnce(store: shortcuts, defaults: TestDefaults().defaults, names: hotkeys.names)
         try await write(.clipboard, named: "clipboard-on")
+    }
+
+    /// The sheet about macOS's permission, which this Mac may never ask for, in each of its steps.
+    @Test func clipboardAccess() async throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "gauge-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let settings = ClipboardSettings(defaults: TestDefaults().defaults)
+        var access = PasteboardAccess.notAsked
+        // Nothing is ever copied, and the sheet stays as long as it takes.
+        let mac = Mac(
+            access: { access }, changeCount: { 0 }, read: { _, _ in .nothing }, source: { front, _ in front },
+            frontApp: { ClipSource() }, openPasteboardSettings: {}, playSound: {},
+            wait: { _ in try? await Task.sleep(for: .seconds(60)) }, every: { _, _, _ in {} })
+        let recorder = Recorder(mac: mac, settings: settings, store: ClipStore(directory: folder))
+        let tool = Clipboard(settings: settings, recorder: recorder, readText: { _ in nil })
+        tool.isEnabled = true
+        let setup = try #require(tool.access)
+        try await WindowRenderer.write(Color.clear.frame(height: 10), named: "first", width: 10)
+        try await WindowRenderer.write(tool.setup, named: "access-1-explaining", width: 440)
+        setup.proceed()
+        try await WindowRenderer.write(tool.setup, named: "access-1-waiting", width: 440)
+        access = .asks
+        await recorder.check()
+        try await WindowRenderer.write(tool.setup, named: "access-2-allowing", width: 440)
+        access = .allowed
+        await recorder.check()
+        try await WindowRenderer.write(tool.setup, named: "access-3-done", width: 440)
+        await recorder.flush()
+        await recorder.cleaning?.value
     }
 
     // MARK: - Shortcuts

@@ -41,6 +41,7 @@ struct SettingsView: View {
         // A window without its views keeps its size.
         .frame(minHeight: Self.windowSize.height, idealHeight: Self.windowSize.height, maxHeight: .infinity)
         .environment(\.settingsWindowSizer, sizer)
+        .toolSetup(clipboard)
     }
 
     private var pages: some View {

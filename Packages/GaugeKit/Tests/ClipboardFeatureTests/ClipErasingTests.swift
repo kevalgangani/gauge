@@ -180,7 +180,7 @@ private func limitFiles(to size: rlim_t) {
         }
     }
 
-    /// What was written before it failed mustn't stay, and trying at each copy would write it again and again.
+    /// What was written before it failed mustn't stay, and trying at each cleaning would write it again and again.
     /// It runs in a process of its own, as the limit is for all of a process.
     @Test func aRewriteWithoutRoomLeavesNothingAndWaits() async {
         await #expect(processExitsWith: .success) {
@@ -213,7 +213,7 @@ private func limitFiles(to size: rlim_t) {
         try harness.expectSoundIndex()
     }
 
-    /// Cleaning runs after each copy, and rewriting a long history takes a while.
+    /// Rewriting a long history takes a while.
     @Test func cleaningRewritesAboutOnceAnHour() async throws {
         try await Harness.run { harness in
             let probe = try harness.database()

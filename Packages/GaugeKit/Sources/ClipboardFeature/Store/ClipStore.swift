@@ -5,7 +5,7 @@ import SQLiteKit
 ///
 /// Everything a call changes is in one transaction, so a call that throws has changed nothing. Files are written
 /// before the row that names them and deleted after it, so a crash leaves at most files that nobody refers to, and
-/// ``clean(keepsFor:limit:)`` deletes those.
+/// ``clean(keepsFor:limit:mayRewrite:)`` deletes those.
 actor ClipStore {
     /// The database's file name inside the store's folder.
     static let fileName = "Clipboard.sqlite"
@@ -35,6 +35,8 @@ actor ClipStore {
     private(set) var isLogEmpty = false
     /// When the file was last rewritten, or that was tried.
     var lastRewrite: Date?
+    /// Whether the last cleaning that may rewrite the file left that undone for more than a day.
+    var isRewriteLate = false
     private let announcer = ClipAnnouncer()
 
     /// A store in `directory`, which is its own: others mustn't put anything there. Nothing is read or written
@@ -110,7 +112,7 @@ actor ClipStore {
                 edit = Edit()
                 return try database.transaction {
                     let result = try body(database, &edit)
-                    if edit.erases { try database.execute(ClipSchema.oweRewrite) }
+                    if edit.erases { try ClipSchema.oweRewrite(since: now(), in: database) }
                     return result
                 }
             }

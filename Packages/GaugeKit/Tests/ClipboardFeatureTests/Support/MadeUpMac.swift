@@ -1,0 +1,120 @@
+import Foundation
+import GaugeTestSupport
+
+@testable import ClipboardFeature
+
+/// A Mac whose clipboard, permission and time the test sets.
+@MainActor
+final class MadeUpMac {
+    /// A timer that runs.
+    struct Ticker: Equatable {
+        let interval: TimeInterval
+        let tolerance: TimeInterval
+    }
+
+    var access = PasteboardAccess.allowed
+    var app = ClipSource(bundleID: "com.example.front", name: "Front")
+    private(set) var count = 10
+    private var contents = ClipReader.Result.nothing
+    /// Whether an app marked what is on the clipboard as private.
+    var isMarked = false
+    /// Happens while something is read.
+    var whileReading: () -> Void = {}
+    /// Happens in place of waiting.
+    var whileWaiting: (Duration) async -> Void = { _ in }
+
+    /// The app that was said to be in front at each reading.
+    private(set) var reads: [ClipSource] = []
+    private(set) var counts = 0
+    private(set) var waits: [Duration] = []
+    private(set) var sounds = 0
+    private(set) var settingsOpened = 0
+    private var timers: [Int: (ticker: Ticker, action: @MainActor () -> Void)] = [:]
+    private var lastTimer = 0
+
+    var tickers: [Ticker] { timers.values.map(\.ticker) }
+
+    /// Puts `text` on the clipboard.
+    func copy(_ text: String) { copy(.copied(StoreHarness.copied(text))) }
+
+    func copy(_ result: ClipReader.Result) {
+        count += 1
+        contents = result
+        isMarked = false
+    }
+
+    /// Runs the timers with this interval once.
+    func fire(_ interval: TimeInterval) {
+        for timer in timers.values where timer.ticker.interval == interval { timer.action() }
+    }
+
+    var mac: Mac {
+        Mac(
+            access: { self.access },
+            changeCount: {
+                self.counts += 1
+                return self.count
+            },
+            read: { front, rules in
+                self.reads.append(front)
+                let (contents, count) = (self.contents, self.count)
+                self.whileReading()
+                // As the real one does.
+                guard count == self.count, !(self.isMarked && rules.skipsPrivate) else { return .skipped }
+                return contents
+            },
+            source: { front, rules in self.isMarked && rules.skipsPrivate || rules.skips(front) ? nil : front },
+            frontApp: { self.app },
+            openPasteboardSettings: { self.settingsOpened += 1 },
+            playSound: { self.sounds += 1 },
+            wait: { duration in
+                self.waits.append(duration)
+                await self.whileWaiting(duration)
+            },
+            every: { interval, tolerance, action in
+                self.lastTimer += 1
+                let id = self.lastTimer
+                self.timers[id] = (Ticker(interval: interval, tolerance: tolerance), action)
+                return { self.timers[id] = nil }
+            })
+    }
+}
+
+/// A recorder with a made-up Mac and a store in a temporary folder.
+@MainActor
+struct RecorderHarness {
+    let mac = MadeUpMac()
+    let settings = ClipboardSettings(defaults: TestDefaults().defaults)
+    let store: StoreHarness
+    let recorder: Recorder
+
+    /// Runs `body` with a recorder that is on, unless `isOn` is false, and has looked once.
+    static func run(
+        isOn: Bool = true, access: PasteboardAccess = .allowed,
+        _ body: @MainActor (RecorderHarness) async throws -> Void
+    ) async throws {
+        try await StoreHarness.run { @MainActor store in
+            let harness = RecorderHarness(store)
+            harness.mac.access = access
+            harness.settings.isEnabled = isOn
+            harness.recorder.apply()
+            try await body(harness)
+            await harness.recorder.flush()
+            await harness.recorder.cleaning?.value
+        }
+    }
+
+    private init(_ store: StoreHarness) {
+        self.store = store
+        recorder = Recorder(mac: mac.mac, settings: settings, store: store.store)
+    }
+
+    /// Copies `text` and has the recorder look.
+    func copy(_ text: String) async {
+        store.wait(1)
+        mac.copy(text)
+        await recorder.check()
+    }
+
+    func list() async throws -> [String] { try await store.list() }
+}

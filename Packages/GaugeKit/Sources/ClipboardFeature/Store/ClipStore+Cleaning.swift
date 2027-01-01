@@ -6,9 +6,11 @@ extension ClipStore {
     /// What is neither pinned nor in a collection. Only this is deleted without being named.
     private static let isLoose = "NOT isPinned AND collection IS NULL"  // not a text: SQL
 
-    /// How long cleaning waits before it rewrites the file once more. It is called after each copy too, and a long
-    /// history takes a while. A little less than the hour between two cleanings, as no timer is exact.
+    /// How long cleaning waits before it rewrites the file once more: a long history takes a while. A little less than
+    /// the hour between two cleanings, as no timer is exact.
     private static let rewriteInterval: TimeInterval = 3_000
+    /// How long a rewrite can be put off before that is worth a word in the log.
+    private static let lateAfter: TimeInterval = 86_400
     /// The most bytes of a database that are rewritten in memory.
     private static let rewrittenInMemory: Int64 = 100_000_000
 
@@ -40,11 +42,14 @@ extension ClipStore {
     /// Deletes what is older than `keepsFor` seconds, if given, then the oldest until the rest takes `limit` bytes
     /// at most, its previews and what the search needs included. Pinned items and those in a collection stay and
     /// don't count. Files that belong to no item go too, and about once an hour what was deleted goes from the file.
-    func clean(keepsFor: TimeInterval?, limit: Int) throws {
-        try interrupter.accepting { try cleanAll(keepsFor: keepsFor, limit: limit) }
+    ///
+    /// `mayRewrite`: whether the last of these is done. Not after a copy: one that gave way to something would begin
+    /// again at each.
+    func clean(keepsFor: TimeInterval?, limit: Int, mayRewrite: Bool = true) throws {
+        try interrupter.accepting { try cleanAll(keepsFor: keepsFor, limit: limit, mayRewrite: mayRewrite) }
     }
 
-    private func cleanAll(keepsFor: TimeInterval?, limit: Int) throws {
+    private func cleanAll(keepsFor: TimeInterval?, limit: Int, mayRewrite: Bool) throws {
         // The clock may have been moved back: an item from the future isn't old.
         let oldest = keepsFor.map { now() - $0 } ?? .distantPast
         let ids = try reading { database in
@@ -61,7 +66,10 @@ extension ClipStore {
         }
         try delete(ids)
         if !isLogEmpty { emptyLog() }
-        if lastRewrite.map({ abs(now().timeIntervalSince($0)) >= Self.rewriteInterval }) ?? true { rewrite() }
+        if mayRewrite {
+            if lastRewrite.map({ abs(now().timeIntervalSince($0)) >= Self.rewriteInterval }) ?? true { rewrite() }
+            noticeLateRewrite()
+        }
         // A power loss could still bring back what refers to them.
         guard isLogEmpty else { return }
         let used = try reading { database in
@@ -77,8 +85,9 @@ extension ClipStore {
         try ClipStoreError.translating { try files.removeAll(except: used) }
     }
 
-    /// Stops a rewrite of the file that runs or that the running ``clear()`` or ``clean(keepsFor:limit:)`` is about
-    /// to begin, so the store can answer. Nothing else stops, and the next cleaning begins it again. Returns at once.
+    /// Stops a rewrite of the file that runs or that the running ``clear()`` or ``clean(keepsFor:limit:mayRewrite:)``
+    /// is about to begin, so the store can answer. Nothing else stops, and the next cleaning that may rewrite begins
+    /// it again. Returns at once.
     nonisolated func interruptCleaning() { interrupter.interrupt() }
 
     /// Writes the search's index and the file anew if something was deleted since the last time. Until then pieces of
@@ -106,6 +115,18 @@ extension ClipStore {
             // It has what was written until then, which can be as large as the file.
             emptyLog()
         }
+    }
+
+    /// Says in the log when what was deleted more than a day ago may still be in the file.
+    private func noticeLateRewrite() {
+        guard let since = try? reading({ try $0.scalarInteger(ClipSchema.owedSince) }) else {
+            isRewriteLate = false
+            return
+        }
+        let time = now().timeIntervalSinceReferenceDate - Double(since)
+        isRewriteLate = time > Self.lateAfter
+        guard isRewriteLate else { return }
+        ClipFiles.logger.notice("The history is to be rewritten for \(Int(time / 3_600), privacy: .public) hours now")
     }
 
     /// Does the long part of ``rewrite()``, which ``interruptCleaning()`` can stop. False when another connection is

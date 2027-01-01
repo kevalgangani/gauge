@@ -43,13 +43,51 @@ import Testing
         #expect(!self.tool().isInMenuBar)
     }
 
-    /// Without a history to show, a click opens the menu, to which the app adds the line that opens Settings.
-    @Test func itsIconOffersNothingOfItsOwnYet() {
+    /// Without a folder for it, as in tests of the app, it reads and saves nothing.
+    @Test func withoutAFolderItDoesNothing() async {
         let tool = tool()
         tool.isEnabled = true
-        #expect(tool.primaryAction == nil)
-        #expect(tool.menu.isEmpty)
-        #expect(!tool.isMenuBarDimmed)
+        tool.apply()
+        await tool.flush()
+        #expect(tool.menu.isEmpty && !tool.isMenuBarDimmed && !tool.isSettingUp)
+    }
+
+    private func title(_ tool: Clipboard) -> [String] {
+        tool.menu.map { entry in
+            if case .action(let title, _, _) = entry { title } else { "" }
+        }
+    }
+
+    /// Without a history to show, a click opens the menu, to which the app adds the line that opens Settings.
+    @Test func itsMenuPausesAndResumes() async throws {
+        try await RecorderHarness.run { harness async throws in
+            let tool = Clipboard(settings: harness.settings, recorder: harness.recorder, readText: { _ in nil })
+            #expect(tool.primaryAction == nil)
+            #expect(title(tool) == ["Pause Saving"])
+            guard case .action(_, _, let pause) = tool.menu.first else { return }
+            pause()
+            #expect(harness.recorder.status == .paused)
+            #expect(title(tool) == ["Resume Saving"])
+            guard case .action(_, _, let resume) = tool.menu.first else { return }
+            resume()
+            #expect(harness.recorder.status == .saving)
+        }
+    }
+
+    @Test func theIconIsDimmedWhilePausedOrWithoutAccess() async throws {
+        try await RecorderHarness.run { harness async throws in
+            let tool = Clipboard(settings: harness.settings, recorder: harness.recorder, readText: { _ in nil })
+            #expect(!tool.isMenuBarDimmed)
+            harness.recorder.isPaused = true
+            #expect(tool.isMenuBarDimmed)
+            harness.recorder.isPaused = false
+            #expect(!tool.isMenuBarDimmed)
+            harness.mac.access = .denied
+            await harness.copy("a")
+            #expect(tool.isMenuBarDimmed)
+            tool.isEnabled = false
+            #expect(!tool.isMenuBarDimmed)
+        }
     }
 
     @Test func thePageHasOnlyRowsThatDoSomething() async throws {

@@ -53,6 +53,27 @@ extension ClipReaderTests {
         #expect(read([item], rules: IgnoreRules(apps: ["com.example.marked"])) == .skipped)
     }
 
+    /// Right before it is saved, the marks are looked at once more, and only they.
+    @Test(arguments: [
+        "io.github.keval6706.gauge.clipboard", "org.nspasteboard.ConcealedType", "org.nspasteboard.source",
+    ])
+    func aMarkThatComesAfterTheReadingCounts(_ type: String) throws {
+        let board = NSPasteboard.withUniqueName()
+        defer { board.releaseGlobally() }
+        let provider = Provider()
+        let item = NSPasteboardItem()
+        item.setDataProvider(provider, forTypes: [.string])
+        board.clearContents()
+        board.writeObjects([item])
+        let rules = IgnoreRules(apps: ["com.example.marked"])
+        #expect(ClipReader().source(on: board, front: front, rules: rules) == front)
+        board.setData(Data("com.example.marked".utf8), forType: .init(type))
+        #expect(ClipReader().source(on: board, front: front, rules: rules) == nil)
+        let listed = IgnoreRules(apps: ["com.example.front"])
+        #expect(ClipReader().source(on: board, front: front, rules: listed) == nil)
+        #expect(provider.asked.isEmpty)
+    }
+
     /// Whether the first had a mark can't be seen any more. The next look reads the second.
     @Test func whatIsReplacedWhileItIsReadIsSkipped() {
         let item = text("old")

@@ -1,3 +1,4 @@
+import Foundation
 import SQLiteKit
 
 /// The tables of the clipboard history, and what is done when its file is opened.
@@ -28,7 +29,7 @@ enum ClipSchema {
     /// - `clips.text`: the whole text, unless the first form is exactly that.
     /// - `forms.file`: the file the data is in, when it is too large for the table.
     /// - `clips.indexBytes`: about how much room the item takes in `search`.
-    /// - `meta`: what the store has to remember, such as ``oweRewrite``.
+    /// - `meta`: what the store has to remember, such as ``oweRewrite(since:in:)``.
     /// - `search`: a row for every item that isn't hidden, with the item's `id` as its `rowid`.
     private static let createV1 = """
         CREATE TABLE IF NOT EXISTS collections(
@@ -174,12 +175,20 @@ enum ClipSchema {
         try database.scalarInteger("PRAGMA wal_checkpoint(TRUNCATE)") == 0
     }
 
-    /// Remembers that the file is to be rewritten, in the transaction that deletes something.
-    static let oweRewrite = "INSERT OR IGNORE INTO meta(key, value) VALUES ('owesRewrite', 1)"  // not a text: SQL
+    /// Remembers that the file is to be rewritten and since when, in the transaction that deletes something. What was
+    /// remembered before stays.
+    static func oweRewrite(since date: Date, in database: SQLiteDatabase) throws {
+        try database.run(
+            "INSERT OR IGNORE INTO meta(key, value) VALUES ('owesRewrite', 1), ('owedSince', ?)",  // not a text: SQL
+            Int64(date.timeIntervalSinceReferenceDate))
+    }
+
     /// Whether something was deleted since the file was last rewritten.
     static let owesRewrite = "SELECT value FROM meta WHERE key = 'owesRewrite'"
+    /// When that was, in seconds since 2001; nothing when all is done.
+    static let owedSince = "SELECT value FROM meta WHERE key = 'owedSince'"
     /// Says that the file was rewritten.
-    static let rewritten = "DELETE FROM meta WHERE key = 'owesRewrite'"
+    static let rewritten = "DELETE FROM meta WHERE key IN ('owesRewrite', 'owedSince')"
 
     /// Makes the search's index anew from the texts that are there. SQLite only marks the pieces of a deleted text,
     /// and its `optimize` is quicker, but leaves them when the index is already in one part.

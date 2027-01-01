@@ -5,8 +5,7 @@ import SwiftUI
 
 /// Keeps what is copied, to find and paste it again. Nothing of it leaves the Mac.
 ///
-/// It is off until the user turns it on in Settings. Nothing is saved or shown yet: this is its place in the
-/// app, with its settings.
+/// It is off until the user turns it on in Settings. What it saves isn't shown anywhere yet.
 @MainActor
 @Observable
 public final class Clipboard: SettingsTool {
@@ -16,28 +15,61 @@ public final class Clipboard: SettingsTool {
     static let pasteNextID = "clipboard.pasteNext"
 
     let settings: ClipboardSettings
+    /// Saves what is copied; nil where nothing is to be read or saved.
+    @ObservationIgnored let recorder: Recorder?
+    /// Leads the user to allowing it.
+    @ObservationIgnored let access: AccessSetup?
     /// Reads the text in a picture, for the search.
     @ObservationIgnored private let readText: @Sendable (URL) async -> String?
 
-    /// The tool, with the settings saved in the standard user defaults. `readText` gives the text in the picture
-    /// at a URL, or nil when it finds none.
-    public convenience init(readText: @escaping @Sendable (URL) async -> String?) {
-        self.init(settings: ClipboardSettings(), readText: readText)
+    /// The tool, with the settings saved in the standard user defaults. It keeps what is copied in `directory`, a
+    /// folder of its own; with nil it reads and saves nothing. `readText` gives the text in the picture at a URL, or
+    /// nil when it finds none.
+    public convenience init(directory: URL?, readText: @escaping @Sendable (URL) async -> String?) {
+        let settings = ClipboardSettings()
+        let recorder = directory.map {
+            Recorder(mac: .live, settings: settings, store: ClipStore(directory: $0))
+        }
+        self.init(settings: settings, recorder: recorder, readText: readText)
     }
 
-    init(settings: ClipboardSettings, readText: @escaping @Sendable (URL) async -> String?) {
+    init(
+        settings: ClipboardSettings, recorder: Recorder? = nil,
+        readText: @escaping @Sendable (URL) async -> String?
+    ) {
         self.settings = settings
+        self.recorder = recorder
         self.readText = readText
+        access = recorder.map { AccessSetup(recorder: $0) }
+        recorder?.onStatusChange = { [weak access] _ in access?.follow() }
     }
 
-    /// Whether the tool is on. Setting it saves it.
+    /// Whether the tool is on. Setting it saves it, and starts or stops the saving. Turned on without macOS's
+    /// permission, it explains how to give that.
     public var isEnabled: Bool {
         get { settings.isEnabled }
-        set { settings.isEnabled = newValue }
+        set {
+            let isTurnedOn = newValue && !settings.isEnabled
+            settings.isEnabled = newValue
+            apply()
+            if isTurnedOn { access?.open() }
+        }
     }
 
-    /// Nothing runs yet.
-    public func apply() {}
+    /// Starts or stops the saving to match the settings.
+    public func apply() { recorder?.apply() }
+
+    /// Waits for the copy that is being saved, and ends all else.
+    public func flush() async { await recorder?.flush() }
+
+    /// Whether the sheet about macOS's permission is open.
+    public var isSettingUp: Bool {
+        get { access?.isOpen == true }
+        set { if !newValue { access?.close() } }
+    }
+
+    /// The sheet about macOS's permission.
+    public var setup: AnyView { AnyView(access.map { AccessSheet(access: $0) }) }
 
     /// What its shortcuts do. Settings records their keys already; until there is a history to show and a queue
     /// to paste from, neither is active, so the keys stay with other apps.

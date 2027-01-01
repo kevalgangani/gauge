@@ -106,6 +106,51 @@ extension ClipErasingTests {
         }
     }
 
+    /// After each copy only what is old or too much goes.
+    @Test func aCleaningAfterACopyDoesntRewrite() async throws {
+        try await Harness.run { harness in
+            let probe = try harness.database()
+            try await harness.save("old")
+            harness.wait(100)
+            try await harness.save("new")
+            try await harness.store.clean(keepsFor: 50, limit: .max, mayRewrite: false)
+            #expect(try await harness.list() == ["new"])
+            #expect(try probe.scalarInteger(ClipSchema.owesRewrite) == 1)
+            // Nor does it count as the one of this hour.
+            try await harness.store.clean(keepsFor: 50, limit: .max, mayRewrite: true)
+            #expect(try probe.scalarInteger(ClipSchema.owesRewrite) == nil)
+        }
+    }
+
+    @Test func aRewriteOwedForADayIsNoticed() async throws {
+        try await Harness.run { harness in
+            let store = harness.store
+            try await store.delete([try await harness.save("a").id])
+            harness.setFreeSpace(0)
+            try await store.clean(keepsFor: nil, limit: .max)
+            harness.wait(80_000)
+            // It counts from the first.
+            try await store.delete([try await harness.save("b").id])
+            try await store.clean(keepsFor: nil, limit: .max)
+            #expect(await !store.isRewriteLate)
+            harness.wait(6_400)
+            try await store.clean(keepsFor: nil, limit: .max, mayRewrite: false)
+            #expect(await !store.isRewriteLate)
+            try await store.clean(keepsFor: nil, limit: .max)
+            #expect(await store.isRewriteLate)
+            harness.setFreeSpace()
+            harness.wait(3_600)
+            try await store.clean(keepsFor: nil, limit: .max)
+            #expect(await !store.isRewriteLate)
+            // The next time starts anew.
+            try await store.delete([try await harness.save("c").id])
+            harness.setFreeSpace(0)
+            harness.wait(3_600)
+            try await store.clean(keepsFor: nil, limit: .max)
+            #expect(await !store.isRewriteLate)
+        }
+    }
+
     /// Whatever runs when it is called, only a rewrite stops.
     @Test func onlyARewriteStops() async throws {
         try await Harness.run { harness in

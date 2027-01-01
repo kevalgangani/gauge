@@ -20,7 +20,7 @@ struct StoreHarness: Sendable {
 
     /// Runs `body` with a store that is open, and removes its folder afterwards.
     static func run(
-        prepare: (StoreHarness) throws -> Void = { _ in },
+        isolation: isolated (any Actor)? = #isolation, prepare: (StoreHarness) throws -> Void = { _ in },
         _ body: (StoreHarness) async throws -> Void
     ) async throws {
         let parent = FileManager.default.temporaryDirectory

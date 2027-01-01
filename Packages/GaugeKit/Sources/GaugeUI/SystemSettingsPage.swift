@@ -20,6 +20,8 @@ public struct SystemSettingsPage: Sendable, Equatable {
     public static let audioRecording = privacy("AudioCapture")
     /// Privacy & Security › Location Services.
     public static let location = privacy("LocationServices")
+    /// Privacy & Security › Paste from Other Apps.
+    public static let pasteboard = privacy("Pasteboard")  // not a text: part of the address.
 
     /// Notifications, at the app with `bundleID` when there is one.
     public static func notifications(bundleID: String?) -> Self {

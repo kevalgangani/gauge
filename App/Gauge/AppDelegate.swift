@@ -35,7 +35,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Records history in the background. It opens its store off the main actor, and only
     /// while history is on, so it may not be available yet (`isAvailable`).
     let historyRecorder: HistoryRecorder
-    /// Waits up to 2 s for the last history flush when Gauge quits.
+    /// Waits up to 2 s for what is still being saved when Gauge quits.
     private let terminationFlush = TerminationFlush(timeout: .seconds(2))
 
     private nonisolated static let logger = Log.logger(category: "history")
@@ -55,7 +55,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         self.statusBarController = controller
         let copyText = FeatureRegistry.makeCopyText()
         self.copyText = copyText
-        let clipboard = FeatureRegistry.makeClipboard()
+        let clipboard = FeatureRegistry.makeClipboard(directory: Self.clipboardDirectory())
         self.clipboard = clipboard
         let tools = [copyText, clipboard]
         let hotkeys = DropdownHotkeys(
@@ -107,7 +107,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         alerts.start(sampler: sampler) { [weak settingsModel] in settingsModel?.open($0) }
         sampler.start()
-        if !TestHost.isRunning { appSwitcher.apply() }
+        if !TestHost.isRunning {
+            appSwitcher.apply()
+            clipboard.apply()
+        }
         dropdownHotkeys.register { [weak statusBarController] featureID in
             statusBarController?.toggleDropdown(featureID: featureID)
         } toggleCombined: { [weak statusBarController] in
@@ -196,6 +199,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             applicationSupport: applicationSupport, bundleID: Bundle.main.bundleIdentifier)
     }
 
+    /// The folder where Clipboard keeps what is copied, beside the history. Nil under unit tests, so they never read
+    /// the user's clipboard or open what was saved of it, and (logged) if there can be none.
+    private nonisolated static func clipboardDirectory() -> URL? {
+        guard !TestHost.isRunning else { return nil }
+        do {
+            // not a text: a folder
+            return try historyDirectory().appendingPathComponent("Clipboard", isDirectory: true)
+        } catch {
+            logger.error("No folder for the clipboard: \(String(describing: error), privacy: .public)")
+            return nil
+        }
+    }
+
     private func observeSleepAndWake() {
         let center = NSWorkspace.shared.notificationCenter
         center.addObserver(
@@ -212,13 +228,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         historyRecorder.systemDidWake()
     }
 
-    /// Leaves the menu bar and writes buffered history before quitting, waiting at most 2 s. The reply
-    /// always comes on a later turn of the run loop, which `leaveMenuBar` needs.
+    /// Leaves the menu bar, and writes buffered history and the last copy before quitting, waiting at most 2 s.
+    /// The reply always comes on a later turn of the run loop, which `leaveMenuBar` needs.
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         statusBarController.leaveMenuBar()
         return terminationFlush.begin(
-            flush: { [historyRecorder] in await historyRecorder.flush() },
+            flush: { [historyRecorder, copyText, clipboard] in
+                await Self.flush([copyText, clipboard]) { await historyRecorder.flush() }
+            },
             reply: { NSApp.reply(toApplicationShouldTerminate: true) })
+    }
+
+    /// Has `tools` and the history save what they still have to, all at once: each has the whole time.
+    static func flush(_ tools: [any MenuBarTool], history: @MainActor () async -> Void) async {
+        let flushes = tools.map { tool in Task { await tool.flush() } }
+        await history()
+        for flush in flushes { await flush.value }
     }
 
     /// Opening Gauge again (Finder, Spotlight, the Dock) shows Settings, so the user can
