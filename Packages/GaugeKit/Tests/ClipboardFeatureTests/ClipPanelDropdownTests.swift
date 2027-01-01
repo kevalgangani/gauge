@@ -143,8 +143,8 @@ import Testing
         }
     }
 
-    /// What was copied last stays on the clipboard.
-    @Test func aCopyDuringTheWaitWins() async throws {
+    /// The user asked for the paste, so it goes ahead.
+    @Test func anotherAppsCopyDuringTheWaitStopsNoPaste() async throws {
         try await Harness.run { harness async throws in
             let mac = harness.harness.mac
             try await open(harness, with: "a")
@@ -156,9 +156,8 @@ import Testing
                 if steps == 2 { mac.front = PanelHarness.app }
             }
             try harness.press("\r", kVK_Return)
-            #expect(await waitUntil { steps == 2 })
-            for _ in 0..<100 { await Task.yield() }
-            #expect(harness.harness.written.isEmpty && !mac.log.contains("press"))
+            #expect(await waitUntil { mac.log.contains("press") })
+            #expect(steps == 2 && harness.harness.written == ["a"] && harness.harness.requests.notices.isEmpty)
         }
     }
 }
