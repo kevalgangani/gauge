@@ -10,8 +10,14 @@ final class PlainTool: MenuBarTool {
     var tabs: [SettingsToolTab] { [] }
     func apply() {}
     var isInMenuBar = true
-    let menuBarID = "tool.plain"
+    let menuBarID: String
     let menuBarSymbolName = "text.viewfinder"
     let menuBarTitle: LocalizedStringResource = "Copy Text"
     var menu: [ToolMenuEntry] = []
+    var primaryAction: (@MainActor () -> Void)?
+    var isMenuBarDimmed = false
+
+    init(menuBarID: String = "tool.plain") {
+        self.menuBarID = menuBarID
+    }
 }

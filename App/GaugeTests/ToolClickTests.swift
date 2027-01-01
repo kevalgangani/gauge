@@ -1,0 +1,128 @@
+import AppKit
+import GaugeCore
+import GaugeTestSupport
+import GaugeUI
+import Testing
+
+@testable import Gauge
+
+/// Pins what a click on a tool's menu bar icon does, and how the icon looks while the tool is dimmed.
+@MainActor
+@Suite(.serialized)
+final class ToolClickTests {
+    private let tool = PlainTool(menuBarID: "tool.second")
+    private let controller: StatusBarController
+    /// How often the tool's primary action ran.
+    private var ran = 0
+    /// The menus that opened.
+    private var opened: [NSMenu] = []
+
+    init() {
+        controller = StatusBarController(
+            features: [OrderItemsFeature(itemIDs: ["cpu"])], settings: SettingsStore(defaults: TestDefaults().defaults),
+            sampler: Sampler())
+        controller.openMenu = { [unowned self] in opened.append(contentsOf: [$0.menu].compactMap(\.self)) }
+    }
+
+    /// Puts the tools' icons in the menu bar and returns the one of ``tool``.
+    private func show(with others: [PlainTool] = []) throws -> NSStatusItem {
+        controller.tools = others + [tool]
+        controller.reload()
+        return try #require(controller.toolItems["tool.second"]?.statusItem)
+    }
+
+    private func click(
+        _ statusItem: NSStatusItem, _ type: NSEvent.EventType, flags: NSEvent.ModifierFlags = []
+    ) throws {
+        let button = try #require(statusItem.button)
+        try HandledClick.handle(type, flags: flags)
+        button.sendAction(try #require(button.action), to: button.target)
+    }
+
+    @Test func aClickRunsThePrimaryAction() throws {
+        tool.primaryAction = { self.ran += 1 }
+        let statusItem = try show()
+        // With a menu of its own, macOS would open that at every click.
+        #expect(statusItem.menu == nil)
+        try click(statusItem, .leftMouseUp)
+        #expect(ran == 1)
+        #expect(opened.isEmpty)
+    }
+
+    @Test func aRightOrControlClickOpensTheMenu() throws {
+        tool.primaryAction = { self.ran += 1 }
+        let statusItem = try show()
+        try click(statusItem, .rightMouseUp)
+        try click(statusItem, .leftMouseUp, flags: .control)
+        #expect(opened.count == 2)
+        #expect(ran == 0)
+        // The menu is only there for that click.
+        #expect(statusItem.menu == nil)
+        try click(statusItem, .leftMouseUp)
+        #expect(opened.count == 2)
+        #expect(ran == 1)
+    }
+
+    @Test func theButtonReactsToBothClicks() throws {
+        tool.primaryAction = {}
+        let button = try #require(try show().button)
+        let mask = NSEvent.EventTypeMask(rawValue: UInt64(button.sendAction(on: .rightMouseUp)))
+        #expect(mask == [.leftMouseUp, .rightMouseUp])
+    }
+
+    /// VoiceOver has no right click.
+    @Test func voiceOverCanOpenTheMenu() throws {
+        tool.primaryAction = { self.ran += 1 }
+        let action = try #require(try show().button?.accessibilityCustomActions()?.first)
+        #expect(action.name == "Show Menu")
+        #expect(action.handler?() == true)
+        #expect(opened.count == 1)
+        #expect(ran == 0)
+    }
+
+    /// macOS opens the menu that a status item has, whichever button is pressed.
+    @Test func withoutAPrimaryActionAClickOpensTheMenu() throws {
+        let statusItem = try show()
+        let menu = try #require(statusItem.menu)
+        #expect(menu.delegate === controller.toolItems["tool.second"])
+        #expect(statusItem.button?.accessibilityCustomActions()?.isEmpty ?? true)
+    }
+
+    @Test func aDimmedToolLooksDisabled() async throws {
+        let button = try #require(try show().button)
+        let created = controller.creationLog
+        #expect(!button.appearsDisabled)
+        tool.isMenuBarDimmed = true
+        #expect(await waitUntil { button.appearsDisabled })
+        tool.isMenuBarDimmed = false
+        #expect(await waitUntil { !button.appearsDisabled })
+        // The same icon all along.
+        #expect(controller.creationLog == created)
+        #expect(controller.toolItems["tool.second"]?.statusItem.button === button)
+    }
+
+    @Test func aToolThatIsDimmedAlreadyComesUpDimmed() throws {
+        tool.isMenuBarDimmed = true
+        #expect(try show().button?.appearsDisabled == true)
+    }
+
+    @Test func settingsOpensTheToolsOwnPage() throws {
+        var pages: [String] = []
+        controller.openTool = { pages.append($0) }
+        _ = try show(with: [PlainTool()])
+        let menu = NSMenu()
+        try #require(controller.toolItems["tool.second"]).menuNeedsUpdate(menu)
+        try #require(menu.items.last as? ActionMenuItem).run()
+        #expect(pages == ["tool.second"])
+    }
+
+    /// The app turns Settings to that page. Copy Text's stands in for that of a tool it doesn't know.
+    @Test(arguments: ["tool.copyText", "tool.unknown"])
+    func theAppOpensThePageOfATool(menuBarID: String) {
+        let model = AppDelegate().settingsModel
+        #expect(model.destination != .copyText)
+        model.controller.openTool(menuBarID)
+        #expect(model.destination == .copyText)
+        #expect(SettingsPageAppearance.tool(menuBarID).symbolName == SettingsPageAppearance.copyText.symbolName)
+    }
+}

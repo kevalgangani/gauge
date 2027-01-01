@@ -19,6 +19,9 @@ enum SettingsDestination: Hashable {
         case appSwitcher
         case copyText
         case about
+
+        /// The page of the tool with `menuBarID`: Copy Text's for any id it doesn't know.
+        static func tool(_ menuBarID: String) -> Page { .copyText }
     }
 
     /// The page, whichever tab of it is open.

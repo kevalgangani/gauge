@@ -86,7 +86,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             applyDemoAppearance()
         #endif
         if !TestHost.isRunning {
-            statusBarController.tool = copyText
+            statusBarController.tools = [copyText]
             settingsModel.refreshEntries()
         }
         if statusBarController.isWaitingForWelcome {

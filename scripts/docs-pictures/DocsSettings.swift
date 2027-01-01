@@ -40,7 +40,7 @@ import Testing
             features: modules.all, settings: modules.settings, sampler: sampler, activator: QuietActivator(),
             isWaitingForWelcome: true)
         let copyText = self.copyText()
-        controller.tool = copyText
+        controller.tools = [copyText]
         let model = SettingsModel(
             features: modules.all, settings: modules.settings, sampler: sampler, controller: controller,
             historyRecorder: HistoryRecorder(sources: [], isEnabled: true) { nil })

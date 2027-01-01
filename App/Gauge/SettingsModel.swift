@@ -185,7 +185,7 @@ final class SettingsModel {
 
     /// Re-reads the instances and every option from the store.
     private func readSettings() {
-        instances = MenuBarLayout.instances(features: features, settings: settings, tool: controller.tool)
+        instances = MenuBarLayout.instances(features: features, settings: settings, tools: controller.tools)
         forgetWhatWelcomeHid()
         combined.reload()
         moduleEnabled = Dictionary(uniqueKeysWithValues: modules.map { ($0.id, settings.isModuleEnabled($0.id)) })

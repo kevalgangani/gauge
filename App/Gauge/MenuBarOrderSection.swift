@@ -136,7 +136,7 @@ private struct MenuBarOrderRow: View {
             SidebarIcon(
                 symbolName: SettingsPageAppearance.combined.symbolName, tint: SettingsPageAppearance.combined.tint)
         } else if let tool = instance.tool {
-            SidebarIcon(symbolName: tool.menuBarSymbolName, tint: SettingsPageAppearance.copyText.tint)
+            SidebarIcon(symbolName: tool.menuBarSymbolName, tint: SettingsPageAppearance.tool(tool.menuBarID).tint)
         } else {
             SidebarIcon(symbolName: "arrow.left.and.right", tint: .gray)
         }

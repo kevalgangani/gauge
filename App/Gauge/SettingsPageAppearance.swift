@@ -29,6 +29,9 @@ struct SettingsPageAppearance {
         title: Text("About"), symbolName: "gauge.about", tint: .gray,
         description: Text("Version, licence, source code and updates."))
 
+    /// The page of the tool with `menuBarID`: Copy Text's for any id it doesn't know.
+    static func tool(_ menuBarID: String) -> SettingsPageAppearance { .copyText }
+
     /// A menu bar item, as the item describes itself.
     static func item(_ item: MenuBarItem) -> SettingsPageAppearance {
         SettingsPageAppearance(
