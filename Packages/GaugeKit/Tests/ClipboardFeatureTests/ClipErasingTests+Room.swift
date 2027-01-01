@@ -86,7 +86,7 @@ extension ClipErasingTests {
     @Test func cleaningNeedsNoMoreRoomThanAPartOfIt() async throws {
         try await Harness.run { harness in
             _ = try await fill(harness, 200)
-            harness.setFreeSpace(30_000_000)
+            harness.setFreeSpace(33_000_000)
             try await harness.store.clean(keepsFor: 0, limit: .max, mayRewrite: false)
             #expect(try await count(harness) == 0)
         }
@@ -146,7 +146,7 @@ extension ClipErasingTests {
             ids.append(try await harness.save(Self.words(600_000)).id)
             harness.wait(1)
             let needed = try await harness.store.room(toDelete: [ids[1]])
-            #expect(needed < 6_000_000)
+            #expect(needed < 9_000_000)
             func run() async throws {
                 // All that the user names goes at once.
                 if let deletion {
@@ -190,6 +190,34 @@ extension ClipErasingTests {
             let ids = Array(Int64(601)...Int64(600 + count))
             let needed = try await harness.store.room(toDelete: ids)
             // Whoever reads keeps the log from being emptied.
+            try probe.execute("BEGIN")
+            _ = try probe.scalarInteger("SELECT COUNT(*) FROM clips")
+            try await harness.store.delete(ids)
+            #expect(try log(harness).count < needed)
+            try probe.execute("COMMIT")
+        }
+    }
+
+    /// What is in other parts of the history each touches pages of its own, and SQLite puts parts of the index
+    /// together now and then. `text`: how long the text found in each picture is.
+    @Test(arguments: [(20, 3_000, 0), (150, 3_000, 0), (200, 3_000, 0), (200, 3_000, 1_000), (1_000, 2_000, 0)])
+    func neitherDoScatteredPictures(count: Int, others: Int, text: Int) async throws {
+        try await Harness.run { harness in
+            var ids: [Int64] = []
+            for number in 0..<others {
+                harness.wait(1)
+                try await harness.save(Self.words(300))
+                guard number * count / others >= ids.count else { continue }
+                let id = try await harness.store.save(Harness.picture(number: number)).id
+                if text > 0 { try await harness.store.setImageText(Self.words(text), id) }
+                ids.append(id)
+            }
+            let probe = try harness.database()
+            // As if each had a file, which makes more room than all that the log takes.
+            try probe.execute("UPDATE clips SET byteCount = 1000000 WHERE kind = 'image'")
+            _ = try ClipSchema.emptyLog(of: probe)
+            let needed = try await harness.store.room(toDelete: ids)
+            #expect(needed < 30_000_000)
             try probe.execute("BEGIN")
             _ = try probe.scalarInteger("SELECT COUNT(*) FROM clips")
             try await harness.store.delete(ids)
@@ -266,6 +294,14 @@ extension ClipErasingTests {
             #expect(try await harness.list() == (fails ? ["cleared"] : []) + ["https://a.com/1"])
             #expect(harness.files.clearing == nil)
         }
+    }
+}
+
+extension StoreHarness {
+    /// A picture so small that it has no file.
+    fileprivate static func picture(number: Int) -> Copied {
+        let form = ClipForm(type: "public.png", data: Data(String(number).utf8))
+        return Copied(kind: .image, text: "", forms: [form], source: ClipSource())
     }
 }
 

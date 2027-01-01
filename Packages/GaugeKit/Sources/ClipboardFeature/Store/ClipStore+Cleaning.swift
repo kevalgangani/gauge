@@ -28,13 +28,15 @@ extension ClipStore {
     /// in the database. Each page that is overwritten is in SQLite's log first, so a whole history at once would need
     /// its size once more.
     static let batch = (count: 200, bytes: Int64(2_000_000))
-    /// What the log takes for a deletion: twice the bytes of the items, for each item what is changed around it in the
-    /// index, and for many items no more than this. In trials it took nine tenths of that at most.
-    private static let roomAround = (item: Int64(200_000), most: Int64(1_000_000))
-    /// Up to here a deletion is small. It needs what it takes and spares nothing, as it may be what the user does
-    /// because the disk is full. So does one that deletes larger files than that, as it makes room, and one of a
-    /// single item, as it can't be done in smaller parts.
-    private static let smallRoom: Int64 = 3_000_000
+    /// What the log takes for a deletion besides twice the bytes of the items. Each item touches pages of its own, and
+    /// now and then SQLite also puts parts of the index together, more likely for many items. Measured in histories of
+    /// up to 20,000 items: up to 1.6 MB for one item, 4.6 for 20, 10.4 for 200 and 35 for 1,000. The log has hardly
+    /// more than every page of the file, as it was and anew, so a short history needs less.
+    private static let roomAround = (item: Int64(32_000), merging: Int64(1_700_000), mostMerging: Int64(6_000_000))
+    /// Up to this many bytes of items a deletion is small. It needs what it takes and spares nothing, as it may be
+    /// what the user does because the disk is full. So does one that deletes larger files than that, as it makes room,
+    /// and one of a single item, as it can't be done in smaller parts.
+    private static let smallBytes: Int64 = 1_000_000
 
     /// Deletes what is older than `keepsFor` seconds, if given, then the oldest until the rest takes `limit` bytes
     /// at most, its previews and what the search needs included. Pinned items and those in a collection stay and
@@ -222,9 +224,10 @@ extension ClipStore {
     /// The bytes that are to be free before `ids` are deleted.
     func room(toDelete ids: [Int64], in database: SQLiteDatabase) throws -> Int64 {
         let sizes = try ids.map { try size(of: $0, in: database) }
-        let taken =
-            2 * sizes.reduce(0) { $0 + $1.stored } + min(Int64(ids.count) * Self.roomAround.item, Self.roomAround.most)
-        let isSmall = taken <= Self.smallRoom && ids.count < Self.batch.count
+        let (stored, count) = (sizes.reduce(0) { $0 + $1.stored }, Int64(ids.count))
+        let around = count * Self.roomAround.item + min(count * Self.roomAround.merging, Self.roomAround.mostMerging)
+        let taken = try 2 * stored + min(around, 2 * usedBytes(of: database))
+        let isSmall = stored <= Self.smallBytes && ids.count < Self.batch.count
         let makesRoom = sizes.reduce(0) { $0 + $1.inFiles } > taken
         return isSmall || makesRoom || ids.count == 1 ? taken : taken + Self.sparedBytes
     }
