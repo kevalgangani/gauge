@@ -10,19 +10,6 @@ import Testing
 @Suite struct PanelModelTests {
     typealias Harness = PanelHarness
 
-    /// Whoever waits at it goes on once it is open.
-    @MainActor private final class Gate {
-        private(set) var waiting = 0
-        private var isOpen = false
-
-        func wait() async {
-            waiting += 1
-            while !isOpen { await Task.yield() }
-        }
-
-        func open() { isOpen = true }
-    }
-
     /// Every list that was shown, until it was replaced.
     @MainActor private final class Shown {
         private(set) var lists: [[String]] = []
