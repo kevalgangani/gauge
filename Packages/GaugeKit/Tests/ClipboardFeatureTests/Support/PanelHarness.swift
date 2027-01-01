@@ -98,3 +98,18 @@ struct PanelHarness {
         return busy
     }
 }
+
+/// Whoever waits at it goes on once it is open.
+@MainActor
+final class Gate {
+    /// How many came to it.
+    private(set) var waiting = 0
+    private var isOpen = false
+
+    func wait() async {
+        waiting += 1
+        while !isOpen { await Task.yield() }
+    }
+
+    func open() { isOpen = true }
+}

@@ -62,6 +62,32 @@ extension PanelModelTests {
         }
     }
 
+    @Test func aMenuWaitsForTheLastSearch() async throws {
+        try await Harness.run { harness async throws in
+            let model = harness.model
+            try await harness.open(with: "apple", "pear", "other")
+            // Busy without a change, after which the list would be read at once.
+            harness.store.hold()
+            let busy = Task { try await harness.store.store.clean(keepsFor: 1_000_000, limit: .max) }
+            #expect(await waitUntil { harness.store.isHolding })
+            model.search = "apple"
+            let asked = Task { await model.idsForMenu() }
+            try await Task.sleep(for: .milliseconds(30))
+            let gate = Gate()
+            harness.mac.whileWaiting = { _ in await gate.wait() }
+            model.search = "pear"
+            harness.store.letGo()
+            try await busy.value
+            // The results of the first search would be there by now.
+            try await Task.sleep(for: .milliseconds(30))
+            gate.open()
+            let ids = await asked.value
+            await model.settle()
+            let pear = try harness.id("pear")
+            #expect(ids == [pear])
+        }
+    }
+
     /// One of the files is on a disk that doesn't answer.
     @Test func missingFilesAreFoundAlthoughOneHangs() async throws {
         try await Harness.run { harness async throws in
