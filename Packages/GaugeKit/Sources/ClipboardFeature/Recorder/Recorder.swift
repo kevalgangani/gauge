@@ -243,14 +243,9 @@ final class Recorder {
             if hasAsked, access == .notAsked, mac.changeCount() != askedCount { ask() }
             return
         }
+        // By the time it is read, another app may be in front.
+        guard saving == nil else { return noticeCopy() }
         let count = mac.changeCount()
-        guard saving == nil else {
-            // By the time it is read, another app may be in front.
-            if count != lastCount, count != savingCount, count != noted?.count {
-                noted = Noted(count: count, front: mac.frontApp(), clearings: store.clearingCount)
-            }
-            return
-        }
         let known = noted.flatMap { $0.count == count ? $0 : nil }
         noted = nil
         guard known != nil || count != lastCount else { return }
@@ -264,6 +259,16 @@ final class Recorder {
         saving = task
         await task.value
         await waiting.finish()
+    }
+
+    /// Notes a copy the timer hasn't seen or can't have read yet, with the app in front and how often the history was
+    /// cleared. Nothing is read.
+    func noticeCopy() {
+        guard isWatching, !isEnding, access == .allowed else { return }
+        let count = mac.changeCount()
+        if count != lastCount, count != savingCount, count != noted?.count {
+            noted = Noted(count: count, front: mac.frontApp(), clearings: store.clearingCount)
+        }
     }
 
     /// Reads `copy` and has it saved, unless another one takes its place before. That one is for the next look.

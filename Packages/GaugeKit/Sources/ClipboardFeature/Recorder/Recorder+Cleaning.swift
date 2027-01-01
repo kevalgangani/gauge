@@ -78,7 +78,9 @@ extension Recorder {
         guard !isEnding else { throw CancellationError() }
         // The user waits for this, and it ends with a rewrite too.
         store.interruptCleaning()
-        // What is copied from now on is saved, and what waits to be saved goes with the rest.
+        // What is copied from now on is saved, and what waits to be saved goes with the rest. So does a copy that the
+        // timer hasn't seen yet.
+        noticeCopy()
         let number = store.countClearing()
         let task = Task(priority: .high) { [before = clearing] in
             // The store is asked before anything else, as what is copied from now on isn't to be cleared. Only then it
