@@ -38,7 +38,9 @@ final class PanelModel {
     private(set) var revealed: Set<Int64> = []
     /// The items whose files are all gone. They can't be pasted or copied.
     private(set) var missing: Set<Int64> = []
-    var dialog: PanelDialog?
+    var dialog: PanelDialog? { didSet { if dialog != oldValue { dialogChanged() } } }
+    /// What is typed in the ``dialog``.
+    var form: DialogForm?
     /// What went wrong last; nil once it is right again, or the user does something else.
     var problem: PanelProblem?
     private(set) var isOpen = false
@@ -57,18 +59,21 @@ final class PanelModel {
     @ObservationIgnored var readImage: (Int64) async -> String? = { _ in nil }
     @ObservationIgnored var showInFinder: ([URL]) -> Void = { _ in }
     @ObservationIgnored var quickLook: (Clip) -> Void = { _ in }
+    /// Runs when a dialog opened or closed.
+    @ObservationIgnored var onDialog: () -> Void = {}
 
     /// Finds the files of an item that are still there.
     @ObservationIgnored var findFiles: @Sendable (Copied) async -> [URL] = { await $0.foundFiles() }
 
+    @ObservationIgnored let drafts: EditDrafts
     @ObservationIgnored let store: ClipStore
     @ObservationIgnored let recorder: Recorder
     @ObservationIgnored let paster: Paster
     @ObservationIgnored let settings: ClipboardSettings
     @ObservationIgnored var openURL: (URL) -> Void
 
-    /// The app that was in front when the panel was opened.
-    @ObservationIgnored private(set) var app: pid_t?
+    /// The app that was in front when the panel was opened, or that came to the front while it stayed open.
+    @ObservationIgnored var app: pid_t?
     /// A new number each time the panel opens, so what was begun before does nothing to it.
     @ObservationIgnored private(set) var opening = 0
     /// Whether something is being pasted, which goes on after the panel is closed.
@@ -112,6 +117,7 @@ final class PanelModel {
         openURL: @escaping (URL) -> Void
     ) {
         self.store = store
+        drafts = EditDrafts(store: store)
         self.recorder = recorder
         self.paster = paster
         self.settings = settings

@@ -6,11 +6,16 @@ struct ClipCollection: Identifiable, Equatable, Sendable {
     var name: String
     var color: CollectionColor
 
-    /// Whether `name` is that of a list every history has, in the language Gauge is shown in and in any case.
-    static func isReserved(_ name: String) -> Bool {
-        let names = [
+    /// Whether `name` is that of a list every history has, in English or in the language Gauge is shown in, and in any
+    /// case. `translated`: what they are called in that language.
+    static func isReserved(
+        _ name: String,
+        translated: [String] = [
             String(localized: "History", bundle: .module), String(localized: "Pinned", bundle: .module),
         ]
+    ) -> Bool {
+        // not a text: the English names, whatever the language
+        let names = ["History", "Pinned"] + translated
         return names.contains { ClipStore.folded($0) == ClipStore.folded(name) }
     }
 

@@ -15,6 +15,13 @@ enum PanelCommand: Equatable {
     case ignore
 }
 
+/// What a key does in a dialog of the panel.
+enum DialogCommand {
+    case cancel, confirm
+    /// Nothing, and the field mustn't get it either.
+    case ignore
+}
+
 /// What becomes of a key with Command that isn't the panel's own.
 enum LeftoverKey {
     /// Gauge's main menu gets it, where the commands for editing are.
@@ -84,6 +91,37 @@ enum PanelKeys {
         case "c": searchHasSelection ? nil : .action(.copy)
         case "a": searchIsEmpty ? .selectAll : nil
         default: digit(of: event).map { .quickPaste($0) }
+        }
+    }
+
+    /// What the key of `event` does while a dialog is open; nil when its field or buttons get it. `writesReturn`:
+    /// whether Return is a new line there. A held key does nothing here.
+    static func dialogCommand(for event: NSEvent, writesReturn: Bool, isComposing: Bool) -> DialogCommand? {
+        guard event.type == .keyDown, !isComposing else { return nil }
+        let (key, keys) = (Int(event.keyCode), event.modifierFlags.intersection([.command, .shift, .option, .control]))
+        let command: DialogCommand? =
+            if key == kVK_Escape || keys == .command && letter(of: event) == "." {
+                .cancel
+            } else if isReturn(key) {
+                keys == .command ? .confirm : writesReturn ? nil : keys.isEmpty ? .confirm : .ignore
+            } else {
+                // The panel would close, and what was typed be lost.
+                keys == .command && letter(of: event) == "w" ? .ignore : nil
+            }
+        return event.isARepeat && command != nil ? .ignore : command
+    }
+
+    /// What the key of `event` does while Quick Look is open; nil when the main menu gets it. `hasSelection`: whether
+    /// some of the text it shows is selected.
+    static func quickLookCommand(for event: NSEvent, hasSelection: Bool) -> PanelCommand? {
+        let command = command(
+            for: event, searchIsEmpty: true, searchHasSelection: hasSelection, isComposing: false)
+        switch command {
+        case .move, .close, .action(.quickLook), .action(.paste), .action(.pastePlain), .action(.copy): return command
+        // To copy what is selected.
+        case nil where event.modifierFlags.contains(.command): return nil
+        // What is typed would go into the search, which nobody sees now.
+        default: return .ignore
         }
     }
 

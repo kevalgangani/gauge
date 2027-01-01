@@ -255,8 +255,7 @@ import Testing
             try #require(await hosted.element("Travel")).press { model.filter == .collection(travel.id) }
             #expect(model.filter == .collection(travel.id))
             let found = try await hosted.elements()
-            #expect(found.first { $0.label == "Travel" }?.isSelected == true)
-            #expect(found.first { $0.label == "History" }?.isSelected == false)
+            #expect(found.filter(\.isChosenSegment).map(\.label) == ["Travel"])
             try #require(await hosted.element("New Collection")).press { model.dialog != nil }
             #expect(model.dialog == .newCollection(for: []))
         }

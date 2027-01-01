@@ -7,19 +7,29 @@ public struct PanelBackground: View {
     /// How round its corners are: about as a window's.
     public static let radius: CGFloat = 16
 
-    private let isSolid: Bool
+    /// How much of the window color lies over the blur in the dark look of a dense one. Glass is a good deal lighter
+    /// than its ground there, and white names on it need 4.5:1 also over a white desktop.
+    private static let density = 0.88
 
-    /// A plain color when `isSolid`, as with Reduce Transparency, and the blurred desktop otherwise.
-    public init(isSolid: Bool) { self.isSolid = isSolid }
+    private let isSolid: Bool
+    private let isDense: Bool
+    @Environment(\.colorScheme) private var scheme
+
+    /// A plain color when `isSolid`, as with Reduce Transparency, and the blurred desktop otherwise. `isDense` lets
+    /// less of the desktop through in the dark look, for a panel with controls on glass.
+    public init(isSolid: Bool, isDense: Bool = false) { (self.isSolid, self.isDense) = (isSolid, isDense) }
 
     /// The background, as large as the room it gets.
     public var body: some View {
         let shape = RoundedRectangle(cornerRadius: Self.radius, style: .continuous)
-        Group {
+        ZStack {
             if isSolid {
                 shape.fill(Color(nsColor: .windowBackgroundColor))
             } else {
                 BlurredDesktop(radius: Self.radius)
+                if isDense, scheme == .dark {
+                    shape.fill(Color(nsColor: .windowBackgroundColor).opacity(Self.density))
+                }
             }
         }
         // A thin line keeps the edge visible where the desktop has the panel's own color.

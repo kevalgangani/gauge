@@ -11,6 +11,7 @@ struct CardMenuArea: NSViewRepresentable {
     func updateNSView(_ view: CardMenuView, context: Context) {
         (view.model, view.id) = (model, id)
         view.isMirrored = context.environment.layoutDirection == .rightToLeft
+        view.isCovered = !context.environment.isEnabled
     }
 }
 
@@ -19,9 +20,12 @@ final class CardMenuView: NSView {
     var id: Int64?
     /// Whether the strip begins at the right.
     var isMirrored = false
+    /// Whether a dialog or Quick Look lies over it.
+    var isCovered = false
 
     override func hitTest(_ point: NSPoint) -> NSView? {
         let event = NSApp.currentEvent
+        guard !isCovered else { return nil }
         return Self.opensMenu(event) || Self.isWheel(event) ? super.hitTest(point) : nil
     }
 
@@ -53,6 +57,16 @@ final class CardMenuView: NSView {
     }
 
     override func isAccessibilityElement() -> Bool { false }
+
+    /// The one that is seen at `place`, a point in the window.
+    static func card(at place: CGPoint, in view: NSView) -> CardMenuView? {
+        if let card = view as? CardMenuView {
+            // What is visible is more than the view: views don't clip.
+            let sight = card.visibleRect.intersection(card.bounds)
+            return sight.contains(card.convert(place, from: nil)) ? card : nil
+        }
+        return view.subviews.lazy.compactMap { card(at: place, in: $0) }.first
+    }
 
     /// The one over the card of `id`, if that is built.
     static func find(_ id: Int64, in view: NSView) -> CardMenuView? {

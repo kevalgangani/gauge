@@ -84,9 +84,22 @@ struct HintBar: View {
                     Text(button)
                 }.buttonStyle(.link).foregroundStyle(Color(nsColor: .linkColor)).padding(.leading, 4)
             }
+            if message.canBeHidden { hideButton }
         }
         .fixedSize()
         .help(message.detail.map { Text($0) } ?? Text(verbatim: ""))
+    }
+
+    private var hideButton: some View {
+        Button {
+            model.recorder.hideFailedClearing()
+        } label: {
+            // No taller than the line, which would move the cards.
+            Image(systemName: "xmark").imageScale(.small).frame(width: 20, height: 16).contentShape(Rectangle())
+        }
+        .buttonStyle(.borderless)
+        .help(Text("Hide Message", bundle: .module))
+        .accessibilityLabel(Text("Hide Message", bundle: .module))
     }
 
     private var count: some View {
