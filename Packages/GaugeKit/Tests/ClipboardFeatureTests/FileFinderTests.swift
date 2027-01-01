@@ -45,7 +45,7 @@ import os
         try? await Task.sleep(for: .milliseconds(30))
         #expect(disk.asked.count == 2 && disk.asked.last == Data([3, 8]))
         disk.answer(4)
-        #expect(await finding.value.map(\.path) == ["/1", "/2"])
+        #expect(await finding.value.map { $0?.path } == [nil, "/1", "/2"])
         #expect(await other.value.count == 1)
         #expect(disk.most == 2)
     }
@@ -73,8 +73,8 @@ import os
         try? await Task.sleep(for: .milliseconds(30))
         #expect(Set(disk.asked) == [Data([1, 1]), Data([2, 2])] && disk.asked.count == 2)
         disk.answer(2)
-        #expect(await first.value.map(\.path) == ["/1"])
-        for other in others { #expect(await other.value.map(\.path) == ["/1", "/2"]) }
+        #expect(await first.value.map { $0?.path } == ["/1"])
+        for other in others { #expect(await other.value.map { $0?.path } == ["/1", "/2"]) }
         // An answer counts only for those who waited: the file may be gone by now.
         let again = Task { await finder.files(of: [Data([1, 1])]) }
         #expect(await waitUntil { disk.asked.count == 3 })
@@ -82,15 +82,32 @@ import os
         #expect(await again.value.count == 1)
     }
 
+    /// A share that came back as "Share-1" has its files still at "Share", where nothing is mounted now.
+    @MainActor @Test func aDeadShareWithoutAMountHoldsNoLocalFileUp() async {
+        let disks = MadeUpDisks()
+        defer { disks.letGo() }
+        let dead = Task { await disks.find(MadeUpDisks.item(1), FileWatch()) }
+        #expect(await waitUntil { disks.asked.count == 1 })
+        let local = Task { await disks.find(MadeUpDisks.item(["/Users/a.txt"]), FileWatch()) }
+        #expect(await waitUntil { disks.asked.count == 2 })
+        await disks.answer(1, on: "/")
+        disks.letGo()
+        #expect(await local.value.count == 1)
+        _ = await dead.value
+    }
+
     /// Neither the path nor the list of disks is asked of a disk.
     @Test func theDiskOfAFileIsKnownByItsPath() async throws {
         let mounted = ["/", "/System/Volumes/Data", "/Volumes/Share", "/Volumes/Share 2"]
         for (path, disk) in [
             ("/Users/a/b.txt", "/"), ("/Volumes/Share/b.txt", "/Volumes/Share"), ("/Volumes/Share", "/Volumes/Share"),
-            ("/Volumes/Share 2/b.txt", "/Volumes/Share 2"), ("/Volumes/Gone/b.txt", "/"),
+            ("/Volumes/Share 2/b.txt", "/Volumes/Share 2"), ("/Volumes/Gone/b.txt", "/Volumes/Gone"),
+            ("/Volumes/Share-1", "/Volumes/Share-1"), ("/Volumes/Shared/b.txt", "/Volumes/Shared"), ("/Volumes", "/"),
+            ("/Users/Volumes/b.txt", "/"),
         ] {
             #expect(FileFinder.volume(ofPath: path, mounted: mounted) == disk)
         }
+        #expect(FileFinder.volume(ofPath: "/Volumes/Gone/b.txt", mounted: []) == "/Volumes/Gone")
         let bookmark = try await Clips.withFiles(["a.txt"]) { try $0[0].bookmarkData() }
         // Also once it is deleted.
         #expect(FileFinder.volume(of: bookmark).hasPrefix("/"))

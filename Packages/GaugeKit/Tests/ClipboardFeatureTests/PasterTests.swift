@@ -208,6 +208,31 @@ import Testing
         #expect(await paste([Clips.text("c")]) == .pasted)
     }
 
+    /// The items are read again only when something was waited for. Reading can mean to look for files.
+    @Test(arguments: [false, true]) func whatWasJustReadIsNotReadAgain(hasToWait: Bool) async {
+        mac.keysAreDown = hasToWait
+        mac.whileWaiting = { [mac] _ in mac.keysAreDown = false }
+        var reads = 0
+        let outcome = await paster.paste(
+            [Clips.text("a")], plainText: false, into: Self.app,
+            latest: { _ in
+                reads += 1
+                return [Clips.text("b")]
+            })
+        #expect(outcome == .pasted && reads == (hasToWait ? 1 : 0) && texts == [hasToWait ? "b" : "a"])
+    }
+
+    /// Nobody would learn of one of two notices.
+    @Test(arguments: [false, true]) func oneNoticeSaysThatItWasCopiedInPart(stillIs: Bool) async {
+        mac.hasAccessibility = false
+        _ = await paster.paste([Clips.text("a")], plainText: false, into: Self.app, leavesOut: { true })
+        #expect(notices.shown == [.copiedInPart])
+        mac.hasAccessibility = true
+        mac.pressesKeys = false
+        _ = await paster.paste([Clips.text("a")], plainText: false, into: Self.app, leavesOut: { stillIs })
+        #expect(notices.shown == [.copiedInPart, stillIs ? .copiedInPart : .copied])
+    }
+
     // MARK: What is written
 
     @Test func itsOwnMarkIsOnTheClipboard() async {
@@ -244,8 +269,8 @@ import Testing
         #expect(notices.shown.isEmpty)
     }
 
-    @Test func filesThatAreGoneAreRefused() async throws {
-        let clip = try await Clips.withFiles(["a.txt"]) { try Clips.files($0) }
+    @Test func filesThatAreGoneAreRefused() async {
+        let clip = Clips.gone
         #expect(await paste([clip]) == .refused)
         #expect(paster.copy([clip], plainText: false) == .refused)
         #expect(await paste([]) == .refused)
@@ -311,8 +336,8 @@ extension PasterTests {
         #expect(mac.written.count == pastes)
     }
 
-    @Test func textsAroundFilesThatAreGoneAreNeighbors() async throws {
-        let gone = try await Clips.withFiles(["a.txt"]) { try Clips.files($0) }
+    @Test func textsAroundFilesThatAreGoneAreNeighbors() async {
+        let gone = Clips.gone
         #expect(await paste([Clips.text("a"), gone, Clips.text("b"), StoreHarness.picture(), gone]) == .pasted)
         #expect(texts == ["a\nb", ""])
     }

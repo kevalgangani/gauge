@@ -13,7 +13,7 @@ extension PanelActionTests {
         try await Harness.run { harness async throws in
             try await Clips.withFiles(["slow.txt"]) { files in
                 let hang = Hang()
-                harness.model.findFiles = { await hang.wait(for: $0) }
+                harness.model.files.find = { content, _ in await hang.wait(for: content) }
                 _ = try await harness.store.store.save(Clips.files(files))
                 for text in texts { try await harness.store.save(text) }
                 await harness.open()

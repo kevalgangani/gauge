@@ -110,7 +110,7 @@ extension PanelActionTests {
             try await Clips.withFiles(["a.txt"]) { files in
                 let model = harness.model
                 let hang = Hang()
-                model.findFiles = { await hang.wait(for: $0) }
+                model.files.find = { content, _ in await hang.wait(for: content) }
                 _ = try await harness.store.store.save(Clips.files(files))
                 await harness.open()
                 let pasting = Task { await model.perform(.paste) }
@@ -135,7 +135,7 @@ extension PanelActionTests {
                 harness.recorder.apply()
                 await harness.recorder.cleaning?.value
                 let hang = Hang()
-                harness.model.findFiles = { await hang.wait(for: $0) }
+                harness.model.files.find = { content, _ in await hang.wait(for: content) }
                 harness.store.wait(1)
                 _ = try await harness.store.store.save(Clips.files(files))
                 await harness.open()
@@ -248,7 +248,7 @@ final class Hang: Sendable {
     /// How often somebody began to wait.
     var count: Int { state.withLock { $0.count } }
 
-    func wait(for content: Copied) async -> [URL] {
+    func wait(for content: Copied) async -> [URL?] {
         state.withLock { $0.count += 1 }
         while !state.withLock({ $0.isOver }) { try? await Task.sleep(for: .milliseconds(2)) }
         return await content.foundFiles()
@@ -270,7 +270,7 @@ extension PanelActionTests {
                     try await harness.store.store.save(Clips.files([files[1]])),
                     try await harness.store.save("c"),
                 ]
-                model.findFiles = { await hang.wait(for: $0) }
+                model.files.find = { content, _ in await hang.wait(for: content) }
                 await harness.open()
                 harness.mac.passesDiskTime = true
                 await model.perform(action, on: [clips[0].id])
@@ -279,10 +279,10 @@ extension PanelActionTests {
                 #expect(model.missing.isEmpty && model.problem == nil)
                 harness.mac.hasKeyWindow = false
                 // The disk is waited for once, and not once for each.
-                let waits = harness.mac.waits.filter { $0 == .seconds(2) }.count
+                let waits = harness.mac.waits.filter { $0 == FileLookup.step }.count
                 await model.perform(action == .copy ? .paste : action, on: clips.map(\.id))
                 #expect(harness.written == ["c"] && harness.requests.notices == [.diskIsSilent, .filesLeftOut])
-                #expect(harness.mac.waits.filter { $0 == .seconds(2) }.count == waits + 2)
+                #expect(harness.mac.waits.filter { $0 == FileLookup.step }.count == waits + 8)
                 hang.letGo()
             }
         }

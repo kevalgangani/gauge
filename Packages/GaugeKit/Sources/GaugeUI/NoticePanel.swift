@@ -13,8 +13,9 @@ public final class NoticePanel {
     /// A panel that shows nothing yet. `level` is how high it floats, for a notice that belongs over a higher window.
     public init(level: NSWindow.Level = .statusBar) { self.level = level }
 
-    /// Shows `notice` for `duration` seconds, in place of any that shows.
-    public func show(_ notice: some View, for duration: TimeInterval) {
+    /// Shows `notice` for `duration` seconds, in place of any that shows. With nil it stays until ``hide()`` or the
+    /// next one.
+    public func show(_ notice: some View, for duration: TimeInterval?) {
         let panel = panel ?? Self.makePanel()
         panel.level = level
         self.panel = panel
@@ -29,6 +30,8 @@ public final class NoticePanel {
         panel.alphaValue = 1
         panel.orderFrontRegardless()
         hideWork?.cancel()
+        hideWork = nil
+        guard let duration else { return }
         let work = DispatchWorkItem { [weak self] in self?.hide() }
         hideWork = work
         DispatchQueue.main.asyncAfter(deadline: .now() + duration, execute: work)

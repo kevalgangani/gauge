@@ -13,9 +13,11 @@ struct QueueRow: View {
 
     private var isNext: Bool { queue.next?.id == entry.id }
     /// Whether its files are gone.
-    private var isMissing: Bool { queue.missing.contains(entry.id) }
+    private var isMissing: Bool { queue.missing.contains(entry.id) && !isSearched }
     /// Whether the disk with its files doesn't answer.
-    private var isSilent: Bool { queue.silent.contains(entry.id) }
+    private var isSilent: Bool { queue.silent.contains(entry.id) && !isSearched }
+    /// Whether they are being looked for, and that takes a while.
+    private var isSearched: Bool { queue.searched.contains(entry.id) }
 
     var body: some View {
         HStack(spacing: 9) {
@@ -62,6 +64,8 @@ struct QueueRow: View {
                         Text("Can't be found", bundle: .module)
                     } else if isSilent {
                         Text("Its disk doesn't respond", bundle: .module)
+                    } else if isSearched {
+                        Text("Looking for its files…", bundle: .module)
                     }
                 }
                 .font(.caption)
@@ -102,6 +106,8 @@ struct QueueRow: View {
                 String(localized: "can't be found", bundle: .module)
             } else if isSilent {
                 String(localized: "its disk doesn't respond", bundle: .module)
+            } else if isSearched {
+                String(localized: "looking for its files", bundle: .module)
             } else {
                 nil
             }

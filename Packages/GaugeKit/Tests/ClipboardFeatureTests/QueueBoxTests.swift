@@ -111,13 +111,24 @@ import Testing
         try await Harness.run { harness async throws in
             let hang = Hang()
             harness.queue.isOpen = true
-            harness.queue.findFiles = { await hang.wait(for: $0) }
+            harness.queue.files.find = { content, _ in await hang.wait(for: content) }
             harness.mac.passesDiskTime = true
             try await harness.add(try await Clips.withFiles(["a.txt"]) { try Clips.files($0) })
             await harness.queue.pasteNext()
             let elements = try await hosted(harness).elements()
             #expect(elements.contains { $0.label == "1, a.txt, its disk doesn't respond" })
             hang.letGo()
+        }
+    }
+
+    @Test func filesThatAreLookedForAreMarked() async throws {
+        try await Harness.run { harness async throws in
+            harness.queue.isOpen = true
+            try await harness.add(MadeUpDisks.item(1), Clips.text("b"))
+            harness.queue.searched = [try harness.entry(0).id]
+            let elements = try await hosted(harness).elements()
+            #expect(elements.contains { $0.label == "1, a 1.txt, looking for its files" })
+            #expect(elements.contains { $0.label == "2, b" })
         }
     }
 
@@ -144,10 +155,13 @@ import Testing
         try await draw("missing", [gone, Clips.text("Ferry times")] + several, pasting: 1)
         let share = try await Clips.withFiles(["Tickets.pdf"]) { try Clips.files($0) }
         try await draw("silent-disk", [share] + several, pasting: 1, isSilent: true)
+        try await draw("looking-for-files", [share] + several, isSearched: true)
     }
 
     private func draw(
-        _ name: String, _ items: [Copied], hasAccessibility: Bool = true, pasting count: Int = 0, isSilent: Bool = false
+        _ name: String, _ items: [Copied], hasAccessibility: Bool = true, pasting count: Int = 0,
+        isSilent: Bool = false,
+        isSearched: Bool = false
     ) async throws {
         try await Harness.run { harness async throws in
             harness.mac.hasAccessibility = hasAccessibility
@@ -156,10 +170,11 @@ import Testing
             let hang = Hang()
             if isSilent {
                 harness.mac.passesDiskTime = true
-                harness.queue.findFiles = { await hang.wait(for: $0) }
+                harness.queue.files.find = { content, _ in await hang.wait(for: content) }
             }
             defer { hang.letGo() }
             for _ in 0..<count { await harness.queue.pasteNext() }
+            if isSearched { harness.queue.searched = [try harness.entry(0).id] }
             #expect(await waitUntil { harness.tool.queueBox?.panel?.contentView != nil })
             try await Task.sleep(for: .milliseconds(100))
             let panel = try #require(harness.tool.queueBox?.panel)

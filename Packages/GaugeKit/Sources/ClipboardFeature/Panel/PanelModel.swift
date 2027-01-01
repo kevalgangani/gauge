@@ -60,8 +60,11 @@ final class PanelModel {
     @ObservationIgnored var showInFinder: ([URL]) -> Void = { _ in }
     @ObservationIgnored var quickLook: (Clip) -> Void = { _ in }
 
-    /// Finds the files of an item that are still there.
-    @ObservationIgnored var findFiles: @Sendable (Copied) async -> [URL] = { await $0.foundFiles() }
+    /// Finds the files of the items.
+    @ObservationIgnored let files: FileLookup
+    /// The paste or copy whose files are being looked for, with the turns of the first and the last press that asked
+    /// for it.
+    @ObservationIgnored var searching: Searching?
 
     @ObservationIgnored let store: ClipStore
     @ObservationIgnored let recorder: Recorder
@@ -114,6 +117,7 @@ final class PanelModel {
         self.paster = paster
         self.settings = settings
         self.openURL = openURL
+        files = FileLookup(mac: recorder.mac)
     }
 
     private var query: Query { Query(filter: filter, kind: kind, search: search) }
@@ -153,6 +157,7 @@ final class PanelModel {
         revealed = []
         clips = clips.map(presentable)
         if !isPasting { recorder.resumeCleaning() }
+        files.wake()
     }
 
     // MARK: Hidden items

@@ -19,7 +19,11 @@ struct PanelHarness {
         /// What comes of each.
         var outcome: PreviewLoader.Outcome?
         var quickLooks: [Clip] = []
+        /// But for the one that files are being looked for.
         var notices: [ClipboardNotice] = []
+        /// Whether that one shows, and how often it was shown.
+        var saysItLooks = false
+        var searches = 0
     }
 
     let mac = MadeUpMac()
@@ -45,7 +49,12 @@ struct PanelHarness {
         self.store = store
         mac.front = Self.app
         recorder = Recorder(mac: mac.mac, settings: settings, store: store.store)
-        let paster = Paster(mac: mac.mac, settings: settings) { [requests] in requests.notices.append($0) }
+        let paster = Paster(mac: mac.mac, settings: settings) { [requests] notice in
+            requests.saysItLooks = notice == .lookingForFiles
+            if requests.saysItLooks { requests.searches += 1 } else { requests.notices.append(notice) }
+        } hide: { [requests] in
+            requests.saysItLooks = false
+        }
         paster.recorder = recorder
         model = PanelModel(
             store: store.store, recorder: recorder, paster: paster, settings: settings,

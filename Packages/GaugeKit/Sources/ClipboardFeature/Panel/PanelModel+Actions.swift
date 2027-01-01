@@ -156,9 +156,9 @@ extension PanelModel {
     // MARK: Pasting and copying
 
     private func paste(_ clips: [Clip], plainText: Bool, _ turn: PasteTurn) async {
-        guard !isPasting else { return }
+        guard !isPasting, !isRepeated(plainText ? .pastePlain : .paste, on: clips, turn) else { return }
         let (app, opening) = (app, opening)
-        let items = await contents(of: clips)
+        let (items, leavesOut) = await contents(of: clips, for: turn)
         await paster.waitForLast()
         guard isOpen, opening == self.opening else { return }
         // The user may have pressed the key again, or copied something here. What another app copied stops no paste
@@ -177,13 +177,16 @@ extension PanelModel {
         await waitForReturn(of: app)
         // Here too, only what the user chose meanwhile stops it.
         guard paster.isNewest(turn) else { return }
-        let outcome = await paster.paste(items.map(\.content), plainText: plainText, into: app, in: turn)
+        let outcome = await paster.paste(
+            items.map(\.content), plainText: plainText, into: app, in: turn, leavesOut: { leavesOut })
         let done =
             switch outcome {
             case .pasted, .copied: items.count
             case .stopped(let done): done
             case .refused, .failed: 0
             }
+        // For one that was only copied, that notice says it.
+        if leavesOut, done > 0, outcome != .copied { paster.explain(.filesLeftOut) }
         await moveToFront(items.prefix(done).map(\.id))
         await keepSelected(items.dropFirst(done).map(\.id))
     }
@@ -203,66 +206,14 @@ extension PanelModel {
 
     /// Copies also when the panel is closed right after the key, but not over what was copied meanwhile.
     private func copy(_ clips: [Clip], _ turn: PasteTurn) async {
-        let items = await contents(of: clips, evenIfClosed: true)
+        guard !isRepeated(.copy, on: clips, turn) else { return }
+        let (items, leavesOut) = await contents(of: clips, for: turn, evenIfClosed: true)
         guard !items.isEmpty, await paster.copy(items.map(\.content), plainText: false, in: turn) else { return }
+        if leavesOut { paster.explain(.filesLeftOut) }
         let ids = Set(items.map(\.id))
         onCopy(clips.filter { ids.contains($0.id) })
         await moveToFront(items.map(\.id))
         await load()
-    }
-
-    /// All that was copied as `clips`. What is gone is left out, and when that is everything, ``problem`` says so. So
-    /// are files whose disk doesn't answer in time, which a notice says. Nothing when the panel was closed meanwhile,
-    /// unless `evenIfClosed`.
-    private func contents(
-        of clips: [Clip], evenIfClosed: Bool = false
-    ) async -> [(id: Int64, content: Copied)] {
-        let opening = opening
-        func isOver() -> Bool { !evenIfClosed && (!isOpen || opening != self.opening) }
-        // Writing the file anew can take seconds.
-        store.interruptCleaning()
-        var contents: [(id: Int64, content: Copied)] = []
-        var isSilent = false
-        do {
-            var read: [(id: Int64, content: Copied)] = []
-            var searches: [Int64: Task<[URL]?, Never>] = [:]
-            for clip in clips {
-                guard let content = try await store.content(clip.id) else { continue }
-                read.append((clip.id, content))
-                searches[clip.id] = search(content)
-            }
-            // All disks are asked at the same time.
-            for (id, content) in read {
-                let search = searches[id]
-                let files = await search?.value
-                if isOver() { return [] }
-                if search == nil || files?.isEmpty == false {
-                    contents.append((id, content))
-                } else if files == nil {
-                    isSilent = true
-                } else {
-                    setMissing(id, true)
-                }
-            }
-        } catch {
-            log(error)
-            contents = []
-        }
-        if isOver() { return [] }
-        if isSilent {
-            paster.explain(contents.isEmpty ? .diskIsSilent : .filesLeftOut)
-        } else if contents.isEmpty {
-            fail(in: opening)
-        }
-        return contents
-    }
-
-    /// Finds the files of `content`, if it has any. The task gives nil when their disk doesn't answer in time.
-    private func search(_ content: Copied) -> Task<[URL]?, Never>? {
-        guard content.kind == .files else { return nil }
-        return Task { [findFiles, mac = recorder.mac] in
-            await mac.answer(within: FileFinder.answerTime) { await findFiles(content) }
-        }
     }
 
     /// What was asked for is done, so nothing is said when only this fails.
@@ -281,7 +232,7 @@ extension PanelModel {
                 fail(in: opening)
             }
         case .copyImageText: await copyImageText(of: clip, turn)
-        case .openLink: await openLink(clip)
+        case .openLink: await openLink(clip, turn)
         case .refreshPreview:
             let outcome = await refresh(clip.id)
             // It can take seconds, in which the user may have gone on to something else. A dialog has its own line.
@@ -290,8 +241,8 @@ extension PanelModel {
             else { return }
             fail(outcome == .skipped ? .skippedLink : .noPreview, in: opening)
         case .showInFinder:
-            guard let content = await contents(of: [clip]).first?.content else { return }
-            showInFinder(await findFiles(content))
+            guard let content = await contents(of: [clip], for: turn).items.first?.content else { return }
+            showInFinder(content.found.urls)
         case .quickLook: quickLook(clip)
         default: break
         }
@@ -308,8 +259,8 @@ extension PanelModel {
     }
 
     /// Opens the whole address, if it is one on the web.
-    private func openLink(_ clip: Clip) async {
-        guard let content = await contents(of: [clip]).first?.content else { return }
+    private func openLink(_ clip: Clip, _ turn: PasteTurn) async {
+        guard let content = await contents(of: [clip], for: turn).items.first?.content else { return }
         guard let url = URL(string: content.text), ["http", "https"].contains(url.scheme?.lowercased()) else {
             return fail()
         }

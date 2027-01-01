@@ -38,4 +38,17 @@ enum Clips {
     static func files(_ files: [URL]) throws -> Copied {
         Copied(files: try files.map { ($0, try $0.bookmarkData()) }, source: ClipSource())
     }
+
+    /// The same once they were looked for, with nil for one that is gone. They needn't exist.
+    static func found(_ files: [URL?]) -> Copied {
+        var clip = Copied(
+            files: files.map { ($0 ?? URL(filePath: "/gone.txt"), Data()) }, source: ClipSource())
+        clip.found = FoundFiles(files)
+        return clip
+    }
+
+    /// One whose files are found at these names.
+    static func found(_ names: String...) -> Copied { found(names.map { URL(filePath: "/made-up/\($0)") }) }
+    /// One whose only file is gone.
+    static var gone: Copied { found([nil]) }
 }

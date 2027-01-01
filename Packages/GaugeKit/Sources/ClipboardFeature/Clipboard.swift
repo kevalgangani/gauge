@@ -107,9 +107,9 @@ public final class Clipboard: SettingsTool {
     private static func makePaster(mac: Mac, settings: ClipboardSettings) -> Paster {
         // Over the panel, which stays open when several items can't be pasted together.
         let notices = NoticePanel(level: .popUpMenu)
-        return Paster(mac: mac, settings: settings) {
-            notices.show(ClipboardNoticeView(notice: $0), for: $0.duration)
-        }
+        return Paster(
+            mac: mac, settings: settings,
+            show: { notices.show(ClipboardNoticeView(notice: $0), for: $0.duration) }, hide: { notices.hide() })
     }
 
     /// Whether the tool is on. Setting it saves it, and starts or stops the saving. Turned on without macOS's

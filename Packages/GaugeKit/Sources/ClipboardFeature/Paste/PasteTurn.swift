@@ -44,12 +44,13 @@ extension Paster {
     /// after ``waitForLast()``.
     func paste(
         _ clips: [Copied], plainText: Bool, into app: pid_t?, in turn: PasteTurn, waitingForKeys wait: KeyWait = .short,
-        latest: (([Int]) async -> [Copied])? = nil
+        leavesOut: @escaping () -> Bool = { false }, latest: (([Int]) async -> [Copied])? = nil
     ) async -> Outcome {
         guard isNewest(turn) else { return .refused }
         let written = writtenTurn
         writtenTurn = turn.number
-        let outcome = await paste(clips, plainText: plainText, into: app, waitingForKeys: wait, latest: latest)
+        let outcome = await paste(
+            clips, plainText: plainText, into: app, waitingForKeys: wait, leavesOut: leavesOut, latest: latest)
         // It put nothing there.
         if [.refused, .failed, .stopped(done: 0)].contains(outcome), writtenTurn == turn.number {
             writtenTurn = written

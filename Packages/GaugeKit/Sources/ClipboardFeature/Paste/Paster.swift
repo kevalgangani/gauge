@@ -36,6 +36,9 @@ final class Paster {
     private let mac: Mac
     private let settings: ClipboardSettings
     private let show: (ClipboardNotice) -> Void
+    private let hide: () -> Void
+    /// What was said last, and how many wait for files meanwhile.
+    private var said: (notice: ClipboardNotice?, searches: Int) = (nil, 0)
     /// Saves what other apps copy, and is asked before Gauge replaces it.
     weak var recorder: Recorder?
     private var isPasting = false {
@@ -59,11 +62,13 @@ final class Paster {
     /// The numbers of the pastes that were begun in the panel and aren't done.
     var panelPastes: Set<Int> = []
 
-    /// `show` gets what the screen is to say when something couldn't be pasted.
-    init(mac: Mac, settings: ClipboardSettings, show: @escaping (ClipboardNotice) -> Void) {
-        self.mac = mac
-        self.settings = settings
-        self.show = show
+    /// `show` gets what the screen is to say when something couldn't be pasted, and `hide` takes it away before its
+    /// time.
+    init(
+        mac: Mac, settings: ClipboardSettings, show: @escaping (ClipboardNotice) -> Void,
+        hide: @escaping () -> Void = {}
+    ) {
+        (self.mac, self.settings, self.show, self.hide) = (mac, settings, show, hide)
     }
 
     /// Whether Gauge may press ⌘V now. It can be asked while the panel is open.
@@ -116,7 +121,7 @@ final class Paster {
     func waitUntilReady(_ wait: KeyWait) async -> Bool {
         repeat {
             await waitForLast()
-            guard await keysAreReleased(wait), !Task.isCancelled else { return false }
+            guard await keysAreReleased(wait) != nil, !Task.isCancelled else { return false }
             await takeCopy()
         } while !isReady
         return true
@@ -124,7 +129,20 @@ final class Paster {
 
     /// Says why something isn't done, unless nobody wants it any more.
     func explain(_ notice: ClipboardNotice) {
-        if !Task.isCancelled { show(notice) }
+        guard !Task.isCancelled else { return }
+        said.notice = notice
+        show(notice)
+    }
+
+    /// Says that files are being looked for, until this was called with false as often as with true.
+    func noteSearch(_ goesOn: Bool) {
+        said.searches += goesOn ? 1 : -1
+        if goesOn, said.searches == 1 {
+            explain(.lookingForFiles)
+        } else if said.searches == 0, said.notice == .lookingForFiles {
+            said.notice = nil
+            hide()
+        }
     }
 
     /// Puts `clips` on the clipboard, for the user to paste. Items that don't go there together are refused.
@@ -143,33 +161,34 @@ final class Paster {
     /// another, or not touched. Close Gauge's own window first.
     ///
     /// What another app copies meanwhile stops nothing: the user asked for the paste. `latest` is asked whenever
-    /// something was waited for since `clips` were read, and gives what is left of those at these places.
+    /// something was waited for since `clips` were read, and gives what is left of those at these places. `leavesOut`
+    /// tells whether files among what was chosen aren't pasted, which the notice then says too.
     func paste(
         _ clips: [Copied], plainText: Bool, into app: pid_t?, waitingForKeys wait: KeyWait = .short,
-        latest: (([Int]) async -> [Copied])? = nil
+        leavesOut: @escaping () -> Bool = { false }, latest: (([Int]) async -> [Copied])? = nil
     ) async -> Outcome {
         guard !isPasting, !Task.isCancelled else { return .refused }
         isPasting = true
         defer { isPasting = false }
-        let order = Order(plainText: plainText, app: app, wait: wait, latest: latest)
+        let order = Order(plainText: plainText, app: app, wait: wait, leavesOut: leavesOut, latest: latest)
         guard let load = load(clips, plainText: plainText) else { return await pasteEach(clips, order) }
         guard !load.isEmpty else { return .refused }
         if let outcome = await writeAndPress(load, Array(clips.indices), order) {
-            if outcome == .copied { explain(.copied) }
+            if outcome == .copied { explain(order.copied) }
             return outcome
         }
         guard !Task.isCancelled else { return .refused }
-        return gaveUpOnKeys(order) ? .stopped(done: 0) : await writeOnly(load)
+        return gaveUpOnKeys(order) ? .stopped(done: 0) : await writeOnly(load, order)
     }
 
     /// Puts `load` on the clipboard, for the user to paste, and says so. A copy in that very moment is replaced, once.
-    private func writeOnly(_ load: Load) async -> Outcome {
+    private func writeOnly(_ load: Load, _ order: Order) async -> Outcome {
         for _ in 0..<2 {
             await takeCopy()
             guard !Task.isCancelled else { return .refused }
             switch write(load) {
             case .done:
-                explain(.copied)
+                explain(order.copied)
                 return .copied
             case .replaced: continue
             case .failed: break
@@ -187,7 +206,11 @@ final class Paster {
         let plainText: Bool
         let app: pid_t?
         let wait: KeyWait
+        let leavesOut: () -> Bool
         let latest: (([Int]) async -> [Copied])?
+
+        /// What is said when the user has to paste.
+        var copied: ClipboardNotice { leavesOut() ? .copiedInPart : .copied }
     }
 
     /// What the clipboard gets for some items.
@@ -264,9 +287,8 @@ final class Paster {
     /// when that can't be. `fresh` is `load` as long as nothing was waited for since its items were read.
     private func ready(_ load: Load, _ places: [Int], _ fresh: inout Load?, _ order: Order) async -> Load? {
         while canPaste(into: order.app) {
-            let began = mac.now()
-            guard await keysAreReleased(order.wait), canPaste(into: order.app) else { return nil }
-            if mac.now() != began { fresh = nil }
+            guard let hasWaited = await keysAreReleased(order.wait), canPaste(into: order.app) else { return nil }
+            if hasWaited { fresh = nil }
             if recorder?.owesCopy == true {
                 await takeCopy()
                 fresh = nil
@@ -322,20 +344,22 @@ final class Paster {
         return canPaste && mac.frontPID() == app
     }
 
-    /// Waits until the user holds no modifier key: with one more, ⌘V does something else. False when that takes
-    /// too long.
-    private func keysAreReleased(_ wait: KeyWait) async -> Bool {
+    /// Waits until the user holds no modifier key: with one more, ⌘V does something else. Gives whether it
+    /// had to wait, or nil when that takes too long.
+    private func keysAreReleased(_ wait: KeyWait) async -> Bool? {
         let began = mac.now()
+        var hasWaited = false
         while mac.modifiersAreDown() {
             let end =
                 switch wait {
                 case .short: began + Self.keyWait.most
                 case .until(let end): end()
                 }
-            guard !Task.isCancelled, mac.now() < end else { return false }
+            guard !Task.isCancelled, mac.now() < end else { return nil }
             recorder?.noticeCopy()
             await mac.sleep(Self.keyWait.step)
+            hasWaited = true
         }
-        return true
+        return hasWaited
     }
 }

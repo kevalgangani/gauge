@@ -115,10 +115,10 @@ extension PasteQueueTests {
         try await Harness.run { harness async throws in
             try await Clips.withFiles(["a.txt"]) { files in
                 try await harness.add(try Clips.files(files), Clips.text("b"))
-                harness.queue.findFiles = { _ in [] }
+                harness.queue.files.find = { _, _ in [] }
                 await harness.queue.pasteNext()
                 #expect(harness.texts == ["a.txt"] && harness.queue.missing.count == 1)
-                harness.queue.findFiles = { await $0.foundFiles() }
+                harness.queue.files.find = { await $0.foundFiles(telling: $1) }
                 await harness.queue.pasteNext()
                 #expect(harness.mac.written.last?.urls.count == 1)
                 #expect(harness.queue.entries.isEmpty && harness.queue.missing.isEmpty)
@@ -150,7 +150,7 @@ extension PasteQueueTests {
                 }
                 defer { rescue.cancel() }
                 try await harness.add(try Clips.files(files), Clips.text("b"), Clips.text("c"), Clips.text("d"))
-                queue.findFiles = { await hang.wait(for: $0) }
+                queue.files.find = { content, _ in await hang.wait(for: content) }
                 harness.mac.passesDiskTime = true
                 queue.press(all: all)
                 // In line behind it, it would paste what comes after those files.
@@ -162,10 +162,10 @@ extension PasteQueueTests {
                 await queue.pasteNext()
                 #expect(harness.notices.last == .diskIsSilent && harness.notices.count == (all ? 3 : 2))
                 #expect(harness.texts.first == "a.txt" && harness.mac.written.count == (all ? 1 : 0))
-                #expect(harness.mac.waits.filter { $0 == .seconds(2) }.count == 1 && hang.count == 1)
+                #expect(harness.mac.waits.filter { $0 == FileLookup.step }.count == 8 && hang.count == 1)
                 hang.letGo()
                 #expect(await waitUntil { queue.silent.isEmpty })
-                queue.findFiles = { await $0.foundFiles() }
+                queue.files.find = { await $0.foundFiles(telling: $1) }
                 harness.mac.passesDiskTime = false
                 await queue.pasteNext()
                 #expect(harness.mac.written.last?.urls.count == 1)
@@ -183,7 +183,7 @@ extension PasteQueueTests {
             }
             defer { rescue.cancel() }
             try await addFiles(harness, "a.txt")
-            harness.queue.findFiles = { await hang.wait(for: $0) }
+            harness.queue.files.find = { content, _ in await hang.wait(for: content) }
             let pasting = harness.queue.press()
             #expect(await waitUntil { hang.count == 1 })
             harness.queue.clear()
@@ -205,7 +205,7 @@ extension PasteQueueTests {
             try await Clips.withFiles(["x.txt"]) { files in
                 try await harness.add(try Clips.files(files))
                 let gate = Gate()
-                harness.queue.findFiles = { content in
+                harness.queue.files.find = { content, _ in
                     await gate.wait()
                     return await content.foundFiles()
                 }
@@ -226,10 +226,10 @@ extension PasteQueueTests {
         try await Harness.run { harness async throws in
             try await Clips.withFiles(["panel.txt", "queue.txt"]) { files in
                 let (model, hang, gate) = (harness.panel.model, Hang(), Gate())
-                model.findFiles = { await hang.wait(for: $0) }
+                model.files.find = { content, _ in await hang.wait(for: content) }
                 let clip = try await harness.store.store.save(Clips.files([files[0]]))
                 try await harness.add(try Clips.files([files[1]]))
-                harness.queue.findFiles = { content in
+                harness.queue.files.find = { content, _ in
                     await gate.wait()
                     return await content.foundFiles()
                 }
@@ -255,7 +255,7 @@ extension PasteQueueTests {
             try await Clips.withFiles(["a.txt"]) { files in
                 try await harness.add(Clips.text("old"), try Clips.files(files))
                 let gate = Gate()
-                harness.queue.findFiles = { content in
+                harness.queue.files.find = { content, _ in
                     await gate.wait()
                     return await content.foundFiles()
                 }

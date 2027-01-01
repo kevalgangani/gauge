@@ -96,8 +96,8 @@ extension PanelModelTests {
                 _ = try await harness.store.store.save(Clips.files([files[0]]))
                 try FileManager.default.removeItem(at: files[1])
                 let hang = Hang()
-                harness.model.findFiles = {
-                    $0.text == "slow.txt" ? await hang.wait(for: $0) : await $0.foundFiles()
+                harness.model.files.find = { content, _ in
+                    content.text == "slow.txt" ? await hang.wait(for: content) : await content.foundFiles()
                 }
                 await harness.open()
                 #expect(await waitUntil { hang.count == 1 })

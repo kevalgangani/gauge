@@ -19,7 +19,14 @@ import Testing
         #expect(lines(.filesGone) == ["The files can't be found"])
         #expect(lines(.diskIsSilent) == ["The disk with these files doesn't respond"])
         #expect(lines(.filesLeftOut) == ["Some files were left out", "Their disk doesn't respond."])
+        #expect(lines(.copiedInPart) == ["Copied. Press ⌘V to paste.", "Some files were left out."])
+        #expect(lines(.lookingForFiles) == ["Looking for the files…", "Their disk is slow."])
         #expect(lines(.failed) == ["That couldn't be copied"])
+    }
+
+    /// It is taken away when the files are found.
+    @Test func itStaysWhileFilesAreLookedFor() {
+        #expect(ClipboardNotice.lookingForFiles.duration == nil && ClipboardNotice.copiedInPart.duration == 4)
     }
 
     /// By the name macOS has for the list, or nobody finds it there.
@@ -34,7 +41,8 @@ import Testing
         let notices: [(ClipboardNotice, String)] = [
             (.copied, "copied"), (.needsAccessibility, "needs-accessibility"), (.notTogether, "not-together"),
             (.failed, "failed"), (.filesGone, "files-gone"), (.diskIsSilent, "disk-silent"),
-            (.filesLeftOut, "files-left-out"),
+            (.filesLeftOut, "files-left-out"), (.copiedInPart, "copied-in-part"),
+            (.lookingForFiles, "looking-for-files"),
         ]
         for (notice, name) in notices {
             let view = ClipboardNoticeView(notice: notice).fixedSize().padding(20)

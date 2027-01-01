@@ -55,7 +55,7 @@
       "comment" : "Clipboard, the sheet about macOS's permission to read what other apps copy: the button of its first step. macOS then asks its question."
     },
     "Copied. Press ⌘V to paste." : {
-      "comment" : "Clipboard, a notice on the screen for two seconds: the chosen item is on the clipboard, but Gauge couldn't paste it into the app in use by itself."
+      "comment" : "Clipboard, a notice on the screen for a few seconds: the chosen item is on the clipboard, but Gauge couldn't paste it into the app in use by itself. A second line, 'Some files were left out.', can follow."
     },
     "Copy items in any app and they line up here. Then paste them one after another." : {
       "comment" : "Clipboard, the small floating box with the queue, items that are pasted one after another: what it says while it is empty."
@@ -119,6 +119,15 @@
     },
     "Links" : {
       "comment" : "Clipboard settings: the second tab, in the toolbar, about copied links to web pages."
+    },
+    "Looking for its files…" : {
+      "comment" : "Clipboard, the small floating box with the queue, items that are pasted one after another, in an item's line: below the names of copied files while Gauge checks that they are there, which takes a while on a slow disk. Keep it short."
+    },
+    "looking for its files" : {
+      "comment" : "Clipboard, the small floating box with the queue. VoiceOver says it as a part of an item, between commas, as in '2, Packing list.pdf, looking for its files': Gauge is checking that the copied files are there, which takes a while on a slow disk."
+    },
+    "Looking for the files…" : {
+      "comment" : "Clipboard, a notice on the screen, first line: the user pasted or copied files from the history, and Gauge is still checking that they are there, as their disk, mostly a shared folder on another computer, is slow. It stays until that is done. The second line, 'Their disk is slow.', says why. It can be one file."
     },
     "macOS hasn't asked yet. Copy something in any app, and it will." : {
       "comment" : "Clipboard, the sheet about macOS's permission to read what other apps copy: below the title of its first step, after 'Continue', when macOS didn't ask its question, as with an empty clipboard."
@@ -186,6 +195,9 @@
     "Some files were left out" : {
       "comment" : "Clipboard, a notice on the screen for a few seconds, first line: several items were pasted or copied without some of the files among them. The second line, 'Their disk doesn't respond.', says why."
     },
+    "Some files were left out." : {
+      "comment" : "Clipboard, a notice on the screen for a few seconds, second line, below 'Copied. Press ⌘V to paste.': some of the chosen files aren't among what was copied, as they can't be found or their disk doesn't respond."
+    },
     "Takes out parts such as utm_source and fbclid when you paste." : {
       "comment" : "Clipboard settings, tab Links: below the switch 'Remove tracking from links'. utm_source and fbclid are names in web addresses and stay as they are."
     },
@@ -203,6 +215,9 @@
     },
     "Their disk doesn't respond." : {
       "comment" : "Clipboard, a notice on the screen for a few seconds, second line, below 'Some files were left out': the disk with those files, mostly a shared folder on another computer, is connected but doesn't answer."
+    },
+    "Their disk is slow." : {
+      "comment" : "Clipboard, a notice on the screen, second line, below 'Looking for the files…': the disk with those files, mostly a shared folder on another computer, takes a while to answer."
     },
     "These can't be pasted together right now" : {
       "comment" : "Clipboard, a notice on the screen for a few seconds, first line: the user chose several items, such as a picture and a text, that can't be on the clipboard together, and something keeps Gauge from pasting them one after another, such as a password field."

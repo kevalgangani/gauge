@@ -91,9 +91,9 @@ extension PasteQueueTests {
             try await Clips.withFiles(["a.txt"]) { files in
                 try await harness.add(try Clips.files(files), Clips.text("b"))
                 let gate = Gate()
-                harness.queue.findFiles = { content in
+                harness.queue.files.find = { content, _ in
                     await gate.wait()
-                    return ClipJoiner.urls(of: content)
+                    return await content.foundFiles()
                 }
                 let pasting = harness.queue.press()
                 #expect(await waitUntil { gate.waiting == 1 })
@@ -265,7 +265,7 @@ extension PasteQueueTests {
         try await Clips.withFiles(["slow.txt"]) { files in
             let hang = Hang()
             let model = harness.panel.model
-            model.findFiles = { await hang.wait(for: $0) }
+            model.files.find = { content, _ in await hang.wait(for: content) }
             let clip = try await harness.store.store.save(Clips.files(files))
             await harness.panel.open()
             #expect(await waitUntil { hang.count == 1 })
@@ -296,9 +296,9 @@ extension PasteQueueTests {
             let id = try harness.panel.id("b")
             try await Clips.withFiles(["x.txt"]) { files in
                 try await harness.add(try Clips.files(files))
-                harness.queue.findFiles = { content in
+                harness.queue.files.find = { content, _ in
                     await gate.wait()
-                    return ClipJoiner.urls(of: content)
+                    return await content.foundFiles()
                 }
                 let pasting = harness.queue.press()
                 #expect(await waitUntil { gate.waiting == 1 })

@@ -32,6 +32,8 @@ struct Copied: Equatable, Sendable {
     /// Tells whether the same was copied before: the SHA-256 of the kind, a zero, and the main content. That is
     /// the picture, the paths of the files with a zero between them, and for anything else the text.
     let digest: Data
+    /// Its files as they were found, for one that is about to be pasted or copied. Empty until somebody looked.
+    var found = FoundFiles()
 
     /// How much room it takes.
     var byteCount: Int { forms.reduce(0) { $0 + $1.data.count } }

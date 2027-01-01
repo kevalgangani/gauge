@@ -313,9 +313,9 @@ extension PasteQueueTests {
                 harness.mac.onPress = {
                     if isSilent {
                         harness.mac.passesDiskTime = true
-                        harness.queue.findFiles = { await hang.wait(for: $0) }
+                        harness.queue.files.find = { content, _ in await hang.wait(for: content) }
                     } else {
-                        harness.queue.findFiles = { _ in [] }
+                        harness.queue.files.find = { _, _ in [] }
                     }
                 }
                 await harness.queue.pasteAll()

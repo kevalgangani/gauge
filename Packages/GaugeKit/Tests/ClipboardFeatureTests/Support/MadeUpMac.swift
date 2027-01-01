@@ -63,6 +63,8 @@ final class MadeUpMac {
     private(set) var waits: [Duration] = []
     /// The time. It passes only while something waits.
     private(set) var time = ContinuousClock.now
+    /// How often it was looked at.
+    private var looks = 0
     private(set) var sounds = 0
     private(set) var settingsOpened = 0
     private var timers: [Int: (ticker: Ticker, action: @MainActor () -> Void)] = [:]
@@ -104,12 +106,18 @@ final class MadeUpMac {
             frontApp: { self.app },
             openPasteboardSettings: { self.settingsOpened += 1 },
             playSound: { self.sounds += 1 },
-            now: { self.time },
+            now: {
+                // A real clock never gives the same time twice.
+                self.looks += 1
+                return self.time + .nanoseconds(self.looks)
+            },
             sleep: { duration in
-                if duration == FileFinder.answerTime, !self.passesDiskTime {
+                if duration == FileLookup.step, !self.passesDiskTime {
                     try? await Task.sleep(for: .seconds(60))
                     return
                 }
+                // Without what passed while it was looked at.
+                let duration = Duration.milliseconds((duration / .milliseconds(1)).rounded())
                 self.time += duration
                 self.waits.append(duration)
                 await self.whileWaiting(duration)
