@@ -15,7 +15,9 @@ import Testing
         let features = FeatureRegistry.makeAll()
         let shown = features.flatMap { [type(of: $0).symbolName] + $0.menuBarItems.map(\.symbolName) }
         return Set(
-            shown + GaugeIcon.drawings.keys + ["rectangle.on.rectangle", "text.viewfinder", "arrow.left.and.right"]
+            shown + GaugeIcon.drawings.keys + [
+                "rectangle.on.rectangle", "text.viewfinder", "clipboard", "arrow.left.and.right",
+            ]
         ).sorted()
     }
 

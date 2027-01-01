@@ -138,13 +138,18 @@ let package = Package(
             name: "CopyTextFeature", dependencies: ["GaugeUI"],
             resources: [.process("Resources/Localizable.xcstrings")]),
         .testTarget(name: "CopyTextFeatureTests", dependencies: ["CopyTextFeature", "GaugeUI", "GaugeTestSupport"]),
+        // The Clipboard tool: keeps what was copied, to find and paste it again.
+        .target(
+            name: "ClipboardFeature", dependencies: ["GaugeUI"],
+            resources: [.process("Resources/Localizable.xcstrings")]),
+        .testTarget(name: "ClipboardFeatureTests", dependencies: ["ClipboardFeature", "GaugeUI", "GaugeTestSupport"]),
         // The feature registry: depends on every feature module (one entry per feature).
         .target(
             name: "GaugeFeatures",
             dependencies: [
                 "GaugeUI", "CPUFeature", "GPUFeature", "MemoryFeature", "SensorsFeature", "NetworkFeature",
                 "DiskFeature", "BatteryFeature", "BluetoothFeature", "SoundFeature", "KeepAwakeFeature",
-                "ClockFeature", "SwitcherFeature", "CopyTextFeature",
+                "ClockFeature", "SwitcherFeature", "CopyTextFeature", "ClipboardFeature",
             ]),
         .testTarget(
             name: "GaugeFeaturesTests",
@@ -152,7 +157,7 @@ let package = Package(
                 "GaugeFeatures", "GaugeUI", "SystemKit", "GaugeTestSupport", "CPUFeature", "GPUFeature",
                 "MemoryFeature", "SensorsFeature", "NetworkFeature", "DiskFeature", "BatteryFeature",
                 "BluetoothFeature", "KeepAwakeFeature", "ClockFeature", "SoundFeature", "SwitcherFeature",
-                "CopyTextFeature",
+                "CopyTextFeature", "ClipboardFeature",
             ],
             // Compiled against the code of 1.7.0 by the script beside it.
             exclude: ["Answers170"]),

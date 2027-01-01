@@ -19,6 +19,8 @@ final class DropdownHotkeys {
     private(set) var hotkeys: [FeatureID: Hotkey] = [:]
     /// The Combined dropdown's saved hotkey.
     private(set) var combinedHotkey: Hotkey?
+    /// The saved hotkeys of ``shortcuts``, by id.
+    private(set) var shortcutHotkeys: [String: Hotkey] = [:]
 
     /// The modules that can have a hotkey, in feature order.
     @ObservationIgnored let featureIDs: [FeatureID]
@@ -129,11 +131,15 @@ final class DropdownHotkeys {
             refusalText: refusalText)
     }
 
-    private func refresh() {
+    /// Reads the saved hotkeys again, after one was saved.
+    func refresh() {
         hotkeys = Dictionary(
             uniqueKeysWithValues: featureIDs.compactMap { id in
                 store.hotkey(named: Self.name(for: id)).map { (id, $0) }
             })
         combinedHotkey = store.hotkey(named: Self.combinedName)
+        shortcutHotkeys = Dictionary(
+            shortcuts.compactMap { shortcut in store.hotkey(named: shortcut.id).map { (shortcut.id, $0) } },
+            uniquingKeysWith: { first, _ in first })
     }
 }

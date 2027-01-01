@@ -20,7 +20,8 @@ struct GaugeApp: App {
     var body: some Scene {
         Settings {
             SettingsView(
-                model: appDelegate.settingsModel, appSwitcher: appDelegate.appSwitcher, copyText: appDelegate.copyText
+                model: appDelegate.settingsModel, appSwitcher: appDelegate.appSwitcher, copyText: appDelegate.copyText,
+                clipboard: appDelegate.clipboard
             )
             .environment(appDelegate.updatesModel)
             .environment(appDelegate.welcome)

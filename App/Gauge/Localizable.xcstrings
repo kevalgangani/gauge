@@ -9085,6 +9085,12 @@
         }
       }
     },
+    "Clipboard" : {
+      "comment" : "Clipboard settings: name of the tool that keeps what was copied, in the sidebar and as the page's title. Room for about 14 characters."
+    },
+    "Everything you copy, to find and paste again. It stays on this Mac." : {
+      "comment" : "Settings sidebar, help tag of 'Clipboard': what the tool does."
+    },
     "Works in any app." : {
       "comment" : "Settings, Copy Text: below the row 'Shortcut'.",
       "localizations" : {

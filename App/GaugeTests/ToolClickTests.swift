@@ -147,6 +147,13 @@ final class ToolClickTests {
         #expect(pages == ["tool.second"])
     }
 
+    @Test func theAppOpensClipboardsPage() {
+        let app = AppDelegate()
+        app.settingsModel.controller.openTool(app.clipboard.menuBarID)
+        #expect(app.settingsModel.destination == .clipboard)
+        #expect(SettingsPageAppearance.tool("tool.clipboard").symbolName == app.clipboard.menuBarSymbolName)
+    }
+
     /// The app turns Settings to that page. Copy Text's stands in for that of a tool it doesn't know.
     @Test(arguments: ["tool.copyText", "tool.unknown"])
     func theAppOpensThePageOfATool(menuBarID: String) {

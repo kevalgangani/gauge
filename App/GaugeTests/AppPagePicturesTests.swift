@@ -8,7 +8,7 @@ import Testing
 
 @testable import Gauge
 
-/// Takes pictures of General, the shortcuts sheet, About and Welcome in every state, for a visual
+/// Takes pictures of General, Clipboard, the shortcuts sheet, About and Welcome in every state, for a visual
 /// check: <page>-<state>-{light,dark}.png in GAUGE_RENDER_DIR. Does nothing without it.
 ///
 /// The Settings window's own view with the app's modules, but with made-up shortcuts, updates and
@@ -48,7 +48,8 @@ final class AppPagePicturesTests {
     private lazy var hotkeys: DropdownHotkeys = {
         let features = model.features
         return DropdownHotkeys(
-            featureIDs: features.map { $0.featureID }, shortcuts: features.flatMap { $0.shortcuts }, store: shortcuts,
+            featureIDs: features.map { $0.featureID },
+            shortcuts: features.flatMap { $0.shortcuts } + model.toolShortcuts.map(\.shortcut), store: shortcuts,
             setActions: { _ in })
     }()
 
@@ -71,8 +72,10 @@ final class AppPagePicturesTests {
             model.destination = page
             let content = NSHostingController(
                 rootView: environment(
-                    SettingsView(model: model, appSwitcher: app.appSwitcher)
-                        .transformEnvironment(\.sidebarRowSize) { $0 = sidebarSize ?? $0 },
+                    SettingsView(
+                        model: model, appSwitcher: app.appSwitcher, copyText: app.copyText, clipboard: app.clipboard
+                    )
+                    .transformEnvironment(\.sidebarRowSize) { $0 = sidebarSize ?? $0 },
                     isConfigured: isConfigured))
             content.sceneBridgingOptions = [.toolbars, .title]
             // On no screen from the start: the view brings its window to the front by itself.
@@ -87,7 +90,12 @@ final class AppPagePicturesTests {
             window.setFrameOrigin(CGPoint(x: -6000, y: 200))
             window.alphaValue = 1
             // The app's own scene takes it from the page.
-            window.title = page == .about ? String(localized: "About") : String(localized: "General")
+            window.title =
+                switch page {
+                case .about: String(localized: "About")
+                case .clipboard: String(localized: "Clipboard")
+                default: String(localized: "General")
+                }
             window.toolbarStyle = .unified
             window.isReleasedWhenClosed = false
             window.setContentSize(NSSize(width: 900, height: height))
@@ -124,6 +132,16 @@ final class AppPagePicturesTests {
         loginItem.needsApproval = true
         let rows = Form { Section { LaunchAtLoginRows(loginItem: loginItem) } }.formStyle(.grouped)
         try await WindowRenderer.write(rows.frame(height: 150), named: "general-login-approval", width: 686)
+    }
+
+    // MARK: - Tools
+
+    @Test func clipboard() async throws {
+        defer { app.clipboard.isEnabled = false }
+        try await write(.clipboard, named: "clipboard-off")
+        app.clipboard.isEnabled = true
+        DefaultToolHotkeys.setOnce(store: shortcuts, defaults: TestDefaults().defaults, names: hotkeys.names)
+        try await write(.clipboard, named: "clipboard-on")
     }
 
     // MARK: - Shortcuts

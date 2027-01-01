@@ -33,6 +33,16 @@ import Testing
         #expect(refreshes == 3)
     }
 
+    /// As when a tool that is turned on gets its first keys while its page is open.
+    @Test func aShortcutSavedElsewhereIsTakenOver() {
+        var refreshes = 0
+        let model = model { refreshes += 1 }
+        store.hotkeys["dropdown.cpu"] = commandK
+        model.reload()
+        #expect(model.hotkey == commandK)
+        #expect(store.writes.isEmpty && refreshes == 0)
+    }
+
     @Test func theSameShortcutAgainWritesNothing() {
         store.hotkeys["dropdown.cpu"] = commandK
         let model = model()

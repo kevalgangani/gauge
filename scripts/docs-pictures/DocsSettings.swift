@@ -7,6 +7,7 @@ import HotkeyKit
 import SwiftUI
 import Testing
 
+@testable import ClipboardFeature
 @testable import CopyTextFeature
 @testable import Gauge
 @testable import SwitcherFeature
@@ -40,7 +41,8 @@ import Testing
             features: modules.all, settings: modules.settings, sampler: sampler, activator: QuietActivator(),
             isWaitingForWelcome: true)
         let copyText = self.copyText()
-        controller.tools = [copyText]
+        let clipboard = self.clipboard()
+        controller.tools = [copyText, clipboard]
         let model = SettingsModel(
             features: modules.all, settings: modules.settings, sampler: sampler, controller: controller,
             historyRecorder: HistoryRecorder(sources: [], isEnabled: true) { nil })
@@ -51,7 +53,7 @@ import Testing
         let hotkeys = DropdownHotkeys(
             featureIDs: modules.all.map { $0.featureID }, shortcuts: modules.all.flatMap { $0.shortcuts },
             store: shortcuts, setActions: { _ in })
-        let view = SettingsView(model: model, appSwitcher: appSwitcher(), copyText: copyText)
+        let view = SettingsView(model: model, appSwitcher: appSwitcher(), copyText: copyText, clipboard: clipboard)
             .environment(hotkeys).environment(app.updatesModel).environment(app.welcome)
             .environment(app.alertPermission).environment(\.warningStates, controller.warnings)
 
@@ -95,6 +97,11 @@ import Testing
         CopyText(
             settings: CopyTextSettings(defaults: TestDefaults([:]).defaults),
             mac: CopyText.Mac(show: { _ in }, hide: {}))
+    }
+
+    /// Off as well.
+    private func clipboard() -> Clipboard {
+        Clipboard(settings: ClipboardSettings(defaults: TestDefaults([:]).defaults), readText: { _ in nil })
     }
 
     /// The Settings window, on no screen.

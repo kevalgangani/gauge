@@ -21,7 +21,7 @@ struct SettingsWindowTests {
         let frame = window.frame
         let pages: [SettingsDestination] = [
             .general, .module("cpu", .menuBar), .module("cpu", .alerts), .combined, .module("network", .options),
-            .appSwitcher, .copyText, .module("memory", .menuBar), .about,
+            .appSwitcher, .clipboard, .copyText, .module("memory", .menuBar), .about,
         ]
         for page in pages {
             model.destination = page
@@ -51,8 +51,8 @@ struct SettingsWindowTests {
         let bar = try #require(tabBar(of: window))
         let pages: [SettingsDestination] = [
             .module("cpu", .dropdown), .module("cpu", .alerts), .module("cpu", .menuBar), .module("memory", .menuBar),
-            .module("network", .options), .general, .module("network", .menuBar), .combined, .appSwitcher, .about,
-            .module("cpu", .alerts),
+            .module("network", .options), .general, .module("network", .menuBar), .combined, .appSwitcher, .clipboard,
+            .about, .module("cpu", .alerts),
         ]
         for page in pages {
             model.destination = page
@@ -106,6 +106,7 @@ struct SettingsWindowTests {
             "Combined": "One menu bar item that shows several readings side by side. Saves room next to the notch.",
             "App Switcher": "Switch between apps and windows with ⌘Tab, with previews.",
             "Copy Text": "Choose an area of the screen, and its text is on the clipboard.",
+            "Clipboard": "Everything you copy, to find and paste again. It stays on this Mac.",
             "About": "Version, licence, source code and updates.",
         ]
         for module in model.sidebarModules {
@@ -119,6 +120,8 @@ struct SettingsWindowTests {
         }
         let names = rows.flatMap { AccessibilityElement(of: $0).all }
             .filter { $0.role == NSAccessibility.Role.staticText.rawValue }
+        let titles = names.map(\.text)
+        #expect(titles.drop { $0 != "Copy Text" }.dropFirst().first == "Clipboard")
         for (title, summary) in expected {
             #expect(names.first { $0.text == title }?.help == summary, "\(title)")
         }

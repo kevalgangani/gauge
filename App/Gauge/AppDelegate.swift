@@ -3,6 +3,7 @@ import GaugeCore
 import GaugeFeatures
 import GaugeUI
 import HistoryKit
+import HotkeyKit
 import OSLog
 
 /// Owns the app's long-lived objects and starts sampling once launch finishes.
@@ -20,6 +21,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let appSwitcher: any SettingsTool
     /// Copies text from the screen, by its shortcut or its menu bar icon.
     let copyText: any MenuBarTool
+    /// Keeps what is copied, to find and paste it again.
+    let clipboard: any MenuBarTool
     private let settings: SettingsStore
     private let sampler: Sampler
     private let statusBarController: StatusBarController
@@ -52,8 +55,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         self.statusBarController = controller
         let copyText = FeatureRegistry.makeCopyText()
         self.copyText = copyText
+        let clipboard = FeatureRegistry.makeClipboard()
+        self.clipboard = clipboard
+        let tools = [copyText, clipboard]
         let hotkeys = DropdownHotkeys(
-            featureIDs: features.map(\.featureID), shortcuts: features.flatMap(\.shortcuts) + copyText.shortcuts)
+            featureIDs: features.map(\.featureID),
+            shortcuts: features.flatMap(\.shortcuts) + tools.flatMap(\.shortcuts))
         hotkeys.answerShortcutTexts(of: features)
         self.dropdownHotkeys = hotkeys
         self.historyRecorder = historyRecorder
@@ -61,7 +68,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let settingsModel = SettingsModel(
             features: features, settings: settings, sampler: sampler, controller: controller,
             historyRecorder: historyRecorder)
-        settingsModel.toolShortcuts = copyText.shortcuts.map { .init(shortcut: $0, appearance: .copyText) }
+        settingsModel.toolShortcuts = tools.flatMap { tool in
+            tool.shortcuts.map { .init(shortcut: $0, appearance: .tool(tool.menuBarID)) }
+        }
         self.settingsModel = settingsModel
         let notifier = Self.makeAlertNotifier()
         self.alerts = AlertCenter(controller: controller, notifier: notifier)
@@ -86,8 +95,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             applyDemoAppearance()
         #endif
         if !TestHost.isRunning {
-            statusBarController.tools = [copyText]
+            statusBarController.tools = [copyText, clipboard]
             settingsModel.refreshEntries()
+            setClipboardHotkeysOnceOn()
         }
         if statusBarController.isWaitingForWelcome {
             // First launch: the menu bar items appear when the user finishes Welcome.
@@ -113,6 +123,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         updater.start()
         observeSleepAndWake()
         if TestHost.isRunning { TestHost.leavesMenuBar(of: statusBarController) }
+    }
+
+    /// Gives Clipboard's shortcuts their keys the first time it is on. Not under unit tests, as they are saved.
+    private func setClipboardHotkeysOnceOn() {
+        DefaultToolHotkeys.whenOn { [clipboard] in
+            clipboard.isEnabled
+        } run: { [dropdownHotkeys] in
+            DefaultToolHotkeys.setOnce(
+                store: HotkeyCenter.shared, defaults: .standard, names: dropdownHotkeys.names)
+            dropdownHotkeys.refresh()
+        }
     }
 
     /// Notifications through macOS, or none at all under unit tests, which must neither show one

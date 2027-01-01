@@ -1,0 +1,27 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "Clipboard" : {
+      "comment" : "Clipboard, the icon in the menu bar: what VoiceOver calls it. The name of the tool that keeps what was copied."
+    },
+    "General" : {
+      "comment" : "Clipboard settings: the first tab, in the toolbar."
+    },
+    "Paste Next" : {
+      "comment" : "Clipboard: title of a keyboard shortcut in Settings. It pastes the next of the items the user has lined up in a queue."
+    },
+    "Pastes the next item of the queue, in any app." : {
+      "comment" : "Clipboard settings: below the shortcut 'Paste Next'. The queue: items the user lined up to paste one after the other."
+    },
+    "Show History" : {
+      "comment" : "Clipboard: title of a keyboard shortcut in Settings. It shows the list of everything that was copied."
+    },
+    "Show in menu bar" : {
+      "comment" : "Clipboard settings: a switch. Whether the tool's icon is in the menu bar."
+    },
+    "Works in any app, instead of what the app does with these keys. ⇧⌘V is often Paste and Match Style." : {
+      "comment" : "Clipboard settings: below the shortcut 'Show History', whose keys are ⇧⌘V at first. Paste and Match Style: as macOS names this command in the Edit menu of its apps."
+    }
+  },
+  "version" : "1.0"
+}

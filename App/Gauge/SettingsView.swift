@@ -12,17 +12,18 @@ import SwiftUI
 /// before. A page is always selected.
 struct SettingsView: View {
     /// The content's size, below the toolbar, when the window opens: with the 52 pt unified
-    /// toolbar the window is 900 × 672, which has room for the whole sidebar. The width is fixed, as in
+    /// toolbar the window is 900 × 704, which has room for the whole sidebar. The width is fixed, as in
     /// System Settings, but for a language whose page names need a wider sidebar, by which the window
     /// is wider then; the height is the smallest the window gets. It can be dragged taller, and grows by
     /// itself for a long dropdown (`SettingsWindowSizer`).
-    private static let windowSize = CGSize(width: 900, height: 620)
+    private static let windowSize = CGSize(width: 900, height: 652)
 
     let model: SettingsModel
     let appSwitcher: any SettingsTool
     var copyText: (any SettingsTool)?
-    /// The open tab of the App Switcher's page.
-    @State private var toolTabID: String?
+    var clipboard: (any SettingsTool)?
+    /// The open tab of each tool's page; none for the first.
+    @State private var toolTabIDs: [SettingsDestination.Page: String] = [:]
     @State private var sizer = SettingsWindowSizer()
     @State private var content = SettingsWindowContent()
     /// How wide each name that stands beside a switch is, in the font its row has.
@@ -45,7 +46,8 @@ struct SettingsView: View {
     private var pages: some View {
         NavigationSplitView {
             SettingsSidebar(
-                model: model, appSwitcher: appSwitcher, copyText: copyText, nameWidths: $nameWidths
+                model: model, appSwitcher: appSwitcher, copyText: copyText, clipboard: clipboard,
+                nameWidths: $nameWidths
             )
             // The column width alone leaves the sidebar narrower on recent macOS, which
             // clips the module switches; the frame holds it at the intended width.
@@ -72,13 +74,29 @@ struct SettingsView: View {
     /// and with it 20 pt of the window's height.
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
         let bar = ToolbarItem(placement: .principal) {
-            OpenPageTabs(model: model, appSwitcher: appSwitcher, toolTabID: $toolTabID)
+            OpenPageTabs(model: model, tool: openTool, toolTabID: $toolTabIDs[model.page])
         }
         if #available(macOS 26, *) {
             // It has its glass itself: once hidden, the item's doesn't come back.
             bar.sharedBackgroundVisibility(.hidden)
         } else {
             bar
+        }
+    }
+
+    /// The tool whose page is open.
+    private var openTool: (any SettingsTool)? {
+        switch model.page {
+        case .appSwitcher: appSwitcher
+        case .copyText: copyText
+        case .clipboard: clipboard
+        case .general, .module, .combined, .about: nil
+        }
+    }
+
+    @ViewBuilder private var toolPage: some View {
+        if let openTool {
+            ToolSettingsPane(model: model, tool: openTool, tabID: toolTabIDs[model.page])
         }
     }
 
@@ -94,24 +112,14 @@ struct SettingsView: View {
             CombinedSettingsPane(model: model)
                 .navigationTitle("Combined")
         case .appSwitcher:
-            Form { appSwitcher.tab(toolTabID)?.content }
-                .formStyle(.grouped)
+            toolPage
                 .navigationTitle("App Switcher")
         case .copyText:
-            Form {
-                if let copyText {
-                    Section {
-                        ForEach(copyText.shortcuts) { shortcut in
-                            ModuleShortcutRow(
-                                model: model, title: "Shortcut", detail: "Works in any app.", name: shortcut.id)
-                        }
-                    }
-                    .disabled(!copyText.isEnabled)
-                    copyText.tab(nil)?.content
-                }
-            }
-            .formStyle(.grouped)
-            .navigationTitle("Copy Text")
+            toolPage
+                .navigationTitle("Copy Text")
+        case .clipboard:
+            toolPage
+                .navigationTitle("Clipboard")
         case .about:
             AboutPane()
                 .navigationTitle("About")
@@ -125,7 +133,8 @@ struct SettingsView: View {
 /// The tabs of the open page in the toolbar, if it has any.
 private struct OpenPageTabs: View {
     let model: SettingsModel
-    let appSwitcher: any SettingsTool
+    /// The tool whose page is open, if one's is.
+    let tool: (any SettingsTool)?
     @Binding var toolTabID: String?
 
     var body: some View {
@@ -146,18 +155,6 @@ private struct OpenPageTabs: View {
                     get: { tabs.firstIndex(of: model.openTab(of: module)) ?? 0 },
                     set: { model.destination = .module(id, tabs[$0]) }))
         }
-        let tabs = appSwitcher.tabs
-        if model.destination == .appSwitcher, tabs.count > 1 {
-            return SettingsTabs(
-                titles: tabs.map(\.title),
-                selection: Binding(
-                    get: { tabs.firstIndex { $0.id == toolTabID } ?? 0 }, set: { toolTabID = tabs[$0].id }))
-        }
-        return nil
+        return tool?.settingsTabs(open: $toolTabID)
     }
-}
-
-extension SettingsTool {
-    /// The tab `id`, or the first.
-    fileprivate func tab(_ id: String?) -> SettingsToolTab? { tabs.first { $0.id == id } ?? tabs.first }
 }

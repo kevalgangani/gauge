@@ -49,6 +49,18 @@ final class DropdownHotkeyTests {
         }
     }
 
+    /// Both of Clipboard's are recorded in Settings and refuse keys that are taken.
+    @Test func theAppKnowsTheShortcutsOfEveryTool() {
+        let app = AppDelegate()
+        let ids = ["copyText.area", "clipboard.show", "clipboard.pasteNext"]
+        #expect(app.dropdownHotkeys.names.suffix(3) == ids[...])
+        #expect(app.settingsModel.toolShortcuts.map(\.id) == ids)
+        #expect(
+            app.settingsModel.toolShortcuts.map(\.appearance.symbolName) == [
+                "text.viewfinder", "clipboard", "clipboard",
+            ])
+    }
+
     /// A shortcut is saved under its name, so one that lost its name would do nothing and still keep
     /// its keys from other apps.
     @Test func everyShortcutSavedBy170StillHasItsName() throws {

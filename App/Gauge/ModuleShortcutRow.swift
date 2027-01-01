@@ -25,6 +25,8 @@ struct ModuleShortcutRow: View {
             }
         }
         .onAppear { edit = hotkeys.editModel(name: name, refusalText: model.shortcutIsTaken) }
+        // A tool's first keys are set when it is turned on, which the sidebar does beside its open page.
+        .onChange(of: hotkeys.shortcutHotkeys[name]) { edit?.reload() }
     }
 }
 
