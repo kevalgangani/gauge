@@ -30,6 +30,12 @@
     "Allow it in System Settings, under %@." : {
       "comment" : "Clipboard, a notice on the screen for a few seconds, second line, below 'Gauge can't paste these together yet'. %@ is the list in System Settings > Privacy & Security, by macOS's own name: 'Accessibility', or 'System & App Protection Override' in newer versions."
     },
+    "Can't be found" : {
+      "comment" : "Clipboard, the panel with everything that was copied, on a card, and the small floating box with the queue, in an item's line: below the names of files that were copied and have been moved or deleted since. They can't be pasted."
+    },
+    "can't be found" : {
+      "comment" : "Clipboard, the panel with everything that was copied, and the small floating box with the queue. VoiceOver says it as a part of an item, between commas, as in '2, Packing list.pdf, can't be found': the copied files were moved or deleted."
+    },
     "Choose **Allow** for Gauge under Paste from Other Apps. Until then, nothing is saved." : {
       "comment" : "Clipboard, the sheet about macOS's permission to read what other apps copy, second step, above the button 'Open System Settings'. 'Paste from Other Apps' is a list in System Settings under Privacy & Security and 'Allow' a choice there: use macOS's own words for both. Keep the asterisks, which make the word bold."
     },
@@ -59,6 +65,9 @@
     },
     "Gauge can't paste these together yet" : {
       "comment" : "Clipboard, a notice on the screen for a few seconds, first line: the user chose several items, such as a picture and a text, that can't be on the clipboard together, and Gauge may not press keys yet to paste them one after another."
+    },
+    "Gauge can't paste these together yet. Allow it in System Settings, under %@." : {
+      "comment" : "Clipboard, the small floating box with the queue, items that are pasted one after another: why the button 'Paste All' is off, above it. A clipboard can't hold pictures or files together with text, and pasting them in turn needs macOS's permission. %@ is the list in System Settings > Privacy & Security, by macOS's own name: 'Accessibility', or 'System & App Protection Override' on newer versions."
     },
     "Gauge needs to read what you copy" : {
       "comment" : "Clipboard, the sheet about macOS's permission to read what other apps copy: title of its first step."
@@ -146,6 +155,9 @@
     },
     "These can't be pasted together right now" : {
       "comment" : "Clipboard, a notice on the screen for a few seconds, first line: the user chose several items, such as a picture and a text, that can't be on the clipboard together, and something keeps Gauge from pasting them one after another, such as a password field."
+    },
+    "These can't be pasted together right now. Paste them one at a time." : {
+      "comment" : "Clipboard, the small floating box with the queue, items that are pasted one after another: why the button 'Paste All' is off, above it. Something else prevents it, such as a password field that has the keyboard. 'One at a time' is what the button 'Paste Next' does."
     },
     "What you copy from now on is kept on this Mac." : {
       "comment" : "Clipboard, the sheet about macOS's permission to read what other apps copy: below the title 'Gauge now saves what you copy'."

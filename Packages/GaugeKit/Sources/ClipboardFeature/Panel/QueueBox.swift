@@ -10,7 +10,7 @@ struct QueueBox: View {
         VStack(alignment: .leading, spacing: 0) {
             header
             if queue.entries.isEmpty { explanation } else { rows }
-            if let refusal = queue.refusal { reason(refusal) }
+            if let refusal = queue.refusal, let text = Self.reason(refusal) { reason(text) }
             footer
         }
         .frame(width: QueuePanel.width)
@@ -65,16 +65,26 @@ struct QueueBox: View {
     }
 
     /// Why all of them can't be pasted now.
-    private func reason(_ refusal: ClipboardNotice) -> some View {
-        VStack(alignment: .leading, spacing: 1) {
-            Text(refusal.title)
-            if let detail = refusal.detail { Text(detail) }
+    private static func reason(_ refusal: ClipboardNotice) -> LocalizedStringResource? {
+        switch refusal {
+        case .needsAccessibility:
+            LocalizedStringResource(
+                """
+                Gauge can't paste these together yet. Allow it in System Settings, under \(AccessibilityList.name).
+                """, bundle: .clipboardFeature)
+        case .notTogether:
+            LocalizedStringResource(
+                "These can't be pasted together right now. Paste them one at a time.", bundle: .clipboardFeature)
+        case .copied, .filesGone, .failed: nil
         }
-        .font(.callout)
-        .foregroundStyle(.secondary)
-        .fixedSize(horizontal: false, vertical: true)
-        .padding(EdgeInsets(top: 8, leading: 14, bottom: 0, trailing: 14))
-        .accessibilityElement(children: .combine)
+    }
+
+    private func reason(_ text: LocalizedStringResource) -> some View {
+        Text(text)
+            .font(.callout)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(EdgeInsets(top: 8, leading: 14, bottom: 0, trailing: 14))
     }
 
     // MARK: Buttons

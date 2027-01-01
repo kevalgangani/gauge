@@ -56,6 +56,8 @@ struct QueueHarness {
     var texts: [String] { queue.entries.map(\.clip.excerpt) }
     /// What was put on the clipboard.
     var written: [String] { panel.written }
+    /// What was done to paste, without the looks at the keys.
+    var log: [String] { mac.log.filter { $0 != "released" } }
     var presses: Int { mac.log.filter { $0 == "press" }.count }
     var notices: [ClipboardNotice] { panel.requests.notices }
 }

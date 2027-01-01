@@ -64,7 +64,7 @@ extension PasteQueueTests {
             await harness.panel.open()
             await harness.queue.pasteNext()
             #expect(!harness.panel.model.isOpen)
-            #expect(harness.mac.log.first == "close" && harness.presses == 1)
+            #expect(harness.log.first == "close" && harness.presses == 1)
         }
     }
 
@@ -150,7 +150,7 @@ extension PasteQueueTests {
             try await harness.add(StoreHarness.picture(), Clips.text("a"))
             #expect(harness.queue.refusal == .needsAccessibility)
             await harness.queue.pasteAll()
-            #expect(harness.queue.entries.count == 2 && harness.mac.log.isEmpty)
+            #expect(harness.queue.entries.count == 2 && harness.log.isEmpty)
             #expect(harness.notices == [.needsAccessibility])
             // macOS doesn't tell when that changes.
             (harness.mac.hasAccessibility, harness.mac.hasSecureInput) = (true, true)
@@ -241,7 +241,8 @@ extension PasteQueueTests {
         }
     }
 
-    @Test func whatAnotherAppCopiesMeanwhileStays() async throws {
+    /// The user asked for the paste, so it goes ahead.
+    @Test func whatAnotherAppCopiesMeanwhileStopsNothing() async throws {
         try await Harness.run { harness async throws in
             await harness.line(up: "a")
             harness.mac.keysAreDown = true
@@ -251,22 +252,8 @@ extension PasteQueueTests {
                 harness.mac.whileWaiting = { _ in }
             }
             await harness.queue.pasteNext()
-            #expect(harness.presses == 0 && harness.texts == ["a"])
-        }
-    }
-
-    /// The disk they are on may come back.
-    @Test func filesThatAreGoneStay() async throws {
-        try await Harness.run { harness async throws in
-            let clip = try await Clips.withFiles(["a.txt"]) { try Clips.files($0) }
-            try await harness.add(clip, Clips.text("b"))
-            await harness.queue.pasteNext()
-            #expect(harness.queue.entries.count == 2 && harness.mac.log.isEmpty)
-            #expect(harness.notices == [.filesGone])
-            await harness.queue.pasteAll()
-            #expect(harness.written == ["b"])
-            #expect(harness.queue.entries.map(\.clip.kind) == [.files])
-            #expect(harness.notices == [.filesGone, .filesGone])
+            #expect(harness.presses == 1 && harness.written == ["a"])
+            #expect(harness.queue.entries.isEmpty && harness.notices.isEmpty)
         }
     }
 

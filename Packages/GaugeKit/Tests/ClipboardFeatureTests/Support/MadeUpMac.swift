@@ -43,6 +43,11 @@ final class MadeUpMac {
     /// Happen before ⌘V is pressed, and before something is written.
     var onPress: () -> Void = {}
     var onWrite: () -> Void = {}
+    /// Happens right after something was written.
+    var afterWrite: () -> Void = {}
+    /// Whether the time a disk has to answer passes at once. It doesn't pass at all otherwise, as files are looked for
+    /// in real time.
+    var passesDiskTime = false
     /// What was done to paste: "write", "released" when no key was held any more, and "press".
     var log: [String] = []
     /// What was put on the clipboard.
@@ -104,6 +109,10 @@ final class MadeUpMac {
             playSound: { self.sounds += 1 },
             now: { self.time },
             sleep: { duration in
+                if duration == PasteQueue.diskTime, !self.passesDiskTime {
+                    try? await Task.sleep(for: .seconds(60))
+                    return
+                }
                 self.time += duration
                 self.waits.append(duration)
                 await self.whileWaiting(duration)
@@ -137,7 +146,9 @@ final class MadeUpMac {
         count += 1
         guard takesItems else { return nil }
         written.append((forms, urls))
-        return count
+        let own = count
+        afterWrite()
+        return own
     }
 }
 

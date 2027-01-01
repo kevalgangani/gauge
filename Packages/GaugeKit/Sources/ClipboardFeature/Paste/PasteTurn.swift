@@ -19,6 +19,13 @@ extension Paster {
     /// Whether nothing from here was put on the clipboard that was begun after `turn`.
     func isNewest(_ turn: PasteTurn) -> Bool { turn.number > writtenTurn }
 
+    /// Notes that the panel begins to paste what was chosen in `turn`, until ``endPanelPaste(_:)``.
+    func beginPanelPaste(_ turn: PasteTurn) { panelPastes.insert(turn.number) }
+    func endPanelPaste(_ turn: PasteTurn) { panelPastes.remove(turn.number) }
+
+    /// Whether the panel is about to paste something that was chosen after `turn`. Closing the panel would end that.
+    func yieldsToPanel(_ turn: PasteTurn) -> Bool { panelPastes.contains { $0 > turn.number } }
+
     /// Puts `clips` on the clipboard, unless they come too late. Whether it did.
     func copy(_ clips: [Copied], plainText: Bool, in turn: PasteTurn) async -> Bool {
         await waitForLast()
@@ -29,14 +36,19 @@ extension Paster {
         return true
     }
 
-    /// Pastes `clips` as ``paste(_:plainText:into:)`` does, unless they come too late. ``waitForLast()`` comes before.
-    func paste(_ clips: [Copied], plainText: Bool, into app: pid_t?, in turn: PasteTurn) async -> Outcome {
+    /// Pastes `clips` as ``paste(_:plainText:into:waitingForKeys:)`` does, unless they come too late. To be called
+    /// after ``waitForLast()``.
+    func paste(
+        _ clips: [Copied], plainText: Bool, into app: pid_t?, in turn: PasteTurn, waitingForKeys wait: KeyWait = .short
+    ) async -> Outcome {
         guard isNewest(turn) else { return .refused }
         let written = writtenTurn
         writtenTurn = turn.number
-        let outcome = await paste(clips, plainText: plainText, into: app)
+        let outcome = await paste(clips, plainText: plainText, into: app, waitingForKeys: wait)
         // It put nothing there.
-        if [.refused, .failed].contains(outcome), writtenTurn == turn.number { writtenTurn = written }
+        if [.refused, .failed, .stopped(done: 0)].contains(outcome), writtenTurn == turn.number {
+            writtenTurn = written
+        }
         return outcome
     }
 }

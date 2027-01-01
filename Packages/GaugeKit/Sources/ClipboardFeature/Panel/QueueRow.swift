@@ -11,6 +11,10 @@ struct QueueRow: View {
     let place: Int
     @Environment(\.colorScheme) private var scheme
 
+    private var isNext: Bool { queue.next?.id == entry.id }
+    /// Whether its files are gone.
+    private var isMissing: Bool { queue.missing.contains(entry.id) }
+
     var body: some View {
         HStack(spacing: 9) {
             content
@@ -20,7 +24,7 @@ struct QueueRow: View {
         .padding(.trailing, 3)
         .frame(maxHeight: .infinity)
         .background {
-            if place == 0 { ground }
+            if isNext { ground }
         }
     }
 
@@ -39,16 +43,25 @@ struct QueueRow: View {
         return HStack(spacing: 9) {
             Text(place + 1, format: .number)
                 .monospacedDigit()
-                .fontWeight(place == 0 ? .bold : .regular)
-                .foregroundStyle(place == 0 ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
+                .fontWeight(isNext ? .bold : .regular)
+                .foregroundStyle(isNext ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
                 .frame(minWidth: 16, alignment: .trailing)
-            QueueIcon(clip: entry.clip, store: queue.store)
-            Text(verbatim: entry.clip.isSecret ? "••••••••" : title)
-                .lineLimit(1)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            if isMissing {
+                Image(systemName: "questionmark.folder").foregroundStyle(.secondary).frame(width: QueueIcon.side)
+            } else {
+                QueueIcon(clip: entry.clip, store: queue.store)
+            }
+            VStack(alignment: .leading, spacing: 0) {
+                Text(verbatim: entry.clip.isSecret ? "••••••••" : title).opacity(isMissing ? 0.45 : 1)
+                if isMissing {
+                    Text("Can't be found", bundle: .module).font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            .lineLimit(1)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(verbatim: "\((place + 1).formatted()), \(title)"))
+        .accessibilityLabel(Text(verbatim: spoken(title)))
         .accessibilityActions {
             if place > 0 {
                 Button {
@@ -72,6 +85,12 @@ struct QueueRow: View {
         }
     }
 
+    private func spoken(_ title: String) -> String {
+        let phrases = [(place + 1).formatted(), title]
+        let end = isMissing ? [String(localized: "can't be found", bundle: .module)] : []
+        return (phrases + end).joined(separator: ", ")
+    }
+
     /// What a row calls `clip`, in one line. Of a hidden one it says only that.
     static func title(of clip: Clip) -> String {
         if clip.isSecret { return String(localized: "Hidden item", bundle: .module) }
@@ -90,7 +109,7 @@ struct QueueRow: View {
 /// What kind of item it is: the picture itself, the color, or a symbol. The parts of the history's cards can take its
 /// place.
 struct QueueIcon: View {
-    nonisolated private static let side: CGFloat = 18
+    nonisolated static let side: CGFloat = 18
 
     let clip: Clip
     let store: ClipStore

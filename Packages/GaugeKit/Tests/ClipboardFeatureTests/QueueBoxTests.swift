@@ -83,8 +83,27 @@ import Testing
             #expect(try await view.element("Paste All")?.isEnabled == false)
             #expect(try await view.element("Paste Next")?.isEnabled == true)
             let spoken = try await view.elements().map(\.spoken)
-            #expect(spoken.contains { $0.contains("Gauge can't paste these together yet") })
-            #expect(spoken.contains { $0.contains("Allow it in System Settings, under") })
+            let list = String(localized: AccessibilityList.name)
+            #expect(
+                spoken.contains(
+                    "Gauge can't paste these together yet. Allow it in System Settings, under \(list)."))
+            harness.mac.hasSecureInput = true
+            harness.mac.hasAccessibility = true
+            harness.mac.fire(2)
+            let other = try await hosted(harness).elements().map(\.spoken)
+            #expect(other.contains("These can't be pasted together right now. Paste them one at a time."))
+        }
+    }
+
+    @Test func filesThatAreGoneAreMarked() async throws {
+        try await Harness.run { harness async throws in
+            harness.queue.isOpen = true
+            try await harness.add(
+                try await Clips.withFiles(["a.txt"]) { try Clips.files($0) }, Clips.text("b"), Clips.text("c"))
+            await harness.queue.pasteNext()
+            let elements = try await hosted(harness).elements()
+            #expect(elements.contains { $0.label == "1, a.txt, can't be found" })
+            #expect(elements.contains { $0.label == "2, c" })
         }
     }
 
@@ -106,13 +125,19 @@ import Testing
         try await draw("several", several)
         try await draw("long", several + (1...9).map { Clips.text("Stop \($0) of the walk") })
         try await draw("no-accessibility", several, hasAccessibility: false)
+        let gone = try await Clips.withFiles(["Packing list.pdf"]) { try Clips.files($0) }
+        // Pasting the one below it finds that out.
+        try await draw("missing", [gone, Clips.text("Ferry times")] + several, pasting: 1)
     }
 
-    private func draw(_ name: String, _ items: [Copied], hasAccessibility: Bool = true) async throws {
+    private func draw(
+        _ name: String, _ items: [Copied], hasAccessibility: Bool = true, pasting count: Int = 0
+    ) async throws {
         try await Harness.run { harness async throws in
             harness.mac.hasAccessibility = hasAccessibility
             harness.queue.isOpen = true
             for item in items { try await harness.add(item) }
+            for _ in 0..<count { await harness.queue.pasteNext() }
             #expect(await waitUntil { harness.tool.queueBox?.panel?.contentView != nil })
             try await Task.sleep(for: .milliseconds(100))
             let panel = try #require(harness.tool.queueBox?.panel)

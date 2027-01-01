@@ -84,6 +84,8 @@ extension PanelModel {
     }
 
     private func perform(_ action: PanelAction, on ids: [Int64]?, _ turn: PasteTurn) async {
+        if action == .paste || action == .pastePlain { paster.beginPanelPaste(turn) }
+        defer { paster.endPanelPaste(turn) }
         noteChoice()
         // A menu says which of the two it means.
         let isToggle = action == .pin && ids == nil
@@ -135,6 +137,8 @@ extension PanelModel {
     /// Pastes the item at place `number` of the list, counted from 1.
     func quickPaste(_ number: Int) async {
         let turn = paster.takeTurn()
+        paster.beginPanelPaste(turn)
+        defer { paster.endPanelPaste(turn) }
         guard await isReady(), clips.indices.contains(number - 1) else { return }
         select(clips[number - 1].id, extending: false, range: false)
         await perform(.paste, on: nil, turn)

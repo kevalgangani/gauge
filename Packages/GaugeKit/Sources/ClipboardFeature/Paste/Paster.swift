@@ -21,8 +21,15 @@ final class Paster {
         case failed
     }
 
-    /// How long keys the user holds are waited for: a second, in short steps.
-    private static let keyWait = (step: Duration.milliseconds(50), steps: 20)
+    /// How long keys that the user holds are waited for, and what comes after that.
+    enum KeyWait {
+        /// A second. Then the items are only copied, for the user to paste.
+        case short
+        /// Until this time, which can move on meanwhile. Then nothing is put on the clipboard, and nothing said.
+        case until(() -> ContinuousClock.Instant)
+    }
+
+    private static let keyWait = (step: Duration.milliseconds(50), most: Duration.seconds(1))
     /// How long after one item the next one is pasted. The app has to have read the first by then.
     private static let pause: Duration = .milliseconds(300)
 
@@ -47,6 +54,8 @@ final class Paster {
     var lastTurn = 0
     /// The number of the turn whose items were put on the clipboard last. Those begun before it come too late.
     var writtenTurn = 0
+    /// The numbers of the pastes that were begun in the panel and aren't done.
+    var panelPastes: Set<Int> = []
 
     /// `show` gets what the screen is to say when something couldn't be pasted.
     init(mac: Mac, settings: ClipboardSettings, show: @escaping (ClipboardNotice) -> Void) {
@@ -79,16 +88,35 @@ final class Paster {
         while !Task.isCancelled {
             if isPasting {
                 await withCheckedContinuation { waiting.append($0) }
-            } else if let pressedAt, case let rest = mac.now().duration(to: pressedAt + Self.pause), rest > .zero {
-                await mac.sleep(rest)
+            } else if timeToRead > .zero {
+                await mac.sleep(timeToRead)
             } else {
                 return
             }
         }
     }
 
-    /// Says why something isn't done.
-    func explain(_ notice: ClipboardNotice) { show(notice) }
+    /// How long the app in front may still need to read what was pasted last.
+    private var timeToRead: Duration {
+        pressedAt.map { mac.now().duration(to: $0 + Self.pause) } ?? .zero
+    }
+
+    /// Whether something could be pasted at once: nothing else is, and the user holds no key that changes ⌘V.
+    var isReady: Bool { !isPasting && timeToRead <= .zero && !mac.modifiersAreDown() }
+
+    /// Waits for that. False when the keys are held for too long, or the task is canceled.
+    func waitUntilReady(_ wait: KeyWait) async -> Bool {
+        repeat {
+            await waitForLast()
+            guard await keysAreReleased(wait), !Task.isCancelled else { return false }
+        } while !isReady
+        return true
+    }
+
+    /// Says why something isn't done, unless nobody wants it any more.
+    func explain(_ notice: ClipboardNotice) {
+        if !Task.isCancelled { show(notice) }
+    }
 
     /// Puts `clips` on the clipboard, for the user to paste. Items that don't go there together are refused.
     func copy(_ clips: [Copied], plainText: Bool) -> Outcome {
@@ -100,16 +128,31 @@ final class Paster {
     /// Pastes `clips` into `app`, the one that was in front when the user chose them. When that can't be done they
     /// are only copied, and a notice says so. Items that don't go on the clipboard together are pasted one after
     /// another, or not touched. Close Gauge's own window first.
-    func paste(_ clips: [Copied], plainText: Bool, into app: pid_t?) async -> Outcome {
-        guard !isPasting else { return .refused }
+    ///
+    /// What another app copies meanwhile stops nothing: the user asked for the paste.
+    func paste(
+        _ clips: [Copied], plainText: Bool, into app: pid_t?, waitingForKeys wait: KeyWait = .short
+    ) async -> Outcome {
+        guard !isPasting, !Task.isCancelled else { return .refused }
         isPasting = true
         defer { isPasting = false }
         guard case .one(let forms, let urls) = join(clips, plainText: plainText) else {
-            return await pasteEach(clips, plainText: plainText, into: app)
+            return await pasteEach(clips, plainText: plainText, into: app, wait)
         }
         guard !forms.isEmpty || !urls.isEmpty else { return .refused }
-        guard let count = write(forms, urls, of: clips) else { return .failed }
-        return await pressPaste(count, into: app)
+        if canPaste(into: app) {
+            let areReleased = await keysAreReleased(wait)
+            guard !Task.isCancelled else { return .refused }
+            if !areReleased, case .until = wait { return .stopped(done: 0) }
+            if areReleased, canPaste(into: app) {
+                let outcome = writeAndPress(forms, urls, of: clips)
+                if outcome == .copied { explain(.copied) }
+                return outcome
+            }
+        }
+        guard write(forms, urls, of: clips) != nil else { return .failed }
+        explain(.copied)
+        return .copied
     }
 
     private func join(_ clips: [Copied], plainText: Bool) -> ClipJoiner.Result {
@@ -128,49 +171,47 @@ final class Paster {
         let count = mac.write(forms + marks.map { ClipForm(type: $0, data: Data()) }, urls)
         // One that failed has emptied the clipboard all the same.
         if count != nil || mac.changeCount() != before { changes += 1 }
-        if count == nil { show(.failed) }
+        if count == nil { explain(.failed) }
         return count
     }
 
     // MARK: Pressing ⌘V
 
-    /// Pastes what was just written, with this change count.
-    private func pressPaste(_ count: Int, into app: pid_t?) async -> Outcome {
-        if canPaste(into: app) {
-            let areReleased = await keysAreReleased()
-            guard mac.changeCount() == count else { return .stopped(done: 0) }
-            if areReleased, canPaste(into: app), press() { return .pasted }
+    /// Puts it on the clipboard and presses ⌘V at once, so nothing can come in between but a copy in that very
+    /// moment. That one is replaced, once.
+    private func writeAndPress(_ forms: [ClipForm], _ urls: [URL], of clips: [Copied]) -> Outcome {
+        for _ in 0..<2 {
+            guard let count = write(forms, urls, of: clips) else { return .failed }
+            if mac.changeCount() == count { return press() ? .pasted : .copied }
         }
-        show(.copied)
-        return .copied
+        explain(.failed)
+        return .failed
     }
 
     /// Pastes a mix. Whatever can prevent it is looked at before the first item is written.
-    private func pasteEach(_ clips: [Copied], plainText: Bool, into app: pid_t?) async -> Outcome {
-        let before = mac.changeCount()
-        guard canPaste(into: app), await keysAreReleased(), canPaste(into: app) else {
-            show(mixRefusal)
+    private func pasteEach(
+        _ clips: [Copied], plainText: Bool, into app: pid_t?, _ wait: KeyWait
+    ) async -> Outcome {
+        let couldPaste = canPaste(into: app)
+        let areReleased = couldPaste ? await keysAreReleased(wait) : false
+        guard !Task.isCancelled else { return .refused }
+        if couldPaste, !areReleased, case .until = wait { return .stopped(done: 0) }
+        guard areReleased, canPaste(into: app) else {
+            explain(mixRefusal)
             return .refused
         }
-        // What was copied during the wait isn't lost.
-        guard mac.changeCount() == before else { return .stopped(done: 0) }
-        var (done, last) = (0, Int?.none)
+        var done = 0
         for run in ClipJoiner.runs(of: clips, plainText: plainText || settings.plainText) {
             guard case .one(let forms, let urls) = join(run.clips, plainText: plainText) else { continue }
-            if let last {
+            if done > 0 {
                 await mac.sleep(Self.pause)
-                // Asked before writing, so what the user copied meanwhile isn't lost.
-                guard await keysAreReleased(), canPaste(into: app), mac.changeCount() == last else {
-                    return .stopped(done: done)
-                }
+                guard await keysAreReleased(wait), canPaste(into: app) else { return .stopped(done: done) }
             }
-            guard let count = write(forms, urls, of: run.clips) else {
-                return last == nil ? .failed : .stopped(done: done)
+            switch writeAndPress(forms, urls, of: run.clips) {
+            case .pasted: done = run.end
+            case .failed where done == 0: return .failed
+            default: return .stopped(done: done)
             }
-            guard canPaste(into: app), mac.changeCount() == count, press() else {
-                return .stopped(done: done)
-            }
-            (done, last) = (run.end, count)
         }
         return .pasted
     }
@@ -189,11 +230,17 @@ final class Paster {
 
     /// Waits until the user holds no modifier key: with one more, ⌘V does something else. False when that takes
     /// too long.
-    private func keysAreReleased() async -> Bool {
-        for _ in 0..<Self.keyWait.steps {
-            if !mac.modifiersAreDown() { return true }
+    private func keysAreReleased(_ wait: KeyWait) async -> Bool {
+        let began = mac.now()
+        while mac.modifiersAreDown() {
+            let end =
+                switch wait {
+                case .short: began + Self.keyWait.most
+                case .until(let end): end()
+                }
+            guard !Task.isCancelled, mac.now() < end else { return false }
             await mac.sleep(Self.keyWait.step)
         }
-        return !mac.modifiersAreDown()
+        return true
     }
 }
