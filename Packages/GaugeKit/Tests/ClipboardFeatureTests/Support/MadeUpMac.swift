@@ -20,6 +20,8 @@ final class MadeUpMac {
     var isMarked = false
     /// Happens while something is read.
     var whileReading: () -> Void = {}
+    /// Happens when something was read, and before its marks are looked at again.
+    var afterReading: () -> Void = {}
     /// Happens while one form is read, which makes macOS ask.
     var whileAsking: () -> Void = {}
     /// Whether that reading gets something.
@@ -138,6 +140,7 @@ final class MadeUpMac {
         reads.append(front)
         let (contents, count) = (contents, count)
         whileReading()
+        defer { afterReading() }
         // As the real one does.
         guard count == self.count, !(isMarked && rules.skipsPrivate), !rules.skips(front) else { return .skipped }
         return contents

@@ -196,6 +196,18 @@ extension PasteQueueTests {
         }
     }
 
+    /// The app adds it after the text, while Gauge reads.
+    @Test func aMarkThatComesWhileItIsReadCounts() async throws {
+        try await Harness.run { harness async throws in
+            await harness.line(up: "a")
+            harness.mac.copy("private")
+            harness.mac.afterReading = { harness.mac.isMarked = true }
+            await harness.queue.pasteNext()
+            #expect(harness.presses == 1)
+            #expect(try await texts(harness, 1) == ["a"])
+        }
+    }
+
     /// Some apps mark it just after putting it there. It is as old as for the timer before it is read.
     @Test(arguments: [true, false]) func aMarkThatComesLateCounts(isPanel: Bool) async throws {
         try await Harness.run { harness async throws in
