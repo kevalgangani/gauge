@@ -5,13 +5,26 @@ extension ClipPanelController {
     /// A dialog opened, or the one that was open closed.
     func dialogChanged() {
         guard isOpen, let panel else { return }
-        guard let dialog = model.dialog else { return returnFocus() }
+        guard let dialog = model.dialog else {
+            returnFocus()
+            // It may have stayed open only for what was typed.
+            return closeWithoutKeys()
+        }
         quickLook.close()
         cardDrag.cancel()
         dropsHeldKeys = true
         // What is typed from now on isn't for the search. Until the dialog's field is there, it waits.
         _ = panel.makeFirstResponder(nil)
         if case .delete = dialog { panel.stopWaiting() } else { panel.waitForField(from: desktop.uptime()) }
+    }
+
+    /// Whether a dialog has something that was typed and isn't saved.
+    var holdsChanges: Bool { model.form?.hasChanges == true }
+
+    /// The panel has the keyboard again, by a click that may have been beside the dialog's field.
+    func returnToField() {
+        // Once the click is done.
+        Task { if isOpen, model.form != nil, panel?.isEditing == false { panel?.contentView?.focusDialogField() } }
     }
 
     /// Gives the keyboard back to the search field, once SwiftUI lets it be used again.

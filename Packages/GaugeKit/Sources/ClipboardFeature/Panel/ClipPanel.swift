@@ -134,7 +134,8 @@ final class ClipPanel: NSPanel {
         }
     }
 
-    private var isEditing: Bool { firstResponder is NSText }
+    /// Whether a field has the keyboard.
+    var isEditing: Bool { firstResponder is NSText }
 
     /// Whether an input method is writing in the field that is being edited.
     var isComposing: Bool { (firstResponder as? any NSTextInputClient)?.hasMarkedText() == true }

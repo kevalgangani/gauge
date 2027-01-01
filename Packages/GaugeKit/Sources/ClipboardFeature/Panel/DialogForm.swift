@@ -62,8 +62,28 @@ final class DialogForm {
             if model?.form === self { model?.dialog = nil }
             return
         }
-        (original, self.text) = (text, text)
+        original = text
+        // What was typed when the panel closed.
+        self.text = model.drafts.text(of: clip.id, original: text) ?? text
     }
+
+    /// Whether something was typed that isn't saved. A color alone is chosen again in a moment.
+    var hasChanges: Bool {
+        switch dialog {
+        case .edit: text != original
+        case .rename(let clip): name != clip.name ?? ""
+        case .newCollection: !name.isEmpty
+        case .delete: false
+        }
+    }
+
+    /// Keeps the text that was typed for the next time its item is edited. To be called when the panel closes.
+    func keepDraft() {
+        guard case .edit(let clip) = dialog, let text, let original, let drafts = model?.drafts else { return }
+        if hasChanges { drafts.keep(text, of: clip.id, original: original) } else { drafts.forget(clip.id) }
+    }
+
+    private func forgetDraft() { if case .edit(let clip) = dialog { model?.drafts.forget(clip.id) } }
 
     // MARK: Confirming
 
@@ -112,7 +132,7 @@ final class DialogForm {
         case .edit(let clip):
             guard let text else { return }
             // Nobody changed it, so its styles stay.
-            if text == original { model.dialog = nil } else { await model.saveText(text, of: clip.id) }
+            if text == original { cancel() } else { await model.saveText(text, of: clip.id) }
         case .rename(let clip): await model.rename(clip.id, to: name)
         case .newCollection(let ids): refused = await model.addCollection(name, color, for: ids)
         case .delete(let ids): await model.delete(ids)
@@ -122,6 +142,7 @@ final class DialogForm {
     /// Closes the dialog. What was typed is lost.
     func cancel() {
         guard let model, model.form === self else { return }
+        forgetDraft()
         // The dialog has said so.
         if hasFailed { model.problem = nil }
         model.dialog = nil

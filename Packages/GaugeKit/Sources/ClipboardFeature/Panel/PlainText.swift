@@ -58,7 +58,7 @@ struct PlainText: NSViewRepresentable {
         }
     }
 
-    private final class TextView: NSTextView {
+    private final class TextView: NSTextView, DialogField {
         var takesKeyboard = false
 
         override func viewDidMoveToWindow() {

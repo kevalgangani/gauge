@@ -63,14 +63,15 @@ final class PanelModel {
     /// Finds the files of an item that are still there.
     @ObservationIgnored var findFiles: @Sendable (Copied) async -> [URL] = { await $0.foundFiles() }
 
+    @ObservationIgnored let drafts: EditDrafts
     @ObservationIgnored let store: ClipStore
     @ObservationIgnored let recorder: Recorder
     @ObservationIgnored let paster: Paster
     @ObservationIgnored let settings: ClipboardSettings
     @ObservationIgnored var openURL: (URL) -> Void
 
-    /// The app that was in front when the panel was opened.
-    @ObservationIgnored private(set) var app: pid_t?
+    /// The app that was in front when the panel was opened, or that came to the front while it stayed open.
+    @ObservationIgnored var app: pid_t?
     /// A new number each time the panel opens, so what was begun before does nothing to it.
     @ObservationIgnored private(set) var opening = 0
     /// Whether something is being pasted, which goes on after the panel is closed.
@@ -114,6 +115,7 @@ final class PanelModel {
         openURL: @escaping (URL) -> Void
     ) {
         self.store = store
+        drafts = EditDrafts(store: store)
         self.recorder = recorder
         self.paster = paster
         self.settings = settings

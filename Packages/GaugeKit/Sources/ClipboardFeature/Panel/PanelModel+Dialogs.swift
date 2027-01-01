@@ -23,6 +23,7 @@ enum PanelProblem: Equatable {
 extension PanelModel {
     /// Another dialog opened, or the one that was open closed.
     func dialogChanged() {
+        if !isOpen { form?.keepDraft() }
         form = dialog.map { DialogForm($0, of: self) }
         onDialog()
     }

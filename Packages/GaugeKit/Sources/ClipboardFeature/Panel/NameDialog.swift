@@ -60,7 +60,9 @@ private struct FocusedField: NSViewRepresentable {
         }
     }
 
-    private final class Field: NSTextField {
+    private final class Field: NSTextField, DialogField {
+        let takesKeyboard = true
+
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
             window?.makeFirstResponder(self)

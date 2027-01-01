@@ -72,7 +72,9 @@ final class ClipPanelController {
     // MARK: Opening and closing
 
     func toggle() {
-        if isOpen { close() } else { open() }
+        guard isOpen else { return open() }
+        // It stayed open for what was typed, and a click on the icon took the keyboard, if it had it.
+        if let panel, holdsChanges, !desktop.hasKeys(panel) { desktop.takeKeys(panel) } else { close() }
     }
 
     /// Opens or closes it for a click on the icon. Pressing the mouse button there can have closed it already, by
@@ -91,8 +93,8 @@ final class ClipPanelController {
         let givenBack = desktop.giveBackFocus()
         let front = model.recorder.mac.frontPID()
         let app = givenBack ?? (front == getpid() ? nil : front)
-        watch(from: app)
         let loading = model.begin(from: app)
+        watch()
         show(on: screen)
         if givenBack != nil { startGivingBack() }
         Task { [opening] in
@@ -213,9 +215,10 @@ extension ClipPanelController {
 
 /// What closes it.
 extension ClipPanelController {
-    /// From now on closes it when the user goes elsewhere. `app` is the one in front.
-    private func watch(from app: pid_t?) {
+    /// From now on closes it when the user goes elsewhere.
+    private func watch() {
         on(NSWindow.didResignKeyNotification) { controller, _ in controller.closeWithoutKeys() }
+        on(NSWindow.didBecomeKeyNotification) { controller, _ in controller.returnToField() }
         on(NSMenu.didBeginTrackingNotification) {
             $0.menu = $1 as? NSMenu
             $0.hideMenus()
@@ -231,7 +234,7 @@ extension ClipPanelController {
         on(NSWorkspace.didActivateApplicationNotification, from: desktop.workspace) { controller, _ in
             // macOS can tell late of the one it was opened from. Of Gauge the keyboard tells.
             let front = controller.model.recorder.mac.frontPID()
-            if front != app, front != getpid() { controller.closeUnlessDragging() }
+            if front != controller.model.app, front != getpid() { controller.leave(for: front) }
         }
         on(NSWorkspace.activeSpaceDidChangeNotification, from: desktop.workspace) { controller, _ in
             controller.closeUnlessDragging()
@@ -268,12 +271,16 @@ extension ClipPanelController {
     /// A card is dragged to another app, and the panel waits for the drop.
     private func closeUnlessDragging() { if cardDrag.isDragging { wentElsewhere = true } else { close() } }
 
+    /// The app `front` came to the front. What was typed in a dialog isn't lost by that: the user may look something
+    /// up there. What is pasted later goes into that app then.
+    private func leave(for front: pid_t?) { if holdsChanges { model.app = front } else { closeUnlessDragging() } }
+
     /// Closes it if neither it nor anything of its own has the keyboard. That is known only once the window that gets
     /// it has it.
     func closeWithoutKeys() {
         Task { [opening] in
-            guard isOpen, opening == self.opening, menu == nil, !isGivingBack, !cardDrag.isDragging, let panel,
-                !desktop.hasKeys(panel)
+            guard isOpen, opening == self.opening, menu == nil, !isGivingBack, !cardDrag.isDragging, !holdsChanges,
+                let panel, !desktop.hasKeys(panel)
             else { return }
             lostKeysAt = desktop.uptime()
             close()

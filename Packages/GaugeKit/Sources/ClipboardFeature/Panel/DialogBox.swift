@@ -37,6 +37,28 @@ extension View {
     func coverGround() -> some View { modifier(CoverGround()) }
 }
 
+/// The field of a dialog in which the user types.
+@MainActor
+protocol DialogField: NSView {
+    /// Whether it is for typing, and not only for reading.
+    var takesKeyboard: Bool { get }
+}
+
+extension NSView {
+    /// Gives the keyboard to the dialog's field in this view. The insertion point comes after what a name has, and
+    /// stays where it was in a text.
+    func focusDialogField() {
+        guard let field = dialogField, window?.makeFirstResponder(field) == true else { return }
+        guard let editor = (field as? NSTextField)?.currentEditor() else { return }
+        editor.selectedRange = NSRange(location: editor.string.utf16.count, length: 0)
+    }
+
+    private var dialogField: (any DialogField)? {
+        if let field = self as? any DialogField, field.takesKeyboard { return field }
+        return subviews.lazy.compactMap(\.dialogField).first
+    }
+}
+
 /// The dialog that is open in the panel. The panel's window gives Return and Escape to its ``DialogForm``.
 struct DialogBox: View {
     @Bindable var form: DialogForm

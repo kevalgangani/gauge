@@ -9,11 +9,22 @@ extension PanelPictureTests {
     /// Opens the dialog of `action` for the item that begins with `text`, and draws it.
     private func draw(_ action: PanelAction, _ text: String, _ harness: Harness, named name: String) async throws {
         let model = harness.model
+        // Nothing opens behind a dialog.
+        model.dialog = nil
         let clip = try #require(model.clips.first { $0.excerpt.hasPrefix(text) })
         model.select(clip.id, extending: false, range: false)
         await model.perform(action)
+        let asked: PanelDialog? =
+            switch action {
+            case .edit: .edit(clip)
+            case .rename: .rename(clip)
+            case .newCollection: .newCollection(for: [clip.id])
+            default: nil
+            }
+        // Or the picture would be of something else.
+        try #require(asked != nil && model.dialog == asked)
         let form = try #require(model.form)
-        if action == .edit { #expect(await waitUntil { form.text != nil }) }
+        if action == .edit { try #require(await waitUntil { form.text != nil }) }
         try await write(panel: model, named: name)
     }
 
@@ -40,7 +51,9 @@ extension PanelPictureTests {
                 named: "dialog-collection-right-to-left-contrast", size: PanelViewTests.size)
             model.dialog = nil
             for index in [1, 2, 3] { model.select(model.clips[index].id, extending: index != 1, range: false) }
+            let ids = model.selection
             await model.perform(.delete)
+            try #require(ids.count == 3 && model.dialog == .delete(ids))
             try await write(panel: model, named: "dialog-delete")
         }
     }
@@ -60,8 +73,9 @@ extension PanelPictureTests {
                     ("quick-look-files", { $0.kind == .files }),
                 ]
                 for (name, isIt) in samples {
-                    look.show(try #require(model.clips.first(where: isIt)))
-                    #expect(await waitUntil { look.content != .loading })
+                    let clip = try #require(model.clips.first(where: isIt))
+                    look.show(clip)
+                    try #require(await waitUntil { look.clip == clip && look.content != .loading })
                     try await write(
                         PanelView(model: model, quickLook: look), named: name, size: PanelViewTests.size)
                 }
