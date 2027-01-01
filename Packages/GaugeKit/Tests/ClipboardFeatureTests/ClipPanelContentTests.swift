@@ -62,7 +62,8 @@ import Testing
             try await busy.value
             let found = try await hosted.elements { $0.contains { $0.label.hasPrefix("Text, busy") } }
             #expect(found.contains { $0.label.hasPrefix("Text, busy") } && found.contains(where: isField))
-            #expect(shows == 1)
+            // It is told a moment after.
+            #expect(await waitUntil { shows > 0 } && shows == 1)
         }
     }
 
