@@ -33,25 +33,29 @@ public final class Clipboard: SettingsTool {
     /// folder of its own; with nil it reads and saves nothing. `readText` gives the text in the picture at a URL:
     /// empty when there is none, and nil when it got no answer. It throws when it couldn't begin. `giveBackFocus`
     /// closes an open dropdown of the app, gives the focus back to the app that had it before, and returns that one's
-    /// process, or nil when there is nothing to give back: what is chosen in the history goes there.
+    /// process, or nil when there is nothing to give back: what is chosen in the history goes there. `openSettings`
+    /// opens the tool's page in Settings.
     public convenience init(
         directory: URL?, giveBackFocus: @escaping @MainActor () -> pid_t? = { nil },
+        openSettings: @escaping @MainActor () -> Void = {},
         readText: @escaping @Sendable (URL) async throws -> String?
     ) {
         let settings = ClipboardSettings()
         let store = directory.map { ClipStore(directory: $0) }
-        let recorder = store.map { Recorder(mac: .live, settings: settings, store: $0) }
+        let helper = PictureHelper()
+        let recorder = store.map { Recorder(mac: .live, settings: settings, store: $0, helper: helper) }
         self.init(
             settings: settings, recorder: recorder, store: store,
-            links: store.map { LinkPreviews(store: $0, settings: settings) },
-            desktop: PanelDesktop(giveBackFocus: giveBackFocus), edgeDesktop: EdgeDesktop(), readText: readText)
+            links: store.map { LinkPreviews(store: $0, settings: settings, helper: helper) },
+            desktop: PanelDesktop(giveBackFocus: giveBackFocus, openSettings: openSettings),
+            edgeDesktop: EdgeDesktop(), helper: helper, readText: readText)
     }
 
     init(
         settings: ClipboardSettings, recorder: Recorder? = nil, store: ClipStore? = nil,
         links: LinkPreviews? = nil, desktop: PanelDesktop = PanelDesktop(), edgeDesktop: EdgeDesktop? = nil,
         isLowPower: @escaping () -> Bool = { ProcessInfo.processInfo.isLowPowerModeEnabled },
-        temporaryFolder: URL = ImageTextReader.standardFolder,
+        temporaryFolder: URL = ImageTextReader.standardFolder, helper: PictureHelper = PictureHelper(),
         readText: @escaping @Sendable (URL) async throws -> String?
     ) {
         self.settings = settings
@@ -72,7 +76,7 @@ public final class Clipboard: SettingsTool {
             let model = PanelModel(
                 store: recorder.store, recorder: recorder, paster: paster, settings: settings,
                 openURL: desktop.openURL)
-            let panel = ClipPanelController(model: model, desktop: desktop)
+            let panel = ClipPanelController(model: model, desktop: desktop, helper: helper)
             model.refresh = { [links] in await links?.refresh($0) ?? nil }
             model.wasEdited = { [links] in links?.load($0) }
             panel.onOpen = { [links] in links?.retryWaiting() }
@@ -115,14 +119,20 @@ public final class Clipboard: SettingsTool {
     func checkEdge() { edge?.apply() }
 
     /// Starts or stops the saving, the reading of pictures and the previews to match the settings. Turned off, it has
-    /// no history open.
+    /// no history open and keeps none of its pictures in memory.
     public func apply() {
         recorder?.apply()
         imageText?.apply()
         links?.apply()
         edge?.apply()
-        if !settings.isEnabled { panel?.close() }
+        guard !settings.isEnabled else { return }
+        panel?.close()
+        panel?.forgetPictures()
     }
+
+    /// In a process that was started only to make a picture small: does so and ends it. Call it before anything else of
+    /// the app starts.
+    public nonisolated static func makePictureSmallIfAsked() { PictureHelper.runIfAsked() }
 
     /// Waits for the copy that is being saved, and ends all else.
     public func flush() async {

@@ -3,7 +3,6 @@ import Foundation
 import GaugeTestSupport
 import Testing
 import Vision
-import os
 
 @testable import CopyTextFeature
 
@@ -220,10 +219,11 @@ import os
     @Test func itSaysWhetherThePictureIsToBlame() async throws {
         try await inFolder { folder in
             let file = folder.appending(path: "a.png")
+            func status() -> Int32 { TextReadingHelper.reply(to: file.path, [], for: .searching) {}.status }
             try Data("no picture".utf8).write(to: file)
-            #expect(TextReadingHelper.reply(to: file.path, [], for: .searching).status == TextReadingHelper.unreadable)
+            #expect(status() == TextReadingHelper.unreadable)
             try FileManager.default.removeItem(at: file)
-            #expect(TextReadingHelper.reply(to: file.path, [], for: .searching).status == 1)
+            #expect(status() == 1)
         }
     }
 
@@ -244,22 +244,13 @@ import os
         #expect(throws: Failure.self) { try read(.searching) }
     }
 
-    /// After a crash of Gauge nobody else ends the process.
-    @Test func itNoticesThatItsParentIsGone() async throws {
-        let parent = Process()
-        parent.executableURL = URL(filePath: "/bin/sleep")
-        parent.arguments = ["60"]
-        try parent.run()
-        let ends = OSAllocatedUnfairLock(initialState: 0)
-        TextReadingHelper.whenGone(parent.processIdentifier) { ends.withLock { $0 += 1 } }
-        try await Task.sleep(for: .milliseconds(50))
-        #expect(ends.withLock { $0 } == 0)
-        parent.terminate()
-        #expect(await waitUntil { ends.withLock { $0 } > 0 })
-        // It was gone before anybody looked.
-        parent.waitUntilExit()
-        let late = OSAllocatedUnfairLock(initialState: 0)
-        TextReadingHelper.whenGone(parent.processIdentifier) { late.withLock { $0 += 1 } }
-        #expect(await waitUntil { late.withLock { $0 } > 0 })
+    /// Going on would start a second Gauge.
+    @Test func wrongArgumentsEndTheProcess() async {
+        await #expect(processExitsWith: .exitCode(64)) { TextReadingHelper.runIfAsked(["Gauge", "--read-text"]) }
+        await #expect(processExitsWith: .exitCode(64)) {
+            TextReadingHelper.runIfAsked(["Gauge", "--read-text-to-search", "a", "b", "c"])
+        }
+        TextReadingHelper.runIfAsked(["Gauge"])
+        TextReadingHelper.runIfAsked(["Gauge", "--something-else", "a"])
     }
 }

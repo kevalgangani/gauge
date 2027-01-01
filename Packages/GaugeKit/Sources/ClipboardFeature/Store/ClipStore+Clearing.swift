@@ -14,21 +14,24 @@ extension ClipStore {
     nonisolated(nonsending) func clear(
         mayRewrite: Bool = true, since request: SQLiteInterrupter.Request? = nil
     ) async throws {
-        try await clearAll(mayRewrite: mayRewrite, since: request ?? interrupter.request())
+        try await clearAll(countClearing(), mayRewrite: mayRewrite, since: request ?? interrupter.request())
     }
 
     /// Opens the history if need be and clears it, without the rewrite. That is one turn of the store, so nothing that
-    /// is asked for later comes before it. Also says whether it was open.
-    func openAndClear() -> (wasOpen: Bool, result: Result<Void, any Error>) {
+    /// is asked for later comes before it. Also says whether it was open. `number`: what ``countClearing()`` gave when
+    /// the user asked for it.
+    func openAndClear(_ number: Int) -> (wasOpen: Bool, result: Result<Void, any Error>) {
         let wasOpen = isOpen
         let result = Result {
             try open()
-            try clearAll(mayRewrite: false, since: interrupter.request())
+            try clearAll(number, mayRewrite: false, since: interrupter.request())
         }
         return (wasOpen, result)
     }
 
-    private func clearAll(mayRewrite: Bool, since request: SQLiteInterrupter.Request) throws {
+    private func clearAll(
+        _ number: Int, mayRewrite: Bool, since request: SQLiteInterrupter.Request
+    ) throws {
         do {
             let clearing = try newClearing()
             // It has all that one from before would have deleted.
@@ -40,6 +43,7 @@ extension ClipStore {
                 ClipFiles.logger.error("Couldn't note the clearing: \(Self.code(of: error), privacy: .public)")
             }
             try carryOut(clearing)
+            lastCleared = max(lastCleared, number)
         } catch {
             refuseClearing()
             throw error

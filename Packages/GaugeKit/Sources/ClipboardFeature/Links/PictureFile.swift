@@ -3,7 +3,7 @@ import Foundation
 /// A picture's file as anyone can have made it, before macOS reads it.
 ///
 /// A PNG can have texts and a color profile in it that are packed, so that a small file keeps macOS busy for many
-/// seconds, which nothing can stop. An icon can have such a PNG inside.
+/// seconds, which nothing can stop. An icon can have such a PNG inside. For a JPEG see ``JPEGFile``.
 enum PictureFile {
     static let pngStart = Data([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A])
     static let iconStart = Data([0, 0, 1, 0])
@@ -27,11 +27,11 @@ enum PictureFile {
     private static let mostSizes = 32
     private static let (listStart, listLine) = (6, 16)
 
-    /// `data` with nothing but the picture in it, if it is a PNG or an icon; any other kind as it is. Nil when a
-    /// length or a place in it is wrong.
+    /// `data` with nothing but the picture in it, put together anew. Nil when it is no PNG, icon or JPEG, or when a
+    /// length or a place in it is wrong: it isn't for Gauge's own process then.
     static func cleaned(_ data: Data) -> Data? {
         if data.starts(with: pngStart) { return cleanedPNG(data) }
-        return data.starts(with: iconStart) ? cleanedIcon(data) : data
+        return data.starts(with: iconStart) ? cleanedIcon(data) : JPEGFile(data)?.cleaned
     }
 
     private static func cleanedPNG(_ data: Data) -> Data? {
@@ -58,7 +58,7 @@ enum PictureFile {
     }
 
     /// Which side is up, as the `notes` of a camera say; nil when it is the usual one, or they make no sense.
-    private static func side(in notes: Data) -> UInt8? {
+    static func side(in notes: Data) -> UInt8? {
         let isLittle = notes.starts(with: Data("II*\0".utf8))
         guard isLittle || notes.starts(with: Data("MM\0*".utf8)) else { return nil }
         func read(_ bytes: Data) -> Int { Int(isLittle ? number(in: bytes) : number(in: bytes.reversed())) }
@@ -76,16 +76,21 @@ enum PictureFile {
         return nil
     }
 
-    /// A part with notes that say only which `side` is up.
+    /// Notes as a camera's that say only which `side` is up.
+    static func notes(turning side: UInt8) -> Data {
+        Data("MM\0*".utf8) + [0, 0, 0, 8, 0, 1, 1, 0x12, 0, 3, 0, 0, 0, 1, 0, side, 0, 0, 0, 0, 0, 0]
+    }
+
+    /// A PNG's part with them.
     private static func part(turning side: UInt8) -> Data {
-        let content: [UInt8] = [0, 0, 0, 8, 0, 1, 1, 0x12, 0, 3, 0, 0, 0, 1, 0, side, 0, 0, 0, 0, 0, 0]
-        let part = notes + Data("MM\0*".utf8) + content
+        let content = notes(turning: side)
+        let part = notes + content
         // The checksum of a PNG's part, a CRC-32.
         let sum = ~part.reduce(~UInt32(0)) { sum, byte in
             (0..<8).reduce(sum ^ UInt32(byte)) { sum, _ in sum >> 1 ^ (sum & 1 == 1 ? 0xEDB8_8320 : 0) }
         }
         func bytes(_ number: UInt32) -> Data { withUnsafeBytes(of: number.bigEndian) { Data($0) } }
-        return bytes(UInt32(content.count + 4)) + part + bytes(sum)
+        return bytes(UInt32(content.count)) + part + bytes(sum)
     }
 
     /// An icon is a list of sizes, each with the place of its picture in the file: a PNG, or plain pixels.

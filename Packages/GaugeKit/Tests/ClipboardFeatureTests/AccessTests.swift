@@ -238,8 +238,8 @@ import Testing
         let mac = MadeUpMac()
         mac.access = .asks
         let settings = ClipboardSettings(defaults: TestDefaults().defaults)
-        let recorder = Recorder(
-            mac: mac.mac, settings: settings, store: ClipStore(directory: file.appending(path: "Clipboard")))
+        let store = ClipStore(directory: file.appending(path: "Clipboard"))
+        let recorder = Recorder(mac: mac.mac, settings: settings, store: store, helper: PictureHelper(program: nil))
         let tool = Clipboard(settings: settings, recorder: recorder, readText: { _ in nil })
         tool.isEnabled = true
         await recorder.cleaning?.value

@@ -1,6 +1,7 @@
 import CoreText
 import Foundation
 import ImageIO
+import SystemKit
 import Vision
 
 /// Reads the text in a picture, in a process of its own: macOS's text recognition takes about 200 MB, which
@@ -30,6 +31,8 @@ public enum TextReadingHelper {
     private static let patientTimeout: Duration = .seconds(900)
     /// The most pixels that are read for a search. No display has more, and each takes four bytes.
     static let largest = 40_000_000
+    /// The most bytes that opening a picture for a search may take. Some small files hold a huge one.
+    static let mostMemory: UInt64 = 1_000_000_000
 
     /// There is no program to start.
     struct NoProgram: Error {}
@@ -42,26 +45,31 @@ public enum TextReadingHelper {
 
     /// In the process that is to read a text: does so and ends it. Otherwise does nothing. Call it before
     /// anything else of the app starts.
-    public static func runIfAsked() {
-        let arguments = CommandLine.arguments
-        guard (3...4).contains(arguments.count), let purpose = Purpose(rawValue: arguments[1]) else { return }
-        // After a crash of Gauge nobody else would end it. Then launchd is the parent, which is number 1.
-        let parent = getppid()
-        guard parent != 1 else { exit(1) }
-        whenGone(parent) { _exit(1) }
+    public static func runIfAsked() { runIfAsked(CommandLine.arguments) }
+
+    static func runIfAsked(_ arguments: [String]) {
+        guard arguments.count > 1, let purpose = Purpose(rawValue: arguments[1]) else { return }
+        // Going on would start a second Gauge.
+        guard (3...4).contains(arguments.count) else { exit(EX_USAGE) }
+        HelperLife.endWithParent()
         let scripts = arguments.dropFirst(3).first?.split(separator: ",").compactMap {
             MixedScript(rawValue: String($0))
         }
-        let (found, status) = reply(to: arguments[2], scripts ?? [], for: purpose)
+        let (found, status) = reply(to: arguments[2], scripts ?? [], for: purpose) { _exit(unreadable) }
         if let found { FileHandle.standardOutput.write(found) }
         exit(status)
     }
 
-    /// What the process prints about `picture`, and what it ends with.
+    /// What the process prints about `picture`, and what it ends with. Opening it for a search may take ``mostMemory``,
+    /// and with more, `onExcess` runs on a thread of its own.
     static func reply(
-        to picture: String, _ scripts: [MixedScript], for purpose: Purpose
+        to picture: String, _ scripts: [MixedScript], for purpose: Purpose, mostMemory: UInt64 = mostMemory,
+        onExcess: @escaping @Sendable () -> Void
     ) -> (found: Data?, status: Int32) {
+        let watch = purpose == .searching ? MemoryWatch(limit: mostMemory, onExcess: onExcess) : nil
         let image = sampleWord(picture).map(sampleImage) ?? self.picture(URL(filePath: picture), for: purpose)
+        // All of it is decoded now, and what reads it needs its own memory.
+        watch?.stop()
         guard let image else {
             return (nil, FileManager.default.isReadableFile(atPath: picture) ? unreadable : 1)
         }
@@ -69,19 +77,6 @@ public enum TextReadingHelper {
             return (nil, 1)
         }
         return (data, 0)
-    }
-
-    /// Runs `action` once `process` has ended, also if it had before. It may run twice.
-    static func whenGone(_ process: pid_t, _ action: @escaping @Sendable () -> Void) {
-        let source = DispatchSource.makeProcessSource(
-            identifier: process, eventMask: .exit, queue: .global(qos: .userInitiated))
-        // It keeps itself until then.
-        source.setEventHandler {
-            source.cancel()
-            action()
-        }
-        source.activate()
-        if kill(process, 0) != 0, errno == ESRCH { action() }
     }
 
     /// What is in the picture `file`, also words in `scripts` among English ones, found by a process that ends with
@@ -172,12 +167,13 @@ public enum TextReadingHelper {
         let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any]
         let width = properties?[kCGImagePropertyPixelWidth] as? Double ?? 0
         let height = properties?[kCGImagePropertyPixelHeight] as? Double ?? 0
-        let isUpright = properties?[kCGImagePropertyOrientation] as? Int ?? 1 == 1
         let scale = min((Double(largest) / max(width * height, 1)).squareRoot(), 1)
-        guard scale < 1 || !isUpright else { return CGImageSourceCreateImageAtIndex(source, 0, nil) }
+        // This decodes it now, while the memory is watched, also one that stays as large as it is: the file may lie
+        // about its size. An image of the source is decoded only when it is read.
         let options: [CFString: Any] = [
             kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceCreateThumbnailWithTransform: true,
             kCGImageSourceThumbnailMaxPixelSize: Int(max(width, height) * scale),
+            kCGImageSourceShouldCacheImmediately: true,
         ]
         return CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
     }

@@ -19,17 +19,14 @@ extension ClipStoreTests {
         }
     }
 
-    @Test func aPictureHasTheSizeItIsShownIn() async throws {
+    /// The store asks nobody for it. Copied again when nobody could tell, it keeps the one from before.
+    @Test func aPictureHasTheSizeItIsSavedWith() async throws {
         try await Harness.run { harness in
-            let image = try #require(
-                NSBitmapImageRep(
-                    bitmapDataPlanes: nil, pixelsWide: 30, pixelsHigh: 20, bitsPerSample: 8, samplesPerPixel: 4,
-                    hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0))
-            let data = try #require(image.representation(using: .png, properties: [:]))
-            let form = ClipForm(type: NSPasteboard.PasteboardType.png.rawValue, data: data)
-            let copied = Copied(kind: .image, text: "", forms: [form], source: ClipSource())
-            #expect(try await harness.store.save(copied).pixelSize == CGSize(width: 30, height: 20))
-            #expect(try await harness.store.save(Harness.picture()).pixelSize == nil)
+            let size = CGSize(width: 30, height: 20)
+            let first = try await harness.store.save(Harness.picture(), size: size)
+            let again = try await harness.store.save(Harness.picture())
+            let other = try await harness.store.save(Harness.picture(2))
+            #expect([first, again, other].map(\.pixelSize) == [size, size, nil])
         }
     }
 

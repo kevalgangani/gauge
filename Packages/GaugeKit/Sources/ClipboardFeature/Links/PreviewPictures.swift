@@ -2,7 +2,8 @@ import Foundation
 import ImageIO
 import UniformTypeIdentifiers
 
-/// Makes the picture of a page small enough to keep. Anyone can have made it.
+/// Makes the picture of a page small enough to keep. Anyone can have made it, so ``PictureHelper/preview(of:width:)``
+/// decides in which process that is done.
 enum PreviewPictures {
     /// The most room a picture may take in memory, in bytes, as ``fits(width:height:depth:isMoving:)`` counts it: a
     /// small file can be a huge picture. That is an estimate, as what ImageIO really takes depends on the kind.
@@ -27,9 +28,25 @@ enum PreviewPictures {
 
     /// `data` as a JPEG of at most `width` pixels, or as a PNG when it has transparency, and with nothing of what else
     /// was in the file. Nil when it is no picture or too large. A very tall one gets narrower than `width`.
+    ///
+    /// Only for the helper: what ``PictureFile`` can't clean is read with all that is in it, unless it is a PNG or an
+    /// icon, which is broken then.
     static func small(_ data: Data, width: Int = 900) -> Data? {
+        if let cleaned = PictureFile.cleaned(data) { return small(cleaned: cleaned, width: width) }
+        return isForHelper(data) ? small(cleaned: data, width: width) : nil
+    }
+
+    /// Whether ``small(_:width:)`` may make something of `data`, which ``PictureFile`` can't clean. ImageIO is asked
+    /// only for the type.
+    static func isForHelper(_ data: Data) -> Bool {
+        guard !data.starts(with: PictureFile.pngStart), !data.starts(with: PictureFile.iconStart) else { return false }
+        return PictureDecoder.source(data).map { types.contains($0.type) } ?? false
+    }
+
+    /// The same of what ``PictureFile`` has cleaned.
+    static func small(cleaned data: Data, width: Int) -> Data? {
         let options = [kCGImageSourceShouldCache: false] as CFDictionary
-        guard let data = PictureFile.cleaned(data), let source = CGImageSourceCreateWithData(data as CFData, options),
+        guard let source = CGImageSourceCreateWithData(data as CFData, options),
             let type = CGImageSourceGetType(source) as String?, types.contains(type), isCleaned(data, type),
             let (index, size) = largest(in: source, isIcon: type == UTType.ico.identifier)
         else { return nil }
@@ -110,6 +127,19 @@ enum PreviewPictures {
         context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
         return context.makeImage()
     }
+
+    /// What another process made with ``small(_:width:)``, cleaned; nil when it isn't that. Whoever sent it has opened
+    /// a stranger's file.
+    static func checked(_ answer: Data, width: Int) -> Data? {
+        guard !answer.starts(with: PictureFile.iconStart), answer.count <= mostBytes(ofWidth: width),
+            let cleaned = PictureFile.cleaned(answer), let size = CopiedPicture.size(of: cleaned).size,
+            size.width <= Double(width), size.height <= Double(2 * width)
+        else { return nil }
+        return cleaned
+    }
+
+    /// The most bytes such a picture has: what it takes with nothing saved, and some for its colors.
+    static func mostBytes(ofWidth width: Int) -> Int { width * 2 * width * 4 + 1_000_000 }
 
     private static func encoded(_ image: CGImage, isOpaque: Bool) -> Data? {
         guard let image = inOwnColors(image, isOpaque: isOpaque) else { return nil }

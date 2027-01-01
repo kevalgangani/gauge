@@ -48,6 +48,10 @@ struct PanelDesktop {
     /// Selects files in Finder.
     var showInFinder: ([URL]) -> Void = { NSWorkspace.shared.activateFileViewerSelecting($0) }
     var openURL: (URL) -> Void = { NSWorkspace.shared.open($0) }
+    /// Opens Clipboard's page in Gauge's Settings.
+    var openSettings: () -> Void = {}
+    /// Opens a menu with its corner at a point of a view, and returns once it is closed.
+    var popUp: @MainActor (NSMenu, CGPoint, NSView) -> Void = { _ = $0.popUp(positioning: nil, at: $1, in: $2) }
 
     /// Tells of windows, menus and screens, and of Gauge itself.
     var center = NotificationCenter.default

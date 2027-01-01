@@ -78,10 +78,12 @@ extension Recorder {
         guard !isEnding else { throw CancellationError() }
         // The user waits for this, and it ends with a rewrite too.
         store.interruptCleaning()
+        // What is copied from now on is saved, and what waits to be saved goes with the rest.
+        let number = store.countClearing()
         let task = Task(priority: .high) { [before = clearing] in
             // The store is asked before anything else, as what is copied from now on isn't to be cleared. Only then it
             // waits for the clearing before, for those who wait for both.
-            let (wasOpen, result) = await store.openAndClear()
+            let (wasOpen, result) = await store.openAndClear(number)
             if !wasOpen { closesStore = !isOn }
             _ = await before?.result
             do {
@@ -213,7 +215,7 @@ extension Recorder {
 
     // MARK: Quitting
 
-    /// Ends all it does, and waits for the copy that is being saved and for what the user cleared. For when Gauge
+    /// Ends all it does, and waits for the copies that are being saved and for what the user cleared. For when Gauge
     /// quits. What is left of the clearing is done at the next start.
     func flush() async {
         isEnding = true
@@ -222,7 +224,10 @@ extension Recorder {
         finishing?.cancel()
         schedule()
         stopCleaning()
+        // Without their sizes the pictures are saved at once.
+        waiting.hurry()
         _ = await clearing?.result
         await saving?.value
+        await waiting.finish()
     }
 }
