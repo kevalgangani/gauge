@@ -19,8 +19,8 @@ final class PreviewLoader {
     /// One link that is loaded or waits for its turn.
     @MainActor private final class Job {
         let id: Int64
-        /// Tells whether the item was edited.
-        let excerpt: String
+        /// The whole of it. It tells whether the item was edited.
+        let address: String
         let isRefresh: Bool
         var task: Task<Void, Never>?
         /// Nil when it was stopped, or the item isn't the same any more.
@@ -28,8 +28,8 @@ final class PreviewLoader {
         private var isDone = false
         private var waiting: [CheckedContinuation<Void, Never>] = []
 
-        init(_ clip: Clip, isRefresh: Bool) {
-            (id, excerpt) = (clip.id, clip.excerpt)
+        init(_ link: ClipStore.Link, isRefresh: Bool) {
+            (id, address) = (link.clip.id, link.address)
             self.isRefresh = isRefresh
         }
 
@@ -106,8 +106,8 @@ final class PreviewLoader {
         await counted {
             if isSkipped || mustSkip(clip) {
                 await saving { try await $0.skipPreview(clip.id) }
-            } else if clip.preview == nil {
-                await run(add(clip))
+            } else if clip.preview == nil, let link = await link(of: clip), isOn {
+                await run(add(link))
             }
         }
     }
@@ -124,7 +124,7 @@ final class PreviewLoader {
                 outcome = .skipped
                 return
             }
-            let job = add(link.clip, isRefresh: true)
+            let job = add(link, isRefresh: true)
             await run(job)
             outcome = job.outcome
         }
@@ -135,8 +135,8 @@ final class PreviewLoader {
     func retryWaiting() async {
         guard isOn else { return }
         await counted {
-            guard let clips = await saving({ try await $0.linksToRetry() }), isOn else { return }
-            for job in clips.map({ add($0) }) { await job.wait() }
+            guard let links = await saving({ try await $0.linksToRetry() }), isOn else { return }
+            for job in links.map({ add($0) }) { await job.wait() }
         }
     }
 
@@ -170,12 +170,12 @@ final class PreviewLoader {
 
     // MARK: Taking turns
 
-    /// Puts `clip` at the end, if it isn't there or loaded already.
-    private func add(_ clip: Clip, isRefresh: Bool = false) -> Job {
-        if let job = (running + waiting).first(where: { $0.id == clip.id && $0.excerpt == clip.excerpt }) {
+    /// Puts `link` at the end, if it isn't there or loaded already.
+    private func add(_ link: ClipStore.Link, isRefresh: Bool = false) -> Job {
+        if let job = (running + waiting).first(where: { $0.id == link.clip.id && $0.address == link.address }) {
             return job
         }
-        let job = Job(clip, isRefresh: isRefresh)
+        let job = Job(link, isRefresh: isRefresh)
         waiting.append(job)
         startNext()
         return job
@@ -203,7 +203,7 @@ final class PreviewLoader {
     // MARK: Loading
 
     private func load(_ job: Job) async {
-        guard let link = await link(job.id), link.clip.excerpt == job.excerpt, isGoing else { return }
+        guard let link = await link(job.id), link.address == job.address, isGoing else { return }
         let old = link.clip.preview
         guard job.isRefresh ? old?.state != .skipped : old == nil || old?.state == .waiting else { return }
         guard !mustSkip(link.clip) else {
@@ -301,6 +301,12 @@ final class PreviewLoader {
 
     private func link(_ id: Int64) async -> ClipStore.Link? { await saving { try await $0.link(id) } ?? nil }
 
+    /// Only a long link is read from the store, so the others keep the order in which they were copied.
+    private func link(of clip: Clip) async -> ClipStore.Link? {
+        if let link = ClipStore.Link(whole: clip) { return link }
+        return await link(clip.id)
+    }
+
     @discardableResult
     private func saving<Value: Sendable>(_ body: (ClipStore) async throws -> Value) async -> Value? {
         do {
@@ -321,6 +327,14 @@ extension ClipStore {
         /// The whole of it, as it was copied.
         let address: String
 
+        init(clip: Clip, address: String) { (self.clip, self.address) = (clip, address) }
+
+        /// Nil when `clip` has only the start of it.
+        init?(whole clip: Clip) {
+            guard clip.characterCount <= Clip.excerptLimit else { return nil }
+            self.init(clip: clip, address: clip.excerpt)
+        }
+
         /// The host as it is shown on the card.
         var site: String {
             let host = URL(string: address)?.host(percentEncoded: false)?.lowercased() ?? ""
@@ -331,18 +345,20 @@ extension ClipStore {
     /// The link `id`; nil when it was deleted or is something else by now.
     func link(_ id: Int64) throws -> Link? {
         guard let clip = try clip(id), clip.kind == .link else { return nil }
-        guard clip.characterCount > Clip.excerptLimit else { return Link(clip: clip, address: clip.excerpt) }
-        return try content(id).map { Link(clip: clip, address: $0.text) }
+        return try Link(whole: clip) ?? content(id).map { Link(clip: clip, address: $0.text) }
     }
 
     /// The links that are still to be loaded, the oldest first.
-    func linksToRetry() throws -> [Clip] {
-        try reading { database in
+    func linksToRetry() throws -> [Link] {
+        let ids = try reading { database in
             try database.rows(
                 // not a text: SQL
                 "\(Self.selectClips) WHERE state = ? ORDER BY position", LinkPreview.State.waiting.rawValue,
-                read: Self.clip(from:))
+                read: Self.clip(from:)
+            ).map(\.id)
         }
+        // One whose text can't be read is no reason to leave the others.
+        return ids.compactMap { try? link($0) }
     }
 
     /// Says that the link `id` is still to be loaded, if it has no preview.

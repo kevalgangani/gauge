@@ -96,7 +96,10 @@ enum PreviewPictures {
     private static func inOwnColors(_ image: CGImage, isOpaque: Bool) -> CGImage? {
         if image.colorSpace?.name == CGColorSpace.sRGB { return image }
         if let profile = image.colorSpace?.copyICCData(), CFDataGetLength(profile) > longestProfile {
-            return CGColorSpace(name: CGColorSpace.sRGB).flatMap(image.copy(colorSpace:))
+            // A gray picture can only have a gray one.
+            let isGray = image.colorSpace?.model == .monochrome
+            return CGColorSpace(name: isGray ? CGColorSpace.genericGrayGamma2_2 : CGColorSpace.sRGB)
+                .flatMap(image.copy(colorSpace:))
         }
         let alpha = isOpaque ? CGImageAlphaInfo.noneSkipLast : .premultipliedLast
         guard let space = CGColorSpace(name: CGColorSpace.displayP3),
