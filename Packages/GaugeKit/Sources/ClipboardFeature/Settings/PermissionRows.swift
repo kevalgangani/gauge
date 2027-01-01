@@ -46,7 +46,7 @@ struct PermissionRows: View {
     private var pasteRow: some View {
         row(isAllowed: access == .allowed) {
             // Until macOS has asked, its list may not have Gauge in it. The sheet has it ask.
-            if access == .notAsked, case .needsAccess? = tool.recorder?.status {
+            if access == .notAsked {
                 Button {
                     tool.access?.open()
                 } label: {
