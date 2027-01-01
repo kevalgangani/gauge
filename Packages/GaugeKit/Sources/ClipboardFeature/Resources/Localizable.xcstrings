@@ -208,6 +208,9 @@
     "Links" : {
       "comment" : "Clipboard, the panel with everything that was copied, the menu that limits the list to one kind: copied addresses of web pages."
     },
+    "Lists" : {
+      "comment" : "Clipboard, the panel with everything that was copied: what VoiceOver calls the row of names that chooses what is listed: 'History', 'Pinned' and the user's own collections."
+    },
     "Looks like a password or key" : {
       "comment" : "Clipboard, the panel with everything that was copied, on a card: why a text is hidden, below the words 'Hidden text'. Key: as in 'API key', not one of a keyboard."
     },

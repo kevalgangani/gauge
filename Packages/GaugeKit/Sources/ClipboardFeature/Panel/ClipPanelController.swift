@@ -180,7 +180,7 @@ final class ClipPanelController {
 extension ClipPanelController {
     /// Does what the key of `event` is for. False when it is for the search field, or for a dialog.
     private func take(_ event: NSEvent) -> Bool {
-        guard isOpen, model.dialog == nil, let panel else { return false }
+        guard isOpen, model.dialog == nil, let panel, !panel.isForControl(event) else { return false }
         let command = PanelKeys.command(
             for: event, searchIsEmpty: model.search.isEmpty, searchHasSelection: panel.hasSelectedText,
             isComposing: panel.isComposing)

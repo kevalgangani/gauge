@@ -24,11 +24,13 @@ import Testing
         }
     }
 
-    private func write(_ view: some View, named name: String, size: CGSize) async throws {
+    private func write(
+        _ view: some View, named name: String, size: CGSize, isSolid: Bool = true
+    ) async throws {
         for isDark in [false, true] {
             let host = NSHostingView(
                 // The blur of what is behind a window can't be drawn: this is the look without it.
-                rootView: view.environment(\._accessibilityReduceTransparency, true)
+                rootView: view.environment(\._accessibilityReduceTransparency, isSolid)
                     .frame(width: size.width, height: size.height).background(Desktop()))
             let window = NSWindow(
                 contentRect: CGRect(origin: .zero, size: size), styleMask: [.borderless], backing: .buffered,
@@ -47,6 +49,14 @@ import Testing
         try await write(PanelView(model: model), named: name, size: CGSize(width: width, height: height))
     }
 
+    /// The controls on glass, which they have only without Reduce Transparency. What is behind the window isn't there.
+    private func write(glass model: PanelModel, named name: String, _ direction: LayoutDirection = .leftToRight)
+        async throws
+    {
+        let view = PanelView(model: model).environment(\.layoutDirection, direction)
+        try await write(view, named: name, size: PanelViewTests.size, isSolid: false)
+    }
+
     // MARK: The panel
 
     @Test func panel() async throws {
@@ -55,6 +65,10 @@ import Testing
             await harness.open()
             let model = harness.model
             try await write(panel: model, named: "panel")
+            try await write(glass: model, named: "native-panel")
+            try await write(
+                PanelView(model: model, isQueueOpen: .constant(true)), named: "native-panel-queue",
+                size: PanelViewTests.size, isSolid: false)
             for index in [1, 2, 0] { model.select(model.clips[index].id, extending: index != 1, range: false) }
             try await write(panel: model, named: "panel-several")
             // With Increase Contrast.
@@ -84,12 +98,32 @@ import Testing
         }
     }
 
+    @Test func manyCollections() async throws {
+        try await Harness.run { harness async throws in
+            let names = [
+                "Travel", "Recipes", "Reading list", "Gifts", "Garden", "Music", "House", "Bicycles", "Films",
+                "Letters",
+                "Everything for the summer in the hills",
+            ]
+            try await harness.fill(
+                collections: names.enumerated().map {
+                    ($1, CollectionColor.allCases[$0 % CollectionColor.allCases.count])
+                })
+            await harness.open()
+            harness.model.filter = .collection(try #require(harness.model.collections.last).id)
+            await harness.model.settle()
+            try await write(panel: harness.model, named: "panel-many")
+            try await write(glass: harness.model, named: "native-panel-many")
+        }
+    }
+
     @Test func rightToLeft() async throws {
         try await Harness.run { harness async throws in
             try await harness.fill()
             await harness.open()
             let view = PanelView(model: harness.model).environment(\.layoutDirection, .rightToLeft)
             try await write(view, named: "panel-right-to-left", size: PanelViewTests.size)
+            try await write(glass: harness.model, named: "native-panel-right-to-left", .rightToLeft)
         }
     }
 

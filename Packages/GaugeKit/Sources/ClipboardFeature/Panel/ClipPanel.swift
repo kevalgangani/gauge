@@ -122,6 +122,17 @@ final class ClipPanel: NSPanel {
 
     private var isEditing: Bool { firstResponder is NSText }
 
+    /// Whether the key of `event` is for the lists or the types, as the user went there with Tab.
+    func isForControl(_ event: NSEvent) -> Bool {
+        let key = Int(event.keyCode)
+        guard event.modifierFlags.isDisjoint(with: [.command, .shift, .option, .control]) else { return false }
+        return switch firstResponder {
+        case is NSSegmentedControl: [kVK_LeftArrow, kVK_RightArrow, kVK_Space].contains(key)
+        case is NSPopUpButton: [kVK_UpArrow, kVK_DownArrow, kVK_Space].contains(key)
+        default: false
+        }
+    }
+
     /// Whether an input method is writing in the field that is being edited.
     var isComposing: Bool { (firstResponder as? any NSTextInputClient)?.hasMarkedText() == true }
 
