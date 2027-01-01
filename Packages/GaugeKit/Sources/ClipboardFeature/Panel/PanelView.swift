@@ -54,7 +54,7 @@ struct PanelView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .clipShape(shape)
         // Not clipped: macOS cuts the blur itself, and the window's shadow follows that.
-        .background { PanelBackground(isSolid: isSolid) }
+        .background { PanelBackground(isSolid: isSolid, isDense: true) }
         .opacity(isShown ? 1 : 0)
         .onChange(of: isShown, initial: true) { _, isShown in
             // Once it is drawn.

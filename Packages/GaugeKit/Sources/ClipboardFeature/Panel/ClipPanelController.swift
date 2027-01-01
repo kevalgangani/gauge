@@ -185,7 +185,7 @@ extension ClipPanelController {
             for: event, searchIsEmpty: model.search.isEmpty, searchHasSelection: panel.hasSelectedText,
             isComposing: panel.isComposing)
         switch command {
-        case nil: return false
+        case nil: return panel.typeInSearch(event)
         case .ignore: break
         case .move(let step): model.move(step)
         case .action(let action): model.press(action)

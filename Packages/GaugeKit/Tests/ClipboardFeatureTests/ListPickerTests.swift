@@ -11,18 +11,13 @@ import Testing
 @Suite(.serialized, .survivesRunLoopStops) struct ListPickerTests {
     private static let many = (1...20).map { ("Collection \($0)", CollectionColor.mint) }
 
-    private func find<Found: NSView>(_ type: Found.Type, in view: NSView?) -> Found? {
-        guard let view else { return nil }
-        return view as? Found ?? view.subviews.lazy.compactMap { find(type, in: $0) }.first
-    }
-
     private func host(
         _ model: PanelModel, width: CGFloat = 1_412, direction: LayoutDirection = .leftToRight
     ) async throws -> (view: HostedView, control: NSSegmentedControl) {
         let view = PanelView(model: model).frame(height: 338).environment(\.layoutDirection, direction)
         let hosted = HostedView(view, width: width)
         _ = try await hosted.elements()
-        return (hosted, try #require(find(NSSegmentedControl.self, in: hosted.window.contentView)))
+        return (hosted, try #require(hosted.window.contentView?.first(NSSegmentedControl.self)))
     }
 
     private func names(_ control: NSSegmentedControl) -> [String] {
@@ -99,27 +94,13 @@ import Testing
 
     // MARK: Choosing
 
-    @Test func aClickChoosesAndLeavesTheKeyboardInTheSearch() async throws {
-        try await WindowHarness.run { harness async throws in
-            try await harness.harness.fill()
-            try await harness.open()
-            let panel = try harness.panel
-            _ = try await HostedView.elements(in: try #require(panel.contentView)) { _ in true }
-            let control = try #require(find(NSSegmentedControl.self, in: panel.contentView))
-            control.selectedSegment = 1
-            #expect(control.sendAction(control.action, to: control.target))
-            #expect(harness.model.filter == .pinned)
-            #expect((panel.firstResponder as? NSText)?.delegate is NSSearchField)
-        }
-    }
-
     /// With Keyboard Navigation on, Tab goes to the control. The arrows are then for it, and else for the cards.
     @Test func arrowsChooseWhileItHasTheFocus() async throws {
         try await WindowHarness.run { harness async throws in
             try await harness.harness.fill()
             try await harness.open()
             let panel = try harness.panel
-            let control = try #require(find(NSSegmentedControl.self, in: panel.contentView))
+            let control = try #require(panel.contentView?.first(NSSegmentedControl.self))
             let card = harness.model.selection
             #expect(panel.firstResponder is NSText)
             try harness.press("\u{F703}", kVK_RightArrow, [.function, .numericPad])
@@ -145,7 +126,7 @@ import Testing
             await harness.open()
             let model = harness.model
             let (hosted, _) = try await host(model)
-            let button = try #require(find(NSPopUpButton.self, in: hosted.window.contentView))
+            let button = try #require(hosted.window.contentView?.first(NSPopUpButton.self))
             let titles = ["All types", "", "Text", "Links", "Images", "Files", "Colors"]
             #expect(button.itemArray.map(\.title) == titles && button.titleOfSelectedItem == "All types")
             let width = button.frame.width

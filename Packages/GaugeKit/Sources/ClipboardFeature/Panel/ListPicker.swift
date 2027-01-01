@@ -51,9 +51,15 @@ final class ListScroller: NSClipView {
 
     private var items: [ListPicker.Item] = []
     private var chosen: ClipFilter?
-    /// How wide it was when it last went to the chosen one; nil when it is to go there again. Otherwise the user may
-    /// have scrolled elsewhere.
-    private var shownWidth: CGFloat?
+    /// Where the chosen one was when this last went there. Until that changes, it stays where the user scrolled.
+    private var shown: Place?
+
+    /// Where a name lies, counted from the first one.
+    private struct Place: Equatable {
+        let filter: ClipFilter?
+        let start, width, room: CGFloat
+        let isMirrored: Bool
+    }
 
     init() {
         super.init(frame: .zero)
@@ -61,6 +67,9 @@ final class ListScroller: NSClipView {
         row.addSubview(control)
         documentView = row
         wantsLayer = true
+        // However it is scrolled.
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(updateFade), name: NSView.boundsDidChangeNotification, object: self)
         control.trackingMode = .selectOne
         control.target = self
         control.action = #selector(chose)
@@ -94,7 +103,11 @@ final class ListScroller: NSClipView {
     /// Shows `items` with the one of `chosen` marked and in sight.
     func show(_ items: [ListPicker.Item], _ chosen: ClipFilter, isMirrored: Bool) {
         let direction: NSUserInterfaceLayoutDirection = isMirrored ? .rightToLeft : .leftToRight
-        guard items != self.items || chosen != self.chosen || direction != control.userInterfaceLayoutDirection
+        let index = items.firstIndex { $0.filter == chosen } ?? -1
+        // A click changes the control before anything else knows of it.
+        guard
+            items != self.items || chosen != self.chosen || direction != control.userInterfaceLayoutDirection
+                || index != control.selectedSegment
         else { return }
         let hasOtherItems = items != self.items
         (self.items, self.chosen) = (items, chosen)
@@ -104,9 +117,8 @@ final class ListScroller: NSClipView {
             if hasOtherItems { name(index, item) }
             control.setImage(item.color.map { Self.dot($0, isChosen: item.filter == chosen) }, forSegment: index)
         }
-        control.selectedSegment = items.firstIndex { $0.filter == chosen } ?? -1
+        control.selectedSegment = index
         if hasOtherItems { invalidateIntrinsicContentSize() }
-        shownWidth = nil
         needsLayout = true
     }
 
@@ -146,33 +158,57 @@ final class ListScroller: NSClipView {
 
     // MARK: Scrolling
 
+    private var isMirrored: Bool { control.userInterfaceLayoutDirection == .rightToLeft }
+
     override func layout() {
         super.layout()
-        let size = fullSize
+        let (size, hidden) = (fullSize, row.frame.maxX - bounds.maxX)
         row.frame = CGRect(x: 0, y: 0, width: max(size.width, bounds.width), height: size.height)
         control.frame = row.bounds.insetBy(dx: Self.edge.width, dy: Self.edge.height)
-        // Round where names are cut off, as the control is at its ends.
-        layer?.cornerRadius = size.height / 2
-        guard shownWidth != bounds.width else { return }
-        shownWidth = bounds.width
-        showChosen()
+        // From right to left the first name is at the far end, which moved if there are more now.
+        if isMirrored, shown != nil { move(to: row.frame.maxX - hidden - bounds.width) }
+        let place = chosenPlace
+        if place != shown {
+            shown = place
+            showChosen()
+        }
+        updateFade()
+    }
+
+    /// Without the little that the control adds between names, which changes with their number.
+    private var chosenPlace: Place {
+        let index = control.selectedSegment
+        return Place(
+            filter: chosen, start: (0..<max(0, index)).reduce(0) { $0 + control.width(forSegment: $1) },
+            width: index < 0 ? 0 : control.width(forSegment: index), room: bounds.width, isMirrored: isMirrored)
+    }
+
+    /// The segment of the chosen one, here.
+    var chosenFrame: CGRect {
+        let (place, all) = (chosenPlace, items.indices.reduce(0) { $0 + control.width(forSegment: $1) })
+        guard all > 0 else { return .zero }
+        let scale = control.bounds.width / all
+        let (start, width) = (place.start * scale, place.width * scale)
+        let segment = CGRect(
+            x: isMirrored ? control.bounds.width - start - width : start, y: 0, width: width,
+            height: control.bounds.height)
+        return convert(segment, from: control)
     }
 
     private func showChosen() {
         guard control.selectedSegment >= 0 else { return }
-        let widths = items.indices.map { control.width(forSegment: $0) }
-        let all = widths.reduce(0, +)
-        guard all > 0 else { return }
-        // The control has a little more between and around the segments.
-        let scale = control.bounds.width / all
-        let start = widths[..<control.selectedSegment].reduce(0, +) * scale
-        let width = widths[control.selectedSegment] * scale
-        let isMirrored = control.userInterfaceLayoutDirection == .rightToLeft
-        let segment = CGRect(
-            x: isMirrored ? control.bounds.width - start - width : start, y: 0, width: width,
-            height: control.bounds.height)
+        let segment = chosenFrame
         // With a part of its neighbors, which tells that there are more.
-        control.scrollToVisible(segment.insetBy(dx: -min(24, max(0, (bounds.width - width) / 2)), dy: 0))
+        let more = min(Self.fade + 20, max(0, (bounds.width - segment.width) / 2))
+        if segment.minX - more < bounds.minX {
+            move(to: segment.minX - more)
+        } else if segment.maxX + more > bounds.maxX {
+            move(to: segment.maxX + more - bounds.width)
+        }
+    }
+
+    private func move(to place: CGFloat) {
+        scroll(to: constrainBoundsRect(CGRect(origin: CGPoint(x: place, y: 0), size: bounds.size)).origin)
     }
 
     /// Also for the wheel of a mouse, which only turns up and down.
@@ -180,16 +216,47 @@ final class ListScroller: NSClipView {
         guard row.frame.width > bounds.width else { return super.scrollWheel(with: event) }
         let (across, down) = (event.scrollingDeltaX, event.scrollingDeltaY)
         let distance = (abs(across) >= abs(down) ? across : down) * (event.hasPreciseScrollingDeltas ? 1 : 10)
-        scroll(to: constrainBoundsRect(bounds.offsetBy(dx: -distance, dy: 0)).origin)
+        move(to: bounds.minX - distance)
+    }
+
+    // MARK: The ends
+
+    /// Over how much an end that hides something fades out.
+    static let fade: CGFloat = 28
+
+    /// The ends that hide something.
+    var fadingEnds: Set<CGRectEdge> {
+        var ends: Set<CGRectEdge> = []
+        // What lies in the edge around the control is no name.
+        if bounds.minX - row.frame.minX > Self.edge.width { ends.insert(.minXEdge) }
+        if row.frame.maxX - bounds.maxX > Self.edge.width { ends.insert(.maxXEdge) }
+        return ends
+    }
+
+    /// Cut straight off, a name would look broken. At an end that hides nothing the glass is whole.
+    @objc private func updateFade() {
+        let ends = fadingEnds
+        guard !ends.isEmpty, bounds.width > 2 * Self.fade else {
+            if layer?.mask != nil { layer?.mask = nil }
+            return
+        }
+        let mask = layer?.mask as? CAGradientLayer ?? CAGradientLayer()
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        defer { CATransaction.commit() }
+        let (clear, full, part) = (CGColor(gray: 0, alpha: 0), CGColor(gray: 0, alpha: 1), Self.fade / bounds.width)
+        mask.startPoint = CGPoint(x: 0, y: 0.5)
+        mask.endPoint = CGPoint(x: 1, y: 0.5)
+        mask.colors = [ends.contains(.minXEdge) ? clear : full, full, full, ends.contains(.maxXEdge) ? clear : full]
+        mask.locations = [0, part as NSNumber, (1 - part) as NSNumber, 1]
+        mask.frame = bounds
+        if layer?.mask !== mask { layer?.mask = mask }
     }
 }
 
 /// Keeps the keyboard in the search field when it is clicked. With Tab it can still be reached.
 private final class ListControl: NSSegmentedControl {
-    override var acceptsFirstResponder: Bool {
-        let isClick = NSApplication.shared.currentEvent.map { [.leftMouseDown, .leftMouseUp].contains($0.type) }
-        return isClick != true && super.acceptsFirstResponder
-    }
+    override var acceptsFirstResponder: Bool { super.acceptsFirstResponder && !isClickedInPanel }
 
     /// An arrow chooses at once, as in a tab view. macOS would only go to the next name, and Space would choose it.
     override func keyDown(with event: NSEvent) {

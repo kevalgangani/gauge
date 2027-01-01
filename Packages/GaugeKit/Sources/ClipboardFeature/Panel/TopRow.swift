@@ -118,16 +118,11 @@ private struct GlassGroup<Content: View>: View {
 /// Glass for a search field and for tabs.
 ///
 /// On macOS 27 they draw their own as soon as they are in a place for glass, as in a toolbar. That is all they are told
-/// here: with `.regular` there would be two layers.
+/// here: with `.regular` there would be two layers. On macOS 26 they have only their usual look. It can't be taken off
+/// a segmented control, so glass would lie around it a second time.
 private struct OwnGlass: ViewModifier {
     func body(content: Content) -> some View {
-        if #available(macOS 27, *) {
-            content.glassEffect(.identity, in: .capsule)
-        } else if #available(macOS 26, *) {
-            content.glassEffect(.regular, in: .capsule)
-        } else {
-            content
-        }
+        if #available(macOS 27, *) { content.glassEffect(.identity, in: .capsule) } else { content }
     }
 }
 

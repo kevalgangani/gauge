@@ -86,7 +86,7 @@ private final class PopUpArea: NSView {
     /// Before the name. The button has some room of its own.
     private static let margin: CGFloat = 8
 
-    let button = NSPopUpButton()
+    let button: NSPopUpButton = KindButton()
 
     init() {
         super.init(frame: .zero)
@@ -105,4 +105,9 @@ private final class PopUpArea: NSView {
 
     override func mouseDown(with event: NSEvent) { button.performClick(nil) }
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+}
+
+/// Keeps the keyboard in the search field when it is clicked, as the lists do.
+private final class KindButton: NSPopUpButton {
+    override var acceptsFirstResponder: Bool { super.acceptsFirstResponder && !isClickedInPanel }
 }

@@ -25,12 +25,12 @@ import Testing
     }
 
     private func write(
-        _ view: some View, named name: String, size: CGSize, isSolid: Bool = true
+        _ view: some View, named name: String, size: CGSize
     ) async throws {
         for isDark in [false, true] {
             let host = NSHostingView(
                 // The blur of what is behind a window can't be drawn: this is the look without it.
-                rootView: view.environment(\._accessibilityReduceTransparency, isSolid)
+                rootView: view.environment(\._accessibilityReduceTransparency, true)
                     .frame(width: size.width, height: size.height).background(Desktop()))
             let window = NSWindow(
                 contentRect: CGRect(origin: .zero, size: size), styleMask: [.borderless], backing: .buffered,
@@ -49,12 +49,23 @@ import Testing
         try await write(PanelView(model: model), named: name, size: CGSize(width: width, height: height))
     }
 
-    /// The controls on glass, which they have only without Reduce Transparency. What is behind the window isn't there.
-    private func write(glass model: PanelModel, named name: String, _ direction: LayoutDirection = .leftToRight)
-        async throws
-    {
-        let view = PanelView(model: model).environment(\.layoutDirection, direction)
-        try await write(view, named: name, size: PanelViewTests.size, isSolid: false)
+    /// As it is on a screen: with its blur, and the controls on glass.
+    private func write(
+        glass model: PanelModel, named name: String, _ direction: LayoutDirection = .leftToRight,
+        isQueueOpen: Bool = false, scrolledTo place: Double? = nil
+    ) async throws {
+        let view = PanelView(model: model, isQueueOpen: .constant(isQueueOpen))
+            .environment(\.layoutDirection, direction)
+        for isDark in [false, true] {
+            let window = DesktopWindow.make(view, PanelViewTests.size, over: Desktop())
+            defer { window.close() }
+            if let place, let lists = window.contentView?.first(ListScroller.self) {
+                lists.layoutSubtreeIfNeeded()
+                let most = lists.documentRect.width - lists.bounds.width
+                lists.scroll(to: CGPoint(x: most * place, y: 0))
+            }
+            try await WindowRenderer.write(window, named: name, isDark: isDark)
+        }
     }
 
     // MARK: The panel
@@ -66,9 +77,7 @@ import Testing
             let model = harness.model
             try await write(panel: model, named: "panel")
             try await write(glass: model, named: "native-panel")
-            try await write(
-                PanelView(model: model, isQueueOpen: .constant(true)), named: "native-panel-queue",
-                size: PanelViewTests.size, isSolid: false)
+            try await write(glass: model, named: "native-panel-queue", isQueueOpen: true)
             for index in [1, 2, 0] { model.select(model.clips[index].id, extending: index != 1, range: false) }
             try await write(panel: model, named: "panel-several")
             // With Increase Contrast.
@@ -114,6 +123,9 @@ import Testing
             await harness.model.settle()
             try await write(panel: harness.model, named: "panel-many")
             try await write(glass: harness.model, named: "native-panel-many")
+            for (name, place) in [("start", 0), ("middle", 0.5)] {
+                try await write(glass: harness.model, named: "native-panel-many-\(name)", scrolledTo: place)
+            }
         }
     }
 

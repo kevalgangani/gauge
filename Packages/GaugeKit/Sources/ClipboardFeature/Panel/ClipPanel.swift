@@ -17,6 +17,8 @@ final class ClipPanel: NSPanel {
     private var waiting: [NSEvent] = []
     /// The key that the window is handing to its views. One that none of them handles comes back as a shortcut.
     private var passing: NSEvent?
+    /// The press or release of the mouse button that the window is handing to its views.
+    private var clicking: NSEvent?
 
     init() {
         super.init(
@@ -59,6 +61,13 @@ final class ClipPanel: NSPanel {
     }
 
     override func sendEvent(_ event: NSEvent) {
+        if [.leftMouseDown, .leftMouseUp].contains(event.type) {
+            // A view can wait for the release while it handles the press.
+            let before = clicking
+            clicking = event
+            defer { clicking = before }
+            return super.sendEvent(event)
+        }
         guard event.type == .keyDown else { return super.sendEvent(event) }
         if !take(event) { pass(event) }
     }
@@ -96,7 +105,7 @@ final class ClipPanel: NSPanel {
             waiting = []
         }
         if onKey(event) { return true }
-        guard isEarly, !isEditing, event.isTyped else { return false }
+        guard isEarly, !isEditing, focusedControl == nil, event.isTyped else { return false }
         waiting = [event]
         return true
     }
@@ -122,15 +131,47 @@ final class ClipPanel: NSPanel {
 
     private var isEditing: Bool { firstResponder is NSText }
 
-    /// Whether the key of `event` is for the lists or the types, as the user went there with Tab.
+    /// The button or the like with the focus, which the user gave it with Tab. Buttons of SwiftUI have a view of their
+    /// own for that.
+    private var focusedControl: NSView? {
+        guard let view = firstResponder as? NSView, view !== contentView else { return nil }
+        return view is NSText || view is NSScrollView || view is NSClipView ? nil : view
+    }
+
+    /// Whether the key of `event` is for the control with the focus and not for the cards.
     func isForControl(_ event: NSEvent) -> Bool {
         let key = Int(event.keyCode)
         guard event.modifierFlags.isDisjoint(with: [.command, .shift, .option, .control]) else { return false }
-        return switch firstResponder {
+        return switch focusedControl {
+        case nil: false
         case is NSSegmentedControl: [kVK_LeftArrow, kVK_RightArrow, kVK_Space].contains(key)
         case is NSPopUpButton: [kVK_UpArrow, kVK_DownArrow, kVK_Space].contains(key)
-        default: false
+        default: key == kVK_Space
         }
+    }
+
+    /// Types the key of `event` in the search field when something else has the focus, and gives it that. False when it
+    /// types nothing, or when the field is still to get the focus by itself.
+    func typeInSearch(_ event: NSEvent) -> Bool {
+        guard !isEditing, event.isTyped, focusedControl != nil || event.timestamp >= waitsUntil,
+            let field = Self.searchField(in: contentView), makeFirstResponder(field)
+        else { return false }
+        // The field selects what is in it, and the key would replace that.
+        if let editor = firstResponder as? NSText {
+            editor.selectedRange = NSRange(location: editor.string.utf16.count, length: 0)
+        }
+        pass(event)
+        return true
+    }
+
+    private static func searchField(in view: NSView?) -> NSSearchField? {
+        view as? NSSearchField ?? view?.subviews.lazy.compactMap { searchField(in: $0) }.first
+    }
+
+    /// Whether `view` is being clicked right now.
+    fileprivate func isClicking(_ view: NSView) -> Bool {
+        guard let clicking else { return false }
+        return view.visibleRect.contains(view.convert(clicking.locationInWindow, from: nil))
     }
 
     /// Whether an input method is writing in the field that is being edited.
@@ -148,4 +189,9 @@ extension NSEvent {
         // macOS has numbers of its own for arrows and the like.
         return scalar.properties.generalCategory != .control && !(0xF700...0xF8FF).contains(scalar.value)
     }
+}
+
+extension NSView {
+    /// Whether it is being clicked in the panel, which is no reason to take the keyboard from the search field.
+    var isClickedInPanel: Bool { (window as? ClipPanel)?.isClicking(self) == true }
 }
