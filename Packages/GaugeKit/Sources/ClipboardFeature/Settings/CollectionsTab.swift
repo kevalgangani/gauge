@@ -8,6 +8,8 @@ struct CollectionsTab: View {
     @State private var edited: CollectionForm.Subject?
     /// The collection that is to be deleted, kept until its question is gone.
     @State private var deleted: ClipCollection?
+    /// How many of its items are deleted soon after; nil when that couldn't be told.
+    @State private var lost: Int?
     @State private var isAsking = false
 
     private var collections: [HistoryContents.Collection] { summary?.contents?.collections ?? [] }
@@ -42,11 +44,7 @@ struct CollectionsTab: View {
                         Text("Cancel", bundle: .module)
                     }
                 } message: { _ in
-                    Text(
-                        """
-                        Its items stay in History. From then on they are deleted like any others, once they are old \
-                        or need too much room.
-                        """, bundle: .module)
+                    Text(verbatim: consequence)
                 }
         } footer: {
             Text(
@@ -58,6 +56,15 @@ struct CollectionsTab: View {
     }
 
     private var question: Text { Text("Delete “\(deleted?.name ?? "")”?", bundle: .module) }
+
+    /// What happens to its items. They keep their date, so some may be too old already.
+    private var consequence: String {
+        let limits = settings.keepsFor.consequence(limit: settings.sizeLimit)
+        guard let lost, lost > 0 else { return limits }
+        let soon = String(
+            localized: "\(lost) of its items will be deleted soon. You can't undo this.", bundle: .module)
+        return [limits, soon].joined(separator: "\n\n")
+    }
 
     private var none: some View {
         LabeledContent {
@@ -78,7 +85,10 @@ struct CollectionsTab: View {
                 }
                 .accessibilityLabel(Text("Rename \(collection.name)", bundle: .module))
                 Button {
-                    (deleted, isAsking) = (collection, true)
+                    Task {
+                        lost = await summary?.countLost(without: collection.id)
+                        (deleted, isAsking) = (collection, true)
+                    }
                 } label: {
                     Text("Delete…", bundle: .module)
                 }
@@ -101,6 +111,45 @@ struct CollectionsTab: View {
                 Image(systemName: "circle.fill").foregroundStyle(Color(nsColor: collection.color.native))
                     .accessibilityHidden(true)
             }
+        }
+    }
+}
+
+extension KeepTime {
+    /// What happens to the items of a collection that is deleted.
+    fileprivate func consequence(limit: SizeLimit) -> String {
+        let size = Int64(limit.bytes).formatted(.byteCount(style: .file))
+        return switch self {
+        case .day:
+            String(
+                localized: """
+                    Its items stay in History, but are no longer kept for good. Items older than 1 day are deleted, \
+                    and the oldest ones when the history takes more than \(size). Pinned items stay.
+                    """, bundle: .module)
+        case .week:
+            String(
+                localized: """
+                    Its items stay in History, but are no longer kept for good. Items older than 1 week are deleted, \
+                    and the oldest ones when the history takes more than \(size). Pinned items stay.
+                    """, bundle: .module)
+        case .month:
+            String(
+                localized: """
+                    Its items stay in History, but are no longer kept for good. Items older than 1 month are deleted, \
+                    and the oldest ones when the history takes more than \(size). Pinned items stay.
+                    """, bundle: .module)
+        case .quarter:
+            String(
+                localized: """
+                    Its items stay in History, but are no longer kept for good. Items older than 3 months are deleted, \
+                    and the oldest ones when the history takes more than \(size). Pinned items stay.
+                    """, bundle: .module)
+        case .forever:
+            String(
+                localized: """
+                    Its items stay in History, but are no longer kept for good. The oldest ones are deleted when the \
+                    history takes more than \(size). Pinned items stay.
+                    """, bundle: .module)
         }
     }
 }

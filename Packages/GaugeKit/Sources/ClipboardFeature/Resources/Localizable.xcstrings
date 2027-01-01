@@ -25,7 +25,7 @@
       }
     },
     "%lld items, %@" : {
-      "comment" : "Clipboard settings, tab General: below 'Clear history': how many items there are, and how much room they take, as in '38 items, 24 MB'.",
+      "comment" : "Clipboard settings, tab General: below 'Clear history': how many items there are that aren't kept for good, and how much room they take, as in '38 items, 24 MB'.",
       "localizations" : {
         "en" : {
           "variations" : {
@@ -40,6 +40,29 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "%1$lld items, %2$@"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld of its items will be deleted soon. You can't undo this." : {
+      "comment" : "Clipboard settings, tab Collections: the question before a collection is deleted, below what happens to its items: how many of them are too old already, or too much.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld of its items will be deleted soon. You can't undo this."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld of its items will be deleted soon. You can't undo this."
                 }
               }
             }
@@ -230,8 +253,20 @@
     "Items in a collection are kept until you delete them, and still appear in History." : {
       "comment" : "Clipboard settings, tab Collections: below the list. History is the list with everything that was copied."
     },
-    "Its items stay in History. From then on they are deleted like any others, once they are old or need too much room." : {
-      "comment" : "Clipboard settings, tab Collections: the question after 'Delete…'. 'Its' is the collection's. History is the list with everything that was copied."
+    "Its items stay in History, but are no longer kept for good. Items older than 1 day are deleted, and the oldest ones when the history takes more than %@. Pinned items stay." : {
+      "comment" : "Clipboard settings, tab Collections: the question before a collection is deleted: what happens to its items when 'Keep items for' is '1 day'. 'History' is the list of everything that was copied. The placeholder is a size, as in '500 MB'."
+    },
+    "Its items stay in History, but are no longer kept for good. Items older than 1 month are deleted, and the oldest ones when the history takes more than %@. Pinned items stay." : {
+      "comment" : "Clipboard settings, tab Collections: the question before a collection is deleted: what happens to its items when 'Keep items for' is '1 month'. 'History' is the list of everything that was copied. The placeholder is a size, as in '500 MB'."
+    },
+    "Its items stay in History, but are no longer kept for good. Items older than 1 week are deleted, and the oldest ones when the history takes more than %@. Pinned items stay." : {
+      "comment" : "Clipboard settings, tab Collections: the question before a collection is deleted: what happens to its items when 'Keep items for' is '1 week'. 'History' is the list of everything that was copied. The placeholder is a size, as in '500 MB'."
+    },
+    "Its items stay in History, but are no longer kept for good. Items older than 3 months are deleted, and the oldest ones when the history takes more than %@. Pinned items stay." : {
+      "comment" : "Clipboard settings, tab Collections: the question before a collection is deleted: what happens to its items when 'Keep items for' is '3 months'. 'History' is the list of everything that was copied. The placeholder is a size, as in '500 MB'."
+    },
+    "Its items stay in History, but are no longer kept for good. The oldest ones are deleted when the history takes more than %@. Pinned items stay." : {
+      "comment" : "Clipboard settings, tab Collections: the question before a collection is deleted: what happens to its items when 'Keep items for' is 'Forever'. 'History' is the list of everything that was copied. The placeholder is a size, as in '500 MB'."
     },
     "Keep items for" : {
       "comment" : "Clipboard settings, tab General: a menu with times, from '1 day' to 'Forever'. Items that are older are deleted."
@@ -344,6 +379,29 @@
     "Pinned items and collections stay until you delete them." : {
       "comment" : "Clipboard settings, tab General: below the menu 'Keep items for'. Those are never deleted for their age."
     },
+    "Pinned or in collections: %lld items, %@" : {
+      "comment" : "Clipboard settings, tab General: below 'Clear history' and how many items there are: how many more are kept for good, and how much room they take, as in 'Pinned or in collections: 5 items, 24 MB'.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Pinned or in collections: %1$lld item, %2$@"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Pinned or in collections: %1$lld items, %2$@"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Play a sound when something is copied" : {
       "comment" : "Clipboard settings, tab General: a switch."
     },
@@ -422,8 +480,14 @@
     "The oldest items go first, but no pinned ones and none in collections." : {
       "comment" : "Clipboard settings, tab General: below the menu 'Use at most'. Which items are deleted when the history takes more room than that."
     },
+    "There is also a history from a newer version of Gauge." : {
+      "comment" : "Clipboard settings, tab General: below 'Clear history' and how many items there are. This version can't read it and has put it aside. 'Clear History…' deletes it too."
+    },
     "These can't be pasted together right now" : {
       "comment" : "Clipboard, a notice on the screen for a few seconds, first line: the user chose several items, such as a picture and a text, that can't be on the clipboard together, and something keeps Gauge from pasting them one after another, such as a password field."
+    },
+    "This deletes all items except pinned ones and those in collections, and the whole history from a newer version of Gauge. You can't undo this." : {
+      "comment" : "Clipboard settings, tab General: the question after 'Clear History…' when there is also a history that this version can't read. All of that one is deleted."
     },
     "This deletes all items except pinned ones and those in collections. You can't undo this." : {
       "comment" : "Clipboard settings, tab General: the question after 'Clear History…'."

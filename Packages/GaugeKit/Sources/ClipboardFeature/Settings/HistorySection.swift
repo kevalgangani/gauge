@@ -62,7 +62,8 @@ struct KeptHistorySection: View {
     }
 }
 
-/// How much there is, and a button that clears it once the user confirmed that. It keeps itself up to date.
+/// How much there is, as the limit counts it and apart from that what is kept for good, and a button that clears it
+/// once the user confirmed that. It keeps itself up to date.
 private struct ClearHistoryRow: View {
     let summary: HistorySummary
     @State private var isAsking = false
@@ -74,10 +75,11 @@ private struct ClearHistoryRow: View {
             } label: {
                 Text("Clear History…", bundle: .module)
             }
-            .disabled(summary.isClearing || !summary.hasHistory)
+            .disabled(summary.isClearing || !summary.canClear)
         } label: {
             Text("Clear history", bundle: .module)
-            amount
+            // Together, as the form draws each further text smaller and paler than the one before.
+            if summary.contents != nil || summary.isUnreadable { VStack(alignment: .leading, spacing: 2) { amount } }
             if let failure = summary.failure { Self.notice(of: failure) }
         }
         .confirmationDialog(Text("Clear history?", bundle: .module), isPresented: $isAsking) {
@@ -91,23 +93,42 @@ private struct ClearHistoryRow: View {
                 Text("Cancel", bundle: .module)
             }
         } message: {
-            Text(
-                "This deletes all items except pinned ones and those in collections. You can't undo this.",
-                bundle: .module)
+            if summary.contents?.hasNewer == true {
+                Text(
+                    """
+                    This deletes all items except pinned ones and those in collections, and the whole history from a \
+                    newer version of Gauge. You can't undo this.
+                    """, bundle: .module)
+            } else {
+                Text(
+                    "This deletes all items except pinned ones and those in collections. You can't undo this.",
+                    bundle: .module)
+            }
         }
     }
 
     @ViewBuilder private var amount: some View {
         if let contents = summary.contents {
-            if contents.count == 0 {
+            if contents.loose.count == 0 {
                 Text("No items", bundle: .module)
             } else {
-                let size = contents.bytes.formatted(.byteCount(style: .file))
-                Text("\(contents.count) items, \(size)", bundle: .module)
+                Text("\(contents.loose.count) items, \(Self.size(of: contents.loose))", bundle: .module)
+            }
+            if contents.kept.count > 0 {
+                Text(
+                    "Pinned or in collections: \(contents.kept.count) items, \(Self.size(of: contents.kept))",
+                    bundle: .module)
+            }
+            if contents.hasNewer {
+                Text("There is also a history from a newer version of Gauge.", bundle: .module)
             }
         } else if summary.isUnreadable {
             Text("Gauge can't read it right now.", bundle: .module)
         }
+    }
+
+    private static func size(of amount: HistoryContents.Amount) -> String {
+        amount.bytes.formatted(.byteCount(style: .file))
     }
 
     /// The same words as in the notice on the screen.

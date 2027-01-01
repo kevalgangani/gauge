@@ -61,6 +61,9 @@ extension ClipFiles {
         for file in Self.fileSet(of: database).dropFirst() where Self.type(of: file) != nil { Self.remove(file) }
     }
 
+    /// Whether a newer Gauge's history was moved aside.
+    var hasUnsupported: Bool { Self.type(of: unsupported) != nil }
+
     /// Deletes a newer Gauge's history that was moved aside.
     func removeUnsupported() { Self.remove(unsupported) }
 

@@ -63,21 +63,7 @@ extension ClipStore {
     }
 
     private func cleanAll(keepsFor: TimeInterval?, limit: Int, mayRewrite: Bool) throws {
-        // The clock may have been moved back: an item from the future isn't old.
-        let oldest = keepsFor.map { now() - $0 } ?? .distantPast
-        var ids = try reading { database in
-            try database.rows(
-                """
-                SELECT id, position FROM (
-                    SELECT id, position, SUM(clips.byteCount + indexBytes + COALESCE(previews.byteCount, 0))
-                        OVER (ORDER BY position DESC) AS total
-                    FROM clips LEFT JOIN previews ON clip = id WHERE \(Self.isLoose) AND date >= ?1)
-                WHERE total > ?2
-                UNION ALL SELECT id, position FROM clips WHERE \(Self.isLoose) AND date < ?1
-                ORDER BY position
-                """, oldest, limit
-            ) { $0.int64(at: 0) }[...]
-        }
+        var ids = try unwanted(keepsFor: keepsFor, limit: limit, where: Self.isLoose).map(\.id)[...]
         while !ids.isEmpty {
             ids = try changing { database, edit in
                 let part = try firstBatch(of: ids, in: database)
@@ -93,6 +79,29 @@ extension ClipStore {
             noticeLateRewrite()
         }
         try removeLostFiles()
+    }
+
+    /// The items that are too old or too much, the oldest first, with the collection each is in. `isLoose`: which are
+    /// looked at, in SQL.
+    func unwanted(
+        keepsFor: TimeInterval?, limit: Int, where isLoose: String
+    ) throws -> [(id: Int64, collection: Int64?)] {
+        // The clock may have been moved back: an item from the future isn't old.
+        let oldest = keepsFor.map { now() - $0 } ?? .distantPast
+        return try reading { database in
+            try database.rows(
+                """
+                SELECT id, collection, position FROM (
+                    SELECT id, collection, position,
+                        SUM(clips.byteCount + indexBytes + COALESCE(previews.byteCount, 0))
+                        OVER (ORDER BY position DESC) AS total
+                    FROM clips LEFT JOIN previews ON clip = id WHERE \(isLoose) AND date >= ?1)
+                WHERE total > ?2
+                UNION ALL SELECT id, collection, position FROM clips WHERE \(isLoose) AND date < ?1
+                ORDER BY position
+                """, oldest, limit
+            ) { ($0.int64(at: 0), $0.optionalInt64(at: 1)) }
+        }
     }
 
     /// Whether the last rewrite is long enough ago for another.

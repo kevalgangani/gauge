@@ -170,13 +170,22 @@ extension Recorder {
     // MARK: Looking
 
     /// How much is in the history, also while the tool is off: then it is open only for that. Nil when there is none,
-    /// and none is made.
+    /// also none of a newer Gauge, and none is made.
     func contents() async throws -> HistoryContents? {
-        guard !isEnding, settings.isEnabled || store.files.hasDatabase else { return nil }
+        guard !isEnding else { return nil }
+        guard settings.isEnabled || store.files.hasDatabase else {
+            return store.files.hasUnsupported ? HistoryContents(hasNewer: true) : nil
+        }
         let (wasOpen, result) = await store.openAndCount()
         if !wasOpen { closesStore = !isOn }
         if !isOn { finishClearing() }
         return try result.get()
+    }
+
+    /// How many items of `collection` go with the next cleaning once that is deleted.
+    func countLost(without collection: Int64) async throws -> Int {
+        try await store.countLost(
+            without: collection, keepsFor: settings.keepsFor.seconds, limit: settings.sizeLimit.bytes)
     }
 
     // MARK: Cleaning

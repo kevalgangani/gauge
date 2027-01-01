@@ -35,7 +35,12 @@ import Testing
         _ = try await pages.store.addCollection("Ideas for the trip in the summer, and all there is to pack", .pink)
         pages.settings.skippedApps.append("com.example.Notebook")
         pages.settings.skippedWords = ["Project Lighthouse", "salary"]
-        try pages.harness.store.database().execute("UPDATE clips SET byteCount = 630000")
+        // Those in the collection are older than a month.
+        try pages.harness.store.database().execute(
+            """
+            UPDATE clips SET byteCount = 630000;
+            UPDATE clips SET date = date - 5000000 WHERE collection IS NOT NULL
+            """)
     }
 
     @Test(arguments: [true, false]) func allTabs(isOn: Bool) async throws {
@@ -43,7 +48,7 @@ import Testing
             let state = isOn ? "" : "-off"
             try await draw("collections", pages, named: "collections-none" + state, height: 220)
             try await fill(pages)
-            try await draw("general", pages, named: "general" + state, height: 860)
+            try await draw("general", pages, named: "general" + state, height: 910)
             try await draw("links", pages, named: "links" + state, height: 200)
             try await draw("collections", pages, named: "collections" + state, height: 320)
             try await draw("privacy", pages, named: "privacy" + state, height: 680)
@@ -67,6 +72,16 @@ import Testing
             pages.harness.recorder.failedClearing = isOn ? .noRoom : .other
             try await draw(
                 "general", pages, named: isOn ? "general-not-cleared" : "general-not-cleared-off", height: 880)
+        }
+    }
+
+    @Test func aHistoryOfANewerGauge() async throws {
+        try await SettingsPages.run { pages in
+            try await fill(pages)
+            try FileManager.default.createDirectory(
+                at: pages.harness.store.directory.appending(path: ClipStore.unsupportedFolderName),
+                withIntermediateDirectories: true)
+            try await draw("general", pages, named: "general-newer", height: 890)
         }
     }
 
@@ -95,6 +110,7 @@ import Testing
         try await SettingsPages.run { pages in
             try await fill(pages)
             for isDark in [false, true] {
+                pages.settings.keepsFor = isDark ? .forever : .month
                 try await drawQuestion(openedBy: "Clear History…", on: "general", of: pages, isDark: isDark)
                 try await drawQuestion(openedBy: "Delete Work", on: "collections", of: pages, isDark: isDark)
             }
@@ -114,8 +130,9 @@ import Testing
         window.setFrameOrigin(CGPoint(x: -6_000, y: 200))
         // The first picture makes the window look active.
         try await WindowRenderer.write(window, named: name, isDark: isDark)
-        #expect(try await page.says(isGeneral ? "38 items" : "2 items"))
-        let question = try window.hiddenSheet(openedBy: try await page.control(.button, button))
+        #expect(try await page.says(isGeneral ? "36 items" : "2 items"))
+        let control = try await page.control(.button, button)
+        let question = try await window.laterSheet(openedBy: control)
         try await Task.sleep(for: .seconds(1))
         // macOS moved it onto the screen. A transparent window has no picture, so it has to leave that first.
         window.setFrameOrigin(CGPoint(x: -6_000, y: 200))

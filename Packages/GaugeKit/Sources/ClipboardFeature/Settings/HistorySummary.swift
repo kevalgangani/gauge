@@ -19,8 +19,14 @@ final class HistorySummary {
 
     /// Why the history couldn't be cleared, as long as that is so.
     var failure: ClearingFailure? { recorder.failedClearing }
+    /// Whether there is any, as far as is known.
+    var hasHistory: Bool {
+        contents.map { $0.loose.count + $0.kept.count > 0 || $0.hasNewer } ?? isUnreadable || failure != nil
+    }
     /// Whether there is anything to clear, as far as is known.
-    var hasHistory: Bool { contents.map { $0.count > 0 } ?? isUnreadable || failure != nil }
+    var canClear: Bool {
+        contents.map { $0.loose.count > 0 || $0.hasNewer } ?? isUnreadable || failure != nil
+    }
 
     /// Keeps ``contents`` up to date until the task is cancelled, as when the page goes.
     func follow() async {
@@ -81,7 +87,17 @@ final class HistorySummary {
         }
     }
 
-    /// Deletes the collection `id`. Its items stay.
+    /// How many items of the collection `id` are deleted soon if it is; nil when that can't be told.
+    func countLost(without id: Int64) async -> Int? {
+        do {
+            return try await recorder.countLost(without: id)
+        } catch {
+            log(error)
+            return nil
+        }
+    }
+
+    /// Deletes the collection `id`. Its items stay, until they are too old or too much.
     func delete(_ id: Int64) async {
         do {
             try await recorder.store.deleteCollection(id)

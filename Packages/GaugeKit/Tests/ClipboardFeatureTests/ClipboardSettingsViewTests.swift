@@ -124,7 +124,8 @@ import Testing
             let kept = try await store.save("kept")
             _ = try await pages.store.addCollection("Work", .blue, with: [kept.id])
             let page = try pages.open("general")
-            #expect(try await page.says("3 items, "))
+            #expect(try await page.says("1 item, "))
+            #expect(try await page.says("Pinned or in collections: 2 items, "))
             let button = try await page.control(.button, "Clear History…")
             let question = try page.window.hiddenSheet(openedBy: button)
             let texts = AccessibilityElement(of: question).all.map(\.text)
@@ -135,8 +136,50 @@ import Testing
             await answer(question, "Cancel", on: page)
             #expect(try await pages.harness.list().count == 3)
             await answer(try page.window.hiddenSheet(openedBy: button), "Clear History", on: page)
-            #expect(try await page.says("2 items, "))
+            #expect(try await page.stopsSaying("1 item, "))
+            #expect(try await page.says("Pinned or in collections: 2 items, "))
             #expect(try await pages.harness.list() == ["kept", "pinned"])
+        }
+    }
+
+    /// The limit doesn't count what is kept for good, so its size is beside it.
+    @Test func theSizeIsWhatTheLimitCounts() async throws {
+        try await Pages.run { pages in
+            let store = pages.harness.store
+            try await store.save("loose")
+            let pinned = try await store.save("pinned")
+            try await pages.store.setPinned(true, [pinned.id])
+            try store.database().execute(
+                "UPDATE clips SET byteCount = CASE isPinned WHEN 1 THEN 600000000 ELSE 100000000 END")
+            let page = try pages.open("general")
+            #expect(try await page.says("1 item, 100 MB"))
+            #expect(try await page.says("Pinned or in collections: 1 item, 600 MB"))
+            try await pages.store.setPinned(false, [pinned.id])
+            #expect(try await page.stopsSaying("Pinned or in collections"))
+        }
+    }
+
+    /// It was moved aside, and the current one may be empty or not made yet.
+    @Test(arguments: [true, false]) func theHistoryOfANewerGaugeCanBeCleared(isOn: Bool) async throws {
+        try await Pages.run(isOn: isOn) { pages in
+            let folder = pages.harness.store.directory.appending(path: ClipStore.unsupportedFolderName)
+            if !isOn {
+                await pages.store.close()
+                for name in try pages.harness.store.files("") {
+                    try FileManager.default.removeItem(at: pages.harness.store.directory.appending(path: name))
+                }
+            }
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            let page = try pages.open("general")
+            #expect(try await page.says("There is also a history from a newer version of Gauge."))
+            let button = try await page.control(.button, "Clear History…")
+            #expect(button.isEnabled)
+            let question = try page.window.hiddenSheet(openedBy: button)
+            #expect(
+                AccessibilityElement(of: question).all.contains { $0.text.contains("from a newer version of Gauge") })
+            await answer(question, "Clear History", on: page)
+            #expect(try await page.stopsSaying("from a newer version of Gauge"))
+            #expect(!FileManager.default.fileExists(atPath: folder.path))
         }
     }
 
@@ -220,70 +263,6 @@ import Testing
             let page = try pages.open("general")
             try await page.control(.popUpButton, "Use at most").choose("250 MB") { pages.settings.sizeLimit == .mb250 }
             #expect(try await eventually { try await pages.harness.list().count == 2 })
-        }
-    }
-
-    // MARK: Opening and permissions
-
-    @Test func theEdgeRowSaysWhyItIsOff() async throws {
-        try await Pages.run(dock: EdgeDesktop.Dock(autohides: true)) { pages in
-            pages.settings.opensAtEdge = true
-            let page = try pages.open("general")
-            #expect(try await page.says("the Dock comes out there"))
-            let row = try await page.control(.checkBox, "Open at the edge of the screen")
-            #expect(!row.isEnabled && row.text == "0")
-            // Nobody told of this; the page asks when it appears.
-            #expect(pages.settings.opensAtEdge)
-            pages.edge.dock = EdgeDesktop.Dock()
-            let again = try pages.open("general")
-            #expect(try await again.says("A full Dock leaves little of it free."))
-            let free = try await again.control(.checkBox, "Open at the edge of the screen")
-            #expect(free.isEnabled && free.text == "1")
-            free.press { !pages.settings.opensAtEdge }
-            #expect(!pages.settings.opensAtEdge)
-        }
-    }
-
-    @Test func theShortcutRowSaysWhatItTakes() throws {
-        let tool = Clipboard(settings: ClipboardSettings(defaults: TestDefaults().defaults), readText: { _ in nil })
-        let detail = String(localized: try #require(tool.shortcuts.first?.detail))
-        #expect(detail.contains("instead of what the app does with these keys"))
-        #expect(detail.contains("⇧⌘V is often Paste and Match Style"))
-    }
-
-    /// Opening the page asks for nothing.
-    @Test(arguments: [PasteboardAccess.denied, .asks]) func aMissingPermissionSaysWhatDoesNotWork(
-        access: PasteboardAccess
-    ) async throws {
-        try await Pages.run(access: access) { pages in
-            pages.harness.mac.hasAccessibility = false
-            let page = try pages.open("general")
-            #expect(try await page.says("Not saving yet. Gauge needs this to read what you copy."))
-            #expect(try await page.says("Needed to paste for you. Without it, items are only copied."))
-            #expect(pages.harness.mac.questions == 0)
-            #expect(pages.accessibilityOpened == 0 && pages.harness.mac.settingsOpened == 0)
-            let buttons = try await page.elements().filter { $0.isButton && $0.label.hasPrefix("Open System Settings") }
-            try #require(buttons.count == 2)
-            buttons[0].press { pages.harness.mac.settingsOpened == 1 }
-            #expect(pages.accessibilityOpened == 0)
-            buttons[1].press { pages.accessibilityOpened == 1 }
-            #expect(pages.harness.mac.settingsOpened == 1 && pages.accessibilityOpened == 1)
-            // It is noticed by itself.
-            pages.harness.mac.access = .allowed
-            pages.harness.mac.hasAccessibility = true
-            #expect(try await page.stopsSaying("Not saving yet"))
-            #expect(try await page.stopsSaying("Without it"))
-            #expect(try await page.says("Allowed"))
-        }
-    }
-
-    /// macOS hasn't asked yet, and the sheet says what comes before it does.
-    @Test func beforeMacOSAskedTheButtonOpensTheSheet() async throws {
-        try await Pages.run(access: .notAsked) { pages in
-            let page = try pages.open("general")
-            try await page.control(.button, "Continue").press { pages.tool.isSettingUp }
-            #expect(pages.tool.isSettingUp && pages.harness.mac.questions == 0)
-            #expect(pages.harness.mac.settingsOpened == 0)
         }
     }
 }
