@@ -66,6 +66,14 @@ import Testing
         }
     }
 
+    @Test func pausedBeforeMacOSAsked() async throws {
+        try await SettingsPages.run(access: .notAsked) { pages in
+            pages.harness.recorder.isPaused = true
+            try await fill(pages)
+            try await draw("general", pages, named: "general-not-asked-paused", height: 860)
+        }
+    }
+
     @Test(arguments: [true, false]) func aFailedClearing(isOn: Bool) async throws {
         try await SettingsPages.run(isOn: isOn) { pages in
             try await fill(pages)
