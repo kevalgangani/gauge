@@ -51,6 +51,8 @@ final class PanelModel {
     @ObservationIgnored var addToQueue: ([Clip]) -> Void = { _ in }
     /// Fetches the preview of a link again.
     @ObservationIgnored var refresh: (Int64) async -> Void = { _ in }
+    /// Gets an item whose text the user changed.
+    @ObservationIgnored var wasEdited: (Clip) -> Void = { _ in }
     /// Gives the text in a picture, or nil when it finds none.
     @ObservationIgnored var readImage: (Int64) async -> String? = { _ in nil }
     @ObservationIgnored var showInFinder: ([URL]) -> Void = { _ in }

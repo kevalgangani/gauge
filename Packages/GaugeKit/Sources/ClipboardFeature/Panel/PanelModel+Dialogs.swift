@@ -36,7 +36,7 @@ extension PanelModel {
     /// Makes `text` the content of `id`. One with nothing but space in it isn't saved.
     func saveText(_ text: String, of id: Int64) async {
         guard !text.allSatisfy(\.isWhitespace) else { return }
-        await closing { _ = try await $0.replaceText(id, with: text) }
+        await closing { wasEdited(try await $0.replaceText(id, with: text)) }
     }
 
     /// Names `id`; an empty name takes away the one it has.

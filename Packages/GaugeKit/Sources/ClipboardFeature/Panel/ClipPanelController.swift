@@ -12,6 +12,8 @@ final class ClipPanelController {
     private(set) var isOpen = false
     /// Opens the menu with all actions.
     var showMenu: () -> Void = {}
+    /// Runs each time it was opened, once the list is there, as both need the store.
+    var onOpen: () -> Void = {}
 
     private let desktop: PanelDesktop
     /// A new number each time it is opened.
@@ -75,6 +77,7 @@ final class ClipPanelController {
             await loading.value
             guard isOpen, opening == self.opening else { return }
             updateShadow()
+            onOpen()
         }
     }
 
