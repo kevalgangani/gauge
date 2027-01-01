@@ -95,6 +95,10 @@ public final class Clipboard: SettingsTool {
         if !settings.isEnabled { panel?.close() }
     }
 
+    /// In a process that was started only to make a picture small: does so and ends it. Call it before anything else of
+    /// the app starts.
+    public nonisolated static func makePictureSmallIfAsked() { PictureHelper.runIfAsked() }
+
     /// Waits for the copy that is being saved, and ends all else.
     public func flush() async {
         let ending = Task { [imageText] in await imageText?.flush() }

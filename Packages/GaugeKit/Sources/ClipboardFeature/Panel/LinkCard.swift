@@ -39,7 +39,7 @@ struct LinkCard: View {
         case .waiting: LoadingBar(radius: 0)
         case .ready:
             if let image = preview?.imageFile {
-                CardPicture(source: .preview(image, clip: clip.id, Self.picture)) { isLoading in
+                CardPicture(source: .preview(image, clip: clip.id, Self.picture), date: clip.date) { isLoading in
                     if isLoading { LinkGround() } else { LinkPlate { chain } }
                 }
                 .scaledToFill()
@@ -60,7 +60,7 @@ struct LinkCard: View {
         let letter = Text(verbatim: CardText.site(of: clip).prefix(1).uppercased())
             .font(.system(size: 22, weight: .bold))
         if let icon = preview?.iconFile {
-            CardPicture(source: .preview(icon, clip: clip.id, LinkPlate<Text>.size)) { isLoading in
+            CardPicture(source: .preview(icon, clip: clip.id, LinkPlate<Text>.size), date: clip.date) { isLoading in
                 if !isLoading { letter }
             }
             .scaledToFill()

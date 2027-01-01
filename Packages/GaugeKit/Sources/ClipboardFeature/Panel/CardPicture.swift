@@ -10,6 +10,8 @@ struct CardPicture<Placeholder: View>: View {
     }
 
     let source: Source
+    /// When its item was last used. The newest are loaded first.
+    let date: Date
     /// Gets whether it is still loading.
     @ViewBuilder let placeholder: (Bool) -> Placeholder
 
@@ -38,9 +40,10 @@ struct CardPicture<Placeholder: View>: View {
     private func load() async -> CGImage? {
         guard let pictures else { return nil }
         switch source {
-        case .clip(let id, let side): return await pictures.thumbnails.picture(id, side: side, scale: scale)
+        case .clip(let id, let side): return await pictures.thumbnails.picture(id, side: side, scale: scale, date: date)
         case .preview(let name, let id, let size):
-            return await pictures.thumbnails.picture(at: pictures.file(name), of: id, covering: size, scale: scale)
+            return await pictures.thumbnails.picture(
+                at: pictures.file(name), of: id, covering: size, scale: scale, date: date)
         }
     }
 }

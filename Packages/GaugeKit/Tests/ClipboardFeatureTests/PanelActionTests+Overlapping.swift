@@ -1,3 +1,4 @@
+import Carbon.HIToolbox
 import Foundation
 import GaugeTestSupport
 import Testing
@@ -216,6 +217,31 @@ extension PanelActionTests {
             await pasting.value
             await copying.value
             // Either may be done first. A paste would end with "press".
+            #expect(harness.mac.log.last { $0 != "released" } == "write")
+        }
+    }
+
+    /// A key takes its turn when it is pressed, not when its work begins: what comes right after it wins.
+    @Test(arguments: [false, true]) func aCopyRightAfterAKeyThatPastesWins(_ isQuickPaste: Bool) async throws {
+        try await WindowHarness.run { window async throws in
+            let (model, harness) = (window.model, window.harness)
+            try await window.open(with: "pear 1", "pear 2")
+            let id = try harness.id("pear 1")
+            let busy = await harness.keepStoreBusy()
+            if isQuickPaste {
+                #expect(try window.press("2", kVK_ANSI_2, .command))
+            } else {
+                try window.press("\r", kVK_Return)
+            }
+            let release = Task {
+                try await Task.sleep(for: .milliseconds(50))
+                harness.store.letGo()
+            }
+            // This takes its turn before anything else can run on the main thread.
+            await model.perform(.copy, on: [id])
+            try await release.value
+            try await busy.value
+            try await Task.sleep(for: .milliseconds(100))
             #expect(harness.mac.log.last { $0 != "released" } == "write")
         }
     }

@@ -25,14 +25,18 @@ extension Processes {
     /// `proc_pid_rusage` call each, no privileges needed for the user's own); skips pids that fail.
     public static func memoryFootprints() -> [ProcessMemoryFootprint] {
         allPIDs().compactMap { pid in
-            var usage = rusage_info_v4()
-            let status = withUnsafeMutablePointer(to: &usage) {
-                $0.withMemoryRebound(to: rusage_info_t?.self, capacity: 1) {
-                    proc_pid_rusage(pid, RUSAGE_INFO_V4, $0)
-                }
-            }
-            guard status == 0 else { return nil }
-            return ProcessMemoryFootprint(pid: pid, name: name(of: pid), bytes: usage.ri_phys_footprint)
+            memoryFootprint(of: pid).map { ProcessMemoryFootprint(pid: pid, name: name(of: pid), bytes: $0) }
         }
+    }
+
+    /// The physical footprint of the process `pid`, in bytes; nil when it can't be read.
+    static func memoryFootprint(of pid: Int32) -> UInt64? {
+        var usage = rusage_info_v4()
+        let status = withUnsafeMutablePointer(to: &usage) {
+            $0.withMemoryRebound(to: rusage_info_t?.self, capacity: 1) {
+                proc_pid_rusage(pid, RUSAGE_INFO_V4, $0)
+            }
+        }
+        return status == 0 ? usage.ri_phys_footprint : nil
     }
 }

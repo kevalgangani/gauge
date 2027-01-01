@@ -63,13 +63,13 @@ import os
     @Test(arguments: [
         (UTType.jpeg, false, 12_000.0, 9_000.0, true), (.png, false, 18_048, 3_384, true),
         (.png, false, 16_000, 16_000, false), (.png, true, 6_016, 3_384, true), (.png, true, 16_000, 16_000, false),
-        (.gif, false, 12_000, 9_000, false), (.webP, false, 12_000, 9_000, false), (.heic, false, 12_000, 9_000, true),
+        (.gif, false, 12_000, 9_000, false), (.webP, false, 12_000, 9_000, false), (.heic, false, 100, 100, false),
         (.png, false, 1e300, 1e300, false),
     ]) func largePhotosAndScreenshotsAreDecoded(
         _ type: UTType, _ isInterlaced: Bool, _ width: Double, _ height: Double, _ isDecoded: Bool
     ) {
         let size = CGSize(width: width, height: height)
-        #expect(Thumbnails.canDecode(type.identifier, size, isInterlaced: isInterlaced) == isDecoded)
+        #expect(PictureDecoder.canDecode(type.identifier, size, isInterlaced: isInterlaced) == isDecoded)
     }
 
     @Test func picturesAreMadeOneAtATime() async throws {
