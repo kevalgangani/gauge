@@ -137,12 +137,18 @@ final class QueueBoxController {
     private func place() {
         guard let panel, let screen else { return }
         let room = CGSize(width: QueuePanel.width, height: QueuePanel.limit(in: screen.visible))
-        let height = NSHostingController(rootView: QueueBox(queue: queue)).sizeThatFits(in: room).height
-        let frame = QueuePanel.frame(height: min(height.rounded(.up), room.height), in: screen.visible)
+        let frame = QueuePanel.frame(height: height(in: room), in: screen.visible)
         guard frame != panel.frame else { return }
         panel.setFrame(frame, display: true)
         // It follows the shape of what is drawn, which macOS only looks at when told to.
         panel.invalidateShadow()
+    }
+
+    private func height(in room: CGSize) -> CGFloat {
+        // Measuring lays out every row, which takes longer with each, and these fill the room in any case.
+        guard CGFloat(queue.entries.count) * QueueRow.height < room.height else { return room.height }
+        let size = NSHostingController(rootView: QueueBox(queue: queue)).sizeThatFits(in: room)
+        return min(size.height.rounded(.up), room.height)
     }
 
     /// Follows its screen when the Dock or the resolution changes, and goes to the main one when its own is gone.

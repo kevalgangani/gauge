@@ -116,10 +116,13 @@ import Testing
             let host = try #require(panel.contentView)
             /// The middle of the row that VoiceOver calls `label`.
             @MainActor func row(_ label: String) async throws -> CGPoint {
-                var found: CGRect?
+                var (found, times): (CGRect?, Int) = (nil, 0)
+                // Until it stays where it is, as the window grows with the rows.
                 _ = await waitUntil {
-                    found = AccessibilityElement(of: host).all.first { $0.label == label }?.frame
-                    return found?.isEmpty == false
+                    let now = AccessibilityElement(of: host).all.first { $0.label == label }?.frame
+                    times = now == found && now?.isEmpty == false ? times + 1 : 0
+                    found = now
+                    return times == 10
                 }
                 let frame = panel.convertFromScreen(try #require(found))
                 return CGPoint(x: frame.midX, y: frame.midY)
