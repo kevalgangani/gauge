@@ -142,11 +142,12 @@ import os
             "&a=b",
             "%CC%81",
         ])
-    func aLongAddressIsCheckedSoon(_ part: String) async throws {
-        for start in ["", "?q=", "?"] {
-            try await expectLinearTime(small: 2_000, large: 8_000) { size in
-                _ = try await ask("https://a.com/\(start)" + String(repeating: part, count: size / part.utf8.count))
-            }
+    func aLongAddressIsCheckedSoon(_ part: String) {
+        expectLinearTime(small: 2_000, large: 8_000) { size in
+            let text = String(repeating: part, count: size / part.utf8.count)
+            _ = LinkWords.allow(host: "a.com", path: "/" + text, query: "")
+            _ = LinkWords.allow(host: "a.com", path: "", query: text)
+            _ = LinkWords.allow(host: "a.com", path: "", query: "r=" + text)
         }
     }
 
