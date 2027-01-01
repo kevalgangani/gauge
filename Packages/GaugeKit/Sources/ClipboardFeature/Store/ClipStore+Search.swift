@@ -18,6 +18,17 @@ extension ClipStore {
         }
     }
 
+    /// Those of `ids` that are there, in the order of the list.
+    func clips(_ ids: [Int64]) throws -> [Clip] {
+        try reading { database in
+            let list = ids.map { String($0) }.joined(separator: ",")
+            return try database.rows(
+                // not a text: SQL
+                "\(Self.selectClips) WHERE clips.id IN (SELECT value FROM json_each(?)) ORDER BY position DESC",
+                "[\(list)]", read: Self.clip(from:))
+        }
+    }
+
     /// How many items ``clips(_:kind:matching:offset:limit:)`` can list.
     func count(_ filter: ClipFilter, kind: ClipKind?, matching: String) throws -> Int {
         let (condition, values) = Self.condition(filter, kind: kind, matching: matching)

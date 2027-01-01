@@ -73,6 +73,9 @@ final class PanelModel {
     @ObservationIgnored var showInFinder: ([URL]) -> Void = { _ in }
     @ObservationIgnored var quickLook: (Clip) -> Void = { _ in }
 
+    /// Finds the files of an item that are still there.
+    @ObservationIgnored var findFiles: @Sendable (Copied) async -> [URL] = { await $0.foundFiles() }
+
     @ObservationIgnored let store: ClipStore
     @ObservationIgnored let recorder: Recorder
     @ObservationIgnored let paster: Paster
@@ -103,14 +106,17 @@ final class PanelModel {
     @ObservationIgnored private var startsSelection = true
     /// What a stopped paste left.
     @ObservationIgnored private var left: [Int64] = []
-    /// Whether the user selected or searched for something since it was opened.
+    /// The steps of arrow keys that came before the list they are meant for.
+    @ObservationIgnored private var steps: [Int] = []
+    /// Whether the user selected, searched for or did something since it was opened.
     @ObservationIgnored private var hasChosen = false
     /// Where a range begins.
     @ObservationIgnored private var anchor: Int64?
 
     /// The items whose files were looked for, with the date they had then.
-    @ObservationIgnored private var lookedFor: [Int64: Date] = [:]
-    @ObservationIgnored private var looking: Task<Void, Never>?
+    @ObservationIgnored var lookedFor: [Int64: Date] = [:]
+    /// The same for those that are looked for now, in whichever opening that began.
+    @ObservationIgnored var beingLookedFor: [Int64: Date] = [:]
 
     init(
         store: ClipStore, recorder: Recorder, paster: Paster, settings: ClipboardSettings,
@@ -137,7 +143,7 @@ final class PanelModel {
         (search, filter, kind) = ("", .all, nil)
         if shown != query { (clips, total) = ([], 0) }
         (shown, needsAll, limit) = (nil, true, Self.pageSize)
-        (startsSelection, hasChosen, lookedFor) = (true, false, [:])
+        (startsSelection, hasChosen, lookedFor, steps) = (true, false, [:], [])
         isOpen = true
         listening = Task { [weak self, changes = store.changes()] in
             for await _ in changes { await self?.load() }
@@ -152,7 +158,6 @@ final class PanelModel {
         listening?.cancel()
         typing?.cancel()
         typing = nil
-        looking?.cancel()
         reading += 1
         (dialog, problem) = (nil, nil)
         revealed = []
@@ -165,7 +170,7 @@ final class PanelModel {
     /// Whether `clip` is hidden now. Then it has nothing of its content.
     func isHidden(_ clip: Clip) -> Bool { clip.isSecret && !revealed.contains(clip.id) }
 
-    private func presentable(_ clip: Clip) -> Clip { isHidden(clip) ? clip.withoutContent : clip }
+    func presentable(_ clip: Clip) -> Clip { isHidden(clip) ? clip.withoutContent : clip }
 
     /// Shows the content of `id` until the panel closes.
     func reveal(_ id: Int64) async throws {
@@ -214,7 +219,7 @@ final class PanelModel {
         // What is being read is of another list.
         reading += 1
         (needsAll, limit) = (true, Self.pageSize)
-        (startsSelection, hasChosen, left) = (true, true, [])
+        (startsSelection, hasChosen, left, steps) = (true, true, [], [])
         typing?.cancel()
         typing = Task { [weak self, sleep = recorder.mac.sleep] in
             if pause > .zero { await sleep(pause) }
@@ -263,6 +268,7 @@ final class PanelModel {
             limit = max(Self.pageSize, clips.count)
             // They aren't what was searched for.
             if shown != nil, query != shown { (clips, total) = ([], 0) }
+            steps = []
             if startsSelection { selection = clips.first.map { [$0.id] } ?? [] }
         }
     }
@@ -280,6 +286,9 @@ final class PanelModel {
             let kept = left.filter(listed.contains)
             selection = kept.isEmpty ? new.first.map { [$0.id] } ?? [] : kept
             (startsSelection, left, anchor) = (false, [], selection.last)
+            let steps = steps
+            for step in steps { move(step) }
+            self.steps = []
         } else {
             // The neighbors in another list say nothing.
             repairSelection(from: isOther ? [] : old)
@@ -325,14 +334,34 @@ extension PanelModel {
         selection = clips.map(\.id)
     }
 
-    /// Selects the item `step` places after the one in focus, or the one at the end.
+    /// Whether a list is on its way that decides what is selected. What is selected until then is of another one.
+    var awaitsSelection: Bool { startsSelection && (typing != nil || loading != nil) }
+
+    /// Selects the item `step` places after the one in focus, or the one at the end. Right after typing, that is one of
+    /// the results.
     func move(_ step: Int) {
+        if awaitsSelection {
+            hasChosen = true
+            steps.append(step)
+            return
+        }
         guard !clips.isEmpty else { return }
         let place = clips.firstIndex { $0.id == selection.last }.map { $0 + step } ?? 0
         select(clips[min(max(place, 0), clips.count - 1)].id, extending: false, range: false)
     }
 
-    private func choose() { (startsSelection, hasChosen, left) = (false, true, []) }
+    private func choose() { (startsSelection, hasChosen, left, steps) = (false, true, [], []) }
+
+    /// The user is about to do something with what is selected, so nothing else is selected by itself.
+    func noteChoice() { hasChosen = true }
+
+    /// What a menu with all actions is for, to be asked when it opens and given to ``perform(_:on:)`` with the action.
+    /// Right after typing, it waits for the results. Empty when there is nothing, or the panel was closed.
+    func idsForMenu() async -> [Int64] {
+        guard await isReady() else { return [] }
+        choose()
+        return selection
+    }
 
     /// Selects what a stopped paste left: the next time the panel opens, or now if the user opened it meanwhile and
     /// chose nothing.
@@ -355,23 +384,6 @@ extension PanelModel {
         let next = old[place...].first { listed.contains($0.id) } ?? old[..<place].last { listed.contains($0.id) }
         selection = (next ?? clips.first).map { [$0.id] } ?? []
         anchor = selection.last
-    }
-
-    // MARK: Files
-
-    /// Looks for the files of `clips`, once at each opening and after they were copied again, one after the other.
-    private func lookForFiles(of clips: [Clip]) {
-        let unknown = clips.filter { $0.kind == .files && lookedFor[$0.id] != $0.date }
-        guard !unknown.isEmpty else { return }
-        for clip in unknown { lookedFor[clip.id] = clip.date }
-        looking = Task { [weak self, store, before = looking] in
-            await before?.value
-            for clip in unknown where !Task.isCancelled {
-                guard let content = try? await store.content(clip.id) else { continue }
-                let isGone = await content.foundFiles().isEmpty
-                if !Task.isCancelled { self?.setMissing(clip.id, isGone) }
-            }
-        }
     }
 
     func setMissing(_ id: Int64, _ isMissing: Bool) {

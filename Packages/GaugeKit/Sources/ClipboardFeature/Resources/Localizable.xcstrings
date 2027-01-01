@@ -369,6 +369,9 @@
     "That didn't work" : {
       "comment" : "Clipboard, the panel with everything that was copied, in the line at the bottom: what the user chose last, such as pinning or copying an item, couldn't be done."
     },
+    "The files can't be found" : {
+      "comment" : "Clipboard, a notice on the screen for a few seconds, and the reason why 'Paste' and other commands are off: the files of the chosen items were deleted or moved to the Trash, or are on a disk that isn't connected. It can be one file."
+    },
     "The history can't be read" : {
       "comment" : "Clipboard, the panel with everything that was copied: something is wrong, and the items can't be shown. In place of the cards when there are none, or in the line at the bottom, beside the button 'Try Again'."
     },

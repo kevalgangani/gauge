@@ -15,22 +15,38 @@ enum PanelAction: Hashable {
 
 /// What the user does with the selected items.
 extension PanelModel {
-    /// What can be done with `ids`, in the order of the menu. Of several items only what all of them have.
-    func actions(for ids: [Int64]) -> [PanelAction] {
-        let chosen = listed(ids)
+    /// What can be done with `ids`, in the order of the menu. Of several items only what all of them have. Some of it
+    /// can be off for now, which ``refusal(of:for:)`` tells.
+    func actions(for ids: [Int64]) -> [PanelAction] { actions(of: listed(ids)) }
+
+    private func actions(of chosen: [Clip]) -> [PanelAction] {
         guard let first = chosen.first else { return [] }
-        let there = chosen.filter { !missing.contains($0.id) }
-        var actions: [PanelAction] = []
-        if !there.isEmpty {
-            actions += [.paste, .pastePlain]
-            if paster.canCopy(there.map(\.kind), plainText: false) { actions.append(.copy) }
-            actions.append(.addToQueue)
-        }
+        var actions: [PanelAction] = [.paste, .pastePlain, .copy, .addToQueue]
         if chosen.count == 1 { actions += ownActions(of: first) }
         actions.append(chosen.allSatisfy(\.isPinned) ? .unpin : .pin)
         actions += collections.map { .move($0.id) }
         if chosen.contains(where: { $0.collectionID != nil }) { actions.append(.move(nil)) }
         return actions + [.newCollection, .delete]
+    }
+
+    /// Why `action`, one of ``actions(for:)``, is off for `ids` now, in words for the user; nil when it can be done.
+    /// Files that are gone don't keep the other items from being pasted.
+    func refusal(of action: PanelAction, for ids: [Int64]) -> ClipboardNotice? {
+        refusal(of: action, with: listed(ids))
+    }
+
+    private func refusal(of action: PanelAction, with chosen: [Clip]) -> ClipboardNotice? {
+        let kinds = chosen.filter { !missing.contains($0.id) }.map(\.kind)
+        switch action {
+        case .paste, .pastePlain, .copy, .addToQueue, .showInFinder, .quickLook:
+            if kinds.isEmpty, !chosen.isEmpty { return .filesGone }
+        default: return nil
+        }
+        return switch action {
+        case .paste, .pastePlain: paster.refusal(toPaste: kinds, plainText: action == .pastePlain)
+        case .copy: paster.canCopy(kinds, plainText: false) ? nil : .notTogether
+        default: nil
+        }
     }
 
     /// What is only for one item. What would show a hidden one is left out.
@@ -46,10 +62,8 @@ extension PanelModel {
             actions.append(.openLink)
             if settings.linkPreviews { actions.append(.refreshPreview) }
         }
-        if !missing.contains(clip.id) {
-            if clip.kind == .files { actions.append(.showInFinder) }
-            if isShown { actions.append(.quickLook) }
-        }
+        if clip.kind == .files { actions.append(.showInFinder) }
+        if isShown { actions.append(.quickLook) }
         return actions
     }
 
@@ -59,24 +73,58 @@ extension PanelModel {
         return clips.filter { ids.contains($0.id) }
     }
 
-    /// Does `action` with what is selected, if it can be done with that. Pinning what is pinned lets it go, as one key
-    /// does both.
-    func perform(_ action: PanelAction) async {
-        guard await isReady() else { return }
-        let offered = actions(for: selection)
-        let action = action == .pin && !offered.contains(.pin) ? .unpin : action
-        let chosen = listed(selection)
-        guard offered.contains(action), let clip = chosen.first else { return }
+    /// Does `action`, if it can be done, and says why not when it is off. Without `ids`, pinning what is pinned lets
+    /// it go, as one key does both.
+    ///
+    /// `ids`: what it is for, as a menu or dialog has it. They needn't be selected or listed any more, and those that
+    /// were deleted are left out. Without them it is for what is selected. Right after typing it waits for the results
+    /// then, but deletes nothing: nobody has seen what that would be.
+    func perform(_ action: PanelAction, on ids: [Int64]? = nil) async {
+        noteChoice()
+        // A menu says which of the two it means.
+        let isToggle = action == .pin && ids == nil
+        let ids = ids ?? (action == .delete ? idsToDelete : nil)
+        guard let chosen = await chosen(ids), let clip = chosen.first else { return }
+        let offered = actions(of: chosen)
+        let action = isToggle && !offered.contains(.pin) ? .unpin : action
+        guard offered.contains(action) else { return }
         problem = nil
+        if let refusal = refusal(of: action, with: chosen) { return paster.explain(refusal) }
         let there = chosen.filter { !missing.contains($0.id) }
         switch action {
         case .paste, .pastePlain: await paste(there, plainText: action == .pastePlain)
         case .copy: await copy(there)
         // The queue stays when the panel closes, and hides what is hidden.
         case .addToQueue: addToQueue(there.map { $0.isSecret ? $0.withoutContent : $0 })
-        case .edit, .rename, .newCollection: ask(action, about: clip)
+        case .edit, .rename, .newCollection: ask(action, about: chosen)
         case .alwaysShow, .pin, .unpin, .move, .delete: await change(chosen.map(\.id), by: action)
         default: await look(at: clip, by: action)
+        }
+    }
+
+    /// Begins `action` for a key that is pressed now. What is deleted is decided at once, and not when the action
+    /// begins.
+    @discardableResult
+    func press(_ action: PanelAction) -> Task<Void, Never> {
+        let ids = action == .delete ? idsToDelete : nil
+        return Task { await perform(action, on: ids) }
+    }
+
+    private var idsToDelete: [Int64] { awaitsSelection ? [] : selection }
+
+    /// The items for `ids`, or for what is selected, as they are in the list. Nil when the panel was closed meanwhile.
+    private func chosen(_ ids: [Int64]?) async -> [Clip]? {
+        guard let ids else { return await isReady() ? listed(selection) : nil }
+        let (opening, listed) = (opening, listed(ids))
+        // The others were deleted, or the list is of something else now.
+        guard isOpen, listed.count < Set(ids).count else { return isOpen ? listed : nil }
+        do {
+            let found = try await store.clips(ids)
+            return isOpen && opening == self.opening ? found.map(presentable) : nil
+        } catch {
+            log(error)
+            fail(in: opening)
+            return nil
         }
     }
 
@@ -87,11 +135,12 @@ extension PanelModel {
         await perform(.paste)
     }
 
-    private func ask(_ action: PanelAction, about clip: Clip) {
+    private func ask(_ action: PanelAction, about chosen: [Clip]) {
+        guard let clip = chosen.first else { return }
         switch action {
         case .edit: dialog = .edit(clip)
         case .rename: dialog = .rename(clip)
-        default: dialog = .newCollection(for: selection)
+        default: dialog = .newCollection(for: chosen.map(\.id))
         }
     }
 
@@ -99,16 +148,17 @@ extension PanelModel {
 
     private func paste(_ clips: [Clip], plainText: Bool) async {
         guard !isPasting else { return }
+        let app = app
+        let items = await contents(of: clips)
+        // The user may have pressed the key again.
+        guard !items.isEmpty, !isPasting else { return }
         isPasting = true
         defer {
             isPasting = false
             if !isOpen { recorder.resumeCleaning() }
         }
-        let (opening, app) = (opening, app)
-        let items = await contents(of: clips)
-        guard !items.isEmpty, isOpen, opening == self.opening else { return }
         // A mix that can't be pasted now is refused with the panel open, and stays selected.
-        if paster.canPaste || paster.canCopy(items.map(\.content.kind), plainText: plainText) {
+        if paster.refusal(toPaste: items.map(\.content.kind), plainText: plainText) == nil {
             closePanel()
             didClose()
         }
@@ -123,33 +173,40 @@ extension PanelModel {
         await keepSelected(items.dropFirst(done).map(\.id))
     }
 
-    /// Copies also when the panel is closed right after the key.
+    /// Copies also when the panel is closed right after the key, but not over what was copied meanwhile.
     private func copy(_ clips: [Clip]) async {
-        let items = await contents(of: clips)
-        guard !items.isEmpty, paster.copy(items.map(\.content), plainText: false) == .copied else { return }
+        let count = recorder.mac.changeCount()
+        let items = await contents(of: clips, evenIfClosed: true)
+        guard !items.isEmpty, recorder.mac.changeCount() == count,
+            paster.copy(items.map(\.content), plainText: false) == .copied
+        else { return }
         await moveToFront(items.map(\.id))
         await load()
     }
 
     /// All that was copied as `clips`. What is gone is left out, and when that is everything, ``problem`` says so.
-    private func contents(of clips: [Clip]) async -> [(id: Int64, content: Copied)] {
+    /// Nothing when the panel was closed meanwhile, unless `evenIfClosed`.
+    private func contents(
+        of clips: [Clip], evenIfClosed: Bool = false
+    ) async -> [(id: Int64, content: Copied)] {
+        let opening = opening
+        func isOver() -> Bool { !evenIfClosed && (!isOpen || opening != self.opening) }
         // Writing the file anew can take seconds.
         store.interruptCleaning()
         var contents: [(id: Int64, content: Copied)] = []
         do {
             for clip in clips {
                 guard let content = try await store.content(clip.id) else { continue }
-                if content.kind == .files, await content.foundFiles().isEmpty {
-                    setMissing(clip.id, true)
-                } else {
-                    contents.append((clip.id, content))
-                }
+                let isGone = content.kind == .files ? await findFiles(content).isEmpty : false
+                if isOver() { return [] }
+                if isGone { setMissing(clip.id, true) } else { contents.append((clip.id, content)) }
             }
         } catch {
             log(error)
             contents = []
         }
-        if contents.isEmpty { fail() }
+        if isOver() { return [] }
+        if contents.isEmpty { fail(in: opening) }
         return contents
     }
 
@@ -161,27 +218,31 @@ extension PanelModel {
     // MARK: Looking at one
 
     private func look(at clip: Clip, by action: PanelAction) async {
+        let opening = opening
         switch action {
         case .showHidden:
             do { try await reveal(clip.id) } catch {
                 log(error)
-                fail()
+                fail(in: opening)
             }
         case .copyImageText: await copyImageText(of: clip)
         case .openLink: await openLink(clip)
         case .refreshPreview: await refresh(clip.id)
         case .showInFinder:
             guard let content = await contents(of: [clip]).first?.content else { return }
-            showInFinder(await content.foundFiles())
+            showInFinder(await findFiles(content))
         case .quickLook: quickLook(clip)
         default: break
         }
     }
 
     private func copyImageText(of clip: Clip) async {
+        let (opening, count) = (opening, recorder.mac.changeCount())
         var text = clip.imageText
+        // This can take seconds, in which the user may have copied something else.
         if text == nil { text = await readImage(clip.id) }
-        guard let text, !text.isEmpty else { return fail() }
+        guard let text, !text.isEmpty else { return fail(in: opening) }
+        guard recorder.mac.changeCount() == count else { return }
         let copied = Copied(kind: .text, text: text, forms: [ClipForm(plainText: text)], source: ClipSource())
         _ = paster.copy([copied], plainText: true)
     }
@@ -212,29 +273,25 @@ extension PanelModel {
     /// Changes something in the store and shows it. False when that failed, and ``problem`` says so.
     @discardableResult
     func change(_ body: (ClipStore) async throws -> Void) async -> Bool {
+        let opening = opening
         problem = nil
         do {
             try await body(store)
         } catch {
             log(error)
-            fail()
+            fail(in: opening)
             return false
         }
         await load()
         return true
     }
 
-    /// Says that what the user wanted wasn't done.
-    func fail() { if isOpen { problem = .action } }
+    /// Says that what the user wanted wasn't done, unless that was in an `opening` that is over.
+    func fail(in opening: Int? = nil) { if isOpen, (opening ?? self.opening) == self.opening { problem = .action } }
 
     /// The errors of the store have codes only.
     func log(_ error: any Error, in function: StaticString = #function) {
         ClipFiles.logger.error(
             "The panel's \(function, privacy: .public) failed: \(String(describing: error), privacy: .public)")
     }
-}
-
-extension Copied {
-    /// Its files that are still there, looked for off the main thread: a slow disk can take its time.
-    @concurrent func foundFiles() async -> [URL] { ClipJoiner.urls(of: self) }
 }

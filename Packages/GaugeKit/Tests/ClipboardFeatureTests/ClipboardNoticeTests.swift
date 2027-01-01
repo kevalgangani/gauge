@@ -16,6 +16,7 @@ import Testing
     @Test func itSaysWhatToDo() {
         #expect(lines(.copied) == ["Copied. Press ⌘V to paste."])
         #expect(lines(.notTogether) == ["These can't be pasted together right now", "Paste them one at a time."])
+        #expect(lines(.filesGone) == ["The files can't be found"])
         #expect(lines(.failed) == ["That couldn't be copied"])
     }
 
@@ -30,7 +31,7 @@ import Testing
     @Test func pictures() async throws {
         let notices: [(ClipboardNotice, String)] = [
             (.copied, "copied"), (.needsAccessibility, "needs-accessibility"), (.notTogether, "not-together"),
-            (.failed, "failed"),
+            (.failed, "failed"), (.filesGone, "files-gone"),
         ]
         for (notice, name) in notices {
             let view = ClipboardNoticeView(notice: notice).fixedSize().padding(20)

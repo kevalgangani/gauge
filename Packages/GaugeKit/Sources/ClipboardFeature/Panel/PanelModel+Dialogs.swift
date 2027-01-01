@@ -2,16 +2,16 @@ import Foundation
 
 /// What the panel's dialogs do once the user confirms them. Each closes its dialog when that worked.
 extension PanelModel {
-    /// The whole text of `id`, for editing; nil when it can't be read, and ``problem`` says so.
+    /// The whole text of `id`, for editing; nil when it can't be read, and ``problem`` says so. Also nil when the panel
+    /// was closed meanwhile.
     func text(of id: Int64) async -> String? {
+        let opening = opening
         problem = nil
-        do {
-            if let text = try await store.content(id)?.text { return text }
-        } catch {
-            log(error)
-        }
-        fail()
-        return nil
+        var text: String?
+        do { text = try await store.content(id)?.text } catch { log(error) }
+        guard isOpen, opening == self.opening else { return nil }
+        if text == nil { fail() }
+        return text
     }
 
     /// Makes `text` the content of `id`. One with nothing but space in it isn't saved.
@@ -44,22 +44,22 @@ extension PanelModel {
     /// ``problem`` says so.
     func addCollection(_ name: String, _ color: CollectionColor, for ids: [Int64]) async -> CollectionNameError? {
         if let error = nameError(name) { return error }
+        let opening = opening
         var refused: CollectionNameError?
         await closing { store in
             do {
-                let collection = try await store.addCollection(name, color)
-                try await store.move(ids, toCollection: collection.id)
+                _ = try await store.addCollection(name, color, with: ids)
             } catch let error as CollectionNameError {
                 refused = error
                 throw error
             }
         }
-        if refused != nil { problem = nil }
+        if refused != nil, opening == self.opening { problem = nil }
         return refused
     }
 
     private func closing(_ body: (ClipStore) async throws -> Void) async {
-        let asked = dialog
-        if await change(body), dialog == asked { dialog = nil }
+        let (asked, opening) = (dialog, opening)
+        if await change(body), dialog == asked, opening == self.opening { dialog = nil }
     }
 }
