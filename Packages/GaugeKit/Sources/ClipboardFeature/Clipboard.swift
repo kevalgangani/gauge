@@ -97,8 +97,8 @@ public final class Clipboard: SettingsTool {
         }
     }
 
-    /// Starts or stops the saving, the reading of pictures and the previews to match the settings. Turned off, it has no history
-    /// open.
+    /// Starts or stops the saving, the reading of pictures and the previews to match the settings. Turned off, it has
+    /// no history open.
     public func apply() {
         recorder?.apply()
         imageText?.apply()
