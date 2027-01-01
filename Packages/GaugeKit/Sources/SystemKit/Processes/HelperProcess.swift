@@ -5,11 +5,16 @@ import Foundation
 ///
 /// `Process.waitUntilExit()` isn't used: on macOS 27 it can wait forever for a process that ended, when a thread other
 /// than the one that started it waits.
-final class HelperProcess: @unchecked Sendable {
+public final class HelperProcess: @unchecked Sendable {
     /// How it ended.
-    struct Status: Equatable {
-        let reason: Process.TerminationReason
-        let code: Int32
+    public struct Status: Equatable, Sendable {
+        /// Whether it ended by itself or by a signal.
+        public let reason: Process.TerminationReason
+        /// What it ended with, or the signal.
+        public let code: Int32
+
+        /// An end with these.
+        public init(reason: Process.TerminationReason, code: Int32) { (self.reason, self.code) = (reason, code) }
     }
 
     /// How long it has to end after it was asked to, before it is killed.
@@ -22,6 +27,8 @@ final class HelperProcess: @unchecked Sendable {
 
     private let process: Process
     private let output: FileHandle
+    /// The most it may print.
+    private let most: Int
     /// All that follows is used only here.
     private let queue = DispatchQueue(label: "io.github.keval6706.gauge.helper", qos: .userInitiated)
     private var source: (any DispatchSourceRead)?
@@ -35,9 +42,13 @@ final class HelperProcess: @unchecked Sendable {
     private var readers: [CheckedContinuation<Data, Never>] = []
     private var waiters: [CheckedContinuation<Status?, Never>] = []
 
-    /// Starts `process`, which wasn't started before.
-    init(starting process: Process) throws {
+    /// Starts `process`, which wasn't started before, and gives it `input` to read. One that prints more than `most`
+    /// bytes is stopped, and its answer is empty.
+    public init(starting process: Process, input: Data? = nil, most: Int = .max) throws {
         self.process = process
+        self.most = most
+        let source = input.map { _ in Pipe() }
+        if let source { process.standardInput = source }
         let pipe = Pipe()
         output = pipe.fileHandleForReading
         process.standardOutput = pipe
@@ -53,10 +64,24 @@ final class HelperProcess: @unchecked Sendable {
             throw error
         }
         queue.async { self.startReading() }
+        if let input, let source { Self.write(input, to: source) }
+    }
+
+    /// Writes as fast as it is read. That ends with the process, whether it read all or not.
+    private static func write(_ input: Data, to pipe: Pipe) {
+        // Only the process reads. While this had the other end open too, nobody would notice that it is gone.
+        try? pipe.fileHandleForReading.close()
+        let handle = pipe.fileHandleForWriting
+        // Otherwise writing to one that is gone ends this process.
+        _ = fcntl(handle.fileDescriptor, F_SETNOSIGPIPE, 1)
+        DispatchQueue.global(qos: .userInitiated).async {
+            try? handle.write(contentsOf: input)
+            try? handle.close()
+        }
     }
 
     /// All it printed, once it ended or closed that.
-    func answer() async -> Data {
+    public func answer() async -> Data {
         await withCheckedContinuation { continuation in
             queue.async {
                 guard self.isRead else { return self.readers.append(continuation) }
@@ -66,7 +91,7 @@ final class HelperProcess: @unchecked Sendable {
     }
 
     /// How it ended; nil when it doesn't, although it was killed.
-    func end() async -> Status? {
+    public func end() async -> Status? {
         await withCheckedContinuation { continuation in
             queue.async {
                 guard self.isOver else { return self.waiters.append(continuation) }
@@ -76,7 +101,7 @@ final class HelperProcess: @unchecked Sendable {
     }
 
     /// Ends it, by force if it takes too long. Returns at once.
-    func stop() { queue.async { self.stopNow() } }
+    public func stop() { queue.async { self.stopNow() } }
 
     // MARK: On the queue
 
@@ -121,6 +146,11 @@ final class HelperProcess: @unchecked Sendable {
         while true {
             let count = read(output.fileDescriptor, &buffer, buffer.count)
             if count > 0 {
+                guard printed.count + count <= most else {
+                    printed = Data()
+                    stopReading()
+                    return stopNow()
+                }
                 printed.append(contentsOf: buffer[..<count])
             } else if count < 0, errno == EINTR {
                 continue

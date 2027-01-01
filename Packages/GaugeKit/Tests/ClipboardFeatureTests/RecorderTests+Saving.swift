@@ -59,7 +59,7 @@ extension RecorderTests {
         settings.isEnabled = true
         settings.playsSound = true
         let store = ClipStore(directory: parent.appending(path: "Clipboard"))
-        let recorder = Recorder(mac: mac.mac, settings: settings, store: store)
+        let recorder = Recorder(mac: mac.mac, settings: settings, store: store, helper: PictureHelper(program: nil))
         recorder.apply()
         // It already tries when it starts.
         await recorder.cleaning?.value

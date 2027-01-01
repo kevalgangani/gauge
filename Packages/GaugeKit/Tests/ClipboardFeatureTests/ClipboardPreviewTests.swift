@@ -17,7 +17,9 @@ import Testing
             self.harness = harness
             let store = harness.store.store
             harness.settings.linkPreviews = true
-            let loader = PreviewLoader(store: store, settings: harness.settings, fetcher: site.fetcher)
+            let loader = PreviewLoader(
+                store: store, settings: harness.settings, fetcher: site.fetcher,
+                small: { await PictureHelper(program: nil).preview(of: $0, width: $1) })
             tool = Clipboard(
                 settings: harness.settings, recorder: harness.recorder, store: store,
                 links: LinkPreviews(store: store, settings: harness.settings, loader: loader),

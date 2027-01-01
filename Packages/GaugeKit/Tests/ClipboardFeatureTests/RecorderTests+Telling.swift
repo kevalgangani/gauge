@@ -61,7 +61,9 @@ extension RecorderTests {
             try harness.store.noteClearing()
             let database = try harness.store.database()
             try database.execute("CREATE TRIGGER stop BEFORE DELETE ON clips BEGIN SELECT RAISE(ABORT, ''); END")
-            let recorder = Recorder(mac: harness.mac.mac, settings: harness.settings, store: harness.store.another())
+            let recorder = Recorder(
+                mac: harness.mac.mac, settings: harness.settings, store: harness.store.another(),
+                helper: PictureHelper(program: nil))
             let told = told(by: recorder)
             var gate = Gate()
             harness.mac.whileWaiting = { if $0 == Self.hour { await gate.wait() } }
@@ -94,7 +96,9 @@ extension RecorderTests {
             let (files, path) = (FileManager.default, harness.store.file.path)
             try files.setAttributes([.immutable: true], ofItemAtPath: path)
             defer { try? files.setAttributes([.immutable: false], ofItemAtPath: path) }
-            let recorder = Recorder(mac: harness.mac.mac, settings: harness.settings, store: harness.store.another())
+            let recorder = Recorder(
+                mac: harness.mac.mac, settings: harness.settings, store: harness.store.another(),
+                helper: PictureHelper(program: nil))
             let told = told(by: recorder)
             waitTheWholeHour(harness)
             recorder.apply()
@@ -113,7 +117,9 @@ extension RecorderTests {
             try harness.store.noteClearing()
             try harness.store.database().execute(
                 "CREATE TRIGGER stop BEFORE DELETE ON clips BEGIN SELECT RAISE(ABORT, ''); END")
-            let recorder = Recorder(mac: harness.mac.mac, settings: harness.settings, store: harness.store.another())
+            let recorder = Recorder(
+                mac: harness.mac.mac, settings: harness.settings, store: harness.store.another(),
+                helper: PictureHelper(program: nil))
             let told = told(by: recorder)
             waitTheWholeHour(harness)
             recorder.apply()

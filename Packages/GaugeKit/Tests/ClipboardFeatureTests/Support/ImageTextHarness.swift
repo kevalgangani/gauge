@@ -102,7 +102,7 @@ struct ImageTextHarness {
         store.wait(1)
         var copied = try Self.picture(gray, width: width, height: height)
         copied.isSecret = isSecret
-        return try await store.store.save(copied).id
+        return try await store.store.save(copied, size: CGSize(width: width, height: height)).id
     }
 
     static func picture(_ gray: UInt8 = 1, width: Int = 32, height: Int = 32) throws -> Copied {

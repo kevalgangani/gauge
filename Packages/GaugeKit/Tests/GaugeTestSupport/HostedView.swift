@@ -52,10 +52,17 @@ public final class HostedView {
     public func elements(
         until condition: ([AccessibilityElement]) -> Bool
     ) async throws -> [AccessibilityElement] {
+        try await Self.elements(in: host, until: condition)
+    }
+
+    /// The same for a view in a window of its own.
+    public static func elements(
+        in view: NSView, until condition: ([AccessibilityElement]) -> Bool
+    ) async throws -> [AccessibilityElement] {
         let deadline = ContinuousClock.now + .seconds(10)
         while true {
             // SwiftUI builds them only once something asks.
-            let found = Array(root.all.dropFirst())
+            let found = Array(AccessibilityElement(of: view).all.dropFirst())
             if condition(found) || ContinuousClock.now > deadline { return found }
             try await Task.sleep(for: .milliseconds(20))
         }

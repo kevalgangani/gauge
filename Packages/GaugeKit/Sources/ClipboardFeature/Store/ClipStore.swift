@@ -53,6 +53,10 @@ actor ClipStore {
     var hasRewriteFailed = false
     /// Whether the last cleaning that may rewrite the file left that undone for more than a day.
     var isRewriteLate = false
+    /// See ``clearingCount``.
+    let clearings = OSAllocatedUnfairLock(initialState: 0)
+    /// The number of the last of them that worked.
+    var lastCleared = 0
     /// Since when a clearing is owed, as the file says. Anyone can ask, also while the store is busy.
     let clearingSince = OSAllocatedUnfairLock<Date?>(initialState: nil)
     /// The clearing that the note asks for and that isn't carried out. The next change does it first or gives it up, so
@@ -192,7 +196,9 @@ actor ClipStore {
 
     /// Saves `copied` in front of all others. What is there already moves to the front with the new date, forms and
     /// source. It keeps its name, pin, collection, image text and preview, and stays shown if the user said so.
-    func save(_ copied: Copied) throws -> Clip {
+    /// `size` is the one that a picture is shown in, if it is known: finding it out isn't for the store, which does one
+    /// thing after the other.
+    func save(_ copied: Copied, size: CGSize? = nil) throws -> Clip {
         try changing { database, edit in
             let found = try database.rows("SELECT id FROM clips WHERE digest = ?", copied.digest) { $0.int64(at: 0) }
             let id: Int64
@@ -204,7 +210,7 @@ actor ClipStore {
                     copied.kind.rawValue)
                 id = try database.scalarInteger("SELECT last_insert_rowid()") ?? 0
             }
-            try setContent(copied, of: id, in: database, &edit)
+            try setContent(copied, size: size, of: id, in: database, &edit)
             try database.run(
                 """
                 UPDATE clips SET sourceID = ?, sourceName = ?, isOtherDevice = ?,

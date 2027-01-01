@@ -2,6 +2,7 @@ import AppKit
 
 /// How the colors of collections look, and what they are called.
 extension CollectionColor {
+    /// The system's color of that name, except for pink.
     var native: NSColor {
         switch self {
         case .red: .systemRed

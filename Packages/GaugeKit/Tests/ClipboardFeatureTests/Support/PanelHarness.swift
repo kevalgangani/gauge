@@ -44,7 +44,8 @@ struct PanelHarness {
     private init(_ store: StoreHarness) {
         self.store = store
         mac.front = Self.app
-        recorder = Recorder(mac: mac.mac, settings: settings, store: store.store)
+        recorder = Recorder(
+            mac: mac.mac, settings: settings, store: store.store, helper: PictureHelper(program: nil))
         let paster = Paster(mac: mac.mac, settings: settings) { [requests] in requests.notices.append($0) }
         model = PanelModel(
             store: store.store, recorder: recorder, paster: paster, settings: settings,

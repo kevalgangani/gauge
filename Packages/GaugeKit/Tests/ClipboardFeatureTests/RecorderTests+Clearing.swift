@@ -40,7 +40,9 @@ extension RecorderTests {
 
     /// A recorder as after a start of Gauge, with a store that isn't open.
     private func restarted(_ harness: Harness) -> Recorder {
-        Recorder(mac: harness.mac.mac, settings: harness.settings, store: harness.store.another())
+        Recorder(
+            mac: harness.mac.mac, settings: harness.settings, store: harness.store.another(),
+            helper: PictureHelper(program: nil))
     }
 
     @Test func clearingWorksWhileTheToolIsOff() async throws {
@@ -62,7 +64,8 @@ extension RecorderTests {
             let file = harness.store.parent.appending(path: "file")
             try Data().write(to: file)
             let store = ClipStore(directory: file.appending(path: "Clipboard"))
-            let recorder = Recorder(mac: harness.mac.mac, settings: harness.settings, store: store)
+            let recorder = Recorder(
+                mac: harness.mac.mac, settings: harness.settings, store: store, helper: PictureHelper(program: nil))
             await #expect(throws: (any Error).self) { try await recorder.clearHistory() }
         }
     }

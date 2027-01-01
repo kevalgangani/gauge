@@ -1,7 +1,5 @@
 import AppKit
 import Carbon.HIToolbox
-import GaugeUI
-import SwiftUI
 
 /// The window of the history. It floats over everything, on every Space and over fullscreen apps, and gets the
 /// keyboard while the app in front stays the active one.
@@ -129,15 +127,6 @@ final class ClipPanel: NSPanel {
 
     /// Whether some text is selected in the field that is being edited.
     var hasSelectedText: Bool { ((firstResponder as? NSText)?.selectedRange.length ?? 0) > 0 }
-}
-
-/// Stands for what the panel shows, until that is there.
-struct PanelPlaceholder: View {
-    let model: PanelModel
-
-    @Environment(\.accessibilityReduceTransparency) private var isSolid
-
-    var body: some View { PanelBackground(isSolid: isSolid).opacity(model.hasLoaded ? 1 : 0) }
 }
 
 extension NSEvent {

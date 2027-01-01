@@ -6,6 +6,14 @@ import os
 
 @testable import ClipboardFeature
 
+extension ClipStore {
+    /// Saves a picture with its size, as the recorder does.
+    func saveMeasured(_ copied: Copied) async throws -> Clip {
+        let size = await PictureHelper(program: nil).size(of: copied.forms.first?.data ?? Data())
+        return try save(copied, size: size)
+    }
+}
+
 /// A store in a temporary folder of its own, with a clock the test sets.
 struct StoreHarness: Sendable {
     /// The test's folder. The store's is inside it, so a test can see what happens around that.
@@ -69,7 +77,8 @@ struct StoreHarness: Sendable {
         store = ClipStore(
             directory: parent.appending(path: "Clipboard", directoryHint: .isDirectory),
             now: {
-                while let end = holdEnd.withLock({ $0 }), .now < end {
+                // The store runs elsewhere. Views ask for the time too, and go on.
+                while !Thread.isMainThread, let end = holdEnd.withLock({ $0 }), .now < end {
                     isStuck.withLock { $0 = true }
                     usleep(200)
                 }

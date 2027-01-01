@@ -56,7 +56,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let copyText = FeatureRegistry.makeCopyText()
         self.copyText = copyText
         let clipboard = FeatureRegistry.makeClipboard(
-            directory: Self.clipboardDirectory(), giveBackFocus: { [weak controller] in controller?.giveBackFocus() })
+            directory: Self.clipboardDirectory(), giveBackFocus: { [weak controller] in controller?.giveBackFocus() },
+            openSettings: { [weak controller] in controller?.openTool("tool.clipboard") })
         self.clipboard = clipboard
         let tools = [copyText, clipboard]
         let hotkeys = DropdownHotkeys(

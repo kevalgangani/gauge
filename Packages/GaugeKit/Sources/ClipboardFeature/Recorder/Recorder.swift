@@ -33,6 +33,8 @@ final class Recorder {
         let count: Int
         /// The app that was in front when it was noticed.
         let front: ClipSource
+        /// How often the history had been cleared by then.
+        let clearings: Int
         /// How often it was read.
         var looks = 0
     }
@@ -56,6 +58,8 @@ final class Recorder {
     @ObservationIgnored let mac: Mac
     @ObservationIgnored let settings: ClipboardSettings
     @ObservationIgnored let store: ClipStore
+    /// What was read and isn't saved yet.
+    @ObservationIgnored let waiting: WaitingCopies
 
     /// What macOS said last, or that it lets Gauge read whatever it says.
     @ObservationIgnored private var access = PasteboardAccess.allowed
@@ -101,7 +105,8 @@ final class Recorder {
     /// The cleaning that is to come after that, by whether it may rewrite the file; nil for none.
     @ObservationIgnored var heldCleaning: Bool?
 
-    init(mac: Mac, settings: ClipboardSettings, store: ClipStore) {
+    init(mac: Mac, settings: ClipboardSettings, store: ClipStore, helper: PictureHelper) {
+        waiting = WaitingCopies(helper: helper)
         self.mac = mac
         self.settings = settings
         self.store = store
@@ -259,14 +264,14 @@ final class Recorder {
         guard saving == nil else {
             // By the time it is read, another app may be in front.
             if count != lastCount, count != savingCount, count != noted?.count {
-                noted = Noted(count: count, front: mac.frontApp())
+                noted = Noted(count: count, front: mac.frontApp(), clearings: store.clearingCount)
             }
             return
         }
         let known = noted.flatMap { $0.count == count ? $0 : nil }
         noted = nil
         guard known != nil || count != lastCount else { return }
-        let copy = known ?? Noted(count: count, front: mac.frontApp())
+        let copy = known ?? Noted(count: count, front: mac.frontApp(), clearings: store.clearingCount)
         savingCount = count
         let task = Task {
             await save(copy)
@@ -275,9 +280,10 @@ final class Recorder {
         }
         saving = task
         await task.value
+        await waiting.finish()
     }
 
-    /// Reads and saves `copy`, unless another one takes its place before. That one is for the next look.
+    /// Reads `copy` and has it saved, unless another one takes its place before. That one is for the next look.
     private func save(_ copy: Noted) async {
         let session = session
         let front = copy.front
@@ -289,15 +295,27 @@ final class Recorder {
         lastCount = copy.count
         let result = mac.read(front, rules)
         if result == .nothing, copy.looks < Self.furtherLooks {
-            noted = Noted(count: copy.count, front: front, looks: copy.looks + 1)
+            noted = copy
+            noted?.looks += 1
         }
         guard case .copied(var copied) = result else { return }
         // A rewrite takes seconds, in which the next copies would be missed.
         giveWayToCopy()
         guard await open(), isCurrent(), let source = mac.source(front, rules) else { return }
         copied.source = source
+        await waiting.add(copied) { [copied] size, hasWaited in
+            // A rewrite may have begun meanwhile.
+            if hasWaited { self.giveWayToCopy() }
+            await self.store(copied, size: size, copiedAs: copy, in: session)
+        }
+    }
+
+    /// Saves `copied` if it may be saved still: it may have waited for seconds. What was copied before the history was
+    /// cleared or the recorder stopped isn't saved after that.
+    private func store(_ copied: Copied, size: CGSize?, copiedAs copy: Noted, in session: Int) async {
+        guard isWatching, self.session == session, mayStillSave(copied, copiedAs: copy) else { return }
         do {
-            let clip = try await store.save(copied)
+            guard let clip = try await store.save(copied, size: size, ifClearedOnly: copy.clearings) else { return }
             hasFailed = false
             settle()
             if settings.playsSound { mac.playSound() }
@@ -306,6 +324,14 @@ final class Recorder {
         } catch {
             fail(error)
         }
+    }
+
+    /// Whether the rules, as they are now, still let `copied` be saved. Its app's marks are known only while it is on
+    /// the clipboard.
+    private func mayStillSave(_ copied: Copied, copiedAs copy: Noted) -> Bool {
+        let (source, rules) = (copied.source, rules)
+        guard !rules.skips(source), source.isOtherDevice || !rules.skips(copy.front) else { return false }
+        return mac.source(copy.front, rules) != nil || mac.changeCount() != copy.count
     }
 
     /// Opens the store if it isn't open. Whether it is now.
