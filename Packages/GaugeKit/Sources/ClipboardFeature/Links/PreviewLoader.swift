@@ -52,14 +52,13 @@ final class PreviewLoader {
     /// With more than these waiting, the newest comes first.
     private static let fewWaiting = 4
     private static let mostTries = 3
-    /// How long Gauge's own requests for a link may take in all, and Apple's after them.
+    /// How long the requests for a link may take in all.
     private static let timeLimit: Duration = .seconds(15)
     private static let iconWidth = 128
 
     private let store: ClipStore
     private let settings: ClipboardSettings
     private let fetcher: PageFetcher
-    private let apple: @MainActor (URL) async -> (title: String?, last: URL?)?
     private let sleep: @Sendable (Duration) async -> Void
 
     /// In the order they were copied.
@@ -70,16 +69,14 @@ final class PreviewLoader {
     /// How many wait in ``stop()`` for that to be none. Until then nothing begins.
     private var stopping: [CheckedContinuation<Void, Never>] = []
 
-    /// `apple` is ``AppleFetcher/fetch(_:)``. Both it and `sleep` end early when their task is cancelled.
+    /// `sleep` ends early when its task is cancelled.
     init(
         store: ClipStore, settings: ClipboardSettings, fetcher: PageFetcher,
-        apple: @escaping @MainActor (URL) async -> (title: String?, last: URL?)?,
         sleep: @escaping @Sendable (Duration) async -> Void = { try? await Task.sleep(for: $0) }
     ) {
         self.store = store
         self.settings = settings
         self.fetcher = fetcher
-        self.apple = apple
         self.sleep = sleep
     }
 
@@ -188,7 +185,6 @@ final class PreviewLoader {
         // From a try that got the page but not its picture.
         if old?.state == .waiting { findings.title = old?.title }
         if let url = URL(string: link.address) { await limited { await self.ask(url, findings) } }
-        await askApple(link, findings)
         guard isGoing else { return }
         let new = preview(of: link, findings, tries: job.isRefresh ? 1 : (old?.tries ?? 0) + 1)
         // One that is worse than what is there is no reason to lose that.
@@ -218,8 +214,8 @@ final class PreviewLoader {
         timer.cancel()
     }
 
-    /// Gauge's own requests: the page, its pictures until one can be used, and without one its icon. Nothing more is
-    /// asked once the policy refused an address.
+    /// Asks for the page, its pictures until one can be used, and without one its icon. Nothing more is asked once the
+    /// policy refused an address.
     private func ask(_ url: URL, _ findings: Findings) async {
         findings.page = await fetcher.page(url)
         guard case .page(let tags, _) = findings.page else { return }
@@ -249,21 +245,6 @@ final class PreviewLoader {
         return nil
     }
 
-    /// Asks Apple's for the title when the site doesn't let Gauge in. By then the policy accepted every address on the
-    /// way, and it must accept the one where Apple's ended too.
-    private func askApple(_ link: ClipStore.Link, _ findings: Findings) async {
-        guard case .siteRefused(let last) = findings.page else { return }
-        // Apple's never looks for a picture.
-        findings.hasMissed = true
-        guard isGoing, let now = await self.link(link.clip.id), now.address == link.address, !mustSkip(now.clip),
-            isGoing
-        else { return }
-        await limited { [apple, fetcher] in
-            guard let answer = await apple(last), let end = answer.last, await fetcher.accepts(end) else { return }
-            findings.title = answer.title ?? findings.title
-        }
-    }
-
     /// Away from the main thread, as it takes a while.
     private static func small(_ data: Data, width: Int) async -> Data? {
         await Task.detached(priority: .utility) { PreviewPictures.small(data, width: width) }.value
@@ -275,9 +256,9 @@ final class PreviewLoader {
             switch findings.page {
             case _ where findings.image != nil: .ready
             case .policyRefused: .skipped
-            case .offline: canTry ? .waiting : findings.title == nil ? .unreachable : .noImage
-            case .failed: .unreachable
-            case .siteRefused: findings.title == nil ? .unreachable : .noImage
+            case .offline where canTry: .waiting
+            // An earlier try can have got the title.
+            case .offline, .failed: findings.title == nil ? .unreachable : .noImage
             case .page: findings.isOffline && canTry ? .waiting : .noImage
             }
         return LinkPreview(state: state, title: state == .skipped ? nil : findings.title, site: link.site, tries: tries)

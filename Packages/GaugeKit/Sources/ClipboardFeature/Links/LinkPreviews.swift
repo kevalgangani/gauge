@@ -36,8 +36,7 @@ final class LinkPreviews {
     /// One that asks the sites themselves.
     convenience init(store: ClipStore, settings: ClipboardSettings) {
         let policy = LinkPolicy { await HostLookup.addresses(of: $0) }
-        let loader = PreviewLoader(
-            store: store, settings: settings, fetcher: PageFetcher(policy: policy), apple: AppleFetcher.fetch)
+        let loader = PreviewLoader(store: store, settings: settings, fetcher: PageFetcher(policy: policy))
         self.init(store: store, settings: settings, loader: loader)
     }
 

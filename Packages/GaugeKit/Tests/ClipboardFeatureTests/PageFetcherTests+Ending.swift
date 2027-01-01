@@ -17,15 +17,7 @@ struct BrokenPage: Sendable {
 extension PageFetcherTests {
     // MARK: Failures
 
-    @Test(arguments: [401, 403, 429]) func aSiteThatRefuses(_ status: Int) async throws {
-        await withSite { site in
-            site["/a"] = .redirect("/b")
-            site["/b"] = .status(status)
-            #expect(await site.fetcher.page(site.url("/a")) == .siteRefused(last: site.url("/b")))
-        }
-    }
-
-    @Test(arguments: [204, 304, 404, 410, 500, 503]) func otherAnswersAreFailures(_ status: Int) async throws {
+    @Test(arguments: [204, 304, 401, 403, 404, 410, 429, 500, 503]) func otherAnswersAreFailures(_ status: Int) async throws {
         await withSite { site in
             site["/a"] = .status(status)
             #expect(await site.fetcher.page(site.url("/a")) == .failed)

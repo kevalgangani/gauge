@@ -17,8 +17,7 @@ import Testing
             self.harness = harness
             let store = harness.store.store
             harness.settings.linkPreviews = true
-            let loader = PreviewLoader(
-                store: store, settings: harness.settings, fetcher: site.fetcher, apple: { _ in nil })
+            let loader = PreviewLoader(store: store, settings: harness.settings, fetcher: site.fetcher)
             tool = Clipboard(
                 settings: harness.settings, recorder: harness.recorder, store: store,
                 links: LinkPreviews(store: store, settings: harness.settings, loader: loader),
