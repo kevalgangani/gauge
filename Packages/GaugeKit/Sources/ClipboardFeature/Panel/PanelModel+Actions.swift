@@ -282,7 +282,13 @@ extension PanelModel {
             }
         case .copyImageText: await copyImageText(of: clip, turn)
         case .openLink: await openLink(clip)
-        case .refreshPreview: await refresh(clip.id)
+        case .refreshPreview:
+            let outcome = await refresh(clip.id)
+            // It can take seconds, in which the user may have gone on to something else. A dialog has its own line.
+            guard let outcome, outcome != .loaded, turn.number == paster.lastTurn, dialog == nil, problem == nil,
+                clips.contains(where: { $0.id == clip.id })
+            else { return }
+            fail(outcome == .skipped ? .skippedLink : .noPreview, in: opening)
         case .showInFinder:
             guard let content = await contents(of: [clip]).first?.content else { return }
             showInFinder(await findFiles(content))
@@ -341,7 +347,9 @@ extension PanelModel {
     }
 
     /// Says that what the user wanted wasn't done, unless that was in an `opening` that is over.
-    func fail(in opening: Int? = nil) { if isOpen, (opening ?? self.opening) == self.opening { problem = .action } }
+    func fail(_ problem: PanelProblem = .action, in opening: Int? = nil) {
+        if isOpen, (opening ?? self.opening) == self.opening { self.problem = problem }
+    }
 
     /// The errors of the store have codes only.
     func log(_ error: any Error, in function: StaticString = #function) {

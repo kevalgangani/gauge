@@ -120,12 +120,12 @@ final class StubSite: Sendable {
     func place(_ host: String, at addresses: [String]) { state.withLock { $0.addresses[host] = addresses } }
 
     /// A policy that looks names up here.
-    var policy: LinkPolicy {
-        LinkPolicy { host in
-            self.state.withLock { state in
-                state.lookups.append(host)
-                return state.addresses[host] ?? ["8.8.8.8"]
-            }
+    var policy: LinkPolicy { LinkPolicy { self.addresses(of: $0) } }
+
+    func addresses(of host: String) -> [String] {
+        state.withLock { state in
+            state.lookups.append(host)
+            return state.addresses[host] ?? ["8.8.8.8"]
         }
     }
 

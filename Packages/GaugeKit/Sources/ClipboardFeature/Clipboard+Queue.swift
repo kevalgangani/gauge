@@ -33,5 +33,6 @@ extension Clipboard {
     func wasSaved(_ clip: Clip) {
         queue?.collect([clip])
         if clip.kind == .image { imageText?.apply() }
+        links?.load(clip)
     }
 }

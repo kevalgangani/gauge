@@ -16,6 +16,8 @@ struct PanelHarness {
         var shownInFinder: [URL] = []
         var queued: [[Clip]] = []
         var refreshed: [Int64] = []
+        /// What comes of each.
+        var outcome: PreviewLoader.Outcome?
         var quickLooks: [Clip] = []
         var notices: [ClipboardNotice] = []
     }
@@ -53,7 +55,10 @@ struct PanelHarness {
             mac.hasKeyWindow = false
         }
         model.addToQueue = { [requests] in requests.queued.append($0) }
-        model.refresh = { [requests] in requests.refreshed.append($0) }
+        model.refresh = { [requests] in
+            requests.refreshed.append($0)
+            return requests.outcome
+        }
         model.showInFinder = { [requests] in requests.shownInFinder += $0 }
         model.quickLook = { [requests] in requests.quickLooks.append($0) }
     }

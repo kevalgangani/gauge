@@ -21,7 +21,7 @@ final class PanelModel {
     }
 
     /// The items that are loaded. A hidden one has nothing of its content, unless it is in ``revealed``.
-    private(set) var clips: [Clip] = []
+    var clips: [Clip] = []
     /// How many there are, loaded or not.
     private(set) var total = 0
     private(set) var collections: [ClipCollection] = []
@@ -51,8 +51,10 @@ final class PanelModel {
     @ObservationIgnored var addToQueue: ([Clip]) -> Void = { _ in }
     /// Gets the items that were just copied with ⌘C or the menu.
     @ObservationIgnored var onCopy: ([Clip]) -> Void = { _ in }
-    /// Fetches the preview of a link again.
-    @ObservationIgnored var refresh: (Int64) async -> Void = { _ in }
+    /// Fetches the preview of a link again, and says what came of it; nil when there is nothing to say.
+    @ObservationIgnored var refresh: (Int64) async -> PreviewLoader.Outcome? = { _ in nil }
+    /// Gets an item whose text the user changed.
+    @ObservationIgnored var wasEdited: (Clip) -> Void = { _ in }
     /// Gives the text in a picture, or nil when it finds none.
     @ObservationIgnored var readImage: (Int64) async -> String? = { _ in nil }
     @ObservationIgnored var showInFinder: ([URL]) -> Void = { _ in }
@@ -133,7 +135,7 @@ final class PanelModel {
         (startsSelection, hasChosen, lookedFor, steps) = (true, false, [:], [])
         isOpen = true
         listening = Task { [weak self, changes = store.changes()] in
-            for await _ in changes { await self?.load() }
+            for await change in changes { await self?.follow(change) }
         }
         read()
         return Task { await loaded() }
@@ -154,11 +156,6 @@ final class PanelModel {
     }
 
     // MARK: Hidden items
-
-    /// Whether `clip` is hidden now. Then it has nothing of its content.
-    func isHidden(_ clip: Clip) -> Bool { clip.isSecret && !revealed.contains(clip.id) }
-
-    func presentable(_ clip: Clip) -> Clip { isHidden(clip) ? clip.withoutContent : clip }
 
     /// Shows the content of `id` until the panel closes.
     func reveal(_ id: Int64) async throws {
@@ -224,7 +221,7 @@ final class PanelModel {
         loading = Task { [reading] in await read(as: reading) }
     }
 
-    private func loaded() async {
+    func loaded() async {
         while let task = loading {
             await task.value
             if loading == task { loading = nil }
@@ -235,19 +232,24 @@ final class PanelModel {
         let (query, isAll) = (query, needsAll)
         do {
             try await store.open()
-            let count = try await store.count(query.filter, kind: query.kind, matching: query.search)
             var limit = limit
             // What is new in front pushes nothing out at the end.
-            if isAll, query == shown { limit = max(limit, clips.count + count - total) }
+            if isAll, query == shown {
+                let count = try await store.count(query.filter, kind: query.kind, matching: query.search)
+                limit = max(limit, clips.count + count - total)
+            }
             if !left.isEmpty { limit = max(limit, try await store.depth(of: left)) }
             guard number == reading else { return }
-            let offset = isAll ? 0 : clips.count
-            let found = try await store.clips(
-                query.filter, kind: query.kind, matching: query.search, offset: offset, limit: limit - offset)
+            // By the last one that is listed, and not by how many are: late titles can change what a search finds.
+            let part = try await store.clips(
+                query.filter, kind: query.kind, matching: query.search, after: isAll ? nil : clips.last?.id,
+                limit: isAll ? limit : limit - clips.count)
             let collections = try await store.collections()
-            guard number == reading else { return }
-            show(found, of: query, isAll: isAll)
-            (total, self.limit) = (max(count, clips.count), limit)
+            // Without that one, the list is about to be read from its start.
+            guard number == reading, let part else { return }
+            show(part.clips, of: query, isAll: isAll)
+            // With more to come, the limit mustn't be out of reach.
+            (total, self.limit) = (clips.count + part.left, part.left > 0 ? min(limit, clips.count) : limit)
             if self.collections != collections { self.collections = collections }
             if case .collection(let id) = filter, !collections.contains(where: { $0.id == id }) { filter = .all }
         } catch {

@@ -5,7 +5,7 @@ import os
 
 @testable import ClipboardFeature
 
-/// A loader with a store and a site of its own. What Apple would answer is made up.
+/// A loader with a store and a site of its own.
 @MainActor
 final class PreviewHarness {
     let stored: StoreHarness
@@ -13,15 +13,10 @@ final class PreviewHarness {
     let settings = ClipboardSettings(defaults: TestDefaults().defaults)
     private(set) var loader: PreviewLoader!
 
-    /// What Apple's was asked for, and what it answers.
-    private(set) var applesAsked: [URL] = []
-    var applesTitle: String?
-    /// Where Apple's was in the end, if that isn't where it was sent.
-    var applesLast: URL?
-    /// Whether Apple's answers only when it is cancelled.
-    var appleHangs = false
-    /// Runs when Apple's is asked.
-    var whenAppleIsAsked: () async -> Void = {}
+    /// Whether a link that is looked up waits there, until it is cancelled.
+    var isHeld = false
+    /// Runs when a link is looked up.
+    var whenLookedUp: () async -> Void = {}
 
     /// The times that were waited for.
     let waits = OSAllocatedUnfairLock<[Duration]>(initialState: [])
@@ -44,20 +39,23 @@ final class PreviewHarness {
         site = StubSite()
         settings.isEnabled = true
         settings.linkPreviews = true
+        let policy = LinkPolicy { [weak self, site] host in
+            let addresses = site.addresses(of: host)
+            await self?.hold()
+            return addresses
+        }
         loader = PreviewLoader(
-            store: stored.store, settings: settings, fetcher: site.fetcher,
-            apple: { [weak self] in await self?.askApple($0) },
+            store: stored.store, settings: settings,
+            fetcher: PageFetcher(policy: policy, protocolClasses: [StubProtocol.self]),
             sleep: { [waits, isLate] duration in
                 waits.withLock { $0.append(duration) }
                 while !isLate.withLock({ $0 }), !Task.isCancelled { try? await Task.sleep(for: .milliseconds(5)) }
             })
     }
 
-    private func askApple(_ url: URL) async -> (title: String?, last: URL?)? {
-        applesAsked.append(url)
-        await whenAppleIsAsked()
-        while appleHangs, !Task.isCancelled { try? await Task.sleep(for: .milliseconds(5)) }
-        return appleHangs ? nil : applesTitle.map { ($0, applesLast ?? url) }
+    private func hold() async {
+        await whenLookedUp()
+        while isHeld, !Task.isCancelled { try? await Task.sleep(for: .milliseconds(5)) }
     }
 
     /// Saves a link to `path` as if it was copied.
@@ -83,9 +81,6 @@ final class PreviewHarness {
     func picture(_ preview: LinkPreview?) throws -> MadeUpPicture.Look? {
         try preview?.imageFile.flatMap { MadeUpPicture.look(at: try Data(contentsOf: store.previewFile($0))) }
     }
-
-    /// Lets nobody but Apple's in at each of `paths`.
-    func refuse(_ paths: String...) { for path in paths { site[path] = .status(403) } }
 
     /// Puts a page with a title, and a picture if there is to be one, at `path`.
     func put(_ title: String, at path: String, picture: String? = nil) {

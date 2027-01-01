@@ -13,6 +13,9 @@ enum PreviewPictures {
     /// The most sizes of an icon that are looked at.
     private static let mostSizes = 32
     private static let quality = 0.8
+    /// The longest color profile that is used, in bytes. Those of printing have up to about 3 MB. One of 7.5 MB took
+    /// 130 MB of memory.
+    private static let longestProfile = 3_000_000
 
     /// Those that pages use, and that are pixels and nothing else. ImageIO also reads PDF, raw photos, and TIFF, which
     /// packs huge pictures into small files. HEIC and AVIF aren't among them: their container can hold a picture far
@@ -26,8 +29,8 @@ enum PreviewPictures {
     /// was in the file. Nil when it is no picture or too large. A very tall one gets narrower than `width`.
     static func small(_ data: Data, width: Int = 900) -> Data? {
         let options = [kCGImageSourceShouldCache: false] as CFDictionary
-        guard let source = CGImageSourceCreateWithData(data as CFData, options),
-            let type = CGImageSourceGetType(source) as String?, types.contains(type),
+        guard let data = PictureFile.cleaned(data), let source = CGImageSourceCreateWithData(data as CFData, options),
+            let type = CGImageSourceGetType(source) as String?, types.contains(type), isCleaned(data, type),
             let (index, size) = largest(in: source, isIcon: type == UTType.ico.identifier)
         else { return nil }
         let scale = min(1, Double(width) / size.width, Double(2 * width) / size.height)
@@ -37,7 +40,21 @@ enum PreviewPictures {
             kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceCreateThumbnailWithTransform: true,
             kCGImageSourceThumbnailMaxPixelSize: side, kCGImageSourceShouldCacheImmediately: true,
         ]
-        return CGImageSourceCreateThumbnailAtIndex(source, index, thumbnail as CFDictionary).flatMap(encoded)
+        return CGImageSourceCreateThumbnailAtIndex(source, index, thumbnail as CFDictionary).flatMap { image in
+            // A photo with a second picture in its file, as phones make them, comes with an alpha channel that it
+            // doesn't have.
+            encoded(image, isOpaque: type == UTType.jpeg.identifier || Self.isOpaque(image))
+        }
+    }
+
+    /// Whether ``PictureFile`` saw the same in `data` as ImageIO: a PNG or an icon that it took for something else
+    /// still has everything in it.
+    private static func isCleaned(_ data: Data, _ type: String) -> Bool {
+        switch type {
+        case UTType.png.identifier: data.starts(with: PictureFile.pngStart)
+        case UTType.ico.identifier: data.starts(with: PictureFile.iconStart)
+        default: true
+        }
     }
 
     /// Whether a picture of that many pixels, with `depth` bits for each color, is small enough to be read. All of the
@@ -70,8 +87,32 @@ enum PreviewPictures {
         return isTurned ? CGSize(width: height, height: width) : CGSize(width: width, height: height)
     }
 
-    private static func encoded(_ image: CGImage) -> Data? {
-        let isOpaque = [CGImageAlphaInfo.none, .noneSkipFirst, .noneSkipLast].contains(image.alphaInfo)
+    private static func isOpaque(_ image: CGImage) -> Bool {
+        [CGImageAlphaInfo.none, .noneSkipFirst, .noneSkipLast].contains(image.alphaInfo)
+    }
+
+    /// `image` with a color profile of macOS's own. The one it came with is from the page, can take several megabytes,
+    /// and would be saved with it.
+    private static func inOwnColors(_ image: CGImage, isOpaque: Bool) -> CGImage? {
+        if image.colorSpace?.name == CGColorSpace.sRGB { return image }
+        if let profile = image.colorSpace?.copyICCData(), CFDataGetLength(profile) > longestProfile {
+            // A gray picture can only have a gray one.
+            let isGray = image.colorSpace?.model == .monochrome
+            return CGColorSpace(name: isGray ? CGColorSpace.genericGrayGamma2_2 : CGColorSpace.sRGB)
+                .flatMap(image.copy(colorSpace:))
+        }
+        let alpha = isOpaque ? CGImageAlphaInfo.noneSkipLast : .premultipliedLast
+        guard let space = CGColorSpace(name: CGColorSpace.displayP3),
+            let context = CGContext(
+                data: nil, width: image.width, height: image.height, bitsPerComponent: 8, bytesPerRow: 0, space: space,
+                bitmapInfo: alpha.rawValue)
+        else { return nil }
+        context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+        return context.makeImage()
+    }
+
+    private static func encoded(_ image: CGImage, isOpaque: Bool) -> Data? {
+        guard let image = inOwnColors(image, isOpaque: isOpaque) else { return nil }
         let type = isOpaque ? UTType.jpeg : .png
         let data = NSMutableData()
         guard let target = CGImageDestinationCreateWithData(data, type.identifier as CFString, 1, nil) else {

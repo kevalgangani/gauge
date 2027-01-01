@@ -3,7 +3,8 @@ import GaugeUI
 import Observation
 import SwiftUI
 
-/// Keeps what is copied, to find and paste it again. Nothing of it leaves the Mac.
+/// Keeps what is copied, to find and paste it again. Nothing of it leaves the Mac, except that copied links are opened
+/// for a preview once the user agreed to that.
 ///
 /// It is off until the user turns it on in Settings.
 @MainActor
@@ -23,6 +24,8 @@ public final class Clipboard: SettingsTool {
     @ObservationIgnored let imageText: ImageTextReader?
     /// Pastes for the panel and the queue, one after the other; nil without a recorder, as all below.
     @ObservationIgnored let paster: Paster?
+    /// Loads the previews of links; nil where nothing is to be asked of the internet.
+    @ObservationIgnored let links: LinkPreviews?
     /// The window with the history.
     @ObservationIgnored let panel: ClipPanelController?
     /// The items that are pasted in turn.
@@ -46,19 +49,21 @@ public final class Clipboard: SettingsTool {
         let recorder = store.map { Recorder(mac: .live, settings: settings, store: $0) }
         self.init(
             settings: settings, recorder: recorder, store: store,
+            links: store.map { LinkPreviews(store: $0, settings: settings) },
             desktop: PanelDesktop(giveBackFocus: giveBackFocus), edgeDesktop: EdgeDesktop(), readText: readText)
     }
 
     init(
         settings: ClipboardSettings, recorder: Recorder? = nil, store: ClipStore? = nil, paster: Paster? = nil,
-        desktop: PanelDesktop = PanelDesktop(), queueDesktop: QueueDesktop = QueueDesktop(),
-        edgeDesktop: EdgeDesktop? = nil,
+        links: LinkPreviews? = nil, desktop: PanelDesktop = PanelDesktop(),
+        queueDesktop: QueueDesktop = QueueDesktop(), edgeDesktop: EdgeDesktop? = nil,
         isLowPower: @escaping () -> Bool = { ProcessInfo.processInfo.isLowPowerModeEnabled },
         temporaryFolder: URL = ImageTextReader.standardFolder,
         readText: @escaping @Sendable (URL) async throws -> String?
     ) {
         self.settings = settings
         self.recorder = recorder
+        self.links = links
         imageText = store.map {
             ImageTextReader(
                 store: $0, settings: settings, read: readText, isLowPower: isLowPower, folder: temporaryFolder)
@@ -71,7 +76,11 @@ public final class Clipboard: SettingsTool {
                 let model = PanelModel(
                     store: recorder.store, recorder: recorder, paster: paster, settings: settings,
                     openURL: desktop.openURL)
-                return ClipPanelController(model: model, desktop: desktop)
+                let panel = ClipPanelController(model: model, desktop: desktop)
+                model.refresh = { [links] in await links?.refresh($0) ?? nil }
+                model.wasEdited = { [links] in links?.load($0) }
+                panel.onOpen = { [links] in links?.retryWaiting() }
+                return panel
             }
         }
         let queue = recorder.flatMap { recorder in
@@ -122,11 +131,12 @@ public final class Clipboard: SettingsTool {
     /// macOS may not have told of a change.
     func checkEdge() { edge?.apply() }
 
-    /// Starts or stops the saving, and the reading of pictures, to match the settings. Turned off, it has no history
-    /// open and no queue.
+    /// Starts or stops the saving, the reading of pictures and the previews to match the settings. Turned off, it has
+    /// no history open and no queue.
     public func apply() {
         recorder?.apply()
         imageText?.apply()
+        links?.apply()
         edge?.apply()
         if !settings.isEnabled {
             panel?.close()
@@ -139,6 +149,8 @@ public final class Clipboard: SettingsTool {
         queue?.turnOff()
         let ending = Task { [imageText] in await imageText?.flush() }
         await recorder?.flush()
+        // The last copy may have been a link.
+        await links?.flush()
         await ending.value
     }
 
@@ -174,6 +186,10 @@ public final class Clipboard: SettingsTool {
     /// The tabs of its Settings page.
     public var tabs: [SettingsToolTab] {
         let general = LocalizedStringResource("General", bundle: .clipboardFeature)
-        return [SettingsToolTab(id: "general", title: general, content: AnyView(GeneralTab(settings: settings)))]
+        let links = LocalizedStringResource("Links", bundle: .clipboardFeature)
+        return [
+            SettingsToolTab(id: "general", title: general, content: AnyView(GeneralTab(settings: settings))),
+            SettingsToolTab(id: "links", title: links, content: AnyView(LinksTab(settings: settings))),
+        ]
     }
 }
