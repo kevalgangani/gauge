@@ -12,6 +12,10 @@ struct StoreHarness: Sendable {
     let parent: URL
     let store: ClipStore
     private let clock: OSAllocatedUnfairLock<Date>
+    /// Whether the store waits in the middle of its next change.
+    private let isHeld: OSAllocatedUnfairLock<Bool>
+    /// Whether it does so now.
+    private let isStuck: OSAllocatedUnfairLock<Bool>
     /// What the store is told is free on its volume, one after the other; the last one stays. Empty for what is.
     private let space: OSAllocatedUnfairLock<[Int64]>
 
@@ -37,11 +41,22 @@ struct StoreHarness: Sendable {
         let clock = OSAllocatedUnfairLock(initialState: Date(timeIntervalSinceReferenceDate: 800_000_000))
         let space = OSAllocatedUnfairLock<[Int64]>(initialState: [])
         self.parent = parent
+        let isHeld = OSAllocatedUnfairLock(initialState: false)
         self.clock = clock
+        self.isHeld = isHeld
+        let isStuck = OSAllocatedUnfairLock(initialState: false)
+        self.isStuck = isStuck
         self.space = space
         store = ClipStore(
             directory: parent.appending(path: "Clipboard", directoryHint: .isDirectory),
-            now: { clock.withLock { $0 } },
+            now: {
+                while isHeld.withLock({ $0 }) {
+                    isStuck.withLock { $0 = true }
+                    usleep(200)
+                }
+                isStuck.withLock { $0 = false }
+                return clock.withLock { $0 }
+            },
             freeSpace: { directory in
                 let told = space.withLock { $0.count > 1 ? $0.removeFirst() : $0.first }
                 return told ?? ClipFiles.freeSpace(at: directory)
@@ -49,6 +64,11 @@ struct StoreHarness: Sendable {
     }
 
     var now: Date { clock.withLock { $0 } }
+
+    /// Makes the store slow: whatever asks for the time, as saving does, goes on only after ``letGo()``.
+    func hold() { isHeld.withLock { $0 = true } }
+    var isHolding: Bool { isStuck.withLock { $0 } }
+    func letGo() { isHeld.withLock { $0 = false } }
 
     func wait(_ seconds: TimeInterval) { clock.withLock { $0 += seconds } }
 

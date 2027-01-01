@@ -21,17 +21,26 @@ struct AccessSheet: View {
         .frame(width: 440, alignment: .leading)
         // VoiceOver is somewhere else when this happens.
         .onChange(of: access.step) { _, step in
-            guard step == .done else { return }
-            AccessibilityNotification.Announcement(String(localized: "Gauge now saves what you copy", bundle: .module))
-                .post()
+            let text: String
+            switch step {
+            case .done: text = String(localized: "Gauge now saves what you copy", bundle: .module)
+            case .cannotSave: text = String(localized: "Gauge can't save right now", bundle: .module)
+            case .explaining, .waiting, .allowing: return
+            }
+            AccessibilityNotification.Announcement(text).post()
         }
     }
 
     private var icon: some View {
-        let isDone = access.step == .done
-        return Image(systemName: isDone ? "checkmark.circle.fill" : "clipboard")
+        let (symbol, style): (String, AnyShapeStyle) =
+            switch access.step {
+            case .explaining, .waiting, .allowing: ("clipboard", AnyShapeStyle(.tint))
+            case .done: ("checkmark.circle.fill", AnyShapeStyle(.green))
+            case .cannotSave: ("exclamationmark.triangle.fill", AnyShapeStyle(.orange))
+            }
+        return Image(systemName: symbol)
             .font(.system(size: 34))
-            .foregroundStyle(isDone ? AnyShapeStyle(.green) : AnyShapeStyle(.tint))
+            .foregroundStyle(style)
             .frame(width: 44)
             .accessibilityHidden(true)
     }
@@ -41,6 +50,7 @@ struct AccessSheet: View {
         case .explaining, .waiting: Text("Gauge needs to read what you copy", bundle: .module)
         case .allowing: Text("Allow Gauge in System Settings", bundle: .module)
         case .done: Text("Gauge now saves what you copy", bundle: .module)
+        case .cannotSave: Text("Gauge can't save right now", bundle: .module)
         }
     }
 
@@ -58,13 +68,17 @@ struct AccessSheet: View {
                 bundle: .module)
         case .done:
             Text("What you copy from now on is kept on this Mac.", bundle: .module)
+        case .cannotSave:
+            Text(
+                "It may read what you copy, but can't write its history. It tries again each time you copy.",
+                bundle: .module)
         }
     }
 
     private var buttons: some View {
         HStack {
             Spacer()
-            if access.step == .done {
+            if access.step == .done || access.step == .cannotSave {
                 Button(action: access.close) { Text("Done", bundle: .module) }
                     .keyboardShortcut(.defaultAction)
             } else {

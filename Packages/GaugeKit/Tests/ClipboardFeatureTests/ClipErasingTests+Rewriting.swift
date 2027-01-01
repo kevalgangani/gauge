@@ -1,4 +1,5 @@
 import Foundation
+import GaugeTestSupport
 import Testing
 
 @testable import ClipboardFeature
@@ -148,6 +149,30 @@ extension ClipErasingTests {
             harness.wait(3_600)
             try await store.clean(keepsFor: nil, limit: .max)
             #expect(await !store.isRewriteLate)
+        }
+    }
+
+    /// The store is busy with something else when it is asked to clean, and then told that there is no time for it.
+    @Test(arguments: [false, true]) func aRewriteThatWaitsDoesntBegin(clears: Bool) async throws {
+        try await Harness.run { harness in
+            let store = harness.store
+            try await store.delete([try await harness.save("a").id])
+            harness.hold()
+            let busy = Task { try await harness.save("busy") }
+            #expect(await waitUntil { harness.isHolding })
+            let cleaning = Task {
+                if clears { try await store.clear() } else { try await store.clean(keepsFor: nil, limit: .max) }
+            }
+            try await Task.sleep(for: .milliseconds(50))
+            store.interruptCleaning()
+            harness.letGo()
+            _ = try await busy.value
+            try await cleaning.value
+            let probe = try harness.database()
+            #expect(try probe.scalarInteger(ClipSchema.owesRewrite) == 1)
+            // Only that one.
+            try await store.clean(keepsFor: nil, limit: .max)
+            #expect(try probe.scalarInteger(ClipSchema.owesRewrite) == nil)
         }
     }
 

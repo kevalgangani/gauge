@@ -138,26 +138,104 @@ extension RecorderTests {
         }
     }
 
+    /// Turns the recorder on with a history whose file is to be rewritten, which takes a while, and waits for the
+    /// beginning of that.
+    private func startRewrite(_ harness: Harness) async throws {
+        for _ in 0..<12 {
+            try await harness.store.save((0..<13_000).map { _ in UUID().uuidString }.joined(separator: " "))
+        }
+        try await harness.store.store.delete([1])
+        #expect(try ClipSchema.emptyLog(of: harness.store.database()))
+        harness.settings.isEnabled = true
+        harness.recorder.apply()
+        let log = harness.store.file.path + "-wal"
+        let hasBegun = await waitUntil {
+            let size = (try? FileManager.default.attributesOfItem(atPath: log))?[.size] as? Int
+            return (size ?? 0) > 0
+        }
+        #expect(hasBegun)
+    }
+
+    private func owesRewrite(_ harness: Harness) throws -> Bool {
+        try harness.store.database().scalarInteger(ClipSchema.owesRewrite) != nil
+    }
+
     /// Writing the file anew can take seconds, and Gauge has two.
     @Test func quittingStopsARewrite() async throws {
         try await Harness.run(isOn: false) { harness async throws in
-            for _ in 0..<12 {
-                try await harness.store.save((0..<13_000).map { _ in UUID().uuidString }.joined(separator: " "))
-            }
-            try await harness.store.store.delete([1])
-            let probe = try harness.store.database()
-            #expect(try ClipSchema.emptyLog(of: probe))
-            harness.settings.isEnabled = true
-            harness.recorder.apply()
-            let log = harness.store.file.path + "-wal"
-            let hasBegun = await waitUntil {
-                let size = (try? FileManager.default.attributesOfItem(atPath: log))?[.size] as? Int
-                return (size ?? 0) > 0
-            }
-            #expect(hasBegun)
+            try await startRewrite(harness)
             await harness.recorder.flush()
             await harness.recorder.cleaning?.value
-            #expect(try probe.scalarInteger(ClipSchema.owesRewrite) == 1)
+            #expect(try owesRewrite(harness))
+        }
+    }
+
+    /// Nothing is read while a copy waits for the store, so the next ones would be lost.
+    @Test func aCopyStopsARewrite() async throws {
+        try await Harness.run(isOn: false) { harness async throws in
+            try await startRewrite(harness)
+            await harness.copy("a")
+            await harness.recorder.cleaning?.value
+            #expect(try await harness.list().first == "a")
+            #expect(try owesRewrite(harness))
+            harness.mac.fire(3_600)
+            await harness.recorder.cleaning?.value
+            #expect(try !owesRewrite(harness))
+        }
+    }
+
+    /// Runs `body` while a cleaning that is to rewrite the file waits for its turn.
+    private func whileACleaningWaits(_ harness: Harness, _ body: () async -> Void) async throws {
+        try await harness.store.store.delete([try await harness.store.save("old").id])
+        harness.store.hold()
+        let busy = Task { try await harness.store.save("busy") }
+        #expect(await waitUntil { harness.store.isHolding })
+        harness.settings.isEnabled = true
+        harness.recorder.apply()
+        // The cleaning gets as far as it can.
+        try await Task.sleep(for: .milliseconds(50))
+        await body()
+        harness.store.letGo()
+        _ = try await busy.value
+    }
+
+    @Test func quittingStopsACleaningThatWaits() async throws {
+        try await Harness.run(isOn: false) { harness async throws in
+            try await whileACleaningWaits(harness) { await harness.recorder.flush() }
+            await harness.recorder.cleaning?.value
+            #expect(try owesRewrite(harness))
+        }
+    }
+
+    @Test func aCopyStopsACleaningThatWaits() async throws {
+        try await Harness.run(isOn: false) { harness async throws in
+            var copy: Task<Void, Never>?
+            try await whileACleaningWaits(harness) {
+                copy = Task { await harness.copy("a") }
+                #expect(await waitUntil { !harness.mac.reads.isEmpty })
+            }
+            await copy?.value
+            await harness.recorder.cleaning?.value
+            #expect(try await harness.list().contains("a"))
+            #expect(try owesRewrite(harness))
+            harness.mac.fire(3_600)
+            await harness.recorder.cleaning?.value
+            #expect(try !owesRewrite(harness))
+        }
+    }
+
+    /// Turned off while the store was opened for it.
+    @Test func noCleaningBeginsOnceItIsOff() async throws {
+        try await Harness.run(isOn: false) { harness async throws in
+            harness.settings.keepsFor = .day
+            try await harness.store.save("stale")
+            harness.store.wait(90_000)
+            try await whileACleaningWaits(harness) {
+                harness.settings.isEnabled = false
+                harness.recorder.apply()
+            }
+            await harness.recorder.cleaning?.value
+            #expect(try await harness.list() == ["busy", "stale"])
         }
     }
 }

@@ -107,12 +107,21 @@ import Testing
         // What is in a group that is passed over, or after bytes that only some readers pass over.
         #"{\rtf1{\fonttbl\f0 \bin2 }}se\b cret project}"#, #"{\rtf1{\fonttbl{\f0 Helvetica;}se\b cret project}}"#,
         #"{\rtf1 a{\pict\bin1 }}b}"#,
+        // Text among the fonts, beside other text.
+        #"{\rtf1 x{\fonttbl{\f0 Helvetica;}se\b cret project}}"#, #"{\rtf1{\fonttbl{\f0 a;}se\b cret project;}x}"#,
+        #"{\rtf1{\fonttbl\f0 a;se\b cret project;}x}"#, #"{\rtf1{\fonttbl{\f0 a;se\b cret project}}x}"#,
+        #"{\rtf1{\fonttbl{\f0 se\b cret project;}}x}"#, #"{\rtf1{\fonttbl{\f0 a;}{se\b cret project}}x}"#,
+        #"{\rtf1{\fonttbl se\b cret project{\f0 a;}}x}"#, #"{\rtf1{\fonttbl{\f0{\b se}cret project;}}x}"#,
     ])
     func aWordOnlyInRTFLeavesTheRTFOut(_ rtf: String) { #expect(!keeps("public.rtf", Data(rtf.utf8))) }
 
     @Test(arguments: [
         #"{\rtf1\ansi\ansicpg1252{\fonttbl\f0\fswiss\fcharset0 Helvetica;}\f0 my project, caf\'e9}"#,
         #"{\rtf1\ansi\ansicpg1252{\fonttbl{\f0\fcharset204 Arial;}}\f0 my project}"#,
+        // As Word and macOS write their fonts.
+        #"{\rtf1\ansi\ansicpg1252{\fonttbl{\f0\fbidi \froman\fcharset0\fprq2{\*\panose 0202}Times{\*\falt T\'e9};}"#
+            + "\r\n{\\f1\\fnil Two;}{\\f37\\fbidi \\fswiss Three;}}\\f0 my project}",
+        #"{\rtf1{\fonttbl\f0\fswiss\fcharset0 Helvetica-Bold;\f1\fnil .SFNS;}{\colortbl;\red255;}\f0 my project}"#,
         // Only looks like the other one: the tray of a printer.
         #"{\rtf1\ansi\binfsxn7{\fonttbl{\f0 Arial;}}\f0 my project}"#,
         "{\\rtf1\\adeflang1025\\ansi\r\n\\ansicpg1252{\\fonttbl{\\f0 Arial;}}\\f0 caf\\'e9}",

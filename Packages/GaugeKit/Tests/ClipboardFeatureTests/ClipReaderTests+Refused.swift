@@ -74,6 +74,27 @@ extension ClipReaderTests {
         #expect(provider.asked.isEmpty)
     }
 
+    /// macOS may ask for each form that is read, so the first reading takes one.
+    @Test func oneFormIsReadForTheQuestion() {
+        let cases: [([NSPasteboard.PasteboardType], [NSPasteboard.PasteboardType])] = [
+            ([.html, .string, .rtf, ClipReader.sourceType], [.string]), ([.tiff, .png], [.png]), ([.URL], [.URL]),
+            ([.init("com.example.unknown")], []), ([.string, .init("org.nspasteboard.ConcealedType")], []), ([], []),
+        ]
+        for (types, asked) in cases {
+            let board = NSPasteboard.withUniqueName()
+            defer { board.releaseGlobally() }
+            let provider = Provider()
+            let item = NSPasteboardItem()
+            item.setDataProvider(provider, forTypes: types)
+            board.clearContents()
+            if !types.isEmpty { board.writeObjects([item]) }
+            let hasRead = ClipReader().readOneForm(of: board, front: front, rules: IgnoreRules())
+            #expect(provider.asked == asked && hasRead == !asked.isEmpty)
+            let listed = IgnoreRules(apps: ["com.example.front"])
+            #expect(!ClipReader().readOneForm(of: board, front: front, rules: listed))
+        }
+    }
+
     /// Whether the first had a mark can't be seen any more. The next look reads the second.
     @Test func whatIsReplacedWhileItIsReadIsSkipped() {
         let item = text("old")

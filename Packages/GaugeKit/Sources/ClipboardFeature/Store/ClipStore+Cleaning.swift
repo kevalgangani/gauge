@@ -26,8 +26,10 @@ extension ClipStore {
 
     /// Deletes all but what is pinned or in a collection, and the history of a newer Gauge that was moved aside.
     /// Then the file is rewritten, so nothing of it is left there.
-    func clear() throws {
-        try interrupter.accepting { try clearAll() }
+    nonisolated(nonsending) func clear() async throws { try await clearAll(since: interrupter.request()) }
+
+    private func clearAll(since request: SQLiteInterrupter.Request) throws {
+        try interrupter.accepting(since: request) { try clearAll() }
     }
 
     private func clearAll() throws {
@@ -44,9 +46,20 @@ extension ClipStore {
     /// don't count. Files that belong to no item go too, and about once an hour what was deleted goes from the file.
     ///
     /// `mayRewrite`: whether the last of these is done. Not after a copy: one that gave way to something would begin
-    /// again at each.
-    func clean(keepsFor: TimeInterval?, limit: Int, mayRewrite: Bool = true) throws {
-        try interrupter.accepting { try cleanAll(keepsFor: keepsFor, limit: limit, mayRewrite: mayRewrite) }
+    /// again at each. `request`: when it was asked for, if that was before this call.
+    nonisolated(nonsending) func clean(
+        keepsFor: TimeInterval?, limit: Int, mayRewrite: Bool = true, since request: SQLiteInterrupter.Request? = nil
+    ) async throws {
+        try await cleanAll(
+            keepsFor: keepsFor, limit: limit, mayRewrite: mayRewrite, since: request ?? interrupter.request())
+    }
+
+    private func cleanAll(
+        keepsFor: TimeInterval?, limit: Int, mayRewrite: Bool, since request: SQLiteInterrupter.Request
+    ) throws {
+        try interrupter.accepting(since: request) {
+            try cleanAll(keepsFor: keepsFor, limit: limit, mayRewrite: mayRewrite)
+        }
     }
 
     private func cleanAll(keepsFor: TimeInterval?, limit: Int, mayRewrite: Bool) throws {
@@ -85,9 +98,9 @@ extension ClipStore {
         try ClipStoreError.translating { try files.removeAll(except: used) }
     }
 
-    /// Stops a rewrite of the file that runs or that the running ``clear()`` or ``clean(keepsFor:limit:mayRewrite:)``
-    /// is about to begin, so the store can answer. Nothing else stops, and the next cleaning that may rewrite begins
-    /// it again. Returns at once.
+    /// Stops a rewrite of the file that runs, or that is to come in a ``clear()`` or
+    /// ``clean(keepsFor:limit:mayRewrite:since:)`` that was asked for, so the store can answer. Nothing else stops, and
+    /// a cleaning asked for later that may rewrite begins it again. Returns at once.
     nonisolated func interruptCleaning() { interrupter.interrupt() }
 
     /// Writes the search's index and the file anew if something was deleted since the last time. Until then pieces of

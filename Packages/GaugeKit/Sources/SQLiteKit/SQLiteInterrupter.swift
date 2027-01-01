@@ -10,6 +10,8 @@ package final class SQLiteInterrupter: Sendable {
         /// Whether work that may be stopped runs or is still to come.
         var isAccepting = false
         var isStopped = false
+        /// How often it was called.
+        var calls = 0
         /// The connection, while the work runs on it.
         var handle: OpaquePointer?
     }
@@ -17,22 +19,35 @@ package final class SQLiteInterrupter: Sendable {
     // A connection's pointer isn't Sendable. It is used under the lock only, and taken out before it is closed.
     private let state = OSAllocatedUnfairLock(uncheckedState: State())
 
+    /// The moment some work was asked for.
+    package struct Request: Sendable {
+        fileprivate let calls: Int
+    }
+
+    /// To be taken when work is asked for that can't begin at once, and passed to ``accepting(since:_:)``.
+    package func request() -> Request { Request(calls: state.withLock(\.calls)) }
+
     /// An interrupter that has nothing to stop yet.
     package init() {}
 
-    /// Whether ``interrupt()`` was called since the current ``accepting(_:)`` began.
+    /// Whether ``interrupt()`` was called for the current ``accepting(since:_:)``.
     package var isStopped: Bool { state.withLock(\.isStopped) }
 
-    /// Runs `body`. Calls of ``interrupt()`` count from now until it returns; those at other times do nothing.
-    package func accepting<T>(_ body: () throws -> T) rethrows -> T {
-        state.withLock { $0 = State(isAccepting: true) }
-        defer { state.withLock { $0 = State() } }
+    /// Runs `body`. Calls of ``interrupt()`` count from `request`, or else from now, until it returns; those at other
+    /// times do nothing.
+    package func accepting<T>(since request: Request? = nil, _ body: () throws -> T) rethrows -> T {
+        state.withLock { state in
+            let isStopped = request.map { $0.calls != state.calls } ?? false
+            state = State(isAccepting: true, isStopped: isStopped, calls: state.calls)
+        }
+        defer { state.withLock { $0 = State(calls: $0.calls) } }
         return try body()
     }
 
     /// Stops what runs in ``SQLiteDatabase/interruptible(by:_:)``, or keeps it from starting. Returns at once.
     package func interrupt() {
         state.withLock { state in
+            state.calls += 1
             guard state.isAccepting else { return }
             state.isStopped = true
             // Under the lock, so the work can't end and another statement begin, or the connection close, before this.

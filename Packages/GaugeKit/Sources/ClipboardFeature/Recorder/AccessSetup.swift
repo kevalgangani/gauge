@@ -15,6 +15,8 @@ final class AccessSetup {
         case allowing
         /// That it works now.
         case done
+        /// That macOS allows it, but the history can't be written.
+        case cannotSave
     }
 
     /// How long the sheet says that it works before it closes by itself.
@@ -34,7 +36,11 @@ final class AccessSetup {
         follow()
     }
 
-    func close() { isOpen = false }
+    /// Closes the sheet. What it asked macOS for and didn't get yet is no longer wanted.
+    func close() {
+        isOpen = false
+        recorder.withdraw()
+    }
 
     /// Has macOS ask.
     func proceed() {
@@ -51,8 +57,9 @@ final class AccessSetup {
         case .needsAccess(.notAsked): step = recorder.hasAsked ? .waiting : .explaining
         case .needsAccess: step = .allowing
         case .saving: finish()
+        case .cannotSave: step = .cannotSave
         // What it says would no longer be so.
-        case .off, .paused, .cannotSave: close()
+        case .off, .paused: close()
         }
     }
 

@@ -26,9 +26,21 @@ final class Recorder {
     private static let hourly = (interval: 3_600.0, tolerance: 60.0)
     /// How long after a copy it is read: some apps mark it as private just after putting its text there.
     private static let delay: Duration = .milliseconds(100)
+    /// How often it looks again at a copy with nothing in it: some apps empty the clipboard first and write to it
+    /// later, which is one change.
+    private static let furtherLooks = 2
+
+    /// A copy that is known and not saved.
+    private struct Noted {
+        let count: Int
+        /// The app that was in front when it was noticed.
+        let front: ClipSource
+        /// How often it was read.
+        var looks = 0
+    }
 
     private(set) var status = Status.off
-    /// Whether ``askOnce()`` has read the clipboard since the tool was turned on.
+    /// Whether the user wants macOS to ask, and it hasn't yet. See ``askOnce()``.
     private(set) var hasAsked = false
     private var isPausedNow = false
 
@@ -41,13 +53,20 @@ final class Recorder {
     @ObservationIgnored private let settings: ClipboardSettings
     @ObservationIgnored private let store: ClipStore
 
-    /// What macOS said last.
+    /// What macOS said last, or that it lets Gauge read whatever it says.
     @ObservationIgnored private var access = PasteboardAccess.allowed
+    /// Whether Gauge could read while macOS said that it hadn't asked. Then it doesn't ask, until it says something
+    /// else or Gauge quits.
+    @ObservationIgnored private var isUnasked = false
     /// Whether the last try to save failed.
     @ObservationIgnored private var hasFailed = false
     /// The change count of what was dealt with.
     @ObservationIgnored private var lastCount = 0
-    /// The change count at which ``askOnce()`` read.
+    /// The change count of the copy that is being read or saved.
+    @ObservationIgnored private var savingCount: Int?
+    /// The copy to read next: one that came during a slow save, or one that was empty.
+    @ObservationIgnored private var noted: Noted?
+    /// The change count at which macOS was last made to ask.
     @ObservationIgnored private var askedCount = 0
     /// A new number each time it starts to save, so a copy from before a pause isn't saved after it.
     @ObservationIgnored private var session = 0
@@ -101,8 +120,14 @@ final class Recorder {
         session += 1
         hasAsked = false
         hasFailed = false
-        access = mac.access()
+        access = currentAccess()
+        passOver()
+    }
+
+    /// What was copied until now isn't saved.
+    private func passOver() {
         lastCount = mac.changeCount()
+        noted = nil
     }
 
     /// Says what it does now, and looks as often as that takes.
@@ -136,7 +161,7 @@ final class Recorder {
     // MARK: Access
 
     /// Reads the clipboard once, which makes macOS ask whether Gauge may. What was read isn't kept. When macOS asks
-    /// nothing, as it may with an empty clipboard, the next copy is read as well.
+    /// nothing, as it may with an empty clipboard, the next copy is read as well, unless ``withdraw()`` comes before.
     func askOnce() {
         guard isWatching, access != .allowed, !hasAsked, !isEnding else { return }
         // What was known may be two seconds old, and there is to be one question.
@@ -146,17 +171,27 @@ final class Recorder {
         ask()
     }
 
+    /// The user no longer wants macOS to ask.
+    func withdraw() { hasAsked = false }
+
     private func ask() {
         askedCount = mac.changeCount()
-        _ = mac.read(mac.frontApp(), rules)
+        if mac.readOneForm(mac.frontApp(), rules), mac.access() == .notAsked { isUnasked = true }
         lookForAccess()
     }
 
     private func lookForAccess() {
-        access = mac.access()
+        access = currentAccess()
         // What was copied until now was copied when nothing was saved.
-        if access == .allowed { lastCount = mac.changeCount() }
+        if access == .allowed { passOver() }
+        if access != .notAsked { withdraw() }
         settle()
+    }
+
+    private func currentAccess() -> PasteboardAccess {
+        let access = mac.access()
+        if access != .notAsked { isUnasked = false }
+        return isUnasked ? .allowed : access
     }
 
     // MARK: Saving
@@ -169,36 +204,52 @@ final class Recorder {
 
     /// Looks once, and saves what was copied since the last time. The timer calls it.
     func check() async {
-        guard isWatching, !isEnding, saving == nil else { return }
+        guard isWatching, !isEnding else { return }
         guard access == .allowed else {
             lookForAccess()
             if hasAsked, access == .notAsked, mac.changeCount() != askedCount { ask() }
             return
         }
         let count = mac.changeCount()
-        guard count != lastCount else { return }
-        let front = mac.frontApp()
+        guard saving == nil else {
+            // By the time it is read, another app may be in front.
+            if count != lastCount, count != savingCount, count != noted?.count {
+                noted = Noted(count: count, front: mac.frontApp())
+            }
+            return
+        }
+        let known = noted.flatMap { $0.count == count ? $0 : nil }
+        noted = nil
+        guard known != nil || count != lastCount else { return }
+        let copy = known ?? Noted(count: count, front: mac.frontApp())
+        savingCount = count
         let task = Task {
-            await save(count, from: front)
+            await save(copy)
             saving = nil
+            savingCount = nil
         }
         saving = task
         await task.value
     }
 
-    /// Reads and saves the copy with this change count, unless another one takes its place before. That one is
-    /// noticed at the next look, with the app that is in front then.
-    private func save(_ count: Int, from front: ClipSource) async {
+    /// Reads and saves `copy`, unless another one takes its place before. That one is for the next look.
+    private func save(_ copy: Noted) async {
         let session = session
-        func isCurrent() -> Bool { isWatching && self.session == session && mac.changeCount() == count }
+        let front = copy.front
+        func isCurrent() -> Bool { isWatching && self.session == session && mac.changeCount() == copy.count }
         await mac.wait(Self.delay)
         guard isCurrent() else { return }
-        access = mac.access()
+        access = currentAccess()
         guard access == .allowed else { return settle() }
-        lastCount = count
-        guard case .copied(var copied) = mac.read(front, rules), await open(), isCurrent(),
-            let source = mac.source(front, rules)
-        else { return }
+        lastCount = copy.count
+        let result = mac.read(front, rules)
+        if result == .nothing, copy.looks < Self.furtherLooks {
+            noted = Noted(count: copy.count, front: front, looks: copy.looks + 1)
+        }
+        guard case .copied(var copied) = result else { return }
+        // A rewrite takes seconds, in which the next copies would be missed.
+        store.interruptCleaning()
+        guard await open(), isCurrent(), let source = mac.source(front, rules) else { return }
         copied.source = source
         do {
             let clip = try await store.save(copied)
@@ -246,12 +297,15 @@ final class Recorder {
 
     /// Deletes what is old or too much, once the cleanings before are done.
     private func clean(mayRewrite: Bool) {
+        // From now on it gives way, also while it waits for its turn.
+        let request = store.interrupter.request()
         cleaning = Task { [before = cleaning] in
             await before?.value
-            guard isOn, !isEnding, await open(), !isEnding else { return }
+            guard isOn, !isEnding, await open(), isOn, !isEnding else { return }
             do {
                 try await store.clean(
-                    keepsFor: settings.keepsFor.seconds, limit: settings.sizeLimit.bytes, mayRewrite: mayRewrite)
+                    keepsFor: settings.keepsFor.seconds, limit: settings.sizeLimit.bytes, mayRewrite: mayRewrite,
+                    since: request)
             } catch {
                 ClipFiles.logger.error("Couldn't clean the history: \(String(describing: error), privacy: .public)")
             }

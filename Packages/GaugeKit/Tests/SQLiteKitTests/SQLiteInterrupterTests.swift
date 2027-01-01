@@ -4,6 +4,18 @@ import Testing
 
 /// Pins that only what may be stopped is stopped, whenever that is asked for.
 @Suite struct SQLiteInterrupterTests {
+    /// Work that was asked for and hasn't begun is stopped too, but none that is asked for later.
+    @Test func aCallBeforeTheWorkBeginsCountsForWhatWasAskedFor() {
+        let interrupter = SQLiteInterrupter()
+        let before = interrupter.request()
+        interrupter.interrupt()
+        #expect(!interrupter.isStopped)
+        let after = interrupter.request()
+        #expect(interrupter.accepting(since: before) { interrupter.isStopped })
+        #expect(!interrupter.accepting(since: after) { interrupter.isStopped })
+        #expect(!interrupter.accepting { interrupter.isStopped })
+    }
+
     /// Takes a second or more.
     private static let long = """
         WITH RECURSIVE number(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM number LIMIT 20000000)

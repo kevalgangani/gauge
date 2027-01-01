@@ -31,12 +31,12 @@ import Testing
     @Test func askingReadsOnce() async throws {
         try await Harness.run(access: .notAsked) { harness async throws in
             harness.mac.copy("a")
-            harness.mac.whileReading = { harness.mac.access = .asks }
+            harness.mac.whileAsking = { harness.mac.access = .asks }
             harness.recorder.askOnce()
             harness.recorder.askOnce()
             await harness.copy("b")
             harness.recorder.askOnce()
-            #expect(harness.mac.reads.count == 1)
+            #expect(harness.mac.questions == 1 && harness.mac.reads.isEmpty)
             #expect(harness.recorder.status == .needsAccess(.asks))
             #expect(try await harness.list().isEmpty)
         }
@@ -48,11 +48,71 @@ import Testing
             harness.recorder.askOnce()
             harness.recorder.askOnce()
             for _ in 0..<2 { await harness.recorder.check() }
-            #expect(harness.mac.reads.count == 1)
-            harness.mac.whileReading = { harness.mac.access = .asks }
+            #expect(harness.mac.questions == 1)
+            harness.mac.whileAsking = { harness.mac.access = .asks }
             for text in ["a", "b"] { await harness.copy(text) }
-            #expect(harness.mac.reads.count == 2)
+            #expect(harness.mac.questions == 2 && harness.mac.reads.isEmpty)
             #expect(try await harness.list().isEmpty)
+        }
+    }
+
+    /// The user declined before macOS could ask.
+    @Test func closingTheSheetWithdrawsTheQuestion() async throws {
+        try await Harness.run(isOn: false, access: .notAsked) { harness async throws in
+            let tool = tool(harness)
+            tool.isEnabled = true
+            tool.access?.proceed()
+            #expect(harness.mac.questions == 1)
+            tool.isSettingUp = false
+            await harness.copy("a")
+            #expect(harness.mac.questions == 1)
+            // Another time it can be asked for again.
+            tool.isEnabled = false
+            tool.isEnabled = true
+            #expect(tool.access?.step == .explaining)
+            tool.access?.proceed()
+            #expect(harness.mac.questions == 2)
+        }
+    }
+
+    /// As when the user resets what macOS remembers of Gauge.
+    @Test func anAnswerEndsTheRequest() async throws {
+        try await Harness.run(access: .notAsked) { harness async throws in
+            harness.recorder.askOnce()
+            harness.mac.access = .asks
+            await harness.recorder.check()
+            harness.mac.access = .notAsked
+            await harness.copy("a")
+            #expect(harness.mac.questions == 1)
+            harness.recorder.askOnce()
+            #expect(harness.mac.questions == 2)
+        }
+    }
+
+    /// Some macOS says that it hasn't asked, and lets Gauge read all the same.
+    @Test func whereNothingIsEnforcedItSaves() async throws {
+        try await Harness.run(isOn: false, access: .notAsked) { harness async throws in
+            let tool = tool(harness)
+            harness.mac.givesOneForm = true
+            harness.mac.copy("before")
+            tool.isEnabled = true
+            tool.access?.proceed()
+            #expect(harness.recorder.status == .saving && tool.access?.step == .done)
+            await harness.recorder.check()
+            await harness.copy("after")
+            #expect(try await harness.list() == ["after"])
+            // Until Gauge quits.
+            tool.isEnabled = false
+            tool.isEnabled = true
+            #expect(harness.recorder.status == .saving && harness.mac.questions == 1)
+            // Or until macOS says something else, and then for good.
+            harness.mac.access = .denied
+            await harness.copy("denied")
+            #expect(harness.recorder.status == .needsAccess(.denied))
+            harness.mac.access = .notAsked
+            await harness.recorder.check()
+            #expect(harness.recorder.status == .needsAccess(.notAsked))
+            #expect(try await harness.list() == ["after"])
         }
     }
 
@@ -61,7 +121,7 @@ import Testing
     func thereIsOneQuestion(_ access: PasteboardAccess) async throws {
         try await Harness.run(access: access) { harness async throws in
             harness.recorder.askOnce()
-            #expect(harness.mac.reads.isEmpty)
+            #expect(harness.mac.questions == 0)
         }
     }
 
@@ -70,7 +130,7 @@ import Testing
         try await Harness.run(access: .notAsked) { harness async throws in
             harness.mac.access = .asks
             harness.recorder.askOnce()
-            #expect(harness.mac.reads.isEmpty)
+            #expect(harness.mac.questions == 0)
             #expect(harness.recorder.status == .needsAccess(.asks))
         }
     }
@@ -147,7 +207,7 @@ import Testing
             // An empty clipboard may raise no question.
             tool.access?.proceed()
             #expect(tool.access?.step == .waiting)
-            harness.mac.whileReading = { harness.mac.access = .asks }
+            harness.mac.whileAsking = { harness.mac.access = .asks }
             await harness.copy("a")
             #expect(tool.access?.step == .allowing)
             text = try await sheet(tool)
@@ -167,6 +227,36 @@ import Testing
             #expect(harness.mac.waits == [.seconds(3)])
             harness.mac.whileWaiting = { _ in }
         }
+    }
+
+    /// Otherwise it would be gone without a word.
+    @Test func itSaysWhenTheStoreCantBeOpened() async throws {
+        let file = FileManager.default.temporaryDirectory.appending(path: "gauge-clipboard-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: file) }
+        // Nothing can be put in a file.
+        try Data().write(to: file)
+        let mac = MadeUpMac()
+        mac.access = .asks
+        let settings = ClipboardSettings(defaults: TestDefaults().defaults)
+        let recorder = Recorder(
+            mac: mac.mac, settings: settings, store: ClipStore(directory: file.appending(path: "Clipboard")))
+        let tool = Clipboard(settings: settings, recorder: recorder, readText: { _ in nil })
+        tool.isEnabled = true
+        await recorder.cleaning?.value
+        #expect(tool.access?.step == .allowing)
+        mac.access = .allowed
+        await recorder.check()
+        #expect(tool.isSettingUp && tool.access?.step == .cannotSave)
+        let text = try await sheet(tool)
+        #expect(text.contains("Gauge can't save right now") && text.contains("Done"))
+        #expect(mac.waits.isEmpty)
+        // It goes on when that is over.
+        try FileManager.default.removeItem(at: file)
+        mac.copy("a")
+        await recorder.check()
+        #expect(tool.access?.step == .done)
+        await tool.flush()
+        await recorder.cleaning?.value
     }
 
     /// Where macOS asked before, there is only the switch left.

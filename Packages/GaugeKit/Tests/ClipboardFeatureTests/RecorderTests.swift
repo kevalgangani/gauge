@@ -133,14 +133,91 @@ import Testing
 
     @Test func aSecondLookNeverStartsDuringTheFirst() async throws {
         try await Harness.run { harness async throws in
-            harness.mac.whileWaiting = { _ in
-                let counts = harness.mac.counts
-                await harness.recorder.check()
-                #expect(harness.mac.counts == counts)
-            }
+            harness.mac.whileWaiting = { _ in await harness.recorder.check() }
             await harness.copy("a")
             #expect(harness.mac.waits.count == 1)
             #expect(harness.mac.reads.count == 1)
+        }
+    }
+
+    /// Runs `meanwhile` while the store takes its time to save "slow".
+    private func duringASlowSave(_ harness: Harness, _ meanwhile: () async -> Void) async {
+        await harness.recorder.cleaning?.value
+        harness.store.hold()
+        harness.mac.copy("slow")
+        let first = Task { await harness.recorder.check() }
+        #expect(await waitUntil { harness.store.isHolding })
+        await meanwhile()
+        #expect(harness.mac.reads.count == 1)
+        harness.store.letGo()
+        await first.value
+    }
+
+    /// By the time the store is done, the app in front is another one.
+    @Test func aCopyDuringASlowSaveIsFromTheAppInFrontThen() async throws {
+        try await Harness.run { harness async throws in
+            harness.settings.skippedApps = ["com.example.listed"]
+            await duringASlowSave(harness) {
+                harness.mac.app = ClipSource(bundleID: "com.example.listed")
+                await harness.copy("private")
+                harness.mac.app = ClipSource(bundleID: "com.example.other")
+                await harness.recorder.check()
+            }
+            await harness.recorder.check()
+            #expect(harness.mac.reads.map(\.bundleID) == ["com.example.front", "com.example.listed"])
+            #expect(try await harness.list() == ["slow"])
+        }
+    }
+
+    @Test func ofSeveralCopiesDuringASlowSaveTheNewestCounts() async throws {
+        try await Harness.run { harness async throws in
+            await duringASlowSave(harness) {
+                for number in 1...2 {
+                    harness.mac.app = ClipSource(bundleID: "com.example.\(number)")
+                    await harness.copy("\(number)")
+                }
+            }
+            // One that nobody looked at is from the app that is in front at the next look.
+            harness.mac.copy("3")
+            harness.mac.app = ClipSource(bundleID: "com.example.3")
+            await harness.recorder.check()
+            await harness.recorder.check()
+            #expect(harness.mac.reads.map(\.bundleID) == ["com.example.front", "com.example.3"])
+            #expect(try await harness.list() == ["3", "slow"])
+        }
+    }
+
+    /// Some apps empty the clipboard first and write to it later, which is one change.
+    @Test func whatIsWrittenLateIsReadLater() async throws {
+        try await Harness.run { harness async throws in
+            harness.mac.copy(.nothing)
+            await harness.recorder.check()
+            harness.mac.app = ClipSource(bundleID: "com.example.other")
+            harness.mac.fill("late")
+            await harness.recorder.check()
+            await harness.recorder.check()
+            #expect(harness.mac.reads.map(\.bundleID) == ["com.example.front", "com.example.front"])
+            #expect(try await harness.list() == ["late"])
+        }
+    }
+
+    @Test func nothingIsLookedAtThreeTimes() async throws {
+        try await Harness.run { harness async throws in
+            harness.mac.copy(.nothing)
+            for _ in 0..<5 { await harness.recorder.check() }
+            #expect(harness.mac.reads.count == 3)
+            // A new one has its own three, and ends those of the one before.
+            harness.mac.copy(.nothing)
+            await harness.recorder.check()
+            await harness.copy("a")
+            for _ in 0..<3 { await harness.recorder.check() }
+            #expect(harness.mac.reads.count == 5)
+            harness.mac.copy(.nothing)
+            await harness.recorder.check()
+            harness.recorder.isPaused = true
+            harness.recorder.isPaused = false
+            await harness.recorder.check()
+            #expect(harness.mac.reads.count == 6)
         }
     }
 

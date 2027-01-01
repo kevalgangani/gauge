@@ -20,6 +20,12 @@ final class MadeUpMac {
     var isMarked = false
     /// Happens while something is read.
     var whileReading: () -> Void = {}
+    /// Happens while one form is read, which makes macOS ask.
+    var whileAsking: () -> Void = {}
+    /// Whether that reading gets something.
+    var givesOneForm = false
+    /// How often that was done.
+    private(set) var questions = 0
     /// Happens in place of waiting.
     var whileWaiting: (Duration) async -> Void = { _ in }
 
@@ -43,6 +49,9 @@ final class MadeUpMac {
         isMarked = false
     }
 
+    /// Writes what was copied only now, which doesn't change the count.
+    func fill(_ text: String) { contents = .copied(StoreHarness.copied(text)) }
+
     /// Runs the timers with this interval once.
     func fire(_ interval: TimeInterval) {
         for timer in timers.values where timer.ticker.interval == interval { timer.action() }
@@ -62,6 +71,11 @@ final class MadeUpMac {
                 // As the real one does.
                 guard count == self.count, !(self.isMarked && rules.skipsPrivate) else { return .skipped }
                 return contents
+            },
+            readOneForm: { _, _ in
+                self.questions += 1
+                self.whileAsking()
+                return self.givesOneForm
             },
             source: { front, rules in self.isMarked && rules.skipsPrivate || rules.skips(front) ? nil : front },
             frontApp: { self.app },

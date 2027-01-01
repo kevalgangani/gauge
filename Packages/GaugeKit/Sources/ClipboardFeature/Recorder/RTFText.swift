@@ -16,7 +16,8 @@ enum RTFText {
     }
 
     /// `data` with its font tables turned into groups AppKit passes over. It looks on the Mac for each font it
-    /// knows the name of, and one that isn't there takes milliseconds: a small text can name thousands.
+    /// knows the name of, and one that isn't there takes milliseconds: a small text can name thousands. Nil when a
+    /// table has more than fonts, as AppKit would show the rest.
     private static func withoutFonts(_ data: Data) -> Data? {
         let bytes = [UInt8](data)
         guard hasOnlyWesternBytes(data, bytes), !hasBinaryData(data, bytes) else { return nil }
@@ -28,7 +29,7 @@ enum RTFText {
             let end = start + table.count
             // Only as the first word of a group: elsewhere what follows would be passed over as well.
             guard start >= 2, bytes[start - 1] == UInt8(ascii: "{"), bytes[start - 2] != UInt8(ascii: "\\"),
-                end < bytes.count, !isLetter(bytes[end])
+                end < bytes.count, !isLetter(bytes[end]), RTFFontTable.hasOnlyFonts(in: bytes, from: end)
             else { return nil }
             result.replaceSubrange(start..<end, with: skipped)
         }

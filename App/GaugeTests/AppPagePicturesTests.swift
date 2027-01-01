@@ -153,7 +153,8 @@ final class AppPagePicturesTests {
         var access = PasteboardAccess.notAsked
         // Nothing is ever copied, and the sheet stays as long as it takes.
         let mac = Mac(
-            access: { access }, changeCount: { 0 }, read: { _, _ in .nothing }, source: { front, _ in front },
+            access: { access }, changeCount: { 0 }, read: { _, _ in .nothing }, readOneForm: { _, _ in false },
+            source: { front, _ in front },
             frontApp: { ClipSource() }, openPasteboardSettings: {}, playSound: {},
             wait: { _ in try? await Task.sleep(for: .seconds(60)) }, every: { _, _, _ in {} })
         let recorder = Recorder(mac: mac, settings: settings, store: ClipStore(directory: folder))
@@ -170,8 +171,32 @@ final class AppPagePicturesTests {
         access = .allowed
         await recorder.check()
         try await WindowRenderer.write(tool.setup, named: "access-3-done", width: 440)
+        try await clipboardCannotSave()
         await recorder.flush()
         await recorder.cleaning?.value
+    }
+
+    /// macOS allows it, but a file is where the history's folder would be.
+    private func clipboardCannotSave() async throws {
+        let file = FileManager.default.temporaryDirectory.appending(path: "gauge-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: file) }
+        try Data().write(to: file)
+        let settings = ClipboardSettings(defaults: TestDefaults().defaults)
+        var access = PasteboardAccess.asks
+        let mac = Mac(
+            access: { access }, changeCount: { 0 }, read: { _, _ in .nothing }, readOneForm: { _, _ in false },
+            source: { front, _ in front }, frontApp: { ClipSource() }, openPasteboardSettings: {}, playSound: {},
+            wait: { _ in }, every: { _, _, _ in {} })
+        let store = ClipStore(directory: file.appending(path: "Clipboard"))
+        let recorder = Recorder(mac: mac, settings: settings, store: store)
+        let tool = Clipboard(settings: settings, recorder: recorder, readText: { _ in nil })
+        tool.isEnabled = true
+        await recorder.cleaning?.value
+        access = .allowed
+        await recorder.check()
+        #expect(tool.access?.step == .cannotSave)
+        try await WindowRenderer.write(tool.setup, named: "access-4-cannot-save", width: 440)
+        await recorder.flush()
     }
 
     // MARK: - Shortcuts

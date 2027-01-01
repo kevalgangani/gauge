@@ -10,6 +10,9 @@ struct Mac {
     var changeCount: () -> Int
     /// Reads what is on the clipboard and was copied while this app was in front.
     var read: (ClipSource, IgnoreRules) -> ClipReader.Result
+    /// Reads one form of what is on the clipboard, so that macOS asks, and says whether it got anything. See
+    /// ``ClipReader/readOneForm(of:front:rules:)``.
+    var readOneForm: (ClipSource, IgnoreRules) -> Bool
     /// Where it is from by its marks alone; nil when it mustn't be saved. See ``ClipReader/source(on:front:rules:)``.
     var source: (ClipSource, IgnoreRules) -> ClipSource?
     /// The app in front.
@@ -34,6 +37,7 @@ extension Mac {
             access: { PasteboardAccess(to: board) },
             changeCount: { board.changeCount },
             read: { ClipReader().read(board, front: $0, rules: $1) },
+            readOneForm: { ClipReader().readOneForm(of: board, front: $0, rules: $1) },
             source: { ClipReader().source(on: board, front: $0, rules: $1) },
             frontApp: {
                 let app = NSWorkspace.shared.frontmostApplication

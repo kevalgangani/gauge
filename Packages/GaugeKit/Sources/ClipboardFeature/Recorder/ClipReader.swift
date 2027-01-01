@@ -55,6 +55,20 @@ struct ClipReader {
         return .copied(kept)
     }
 
+    /// Reads the first form that Gauge would want, without keeping it, and says whether there was anything. For having
+    /// macOS ask, which it may do for each form that is read. Not even this is read of what its types or the app in
+    /// front forbid to save.
+    func readOneForm(of board: NSPasteboard, front: ClipSource, rules: IgnoreRules) -> Bool {
+        let items = board.pasteboardItems ?? []
+        let types = Set(items.flatMap(\.types))
+        guard !types.contains(Self.ownType), !rules.skips(types: types.map(\.rawValue)), !rules.skips(front),
+            let wanted = ([.string, .fileURL] + Self.pictureTypes + [.color, .URL, .rtf, .html]).first(
+                where: types.contains),
+            let item = items.first(where: { $0.types.contains(wanted) })
+        else { return false }
+        return form(wanted, of: item) != nil
+    }
+
     /// Where what is on `board` is from, as its marks say now; nil when it mustn't be saved. Nothing of the content
     /// is read. To be asked right before saving what was read: an app may add a mark that late.
     func source(on board: NSPasteboard, front: ClipSource, rules: IgnoreRules) -> ClipSource? {
