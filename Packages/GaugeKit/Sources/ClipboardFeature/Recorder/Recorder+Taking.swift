@@ -38,7 +38,7 @@ extension Recorder {
         guard owesCopy else { return }
         let count = mac.changeCount()
         if savingCopy?.count != count, noted?.count != count {
-            noted = Noted(count: count, front: mac.frontApp(), time: mac.now())
+            noted = notice(count)
         }
     }
 
@@ -75,7 +75,7 @@ extension Recorder {
         passOver(copy.count)
         if case .copied(var copied) = result, let source = mac.source(copy.front, rules) {
             copied.source = source
-            saveNext(copied)
+            saveNext(copied, copiedAs: copy)
         }
         return true
     }
@@ -87,14 +87,16 @@ extension Recorder {
     }
 
     /// Saves `copied` after all that was copied before it. One that the timer hasn't read yet was replaced.
-    private func saveNext(_ copied: Copied) {
-        store.interruptCleaning()
+    private func saveNext(_ copied: Copied, copiedAs copy: Noted) {
+        giveWayToCopy()
         let session = session
         taking.number += 1
         let number = taking.number
         taking.saving = Task { [before = [savingCopy == nil ? saving : nil, taking.saving]] in
             for task in before { await task?.value }
-            if isWatching, session == self.session, await open() { await keep(copied) }
+            if isWatching, session == self.session, await open() {
+                await keep(copied, copiedAs: copy, in: session)
+            }
             if taking.number == number { taking.saving = nil }
         }
     }

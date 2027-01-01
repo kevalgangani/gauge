@@ -12,7 +12,7 @@ import Testing
     /// The box of a queue that was just opened.
     private func opened(_ harness: Harness) async throws -> QueuePanel {
         let shown = harness.desktop.shown
-        harness.tool.toggleQueue()
+        harness.tool.isQueueOpen.toggle()
         #expect(await waitUntil { harness.desktop.shown == shown + 1 })
         return try #require(harness.tool.queueBox?.panel)
     }
@@ -96,7 +96,7 @@ import Testing
         try await Harness.run { harness async throws in
             let panel = try await opened(harness)
             await harness.copy("a")
-            harness.tool.toggleQueue()
+            harness.tool.isQueueOpen.toggle()
             #expect(await waitUntil { panel.contentView == nil })
             // It stays out of sight.
             await harness.queue.pasteNext()

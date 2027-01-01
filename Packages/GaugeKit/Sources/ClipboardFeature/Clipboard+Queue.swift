@@ -9,9 +9,6 @@ extension Clipboard {
         set { queue?.isOpen = newValue && settings.isEnabled }
     }
 
-    /// Opens or closes the box. The panel's Queue button will call it.
-    func toggleQueue() { isQueueOpen.toggle() }
-
     /// Lets `panel` and the queue work together. `panel` has to have been made with ``paster``.
     func connect(_ panel: PanelModel) {
         panel.addToQueue = { [weak self] clips in

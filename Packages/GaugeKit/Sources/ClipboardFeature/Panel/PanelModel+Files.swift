@@ -94,7 +94,7 @@ extension PanelModel {
     /// Nothing when one of them couldn't be read. What was deleted is left out.
     private func read(_ clips: [Clip]) async -> [(id: Int64, content: Copied)] {
         // Writing the file anew can take seconds.
-        store.interruptCleaning()
+        recorder.giveWay()
         var read: [(id: Int64, content: Copied)] = []
         do {
             for clip in clips {

@@ -69,30 +69,24 @@ extension ClipErasingTests {
         return 11
     }
 
-    /// Waits until something is in the log, which is empty until the rewrite begins.
-    private static func waitForRewrite(_ harness: Harness) throws {
-        let log = harness.file.path + "-wal"
-        for _ in 0..<50_000 {
-            if try FileManager.default.attributesOfItem(atPath: log)[.size] as? Int ?? 0 > 0 { return }
-            usleep(200)
-        }
-        Issue.record("It never began")
-    }
-
     @Test(arguments: [false, true]) func aRewriteStopsAndIsDoneLater(clears: Bool) async throws {
         try await Harness.run { harness in
             let store = harness.store
-            let count = try await fill(harness)
+            for text in ["a", "b", "c"] { try await harness.save(text) }
+            try await store.delete([1])
+            let count = 2
             let probe = try harness.database()
             if clears {
+                // A clearing needn't wait either way.
+                try await store.clean(keepsFor: nil, limit: .max)
                 let all = try await store.clips(.all, kind: nil, matching: "", offset: 0, limit: 99).map(\.id)
                 try await store.setPinned(true, all)
                 try await harness.save("to be cleared")
             }
-            #expect(try ClipSchema.emptyLog(of: probe))
+            let isRewriting = await harness.holdRewrite(after: clears ? 1 : 0)
             async let cleaning: Void =
                 clears ? store.clear() : store.clean(keepsFor: nil, limit: .max)
-            try Self.waitForRewrite(harness)
+            #expect(await waitUntil { isRewriting() })
             store.interruptCleaning()
             #expect(try await store.count(.all, kind: nil, matching: "") == count)
             try await cleaning
@@ -127,7 +121,7 @@ extension ClipErasingTests {
         try await Harness.run { harness in
             let store = harness.store
             try await store.delete([try await harness.save("a").id])
-            harness.setFreeSpace(0)
+            harness.setFreeSpace(StoreHarness.tooLittleToRewrite)
             try await store.clean(keepsFor: nil, limit: .max)
             harness.wait(80_000)
             // It counts from the first.
@@ -145,7 +139,7 @@ extension ClipErasingTests {
             #expect(await !store.isRewriteLate)
             // The next time starts anew.
             try await store.delete([try await harness.save("c").id])
-            harness.setFreeSpace(0)
+            harness.setFreeSpace(StoreHarness.tooLittleToRewrite)
             harness.wait(3_600)
             try await store.clean(keepsFor: nil, limit: .max)
             #expect(await !store.isRewriteLate)
@@ -153,17 +147,20 @@ extension ClipErasingTests {
     }
 
     /// The store is busy with something else when it is asked to clean, and then told that there is no time for it.
-    @Test(arguments: [false, true]) func aRewriteThatWaitsDoesntBegin(clears: Bool) async throws {
+    @MainActor @Test(arguments: [false, true]) func aRewriteThatWaitsDoesntBegin(clears: Bool) async throws {
         try await Harness.run { harness in
             let store = harness.store
             try await store.delete([try await harness.save("a").id])
             harness.hold()
             let busy = Task { try await harness.save("busy") }
             #expect(await waitUntil { harness.isHolding })
+            var isAsked = false
             let cleaning = Task {
+                // It is asked before anything else has its turn here, as both are on the main actor.
+                isAsked = true
                 if clears { try await store.clear() } else { try await store.clean(keepsFor: nil, limit: .max) }
             }
-            try await Task.sleep(for: .milliseconds(50))
+            #expect(await waitUntil { isAsked })
             store.interruptCleaning()
             harness.letGo()
             _ = try await busy.value
@@ -176,25 +173,33 @@ extension ClipErasingTests {
         }
     }
 
-    /// Whatever runs when it is called, only a rewrite stops.
+    /// Whatever runs when it is called, only a rewrite stops. How many of them do is up to how the threads take turns.
     @Test func onlyARewriteStops() async throws {
         try await Harness.run { harness in
             let store = harness.store
             let thread = Thread { while !Thread.current.isCancelled { store.interruptCleaning() } }
             thread.start()
             defer { thread.cancel() }
-            var stopped = 0
             let probe = try harness.database()
             for number in 0..<150 {
                 let clip = try await harness.save("text \(number) " + String(repeating: "word ", count: 500))
                 try await store.rename(clip.id, to: "name \(number)")
                 if number.isMultiple(of: 3) { try await store.delete([clip.id]) }
+                // If one gets through, the next would wait for its hour and there would be nothing to stop.
+                harness.wait(3_600)
                 try await store.clean(keepsFor: nil, limit: .max)
-                if try probe.scalarInteger(ClipSchema.owesRewrite) != nil { stopped += 1 }
             }
-            #expect(stopped > 0)
+            // This one surely doesn't begin.
+            try await store.delete([try await harness.save("last").id])
+            harness.wait(3_600)
+            let request = await store.interrupter.request()
+            store.interruptCleaning()
+            try await store.clean(keepsFor: nil, limit: .max, since: request)
+            #expect(try probe.scalarInteger(ClipSchema.owesRewrite) == 1)
             thread.cancel()
             while !thread.isFinished { usleep(1_000) }
+            // Nothing is left of the calls.
+            harness.wait(3_600)
             try await store.clean(keepsFor: nil, limit: .max)
             #expect(try probe.scalarInteger(ClipSchema.owesRewrite) == nil)
             #expect(try await store.count(.all, kind: nil, matching: "name") == 100)
@@ -245,8 +250,9 @@ extension ClipErasingTests {
             _ = try await fill(harness)
             let size = try FileManager.default.attributesOfItem(atPath: harness.file.path)[.size] as? Int64 ?? 0
             #expect(size > 10_000_000)
+            try await harness.store.clear(mayRewrite: false)
             harness.setFreeSpace(size * 3 / 2 + 20_000_000, 21_000_000)
-            try await harness.store.clear()
+            try await harness.store.finishClearing()
             #expect(try harness.database().scalarInteger(ClipSchema.owesRewrite) == nil)
             let left = try FileManager.default.attributesOfItem(atPath: harness.file.path)[.size] as? Int64 ?? .max
             #expect(left < 1_000_000)

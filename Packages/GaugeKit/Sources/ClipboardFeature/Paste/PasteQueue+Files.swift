@@ -6,7 +6,7 @@ extension PasteQueue {
     /// were deleted leave the queue. Nil when they couldn't be read, and a notice says so.
     func contents(for press: Press) async -> [Item]? {
         // Writing the file anew can take seconds.
-        store.interruptCleaning()
+        recorder.giveWay()
         var read: [Item] = []
         do {
             for entry in entries where press.known.contains(entry.id) {
@@ -41,7 +41,7 @@ extension PasteQueue {
     /// What `items` are now, without those that were taken out or deleted, or whose files aren't there any more. What
     /// can't be read stays as it was.
     func latest(of items: [Item]) async -> [UUID: Copied] {
-        store.interruptCleaning()
+        recorder.giveWay()
         var read: [Item] = []
         for item in items {
             do {

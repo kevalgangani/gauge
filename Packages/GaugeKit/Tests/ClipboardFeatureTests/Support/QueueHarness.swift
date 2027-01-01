@@ -15,12 +15,15 @@ struct QueueHarness {
     var mac: MadeUpMac { panel.mac }
     var store: StoreHarness { panel.store }
 
-    static func run(_ body: @MainActor (QueueHarness) async throws -> Void) async throws {
-        try await PanelHarness.run { panel in
+    static func run(
+        helper: PictureHelper = PictureHelper(program: nil), _ body: @MainActor (QueueHarness) async throws -> Void
+    ) async throws {
+        try await PanelHarness.run(helper: helper) { panel in
             let desktop = MadeUpDesktop()
             let tool = Clipboard(
                 settings: panel.settings, recorder: panel.recorder, paster: panel.model.paster,
-                desktop: PanelDesktop(takeKeys: { _ in }), queueDesktop: desktop.desktop, readText: { _ in nil })
+                desktop: PanelDesktop(takeKeys: { _ in }), queueDesktop: desktop.desktop, helper: helper,
+                readText: { _ in nil })
             guard let queue = tool.queue else { return }
             tool.connect(panel.model)
             panel.settings.isEnabled = true

@@ -112,8 +112,8 @@ extension PanelModel {
     /// begins.
     @discardableResult
     func press(_ action: PanelAction) -> Task<Void, Never> {
-        let ids = action == .delete ? idsToDelete : nil
-        return Task { await perform(action, on: ids) }
+        let (ids, turn) = (action == .delete ? idsToDelete : nil, paster.takeTurn())
+        return Task { await perform(action, on: ids, turn) }
     }
 
     private var idsToDelete: [Int64] { awaitsSelection ? [] : selection }
@@ -134,9 +134,17 @@ extension PanelModel {
         }
     }
 
-    /// Pastes the item at place `number` of the list, counted from 1.
-    func quickPaste(_ number: Int) async {
+    /// Begins ``quickPaste(_:)`` for a key that is pressed now.
+    @discardableResult
+    func pressQuickPaste(_ number: Int) -> Task<Void, Never> {
         let turn = paster.takeTurn()
+        return Task { await quickPaste(number, turn) }
+    }
+
+    /// Pastes the item at place `number` of the list, counted from 1.
+    func quickPaste(_ number: Int) async { await quickPaste(number, paster.takeTurn()) }
+
+    private func quickPaste(_ number: Int, _ turn: PasteTurn) async {
         paster.beginPanelPaste(turn)
         defer { paster.endPanelPaste(turn) }
         guard await isReady(), clips.indices.contains(number - 1) else { return }

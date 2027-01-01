@@ -185,10 +185,10 @@ struct RecorderHarness {
     /// Runs `body` with a recorder that is on, unless `isOn` is false, and has looked once.
     static func run(
         isOn: Bool = true, access: PasteboardAccess = .allowed,
-        _ body: @MainActor (RecorderHarness) async throws -> Void
+        helper: PictureHelper = PictureHelper(program: nil), _ body: @MainActor (RecorderHarness) async throws -> Void
     ) async throws {
         try await StoreHarness.run { @MainActor store in
-            let harness = RecorderHarness(store)
+            let harness = RecorderHarness(store, helper)
             harness.mac.access = access
             harness.settings.isEnabled = isOn
             harness.recorder.apply()
@@ -198,9 +198,9 @@ struct RecorderHarness {
         }
     }
 
-    private init(_ store: StoreHarness) {
+    private init(_ store: StoreHarness, _ helper: PictureHelper) {
         self.store = store
-        recorder = Recorder(mac: mac.mac, settings: settings, store: store.store)
+        recorder = Recorder(mac: mac.mac, settings: settings, store: store.store, helper: helper)
     }
 
     /// Copies `text` and has the recorder look.

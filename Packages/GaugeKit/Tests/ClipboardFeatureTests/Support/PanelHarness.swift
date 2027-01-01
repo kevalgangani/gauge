@@ -34,9 +34,11 @@ struct PanelHarness {
     let requests = Requests()
 
     /// Runs `body` with a panel that is closed, and a recorder that is off.
-    static func run(_ body: @MainActor (PanelHarness) async throws -> Void) async throws {
+    static func run(
+        helper: PictureHelper = PictureHelper(program: nil), _ body: @MainActor (PanelHarness) async throws -> Void
+    ) async throws {
         try await StoreHarness.run { @MainActor store in
-            let harness = PanelHarness(store)
+            let harness = PanelHarness(store, helper)
             try await body(harness)
             harness.store.letGo()
             harness.model.didClose()
@@ -45,10 +47,11 @@ struct PanelHarness {
         }
     }
 
-    private init(_ store: StoreHarness) {
+    private init(_ store: StoreHarness, _ helper: PictureHelper) {
         self.store = store
         mac.front = Self.app
-        recorder = Recorder(mac: mac.mac, settings: settings, store: store.store)
+        recorder = Recorder(
+            mac: mac.mac, settings: settings, store: store.store, helper: helper)
         let paster = Paster(mac: mac.mac, settings: settings) { [requests] notice in
             requests.saysItLooks = notice == .lookingForFiles
             if requests.saysItLooks { requests.searches += 1 } else { requests.notices.append(notice) }

@@ -22,6 +22,10 @@ import Testing
         #expect(lines(.copiedInPart) == ["Copied. Press ⌘V to paste.", "Some files were left out."])
         #expect(lines(.lookingForFiles) == ["Looking for the files…", "Their disk is slow."])
         #expect(lines(.failed) == ["That couldn't be copied"])
+        #expect(
+            lines(.notCleared(.noRoom))
+                == ["Your history couldn't be cleared", "Make room on your disk, then clear it again."])
+        #expect(lines(.notCleared(.other)) == ["Your history couldn't be cleared", "Try again."])
     }
 
     /// It is taken away when the files are found.
@@ -43,6 +47,8 @@ import Testing
             (.failed, "failed"), (.filesGone, "files-gone"), (.diskIsSilent, "disk-silent"),
             (.filesLeftOut, "files-left-out"), (.copiedInPart, "copied-in-part"),
             (.lookingForFiles, "looking-for-files"),
+            (.notCleared(.noRoom), "not-cleared"),
+            (.notCleared(.other), "not-cleared-again"),
         ]
         for (notice, name) in notices {
             let view = ClipboardNoticeView(notice: notice).fixedSize().padding(20)

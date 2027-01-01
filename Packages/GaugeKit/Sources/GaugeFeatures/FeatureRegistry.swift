@@ -60,11 +60,14 @@ public enum FeatureRegistry {
     /// With nil, as under unit tests, it reads and saves nothing. Copy Text's reader finds the text in
     /// its pictures, whether or not that tool is on.
     /// `giveBackFocus` closes an open dropdown, gives the focus back to the app before it and returns that app's
-    /// process; nil when there is nothing to give back.
+    /// process; nil when there is nothing to give back. `openSettings` opens the tool's page in Settings.
     @MainActor public static func makeClipboard(
-        directory: URL?, giveBackFocus: @escaping @MainActor () -> pid_t?
+        directory: URL?, giveBackFocus: @escaping @MainActor () -> pid_t?,
+        openSettings: @escaping @MainActor () -> Void
     ) -> any MenuBarTool {
-        Clipboard(directory: directory, giveBackFocus: giveBackFocus) { try await readText(in: $0) }
+        Clipboard(directory: directory, giveBackFocus: giveBackFocus, openSettings: openSettings) {
+            try await readText(in: $0)
+        }
     }
 
     /// The text in the picture `file`, for Clipboard. `program` is this one; tests have their own.
@@ -72,6 +75,9 @@ public enum FeatureRegistry {
         try await TextReadingHelper.text(in: file, priority: .background, program: program)
     }
 
-    /// In a process that was started only to read the text in a picture: does so and ends it.
-    public static func readTextIfAsked() { TextReadingHelper.runIfAsked() }
+    /// In a process that was started only to read the text in a picture, or to make one small: does so and ends it.
+    public static func helpIfAsked() {
+        TextReadingHelper.runIfAsked()
+        Clipboard.makePictureSmallIfAsked()
+    }
 }

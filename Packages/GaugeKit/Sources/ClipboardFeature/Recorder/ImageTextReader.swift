@@ -216,8 +216,8 @@ final class ImageTextReader {
     private nonisolated static func text(
         of id: Int64, in store: ClipStore, _ folder: URL, _ read: @Sendable (URL) async throws -> String?
     ) async throws -> Answer {
-        // Without a size it is no picture that macOS can open. Or it was deleted meanwhile.
-        guard try await store.clip(id)?.pixelSize != nil, let picture = try await store.picture(id) else {
+        // It may have been deleted meanwhile. One without a size may be a good one, of which nobody could tell it.
+        guard let picture = try await store.picture(id), PictureDecoder.source(picture) != nil else {
             return .noPicture
         }
         let file = folder.appending(path: UUID().uuidString)

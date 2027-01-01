@@ -76,6 +76,8 @@ final class PreviewLoader {
     private let store: ClipStore
     private let settings: ClipboardSettings
     private let fetcher: PageFetcher
+    /// Makes a picture as small as a width, away from the main thread.
+    private let small: @Sendable (Data, Int) async -> Data?
     private let sleep: @Sendable (Duration) async -> Void
 
     /// In the order they were copied.
@@ -89,11 +91,13 @@ final class PreviewLoader {
     /// `sleep` ends early when its task is cancelled.
     init(
         store: ClipStore, settings: ClipboardSettings, fetcher: PageFetcher,
+        small: @escaping @Sendable (Data, Int) async -> Data?,
         sleep: @escaping @Sendable (Duration) async -> Void = { try? await Task.sleep(for: $0) }
     ) {
         self.store = store
         self.settings = settings
         self.fetcher = fetcher
+        self.small = small
         self.sleep = sleep
     }
 
@@ -270,17 +274,12 @@ final class PreviewLoader {
 
     private func picture(_ url: URL, _ limit: Int, width: Int, _ findings: Findings) async -> Data? {
         switch await fetcher.picture(url, limit: limit) {
-        case .data(let data): return await Self.small(data, width: width)
+        case .data(let data): return await small(data, width)
         case .policyRefused: findings.isRefused = true
         case .offline: findings.isOffline = true
         case .failed: break
         }
         return nil
-    }
-
-    /// Away from the main thread, as it takes a while.
-    private static func small(_ data: Data, width: Int) async -> Data? {
-        await Task.detached(priority: .utility) { PreviewPictures.small(data, width: width) }.value
     }
 
     private func preview(of link: ClipStore.Link, _ findings: Findings, tries: Int) -> LinkPreview {

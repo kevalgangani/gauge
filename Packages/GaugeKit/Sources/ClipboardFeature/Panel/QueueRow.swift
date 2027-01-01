@@ -1,4 +1,3 @@
-import ImageIO
 import SwiftUI
 
 /// One item in the queue's box: its number, a small picture, one line of text and a button that removes it.
@@ -55,7 +54,7 @@ struct QueueRow: View {
                     .secondary
                 ).frame(width: QueueIcon.side)
             } else {
-                QueueIcon(clip: entry.clip, store: queue.store)
+                QueueIcon(clip: entry.clip)
             }
             VStack(alignment: .leading, spacing: 0) {
                 Text(verbatim: entry.clip.isSecret ? "••••••••" : title).opacity(isMissing || isSilent ? 0.45 : 1)
@@ -135,17 +134,14 @@ struct QueueIcon: View {
     nonisolated static let side: CGFloat = 18
 
     let clip: Clip
-    let store: ClipStore
-    @State private var picture: CGImage?
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 3, style: .continuous)
         Group {
             if clip.isSecret {
                 symbol("eye.slash")
-            } else if let picture {
-                Image(decorative: picture, scale: 1).resizable().scaledToFill()
-                    .frame(width: Self.side, height: Self.side).clipShape(shape)
+            } else if clip.kind == .image {
+                picture.frame(width: Self.side, height: Self.side).clipShape(shape)
             } else if clip.kind == .color, let color = Self.color(clip.excerpt) {
                 shape.fill(color).overlay { shape.strokeBorder(.separator) }
             } else {
@@ -154,10 +150,18 @@ struct QueueIcon: View {
         }
         .frame(width: Self.side, height: Self.side)
         .accessibilityHidden(true)
-        .task(id: clip.id) {
-            guard clip.kind == .image, !clip.isSecret else { return }
-            picture = await Self.picture(of: clip.id, in: store)
+    }
+
+    /// What was copied, made small in the same way as for a card. It fills its place, or keeps its shape when its size
+    /// isn't known.
+    private var picture: some View {
+        let shape = clip.pixelSize.map { max($0.width, 1) / max($0.height, 1) }
+        // A very long one isn't loaded as large as it takes to fill it.
+        let side = Self.side * min(shape.map { max($0, 1 / $0) } ?? 1, 4)
+        return CardPicture(source: .clip(clip.id, side: side), fills: shape != nil, date: clip.date) { _ in
+            symbol(Self.symbolName(of: .image))
         }
+        .aspectRatio(shape ?? 1, contentMode: shape == nil ? .fit : .fill)
     }
 
     private func symbol(_ name: String) -> some View { Image(systemName: name).foregroundStyle(.secondary) }
@@ -178,18 +182,5 @@ struct QueueIcon: View {
         let all = code.count == 7 ? value << 8 | 0xFF : value
         func part(_ shift: UInt32) -> Double { Double(all >> shift & 0xFF) / 255 }
         return Color(.sRGB, red: part(24), green: part(16), blue: part(8), opacity: part(0))
-    }
-
-    /// The picture that was copied as `id`, made small away from the main thread.
-    @concurrent private static func picture(of id: Int64, in store: ClipStore) async -> CGImage? {
-        guard let data = try? await store.content(id)?.forms.first?.data,
-            let source = CGImageSourceCreateWithData(data as CFData, nil)
-        else { return nil }
-        let options: [CFString: Any] = [
-            kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceCreateThumbnailWithTransform: true,
-            // It fills a square, also when it is longer.
-            kCGImageSourceThumbnailMaxPixelSize: side * 4,
-        ]
-        return CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
     }
 }

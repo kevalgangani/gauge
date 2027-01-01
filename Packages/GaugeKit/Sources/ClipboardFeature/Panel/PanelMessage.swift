@@ -1,0 +1,145 @@
+import SwiftUI
+
+/// What the panel says in place of the cards, or in the line below them.
+@MainActor
+enum PanelMessage: Equatable {
+    case nothingCopied, nothingPinned, emptyCollection, noMatches
+    /// The user paused the saving.
+    case paused
+    /// macOS hasn't asked yet whether Gauge may read what is copied; and it was to, and didn't.
+    case notAsked, notAskedYet
+    /// macOS doesn't allow it.
+    case noAccess
+    case cannotSave
+    /// The user wanted the history cleared, and all or a part of it is still there.
+    case notCleared(ClearingFailure)
+    /// The list couldn't be read.
+    case cannotLoad
+    /// What the user wanted last wasn't done.
+    case failed
+    /// Why a link has no new preview, which the user asked for.
+    case skippedLink, noPreview
+
+    /// Why nothing is saved now; nil when all is well, or the tool is off.
+    private static func forSaving(_ recorder: Recorder) -> Self? {
+        switch recorder.status {
+        case .off, .saving: nil
+        case .paused: .paused
+        case .needsAccess(.notAsked): recorder.hasAsked ? .notAskedYet : .notAsked
+        case .needsAccess: .noAccess
+        case .cannotSave: .cannotSave
+        }
+    }
+
+    /// Why no card is there.
+    static func forEmptyList(of model: PanelModel) -> Self {
+        if model.problem == .loading { return .cannotLoad }
+        if !model.search.allSatisfy(\.isWhitespace) || model.kind != nil { return .noMatches }
+        switch model.filter {
+        case .all: return forSaving(model.recorder) ?? .nothingCopied
+        case .pinned: return .nothingPinned
+        case .collection: return .emptyCollection
+        }
+    }
+
+    private static func forProblem(_ problem: PanelProblem) -> Self {
+        switch problem {
+        case .loading: .cannotLoad
+        case .action: .failed
+        case .skippedLink: .skippedLink
+        case .noPreview: .noPreview
+        }
+    }
+
+    /// What the line below says; nil when there is nothing, or it is said above already. That something wasn't cleared
+    /// comes before why nothing new is saved: whoever clears the history relies on it.
+    static func forLine(of model: PanelModel) -> Self? {
+        let message =
+            model.problem.map(forProblem) ?? model.recorder.failedClearing.map(Self.notCleared)
+            ?? forSaving(model.recorder)
+        return model.clips.isEmpty && message == forEmptyList(of: model) ? nil : message
+    }
+
+    private static let didNotWork = LocalizedStringResource("That didn't work", bundle: .clipboardFeature)
+
+    var title: LocalizedStringResource {
+        switch self {
+        case .nothingCopied: LocalizedStringResource("Nothing copied yet", bundle: .clipboardFeature)
+        case .nothingPinned: LocalizedStringResource("Nothing pinned", bundle: .clipboardFeature)
+        case .emptyCollection: LocalizedStringResource("This collection is empty", bundle: .clipboardFeature)
+        case .noMatches: LocalizedStringResource("No matches", bundle: .clipboardFeature)
+        case .paused: LocalizedStringResource("Saving is paused", bundle: .clipboardFeature)
+        case .notAsked, .notAskedYet, .noAccess:
+            LocalizedStringResource("Not saving yet", bundle: .clipboardFeature)
+        case .cannotSave: LocalizedStringResource("New items aren't being saved", bundle: .clipboardFeature)
+        case .notCleared(let failure): ClipboardNotice.notCleared(failure).title
+        case .cannotLoad: LocalizedStringResource("The history can't be read", bundle: .clipboardFeature)
+        case .failed: Self.didNotWork
+        case .skippedLink: PanelProblem.skippedLink.previewText ?? Self.didNotWork
+        case .noPreview: PanelProblem.noPreview.previewText ?? Self.didNotWork
+        }
+    }
+
+    /// More about it; nil when ``button`` says enough.
+    var detail: LocalizedStringResource? {
+        switch self {
+        case .nothingCopied:
+            LocalizedStringResource("Copy something in any app and it appears here.", bundle: .clipboardFeature)
+        case .nothingPinned:
+            LocalizedStringResource("Pin an item to keep it until you delete it.", bundle: .clipboardFeature)
+        case .emptyCollection:
+            LocalizedStringResource("Right-click an item in History to move it here.", bundle: .clipboardFeature)
+        case .noMatches:
+            LocalizedStringResource("Try another word or show everything.", bundle: .clipboardFeature)
+        case .paused:
+            LocalizedStringResource("What you copy is kept again once you resume.", bundle: .clipboardFeature)
+        case .notAsked:
+            LocalizedStringResource(
+                "macOS will ask whether Gauge may read what you copy. Then turn on one switch in System Settings.",
+                bundle: .clipboardFeature)
+        case .notAskedYet:
+            LocalizedStringResource(
+                "macOS hasn't asked yet. Copy something in any app, and it will.", bundle: .clipboardFeature)
+        case .noAccess:
+            LocalizedStringResource(
+                "Choose **Allow** for Gauge under Paste from Other Apps. Until then, nothing is saved.",
+                bundle: .clipboardFeature)
+        case .cannotSave:
+            LocalizedStringResource(
+                "Gauge can't write its history, as on a full disk. It tries again each time you copy.",
+                bundle: .clipboardFeature)
+        case .notCleared(let failure): ClipboardNotice.notCleared(failure).detail
+        case .cannotLoad, .skippedLink, .noPreview: nil
+        case .failed: LocalizedStringResource("Try it again.", bundle: .clipboardFeature)
+        }
+    }
+
+    /// Whether the line below says ``detail`` too if there is room, as ``title`` alone doesn't say what to do.
+    var showsDetailInLine: Bool { if case .notCleared = self { true } else { false } }
+
+    /// The button that helps; nil for none.
+    var button: LocalizedStringResource? {
+        switch self {
+        case .nothingPinned, .emptyCollection: LocalizedStringResource("Show History", bundle: .clipboardFeature)
+        case .noMatches: LocalizedStringResource("Show All", bundle: .clipboardFeature)
+        case .paused: LocalizedStringResource("Resume Saving", bundle: .clipboardFeature)
+        case .notAsked: LocalizedStringResource("Continue", bundle: .clipboardFeature)
+        case .noAccess: LocalizedStringResource("Open System Settings", bundle: .clipboardFeature)
+        case .cannotLoad: LocalizedStringResource("Try Again", bundle: .clipboardFeature)
+        case .nothingCopied, .notAskedYet, .cannotSave, .notCleared, .failed, .skippedLink, .noPreview: nil
+        }
+    }
+
+    /// What ``button`` does.
+    func run(_ model: PanelModel) {
+        switch self {
+        case .nothingPinned, .emptyCollection: model.filter = .all
+        case .noMatches: (model.search, model.kind, model.filter) = ("", nil, .all)
+        case .paused: model.recorder.isPaused = false
+        case .notAsked: model.recorder.askOnce()
+        case .noAccess: model.recorder.mac.openPasteboardSettings()
+        case .cannotLoad: Task { await model.load() }
+        case .nothingCopied, .notAskedYet, .cannotSave, .notCleared, .failed, .skippedLink, .noPreview: break
+        }
+    }
+}

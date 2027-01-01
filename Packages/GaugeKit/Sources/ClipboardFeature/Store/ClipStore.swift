@@ -1,5 +1,6 @@
 import Foundation
 import SQLiteKit
+import os
 
 /// The clipboard history on this Mac: what was copied, the collections, and the previews of links.
 ///
@@ -13,6 +14,17 @@ actor ClipStore {
     static let unsupportedFolderName = "Clipboard.unsupported"
     /// The most bytes of a form that are in the database; more go to a file.
     static let blobLimit = 65_536
+
+    /// Something that is done at a certain moment. On its own in a lock, a closure would be wrapped once more each time
+    /// it is taken out, until the stack is full.
+    struct Hook: Sendable {
+        var run: @Sendable () -> Void = {}
+    }
+
+    /// Gets how a clearing that came late went: nil when it was carried out. In a type of its own like ``Hook``.
+    struct LateClearingHook: Sendable {
+        var run: @Sendable (ClearingFailure?) -> Void = { _ in }
+    }
 
     /// What a change leaves to do when it is saved or given up.
     struct Edit {
@@ -32,13 +44,34 @@ actor ClipStore {
     /// Stops a rewrite of the file, and nothing else.
     let interrupter = SQLiteInterrupter()
     private var database: SQLiteDatabase?
-    private var wasOpened = false
+    private(set) var wasOpened = false
     /// Whether nothing that was deleted is in SQLite's log of changes, and all that was deleted is so on the disk.
     private(set) var isLogEmpty = false
     /// When the file was last rewritten, or that was tried.
     var lastRewrite: Date?
+    /// Whether that failed, so it isn't tried again before its time.
+    var hasRewriteFailed = false
     /// Whether the last cleaning that may rewrite the file left that undone for more than a day.
     var isRewriteLate = false
+    /// See ``clearingCount``.
+    let clearings = OSAllocatedUnfairLock(initialState: 0)
+    /// The number of the last of them that worked.
+    var lastCleared = 0
+    /// Since when a clearing is owed, as the file says. Anyone can ask, also while the store is busy.
+    let clearingSince = OSAllocatedUnfairLock<Date?>(initialState: nil)
+    /// The clearing that the note asks for and that isn't carried out. The next change does it first or gives it up, so
+    /// it can't reach what came or was let go of since.
+    var pendingClearing: ClipFiles.Clearing?
+    /// Whether that is being done.
+    var isCarryingOut = false
+    /// Why the last try failed where nobody waited for it; nil when it didn't, or when another connection was in the
+    /// way.
+    var lateFailure: ClearingFailure?
+    /// The number of a clearing that the user was told had failed, until the database has it. It and those before
+    /// aren't to be carried out any more.
+    var refusedClearing: Int64?
+    /// Happens when a clearing that came late was carried out, or is given up, so the user can be told.
+    let onLateClearing = OSAllocatedUnfairLock(initialState: LateClearingHook())
     private let announcer = ClipAnnouncer()
 
     /// A store in `directory`, which is its own: others mustn't put anything there. Nothing is read or written
@@ -62,6 +95,17 @@ actor ClipStore {
         wasOpened = true
         // After a crash, what was deleted may still be in the log.
         emptyLog()
+        loadClearing()
+        resumeClearing()
+    }
+
+    /// Whether the history's file is open.
+    var isOpen: Bool { database != nil }
+
+    /// Closes the history's file. Whatever needs it opens it again.
+    func close() {
+        database?.close()
+        database = nil
     }
 
     /// Says when something in the history changed, and what. Changes that come while nobody looks are one.
@@ -78,7 +122,7 @@ actor ClipStore {
     /// `body` runs once more. When more is damaged, an empty database takes its place and this throws.
     func reading<T>(_ body: (SQLiteDatabase) throws -> T) throws -> T {
         guard wasOpened else { throw ClipStoreError.notOpen }
-        // It was damaged and couldn't be replaced; try again until it works.
+        // It was closed, or it was damaged and couldn't be replaced; then this tries again until it works.
         if database == nil { try open() }
         guard let database else { throw ClipStoreError.notOpen }
         do {
@@ -104,8 +148,10 @@ actor ClipStore {
         }
     }
 
-    /// Runs `body` in a transaction, and says that something changed.
+    /// Runs `body` in a transaction, and says that something changed. A clearing that is still to be carried out comes
+    /// first, or is given up.
     func changing<T>(_ body: (SQLiteDatabase, inout Edit) throws -> T) throws -> T {
+        try settlePending()
         var edit = Edit()
         do {
             let result = try reading { database in
@@ -113,11 +159,13 @@ actor ClipStore {
                 files.remove(edit.written)
                 edit = Edit()
                 return try database.transaction {
+                    if let refusedClearing { try ClipSchema.settleClearing(refusedClearing, in: database) }
                     let result = try body(database, &edit)
                     if edit.erases { try ClipSchema.oweRewrite(since: now(), in: database) }
                     return result
                 }
             }
+            refusedClearing = nil
             if edit.erases { emptyLog() }
             // Until then the deletion may not be on the disk, and a power loss would bring back a row without its
             // file. If that failed, cleaning deletes them.
@@ -126,6 +174,8 @@ actor ClipStore {
             return result
         } catch {
             files.remove(edit.written)
+            // What was written until then can be as large as the file, and is missing for the next change.
+            if (error as? ClipStoreError)?.mayLackRoom == true { emptyLog() }
             throw error
         }
     }
@@ -146,7 +196,9 @@ actor ClipStore {
 
     /// Saves `copied` in front of all others. What is there already moves to the front with the new date, forms and
     /// source. It keeps its name, pin, collection, image text and preview, and stays shown if the user said so.
-    func save(_ copied: Copied) throws -> Clip {
+    /// `size` is the one that a picture is shown in, if it is known: finding it out isn't for the store, which does one
+    /// thing after the other.
+    func save(_ copied: Copied, size: CGSize? = nil) throws -> Clip {
         try changing { database, edit in
             let found = try database.rows("SELECT id FROM clips WHERE digest = ?", copied.digest) { $0.int64(at: 0) }
             let id: Int64
@@ -158,7 +210,7 @@ actor ClipStore {
                     copied.kind.rawValue)
                 id = try database.scalarInteger("SELECT last_insert_rowid()") ?? 0
             }
-            try setContent(copied, of: id, in: database, &edit)
+            try setContent(copied, size: size, of: id, in: database, &edit)
             try database.run(
                 """
                 UPDATE clips SET sourceID = ?, sourceName = ?, isOtherDevice = ?,
@@ -261,9 +313,12 @@ actor ClipStore {
         }
     }
 
-    /// Deletes `ids` with all that belongs to them.
+    /// Deletes `ids` with all that belongs to them, all or none.
     func delete(_ ids: [Int64]) throws {
         guard !ids.isEmpty else { return }
-        try changing { try remove(ids, in: $0, &$1) }
+        try changing { database, edit in
+            try checkRoom(toDelete: ids, in: database)
+            try remove(ids, in: database, &edit)
+        }
     }
 }

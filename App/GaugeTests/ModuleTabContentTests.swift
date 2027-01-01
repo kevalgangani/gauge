@@ -139,7 +139,9 @@ final class ModuleTabContentTests: ModulePageTests {
             model.destination = .module(module.id, .dropdown)
             try await ActiveApp.bringToFront(window)
             let link = window.convertFromScreen(try #require(page.first(.link, label: "Options")).frame)
-            try await ActiveApp.click(CGPoint(x: link.midX, y: link.midY), in: window)
+            try await ActiveApp.click(CGPoint(x: link.midX, y: link.midY), in: window) {
+                model.openTab(of: module) == .options
+            }
             #expect(model.openTab(of: module) == .options)
         }
     }

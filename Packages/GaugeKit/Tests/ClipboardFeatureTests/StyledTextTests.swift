@@ -94,7 +94,7 @@ import Testing
     @Test(arguments: ["<", "<!", "<a ", "&", "<b>", "&#", "<a b='", "<!-- -->", "</style", "&amp;", "<title>", "&a"])
     func nastyHTMLTakesNoTime(_ part: String) {
         let html = Data(String(repeating: part, count: StyledText.sizeLimit / part.utf8.count).utf8)
-        let time = ContinuousClock().measure { _ = keeps("public.html", html) }
+        let time = processorTime { _ = keeps("public.html", html) }
         #expect(time < .seconds(3))
     }
 

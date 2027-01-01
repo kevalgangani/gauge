@@ -5,6 +5,8 @@ import SwiftUI
 /// the room it gets; then the rows scroll.
 struct QueueBox: View {
     let queue: PasteQueue
+    /// Makes the small pictures in the rows; nil where none are to be loaded.
+    var pictures: CardPictures?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -17,6 +19,7 @@ struct QueueBox: View {
         .background { QueueBoxBackground() }
         // Its window never has the keyboard, and isn't out of use for that.
         .environment(\.controlActiveState, .key)
+        .environment(\.cardPictures, pictures)
     }
 
     private var header: some View {
@@ -75,7 +78,9 @@ struct QueueBox: View {
         case .notTogether:
             LocalizedStringResource(
                 "These can't be pasted together right now. Paste them one at a time.", bundle: .clipboardFeature)
-        case .copied, .copiedInPart, .filesGone, .diskIsSilent, .filesLeftOut, .lookingForFiles, .failed: nil
+        case .copied, .copiedInPart, .filesGone, .diskIsSilent, .filesLeftOut, .lookingForFiles, .failed,
+            .notCleared:
+            nil
         }
     }
 

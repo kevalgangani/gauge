@@ -1,7 +1,7 @@
 import GaugeUI
 import SwiftUI
 
-/// What the screen says for a moment when chosen items couldn't be pasted.
+/// What the screen says for a moment when chosen items couldn't be pasted, or the history couldn't be cleared.
 enum ClipboardNotice: Equatable {
     /// They are on the clipboard, and the rest is up to the user.
     case copied
@@ -21,12 +21,14 @@ enum ClipboardNotice: Equatable {
     case lookingForFiles
     /// The clipboard didn't take it.
     case failed
+    /// The user wanted the history cleared. As long as that is so, other places say the same.
+    case notCleared(ClearingFailure)
 
     /// How long it stays before fading, in seconds; nil when it stays until it is taken away.
     var duration: TimeInterval? {
         switch self {
         case .copied, .failed, .filesGone, .diskIsSilent: 2.5
-        case .copiedInPart, .needsAccessibility, .notTogether, .filesLeftOut: 4
+        case .copiedInPart, .needsAccessibility, .notTogether, .filesLeftOut, .notCleared: 4
         case .lookingForFiles: nil
         }
     }
@@ -45,6 +47,7 @@ enum ClipboardNotice: Equatable {
         case .filesLeftOut: LocalizedStringResource("Some files were left out", bundle: .clipboardFeature)
         case .lookingForFiles: LocalizedStringResource("Looking for the files…", bundle: .clipboardFeature)
         case .failed: LocalizedStringResource("That couldn't be copied", bundle: .clipboardFeature)
+        case .notCleared: LocalizedStringResource("Your history couldn't be cleared", bundle: .clipboardFeature)
         }
     }
 
@@ -57,6 +60,9 @@ enum ClipboardNotice: Equatable {
         case .filesLeftOut: LocalizedStringResource("Their disk doesn't respond.", bundle: .clipboardFeature)
         case .copiedInPart: LocalizedStringResource("Some files were left out.", bundle: .clipboardFeature)
         case .lookingForFiles: LocalizedStringResource("Their disk is slow.", bundle: .clipboardFeature)
+        case .notCleared(.noRoom):
+            LocalizedStringResource("Make room on your disk, then clear it again.", bundle: .clipboardFeature)
+        case .notCleared(.other): LocalizedStringResource("Try again.", bundle: .clipboardFeature)
         case .copied, .failed, .filesGone, .diskIsSilent: nil
         }
     }
@@ -66,7 +72,7 @@ enum ClipboardNotice: Equatable {
         case .copied, .copiedInPart: "checkmark"
         case .lookingForFiles: "magnifyingglass"
         case .needsAccessibility: "lock"
-        case .notTogether, .failed, .filesGone, .diskIsSilent, .filesLeftOut: "exclamationmark.triangle"
+        case .notTogether, .failed, .filesGone, .diskIsSilent, .filesLeftOut, .notCleared: "exclamationmark.triangle"
         }
     }
 }

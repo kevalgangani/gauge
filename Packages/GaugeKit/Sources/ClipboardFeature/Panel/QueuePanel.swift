@@ -89,11 +89,19 @@ final class QueueBoxController {
     private let queue: PasteQueue
     private let settings: ClipboardSettings
     private let desktop: QueueDesktop
+    let pictures: CardPictures
+    /// The items whose pictures may be kept.
+    private var shown: Set<Int64> = []
     /// Where it was opened; nil while it is closed.
     private var screen: QueueDesktop.Screen?
     private var observer: (any NSObjectProtocol)?
 
-    init(queue: PasteQueue, settings: ClipboardSettings, desktop: QueueDesktop = QueueDesktop()) {
+    /// `helper` makes the pictures small that Gauge doesn't open itself. It is the one of the history's panel.
+    init(
+        queue: PasteQueue, settings: ClipboardSettings, desktop: QueueDesktop = QueueDesktop(),
+        helper: PictureHelper = PictureHelper()
+    ) {
+        pictures = CardPictures(store: queue.store, icons: AppIcons(), helper: helper)
         (self.queue, self.settings, self.desktop) = (queue, settings, desktop)
         follow()
     }
@@ -112,16 +120,26 @@ final class QueueBoxController {
         let sharing: NSWindow.SharingType = settings.hidesFromCapture ? .none : .readOnly
         // What the height depends on.
         _ = (queue.entries, queue.refusal)
+        forgetPictures()
         guard queue.isOpen else { return hide() }
         let panel = panel ?? QueuePanel()
         self.panel = panel
         panel.sharingType = sharing
         if screen != nil { return place() }
         screen = desktop.screenWithPointer() ?? desktop.screens().first
-        panel.contentView = FirstClickView(rootView: QueueBox(queue: queue))
+        panel.contentView = FirstClickView(rootView: QueueBox(queue: queue, pictures: pictures))
         watchScreens()
         place()
         desktop.show(panel)
+    }
+
+    /// Drops the small pictures of what isn't in the queue any more, and all once it is closed.
+    private func forgetPictures() {
+        let now = queue.isOpen ? Set(queue.entries.map(\.clip.id)) : []
+        let gone = shown.subtracting(now)
+        shown = now
+        guard !gone.isEmpty else { return }
+        Task { [pictures] in await pictures.thumbnails.forget(gone) }
     }
 
     private func hide() {

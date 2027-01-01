@@ -15,10 +15,10 @@ import Testing
     @Test func copiesJoinWhileItIsOpen() async throws {
         try await Harness.run { harness async throws in
             await harness.copy("before")
-            harness.tool.toggleQueue()
+            harness.tool.isQueueOpen.toggle()
             await harness.copy("a")
             await harness.copy("b")
-            harness.tool.toggleQueue()
+            harness.tool.isQueueOpen.toggle()
             await harness.copy("after")
             #expect(harness.texts == ["a", "b"])
         }
@@ -162,10 +162,10 @@ import Testing
             await harness.line(up: "a")
             harness.tool.isEnabled = false
             #expect(harness.queue.entries.isEmpty && !harness.queue.isOpen)
-            harness.tool.toggleQueue()
+            harness.tool.isQueueOpen.toggle()
             #expect(!harness.tool.isQueueOpen)
             harness.tool.isEnabled = true
-            harness.tool.toggleQueue()
+            harness.tool.isQueueOpen.toggle()
             #expect(harness.tool.isQueueOpen && harness.queue.entries.isEmpty)
         }
     }

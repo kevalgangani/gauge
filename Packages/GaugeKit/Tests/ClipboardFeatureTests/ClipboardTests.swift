@@ -120,7 +120,7 @@ import Testing
             await harness.copy("a")
             await harness.copy("b")
             #expect(queue.entries.isEmpty)
-            tool.toggleQueue()
+            tool.isQueueOpen.toggle()
             panel.open()
             #expect(await waitUntil { panel.model.hasLoaded })
             let ids = panel.model.clips.map(\.id)

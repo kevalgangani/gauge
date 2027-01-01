@@ -59,7 +59,7 @@ let package = Package(
                 .linkedFramework("SystemConfiguration"), .linkedFramework("CoreWLAN"),
                 .linkedFramework("DiskArbitration"), .linkedFramework("CoreAudio"),
             ]),
-        .testTarget(name: "SystemKitTests", dependencies: ["SystemKit"]),
+        .testTarget(name: "SystemKitTests", dependencies: ["SystemKit", "GaugeTestSupport"]),
         .target(
             name: "CPUFeature", dependencies: ["GaugeCore", "GaugeUI", "SystemKit"],
             resources: [.process("Resources/Localizable.xcstrings")]),
@@ -135,12 +135,12 @@ let package = Package(
             dependencies: ["SwitcherFeature", "GaugeCore", "GaugeUI", "GaugeTestSupport"]),
         // The Copy Text tool: reads the text in an area of the screen, in a process of its own.
         .target(
-            name: "CopyTextFeature", dependencies: ["GaugeUI"],
+            name: "CopyTextFeature", dependencies: ["GaugeUI", "SystemKit"],
             resources: [.process("Resources/Localizable.xcstrings")]),
         .testTarget(name: "CopyTextFeatureTests", dependencies: ["CopyTextFeature", "GaugeUI", "GaugeTestSupport"]),
         // The Clipboard tool: keeps what was copied, to find and paste it again.
         .target(
-            name: "ClipboardFeature", dependencies: ["GaugeCore", "GaugeUI", "SQLiteKit"],
+            name: "ClipboardFeature", dependencies: ["GaugeCore", "GaugeUI", "SQLiteKit", "SystemKit"],
             resources: [.process("Resources/Localizable.xcstrings")]),
         .testTarget(
             name: "ClipboardFeatureTests",

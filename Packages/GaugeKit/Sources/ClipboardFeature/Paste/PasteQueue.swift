@@ -62,6 +62,7 @@ final class PasteQueue {
     @ObservationIgnored let files: FileLookup
 
     @ObservationIgnored let mac: Mac
+    @ObservationIgnored let recorder: Recorder
     @ObservationIgnored let store: ClipStore
     @ObservationIgnored let paster: Paster
 
@@ -76,12 +77,12 @@ final class PasteQueue {
     @ObservationIgnored private var stopAsking: (() -> Void)?
 
     /// `paster` is the one the panel uses too, so that neither disturbs the other.
-    init(mac: Mac, store: ClipStore, paster: Paster) {
-        self.mac = mac
-        self.store = store
+    init(recorder: Recorder, paster: Paster) {
+        self.recorder = recorder
+        (mac, store) = (recorder.mac, recorder.store)
         self.paster = paster
-        files = FileLookup(mac: mac)
-        pressedAt = mac.now()
+        files = FileLookup(mac: recorder.mac)
+        pressedAt = recorder.mac.now()
         files.onFound = { [weak self] in self?.found($1, for: $0) }
     }
 
