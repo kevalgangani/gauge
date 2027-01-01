@@ -13,10 +13,12 @@ final class ClipPanel: NSPanel {
 
     /// How long what is typed waits for the search field, which gets the focus a moment after the window.
     private static let patience: TimeInterval = 1
-    /// Until when, in seconds since the Mac started, as events have it.
+    /// Until when, as events have the time.
     private var waitsUntil: TimeInterval = 0
     /// What was typed before the search field had the focus, and all keys after that.
     private var waiting: [NSEvent] = []
+    /// The key that the window is handing to its views. One that none of them handles comes back as a shortcut.
+    private var passing: NSEvent?
 
     init() {
         super.init(
@@ -43,13 +45,15 @@ final class ClipPanel: NSPanel {
 
     /// Keys with Command come here first, and only then go to the main menu.
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
+        // Everything here had it already. Sent to the views once more it would come back without end.
+        if event === passing { return super.performKeyEquivalent(with: event) }
         if take(event) { return true }
         // Dialogs have such keys too.
         if super.performKeyEquivalent(with: event) { return true }
         guard event.type == .keyDown, event.modifierFlags.contains(.command) else { return false }
         switch PanelKeys.leftover(event) {
         case .menu: return false
-        case .field: super.sendEvent(event)
+        case .field: if isEditing { pass(event) }
         case .close: onClose()
         case .nothing: break
         }
@@ -57,16 +61,26 @@ final class ClipPanel: NSPanel {
     }
 
     override func sendEvent(_ event: NSEvent) {
-        if event.type == .keyDown, take(event) { return }
+        guard event.type == .keyDown else { return super.sendEvent(event) }
+        if !take(event) { pass(event) }
+    }
+
+    /// Hands a key to the view with the focus, and on from there.
+    private func pass(_ event: NSEvent) {
+        guard event !== passing else { return }
+        // Another key can come before this returns, as in a menu that it opens.
+        let before = passing
+        passing = event
+        defer { passing = before }
         super.sendEvent(event)
     }
 
     // MARK: Keys that come early
 
-    /// From now on, for a moment, what is typed waits until a field has the focus. What waited before is dropped.
-    func waitForField() {
+    /// From `uptime` on, for a moment, what is typed waits until a field has the focus. What waited before is dropped.
+    func waitForField(from uptime: TimeInterval) {
         waiting = []
-        waitsUntil = ProcessInfo.processInfo.systemUptime + Self.patience
+        waitsUntil = uptime + Self.patience
     }
 
     /// Drops what waits.

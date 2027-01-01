@@ -25,6 +25,13 @@ struct PanelDesktop {
         let age = CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: .leftMouseDown)
         return ProcessInfo.processInfo.systemUptime - age
     }
+    /// Seconds since the Mac started, as events have them.
+    var uptime: () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }
+    /// Runs an action at each press of a mouse button that isn't on the panel, until what it returns is called. The
+    /// click does what it always does.
+    var watchClicks: @MainActor (ClipPanel, @escaping @MainActor () -> Void) -> @MainActor () -> Void = {
+        PanelDesktop.watchClicks(beside: $0, $1)
+    }
     /// Every screen there is.
     var screens: () -> [Screen] = { NSScreen.screens.compactMap(Screen.init) }
     /// The one with the pointer.
@@ -47,6 +54,18 @@ struct PanelDesktop {
     var workspace = NSWorkspace.shared.notificationCenter
     /// Tells that the screen was locked.
     var locks: NotificationCenter = DistributedNotificationCenter.default()
+
+    private static func watchClicks(
+        beside panel: ClipPanel, _ action: @escaping @MainActor () -> Void
+    ) -> @MainActor () -> Void {
+        let clicks: NSEvent.EventTypeMask = [.leftMouseDown, .rightMouseDown, .otherMouseDown]
+        let others = NSEvent.addGlobalMonitorForEvents(matching: clicks) { _ in MainActor.assumeIsolated(action) }
+        let own = NSEvent.addLocalMonitorForEvents(matching: clicks) { event in
+            MainActor.assumeIsolated { if event.window?.isPart(of: panel) != true { action() } }
+            return event
+        }
+        return { [others, own].compactMap(\.self).forEach(NSEvent.removeMonitor) }
+    }
 
     /// What macOS calls that. It has no constant.
     static let locked = Notification.Name("com.apple.screenIsLocked")

@@ -46,7 +46,7 @@ extension ClipPanelTests {
     @Test func whatIsTypedBeforeTheSearchFieldIsReadyIsntLost() async throws {
         try await Harness.run { harness async throws in
             harness.controller.open()
-            let now = ProcessInfo.processInfo.systemUptime
+            let now = harness.uptime
             try harness.press("h", kVK_ANSI_H, at: now)
             try harness.press("i", kVK_ANSI_I, at: now)
             let field = NSTextField(frame: CGRect(x: 0, y: 0, width: 100, height: 20))
@@ -60,7 +60,7 @@ extension ClipPanelTests {
     @Test func keysKeepTheirOrder() async throws {
         try await Harness.run { harness async throws in
             try await harness.open(with: "a", "b")
-            let now = ProcessInfo.processInfo.systemUptime
+            let now = harness.uptime
             try harness.press("h", kVK_ANSI_H, at: now)
             try harness.press("\u{F701}", kVK_DownArrow, [.function, .numericPad], at: now)
             #expect(harness.harness.selected == ["b"])
@@ -74,6 +74,74 @@ extension ClipPanelTests {
     }
 
     // MARK: Keys with Command
+
+    /// What has the focus in the panel.
+    enum Focus: CaseIterable { case nothing, button, buttonInDialog }
+
+    /// A key that nobody handles comes back to the window, which mustn't hand it out again and again.
+    @Test(arguments: Focus.allCases)
+    func aKeyNobodyHandlesEndsThere(_ focus: Focus) async throws {
+        try await Harness.run { harness async throws in
+            try await harness.open(with: "a")
+            harness.model.search = "word"
+            if focus != .nothing {
+                let button = NSButton(title: "Button", target: nil, action: nil)
+                try #require(harness.panel.contentView).addSubview(button)
+                // A button takes the focus only with Keyboard Navigation on.
+                #expect(try harness.panel.makeFirstResponder(FocusedView.added(to: button)))
+            }
+            if focus == .buttonInDialog { harness.model.dialog = .delete(harness.model.selection) }
+            let keys = [
+                kVK_LeftArrow, kVK_RightArrow, kVK_UpArrow, kVK_DownArrow, kVK_Home, kVK_End, kVK_Delete,
+                kVK_ForwardDelete,
+            ]
+            for key in keys {
+                for modifiers: NSEvent.ModifierFlags in [.command, [.command, .shift]] {
+                    #expect(try harness.press("\u{F70F}", key, modifiers))
+                }
+                // Also when it comes by the other way.
+                try harness.send("\u{F70F}", key, .command)
+            }
+            try harness.send("\u{F70F}", kVK_F13, [])
+            try harness.send("\u{F70F}", kVK_F13, .command)
+            try harness.send("c", kVK_ANSI_C, .control)
+            #expect(harness.controller.isOpen && harness.model.search == "word")
+        }
+    }
+
+    /// An editor leaves some keys to the window too.
+    @Test func aKeyTheSearchDoesntHandleEndsThere() async throws {
+        try await Harness.run { harness async throws in
+            try await harness.open()
+            harness.model.search = "word"
+            let editor = Deaf(frame: CGRect(x: 0, y: 0, width: 100, height: 20))
+            try #require(harness.panel.contentView).addSubview(editor)
+            #expect(try harness.panel.makeFirstResponder(editor))
+            #expect(try harness.press("\u{F702}", kVK_LeftArrow, .command))
+            try harness.send("\u{F702}", kVK_LeftArrow, .command)
+            try harness.send("\u{F702}", kVK_LeftArrow, .option)
+            #expect(editor.keys == 3)
+        }
+    }
+
+    /// Hands each key on, as a view does that has no use for it.
+    private final class Deaf: NSTextView {
+        private(set) var keys = 0
+        override func keyDown(with event: NSEvent) {
+            keys += 1
+            nextResponder?.keyDown(with: event)
+        }
+    }
+
+    private final class FocusedView: NSView {
+        override var acceptsFirstResponder: Bool { true }
+
+        static func added(to view: NSView) -> FocusedView {
+            let focused = FocusedView(frame: view.bounds)
+            view.addSubview(focused)
+            return focused
+        }
+    }
 
     /// The menu bar shows another app's menus, so Gauge mustn't quit or hide.
     @Test(arguments: [("q", kVK_ANSI_Q), ("h", kVK_ANSI_H), ("m", kVK_ANSI_M), ("n", kVK_ANSI_N), ("s", kVK_ANSI_S)])

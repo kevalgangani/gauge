@@ -25,6 +25,12 @@ final class WindowHarness {
     var givenBack: pid_t?
     /// When the mouse button was pressed.
     var clickBegan: TimeInterval?
+    /// The time, in seconds since the Mac started.
+    var uptime: TimeInterval = 100
+    /// Runs when the user clicks somewhere else; nil while nobody wants to know.
+    private(set) var clickElsewhere: (@MainActor () -> Void)?
+    /// Whether the time in which the focus has to be given back isn't over.
+    var isPatient = true
     private(set) var shownInFinder: [URL] = []
     private(set) var opened: [URL] = []
 
@@ -37,6 +43,7 @@ final class WindowHarness {
             let window = WindowHarness(harness)
             try await body(window)
             window.controller.close()
+            window.isPatient = false
         }
     }
 
@@ -44,12 +51,22 @@ final class WindowHarness {
         self.harness = harness
         controller = ClipPanelController(model: harness.model, desktop: PanelDesktop(takeKeys: { _ in }))
         controller = ClipPanelController(model: harness.model, desktop: desktop)
+        harness.mac.whileWaiting = { await self.wait($0) }
+    }
+
+    /// The made-up Mac waits for nothing but this.
+    func wait(_ duration: Duration) async {
+        while duration == .seconds(1), isPatient { try? await Task.sleep(for: .milliseconds(1)) }
     }
 
     var desktop: PanelDesktop {
         PanelDesktop(
             takeKeys: { _ in self.keyTakings += 1 }, giveBackFocus: { self.givenBack },
-            clickBegan: { self.clickBegan }, screens: { self.screens }, screenWithPointer: { self.pointer },
+            clickBegan: { self.clickBegan }, uptime: { self.uptime },
+            watchClicks: { _, action in
+                self.clickElsewhere = action
+                return { self.clickElsewhere = nil }
+            }, screens: { self.screens }, screenWithPointer: { self.pointer },
             reducesMotion: { true }, hasKeys: { _ in self.hasKeys },
             showInFinder: { self.shownInFinder += $0 }, openURL: { self.opened.append($0) },
             center: center, workspace: workspace, locks: locks)
@@ -68,13 +85,25 @@ final class WindowHarness {
         _ characters: String, _ code: Int, _ modifiers: NSEvent.ModifierFlags = [], isARepeat: Bool = false,
         at time: TimeInterval = 0
     ) throws -> Bool {
-        let event = try #require(
+        let event = try event(characters, code, modifiers, isARepeat: isARepeat, at: time)
+        if modifiers.contains(.command) { return try panel.performKeyEquivalent(with: event) }
+        try panel.sendEvent(event)
+        return true
+    }
+
+    /// Hands it over as any event, which macOS does with a shortcut that nobody took. It is too late to wait.
+    func send(_ characters: String, _ code: Int, _ modifiers: NSEvent.ModifierFlags) throws {
+        try panel.sendEvent(event(characters, code, modifiers, at: uptime + 60))
+    }
+
+    private func event(
+        _ characters: String, _ code: Int, _ modifiers: NSEvent.ModifierFlags, isARepeat: Bool = false,
+        at time: TimeInterval
+    ) throws -> NSEvent {
+        try #require(
             NSEvent.keyEvent(
                 with: .keyDown, location: .zero, modifierFlags: modifiers, timestamp: time, windowNumber: 0,
                 context: nil, characters: characters, charactersIgnoringModifiers: characters,
                 isARepeat: isARepeat, keyCode: UInt16(code)))
-        if modifiers.contains(.command) { return try panel.performKeyEquivalent(with: event) }
-        try panel.sendEvent(event)
-        return true
     }
 }

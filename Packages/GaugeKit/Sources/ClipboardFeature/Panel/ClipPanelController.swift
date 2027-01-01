@@ -24,6 +24,7 @@ final class ClipPanelController {
     /// Whether Gauge is about to give the focus to the app before it, as a dropdown was open. The panel loses the
     /// keyboard with that and takes it back.
     private var isGivingBack = false
+    private var stopWatchingClicks: (() -> Void)?
     /// When it closed because it lost the keyboard, in seconds since the Mac started.
     private var lostKeysAt: TimeInterval?
 
@@ -64,12 +65,12 @@ final class ClipPanelController {
         isOpen = true
         opening += 1
         let givenBack = desktop.giveBackFocus()
-        isGivingBack = givenBack != nil
         let front = model.recorder.mac.frontPID()
         let app = givenBack ?? (front == getpid() ? nil : front)
         watch(from: app)
         let loading = model.begin(from: app)
         show(on: screen)
+        if givenBack != nil { startGivingBack() }
         Task { [opening] in
             await loading.value
             guard isOpen, opening == self.opening else { return }
@@ -83,6 +84,7 @@ final class ClipPanelController {
         // First, as the window tells that it loses the keyboard.
         isOpen = false
         stopWatching()
+        endGivingBack()
         menu?.cancelTracking()
         menu = nil
         hide()
@@ -97,7 +99,7 @@ final class ClipPanelController {
         // The screen alone decides the size.
         host.sizingOptions = []
         panel.contentView = host
-        panel.waitForField()
+        panel.waitForField(from: desktop.uptime())
         let frame = PanelPlacement.frame(in: screen.visible)
         guard !desktop.reducesMotion() else {
             move(panel, to: frame, alpha: 1)
@@ -230,9 +232,32 @@ extension ClipPanelController {
         Task { [opening] in
             guard isOpen, opening == self.opening, menu == nil, !isGivingBack, let panel, !desktop.hasKeys(panel)
             else { return }
-            lostKeysAt = ProcessInfo.processInfo.systemUptime
+            lostKeysAt = desktop.uptime()
             close()
         }
+    }
+
+    /// From now on a lost keyboard doesn't close the panel, until the app before is in front. That app may hang and
+    /// never come, and the user may go elsewhere first.
+    private func startGivingBack() {
+        guard let panel else { return }
+        isGivingBack = true
+        stopWatchingClicks = desktop.watchClicks(panel) { [weak self] in
+            self?.endGivingBack()
+            self?.closeWithoutKeys()
+        }
+        Task { [opening, sleep = model.recorder.mac.sleep] in
+            await sleep(PanelModel.returnTime)
+            guard isGivingBack, opening == self.opening else { return }
+            endGivingBack()
+            closeWithoutKeys()
+        }
+    }
+
+    private func endGivingBack() {
+        isGivingBack = false
+        stopWatchingClicks?()
+        stopWatchingClicks = nil
     }
 
     /// Gauge isn't the active app any more. If that was to give the focus back, the panel takes the keyboard again.
@@ -240,8 +265,8 @@ extension ClipPanelController {
         guard isGivingBack else { return }
         // The window hears of it in the same turn, before or after this.
         Task { [opening] in
-            guard isOpen, opening == self.opening, let panel else { return }
-            isGivingBack = false
+            guard isOpen, isGivingBack, opening == self.opening, let panel else { return }
+            endGivingBack()
             if !desktop.hasKeys(panel) { desktop.takeKeys(panel) }
         }
     }

@@ -172,6 +172,9 @@ extension PanelModel {
             closePanel()
             didClose()
         }
+        await waitForReturn(of: app)
+        // Something else may have been copied meanwhile.
+        guard mayWrite(turn) else { return }
         let written = writtenTurn
         writtenTurn = turn.number
         let outcome = await paster.paste(items.map(\.content), plainText: plainText, into: app)
@@ -185,6 +188,19 @@ extension PanelModel {
             }
         await moveToFront(items.prefix(done).map(\.id))
         await keepSelected(items.dropFirst(done).map(\.id))
+    }
+
+    /// How long an app that gets the focus back from a dropdown of Gauge is waited for.
+    static let returnTime: Duration = .seconds(1)
+    private static let returnSteps = 20
+
+    /// Waits while Gauge is still in front, until `app` or another one is. It is at most ``returnTime``.
+    private func waitForReturn(of app: pid_t?) async {
+        guard app != nil, !isOpen else { return }
+        for _ in 0..<Self.returnSteps {
+            guard recorder.mac.frontPID() == getpid() else { return }
+            await recorder.mac.sleep(Self.returnTime / Self.returnSteps)
+        }
     }
 
     /// Whether nothing was put on the clipboard that is newer than `turn`.
