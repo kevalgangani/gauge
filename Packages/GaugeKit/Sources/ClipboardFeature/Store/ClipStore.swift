@@ -1,5 +1,6 @@
 import Foundation
 import SQLiteKit
+import os
 
 /// The clipboard history on this Mac: what was copied, the collections, and the previews of links.
 ///
@@ -39,6 +40,8 @@ actor ClipStore {
     var lastRewrite: Date?
     /// Whether the last cleaning that may rewrite the file left that undone for more than a day.
     var isRewriteLate = false
+    /// See ``clearingCount``.
+    let clearings = OSAllocatedUnfairLock(initialState: 0)
     private let announcer = ClipAnnouncer()
 
     /// A store in `directory`, which is its own: others mustn't put anything there. Nothing is read or written

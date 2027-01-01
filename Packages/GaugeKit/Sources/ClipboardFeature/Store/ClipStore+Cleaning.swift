@@ -26,7 +26,10 @@ extension ClipStore {
 
     /// Deletes all but what is pinned or in a collection, and the history of a newer Gauge that was moved aside.
     /// Then the file is rewritten, so nothing of it is left there.
-    nonisolated(nonsending) func clear() async throws { try await clearAll(since: interrupter.request()) }
+    nonisolated(nonsending) func clear() async throws {
+        countClearing()
+        try await clearAll(since: interrupter.request())
+    }
 
     private func clearAll(since request: SQLiteInterrupter.Request) throws {
         try interrupter.accepting(since: request) { try clearAll() }
