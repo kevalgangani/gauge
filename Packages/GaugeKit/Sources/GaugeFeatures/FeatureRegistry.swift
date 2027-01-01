@@ -57,11 +57,12 @@ public enum FeatureRegistry {
     @MainActor public static func makeCopyText() -> any MenuBarTool { CopyText() }
 
     /// Clipboard, off until it's turned on in Settings. It keeps what is copied in `directory`, a folder of its own.
-    /// With nil, as under unit tests, it reads and saves nothing. It doesn't read text in pictures yet.
+    /// With nil, as under unit tests, it reads and saves nothing. Copy Text's reader finds the text in its pictures,
+    /// whether or not that tool is on.
     @MainActor public static func makeClipboard(directory: URL?) -> any MenuBarTool {
-        Clipboard(directory: directory) { _ in nil }
+        Clipboard(directory: directory) { await TextReadingHelper.text(in: $0, priority: .background) }
     }
 
-    /// In a process that was started only to read a text for Copy Text: does so and ends it.
+    /// In a process that was started only to read the text in a picture: does so and ends it.
     public static func readTextIfAsked() { TextReadingHelper.runIfAsked() }
 }

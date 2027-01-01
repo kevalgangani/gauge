@@ -18,6 +18,10 @@ public enum TextReadingHelper {
     ]
     /// How long it may take, also the first time.
     static let timeout: Duration = .seconds(120)
+    /// The same while nobody waits for it: with a low priority everything takes several times as long.
+    private static let patientTimeout: Duration = .seconds(900)
+    /// The most pixels that are read. No display has more, and each takes four bytes.
+    static let largest = 40_000_000
 
     struct Failure: Error {}
 
@@ -43,6 +47,22 @@ public enum TextReadingHelper {
         try await run(on: file.path, scripts)
     }
 
+    /// The text in the picture `file`, line by line; nil when there is none or it can't be read. It is read by a
+    /// process of its own with this `priority`, which ends with that or when the task is cancelled. What a code in the
+    /// picture says is left out: that can be a key.
+    public static func text(in file: URL, priority: QualityOfService) async -> String? {
+        await text(in: file) {
+            // What the Mac sleeps doesn't count.
+            try await run(on: $0, priority: priority, timeout: patientTimeout, clock: SuspendingClock())
+        }
+    }
+
+    static func text(in file: URL, with read: (String) async throws -> ReadText) async -> String? {
+        guard var found = try? await read(file.path) else { return nil }
+        found.codes = []
+        return found.clipboardText(joinsLines: false)
+    }
+
     /// Has macOS prepare its models, so the first text is read as fast as any other.
     @MainActor static func prepare(
         _ scripts: [MixedScript],
@@ -59,28 +79,60 @@ public enum TextReadingHelper {
         return sampleWords.indices.contains(number) ? sampleWords[number] : nil
     }
 
-    private static func run(on picture: String, _ scripts: [MixedScript]) async throws -> ReadText {
-        guard let program = Bundle.main.executableURL else { throw Failure() }
+    /// What is in `picture`, found by a process of `program`. Cancelling the task ends the process.
+    static func run(
+        _ program: URL? = Bundle.main.executableURL, on picture: String, _ scripts: [MixedScript] = [],
+        priority: QualityOfService = .userInitiated, timeout: Duration = timeout,
+        clock: any Clock<Duration> = ContinuousClock()
+    ) async throws -> ReadText {
+        guard let program else { throw Failure() }
+        try Task.checkCancellation()
         let process = Process()
         process.executableURL = program
         process.arguments = [argument, picture, scripts.map(\.rawValue).joined(separator: ",")]
         process.standardError = FileHandle.nullDevice
-        process.qualityOfService = .userInitiated
+        process.qualityOfService = priority
         let output = Pipe()
         process.standardOutput = output
         try process.run()
         let deadline = Task {
-            try await Task.sleep(for: timeout)
+            try await clock.sleep(for: timeout)
             process.terminate()
         }
         defer { deadline.cancel() }
-        let data = await Task.detached { output.fileHandleForReading.readDataToEndOfFile() }.value
+        let data = await withTaskCancellationHandler {
+            await end(of: output)
+        } onCancel: {
+            process.terminate()
+        }
+        try Task.checkCancellation()
         guard let found = try? JSONDecoder().decode(ReadText.self, from: data) else { throw Failure() }
         return found
     }
 
-    private static func picture(_ file: URL) -> CGImage? {
-        CGImageSourceCreateWithURL(file as CFURL, nil).flatMap { CGImageSourceCreateImageAtIndex($0, 0, nil) }
+    /// All that comes from `output` until it ends. That can take minutes, which no thread of Swift's own few may wait.
+    private static func end(of output: Pipe) async -> Data {
+        await withCheckedContinuation { continuation in
+            DispatchQueue.global().async {
+                continuation.resume(returning: output.fileHandleForReading.readDataToEndOfFile())
+            }
+        }
+    }
+
+    /// The picture in `file`, upright. One with more than ``largest`` pixels is made smaller.
+    static func picture(_ file: URL) -> CGImage? {
+        guard let source = CGImageSourceCreateWithURL(file as CFURL, nil) else { return nil }
+        let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any]
+        let width = properties?[kCGImagePropertyPixelWidth] as? Double ?? 0
+        let height = properties?[kCGImagePropertyPixelHeight] as? Double ?? 0
+        let isUpright = properties?[kCGImagePropertyOrientation] as? Int ?? 1 == 1
+        let scale = min((Double(largest) / max(width * height, 1)).squareRoot(), 1)
+        guard scale < 1 || !isUpright else { return CGImageSourceCreateImageAtIndex(source, 0, nil) }
+        let options: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceThumbnailMaxPixelSize: Int(max(width, height) * scale),
+        ]
+        return CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
     }
 
     private static func sampleImage(of word: String) -> CGImage? {

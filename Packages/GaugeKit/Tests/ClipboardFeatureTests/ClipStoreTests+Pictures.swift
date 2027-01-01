@@ -86,6 +86,17 @@ extension ClipStoreTests {
         }
     }
 
+    /// One that isn't to be read doesn't keep those behind it waiting.
+    @Test @MainActor func onlyPicturesToReadAreListed() async throws {
+        try await ImageTextHarness.run { harness in
+            let first = try await harness.save(1, width: 32, height: 32)
+            try await harness.save(2, width: 31, height: 400)
+            try await harness.save(3, width: 400, height: 31)
+            try await harness.save(4, isSecret: true)
+            #expect(try await harness.store.store.imagesWithoutText(limit: 1) == [first])
+        }
+    }
+
     @Test func deletingPreviewsKeepsTheLinks() async throws {
         try await Harness.run { harness in
             let link = try await harness.save("https://a.com")

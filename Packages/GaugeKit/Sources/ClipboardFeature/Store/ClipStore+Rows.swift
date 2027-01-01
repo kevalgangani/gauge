@@ -180,12 +180,18 @@ extension ClipStore {
         }
     }
 
-    /// The pictures whose text nobody looked for yet, the newest first.
+    /// How wide and high a picture is at least to be read.
+    private static let smallestRead = 32
+
+    /// The pictures whose text nobody looked for yet, the newest first. Hidden ones and very small ones aren't to be
+    /// read. One whose size isn't known is listed.
     func imagesWithoutText(limit: Int) throws -> [Int64] {
         try reading { database in
             try database.rows(
-                "SELECT id FROM clips WHERE kind = ? AND imageText IS NULL ORDER BY position DESC LIMIT ?",
-                ClipKind.image.rawValue, limit
+                """
+                SELECT id FROM clips WHERE kind = ?1 AND imageText IS NULL AND NOT isSecret
+                    AND (width IS NULL OR MIN(width, height) >= ?2) ORDER BY position DESC LIMIT ?3
+                """, ClipKind.image.rawValue, Self.smallestRead, limit
             ) { $0.int64(at: 0) }
         }
     }
