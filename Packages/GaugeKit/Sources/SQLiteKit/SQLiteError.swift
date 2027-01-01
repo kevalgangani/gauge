@@ -23,6 +23,15 @@ package struct SQLiteError: Error, Equatable {
         SQLiteError(code: SQLITE_CANTOPEN, message: message)
     }
 
+    /// What a statement fails with that was told to stop.
+    package static let interrupted = SQLiteError(code: SQLITE_INTERRUPT, message: "")
+
+    /// There is no room on the volume.
+    package static let full = SQLiteError(code: SQLITE_FULL, message: "")
+
+    /// True when SQLite was told to stop.
+    package var isInterruption: Bool { code & 0xFF == SQLITE_INTERRUPT }
+
     /// True when SQLite says the file is damaged or isn't a database at all.
     package var isCorruption: Bool {
         let primary = code & 0xFF

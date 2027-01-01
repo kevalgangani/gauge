@@ -28,4 +28,10 @@ enum ClipStoreError: Error, Equatable {
         guard case .database(let code) = self else { return false }
         return SQLiteError(code: code, message: "").isCorruption
     }
+
+    /// Whether SQLite was told to stop.
+    var isInterruption: Bool {
+        guard case .database(let code) = self else { return false }
+        return SQLiteError(code: code, message: "").isInterruption
+    }
 }

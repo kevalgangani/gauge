@@ -12,9 +12,23 @@ extension ClipStore {
     /// The most bytes of a database that are rewritten in memory.
     private static let rewrittenInMemory: Int64 = 100_000_000
 
+    /// The most room that the steps of a rewrite took in trials, as a share of what the file uses then, and a little
+    /// more. Making the index anew logs each page that was or will be of it, once.
+    private static let rebuildRoom = 1.2
+    /// The whole file is in the log once.
+    private static let rewriteRoom = 1.2
+    /// The temporary copy is on the volume too.
+    private static let largeRewriteRoom = 2.2
+    /// What is left for everything else, in any case.
+    private static let sparedBytes: Int64 = 20_000_000
+
     /// Deletes all but what is pinned or in a collection, and the history of a newer Gauge that was moved aside.
     /// Then the file is rewritten, so nothing of it is left there.
     func clear() throws {
+        try interrupter.accepting { try clearAll() }
+    }
+
+    private func clearAll() throws {
         try changing { database, edit in
             let ids = try database.rows("SELECT id FROM clips WHERE \(Self.isLoose)") { $0.int64(at: 0) }
             try remove(ids, in: database, &edit)
@@ -27,6 +41,10 @@ extension ClipStore {
     /// at most, its previews and what the search needs included. Pinned items and those in a collection stay and
     /// don't count. Files that belong to no item go too, and about once an hour what was deleted goes from the file.
     func clean(keepsFor: TimeInterval?, limit: Int) throws {
+        try interrupter.accepting { try cleanAll(keepsFor: keepsFor, limit: limit) }
+    }
+
+    private func cleanAll(keepsFor: TimeInterval?, limit: Int) throws {
         // The clock may have been moved back: an item from the future isn't old.
         let oldest = keepsFor.map { now() - $0 } ?? .distantPast
         let ids = try reading { database in
@@ -59,34 +77,68 @@ extension ClipStore {
         try ClipStoreError.translating { try files.removeAll(except: used) }
     }
 
+    /// Stops a rewrite of the file that runs or that the running ``clear()`` or ``clean(keepsFor:limit:)`` is about
+    /// to begin, so the store can answer. Nothing else stops, and the next cleaning begins it again. Returns at once.
+    nonisolated func interruptCleaning() { interrupter.interrupt() }
+
     /// Writes the search's index and the file anew if something was deleted since the last time. Until then pieces of
     /// it are in the index, and SQLite can leave a copy where it moved a row from; after this there are none. It also
     /// gives back the room.
     ///
     /// That it is to be done is in the file, so a crash doesn't lose it. When it fails, as on a full disk, nothing is
-    /// harmed and a later cleaning tries again.
+    /// harmed and a cleaning an hour later tries again.
     private func rewrite() {
+        let last = lastRewrite
         do {
-            guard try reading({ try $0.scalarInteger(ClipSchema.owesRewrite) }) != nil else { return }
+            guard try reading({ try $0.scalarInteger(ClipSchema.owesRewrite) }) != nil, !interrupter.isStopped
+            else { return }
             lastRewrite = now()
-            try reading { database in
-                try database.execute(ClipSchema.optimizeIndex)
-                let size =
-                    try (database.scalarInteger("PRAGMA page_count") ?? 0)
-                    * (database.scalarInteger("PRAGMA page_size") ?? 0)
-                // SQLite makes a second copy. A large one is a file in the user's temporary folder that has no name.
-                if size > Self.rewrittenInMemory { try database.execute("PRAGMA temp_store = FILE") }
-                defer { try? database.execute("PRAGMA temp_store = MEMORY") }
-                try database.execute("VACUUM")
-            }
+            let isDone = try reading(rewriteAll(in:))
             // The old pages are in the file until the log is written to it.
             emptyLog()
-            if isLogEmpty { try reading { try $0.execute(ClipSchema.rewritten) } }
+            if isDone, isLogEmpty { try reading { try $0.execute(ClipSchema.rewritten) } }
         } catch {
-            ClipFiles.logger.error("Couldn't rewrite the history: \(String(describing: error), privacy: .public)")
+            if (error as? ClipStoreError)?.isInterruption == true {
+                lastRewrite = last
+            } else {
+                ClipFiles.logger.error("Couldn't rewrite the history: \(String(describing: error), privacy: .public)")
+            }
             // It has what was written until then, which can be as large as the file.
             emptyLog()
         }
+    }
+
+    /// Does the long part of ``rewrite()``, which ``interruptCleaning()`` can stop. False when another connection is
+    /// in the way.
+    private func rewriteAll(in database: SQLiteDatabase) throws -> Bool {
+        try checkRoom(for: Self.rebuildRoom, in: database)
+        let isLogEmpty = try database.interruptible(by: interrupter) {
+            try database.execute(ClipSchema.rebuildIndex)
+            return try ClipSchema.emptyLog(of: database)
+        }
+        guard isLogEmpty else { return false }
+        // Only now it is known what is left. SQLite makes a second copy of it, a large one as a file in the user's
+        // temporary folder that has no name.
+        let isLarge = try usedBytes(of: database) > Self.rewrittenInMemory
+        try checkRoom(for: isLarge ? Self.largeRewriteRoom : Self.rewriteRoom, in: database)
+        if isLarge { try database.execute("PRAGMA temp_store = FILE") }
+        defer { if isLarge { try? database.execute("PRAGMA temp_store = MEMORY") } }
+        try database.interruptible(by: interrupter) { try database.execute("VACUUM") }
+        return true
+    }
+
+    /// The bytes of the file that are in use. What is empty isn't written anew.
+    private func usedBytes(of database: SQLiteDatabase) throws -> Int64 {
+        func value(_ name: String) throws -> Int64 { try database.scalarInteger("PRAGMA \(name)") ?? 0 }
+        return try (value("page_count") - value("freelist_count")) * value("page_size")
+    }
+
+    /// Throws unless `share` times what the file uses is free, and some more. A full volume would keep SQLite from
+    /// writing its log to the file, and then nothing could be saved or deleted any more.
+    private func checkRoom(for share: Double, in database: SQLiteDatabase) throws {
+        let needed = try Int64(Double(usedBytes(of: database)) * share) + Self.sparedBytes
+        guard let free = freeSpace(files.directory), free < needed else { return }
+        throw SQLiteError.full
     }
 
     /// Deletes every preview of a link, for when the user turns them off.

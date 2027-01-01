@@ -134,4 +134,14 @@ struct ClipFiles: Sendable {
             logger.error("Couldn't delete a file of the history: \((error as NSError).code, privacy: .public)")
         }
     }
+
+    /// The bytes that are free on the volume of `directory`; nil when that can't be told. What the system could
+    /// make room for isn't counted: SQLite wouldn't get it in time.
+    static func freeSpace(at directory: URL) -> Int64? {
+        var directory = directory
+        // A URL remembers what it was told before.
+        directory.removeAllCachedResourceValues()
+        let values = try? directory.resourceValues(forKeys: [.volumeAvailableCapacityKey])
+        return values?.volumeAvailableCapacity.map(Int64.init)
+    }
 }

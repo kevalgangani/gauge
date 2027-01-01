@@ -133,7 +133,7 @@ enum ClipSchema {
         do {
             try new.transaction { try new.execute(copyNumbers) }
         } catch let error as SQLiteError where error.isCorruption {
-            // The highest numbers in the tables are taken, which SQLite noted as they were copied.
+            try new.transaction { try new.execute(skipNumbers) }
         }
         // not a text: SQL
         guard try new.scalarInteger("PRAGMA old.wal_checkpoint(TRUNCATE)") == 0 else {
@@ -158,6 +158,15 @@ enum ClipSchema {
         DROP TABLE numbers;
         """
 
+    /// For when those can't be read. Deleted items may have had higher ones than any that is left, so the next are far
+    /// above.
+    private static let skipNumbers = """
+        DELETE FROM sqlite_sequence WHERE name IN ('clips', 'collections');
+        INSERT INTO main.sqlite_sequence(name, seq)
+            SELECT 'clips', COALESCE(MAX(id), 0) + 1000000 FROM main.clips
+            UNION ALL SELECT 'collections', COALESCE(MAX(id), 0) + 1000000 FROM main.collections;
+        """
+
     /// Writes SQLite's log of changes to the file and empties it, as what was deleted is still in there. False when
     /// another connection is in the way.
     static func emptyLog(of database: SQLiteDatabase) throws -> Bool {
@@ -172,9 +181,9 @@ enum ClipSchema {
     /// Says that the file was rewritten.
     static let rewritten = "DELETE FROM meta WHERE key = 'owesRewrite'"
 
-    /// Writes the search's index anew, without the pieces of deleted texts that are still in it. `rebuild` does too,
-    /// and takes five times as long.
-    static let optimizeIndex = "INSERT INTO search(search) VALUES('optimize')"
+    /// Makes the search's index anew from the texts that are there. SQLite only marks the pieces of a deleted text,
+    /// and its `optimize` is quicker, but leaves them when the index is already in one part.
+    static let rebuildIndex = "INSERT INTO search(search) VALUES('rebuild')"
 
     /// Keeps SQLite from erasing each deleted text from the index by itself. After a longer text was indexed more
     /// than once, that leaves pieces of it which nothing removes, and damages the index (SQLite 3.54). It is off

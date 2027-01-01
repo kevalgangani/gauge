@@ -1,0 +1,192 @@
+import Foundation
+import Testing
+
+@testable import ClipboardFeature
+
+/// What the rewrite leaves, and when it stops or doesn't start.
+extension ClipErasingTests {
+    /// Numbers that are the same in each run.
+    private struct Seeded: RandomNumberGenerator {
+        var state: UInt64
+        mutating func next() -> UInt64 {
+            state &+= 0x9E37_79B9_7F4A_7C15
+            var mixed = state
+            mixed = (mixed ^ (mixed >> 30)) &* 0xBF58_476D_1CE4_E5B9
+            mixed = (mixed ^ (mixed >> 27)) &* 0x94D0_49BB_1331_11EB
+            return mixed ^ (mixed >> 31)
+        }
+
+        mutating func text(_ lengths: ClosedRange<Int>) -> String {
+            String(
+                (0..<Int.random(in: lengths, using: &self)).map { _ in
+                    "abcdefghijklmnopqrstuvwxyz     ".randomElement(using: &self) ?? " "
+                })
+        }
+    }
+
+    /// So few texts that SQLite had one piece of index with marks for the deleted ones, and took it for clean.
+    @Test(arguments: 1...12) func nothingIsInTheIndexAfterClearing(seed: UInt64) async throws {
+        try await Harness.run { harness in
+            var random = Seeded(state: seed)
+            try await harness.store.clear()
+            for _ in 0..<Int.random(in: 140...400, using: &random) { try await harness.save(random.text(30...80)) }
+            try await harness.store.clear()
+            #expect(try harness.database().scalarInteger("SELECT COUNT(*) FROM search_data WHERE id > 10") == 0)
+            try harness.expectSoundIndex()
+        }
+    }
+
+    /// Saves, renames, edits and deletes in any order, then some items stay.
+    @Test(arguments: 1...12) func theIndexHasOnlyWhatStays(seed: UInt64) async throws {
+        try await Harness.run { harness in
+            var random = Seeded(state: seed)
+            let store = harness.store
+            var ids: [Int64] = []
+            for _ in 0..<Int.random(in: 100...400, using: &random) {
+                switch ids.isEmpty ? 0 : Int.random(in: 0..<10, using: &random) {
+                case 0..<6: ids.append(try await harness.save(random.text(3...300)).id)
+                case 6:
+                    try await store.rename(ids[Int.random(in: 0..<ids.count, using: &random)], to: random.text(3...9))
+                case 7:
+                    let index = Int.random(in: 0..<ids.count, using: &random)
+                    _ = try await store.replaceText(ids[index], with: random.text(3...3_000))
+                default: try await store.delete([ids.remove(at: Int.random(in: 0..<ids.count, using: &random))])
+                }
+            }
+            if Bool.random(using: &random) { try await store.delete(Array(ids.shuffled(using: &random).dropFirst(3))) }
+            try await store.clean(keepsFor: nil, limit: .max)
+            try harness.expectSoundIndex()
+        }
+    }
+
+    /// Fills the store so that a rewrite takes a while. Returns how many items there are.
+    private func fill(_ harness: Harness) async throws -> Int {
+        for _ in 0..<12 {
+            try await harness.save((0..<13_000).map { _ in UUID().uuidString }.joined(separator: " "))
+        }
+        try await harness.store.delete([1])
+        return 11
+    }
+
+    /// Waits until something is in the log, which is empty until the rewrite begins.
+    private static func waitForRewrite(_ harness: Harness) throws {
+        let log = harness.file.path + "-wal"
+        for _ in 0..<50_000 {
+            if try FileManager.default.attributesOfItem(atPath: log)[.size] as? Int ?? 0 > 0 { return }
+            usleep(200)
+        }
+        Issue.record("It never began")
+    }
+
+    @Test(arguments: [false, true]) func aRewriteStopsAndIsDoneLater(clears: Bool) async throws {
+        try await Harness.run { harness in
+            let store = harness.store
+            let count = try await fill(harness)
+            let probe = try harness.database()
+            if clears {
+                let all = try await store.clips(.all, kind: nil, matching: "", offset: 0, limit: 99).map(\.id)
+                try await store.setPinned(true, all)
+                try await harness.save("to be cleared")
+            }
+            #expect(try ClipSchema.emptyLog(of: probe))
+            async let cleaning: Void =
+                clears ? store.clear() : store.clean(keepsFor: nil, limit: .max)
+            try Self.waitForRewrite(harness)
+            store.interruptCleaning()
+            #expect(try await store.count(.all, kind: nil, matching: "") == count)
+            try await cleaning
+            #expect(try probe.scalarInteger(ClipSchema.owesRewrite) == 1)
+            #expect(try Data(contentsOf: URL(filePath: harness.file.path + "-wal")).isEmpty)
+            // It needn't wait, and a call that came when nothing ran is forgotten.
+            store.interruptCleaning()
+            try await store.clean(keepsFor: nil, limit: .max)
+            #expect(try probe.scalarInteger(ClipSchema.owesRewrite) == nil)
+            #expect(try await store.count(.all, kind: nil, matching: "") == count)
+            try harness.expectSoundIndex()
+        }
+    }
+
+    /// Whatever runs when it is called, only a rewrite stops.
+    @Test func onlyARewriteStops() async throws {
+        try await Harness.run { harness in
+            let store = harness.store
+            let thread = Thread { while !Thread.current.isCancelled { store.interruptCleaning() } }
+            thread.start()
+            defer { thread.cancel() }
+            var stopped = 0
+            let probe = try harness.database()
+            for number in 0..<150 {
+                let clip = try await harness.save("text \(number) " + String(repeating: "word ", count: 500))
+                try await store.rename(clip.id, to: "name \(number)")
+                if number.isMultiple(of: 3) { try await store.delete([clip.id]) }
+                try await store.clean(keepsFor: nil, limit: .max)
+                if try probe.scalarInteger(ClipSchema.owesRewrite) != nil { stopped += 1 }
+            }
+            #expect(stopped > 0)
+            thread.cancel()
+            while !thread.isFinished { usleep(1_000) }
+            try await store.clean(keepsFor: nil, limit: .max)
+            #expect(try probe.scalarInteger(ClipSchema.owesRewrite) == nil)
+            #expect(try await store.count(.all, kind: nil, matching: "name") == 100)
+            try harness.expectSoundIndex()
+        }
+    }
+
+    /// With too little room SQLite would fill the volume, and then nothing could be saved or deleted.
+    @Test func aRewriteNeedsRoom() async throws {
+        try await Harness.run { harness in
+            let store = harness.store
+            let count = try await fill(harness)
+            let probe = try harness.database()
+            func used() throws -> Int64 {
+                func value(_ name: String) throws -> Int64 { try probe.scalarInteger("PRAGMA \(name)") ?? 0 }
+                return try (value("page_count") - value("freelist_count")) * 4_096
+            }
+            let pieces = "SELECT COUNT(*) FROM search_data"
+            let before = try probe.scalarInteger(pieces)
+            // Enough for the file, but not for all else.
+            harness.setFreeSpace(try used())
+            try await store.clean(keepsFor: nil, limit: .max)
+            #expect(try probe.scalarInteger(ClipSchema.owesRewrite) == 1)
+            #expect(try probe.scalarInteger(pieces) == before)
+            harness.setFreeSpace()
+            // It isn't time yet.
+            try await store.clean(keepsFor: nil, limit: .max)
+            #expect(try probe.scalarInteger(ClipSchema.owesRewrite) == 1)
+
+            // Enough for the index, but not for the rest.
+            harness.wait(3_600)
+            harness.setFreeSpace(.max, try used())
+            try await store.clean(keepsFor: nil, limit: .max)
+            #expect(try probe.scalarInteger(ClipSchema.owesRewrite) == 1)
+            #expect(try Data(contentsOf: URL(filePath: harness.file.path + "-wal")).isEmpty)
+            harness.wait(3_600)
+            harness.setFreeSpace()
+            try await store.clean(keepsFor: nil, limit: .max)
+            #expect(try probe.scalarInteger(ClipSchema.owesRewrite) == nil)
+            #expect(try await store.count(.all, kind: nil, matching: "") == count)
+            try harness.expectSoundIndex()
+        }
+    }
+
+    /// The index still has all of what was cleared, but once it is made anew the rest needs little.
+    @Test func clearingNeedsLittleRoom() async throws {
+        try await Harness.run { harness in
+            _ = try await fill(harness)
+            let size = try FileManager.default.attributesOfItem(atPath: harness.file.path)[.size] as? Int64 ?? 0
+            #expect(size > 10_000_000)
+            harness.setFreeSpace(size * 3 / 2 + 20_000_000, 21_000_000)
+            try await harness.store.clear()
+            #expect(try harness.database().scalarInteger(ClipSchema.owesRewrite) == nil)
+            let left = try FileManager.default.attributesOfItem(atPath: harness.file.path)[.size] as? Int64 ?? .max
+            #expect(left < 1_000_000)
+        }
+    }
+
+    /// A folder is on a volume that has some room, and the answer isn't an old one.
+    @Test func theRealRoomIsKnown() throws {
+        let free = try #require(ClipFiles.freeSpace(at: FileManager.default.temporaryDirectory))
+        #expect(free > 0)
+        #expect(ClipFiles.freeSpace(at: URL(filePath: "/nowhere/at/all")) == nil)
+    }
+}

@@ -12,6 +12,8 @@ struct StoreHarness: Sendable {
     let parent: URL
     let store: ClipStore
     private let clock: OSAllocatedUnfairLock<Date>
+    /// What the store is told is free on its volume, one after the other; the last one stays. Empty for what is.
+    private let space: OSAllocatedUnfairLock<[Int64]>
 
     var directory: URL { parent.appending(path: "Clipboard", directoryHint: .isDirectory) }
     var file: URL { directory.appending(path: ClipStore.fileName) }
@@ -33,16 +35,25 @@ struct StoreHarness: Sendable {
 
     private init(parent: URL) {
         let clock = OSAllocatedUnfairLock(initialState: Date(timeIntervalSinceReferenceDate: 800_000_000))
+        let space = OSAllocatedUnfairLock<[Int64]>(initialState: [])
         self.parent = parent
         self.clock = clock
+        self.space = space
         store = ClipStore(
             directory: parent.appending(path: "Clipboard", directoryHint: .isDirectory),
-            now: { clock.withLock { $0 } })
+            now: { clock.withLock { $0 } },
+            freeSpace: { directory in
+                let told = space.withLock { $0.count > 1 ? $0.removeFirst() : $0.first }
+                return told ?? ClipFiles.freeSpace(at: directory)
+            })
     }
 
     var now: Date { clock.withLock { $0 } }
 
     func wait(_ seconds: TimeInterval) { clock.withLock { $0 += seconds } }
+
+    /// Tells the store that so many bytes are free each time it asks, and the last one from then on. None for what is.
+    func setFreeSpace(_ bytes: Int64...) { space.withLock { $0 = bytes } }
 
     /// Saves `text` a second after the last one.
     @discardableResult
@@ -105,6 +116,28 @@ struct StoreHarness: Sendable {
         try database.execute("CREATE VIRTUAL TABLE temp.entries USING fts5vocab(main, search, instance)")
         let left = "SELECT COUNT(*) FROM entries WHERE doc NOT IN (SELECT id FROM clips WHERE NOT isSecret)"
         #expect(try database.scalarInteger(left) == 0)
+        try expectFreshIndex(in: database)
+    }
+
+    /// Checks that the index has byte for byte what one has that is made only of the texts that are there. A piece of
+    /// a deleted text can be in it with a mark that it is deleted, which SQLite's own checks don't mention.
+    private func expectFreshIndex(in database: SQLiteDatabase) throws {
+        // The rows before are the index's own notes.
+        let pieces = "SELECT id, block FROM search_data WHERE id > 10 ORDER BY id"
+        func read(_ database: SQLiteDatabase) throws -> [Int64: Data] {
+            let rows = try database.rows(pieces) { ($0.int64(at: 0), $0.data(at: 1)) }
+            return Dictionary(uniqueKeysWithValues: rows)
+        }
+        let fresh = try SQLiteDatabase(url: URL(filePath: ":memory:", relativeTo: nil))
+        try fresh.execute("CREATE VIRTUAL TABLE search USING fts5(content, tokenize='trigram')")
+        for (id, text) in try database.rows(
+            "SELECT id, c0 FROM search_content", read: { ($0.int64(at: 0), $0.text(at: 1)) })
+        {
+            try fresh.run("INSERT INTO search(rowid, content) VALUES (?, ?)", id, text)
+        }
+        try fresh.execute("INSERT INTO search(search) VALUES('rebuild')")
+        let (found, expected) = (try read(database), try read(fresh))
+        #expect(found == expected, "\(found.count) pieces instead of \(expected.count)")
     }
 
     /// Overwrites every page of the tables whose names start with `prefix`. What is in the log hides the damage.

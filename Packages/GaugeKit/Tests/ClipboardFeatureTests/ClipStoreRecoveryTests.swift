@@ -128,17 +128,30 @@ import Testing
         }
     }
 
-    /// The numbers that were given out can be told from the items well enough.
-    @Test func damagedNumbersCostNothing() async throws {
+    /// The highest number of an item can be lower than one that was given out, so the next ones start far above.
+    @Test func damagedNumbersAreNotGivenOutAgain() async throws {
         try await Harness.run { harness in
-            try await harness.save("a")
-            let clip = try await harness.save("b")
+            var ids: [Int64] = []
+            for text in ["a", "b", "c", "d", "e"] { ids.append(try await harness.save(text).id) }
+            try await harness.store.delete([ids[4]])
             _ = try await harness.store.addCollection("Work", .blue)
+            let last = try await harness.store.addCollection("Home", .red)
+            try await harness.store.deleteCollection(last.id)
             try harness.damage("sqlite_sequence")
             let again = try await harness.reopened()
-            #expect(try await again.clips(.all, kind: nil, matching: "", offset: 0, limit: 9).count == 2)
-            #expect(try await again.save(Harness.copied("c")).id > clip.id)
-            #expect(try await again.addCollection("Home", .red).id == 2)
+            #expect(try await again.count(.all, kind: nil, matching: "") == 4)
+            #expect(try await again.save(Harness.copied("f")).id == ids[3] + 1_000_001)
+            #expect(try await again.addCollection("Other", .red).id == 1_000_002)
+        }
+    }
+
+    @Test func damagedNumbersOfNothingAreNotGivenOutAgain() async throws {
+        try await Harness.run { harness in
+            try await harness.store.delete([try await harness.save("a").id])
+            try harness.damage("sqlite_sequence")
+            let again = try await harness.reopened()
+            #expect(try await again.save(Harness.copied("b")).id == 1_000_001)
+            #expect(try await again.addCollection("Work", .red).id == 1_000_001)
         }
     }
 

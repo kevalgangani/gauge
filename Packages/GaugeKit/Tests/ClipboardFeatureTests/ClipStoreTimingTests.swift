@@ -89,6 +89,35 @@ struct ClipStoreTimingTests {
         }
     }
 
+    /// How long a list waits when it stops a rewrite at different times.
+    @Test(.serialized, arguments: [(10_000, 100), (10_000, 840)])
+    func aRewriteStopsSoon(items: Int, words: Int) async throws {
+        try await Harness.run { harness in
+            let store = harness.store
+            for number in 0..<items { try await harness.save(text(number, words: words)) }
+            try await store.delete([1])
+            let start = ContinuousClock.now
+            try await store.clean(keepsFor: nil, limit: .max)
+            let whole = ContinuousClock.now - start
+            print("rewriting \(items) items of \(words) words: \(whole)")
+            var waits: [Double] = []
+            for step in 0..<20 {
+                harness.wait(3_600)
+                try await store.delete([Int64(step + 2)])
+                let cleaning = Task { try await store.clean(keepsFor: nil, limit: .max) }
+                try await Task.sleep(for: whole * (Double(step) + 0.5) / 20)
+                let asked = ContinuousClock.now
+                store.interruptCleaning()
+                #expect(try await store.clips(.all, kind: nil, matching: "", offset: 0, limit: 100).count == 100)
+                waits.append((ContinuousClock.now - asked) / .milliseconds(1))
+                try await cleaning.value
+            }
+            print("waiting: \(waits.map { Int($0.rounded()) }) ms")
+            // Only SQLite's last step, the copy back into the file, can't be stopped.
+            #expect(waits.sorted()[15] < 100)
+        }
+    }
+
     @Test func aLongTextIsSavedSoon() async throws {
         try await Harness.run { harness in
             for megabytes in [1, 5, 48] {

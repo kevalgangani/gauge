@@ -26,6 +26,9 @@ actor ClipStore {
 
     let files: ClipFiles
     let now: @Sendable () -> Date
+    let freeSpace: @Sendable (URL) -> Int64?
+    /// Stops a rewrite of the file, and nothing else.
+    let interrupter = SQLiteInterrupter()
     private var database: SQLiteDatabase?
     private var wasOpened = false
     /// Whether nothing that was deleted is in SQLite's log of changes, and all that was deleted is so on the disk.
@@ -36,9 +39,15 @@ actor ClipStore {
 
     /// A store in `directory`, which is its own: others mustn't put anything there. Nothing is read or written
     /// until ``open()``.
-    init(directory: URL, now: @escaping @Sendable () -> Date = { Date() }) {
+    ///
+    /// `freeSpace`: the bytes that are free where a folder is; nil when that isn't known.
+    init(
+        directory: URL, now: @escaping @Sendable () -> Date = { Date() },
+        freeSpace: @escaping @Sendable (URL) -> Int64? = ClipFiles.freeSpace(at:)
+    ) {
         files = ClipFiles(directory: directory)
         self.now = now
+        self.freeSpace = freeSpace
     }
 
     /// Opens the history or makes an empty one. One from a newer Gauge is moved aside. Of a damaged one all is kept but

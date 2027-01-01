@@ -3,7 +3,9 @@ import SQLite3
 
 /// A thin wrapper around one SQLite connection. Not `Sendable`: one actor owns it.
 package final class SQLiteDatabase {
-    private var handle: OpaquePointer?
+    private(set) var handle: OpaquePointer?
+    /// What can stop the work that runs now.
+    var interrupter: SQLiteInterrupter?
 
     /// Opens or creates the database at `url`. A `url` of `:memory:` opens one that lives in memory.
     package init(url: URL) throws {
@@ -23,6 +25,7 @@ package final class SQLiteDatabase {
 
     /// Closes the connection; later calls fail.
     package func close() {
+        endInterruptible()
         sqlite3_close_v2(handle)
         handle = nil
     }

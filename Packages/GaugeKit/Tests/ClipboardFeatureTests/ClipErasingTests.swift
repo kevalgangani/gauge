@@ -241,7 +241,7 @@ private func limitFiles(to size: rlim_t) {
             try await harness.save("a word")
             try await harness.save("hidden", isSecret: true)
             #expect(try harness.database().scalarInteger(ClipSchema.owesRewrite) == nil)
-            // Optimizing makes one piece of the index, so several say that it wasn't done.
+            // Making it anew leaves one piece of the index, so several say that it wasn't done.
             let segments = "SELECT COUNT(DISTINCT segid) FROM search_idx"
             let clip = try await harness.save("other words")
             #expect(try harness.database().scalarInteger(segments) ?? 0 > 1)
