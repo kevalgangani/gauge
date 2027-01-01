@@ -168,6 +168,14 @@ import Testing
 
     /// Direction marks, a mark of the byte order and tag characters, which could hide text.
     @Test func leavesOutWhatCannotBeSeen() throws {
+        for scalar in "\u{AD}\u{34F}\u{115F}\u{17B4}\u{180B}\u{200B}\u{2060}\u{2064}\u{3164}\u{FFA0}\u{E0100}"
+            .unicodeScalars
+        {
+            #expect(try read("<title>A\(scalar)b</title>").title.map { Array($0.utf8) } == Array("Ab".utf8))
+        }
+        // Whether a heart is drawn as text or in color.
+        #expect(
+            try read("<title>\u{2764}\u{FE0F} \u{2764}\u{FE0E}</title>").title == "\u{2764}\u{FE0F} \u{2764}\u{FE0E}")
         let hidden = "\u{61C}\u{200E}\u{200F}\u{FEFF}\u{E0000}\u{E0041}\u{E007F}"
         #expect(try read("<title>\(hidden)A\(hidden) \(hidden)b\(hidden)</title>").title == "A b")
         // Words of Persian and Hindi and many emoji need these.

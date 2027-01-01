@@ -124,9 +124,10 @@ final class MadeUpMac {
 
     private func write(_ forms: [ClipForm], _ urls: [URL]) -> Int? {
         log.append("write")
+        // It is emptied in any case.
+        count += 1
         guard takesItems else { return nil }
         written.append((forms, urls))
-        count += 1
         return count
     }
 }

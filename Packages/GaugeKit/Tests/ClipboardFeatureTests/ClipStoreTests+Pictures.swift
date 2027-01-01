@@ -86,6 +86,39 @@ extension ClipStoreTests {
         }
     }
 
+    /// One that isn't to be read doesn't keep those behind it waiting.
+    @Test @MainActor func onlyPicturesToReadAreListed() async throws {
+        try await ImageTextHarness.run { harness in
+            let first = try await harness.save(1, width: 32, height: 32)
+            try await harness.save(2, width: 31, height: 400)
+            try await harness.save(3, width: 400, height: 31)
+            try await harness.save(4, isSecret: true)
+            #expect(try await harness.store.store.imagesWithoutText(limit: 1) == [first])
+        }
+    }
+
+    /// A file that is gone or closed to Gauge stays so. All else may pass.
+    @Test func aPictureIsGivenWithoutItsOtherForms() async throws {
+        try await Harness.run { harness in
+            let store = harness.store
+            var copied = Harness.picture()
+            let data = try #require(copied.forms.first?.data)
+            copied.forms.append(ClipForm(type: "other", data: Data(repeating: 9, count: 200_000)))
+            let id = try await store.save(copied).id
+            let files = try harness.files("Blobs").map { harness.directory.appending(path: "Blobs/\($0)") }
+            let other = try #require(files.first { (try? Data(contentsOf: $0))?.first == 9 })
+            let picture = try #require(files.first { $0 != other })
+            try FileManager.default.removeItem(at: other)
+            #expect(try await store.picture(id) == data)
+            try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: picture.path)
+            #expect(try await store.picture(id) == nil)
+            try FileManager.default.removeItem(at: picture)
+            #expect(try await store.picture(id) == nil)
+            try harness.database().execute("ALTER TABLE forms RENAME TO away")
+            await #expect(throws: ClipStoreError.database(code: 1)) { try await store.picture(id) }
+        }
+    }
+
     @Test func deletingPreviewsKeepsTheLinks() async throws {
         try await Harness.run { harness in
             let link = try await harness.save("https://a.com")

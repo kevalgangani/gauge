@@ -11,7 +11,7 @@
       "comment" : "Clipboard, the sheet about macOS's permission to read what other apps copy, second step, above the button 'Open System Settings'. 'Paste from Other Apps' is a list in System Settings under Privacy & Security and 'Allow' a choice there: use macOS's own words for both. Keep the asterisks, which make the word bold."
     },
     "Clipboard" : {
-      "comment" : "Clipboard, the icon in the menu bar: what VoiceOver calls it. The name of the tool that keeps what was copied."
+      "comment" : "Clipboard, the icon in the menu bar and the window with the history: what VoiceOver calls them. The name of the tool that keeps what was copied."
     },
     "Continue" : {
       "comment" : "Clipboard, the sheet about macOS's permission to read what other apps copy: the button of its first step. macOS then asks its question."
@@ -36,6 +36,9 @@
     },
     "General" : {
       "comment" : "Clipboard settings: the first tab, in the toolbar."
+    },
+    "History" : {
+      "comment" : "Clipboard, the name of the list with everything that was copied, beside 'Pinned' and the user's own collections. No collection can have this name."
     },
     "It may read what you copy, but can't write its history. It tries again each time you copy." : {
       "comment" : "Clipboard, the sheet about macOS's permission to read what other apps copy: below the title 'Gauge can't save right now'. 'It' is Gauge."
@@ -64,17 +67,23 @@
     "Pause Saving" : {
       "comment" : "Clipboard, menu of its icon in the menu bar: a command. Nothing that is copied is saved until 'Resume Saving' is chosen."
     },
+    "Pinned" : {
+      "comment" : "Clipboard, the name of the list with the items the user pinned, beside 'History' and the user's own collections. No collection can have this name."
+    },
     "Resume Saving" : {
       "comment" : "Clipboard, menu of its icon in the menu bar: a command, in place of 'Pause Saving' while that is so."
     },
     "Show History" : {
-      "comment" : "Clipboard: title of a keyboard shortcut in Settings. It shows the list of everything that was copied."
+      "comment" : "Clipboard: title of a keyboard shortcut in Settings, and the command in the menu of its icon in the menu bar. It shows the list of everything that was copied."
     },
     "Show in menu bar" : {
       "comment" : "Clipboard settings: a switch. Whether the tool's icon is in the menu bar."
     },
     "That couldn't be copied" : {
       "comment" : "Clipboard, a notice on the screen for a few seconds: what the user chose couldn't be put on the clipboard."
+    },
+    "The files can't be found" : {
+      "comment" : "Clipboard, a notice on the screen for a few seconds, and the reason why 'Paste' and other commands are off: the files of the chosen items were deleted or moved to the Trash, or are on a disk that isn't connected. It can be one file."
     },
     "These can't be pasted together right now" : {
       "comment" : "Clipboard, a notice on the screen for a few seconds, first line: the user chose several items, such as a picture and a text, that can't be on the clipboard together, and something keeps Gauge from pasting them one after another, such as a password field."

@@ -180,12 +180,33 @@ extension ClipStore {
         }
     }
 
-    /// The pictures whose text nobody looked for yet, the newest first.
+    /// The picture `id` alone, without its other forms; nil when it or its file is gone, or that file is closed to
+    /// Gauge. Nothing of this passes by itself. What may is thrown.
+    func picture(_ id: Int64) throws -> Data? {
+        try reading { database in
+            try database.rows("SELECT data, file FROM forms WHERE clip = ? AND ordinal = 0", id) { row in
+                guard let name = row.optionalText(at: 1) else { return row.data(at: 0) as Data? }
+                do {
+                    return try files.read(ClipFiles.File(folder: .blobs, name: name))
+                } catch CocoaError.fileReadNoPermission {
+                    return nil
+                }
+            }.first ?? nil
+        }
+    }
+
+    /// How wide and high a picture is at least to be read.
+    private static let smallestRead = 32
+
+    /// The pictures whose text nobody looked for yet, the newest first. Hidden ones and very small ones aren't to be
+    /// read. One whose size isn't known is listed.
     func imagesWithoutText(limit: Int) throws -> [Int64] {
         try reading { database in
             try database.rows(
-                "SELECT id FROM clips WHERE kind = ? AND imageText IS NULL ORDER BY position DESC LIMIT ?",
-                ClipKind.image.rawValue, limit
+                """
+                SELECT id FROM clips WHERE kind = ?1 AND imageText IS NULL AND NOT isSecret
+                    AND (width IS NULL OR MIN(width, height) >= ?2) ORDER BY position DESC LIMIT ?3
+                """, ClipKind.image.rawValue, Self.smallestRead, limit
             ) { $0.int64(at: 0) }
         }
     }

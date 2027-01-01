@@ -139,9 +139,9 @@ extension PageTagsTests {
             "&#9",
             "<meta property=og:image content=data:x>", "<meta charset=x>", "a=b ",
         ])
-    func aLotOfTheSameIsReadSoon(_ piece: String) async throws {
+    func aLotOfTheSameIsReadSoon(_ piece: String) throws {
         for start in ["", "<meta ", "<title>", "<meta property=og:title content='", "<link href=x rel='"] {
-            try await expectLinearTime(small: 1 << 13, large: 1 << 15) { size in
+            try expectLinearTime(small: 1 << 13, large: 1 << 15) { size in
                 let many = String(repeating: piece, count: size / piece.utf8.count)
                 // The encoding that takes the longest to read.
                 _ = try read(Data((start + many).utf8), type: "text/html; charset=shift_jis")

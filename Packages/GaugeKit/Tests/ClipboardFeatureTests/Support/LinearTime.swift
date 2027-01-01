@@ -1,19 +1,25 @@
+import Darwin
 import Testing
 
-/// Expects that the time `body` takes grows with the size and not with its square, by comparing two sizes on this Mac
-/// as it is now. A busy Mac can slow one of them down, so there are a few attempts.
+/// Expects that the time `body` takes grows with the size and not with its square, by comparing two sizes.
+///
+/// Only the time this thread has the processor counts, not the time it waits for it on a busy Mac. The cores aren't
+/// equally fast, so there are a few attempts.
 func expectLinearTime(
-    small: Int, large: Int, sourceLocation: SourceLocation = #_sourceLocation, _ body: (Int) async throws -> Void
-) async throws {
-    let clock = ContinuousClock()
+    small: Int, large: Int, sourceLocation: SourceLocation = #_sourceLocation, _ body: (Int) throws -> Void
+) rethrows {
+    func time(_ size: Int) throws -> Double {
+        let start = clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID)
+        try body(size)
+        return Double(clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID) - start)
+    }
     var ratios: [Double] = []
-    for _ in 0..<6 {
-        let first = try await clock.measure { try await body(small) }
-        let second = try await clock.measure { try await body(large) }
-        // Halfway between growing with the size and with its square. Less than this is too short to compare.
-        let size = Double(large) / Double(small)
-        let ratio = second / max(first, .milliseconds(1))
-        if ratio < size * 2.5 { return }
+    for _ in 0..<10 {
+        // Less than a millisecond is too short to compare.
+        let first = max(try time(small), 1_000_000)
+        let ratio = try time(large) / first
+        // Between growing with the size and with its square.
+        if ratio < Double(large) / Double(small) * 2.5 { return }
         ratios.append(ratio)
     }
     Issue.record("\(large / small) times the size took \(ratios) times as long", sourceLocation: sourceLocation)

@@ -30,6 +30,8 @@ final class Paster {
     private let settings: ClipboardSettings
     private let show: (ClipboardNotice) -> Void
     private var isPasting = false
+    /// How often it changed the clipboard.
+    private var changes = 0
 
     /// `show` gets what the screen is to say when something couldn't be pasted.
     init(mac: Mac, settings: ClipboardSettings, show: @escaping (ClipboardNotice) -> Void) {
@@ -40,6 +42,25 @@ final class Paster {
 
     /// Whether Gauge may press ⌘V now. It can be asked while the panel is open.
     var canPaste: Bool { settings.pastes && mac.hasAccessibility() && !mac.hasSecureInput() }
+
+    /// A number that changes with each copy that isn't from here.
+    var otherCopies: Int { mac.changeCount() - changes }
+
+    /// Whether items of these kinds go on the clipboard together. Others are pasted one after another, if at all.
+    func canCopy(_ kinds: [ClipKind], plainText: Bool) -> Bool {
+        ClipJoiner.canJoin(kinds, plainText: plainText || settings.plainText)
+    }
+
+    /// Why items of these kinds can't be pasted now; nil when they can, or can at least be copied for the user to
+    /// paste.
+    func refusal(toPaste kinds: [ClipKind], plainText: Bool) -> ClipboardNotice? {
+        canPaste || canCopy(kinds, plainText: plainText) ? nil : mixRefusal
+    }
+
+    private var mixRefusal: ClipboardNotice { mac.hasAccessibility() ? .notTogether : .needsAccessibility }
+
+    /// Says why something isn't done.
+    func explain(_ notice: ClipboardNotice) { show(notice) }
 
     /// Puts `clips` on the clipboard, for the user to paste. Items that don't go there together are refused.
     func copy(_ clips: [Copied], plainText: Bool) -> Outcome {
@@ -75,7 +96,10 @@ final class Paster {
         var marks = [ClipReader.ownType.rawValue]
         // Other apps that keep what is copied leave it alone then.
         if clips.contains(where: \.isSecret) { marks.append(IgnoreRules.concealedType) }
+        let before = mac.changeCount()
         let count = mac.write(forms + marks.map { ClipForm(type: $0, data: Data()) }, urls)
+        // One that failed has emptied the clipboard all the same.
+        if count != nil || mac.changeCount() != before { changes += 1 }
         if count == nil { show(.failed) }
         return count
     }
@@ -95,10 +119,13 @@ final class Paster {
 
     /// Pastes a mix. Whatever can prevent it is looked at before the first item is written.
     private func pasteEach(_ clips: [Copied], plainText: Bool, into app: pid_t?) async -> Outcome {
+        let before = mac.changeCount()
         guard canPaste(into: app), await keysAreReleased(), canPaste(into: app) else {
-            show(mac.hasAccessibility() ? .notTogether : .needsAccessibility)
+            show(mixRefusal)
             return .refused
         }
+        // What was copied during the wait isn't lost.
+        guard mac.changeCount() == before else { return .stopped(done: 0) }
         var (done, last) = (0, Int?.none)
         for run in ClipJoiner.runs(of: clips, plainText: plainText || settings.plainText) {
             guard case .one(let forms, let urls) = join(run.clips, plainText: plainText) else { continue }

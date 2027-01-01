@@ -219,9 +219,10 @@ import Testing
         #expect(await paste([clip, StoreHarness.picture()]) == .pasted)
         #expect(mac.written.count == 1)
     }
+}
 
-    // MARK: A mix
-
+/// Items that don't go on the clipboard together.
+extension PasterTests {
     @Test func aMixIsPastedOneAfterAnother() async {
         #expect(await paste(mix) == .pasted)
         #expect(mac.log == ["released", "write", "press", "released", "write", "press"])
@@ -235,6 +236,18 @@ import Testing
     @Test func aMixStopsWithSecureInput() async { await stopsAfterOne { $0.hasSecureInput = true } }
     /// Somebody copied something else, which isn't to be lost.
     @Test func aMixStopsWhenSomethingElseIsCopied() async { await stopsAfterOne { $0.copy("c") } }
+    /// Nor is it lost when the first item isn't written yet.
+    @Test func aMixReplacesNothingCopiedBeforeItStarts() async {
+        mac.keysAreDown = true
+        mac.whileWaiting = { [mac] _ in
+            mac.keysAreDown = false
+            mac.copy("c")
+        }
+        #expect(await paste(mix) == .stopped(done: 0))
+        #expect(mac.log == ["released"])
+        #expect(notices.shown.isEmpty)
+    }
+
     @Test func aMixStopsWhenKeysStayDown() async { await stopsAfterOne { $0.keysAreDown = true } }
 
     @Test func aMixStopsWhenGaugeTakesTheKeyboard() async { await stopsAfterOne { $0.hasKeyWindow = true } }

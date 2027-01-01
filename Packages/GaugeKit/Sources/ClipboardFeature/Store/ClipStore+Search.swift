@@ -18,11 +18,36 @@ extension ClipStore {
         }
     }
 
+    /// Those of `ids` that are there, in the order of the list.
+    func clips(_ ids: [Int64]) throws -> [Clip] {
+        try reading { database in
+            let list = ids.map { String($0) }.joined(separator: ",")
+            return try database.rows(
+                // not a text: SQL
+                "\(Self.selectClips) WHERE clips.id IN (SELECT value FROM json_each(?)) ORDER BY position DESC",
+                "[\(list)]", read: Self.clip(from:))
+        }
+    }
+
     /// How many items ``clips(_:kind:matching:offset:limit:)`` can list.
     func count(_ filter: ClipFilter, kind: ClipKind?, matching: String) throws -> Int {
         let (condition, values) = Self.condition(filter, kind: kind, matching: matching)
         return try reading { database in
             try database.rows("SELECT COUNT(*) FROM clips WHERE \(condition)", values: values) {
+                Int($0.int64(at: 0))
+            }.first ?? 0
+        }
+    }
+
+    /// How many items of the whole list there are from its start to the last of `ids`, with that one; 0 when none of
+    /// them is there.
+    func depth(of ids: [Int64]) throws -> Int {
+        try reading { database in
+            let places = try ids.compactMap { id in
+                try database.rows("SELECT position FROM clips WHERE id = ?", id) { $0.int64(at: 0) }.first
+            }
+            guard let last = places.min() else { return 0 }
+            return try database.rows("SELECT COUNT(*) FROM clips WHERE position >= ?", last) {
                 Int($0.int64(at: 0))
             }.first ?? 0
         }

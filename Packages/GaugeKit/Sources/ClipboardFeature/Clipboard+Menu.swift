@@ -26,12 +26,23 @@ extension Clipboard: MenuBarTool {
         }
     }
 
-    /// The menu's line, until there is a history to show. The app adds the one that opens Settings.
+    /// Opens the history, or closes it. The menu then opens on a right click.
+    public var primaryAction: (@MainActor () -> Void)? {
+        guard let panel else { return nil }
+        return { panel.iconClicked() }
+    }
+
+    /// The menu's lines. The app adds the one that opens Settings.
     public var menu: [ToolMenuEntry] {
-        guard let recorder else { return [] }
+        guard let recorder, let panel else { return [] }
         let title =
             recorder.isPaused
             ? String(localized: "Resume Saving", bundle: .module) : String(localized: "Pause Saving", bundle: .module)
-        return [.action(title: title) { recorder.isPaused.toggle() }]
+        return [
+            .action(title: String(localized: "Show History", bundle: .module), shortcutID: Self.showID) {
+                panel.toggle()
+            },
+            .action(title: title) { recorder.isPaused.toggle() },
+        ]
     }
 }

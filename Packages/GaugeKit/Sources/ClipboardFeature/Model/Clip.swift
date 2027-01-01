@@ -32,6 +32,14 @@ struct Clip: Identifiable, Equatable, Sendable {
     var imageText: String?
     /// What the link leads to; nil when previews are off.
     var preview: LinkPreview?
+
+    /// The same without anything of what was copied, not even how long it is. This is what is shown of a hidden one.
+    var withoutContent: Clip {
+        var clip = self
+        (clip.excerpt, clip.imageText, clip.preview, clip.pixelSize) = ("", nil, nil, nil)
+        (clip.byteCount, clip.characterCount) = (0, 0)
+        return clip
+    }
 }
 
 /// Which part of the history is listed.

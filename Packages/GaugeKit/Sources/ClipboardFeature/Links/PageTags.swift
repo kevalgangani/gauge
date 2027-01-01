@@ -54,14 +54,13 @@ struct PageTags: Equatable, Sendable {
         if let usual = Self.address("/favicon.ico", from: page), !icons.contains(usual) { icons.append(usual) }
     }
 
-    /// What can't be seen but can hide or turn the text around it: marks of direction, and of the order of bytes. The
-    /// two that join and part letters stay, as some languages and many emoji need them.
-    private static let hidden = Set<UInt32>([0x061C, 0x200E, 0x200F, 0xFEFF]).union(0x202A...0x202E).union(
-        0x2066...0x2069)
+    /// What can't be seen but belongs to the letter before it: it joins and parts letters, as some languages and many
+    /// emoji need, and says whether a sign is drawn in color.
+    private static let kept = Set<UInt32>(0xFE00...0xFE0F).union([0x200C, 0x200D])
     /// Copies of ASCII that can't be seen either. Only a few flags, such as Scotland's, are written with them.
     private static let tags: ClosedRange<UInt32> = 0xE0000...0xE007F
 
-    /// `text` on one line, without what is hidden, and cut to its length. Empty if nothing in it can be seen.
+    /// `text` on one line, without what can't be seen, and cut to its length. Empty if nothing in it can be seen.
     private static func line(_ text: String) -> String {
         var result = String.UnicodeScalarView()
         var hasSpace = false
@@ -69,8 +68,8 @@ struct PageTags: Equatable, Sendable {
         for (index, scalar) in scalars.enumerated() {
             if scalar.properties.isWhitespace {
                 hasSpace = !result.isEmpty
-            } else if scalar.properties.generalCategory != .control, !hidden.contains(scalar.value),
-                !tags.contains(scalar.value)
+            } else if scalar.properties.generalCategory != .control,
+                !scalar.properties.isDefaultIgnorableCodePoint || kept.contains(scalar.value)
             {
                 if hasSpace { result.append(" ") }
                 hasSpace = false

@@ -55,7 +55,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         self.statusBarController = controller
         let copyText = FeatureRegistry.makeCopyText()
         self.copyText = copyText
-        let clipboard = FeatureRegistry.makeClipboard(directory: Self.clipboardDirectory())
+        let clipboard = FeatureRegistry.makeClipboard(
+            directory: Self.clipboardDirectory(), giveBackFocus: { [weak controller] in controller?.giveBackFocus() })
         self.clipboard = clipboard
         let tools = [copyText, clipboard]
         let hotkeys = DropdownHotkeys(
