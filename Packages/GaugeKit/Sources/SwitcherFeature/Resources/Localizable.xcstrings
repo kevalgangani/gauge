@@ -297,53 +297,6 @@
         }
       }
     },
-    "Accessibility" : {
-      "comment" : "App Switcher settings, Permissions: title of a row, the macOS permission. Use the name macOS shows for it in System Settings > Privacy & Security.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bedienungshilfen"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Accesibilidad"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Accessibilité"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ऐक्सेसिबिलिटी"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "アクセシビリティ"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Acessibilidade"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无障碍（辅助功能）"
-          }
-        }
-      }
-    },
     "Add Apps" : {
       "comment" : "App Switcher settings, Apps: button (action) under a list of apps; opens a panel to pick apps.",
       "localizations" : {
@@ -4351,49 +4304,49 @@
         }
       }
     },
-    "The switcher can't work without Accessibility. Until it is allowed, macOS's own switcher takes over." : {
-      "comment" : "App Switcher settings: warning sentence that says why the switcher isn't working. 'Accessibility' is the macOS permission; translate it the same way as the row title.",
+    "The switcher can't work without %@. Until it is allowed, macOS's own switcher takes over." : {
+      "comment" : "App Switcher settings: warning sentence that says why the switcher isn't working. %@ is the list in System Settings where the user allows it, by macOS's own name: 'Accessibility', or 'System & App Protection Override' in newer versions.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Der App-Umschalter funktioniert nicht ohne die Berechtigung „Bedienungshilfen“. Bis sie erteilt ist, wird der App-Umschalter von macOS verwendet."
+            "value" : "Der App-Umschalter funktioniert nicht ohne die Berechtigung „%@“. Bis sie erteilt ist, wird der App-Umschalter von macOS verwendet."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El selector no puede funcionar sin el permiso de Accesibilidad. Hasta que lo concedas, se usa el selector de macOS."
+            "value" : "El selector no puede funcionar sin el permiso de %@. Hasta que lo concedas, se usa el selector de macOS."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le sélecteur ne peut pas fonctionner sans l’autorisation Accessibilité. Tant qu’elle n’est pas accordée, le sélecteur de macOS prend le relais."
+            "value" : "Le sélecteur ne peut pas fonctionner sans l’autorisation %@. Tant qu’elle n’est pas accordée, le sélecteur de macOS prend le relais."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ऐक्सेसिबिलिटी की अनुमति के बिना स्विचर काम नहीं कर सकता है। अनुमति मिलने तक macOS का अपना स्विचर काम करेगा।"
+            "value" : "%@ की अनुमति के बिना स्विचर काम नहीं कर सकता है। अनुमति मिलने तक macOS का अपना स्विचर काम करेगा।"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "スイッチャーを使用するには、“アクセシビリティ”での許可が必要です。許可されるまで、macOS標準のスイッチャーが使用されます。"
+            "value" : "スイッチャーを使用するには、“%@”での許可が必要です。許可されるまで、macOS標準のスイッチャーが使用されます。"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O seletor não funciona sem a permissão “Acessibilidade”. Até que ela seja concedida, o macOS usa o próprio seletor."
+            "value" : "O seletor não funciona sem a permissão “%@”. Até que ela seja concedida, o macOS usa o próprio seletor."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "没有“无障碍（辅助功能）”权限，切换器无法工作。在获得允许前，将改用macOS自带的切换器。"
+            "value" : "没有“%@”权限，切换器无法工作。在获得允许前，将改用macOS自带的切换器。"
           }
         }
       }

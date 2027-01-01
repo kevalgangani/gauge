@@ -1,5 +1,6 @@
 import AppKit
 import GaugeTestSupport
+import GaugeUI
 import SwiftUI
 import Testing
 
@@ -113,7 +114,8 @@ struct SettingsTabsTests {
                 "Every app's windows, without apps that have none.",
                 "macOS's shortcuts work again as soon as the switcher is off or Gauge quits.",
                 "Hold the modifier keys to keep it open and let go to choose. Add Shift to go backwards.",
-                "Accessibility", "Needed to see the shortcuts and to list and bring forward windows.",
+                String(localized: AccessibilityList.name),
+                "Needed to see the shortcuts and to list and bring forward windows.",
                 "Screen Recording", "Only for pictures of windows. Without it, app icons take their place.",
             ] {
                 #expect(rows.texts.contains(text), "\(text)")

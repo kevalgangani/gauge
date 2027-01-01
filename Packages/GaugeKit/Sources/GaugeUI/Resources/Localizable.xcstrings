@@ -677,6 +677,53 @@
         }
       }
     },
+    "Accessibility" : {
+      "comment" : "A list in System Settings > Privacy & Security, as macOS up to version 26 names it: the apps that may see and press keys. Used by itself and inside sentences. It must match macOS's own wording in your language.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bedienungshilfen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accesibilidad"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accessibilité"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ऐक्सेसिबिलिटी"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アクセシビリティ"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Acessibilidade"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无障碍（辅助功能）"
+          }
+        }
+      }
+    },
     "Add" : {
       "comment" : "Button (action) of the panel that picks apps: adds the chosen apps.",
       "localizations" : {
@@ -1052,6 +1099,9 @@
           }
         }
       }
+    },
+    "Device Control and Data Access" : {
+      "comment" : "A list in System Settings > Privacy & Security, as macOS 27.0 to 27.2 names it; it was called 'Accessibility' before. Used by itself and inside sentences. It must match macOS's own wording in your language."
     },
     "Do you want to force “%@” to quit?" : {
       "comment" : "Question in an alert before an app is force quit. The placeholder is the app's name.",
@@ -3502,6 +3552,9 @@
           }
         }
       }
+    },
+    "System & App Protection Override" : {
+      "comment" : "A list in System Settings > Privacy & Security, as macOS names it from version 27.3; it was called 'Accessibility' before. Used by itself and inside sentences. It must match macOS's own wording in your language."
     },
     "Text" : {
       "comment" : "Settings, Menu Bar: name of a style of a menu bar item: the value as text alone. Room for about 14 characters.",

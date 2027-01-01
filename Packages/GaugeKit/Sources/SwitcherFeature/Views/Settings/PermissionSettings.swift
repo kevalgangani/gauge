@@ -13,7 +13,7 @@ struct PermissionSettings: View {
         Section {
             if let reason { WarningLabel(Text(Self.explanation(of: reason))) }
             row(
-                Text("Accessibility", bundle: .module),
+                Text(AccessibilityList.name),
                 Text("Needed to see the shortcuts and to list and bring forward windows.", bundle: .module),
                 // Also when macOS says it is allowed and doesn't act like it: it is put right there.
                 isAllowed: permissions.hasAccessibility && reason != .keysRefused,
@@ -54,7 +54,10 @@ struct PermissionSettings: View {
         switch reason {
         case .needsAccessibility:
             LocalizedStringResource(
-                "The switcher can't work without Accessibility. Until it is allowed, macOS's own switcher takes over.",
+                """
+                The switcher can't work without \(AccessibilityList.name). \
+                Until it is allowed, macOS's own switcher takes over.
+                """,
                 bundle: .switcherFeature)
         case .keysRefused:
             LocalizedStringResource(

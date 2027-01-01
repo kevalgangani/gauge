@@ -64,6 +64,12 @@ struct SettingsPageTests {
         #expect(texts.count == 4 && !texts.contains(""))
     }
 
+    /// By the name macOS has for it, or nobody finds it there.
+    @Test func theMissingPermissionIsCalledWhatSystemSettingsCallsIt() {
+        let text = String(localized: PermissionSettings.explanation(of: .needsAccessibility))
+        #expect(text.hasPrefix("The switcher can't work without \(String(localized: AccessibilityList.name))."))
+    }
+
     @Test func anAppThatIsGoneIsListedByItsIdentifier() {
         let apps = ChosenApp.sorted(["com.example.gone", "com.apple.finder"])
         #expect(apps.map(\.id) == ["com.example.gone", "com.apple.finder"])
