@@ -22,8 +22,6 @@ final class Recorder {
     private static let watching = (interval: 0.5, tolerance: 0.1)
     /// The same while access is missing. Asking for that takes longer, and nobody waits for it.
     private static let waiting = (interval: 2.0, tolerance: 0.4)
-    /// The same for cleaning.
-    private static let hourly = (interval: 3_600.0, tolerance: 60.0)
     /// How long after a copy it is read: some apps mark it as private just after putting its text there.
     private static let delay: Duration = .milliseconds(100)
     /// How often it looks again at a copy with nothing in it: some apps empty the clipboard first and write to it
@@ -35,6 +33,8 @@ final class Recorder {
         let count: Int
         /// The app that was in front when it was noticed.
         let front: ClipSource
+        /// How often the history had been cleared by then.
+        let clearings: Int
         /// How often it was read.
         var looks = 0
     }
@@ -42,22 +42,32 @@ final class Recorder {
     private(set) var status = Status.off
     /// Whether the user wants macOS to ask, and it hasn't yet. See ``askOnce()``.
     private(set) var hasAsked = false
+    /// Why the history couldn't be cleared, or only in part, when the user wanted it.
+    /// ``ClipboardNotice/notCleared(_:)`` has the words. It is so until a clearing works, or Gauge quits.
+    var failedClearing: ClearingFailure?
+    var hasFailedToClear: Bool { failedClearing != nil }
     private var isPausedNow = false
 
     /// Gets each item that was saved.
     @ObservationIgnored var onSave: ((Clip) -> Void)?
+    /// Tells the user that the history couldn't be cleared.
+    @ObservationIgnored var onFailedClearing: ((ClearingFailure) -> Void)?
     /// Gets each new ``status``.
     @ObservationIgnored var onStatusChange: ((Status) -> Void)?
 
     @ObservationIgnored let mac: Mac
-    @ObservationIgnored private let settings: ClipboardSettings
+    @ObservationIgnored let settings: ClipboardSettings
     @ObservationIgnored let store: ClipStore
+    /// What was read and isn't saved yet.
+    @ObservationIgnored let waiting: WaitingCopies
 
     /// What macOS said last, or that it lets Gauge read whatever it says.
     @ObservationIgnored private var access = PasteboardAccess.allowed
     /// Whether Gauge could read while macOS said that it hadn't asked. Then it doesn't ask, until it says something
     /// else or Gauge quits.
     @ObservationIgnored private var isUnasked = false
+    /// Why the store couldn't be opened the last time.
+    @ObservationIgnored private(set) var openError: ClipStoreError?
     /// Whether the last try to save failed.
     @ObservationIgnored private var hasFailed = false
     /// The change count of what was dealt with.
@@ -71,26 +81,40 @@ final class Recorder {
     /// A new number each time it starts to save, so a copy from before a pause isn't saved after it.
     @ObservationIgnored private var session = 0
     @ObservationIgnored private var isWatching = false
-    @ObservationIgnored private var isOn = false
+    @ObservationIgnored private(set) var isOn = false
+    /// Whether it was told once what the settings are.
+    @ObservationIgnored private var hasStarted = false
     /// Whether Gauge quits, and nothing new begins.
-    @ObservationIgnored private var isEnding = false
+    @ObservationIgnored var isEnding = false
 
     @ObservationIgnored private var ticker: (interval: TimeInterval, stop: () -> Void)?
-    @ObservationIgnored private var stopCleaningHourly: (() -> Void)?
+    @ObservationIgnored var stopCleaningHourly: (() -> Void)?
     /// The copy that is being read or saved.
-    @ObservationIgnored private var saving: Task<Void, Never>?
+    @ObservationIgnored private(set) var saving: Task<Void, Never>?
     /// The cleaning that was asked for last. It waits for those before.
-    @ObservationIgnored private(set) var cleaning: Task<Void, Never>?
+    @ObservationIgnored var cleaning: Task<Void, Never>?
+    /// The deletion the user asked for last. It waits for those before.
+    @ObservationIgnored var clearing: Task<Void, any Error>?
+    /// Waits to finish a clearing.
+    @ObservationIgnored var finishing: Task<Void, Never>?
+    /// Whether the store was opened only for a clearing while the tool was off, and is to be closed after it.
+    @ObservationIgnored var closesStore = false
 
     /// Whether the panel is open, and no cleaning begins.
-    @ObservationIgnored private var holdsCleaning = false
+    @ObservationIgnored var holdsCleaning = false
     /// The cleaning that is to come after that, by whether it may rewrite the file; nil for none.
-    @ObservationIgnored private var heldCleaning: Bool?
+    @ObservationIgnored var heldCleaning: Bool?
 
-    init(mac: Mac, settings: ClipboardSettings, store: ClipStore) {
+    init(mac: Mac, settings: ClipboardSettings, store: ClipStore, helper: PictureHelper) {
+        waiting = WaitingCopies(helper: helper)
         self.mac = mac
         self.settings = settings
         self.store = store
+        store.onLateClearing.withLock {
+            $0.run = { [weak self] failure in
+                Task(priority: .high) { @MainActor in self?.lateClearingEnded(failure) }
+            }
+        }
     }
 
     /// Whether the user paused it. That ends when the tool is turned off or Gauge quits.
@@ -112,7 +136,11 @@ final class Recorder {
         if settings.isEnabled != isOn {
             isOn = settings.isEnabled
             if isOn { startCleaning() } else { stopCleaning() }
+        } else if !hasStarted {
+            // Gauge may have ended in the middle of it.
+            finishClearing()
         }
+        hasStarted = true
         let watches = isOn && !isPausedNow
         if watches != isWatching {
             isWatching = watches
@@ -153,7 +181,7 @@ final class Recorder {
         onStatusChange?(now)
     }
 
-    private func schedule() {
+    func schedule() {
         let wanted = !isWatching || isEnding ? nil : access == .allowed ? Self.watching : Self.waiting
         guard wanted?.interval != ticker?.interval else { return }
         ticker?.stop()
@@ -219,14 +247,14 @@ final class Recorder {
         guard saving == nil else {
             // By the time it is read, another app may be in front.
             if count != lastCount, count != savingCount, count != noted?.count {
-                noted = Noted(count: count, front: mac.frontApp())
+                noted = Noted(count: count, front: mac.frontApp(), clearings: store.clearingCount)
             }
             return
         }
         let known = noted.flatMap { $0.count == count ? $0 : nil }
         noted = nil
         guard known != nil || count != lastCount else { return }
-        let copy = known ?? Noted(count: count, front: mac.frontApp())
+        let copy = known ?? Noted(count: count, front: mac.frontApp(), clearings: store.clearingCount)
         savingCount = count
         let task = Task {
             await save(copy)
@@ -235,9 +263,10 @@ final class Recorder {
         }
         saving = task
         await task.value
+        await waiting.finish()
     }
 
-    /// Reads and saves `copy`, unless another one takes its place before. That one is for the next look.
+    /// Reads `copy` and has it saved, unless another one takes its place before. That one is for the next look.
     private func save(_ copy: Noted) async {
         let session = session
         let front = copy.front
@@ -249,31 +278,53 @@ final class Recorder {
         lastCount = copy.count
         let result = mac.read(front, rules)
         if result == .nothing, copy.looks < Self.furtherLooks {
-            noted = Noted(count: copy.count, front: front, looks: copy.looks + 1)
+            noted = copy
+            noted?.looks += 1
         }
         guard case .copied(var copied) = result else { return }
         // A rewrite takes seconds, in which the next copies would be missed.
-        store.interruptCleaning()
+        giveWayToCopy()
         guard await open(), isCurrent(), let source = mac.source(front, rules) else { return }
         copied.source = source
+        await waiting.add(copied) { [copied] size, hasWaited in
+            // A rewrite may have begun meanwhile.
+            if hasWaited { self.giveWayToCopy() }
+            await self.store(copied, size: size, copiedAs: copy, in: session)
+        }
+    }
+
+    /// Saves `copied` if it may be saved still: it may have waited for seconds. What was copied before the history was
+    /// cleared or the recorder stopped isn't saved after that.
+    private func store(_ copied: Copied, size: CGSize?, copiedAs copy: Noted, in session: Int) async {
+        guard isWatching, self.session == session, mayStillSave(copied, copiedAs: copy) else { return }
         do {
-            let clip = try await store.save(copied)
+            guard let clip = try await store.save(copied, size: size, ifClearedOnly: copy.clearings) else { return }
             hasFailed = false
             settle()
             if settings.playsSound { mac.playSound() }
             onSave?(clip)
-            clean(mayRewrite: false)
+            cleanAfterCopy()
         } catch {
             fail(error)
         }
     }
 
+    /// Whether the rules, as they are now, still let `copied` be saved. Its app's marks are known only while it is on
+    /// the clipboard.
+    private func mayStillSave(_ copied: Copied, copiedAs copy: Noted) -> Bool {
+        let (source, rules) = (copied.source, rules)
+        guard !rules.skips(source), source.isOtherDevice || !rules.skips(copy.front) else { return false }
+        return mac.source(copy.front, rules) != nil || mac.changeCount() != copy.count
+    }
+
     /// Opens the store if it isn't open. Whether it is now.
-    private func open() async -> Bool {
+    func open() async -> Bool {
         do {
-            try await store.open()
+            try await openStore()
+            openError = nil
             return true
         } catch {
+            openError = error as? ClipStoreError
             fail(error)
             return false
         }
@@ -284,77 +335,5 @@ final class Recorder {
         ClipFiles.logger.error("Couldn't save what was copied: \(String(describing: error), privacy: .public)")
         hasFailed = true
         settle()
-    }
-}
-
-/// Cleaning, and quitting.
-extension Recorder {
-    private func startCleaning() {
-        clean(mayRewrite: true)
-        stopCleaningHourly = mac.every(Self.hourly.interval, Self.hourly.tolerance) { [weak self] in
-            self?.clean(mayRewrite: true)
-        }
-    }
-
-    private func stopCleaning() {
-        stopCleaningHourly?()
-        stopCleaningHourly = nil
-    }
-
-    /// From now on no cleaning begins, also none that waits for the store already. For when the panel opens: the store
-    /// does one thing after the other.
-    func holdCleaning() {
-        holdsCleaning = true
-        store.interruptCleaning()
-        cleaning?.cancel()
-    }
-
-    /// Cleaning may begin again, and does if it was to meanwhile.
-    func resumeCleaning() {
-        holdsCleaning = false
-        guard let mayRewrite = heldCleaning else { return }
-        heldCleaning = nil
-        clean(mayRewrite: mayRewrite)
-    }
-
-    /// Deletes what is old or too much, once the cleanings before are done.
-    private func clean(mayRewrite: Bool) {
-        guard !holdsCleaning else {
-            heldCleaning = mayRewrite || heldCleaning == true
-            return
-        }
-        // From now on it gives way, also while it waits for its turn.
-        let request = store.interrupter.request()
-        cleaning = Task { [before = cleaning] in
-            await withTaskCancellationHandler {
-                await before?.value
-            } onCancel: {
-                before?.cancel()
-            }
-            guard isOn, !isEnding, await open(), isOn, !isEnding else { return }
-            do {
-                try await store.clean(
-                    keepsFor: settings.keepsFor.seconds, limit: settings.sizeLimit.bytes, mayRewrite: mayRewrite,
-                    since: request)
-            } catch is CancellationError {
-                // It comes below.
-            } catch {
-                ClipFiles.logger.error("Couldn't clean the history: \(String(describing: error), privacy: .public)")
-            }
-            // The panel opened before it began, or stopped its rewrite.
-            if Task.isCancelled { clean(mayRewrite: mayRewrite) }
-        }
-    }
-
-    // MARK: Quitting
-
-    /// Ends all it does, and waits for the copy that is being saved. For when Gauge quits.
-    func flush() async {
-        isEnding = true
-        // The store does one thing after the other, and writing its file anew can take seconds.
-        store.interruptCleaning()
-        schedule()
-        stopCleaning()
-        await saving?.value
     }
 }

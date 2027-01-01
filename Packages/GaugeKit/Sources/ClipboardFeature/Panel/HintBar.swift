@@ -32,7 +32,13 @@ struct HintBar: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            if let message { line(message) }
+            if let message {
+                // What is wrong matters more than the keys.
+                ViewThatFits(in: .horizontal) {
+                    if message.showsDetailInLine { line(message, withDetail: true) }
+                    line(message)
+                }.layoutPriority(1)
+            }
             if model.hasLoaded { count }
         }
         .font(.callout)
@@ -63,10 +69,14 @@ struct HintBar: View {
         }
     }
 
-    private func line(_ message: PanelMessage) -> some View {
+    private func line(_ message: PanelMessage, withDetail: Bool = false) -> some View {
         HStack(spacing: 6) {
             Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange).accessibilityHidden(true)
-            Text(message.title).foregroundStyle(Color.primary)
+            HStack(spacing: 6) {
+                Text(message.title).foregroundStyle(Color.primary)
+                if withDetail, let detail = message.detail { Text(detail) }
+            }
+            .accessibilityElement(children: .combine)
             if let button = message.button {
                 Button {
                     message.run(model)

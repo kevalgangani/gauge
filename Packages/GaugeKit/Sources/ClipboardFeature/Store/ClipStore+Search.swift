@@ -29,9 +29,30 @@ extension ClipStore {
         }
     }
 
-    /// How many items ``clips(_:kind:matching:offset:limit:)`` can list.
-    func count(_ filter: ClipFilter, kind: ClipKind?, matching: String) throws -> Int {
-        let (condition, values) = Self.condition(filter, kind: kind, matching: matching)
+    /// At most `limit` items that come after the item `last`, or the first ones when that is nil, and how many come
+    /// after those. All in one step, so they fit together. `last` needn't be of `filter`, `kind` and `matching` any
+    /// more; nil when it is gone.
+    func clips(
+        _ filter: ClipFilter, kind: ClipKind?, matching: String, after last: Int64?, limit: Int
+    ) throws -> (clips: [Clip], left: Int)? {
+        var offset = 0
+        if let last {
+            guard try clip(last) != nil else { return nil }
+            offset = try count(filter, kind: kind, matching: matching, downTo: last)
+        }
+        let found = try clips(filter, kind: kind, matching: matching, offset: offset, limit: limit)
+        guard found.count == limit else { return (found, 0) }
+        return (found, try count(filter, kind: kind, matching: matching) - offset - found.count)
+    }
+
+    /// How many items ``clips(_:kind:matching:offset:limit:)`` can list, or those of them down to the place of `last`.
+    func count(_ filter: ClipFilter, kind: ClipKind?, matching: String, downTo last: Int64? = nil) throws -> Int {
+        var (condition, values) = Self.condition(filter, kind: kind, matching: matching)
+        if let last {
+            // not a text: SQL
+            condition += " AND position >= (SELECT position FROM clips WHERE id = ?)"
+            values.append(last)
+        }
         return try reading { database in
             try database.rows("SELECT COUNT(*) FROM clips WHERE \(condition)", values: values) {
                 Int($0.int64(at: 0))

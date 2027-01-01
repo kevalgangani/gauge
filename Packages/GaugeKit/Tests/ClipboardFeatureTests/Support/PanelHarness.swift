@@ -16,6 +16,8 @@ struct PanelHarness {
         var shownInFinder: [URL] = []
         var queued: [[Clip]] = []
         var refreshed: [Int64] = []
+        /// What comes of each.
+        var outcome: PreviewLoader.Outcome?
         var quickLooks: [Clip] = []
         var notices: [ClipboardNotice] = []
     }
@@ -42,7 +44,8 @@ struct PanelHarness {
     private init(_ store: StoreHarness) {
         self.store = store
         mac.front = Self.app
-        recorder = Recorder(mac: mac.mac, settings: settings, store: store.store)
+        recorder = Recorder(
+            mac: mac.mac, settings: settings, store: store.store, helper: PictureHelper(program: nil))
         let paster = Paster(mac: mac.mac, settings: settings) { [requests] in requests.notices.append($0) }
         model = PanelModel(
             store: store.store, recorder: recorder, paster: paster, settings: settings,
@@ -52,7 +55,10 @@ struct PanelHarness {
             mac.hasKeyWindow = false
         }
         model.addToQueue = { [requests] in requests.queued.append($0) }
-        model.refresh = { [requests] in requests.refreshed.append($0) }
+        model.refresh = { [requests] in
+            requests.refreshed.append($0)
+            return requests.outcome
+        }
         model.showInFinder = { [requests] in requests.shownInFinder += $0 }
         model.quickLook = { [requests] in requests.quickLooks.append($0) }
     }

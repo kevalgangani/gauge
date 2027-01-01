@@ -3,7 +3,8 @@ import GaugeUI
 import Observation
 import SwiftUI
 
-/// Keeps what is copied, to find and paste it again. Nothing of it leaves the Mac.
+/// Keeps what is copied, to find and paste it again. Nothing of it leaves the Mac, except that copied links are opened
+/// for a preview once the user agreed to that.
 ///
 /// It is off until the user turns it on in Settings.
 @MainActor
@@ -21,8 +22,12 @@ public final class Clipboard: SettingsTool {
     @ObservationIgnored let access: AccessSetup?
     /// Finds the text in the pictures of the history; nil where nothing is saved.
     @ObservationIgnored let imageText: ImageTextReader?
+    /// Loads the previews of links; nil where nothing is to be asked of the internet.
+    @ObservationIgnored let links: LinkPreviews?
     /// The window with the history.
     @ObservationIgnored let panel: ClipPanelController?
+    /// Opens the history at the edge of the screen; nil where there is none.
+    @ObservationIgnored let edge: EdgeWatcher?
 
     /// The tool, with the settings saved in the standard user defaults. It keeps what is copied in `directory`, a
     /// folder of its own; with nil it reads and saves nothing. `readText` gives the text in the picture at a URL:
@@ -37,21 +42,25 @@ public final class Clipboard: SettingsTool {
     ) {
         let settings = ClipboardSettings()
         let store = directory.map { ClipStore(directory: $0) }
-        let recorder = store.map { Recorder(mac: .live, settings: settings, store: $0) }
+        let helper = PictureHelper()
+        let recorder = store.map { Recorder(mac: .live, settings: settings, store: $0, helper: helper) }
         self.init(
             settings: settings, recorder: recorder, store: store,
-            desktop: PanelDesktop(giveBackFocus: giveBackFocus, openSettings: openSettings), readText: readText)
+            links: store.map { LinkPreviews(store: $0, settings: settings, helper: helper) },
+            desktop: PanelDesktop(giveBackFocus: giveBackFocus, openSettings: openSettings),
+            edgeDesktop: EdgeDesktop(), helper: helper, readText: readText)
     }
 
     init(
         settings: ClipboardSettings, recorder: Recorder? = nil, store: ClipStore? = nil,
-        desktop: PanelDesktop = PanelDesktop(),
+        links: LinkPreviews? = nil, desktop: PanelDesktop = PanelDesktop(), edgeDesktop: EdgeDesktop? = nil,
         isLowPower: @escaping () -> Bool = { ProcessInfo.processInfo.isLowPowerModeEnabled },
         temporaryFolder: URL = ImageTextReader.standardFolder, helper: PictureHelper = PictureHelper(),
         readText: @escaping @Sendable (URL) async throws -> String?
     ) {
         self.settings = settings
         self.recorder = recorder
+        self.links = links
         imageText = store.map {
             ImageTextReader(
                 store: $0, settings: settings, read: readText, isLowPower: isLowPower, folder: temporaryFolder)
@@ -59,20 +68,35 @@ public final class Clipboard: SettingsTool {
         panel = recorder.map { recorder in
             // Over the panel, which stays open when several items can't be pasted together.
             let notices = NoticePanel(level: .popUpMenu)
-            let paster = Paster(mac: recorder.mac, settings: settings) {
-                notices.show(ClipboardNoticeView(notice: $0), for: $0.duration)
+            let show = { (notice: ClipboardNotice) in
+                notices.show(ClipboardNoticeView(notice: notice), for: notice.duration)
             }
+            recorder.onFailedClearing = { show(.notCleared($0)) }
+            let paster = Paster(mac: recorder.mac, settings: settings, show: show)
             let model = PanelModel(
                 store: recorder.store, recorder: recorder, paster: paster, settings: settings,
                 openURL: desktop.openURL)
-            return ClipPanelController(model: model, desktop: desktop, helper: helper)
+            let panel = ClipPanelController(model: model, desktop: desktop, helper: helper)
+            model.refresh = { [links] in await links?.refresh($0) ?? nil }
+            model.wasEdited = { [links] in links?.load($0) }
+            panel.onOpen = { [links] in links?.retryWaiting() }
+            return panel
+        }
+        edge = edgeDesktop.flatMap { [settings, panel] desktop in
+            panel.map { panel in
+                EdgeWatcher(
+                    settings: settings, desktop: desktop, isOpen: { panel.model.isOpen }, open: { panel.open() })
+            }
         }
         access = recorder.map { AccessSetup(recorder: $0) }
         recorder?.onStatusChange = { [weak access, weak imageText] status in
             access?.follow()
             imageText?.isPaused = status == .paused
         }
-        recorder?.onSave = { [weak imageText] clip in if clip.kind == .image { imageText?.apply() } }
+        recorder?.onSave = { [weak imageText, weak links] clip in
+            if clip.kind == .image { imageText?.apply() }
+            links?.load(clip)
+        }
     }
 
     /// Whether the tool is on. Setting it saves it, and starts or stops the saving. Turned on without macOS's
@@ -87,11 +111,20 @@ public final class Clipboard: SettingsTool {
         }
     }
 
-    /// Starts or stops the saving, and the reading of pictures, to match the settings. Turned off, it has no history
-    /// open and keeps none of its pictures in memory.
+    /// Whether the history can open at the edge of the screen now. It can't with a hidden Dock at the bottom.
+    var canOpenAtEdge: Bool { edge?.isPossible ?? true }
+
+    /// Asks again how the Dock is set, for ``canOpenAtEdge``. To be called when the tab with that setting appears, as
+    /// macOS may not have told of a change.
+    func checkEdge() { edge?.apply() }
+
+    /// Starts or stops the saving, the reading of pictures and the previews to match the settings. Turned off, it has
+    /// no history open and keeps none of its pictures in memory.
     public func apply() {
         recorder?.apply()
         imageText?.apply()
+        links?.apply()
+        edge?.apply()
         guard !settings.isEnabled else { return }
         panel?.close()
         panel?.forgetPictures()
@@ -105,6 +138,8 @@ public final class Clipboard: SettingsTool {
     public func flush() async {
         let ending = Task { [imageText] in await imageText?.flush() }
         await recorder?.flush()
+        // The last copy may have been a link.
+        await links?.flush()
         await ending.value
     }
 
@@ -139,6 +174,10 @@ public final class Clipboard: SettingsTool {
     /// The tabs of its Settings page.
     public var tabs: [SettingsToolTab] {
         let general = LocalizedStringResource("General", bundle: .clipboardFeature)
-        return [SettingsToolTab(id: "general", title: general, content: AnyView(GeneralTab(settings: settings)))]
+        let links = LocalizedStringResource("Links", bundle: .clipboardFeature)
+        return [
+            SettingsToolTab(id: "general", title: general, content: AnyView(GeneralTab(settings: settings))),
+            SettingsToolTab(id: "links", title: links, content: AnyView(LinksTab(settings: settings))),
+        ]
     }
 }

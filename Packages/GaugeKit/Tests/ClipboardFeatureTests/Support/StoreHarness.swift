@@ -6,25 +6,48 @@ import os
 
 @testable import ClipboardFeature
 
+extension ClipStore {
+    /// Saves a picture with its size, as the recorder does.
+    func saveMeasured(_ copied: Copied) async throws -> Clip {
+        let size = await PictureHelper(program: nil).size(of: copied.forms.first?.data ?? Data())
+        return try save(copied, size: size)
+    }
+}
+
 /// A store in a temporary folder of its own, with a clock the test sets.
 struct StoreHarness: Sendable {
     /// The test's folder. The store's is inside it, so a test can see what happens around that.
     let parent: URL
     let store: ClipStore
     private let clock: OSAllocatedUnfairLock<Date>
-    /// Whether the store waits in the middle of its next change.
-    private let isHeld: OSAllocatedUnfairLock<Bool>
+    /// Until when the store waits in the middle of its next change; nil when it doesn't.
+    private let holdEnd: OSAllocatedUnfairLock<ContinuousClock.Instant?>
     /// Whether it does so now.
     private let isStuck: OSAllocatedUnfairLock<Bool>
     /// What the store is told is free on its volume, one after the other; the last one stays. Empty for what is.
     private let space: OSAllocatedUnfairLock<[Int64]>
+    /// Happens whenever it asks for that, as it does in the middle of a rewrite.
+    private let asking: OSAllocatedUnfairLock<ClipStore.Hook>
+    /// Happens whenever it asks for the time, as it does in the middle of a clearing.
+    private let timing: OSAllocatedUnfairLock<ClipStore.Hook>
 
     var directory: URL { parent.appending(path: "Clipboard", directoryHint: .isDirectory) }
     var file: URL { directory.appending(path: ClipStore.fileName) }
 
-    /// Runs `body` with a store that is open, and removes its folder afterwards.
+    /// Runs `body` with a store that is open, and removes its folder afterwards. Inside another one it
+    /// fails; see ``StoreTurns``.
     static func run(
         isolation: isolated (any Actor)? = #isolation, prepare: (StoreHarness) throws -> Void = { _ in },
+        _ body: (StoreHarness) async throws -> Void
+    ) async throws {
+        if StoreTurns.hasTurn { throw StoreTurns.Nested() }
+        await StoreTurns.shared.take()
+        defer { StoreTurns.shared.giveBack() }
+        try await StoreTurns.$hasTurn.withValue(true) { try await runAlone(prepare: prepare, body) }
+    }
+
+    private static func runAlone(
+        isolation: isolated (any Actor)? = #isolation, prepare: (StoreHarness) throws -> Void,
         _ body: (StoreHarness) async throws -> Void
     ) async throws {
         let parent = FileManager.default.temporaryDirectory
@@ -41,24 +64,30 @@ struct StoreHarness: Sendable {
         let clock = OSAllocatedUnfairLock(initialState: Date(timeIntervalSinceReferenceDate: 800_000_000))
         let space = OSAllocatedUnfairLock<[Int64]>(initialState: [])
         self.parent = parent
-        let isHeld = OSAllocatedUnfairLock(initialState: false)
+        let holdEnd = OSAllocatedUnfairLock<ContinuousClock.Instant?>(initialState: nil)
         self.clock = clock
-        self.isHeld = isHeld
+        self.holdEnd = holdEnd
         let isStuck = OSAllocatedUnfairLock(initialState: false)
         self.isStuck = isStuck
         self.space = space
+        let asking = OSAllocatedUnfairLock(initialState: ClipStore.Hook())
+        self.asking = asking
+        let timing = OSAllocatedUnfairLock(initialState: ClipStore.Hook())
+        self.timing = timing
         store = ClipStore(
             directory: parent.appending(path: "Clipboard", directoryHint: .isDirectory),
             now: {
                 // The store runs elsewhere. Views ask for the time too, and go on.
-                while !Thread.isMainThread, isHeld.withLock({ $0 }) {
+                while !Thread.isMainThread, let end = holdEnd.withLock({ $0 }), .now < end {
                     isStuck.withLock { $0 = true }
                     usleep(200)
                 }
                 isStuck.withLock { $0 = false }
+                timing.withLock { $0 }.run()
                 return clock.withLock { $0 }
             },
             freeSpace: { directory in
+                asking.withLock { $0 }.run()
                 let told = space.withLock { $0.count > 1 ? $0.removeFirst() : $0.first }
                 return told ?? ClipFiles.freeSpace(at: directory)
             })
@@ -66,15 +95,40 @@ struct StoreHarness: Sendable {
 
     var now: Date { clock.withLock { $0 } }
 
-    /// Makes the store slow: whatever asks for the time, as saving does, goes on only after ``letGo()``.
-    func hold() { isHeld.withLock { $0 = true } }
+    /// Makes the store slow: whatever asks for the time, as saving does, goes on only after ``letGo()``. Without that
+    /// it goes on after `limit`: a test that hangs would take the thread from all others.
+    func hold(atMost limit: Duration = .seconds(30)) { holdEnd.withLock { $0 = .now + limit } }
     var isHolding: Bool { isStuck.withLock { $0 } }
-    func letGo() { isHeld.withLock { $0 = false } }
+    func letGo() { holdEnd.withLock { $0 = nil } }
 
     func wait(_ seconds: TimeInterval) { clock.withLock { $0 += seconds } }
 
     /// Tells the store that so many bytes are free each time it asks, and the last one from then on. None for what is.
     func setFreeSpace(_ bytes: Int64...) { space.withLock { $0 = bytes } }
+
+    /// Enough to delete a few items, and too little to write the file anew.
+    static let tooLittleToRewrite: Int64 = 10_000_000
+
+    func whenAskedForSpace(_ action: @escaping @Sendable () -> Void) { asking.withLock { $0.run = action } }
+
+    func whenAskedForTime(_ action: @escaping @Sendable () -> Void) { timing.withLock { $0.run = action } }
+
+    /// Has the next rewrite wait in its middle, when the index is done and the file isn't, until it is told to stop.
+    /// If nobody does that, it goes on after 10 seconds. `deletions`: how many transactions delete something before.
+    /// Each asks for the space too. Returns whether it waits or has waited.
+    func holdRewrite(after deletions: Int = 0) async -> @Sendable () -> Bool {
+        let interrupter = await store.interrupter
+        let asked = OSAllocatedUnfairLock(initialState: 0)
+        whenAskedForSpace {
+            let count = asked.withLock { asked in
+                asked += 1
+                return asked
+            }
+            guard count == deletions + 2 else { return }
+            for _ in 0..<10_000 where !interrupter.isStopped { usleep(1_000) }
+        }
+        return { asked.withLock { $0 } >= deletions + 2 }
+    }
 
     /// Saves `text` a second after the last one.
     @discardableResult
@@ -115,10 +169,15 @@ struct StoreHarness: Sendable {
 
     /// Another store in the same folder, as after a restart.
     func reopened() async throws -> ClipStore {
-        let store = ClipStore(directory: directory, now: { clock.withLock { $0 } })
+        let store = another()
         try await store.open()
         return store
     }
+
+    /// The same before it is opened.
+    func another() -> ClipStore { ClipStore(directory: directory, now: { clock.withLock { $0 } }) }
+
+    var files: ClipFiles { ClipFiles(directory: directory) }
 
     /// Whether `text` is anywhere in the database's file or in its log.
     func isOnDisk(_ text: String, in suffixes: [String] = ["", "-wal"]) throws -> Bool {

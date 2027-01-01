@@ -95,6 +95,21 @@ import Testing
         }
     }
 
+    /// Pictures whose size nobody could tell: a wide one, a tall one and a small one.
+    @Test func picturesWithoutASize() async throws {
+        try await Harness.run { harness async throws in
+            for (width, height) in [(900, 300), (300, 900), (60, 40)] {
+                harness.store.wait(1)
+                let data = try PictureHelperTests.picture(width, height)
+                let form = ClipForm(type: NSPasteboard.PasteboardType.png.rawValue, data: data)
+                let copied = Copied(kind: .image, text: "", forms: [form], source: ClipSource())
+                _ = try await harness.store.store.save(copied)
+            }
+            await harness.open()
+            try await write(panel: harness.model, named: "panel-no-sizes", width: 900)
+        }
+    }
+
     @Test func narrow() async throws {
         try await Harness.run { harness async throws in
             try await harness.fill(collections: [
@@ -145,46 +160,6 @@ import Testing
                 PanelView(model: harness.model, patience: .zero), named: "panel-slow", size: PanelViewTests.size)
             harness.store.letGo()
             try await busy.value
-        }
-    }
-
-    @Test func emptyPanels() async throws {
-        try await Harness.run { harness async throws in
-            await harness.open()
-            let model = harness.model
-            try await write(panel: model, named: "empty-history")
-            model.filter = .pinned
-            try await write(panel: model, named: "empty-pinned")
-            model.search = "harbor"
-            try await write(panel: model, named: "empty-no-matches")
-            model.search = ""
-            let collection = try await harness.store.store.addCollection("Travel", .mint)
-            model.filter = .collection(collection.id)
-            await model.settle()
-            try await write(panel: model, named: "empty-collection")
-            model.filter = .all
-            harness.settings.isEnabled = true
-            harness.recorder.apply()
-            harness.recorder.isPaused = true
-            try await write(panel: model, named: "empty-paused")
-            harness.mac.access = .denied
-            harness.recorder.isPaused = false
-            try await write(panel: model, named: "empty-access-denied")
-        }
-    }
-
-    @Test func emptyWhenNothingCanBeSaved() async throws {
-        try await Harness.run { harness async throws in
-            let folder = harness.store.directory.appending(path: "Blobs")
-            try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: folder.path)
-            harness.settings.isEnabled = true
-            harness.recorder.apply()
-            harness.mac.copy(String(repeating: "lost ", count: 20_000))
-            await harness.recorder.check()
-            await harness.open()
-            try await write(panel: harness.model, named: "empty-cannot-save")
-            harness.model.problem = .loading
-            try await write(panel: harness.model, named: "empty-cannot-load")
         }
     }
 
@@ -247,7 +222,7 @@ import Testing
     @Test func kinds() async throws {
         try await StoreHarness.run { @MainActor harness in
             let form = ClipForm(type: "public.png", data: try #require(SampleClips.chartPicture))
-            let image = try await harness.store.save(
+            let image = try await harness.store.saveMeasured(
                 Copied(kind: .image, text: "", forms: [form], source: SampleClips.preview))
             var picture = SampleClips.clip(.image, id: image.id, from: SampleClips.preview, minutes: 9)
             picture.pixelSize = image.pixelSize

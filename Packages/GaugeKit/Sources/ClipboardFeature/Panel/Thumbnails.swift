@@ -109,11 +109,13 @@ actor Thumbnails {
         // Another card may have wanted the same meanwhile.
         if let picture = pictures.picture(key) { return .picture(picture) }
         // A card that came and went while others were made needs none any more.
-        guard !Task.isCancelled, let data = await read(), !Task.isCancelled,
-            let (source, type) = PictureDecoder.source(data)
-        else { return .nothing }
-        guard PictureDecoder.isOwn(source, type) else { return .foreign }
-        return PictureDecoder.decode(source, key.size).map { .picture($0) } ?? .nothing
+        guard !Task.isCancelled, let data = await read(), !Task.isCancelled else { return .nothing }
+        switch CopiedPicture(data) {
+        case .nothing: return .nothing
+        case .safe(let source, let type) where PictureDecoder.isSmallEnough(source, type):
+            return PictureDecoder.decode(source, key.size).map { .picture($0) } ?? .nothing
+        case .safe, .foreign: return .foreign
+        }
     }
 
     private func help(_ key: PictureKey, _ date: Date, from read: @escaping @Sendable () async -> Data?) async

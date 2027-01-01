@@ -159,7 +159,8 @@ final class AppPagePicturesTests {
             sleep: { _ in try? await Task.sleep(for: .seconds(60)) }, every: { _, _, _ in {} },
             write: { _, _ in nil }, frontPID: { nil }, hasAccessibility: { false }, hasSecureInput: { false },
             hasKeyWindow: { false }, modifiersAreDown: { false }, pressPaste: { false })
-        let recorder = Recorder(mac: mac, settings: settings, store: ClipStore(directory: folder))
+        let recorder = Recorder(
+            mac: mac, settings: settings, store: ClipStore(directory: folder), helper: PictureHelper(program: nil))
         let tool = Clipboard(settings: settings, recorder: recorder, readText: { _ in nil })
         tool.isEnabled = true
         let setup = try #require(tool.access)
@@ -192,7 +193,8 @@ final class AppPagePicturesTests {
             write: { _, _ in nil }, frontPID: { nil }, hasAccessibility: { false }, hasSecureInput: { false },
             hasKeyWindow: { false }, modifiersAreDown: { false }, pressPaste: { false })
         let store = ClipStore(directory: file.appending(path: "Clipboard"))
-        let recorder = Recorder(mac: mac, settings: settings, store: store)
+        let recorder = Recorder(
+            mac: mac, settings: settings, store: store, helper: PictureHelper(program: nil))
         let tool = Clipboard(settings: settings, recorder: recorder, readText: { _ in nil })
         tool.isEnabled = true
         await recorder.cleaning?.value

@@ -95,7 +95,8 @@ extension ClipFiles {
     private func moveAside() throws {
         if Self.type(of: moving) == .typeSymbolicLink { try FileManager.default.removeItem(atPath: moving.path) }
         try Self.makeFolder(moving)
-        for source in Self.fileSet(of: database) + Folder.allCases.map(url(of:)) where Self.type(of: source) != nil {
+        let sources = Self.fileSet(of: database) + [note] + Folder.allCases.map(url(of:))
+        for source in sources where Self.type(of: source) != nil {
             try FileManager.default.moveItem(at: source, to: moving.appendingPathComponent(source.lastPathComponent))
         }
         if Self.type(of: unsupported) != nil { try FileManager.default.removeItem(atPath: unsupported.path) }

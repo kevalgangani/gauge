@@ -1,7 +1,7 @@
 import GaugeUI
 import SwiftUI
 
-/// What the screen says for a moment when chosen items couldn't be pasted.
+/// What the screen says for a moment when chosen items couldn't be pasted, or the history couldn't be cleared.
 enum ClipboardNotice: Equatable {
     /// They are on the clipboard, and the rest is up to the user.
     case copied
@@ -21,12 +21,14 @@ enum ClipboardNotice: Equatable {
     case filesGone
     /// The clipboard didn't take it.
     case failed
+    /// The user wanted the history cleared. As long as that is so, other places say the same.
+    case notCleared(ClearingFailure)
 
     /// How long it stays before fading, in seconds.
     var duration: TimeInterval {
         switch self {
         case .copied, .failed, .filesGone: 2.5
-        case .needsAccessibility, .notTogether, .notCopiedTogether, .hidden, .oneAtATime, .notEditable: 4
+        case .needsAccessibility, .notTogether, .notCopiedTogether, .hidden, .oneAtATime, .notEditable, .notCleared: 4
         }
     }
 
@@ -45,6 +47,7 @@ enum ClipboardNotice: Equatable {
         case .notEditable: LocalizedStringResource("This can't be edited", bundle: .clipboardFeature)
         case .filesGone: LocalizedStringResource("The files can't be found", bundle: .clipboardFeature)
         case .failed: LocalizedStringResource("That couldn't be copied", bundle: .clipboardFeature)
+        case .notCleared: LocalizedStringResource("Your history couldn't be cleared", bundle: .clipboardFeature)
         }
     }
 
@@ -58,6 +61,9 @@ enum ClipboardNotice: Equatable {
         case .hidden: LocalizedStringResource("Choose Show Hidden Text first.", bundle: .clipboardFeature)
         case .oneAtATime: LocalizedStringResource("Select only that one.", bundle: .clipboardFeature)
         case .notEditable: LocalizedStringResource("Only text, links and colors can.", bundle: .clipboardFeature)
+        case .notCleared(.noRoom):
+            LocalizedStringResource("Make room on your disk, then clear it again.", bundle: .clipboardFeature)
+        case .notCleared(.other): LocalizedStringResource("Try again.", bundle: .clipboardFeature)
         case .copied, .failed, .filesGone: nil
         }
     }
@@ -67,7 +73,7 @@ enum ClipboardNotice: Equatable {
         case .copied: "checkmark"
         case .needsAccessibility: "lock"
         case .hidden: "eye.slash"
-        case .notTogether, .notCopiedTogether, .oneAtATime, .notEditable, .failed, .filesGone:
+        case .notTogether, .notCopiedTogether, .oneAtATime, .notEditable, .failed, .filesGone, .notCleared:
             "exclamationmark.triangle"
         }
     }

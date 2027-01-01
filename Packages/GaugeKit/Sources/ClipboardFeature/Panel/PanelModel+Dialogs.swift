@@ -19,6 +19,20 @@ enum PanelProblem: Equatable {
     case action
     /// The text can't be edited here.
     case tooLong
+    /// The preview of a link that Gauge doesn't open was asked for.
+    case skippedLink
+    /// No new preview came.
+    case noPreview
+
+    /// What the panel's line says about a preview; nil for the others, which aren't about one.
+    var previewText: LocalizedStringResource? {
+        switch self {
+        case .loading, .action, .tooLong: nil
+        case .skippedLink:
+            LocalizedStringResource("Gauge doesn't open links like this one", bundle: .clipboardFeature)
+        case .noPreview: LocalizedStringResource("Gauge couldn't get a preview", bundle: .clipboardFeature)
+        }
+    }
 }
 
 /// What the panel's dialogs do once the user confirms them. Each closes its dialog when that worked.
@@ -70,7 +84,12 @@ extension PanelModel {
     @discardableResult
     func saveText(_ text: String, of id: Int64, from form: DialogForm? = nil) async -> Bool {
         guard !text.allSatisfy(\.isWhitespace) else { return true }
-        return await closing(form) { _ = try await $0.replaceText(id, with: text) }
+        return await closing(form) { store in
+            let old = try await store.content(id)?.digest
+            let clip = try await store.replaceText(id, with: text)
+            // A link that stays as it was may be from before the user agreed to previews.
+            if let new = try? await store.content(id)?.digest, new != old { wasEdited(clip) }
+        }
     }
 
     /// Names `id`; an empty name takes away the one it has. False when the item is gone.

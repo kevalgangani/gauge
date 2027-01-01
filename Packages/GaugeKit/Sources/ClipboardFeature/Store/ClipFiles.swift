@@ -73,16 +73,21 @@ struct ClipFiles: Sendable {
         do {
             try data.write(to: url, options: .withoutOverwriting)
             try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
-            let handle = try FileHandle(forUpdating: url)
-            defer { try? handle.close() }
-            // Some disks can't do the first, which also empties the disk's own memory.
-            if fcntl(handle.fileDescriptor, F_FULLFSYNC) != 0 { try handle.synchronize() }
+            try Self.flush(url)
         } catch {
             // A full disk leaves a part of it.
             remove([file])
             throw error
         }
         return file
+    }
+
+    /// Returns once what is in the file at `url` is on the disk.
+    static func flush(_ url: URL) throws {
+        let handle = try FileHandle(forUpdating: url)
+        defer { try? handle.close() }
+        // Some disks can't do the first, which also empties the disk's own memory.
+        if fcntl(handle.fileDescriptor, F_FULLFSYNC) != 0 { try handle.synchronize() }
     }
 
     /// What is in `file`, or its first `limit` bytes; nil when it is gone.

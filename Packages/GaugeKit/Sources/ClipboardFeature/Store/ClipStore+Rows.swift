@@ -1,5 +1,4 @@
 import AppKit
-import ImageIO
 import SQLiteKit
 
 extension ClipForm {
@@ -52,23 +51,25 @@ extension ClipStore {
 
     // MARK: Content
 
-    /// Puts `copied` in place of what `id` holds. Where it is from and whether it is hidden stay as they are.
+    /// Puts `copied` in place of what `id` holds. Where it is from and whether it is hidden stay as they are. `size` is
+    /// that of a picture. Without one the size from before stays, as it was the same picture.
     func setContent(
-        _ copied: Copied, of id: Int64, in database: SQLiteDatabase, _ edit: inout Edit
+        _ copied: Copied, size: CGSize? = nil, of id: Int64, in database: SQLiteDatabase, _ edit: inout Edit
     ) throws {
         let styles = [NSPasteboard.PasteboardType.rtf, .html].map(\.rawValue)
         // One that an app handed over is read letter by letter otherwise, which takes seconds.
         var text = copied.text
         text.makeContiguousUTF8()
         let isInForm = copied.forms.first == ClipForm(plainText: text)
-        let size = copied.kind == .image ? copied.forms.first.flatMap { Self.pixelSize(of: $0.data) } : nil
+        let isPicture = copied.kind == .image
         try database.run(
             """
             UPDATE clips SET digest = ?, kind = ?, excerpt = ?, text = ?, hasStyles = ?, byteCount = ?,
-                characterCount = ?, width = ?, height = ? WHERE id = ?
+                characterCount = ?, width = COALESCE(?, IIF(?, width, NULL)),
+                height = COALESCE(?, IIF(?, height, NULL)) WHERE id = ?
             """, copied.digest, copied.kind.rawValue, Self.excerpt(of: text), isInForm ? nil : text,
             copied.forms.contains { styles.contains($0.type) }, copied.byteCount, text.count,
-            size.map { Double($0.width) }, size.map { Double($0.height) }, id)
+            size.map { Double($0.width) }, isPicture, size.map { Double($0.height) }, isPicture, id)
         try removeForms(of: id, in: database, &edit)
         for (ordinal, form) in copied.forms.enumerated() {
             var file: ClipFiles.File?
@@ -116,18 +117,6 @@ extension ClipStore {
         return String(String.UnicodeScalarView(start.unicodeScalars.prefix(20 * Clip.excerptLimit)))
     }
 
-    /// The size a picture is shown in, from its first bytes.
-    private static func pixelSize(of data: Data) -> CGSize? {
-        guard let source = CGImageSourceCreateWithData(data as CFData, nil),
-            let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
-            let width = properties[kCGImagePropertyPixelWidth] as? Double,
-            let height = properties[kCGImagePropertyPixelHeight] as? Double
-        else { return nil }
-        // From 5 on, a photo is turned on its side.
-        let isTurned = (properties[kCGImagePropertyOrientation] as? Int ?? 1) >= 5
-        return isTurned ? CGSize(width: height, height: width) : CGSize(width: width, height: height)
-    }
-
     // MARK: Previews and texts of pictures
 
     /// Saves what the link `id` leads to. The store names the files for `image` and `icon`. Without new data the
@@ -136,6 +125,7 @@ extension ClipStore {
         try changing { database, edit in
             // It may have been deleted while the page was loading.
             guard let old = try clip(id, in: database) else { return }
+            edit.onlyPreviews = [id]
             try removePreview(of: id, in: database, &edit)
             func file(_ data: Data?, _ given: String?, _ old: String?) throws -> ClipFiles.File? {
                 if let data {

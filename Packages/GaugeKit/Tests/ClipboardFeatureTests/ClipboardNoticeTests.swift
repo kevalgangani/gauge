@@ -20,6 +20,10 @@ import Testing
         #expect(lines(.hidden) == ["This item is hidden", "Choose Show Hidden Text first."])
         #expect(lines(.filesGone) == ["The files can't be found"])
         #expect(lines(.failed) == ["That couldn't be copied"])
+        #expect(
+            lines(.notCleared(.noRoom))
+                == ["Your history couldn't be cleared", "Make room on your disk, then clear it again."])
+        #expect(lines(.notCleared(.other)) == ["Your history couldn't be cleared", "Try again."])
     }
 
     /// By the name macOS has for the list, or nobody finds it there.
@@ -33,7 +37,8 @@ import Testing
     @Test func pictures() async throws {
         let notices: [(ClipboardNotice, String)] = [
             (.copied, "copied"), (.needsAccessibility, "needs-accessibility"), (.notTogether, "not-together"),
-            (.failed, "failed"), (.filesGone, "files-gone"),
+            (.failed, "failed"), (.filesGone, "files-gone"), (.notCleared(.noRoom), "not-cleared"),
+            (.notCleared(.other), "not-cleared-again"),
         ]
         for (notice, name) in notices {
             let view = ClipboardNoticeView(notice: notice).fixedSize().padding(20)

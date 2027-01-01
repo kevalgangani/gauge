@@ -31,6 +31,29 @@ extension PictureHelperTests {
         }
     }
 
+    /// What is pinned stays, and so does its picture.
+    @Test @MainActor func clearHistoryEmptiesThem() async throws {
+        try await Self.inFolder("cat > /dev/null; cat answer") { folder in
+            try folder.save(try Self.picture(1, 1), "answer")
+            let helper = PictureHelper(program: folder.program)
+            try await WindowHarness.run(helper: helper) { window async throws in
+                let store = window.harness.store.store
+                let pinned = try await Self.save(Self.webP, in: window)
+                try await store.setPinned(true, [pinned])
+                _ = try await Self.save(Self.webP + Data([0]), in: window)
+                try await window.open(with: "text")
+                #expect(await keeps(2, helper))
+                window.controller.close()
+                try await window.harness.recorder.clearHistory()
+                #expect(await keeps(1, helper))
+                // It isn't made again.
+                try await window.open(with: "other")
+                try await Task.sleep(for: .milliseconds(100))
+                #expect(folder.starts == 2)
+            }
+        }
+    }
+
     @Test @MainActor func itsPicturesAreForgottenWhenTheToolIsTurnedOff() async throws {
         try await Self.inFolder("cat > /dev/null; cat answer") { folder in
             try folder.save(try Self.picture(50, 25), "answer")
@@ -47,6 +70,20 @@ extension PictureHelperTests {
                 #expect(await keeps(0, helper))
                 await tool.flush()
             }
+        }
+    }
+
+    /// Its item can be deleted, or the tool turned off, before there is anything to make a picture of.
+    @Test func whatIsForgottenWhileItIsReadIsntKept() async throws {
+        try await Self.inFolder("cat > /dev/null; cat answer") { folder in
+            try folder.save(try Self.picture(50, 25), "answer")
+            let helper = PictureHelper(program: folder.program)
+            let picture = await helper.picture(.init(id: 1, file: nil), Self.wanted, date: .now) {
+                await helper.forgetAll()
+                return Self.webP
+            }
+            #expect(picture?.width == 50)
+            #expect(await helper.count == 0)
         }
     }
 
