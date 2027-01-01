@@ -14,6 +14,15 @@ final class ImageTextReader {
         var unanswered: Int64?
     }
 
+    /// What ``read`` gave, or what is known of a picture without it.
+    private struct Answer {
+        let text: String?
+        var isFromProcess = true
+
+        /// There is no picture to read.
+        static let noPicture = Answer(text: "", isFromProcess: false)
+    }
+
     /// How often the process may end without an answer at one picture. Then that counts as one without text.
     private static let tries = 3
 
@@ -42,6 +51,8 @@ final class ImageTextReader {
     private var isEnding = false
     /// What the setting was when the tool was last seen on. At first as if it was on: the texts may still be there.
     private var readsImages = true
+    /// The settings it was last told of, by ``apply()``.
+    private var known: [Bool] = []
     /// Whether the texts are to be deleted. Until that is done, none is added.
     private var owesDeletion = false
     /// Whether there may be something to do that ``work`` hasn't seen.
@@ -49,7 +60,7 @@ final class ImageTextReader {
     /// Does one thing after the other, until there is nothing left. It is never cancelled, only ``reading`` is.
     private var work: Task<Void, Never>?
     /// Reads the one picture.
-    private var reading: Task<String?, any Error>?
+    private var reading: Task<Answer, any Error>?
     /// How often the process ended without an answer, by picture.
     private var failures: [Int64: Int] = [:]
 
@@ -76,10 +87,13 @@ final class ImageTextReader {
         settings.isEnabled && settings.readsImages && !owesDeletion && !isEnding && !isLowPower()
     }
 
+    private var wanted: [Bool] { [settings.isEnabled, settings.readsImages] }
+
     /// Starts or stops to match the settings and the Mac. It follows both by itself from the first time on.
     func apply() {
         guard !isEnding else { return }
         if !hasStarted { start() }
+        known = wanted
         if settings.isEnabled, settings.readsImages != readsImages {
             readsImages = settings.readsImages
             if !readsImages { owesDeletion = true }
@@ -117,12 +131,14 @@ final class ImageTextReader {
 
     private func followSettings() {
         withObservationTracking {
-            _ = (settings.isEnabled, settings.readsImages)
+            _ = wanted
         } onChange: { [weak self] in
             // It is called before the change.
             Task { @MainActor in
-                self?.followSettings()
-                self?.apply()
+                guard let self else { return }
+                self.followSettings()
+                // Whoever changed them may have said so already. Twice would be two tries for a picture.
+                if self.wanted != self.known { self.apply() }
             }
         }
     }
@@ -165,9 +181,10 @@ final class ImageTextReader {
             reading = task
             let result = await task.result
             reading = nil
-            // Whatever it gave, nobody looked at the whole picture.
-            if task.isCancelled { return true }
-            guard let text = try result.get() else {
+            // Whatever it gave, nobody looked at the whole picture. Whoever lets it go on has called ``apply()``.
+            if task.isCancelled { return false }
+            let answer = try result.get()
+            guard let text = answer.text else {
                 ClipFiles.logger.notice("Nobody could look for text in a picture")
                 // Two in a row: it is the Mac, and neither counts.
                 guard round.unanswered == nil else { return false }
@@ -177,7 +194,7 @@ final class ImageTextReader {
             }
             try await store.setImageText(text, id)
             failures[id] = nil
-            try await countFailure(in: &round)
+            if answer.isFromProcess { try await countFailure(in: &round) }
             return true
         } catch {
             log(error)
@@ -195,12 +212,14 @@ final class ImageTextReader {
         failures[id] = nil
     }
 
-    /// The text in the picture `id`; empty when there is none or it can't be opened, and nil when nobody could look.
+    /// The text in the picture `id`: empty when there is none or it can't be opened, and nil when nobody could look.
     private nonisolated static func text(
         of id: Int64, in store: ClipStore, _ folder: URL, _ read: @Sendable (URL) async throws -> String?
-    ) async throws -> String? {
+    ) async throws -> Answer {
         // Without a size it is no picture that macOS can open. Or it was deleted meanwhile.
-        guard try await store.clip(id)?.pixelSize != nil, let picture = try await store.picture(id) else { return "" }
+        guard try await store.clip(id)?.pixelSize != nil, let picture = try await store.picture(id) else {
+            return .noPicture
+        }
         let file = folder.appending(path: UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: file) }
         try FileManager.default.createDirectory(
@@ -210,7 +229,7 @@ final class ImageTextReader {
                 atPath: file.path, contents: picture, attributes: [.posixPermissions: 0o600])
         else { throw CocoaError(.fileWriteUnknown) }
         try Task.checkCancellation()
-        return try await read(file)
+        return Answer(text: try await read(file))
     }
 
     /// Without the text of the error: it can have a path in it.

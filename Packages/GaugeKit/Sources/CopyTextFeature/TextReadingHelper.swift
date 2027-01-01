@@ -145,41 +145,22 @@ public enum TextReadingHelper {
         process.arguments = [purpose.rawValue, picture, scripts.map(\.rawValue).joined(separator: ",")]
         process.standardError = FileHandle.nullDevice
         process.qualityOfService = priority
-        let output = Pipe()
-        process.standardOutput = output
-        try process.run()
+        let helper = try HelperProcess(starting: process)
         let deadline = Task {
             try await clock.sleep(for: timeout)
-            process.terminate()
+            helper.stop()
         }
         defer { deadline.cancel() }
-        let data = await withTaskCancellationHandler {
-            await end(of: output)
+        // Cancelled before this, it is stopped at once.
+        return try await withTaskCancellationHandler {
+            let answer = await helper.answer()
+            try Task.checkCancellation()
+            if let found = try? JSONDecoder().decode(ReadText.self, from: answer) { return found }
+            let status = await helper.end()
+            try Task.checkCancellation()
+            throw Failure(isPictureUnreadable: status == HelperProcess.Status(reason: .exit, code: unreadable))
         } onCancel: {
-            process.terminate()
-        }
-        try Task.checkCancellation()
-        if let found = try? JSONDecoder().decode(ReadText.self, from: data) { return found }
-        await end(of: process)
-        throw Failure(
-            isPictureUnreadable: process.terminationReason == .exit && process.terminationStatus == unreadable)
-    }
-
-    private static func end(of process: Process) async {
-        await withCheckedContinuation { continuation in
-            DispatchQueue.global().async {
-                process.waitUntilExit()
-                continuation.resume()
-            }
-        }
-    }
-
-    /// All that comes from `output` until it ends. That can take minutes, which no thread of Swift's own few may wait.
-    private static func end(of output: Pipe) async -> Data {
-        await withCheckedContinuation { continuation in
-            DispatchQueue.global().async {
-                continuation.resume(returning: output.fileHandleForReading.readDataToEndOfFile())
-            }
+            helper.stop()
         }
     }
 
