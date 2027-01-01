@@ -40,6 +40,15 @@ import Testing
         }
     }
 
+    /// ``Paster`` counts its own by that.
+    @Test func eachWriteIsOneChange() {
+        let board = NSPasteboard.withUniqueName()
+        defer { board.releaseGlobally() }
+        let before = board.changeCount
+        #expect(Mac(board: board).write([Clips.form(.string, "a"), own], []) == before + 1)
+        #expect(board.changeCount == before + 1)
+    }
+
     /// The recorder leaves alone what came from the history.
     @Test func whatGaugeWroteIsNotSavedAgain() {
         write([Clips.form(.string, "a"), own]) { board, _ in
