@@ -53,6 +53,17 @@ struct PanelDesktop {
     /// Opens a menu with its corner at a point of a view, and returns once it is closed.
     var popUp: @MainActor (NSMenu, CGPoint, NSView) -> Void = { _ = $0.popUp(positioning: nil, at: $1, in: $2) }
 
+    /// The windows on the screen that are as high as a menu, other than the panel.
+    var menuWindows: () -> [NSWindow] = {
+        NSApplication.shared.windows.filter { $0.isVisible && $0.level >= .popUpMenu && !($0 is ClipPanel) }
+    }
+    /// Begins to drag items out of a view, with the event of the mouse that it begins with.
+    var drag: @MainActor (NSView, [NSDraggingItem], NSEvent, any NSDraggingSource) -> Void = {
+        let session = $0.beginDraggingSession(with: $1, event: $2, source: $3)
+        session.animatesToStartingPositionsOnCancelOrFail =
+            !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+    }
+
     /// Tells of windows, menus and screens, and of Gauge itself.
     var center = NotificationCenter.default
     /// Tells of other apps, Spaces and sleep.

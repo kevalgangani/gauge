@@ -11,6 +11,14 @@ enum ClipboardNotice: Equatable {
     case needsAccessibility
     /// Several such items, and something else prevents it, such as a password field.
     case notTogether
+    /// Several items that don't go on the clipboard together were to be copied.
+    case notCopiedTogether
+    /// What was asked for would show a hidden item.
+    case hidden
+    /// It was asked of several items, and is only for one.
+    case oneAtATime
+    /// Only what has a text can be edited.
+    case notEditable
     /// The files were deleted, or are on a disk that isn't there.
     case filesGone
     /// The disk with the files is there and doesn't answer, as a share whose server is away.
@@ -30,7 +38,9 @@ enum ClipboardNotice: Equatable {
     var duration: TimeInterval? {
         switch self {
         case .copied, .notPasted, .failed, .filesGone, .diskIsSilent: 2.5
-        case .copiedInPart, .needsAccessibility, .notTogether, .filesLeftOut, .notCleared: 4
+        case .copiedInPart, .needsAccessibility, .notTogether, .notCopiedTogether, .hidden, .oneAtATime, .notEditable,
+            .filesLeftOut, .notCleared:
+            4
         case .lookingForFiles: nil
         }
     }
@@ -43,6 +53,12 @@ enum ClipboardNotice: Equatable {
             LocalizedStringResource("Gauge can't paste these together yet", bundle: .clipboardFeature)
         case .notTogether:
             LocalizedStringResource("These can't be pasted together right now", bundle: .clipboardFeature)
+        case .notCopiedTogether:
+            LocalizedStringResource("These can't be copied together", bundle: .clipboardFeature)
+        case .hidden: LocalizedStringResource("This item is hidden", bundle: .clipboardFeature)
+        case .oneAtATime:
+            LocalizedStringResource("That works with one item at a time", bundle: .clipboardFeature)
+        case .notEditable: LocalizedStringResource("This can't be edited", bundle: .clipboardFeature)
         case .filesGone: LocalizedStringResource("The files can't be found", bundle: .clipboardFeature)
         case .diskIsSilent:
             LocalizedStringResource("The disk with these files doesn't respond", bundle: .clipboardFeature)
@@ -63,6 +79,10 @@ enum ClipboardNotice: Equatable {
         case .filesLeftOut: LocalizedStringResource("Their disk doesn't respond.", bundle: .clipboardFeature)
         case .copiedInPart: LocalizedStringResource("Some files were left out.", bundle: .clipboardFeature)
         case .lookingForFiles: LocalizedStringResource("Their disk is slow.", bundle: .clipboardFeature)
+        case .notCopiedTogether: LocalizedStringResource("Copy them one at a time.", bundle: .clipboardFeature)
+        case .hidden: LocalizedStringResource("Choose Show Hidden Text first.", bundle: .clipboardFeature)
+        case .oneAtATime: LocalizedStringResource("Select only that one.", bundle: .clipboardFeature)
+        case .notEditable: LocalizedStringResource("Only text, links and colors can.", bundle: .clipboardFeature)
         case .notCleared(.noRoom):
             LocalizedStringResource("Make room on your disk, then clear it again.", bundle: .clipboardFeature)
         case .notCleared(.other): LocalizedStringResource("Try again.", bundle: .clipboardFeature)
@@ -75,7 +95,9 @@ enum ClipboardNotice: Equatable {
         case .copied, .copiedInPart: "checkmark"
         case .lookingForFiles: "magnifyingglass"
         case .needsAccessibility: "lock"
-        case .notTogether, .notPasted, .failed, .filesGone, .diskIsSilent, .filesLeftOut, .notCleared:
+        case .hidden: "eye.slash"
+        case .notTogether, .notCopiedTogether, .oneAtATime, .notEditable, .notPasted, .failed, .filesGone,
+            .diskIsSilent, .filesLeftOut, .notCleared:
             "exclamationmark.triangle"
         }
     }

@@ -1,4 +1,6 @@
+import AppKit
 import Foundation
+import GaugeTestSupport
 import Testing
 
 @testable import ClipboardFeature
@@ -41,6 +43,30 @@ import Testing
             try await Self.measure(kind) { data in
                 _ = await PictureHelper(program: nil).preview(of: data, width: 900)
             }
+        }
+    }
+
+    /// Quick Look has the helper make it large, and a drag gives the copy itself to another app.
+    @MainActor private static func lookAndDrag(_ data: Data) async throws {
+        try await PanelHarness.run { harness async throws in
+            let form = ClipForm(type: "public.png", data: data)
+            _ = try await harness.store.store.save(
+                Copied(kind: .image, text: "", forms: [form], source: ClipSource()))
+            await harness.open()
+            guard let clip = harness.model.clips.first else { exit(3) }
+            let pictures = Thumbnails(
+                store: harness.store.store, helper: PictureHelper(program: nil), most: 2, areLarge: true)
+            let look = QuickLook(model: harness.model, pictures: pictures)
+            look.show(clip)
+            guard await waitUntil({ look.content != .loading }) else { exit(4) }
+            let items = await harness.model.draggedItems([clip.id])
+            guard items.count == 1, items.first?.data(forType: .png) == data else { exit(5) }
+        }
+    }
+
+    @Test(arguments: PackedPicture.allCases) func quickLookAndADragTakeLittle(_ kind: PackedPicture) async {
+        await #expect(processExitsWith: .exitCode(0)) { [kind] in
+            try await Self.measure(kind) { try await Self.lookAndDrag($0) }
         }
     }
 

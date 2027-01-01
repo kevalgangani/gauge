@@ -43,7 +43,8 @@ extension PanelModel {
         var turns: ClosedRange<Int>
     }
 
-    /// A dialog or Quick Look opens, which ends the wait for files: the panel would close under it.
+    /// A dialog or Quick Look opens, or a card is dragged out. That ends the wait for files: the panel would close
+    /// under it.
     func interrupt() {
         interruptions += 1
         files.wake()

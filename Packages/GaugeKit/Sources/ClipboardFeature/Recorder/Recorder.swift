@@ -46,8 +46,10 @@ final class Recorder {
     private(set) var hasAsked = false
     /// Why the history couldn't be cleared, or only in part, when the user wanted it.
     /// ``ClipboardNotice/notCleared(_:)`` has the words. It is so until a clearing works, or Gauge quits.
-    var failedClearing: ClearingFailure?
+    var failedClearing: ClearingFailure? { didSet { hidesFailedClearing = false } }
     var hasFailedToClear: Bool { failedClearing != nil }
+    /// Whether the user put that away in the panel. It comes back with the next failure, also with the same one.
+    var hidesFailedClearing = false
     private var isPausedNow = false
 
     /// Gets each item that was saved.

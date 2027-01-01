@@ -13,6 +13,8 @@ final class PanelWait {
     var isTold = false
     /// What it is for, without what was deleted since.
     private(set) var left: Set<Int64> = []
+    /// Whether the mouse button is still down, if it is for a drag.
+    var isHeld: () -> Bool = { true }
 
     private weak var model: PanelModel?
     private let paster: Paster
@@ -25,15 +27,17 @@ final class PanelWait {
         (paster, store, interruptions) = (model.paster, model.store, model.interruptions)
     }
 
-    /// Whether the user still wants it: nothing was copied since, no dialog or Quick Look opened in the panel, and not
-    /// everything was deleted. Asked without waiting for anything, so it can be asked right before the write.
+    /// Whether the user still wants it: nothing was copied since, no dialog or Quick Look opened in the panel and no
+    /// card was dragged, and not everything was deleted. Asked without waiting for anything, so it can be asked right
+    /// before the write.
     var isWanted: Bool {
+        guard isHeld() else { return false }
         guard hasLooked else { return true }
         if writes, paster.otherCopies != turn.otherCopies { return false }
         return !isInterrupted && !left.isEmpty
     }
 
-    /// Whether a dialog or Quick Look opened since.
+    /// Whether a dialog or Quick Look opened since, or a card was dragged.
     var isInterrupted: Bool { model.map { $0.dialog != nil || $0.interruptions != interruptions } ?? true }
 
     /// Notes that files are looked for, as part of the items `ids`, and follows which of those are deleted.

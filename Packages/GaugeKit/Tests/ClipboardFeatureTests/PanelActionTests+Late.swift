@@ -97,7 +97,7 @@ extension PanelActionTests {
             #expect(model.refusal(of: .paste, for: ids) == .notTogether)
             harness.mac.hasAccessibility = false
             #expect(model.refusal(of: .pastePlain, for: ids) == .needsAccessibility)
-            #expect(model.refusal(of: .copy, for: ids) == .notTogether)
+            #expect(model.refusal(of: .copy, for: ids) == .notCopiedTogether)
             #expect(model.refusal(of: .addToQueue, for: ids) == nil && model.refusal(of: .delete, for: ids) == nil)
             #expect(model.refusal(of: .paste, for: [ids[0]]) == nil)
             #expect(model.actions(for: ids).starts(with: [.paste, .pastePlain, .copy]))
@@ -226,7 +226,7 @@ extension PanelActionTests {
             let (id, asked) = (try harness.id("a"), PanelDialog.newCollection(for: []))
             model.dialog = asked
             let busy = await harness.keepStoreBusy()
-            let naming = Task { await model.rename(id, to: "Mine") }
+            let naming = Task { _ = await model.rename(id, to: "Mine") }
             try await Task.sleep(for: .milliseconds(30))
             model.didClose()
             let opening = Task { await harness.open() }

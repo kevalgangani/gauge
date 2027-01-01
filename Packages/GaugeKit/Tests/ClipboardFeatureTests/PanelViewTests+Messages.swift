@@ -14,11 +14,7 @@ extension PanelViewTests {
             harness.recorder.apply()
             if status == .paused { harness.recorder.isPaused = true }
             if status == .cannotSave {
-                // A long text goes into a folder that takes nothing.
-                let folder = harness.store.directory.appending(path: "Blobs")
-                try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: folder.path)
-                harness.mac.copy(String(repeating: "lost ", count: 20_000))
-                await harness.recorder.check()
+                try await harness.stopSaving()
             }
             #expect(harness.recorder.status == status)
             await harness.open()
@@ -106,6 +102,68 @@ extension PanelViewTests {
             try await harness.recorder.clearHistory()
             let after = try await hosted.elements { !says($0) }
             #expect(!says(after) && after.contains { $0.spoken.contains("Saving is paused") })
+        }
+    }
+
+    /// That copies are lost comes before what wasn't cleared, and that before what the user paused.
+    @Test func theLineSaysTheWorstFirst() async throws {
+        try await PanelHarness.run { harness async throws in
+            try await harness.open(with: "a")
+            let (model, recorder) = (harness.model, harness.recorder)
+            harness.settings.isEnabled = true
+            recorder.apply()
+            recorder.failedClearing = .noRoom
+            try await harness.stopSaving()
+            #expect(PanelMessage.forLine(of: model) == .cannotSave)
+            recorder.isPaused = true
+            #expect(PanelMessage.forLine(of: model) == .notCleared(.noRoom))
+            recorder.hideFailedClearing()
+            #expect(PanelMessage.forLine(of: model) == .paused)
+            model.problem = .action
+            #expect(PanelMessage.forLine(of: model) == .failed)
+        }
+    }
+
+    /// What an empty list says above isn't said below, but what else is wrong is.
+    @Test func anEmptyListLeavesTheLineForTheRest() async throws {
+        try await PanelHarness.run { harness async throws in
+            await harness.open()
+            harness.settings.isEnabled = true
+            harness.recorder.apply()
+            try await harness.stopSaving()
+            #expect(PanelMessage.forEmptyList(of: harness.model) == .cannotSave)
+            #expect(PanelMessage.forLine(of: harness.model) == nil)
+            harness.recorder.failedClearing = .other
+            #expect(PanelMessage.forLine(of: harness.model) == .notCleared(.other))
+        }
+    }
+
+    /// The user can put away that the history couldn't be cleared, until it fails again, for whatever reason.
+    @Test func whatWasntClearedCanBePutAway() async throws {
+        try await PanelHarness.run { harness async throws in
+            try await harness.open(with: "a")
+            let hosted = host(harness.model)
+            @MainActor func says(_ found: [AccessibilityElement]) -> Bool {
+                found.contains { $0.spoken.contains("Your history couldn't be cleared") }
+            }
+            func fail() async {
+                harness.store.setFreeSpace(0)
+                await #expect(throws: ClipStoreError.self) { try await harness.recorder.clearHistory() }
+                harness.store.setFreeSpace()
+            }
+            for _ in 0..<2 {
+                await fail()
+                let found = try await hosted.elements(until: says)
+                #expect(says(found))
+                try #require(found.first { $0.canBePressed && $0.label == "Hide Message" }).press()
+                #expect(!says(try await hosted.elements { !says($0) }))
+                // Whoever asks still hears that it isn't cleared.
+                #expect(harness.recorder.hasFailedToClear)
+            }
+            // The other messages stay as long as they are true.
+            harness.model.problem = .action
+            let other = try await hosted.elements { $0.contains { $0.spoken.contains("That didn't work") } }
+            #expect(!other.contains { $0.label == "Hide Message" })
         }
     }
 

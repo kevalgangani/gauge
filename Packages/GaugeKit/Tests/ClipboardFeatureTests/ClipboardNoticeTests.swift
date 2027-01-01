@@ -16,6 +16,8 @@ import Testing
     @Test func itSaysWhatToDo() {
         #expect(lines(.copied) == ["Copied. Press ⌘V to paste."])
         #expect(lines(.notTogether) == ["These can't be pasted together right now", "Paste them one at a time."])
+        #expect(lines(.notCopiedTogether) == ["These can't be copied together", "Copy them one at a time."])
+        #expect(lines(.hidden) == ["This item is hidden", "Choose Show Hidden Text first."])
         #expect(lines(.filesGone) == ["The files can't be found"])
         #expect(lines(.diskIsSilent) == ["The disk with these files doesn't respond"])
         #expect(lines(.filesLeftOut) == ["Some files were left out", "Their disk doesn't respond."])
