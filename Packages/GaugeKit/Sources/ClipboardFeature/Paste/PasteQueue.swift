@@ -28,6 +28,14 @@ final class PasteQueue {
         let turn: PasteTurn
     }
 
+    /// The press that is being done.
+    struct Current {
+        let press: Press
+        /// Whether it is for files that had to be looked for, and the user was told to wait for them.
+        var hasLooked = false
+        var isTold = false
+    }
+
     /// An entry with all that was copied as it, read to be pasted.
     struct Item {
         let entry: Entry
@@ -68,6 +76,7 @@ final class PasteQueue {
 
     /// What was pressed and has to wait for what was pressed before.
     @ObservationIgnored private var presses: [Press] = []
+    @ObservationIgnored var current: Current?
     /// When that was last, or when files were found that the user had to wait for.
     @ObservationIgnored var pressedAt: ContinuousClock.Instant
     /// Does what was pressed; nil when that is done.
@@ -107,7 +116,7 @@ final class PasteQueue {
     /// Empties it, and stops what is being pasted.
     func clear() {
         working?.cancel()
-        (working, presses, entries) = (nil, [], [])
+        (working, current, presses, entries) = (nil, nil, [], [])
     }
 
     /// Takes out items that were deleted.
@@ -128,6 +137,7 @@ final class PasteQueue {
         missing.formIntersection(entries.map(\.id))
         silent.formIntersection(entries.map(\.id))
         lookForRefusal()
+        files.keep(only: Set(entries.map(\.clip.id)))
         if entries.isEmpty {
             listening?.cancel()
             listening = nil
@@ -141,7 +151,7 @@ final class PasteQueue {
     }
 
     /// Takes out what was deleted, and shows the others as they are now.
-    private func refresh() async {
+    func refresh() async {
         let asked = Set(entries.map(\.clip.id))
         guard !asked.isEmpty else { return }
         do {
@@ -185,8 +195,11 @@ extension PasteQueue {
     ///
     /// All wait while the user holds keys, as with one of them ⌘V does something else: the shortcut can be pressed
     /// again and again without letting go of ⌃⌘.
+    ///
+    /// Once the user was told to wait for files, further presses begin nothing until that is done.
     @discardableResult
     func press(all: Bool = false) -> Task<Void, Never> {
+        if let working, let current, current.isTold, !hasMovedOn(current.press) { return working }
         pressedAt = mac.now()
         presses.append(
             Press(
@@ -195,7 +208,10 @@ extension PasteQueue {
         if let working { return working }
         let task = Task {
             while !Task.isCancelled, !presses.isEmpty {
-                let outcome = await paste(presses.removeFirst())
+                let press = presses.removeFirst()
+                current = Current(press: press)
+                let outcome = await paste(press)
+                if !Task.isCancelled { current = nil }
                 files.forget()
                 if let outcome, outcome != .pasted, !Task.isCancelled { presses = [] }
             }
@@ -219,7 +235,7 @@ extension PasteQueue {
     /// What became of it; nil when it came too late, or there was nothing to paste.
     private func paste(_ press: Press) async -> Paster.Outcome? {
         let known = missing
-        while !Task.isCancelled, !entries.isEmpty {
+        while !Task.isCancelled, !entries.isEmpty, !isOvertaken(press) {
             guard await paster.waitUntilReady(keyWait) else { return .stopped(done: 0) }
             guard paster.isNewest(press.turn) else { return nil }
             // Read only now, so that it is what the history has.
@@ -228,15 +244,28 @@ extension PasteQueue {
                 return nil
             }
             // One was deleted, moved or edited meanwhile, or the user holds the keys again.
-            guard items.map(\.entry) == chosen(by: press), paster.isReady else { continue }
+            guard !isOvertaken(press), items.map(\.entry) == chosen(by: press), paster.isReady else { continue }
             let notice = notice(of: press, hasItems: !items.isEmpty, known: known)
-            if items.isEmpty, let notice { paster.explain(notice) }
-            // The next press in line would paste what comes after those files.
-            if notice == .diskIsSilent { return .refused }
-            return items.isEmpty ? nil : await paste(items, press, without: notice)
+            if items.isEmpty { return explainNothing(notice) }
+            let outcome = await paste(items, press, without: notice)
+            // The next look tells why.
+            if outcome != .overtaken { return outcome }
         }
+        guard !Task.isCancelled else { return nil }
+        // Those in line that the user has moved on from too were meant for the same.
+        presses.removeAll(where: hasMovedOn)
+        explainEnd()
         return nil
     }
+
+    /// Says why there was nothing to paste.
+    private func explainNothing(_ notice: ClipboardNotice?) -> Paster.Outcome? {
+        if let notice { paster.explain(notice) } else { explainEnd() }
+        // The next press in line would paste what comes after those files.
+        return notice == .diskIsSilent ? .refused : nil
+    }
+
+    private func explainEnd() { if current?.isTold == true { paster.explain(.notPasted) } }
 
     /// What is to be said about files that `press` is for and that can't be pasted. The rows say it of those that were
     /// marked as gone before, in `known`.
@@ -266,19 +295,15 @@ extension PasteQueue {
         func lost(_ marked: Set<UUID>) -> Bool { !left.isDisjoint(with: marked) }
         let outcome = await paster.paste(
             contents, plainText: false, into: press.app, in: press.turn, waitingForKeys: keyWait,
-            leavesOut: { notice != nil || lost(self.silent) || lost(self.missing) },
-            latest: { [self] places in
-                let chosen = places.map { items[$0] }
-                let latest = await latest(of: chosen)
-                left.formUnion(chosen.map(\.entry.id).filter { latest[$0] == nil })
-                return chosen.compactMap { latest[$0.entry.id] }
-            })
-        let done =
-            switch outcome {
-            case .pasted, .copied: items.count
-            case .stopped(let done): done
-            case .refused, .failed: 0
-            }
+            checks: Paster.Checks(
+                leavesOut: { notice != nil || lost(self.silent) || lost(self.missing) },
+                latest: { [self] places in
+                    let chosen = places.map { items[$0] }
+                    let latest = await latest(of: chosen)
+                    left.formUnion(chosen.map(\.entry.id).filter { latest[$0] == nil })
+                    return chosen.compactMap { latest[$0.entry.id] }
+                }, isWanted: { self.isWanted(items, press) }))
+        let done = outcome.done(of: items.count)
         let finished = items.prefix(done).map(\.entry).filter { !left.contains($0.id) }
         entries.removeAll { entry in finished.contains { $0.id == entry.id } }
         // They were used last. What was asked for is done, so nothing is said when only this fails.

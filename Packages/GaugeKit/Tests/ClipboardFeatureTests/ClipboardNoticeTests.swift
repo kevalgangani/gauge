@@ -21,6 +21,7 @@ import Testing
         #expect(lines(.filesLeftOut) == ["Some files were left out", "Their disk doesn't respond."])
         #expect(lines(.copiedInPart) == ["Copied. Press ⌘V to paste.", "Some files were left out."])
         #expect(lines(.lookingForFiles) == ["Looking for the files…", "Their disk is slow."])
+        #expect(lines(.notPasted) == ["Nothing was pasted"])
         #expect(lines(.failed) == ["That couldn't be copied"])
         #expect(
             lines(.notCleared(.noRoom))
@@ -46,7 +47,7 @@ import Testing
             (.copied, "copied"), (.needsAccessibility, "needs-accessibility"), (.notTogether, "not-together"),
             (.failed, "failed"), (.filesGone, "files-gone"), (.diskIsSilent, "disk-silent"),
             (.filesLeftOut, "files-left-out"), (.copiedInPart, "copied-in-part"),
-            (.lookingForFiles, "looking-for-files"),
+            (.lookingForFiles, "looking-for-files"), (.notPasted, "not-pasted"),
             (.notCleared(.noRoom), "not-cleared"),
             (.notCleared(.other), "not-cleared-again"),
         ]

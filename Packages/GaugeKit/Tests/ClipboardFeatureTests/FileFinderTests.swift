@@ -82,6 +82,34 @@ import os
         #expect(await again.value.count == 1)
     }
 
+    /// The disk answers the next one instead.
+    @MainActor @Test func filesNobodyWaitsForLeaveTheLine() async {
+        let disk = Disk()
+        let finder = finder(disk)
+        let canceled = Task { await finder.files(of: (1...9).map { Data([$0, 9]) }) }
+        #expect(await waitUntil { disk.asked.count == 1 })
+        // This one waits for some of them too.
+        let other = Task { await finder.files(of: [Data([1, 9]), Data([5, 9])]) }
+        #expect(await waitUntil { finder.isWaited(for: Data([5, 9]), by: 2) })
+        canceled.cancel()
+        // It waits for no answer.
+        #expect(await canceled.value == Array(repeating: nil, count: 9))
+        let last = Task { await finder.files(of: [Data([20, 9])]) }
+        #expect(await waitUntil { finder.isWaited(for: Data([20, 9]), by: 1) })
+        disk.answer(3)
+        #expect(await other.value.map { $0?.path } == ["/1", "/5"])
+        #expect(await last.value.map { $0?.path } == ["/20"])
+        #expect(disk.asked == [Data([1, 9]), Data([5, 9]), Data([20, 9])])
+    }
+
+    @MainActor @Test func oneThatIsCanceledBeforeItBeginsAsksNothing() async {
+        let disk = Disk()
+        let finder = finder(disk)
+        let canceled = Task { await finder.files(of: [Data([1, 9])]) }
+        canceled.cancel()
+        #expect(await canceled.value == [nil] && disk.asked.isEmpty)
+    }
+
     /// A share that came back as "Share-1" has its files still at "Share", where nothing is mounted now.
     @MainActor @Test func aDeadShareWithoutAMountHoldsNoLocalFileUp() async {
         let disks = MadeUpDisks()

@@ -166,12 +166,15 @@ extension PanelModel {
     private func paste(_ clips: [Clip], plainText: Bool, _ turn: PasteTurn) async {
         guard !isPasting, !isRepeated(plainText ? .pastePlain : .paste, on: clips, turn) else { return }
         let (app, opening) = (app, opening)
-        let (items, leavesOut) = await contents(of: clips, for: turn)
+        let wait = PanelWait(turn, in: self)
+        defer { wait.end() }
+        let (items, leavesOut) = await contents(of: clips, for: wait)
         await paster.waitForLast()
         guard isOpen, opening == self.opening else { return }
         // The user may have pressed the key again, or copied something here. What another app copied stops no paste
-        // that was asked for.
-        guard !items.isEmpty, !isPasting, paster.isNewest(turn) else { return }
+        // that was asked for, unless files were looked for. No dialog is closed, with what is typed there.
+        guard !items.isEmpty, !isPasting else { return }
+        guard paster.isNewest(turn), wait.isWanted, !wait.isInterrupted else { return wait.explainEnd() }
         isPasting = true
         defer {
             isPasting = false
@@ -186,13 +189,12 @@ extension PanelModel {
         // Here too, only what the user chose meanwhile stops it.
         guard paster.isNewest(turn) else { return }
         let outcome = await paster.paste(
-            items.map(\.content), plainText: plainText, into: app, in: turn, leavesOut: { leavesOut })
-        let done =
-            switch outcome {
-            case .pasted, .copied: items.count
-            case .stopped(let done): done
-            case .refused, .failed: 0
-            }
+            items.map(\.content), plainText: plainText, into: app, in: turn,
+            checks: Paster.Checks(
+                leavesOut: { leavesOut }, latest: { await wait.latest(of: $0.map { items[$0] }) },
+                isWanted: { wait.isWanted }))
+        if outcome == .overtaken { wait.explainEnd() }
+        let done = outcome.done(of: items.count)
         // For one that was only copied, that notice says it.
         if leavesOut, done > 0, outcome != .copied { paster.explain(.filesLeftOut) }
         await moveToFront(items.prefix(done).map(\.id))
@@ -215,8 +217,15 @@ extension PanelModel {
     /// Copies also when the panel is closed right after the key, but not over what was copied meanwhile.
     private func copy(_ clips: [Clip], _ turn: PasteTurn) async {
         guard !isRepeated(.copy, on: clips, turn) else { return }
-        let (items, leavesOut) = await contents(of: clips, for: turn, evenIfClosed: true)
-        guard !items.isEmpty, await paster.copy(items.map(\.content), plainText: false, in: turn) else { return }
+        let wait = PanelWait(turn, in: self)
+        defer { wait.end() }
+        let (items, leavesOut) = await contents(of: clips, for: wait, evenIfClosed: true)
+        guard !items.isEmpty else { return }
+        let isCopied = await paster.copy(items.map(\.content), plainText: false, in: turn) { wait.isWanted }
+        guard isCopied else {
+            if !wait.isWanted { explainEnd(of: wait, isClosed: !isOpen, isCopy: true) }
+            return
+        }
         if leavesOut { paster.explain(.filesLeftOut) }
         let ids = Set(items.map(\.id))
         onCopy(clips.filter { ids.contains($0.id) })
@@ -249,11 +258,20 @@ extension PanelModel {
             else { return }
             fail(outcome == .skipped ? .skippedLink : .noPreview, in: opening)
         case .showInFinder:
-            guard let content = await contents(of: [clip], for: turn).items.first?.content else { return }
+            guard let content = await content(of: clip, turn) else { return }
             showInFinder(content.found.urls)
-        case .quickLook: quickLook(clip)
+        case .quickLook:
+            interrupt()
+            quickLook(clip)
         default: break
         }
+    }
+
+    /// All of `clip`, for something that isn't put on the clipboard.
+    private func content(of clip: Clip, _ turn: PasteTurn) async -> Copied? {
+        let wait = PanelWait(turn, writes: false, in: self)
+        defer { wait.end() }
+        return await contents(of: [clip], for: wait).items.first?.content
     }
 
     private func copyImageText(of clip: Clip, _ turn: PasteTurn) async {
@@ -268,7 +286,7 @@ extension PanelModel {
 
     /// Opens the whole address, if it is one on the web.
     private func openLink(_ clip: Clip, _ turn: PasteTurn) async {
-        guard let content = await contents(of: [clip], for: turn).items.first?.content else { return }
+        guard let content = await content(of: clip, turn) else { return }
         guard let url = URL(string: content.text), ["http", "https"].contains(url.scheme?.lowercased()) else {
             return fail()
         }

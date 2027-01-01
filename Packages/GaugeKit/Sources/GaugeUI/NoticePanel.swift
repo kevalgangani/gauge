@@ -14,7 +14,7 @@ public final class NoticePanel {
     public init(level: NSWindow.Level = .statusBar) { self.level = level }
 
     /// Shows `notice` for `duration` seconds, in place of any that shows. With nil it stays until ``hide()`` or the
-    /// next one.
+    /// next one, a little higher than others.
     public func show(_ notice: some View, for duration: TimeInterval?) {
         let panel = panel ?? Self.makePanel()
         panel.level = level
@@ -24,8 +24,7 @@ public final class NoticePanel {
         panel.setContentSize(host.fittingSize)
         let screen = NSScreen.screens.first { NSMouseInRect(NSEvent.mouseLocation, $0.frame, false) } ?? NSScreen.main
         if let frame = screen?.visibleFrame {
-            panel.setFrameOrigin(
-                NSPoint(x: frame.midX - host.fittingSize.width / 2, y: frame.minY + frame.height * 0.14))
+            panel.setFrameOrigin(Self.origin(of: host.fittingSize, on: frame, isLasting: duration == nil))
         }
         panel.alphaValue = 1
         panel.orderFrontRegardless()
@@ -35,6 +34,13 @@ public final class NoticePanel {
         let work = DispatchWorkItem { [weak self] in self?.hide() }
         hideWork = work
         DispatchQueue.main.asyncAfter(deadline: .now() + duration, execute: work)
+    }
+
+    /// Where a notice goes that is `size` large. One that stays until it is taken away goes above the usual place, so
+    /// the notices of other tools can be seen that come and go meanwhile.
+    static func origin(of size: CGSize, on screen: CGRect, isLasting: Bool) -> CGPoint {
+        let usual = screen.minY + screen.height * 0.14
+        return CGPoint(x: screen.midX - size.width / 2, y: isLasting ? usual + size.height + 12 : usual)
     }
 
     /// Takes away the notice that shows, if any, before its time.

@@ -7,10 +7,10 @@ import Testing
 /// Files on disks that are slow or say nothing. None of these files exists.
 extension PanelActionTests {
     /// 150 files at 20 ms each: 12 in each step.
-    private static let slowly = Array(repeating: 12, count: 12) + [6]
+    static let slowly = Array(repeating: 12, count: 12) + [6]
 
     /// Runs `body` with these disks, the files and texts that were saved, and the panel open.
-    private func withDisks(
+    func withDisks(
         _ files: Copied, _ texts: String..., body: @MainActor (Harness, MadeUpDisks, Int64) async throws -> Void
     ) async throws {
         try await Harness.run { harness async throws in
@@ -121,7 +121,7 @@ extension PanelActionTests {
                 if step == 5 { await harness.model.perform(.copy, on: [text]) }
             }
             await harness.model.perform(.paste, on: [id])
-            #expect(steps <= 6 && harness.written == ["b"] && harness.requests.notices.isEmpty)
+            #expect(steps <= 6 && harness.written == ["b"] && harness.requests.notices == [.notPasted])
             #expect(!harness.requests.saysItLooks && harness.model.isOpen)
         }
     }

@@ -19,6 +19,15 @@ import Testing
         panel.panel?.close()
     }
 
+    /// One that stays leaves the usual place to the notices of other tools, which come and go meanwhile.
+    @Test func aLastingNoticeCoversNoOther() {
+        let (size, screen) = (CGSize(width: 260, height: 64), CGRect(x: 100, y: 50, width: 1_280, height: 700))
+        let usual = CGRect(origin: NoticePanel.origin(of: size, on: screen, isLasting: false), size: size)
+        let lasting = CGRect(origin: NoticePanel.origin(of: size, on: screen, isLasting: true), size: size)
+        #expect(usual.origin == CGPoint(x: 610, y: 148))
+        #expect(lasting.minX == usual.minX && lasting.minY >= usual.maxY + 8 && screen.contains(lasting))
+    }
+
     /// Over a panel that is above menus, if it is for one.
     @Test(arguments: [NSWindow.Level.statusBar, .popUpMenu])
     func itFloatsWhereItIsTold(_ level: NSWindow.Level) {

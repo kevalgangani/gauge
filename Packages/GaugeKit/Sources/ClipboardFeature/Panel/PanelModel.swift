@@ -38,7 +38,7 @@ final class PanelModel {
     private(set) var revealed: Set<Int64> = []
     /// The items whose files are all gone. They can't be pasted or copied.
     private(set) var missing: Set<Int64> = []
-    var dialog: PanelDialog?
+    var dialog: PanelDialog? { didSet { if dialog != nil { interrupt() } } }
     /// What went wrong last; nil once it is right again, or the user does something else.
     var problem: PanelProblem?
     private(set) var isOpen = false
@@ -103,6 +103,8 @@ final class PanelModel {
     /// Where a range begins.
     @ObservationIgnored private var anchor: Int64?
 
+    /// How often a dialog or Quick Look was opened.
+    @ObservationIgnored var interruptions = 0
     /// The items whose files were looked for, with the date they had then.
     @ObservationIgnored var lookedFor: [Int64: Date] = [:]
     /// The same for those that are looked for now, in whichever opening that began.
@@ -157,7 +159,7 @@ final class PanelModel {
         revealed = []
         clips = clips.map(presentable)
         if !isPasting { recorder.resumeCleaning() }
-        files.wake()
+        endWaits()
     }
 
     // MARK: Hidden items

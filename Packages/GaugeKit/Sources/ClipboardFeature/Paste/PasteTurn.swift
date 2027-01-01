@@ -27,15 +27,17 @@ extension Paster {
     /// Whether the panel is about to paste something that was chosen after `turn`. Closing the panel would end that.
     func yieldsToPanel(_ turn: PasteTurn) -> Bool { panelPastes.contains { $0 > turn.number } }
 
-    /// Puts `clips` on the clipboard, unless they come too late. Whether it did.
-    func copy(_ clips: [Copied], plainText: Bool, in turn: PasteTurn) async -> Bool {
+    /// Puts `clips` on the clipboard, unless they come too late or `isWanted` says no. Whether it did.
+    func copy(
+        _ clips: [Copied], plainText: Bool, in turn: PasteTurn, isWanted: () -> Bool = { true }
+    ) async -> Bool {
         repeat {
             await waitForLast()
             await takeCopy()
         } while !Task.isCancelled && hasToWait
-        guard isNewest(turn), turn.otherCopies == otherCopies, copy(clips, plainText: plainText) == .copied else {
-            return false
-        }
+        guard isNewest(turn), turn.otherCopies == otherCopies, isWanted(),
+            copy(clips, plainText: plainText) == .copied
+        else { return false }
         writtenTurn = turn.number
         return true
     }
@@ -44,15 +46,15 @@ extension Paster {
     /// after ``waitForLast()``.
     func paste(
         _ clips: [Copied], plainText: Bool, into app: pid_t?, in turn: PasteTurn, waitingForKeys wait: KeyWait = .short,
-        leavesOut: @escaping () -> Bool = { false }, latest: (([Int]) async -> [Copied])? = nil
+        checks: Checks = Checks()
     ) async -> Outcome {
         guard isNewest(turn) else { return .refused }
         let written = writtenTurn
         writtenTurn = turn.number
         let outcome = await paste(
-            clips, plainText: plainText, into: app, waitingForKeys: wait, leavesOut: leavesOut, latest: latest)
+            clips, plainText: plainText, into: app, waitingForKeys: wait, checks: checks)
         // It put nothing there.
-        if [.refused, .failed, .stopped(done: 0)].contains(outcome), writtenTurn == turn.number {
+        if [.refused, .overtaken, .failed, .stopped(done: 0)].contains(outcome), writtenTurn == turn.number {
             writtenTurn = written
         }
         return outcome

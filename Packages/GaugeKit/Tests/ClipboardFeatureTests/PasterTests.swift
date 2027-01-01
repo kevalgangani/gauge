@@ -215,21 +215,39 @@ import Testing
         var reads = 0
         let outcome = await paster.paste(
             [Clips.text("a")], plainText: false, into: Self.app,
-            latest: { _ in
+            checks: Paster.Checks(latest: { _ in
                 reads += 1
                 return [Clips.text("b")]
-            })
+            }))
         #expect(outcome == .pasted && reads == (hasToWait ? 1 : 0) && texts == [hasToWait ? "b" : "a"])
+    }
+
+    /// It is asked right before the writing, wherever that is done, and nothing is said.
+    @Test(arguments: [true, false], [1, 2]) func whatIsNotWantedAnyMoreIsNotWritten(
+        canPaste: Bool, count: Int
+    ) async {
+        mac.hasAccessibility = canPaste
+        mac.keysAreDown = true
+        var isWanted = true
+        mac.whileWaiting = { [mac] _ in (mac.keysAreDown, isWanted) = (false, false) }
+        // Without the permission no keys are waited for.
+        if !canPaste { isWanted = false }
+        let clips = count == 1 ? [Clips.text("a")] : [Clips.text("a"), Clips.found("a.txt")]
+        let outcome = await paster.paste(
+            clips, plainText: false, into: Self.app, checks: Paster.Checks(isWanted: { isWanted }))
+        #expect(outcome == .overtaken && mac.written.isEmpty && notices.shown.isEmpty)
     }
 
     /// Nobody would learn of one of two notices.
     @Test(arguments: [false, true]) func oneNoticeSaysThatItWasCopiedInPart(stillIs: Bool) async {
         mac.hasAccessibility = false
-        _ = await paster.paste([Clips.text("a")], plainText: false, into: Self.app, leavesOut: { true })
+        _ = await paster.paste(
+            [Clips.text("a")], plainText: false, into: Self.app, checks: Paster.Checks(leavesOut: { true }))
         #expect(notices.shown == [.copiedInPart])
         mac.hasAccessibility = true
         mac.pressesKeys = false
-        _ = await paster.paste([Clips.text("a")], plainText: false, into: Self.app, leavesOut: { stillIs })
+        _ = await paster.paste(
+            [Clips.text("a")], plainText: false, into: Self.app, checks: Paster.Checks(leavesOut: { stillIs }))
         #expect(notices.shown == [.copiedInPart, stillIs ? .copiedInPart : .copied])
     }
 

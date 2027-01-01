@@ -10,9 +10,16 @@ final class FileFinder: Sendable {
     /// How many disks are asked at the same time.
     private static let most = 4
 
+    /// Somebody who waits for a file, and the number of the request it is part of.
+    private struct Waiter {
+        let request: Int
+        let found: @Sendable (URL?) -> Void
+    }
+
     private struct State {
-        /// What is to be done with each file that is being looked for, by its bookmark.
-        var waiting: [Data: [@Sendable (URL?) -> Void]] = [:]
+        /// Who waits for each file that is in a line or being looked for, by its bookmark. Nobody may be left for the
+        /// latter.
+        var waiting: [Data: [Waiter]] = [:]
         /// The files whose turn is to come, by disk.
         var files: [String: ArraySlice<Data>] = [:]
         /// The disks that have some and aren't being asked, the one that waits longest first.
@@ -21,14 +28,31 @@ final class FileFinder: Sendable {
         var asked = 0
         /// How often each disk answered, whoever asked.
         var answers: [String: Int] = [:]
+        /// The number of the last request.
+        var requests = 0
 
-        /// Puts a file in the line of its disk, unless it is being looked for already.
-        mutating func add(_ bookmark: Data, on disk: String, _ found: @escaping @Sendable (URL?) -> Void) {
-            waiting[bookmark, default: []].append(found)
-            guard waiting[bookmark]?.count == 1 else { return }
+        /// Puts a file in the line of its disk, unless it is there or being looked for already.
+        mutating func add(_ bookmark: Data, on disk: String, _ waiter: Waiter) {
+            let isKnown = waiting[bookmark] != nil
+            waiting[bookmark, default: []].append(waiter)
+            guard !isKnown else { return }
             // A disk that is being asked has an entry too, if an empty one.
             if files[disk] == nil { line.append(disk) }
             files[disk, default: []].append(bookmark)
+        }
+
+        /// Takes the files out of the lines of `disks` that only `request` waited for.
+        mutating func drop(_ request: Int, _ bookmarks: [Data], on disks: Set<String>) {
+            for bookmark in Set(bookmarks) { waiting[bookmark]?.removeAll { $0.request == request } }
+            for disk in disks {
+                guard let files = files[disk] else { continue }
+                let unwanted = Set(files.filter { waiting[$0]?.isEmpty != false })
+                for bookmark in unwanted { waiting[bookmark] = nil }
+                let left = files.filter { !unwanted.contains($0) }
+                let isInLine = line.contains(disk)
+                self.files[disk] = left.isEmpty && isInLine ? nil : left[...]
+                if left.isEmpty, isInLine { line.removeAll { $0 == disk } }
+            }
         }
 
         /// The next file to look for; nil without one, or when enough disks are being asked.
@@ -41,7 +65,7 @@ final class FileFinder: Sendable {
         }
 
         /// Notes that `disk` told of a file, and gives those who wait for that.
-        mutating func answered(_ bookmark: Data, on disk: String) -> [@Sendable (URL?) -> Void] {
+        mutating func answered(_ bookmark: Data, on disk: String) -> [Waiter] {
             asked -= 1
             answers[disk, default: 0] += 1
             if files[disk]?.isEmpty == false { line.append(disk) } else { files[disk] = nil }
@@ -68,30 +92,43 @@ final class FileFinder: Sendable {
 
     /// The files of `bookmarks`, in the same order, with nil for those that are gone. Each is looked for once, however
     /// many ask meanwhile. It waits for all of them, however long that takes; `watch` is told what is known by then.
+    ///
+    /// When the task is canceled it returns at once, with nil for what isn't known, and what nobody else waits for
+    /// isn't looked for any more.
     @concurrent func files(of bookmarks: [Data], telling watch: FileWatch = FileWatch()) async -> [URL?] {
         guard !bookmarks.isEmpty else { return [] }
         let disks = bookmarks.map(volume)
         watch.begin(on: disks) { [state] in state.withLock(\.answers) }
-        let found = OSAllocatedUnfairLock(
-            initialState: (files: [URL?](repeating: nil, count: bookmarks.count), left: bookmarks.count))
-        await withCheckedContinuation { continuation in
-            state.withLock { state in
-                for (place, bookmark) in bookmarks.enumerated() {
-                    state.add(bookmark, on: disks[place]) { file in
-                        watch.found(file, at: place)
-                        let isLast = found.withLock { found in
-                            found.files[place] = file
-                            found.left -= 1
-                            return found.left == 0
+        let request = state.withLock { state in
+            state.requests += 1
+            return state.requests
+        }
+        let answer = Answer(count: bookmarks.count)
+        await withTaskCancellationHandler {
+            await withCheckedContinuation { continuation in
+                answer.wait(continuation)
+                state.withLock { state in
+                    // Canceled before this, it would stay in the line. Canceled after it, it is taken out.
+                    guard !answer.isOver else { return }
+                    for (place, bookmark) in bookmarks.enumerated() {
+                        let waiter = Waiter(request: request) { file in
+                            watch.found(file, at: place)
+                            answer.found(file, at: place)
                         }
-                        if isLast { continuation.resume() }
+                        state.add(bookmark, on: disks[place], waiter)
                     }
                 }
+                askNext()
             }
-            askNext()
+        } onCancel: {
+            answer.end()
+            state.withLock { $0.drop(request, bookmarks, on: Set(disks)) }
         }
-        return found.withLock(\.files)
+        return answer.files
     }
+
+    /// Whether `count` searches wait for the file of `bookmark`.
+    func isWaited(for bookmark: Data, by count: Int) -> Bool { state.withLock { $0.waiting[bookmark]?.count == count } }
 
     /// Asks each disk in the line, as long as there aren't too many.
     private func askNext() {
@@ -99,7 +136,7 @@ final class FileFinder: Sendable {
             queue.async { [self] in
                 let file = find(next.bookmark)
                 let waiting = state.withLock { $0.answered(next.bookmark, on: next.disk) }
-                for found in waiting { found(file) }
+                for waiter in waiting { waiter.found(file) }
                 askNext()
             }
         }
@@ -141,4 +178,51 @@ final class FileFinder: Sendable {
             withUnsafeBytes(of: disk.f_mntonname) { String(bytes: $0.prefix { $0 != 0 }, encoding: .utf8) ?? "" }
         }
     }
+}
+
+/// What is found of the files that somebody waits for.
+private final class Answer: Sendable {
+    private struct State {
+        var files: [URL?]
+        var left: Int
+        var isOver = false
+        var continuation: CheckedContinuation<Void, Never>?
+
+        mutating func end() -> CheckedContinuation<Void, Never>? {
+            isOver = true
+            defer { continuation = nil }
+            return continuation
+        }
+    }
+
+    private let state: OSAllocatedUnfairLock<State>
+
+    init(count: Int) {
+        state = OSAllocatedUnfairLock(initialState: State(files: Array(repeating: nil, count: count), left: count))
+    }
+
+    var files: [URL?] { state.withLock(\.files) }
+    /// Whether nobody waits for it any more.
+    var isOver: Bool { state.withLock(\.isOver) }
+
+    /// Resumes `continuation` once all are found, or at ``end()``.
+    func wait(_ continuation: CheckedContinuation<Void, Never>) {
+        let isOver = state.withLock { state in
+            if !state.isOver { state.continuation = continuation }
+            return state.isOver
+        }
+        if isOver { continuation.resume() }
+    }
+
+    func found(_ file: URL?, at place: Int) {
+        let waiting = state.withLock { state -> CheckedContinuation<Void, Never>? in
+            guard !state.isOver else { return nil }
+            state.files[place] = file
+            state.left -= 1
+            return state.left == 0 ? state.end() : nil
+        }
+        waiting?.resume()
+    }
+
+    func end() { state.withLock { $0.end() }?.resume() }
 }

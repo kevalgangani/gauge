@@ -8,6 +8,7 @@ extension PasteQueue {
         // Writing the file anew can take seconds.
         recorder.giveWay()
         var read: [Item] = []
+        var tried: Set<UUID> = []
         do {
             for entry in entries where press.known.contains(entry.id) {
                 guard let content = try await store.content(entry.clip.id) else {
@@ -21,9 +22,12 @@ extension PasteQueue {
                 }
                 // Only the first that isn't gone. One whose disk doesn't answer keeps its turn, and so does one that
                 // isn't waited for any more.
-                let found = await find([item], isWanted: { !self.isOver(press) })
+                let found = await find([item]) {
+                    !self.isOver(press) && self.isNext(entry.id, for: press, after: tried)
+                }
                 if let first = found.first { return [first] }
                 guard missing.contains(entry.id) else { return [] }
+                tried.insert(entry.id)
             }
         } catch {
             log(error)
@@ -35,7 +39,27 @@ extension PasteQueue {
 
     /// Whether `press` will do nothing any more, whatever is found.
     private func isOver(_ press: Press) -> Bool {
-        !paster.isNewest(press.turn) || paster.yieldsToPanel(press.turn) || isOverruled(press)
+        !paster.isNewest(press.turn) || paster.yieldsToPanel(press.turn) || isOverruled(press) || hasMovedOn(press)
+    }
+
+    /// Whether the user has gone to another app since, or something was copied that Gauge didn't put there.
+    func hasMovedOn(_ press: Press) -> Bool {
+        mac.frontPID() != press.app || paster.otherCopies != press.turn.otherCopies
+    }
+
+    /// The same of one whose files were looked for. Others don't take long, and what was asked for is done.
+    func isOvertaken(_ press: Press) -> Bool { current?.hasLooked == true && hasMovedOn(press) }
+
+    /// Whether `items` are still to be pasted for `press`. Asked right before the write.
+    func isWanted(_ items: [Item], _ press: Press) -> Bool {
+        if current?.hasLooked == true, hasMovedOn(press) || isOverruled(press) { return false }
+        guard !press.isForAll, let id = items.first?.entry.id else { return true }
+        return isNext(id, for: press, after: missing)
+    }
+
+    /// Whether the entry `id` is the first that `press` can be for, passing over `others`.
+    private func isNext(_ id: UUID, for press: Press, after others: Set<UUID>) -> Bool {
+        entries.first { press.known.contains($0.id) && ($0.id == id || !others.contains($0.id)) }?.id == id
     }
 
     /// What `items` are now, without those that were taken out or deleted, or whose files aren't there any more. What
@@ -45,7 +69,10 @@ extension PasteQueue {
         var read: [Item] = []
         for item in items {
             do {
-                guard let content = try await store.content(item.entry.clip.id) else { continue }
+                guard let content = try await store.content(item.entry.clip.id) else {
+                    forget([item.entry.clip.id])
+                    continue
+                }
                 read.append(Item(entry: item.entry, content: content))
             } catch {
                 log(error)
@@ -53,7 +80,9 @@ extension PasteQueue {
             }
         }
         // With the panel open nothing can be pasted.
-        let found = await find(read, isWanted: { self.panelOpening() == nil })
+        let found = await find(read) {
+            self.panelOpening() == nil && self.current.map { !self.hasMovedOn($0.press) } != false
+        }
         let there = Set(entries.map(\.id))
         let latest = Dictionary(uniqueKeysWithValues: found.map { ($0.entry.id, $0.content) })
         return latest.filter { there.contains($0.key) }
@@ -65,15 +94,19 @@ extension PasteQueue {
         let lookedFor = items.filter { $0.content.kind == .files }
         guard !lookedFor.isEmpty else { return items }
         let ids = Set(lookedFor.map(\.entry.id))
+        current?.hasLooked = true
         let contents = Dictionary(lookedFor.map { ($0.entry.clip.id, $0.content) }) { first, _ in first }
         let found = await files.files(of: contents) { id, _ in
             isWanted() && entries.contains { $0.clip.id == id && ids.contains($0.id) }
         } onSlow: { isSlow in
             paster.noteSearch(isSlow)
+            if isSlow { current?.isTold = true }
             searched = isSlow ? ids : []
             // The keys count from now on.
             if !isSlow { pressedAt = max(pressedAt, mac.now()) }
         }
+        // One may have been deleted just now.
+        await refresh()
         return items.compactMap { item in
             guard item.content.kind == .files else { return item }
             guard let found = found[item.entry.clip.id] else { return nil }

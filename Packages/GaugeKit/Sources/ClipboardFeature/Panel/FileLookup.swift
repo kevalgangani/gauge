@@ -1,7 +1,7 @@
 import Foundation
 
 /// Looks for the files of items that are to be pasted or copied. Each item is looked for once, however often that is
-/// asked for meanwhile, and the search goes on when nobody waits for it any more.
+/// asked for meanwhile. The search goes on when its disk was given up, and ends when nobody wants the item any more.
 @MainActor
 final class FileLookup {
     /// How long a disk can say nothing before nobody waits for it any more. It counts from its last answer, so a slow
@@ -23,6 +23,9 @@ final class FileLookup {
         var isSlow = false
         /// How often the disk had answered that wasn't waited for any longer, by its path.
         var givenUp: [String: Int] = [:]
+        /// How many wait for it.
+        var waits = 0
+        var task: Task<Void, Never>?
 
         init(_ content: Copied) { self.content = content }
 
@@ -96,14 +99,13 @@ final class FileLookup {
         var wait = Wait(
             for: Dictionary(uniqueKeysWithValues: items.map { ($0, search(for: $1, as: $0)) }))
         let (wakes, wake) = AsyncStream.makeStream(of: Bool.self)
-        lastWait += 1
-        let number = lastWait
-        waiting[number] = wake
+        let asked = wait.left
+        let number = join(asked, wake)
         var isTold = false
         var clock: Task<Void, Never>?
         defer {
             clock?.cancel()
-            waiting[number] = nil
+            leave(asked, number, found: wait.found)
             if isTold { onSlow(false) }
         }
         var next = wakes.makeAsyncIterator()
@@ -124,11 +126,38 @@ final class FileLookup {
         }
     }
 
+    /// Notes somebody who waits for `searches`, and gives a number for ``leave(_:_:found:)``.
+    private func join(_ searches: [Int64: Search], _ wake: AsyncStream<Bool>.Continuation) -> Int {
+        for search in searches.values { search.waits += 1 }
+        lastWait += 1
+        waiting[lastWait] = wake
+        return lastWait
+    }
+
+    private func leave(_ searches: [Int64: Search], _ number: Int, found: [Int64: FoundFiles]) {
+        waiting[number] = nil
+        for (id, search) in searches {
+            search.waits -= 1
+            // One that was given up can still be found, for the next time.
+            if found[id] == nil { drop(id, search) }
+        }
+    }
+
     /// Has those who wait look whether that is still wanted.
     func wake() { for wake in waiting.values { wake.yield(false) } }
 
     /// Drops what was kept of slow searches, so files are looked for anew the next time.
     func forget() { searches = searches.filter { $0.value.found == nil } }
+
+    /// Ends the searches for all other items that nobody waits for. For when their files are of no use.
+    func keep(only ids: Set<Int64>) { for (id, search) in searches where !ids.contains(id) { drop(id, search) } }
+
+    /// Ends `search` if it goes on and nobody waits for it. Its disk has time for others then.
+    private func drop(_ id: Int64, _ search: Search) {
+        guard search.waits == 0, search.found == nil else { return }
+        search.task?.cancel()
+        if searches[id] === search { searches[id] = nil }
+    }
 
     private func tick(_ wake: AsyncStream<Bool>.Continuation) -> Task<Void, Never> {
         Task { [mac] in
@@ -142,8 +171,10 @@ final class FileLookup {
         if let search = searches[id], search.content.forms == content.forms { return search }
         let search = Search(content)
         searches[id] = search
-        Task { [find] in
+        search.task = Task { [find] in
             let found = FoundFiles(await find(content, search.watch))
+            // It doesn't know what it didn't wait for.
+            guard !Task.isCancelled else { return }
             search.found = found
             // A quick one is done again, as files can go meanwhile. A slow one isn't, or it might never end.
             if !search.isSlow || waiting.isEmpty, searches[id] === search { searches[id] = nil }

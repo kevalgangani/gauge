@@ -7,10 +7,10 @@ import Testing
 /// Files on disks that are slow or say nothing. None of these files exists.
 extension PasteQueueTests {
     /// 150 files at 20 ms each: 12 in each step.
-    private static let slowly = Array(repeating: 12, count: 12) + [6]
+    static let slowly = Array(repeating: 12, count: 12) + [6]
 
     /// Runs `body` with these disks for the queue.
-    private func withDisks(_ body: @MainActor (Harness, MadeUpDisks) async throws -> Void) async throws {
+    func withDisks(_ body: @MainActor (Harness, MadeUpDisks) async throws -> Void) async throws {
         try await Harness.run { harness async throws in
             let disks = MadeUpDisks()
             defer { disks.letGo() }
@@ -39,14 +39,20 @@ extension PasteQueueTests {
         }
     }
 
-    /// It is for the next item, and the files of the first aren't looked for anew.
-    @Test func aSecondPressPastesNothingTwice() async throws {
+    /// Each is for one item, until the user is told to wait. The files of the first aren't looked for anew.
+    @Test func pressesCountUntilTheNotice() async throws {
         try await withDisks { harness, disks in
             try await harness.add(MadeUpDisks.item(150), Clips.text("b"), Clips.text("c"))
-            harness.mac.answer(Self.slowly, on: disks) { if $0 == 5 { harness.queue.press() } }
+            harness.mac.answer(Self.slowly, on: disks) { step in
+                if [1, 5, 7].contains(step) { harness.queue.press() }
+                if step == 9 { harness.queue.press(all: true) }
+            }
             await harness.queue.pasteNext()
             #expect(harness.mac.written.map(\.urls.count) == [150, 0] && harness.written.last == "b")
             #expect(harness.texts == ["c"] && disks.searches == 1 && harness.notices.isEmpty)
+            // Then they count again.
+            await harness.queue.pasteNext()
+            #expect(harness.written.last == "c" && harness.queue.entries.isEmpty)
         }
     }
 

@@ -162,6 +162,29 @@ import Testing
         #expect(await canceled.value.files == nil)
     }
 
+    /// Their disk has time for the next ones then. One that was given up may still be there, for as long as its item.
+    @Test(arguments: [true, false]) func whatNobodyWaitsForKeepsNoDiskBusy(isGivenUp: Bool) async {
+        defer { disks.letGo() }
+        if isGivenUp {
+            #expect(await look(for: MadeUpDisks.item(150)).files?.isOpen == true)
+            lookup.keep(only: [1])
+            #expect(await look(for: MadeUpDisks.item(150)).time == .zero && disks.searches == 1)
+            lookup.keep(only: [2])
+        } else {
+            answer([1, 1, 1])
+            var looks = 0
+            let looked = await look(for: MadeUpDisks.item(150)) { _ in
+                looks += 1
+                return looks < 4
+            }
+            #expect(looked.files == nil)
+        }
+        let before = disks.asked.count
+        answer([2])
+        let looked = await look(for: MadeUpDisks.item(1, "b"), as: 2)
+        #expect(looked.files?.urls.count == 1 && disks.asked.count == before + 1)
+    }
+
     /// For the rows of the queue.
     @Test func aLateAnswerIsToldToo() async {
         defer { disks.letGo() }

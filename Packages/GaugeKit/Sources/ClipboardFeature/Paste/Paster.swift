@@ -6,29 +6,6 @@ import AppKit
 /// While a window of Gauge has the keyboard, ⌘V would go there although another app is in front, so it isn't pressed.
 @MainActor
 final class Paster {
-    /// What became of it.
-    enum Outcome: Equatable {
-        /// All of it was pasted.
-        case pasted
-        /// It is on the clipboard, and the user has to paste it.
-        case copied
-        /// Something came in between. The first `done` items were pasted.
-        case stopped(done: Int)
-        /// Nothing was done: the items don't go on the clipboard together, nothing is left of them, or something else
-        /// is being pasted.
-        case refused
-        /// The clipboard didn't take it. What was there before may be gone.
-        case failed
-    }
-
-    /// How long keys that the user holds are waited for, and what comes after that.
-    enum KeyWait {
-        /// A second. Then the items are only copied, for the user to paste.
-        case short
-        /// Until this time, which can move on meanwhile. Then nothing is put on the clipboard, and nothing said.
-        case until(() -> ContinuousClock.Instant)
-    }
-
     private static let keyWait = (step: Duration.milliseconds(50), most: Duration.seconds(1))
     /// How long after one item the next one is pasted. The app has to have read the first by then.
     private static let pause: Duration = .milliseconds(300)
@@ -160,17 +137,15 @@ final class Paster {
     /// are only copied, and a notice says so. Items that don't go on the clipboard together are pasted one after
     /// another, or not touched. Close Gauge's own window first.
     ///
-    /// What another app copies meanwhile stops nothing: the user asked for the paste. `latest` is asked whenever
-    /// something was waited for since `clips` were read, and gives what is left of those at these places. `leavesOut`
-    /// tells whether files among what was chosen aren't pasted, which the notice then says too.
+    /// What another app copies meanwhile stops nothing unless `checks` say so: the user asked for the paste.
     func paste(
         _ clips: [Copied], plainText: Bool, into app: pid_t?, waitingForKeys wait: KeyWait = .short,
-        leavesOut: @escaping () -> Bool = { false }, latest: (([Int]) async -> [Copied])? = nil
+        checks: Checks = Checks()
     ) async -> Outcome {
         guard !isPasting, !Task.isCancelled else { return .refused }
         isPasting = true
         defer { isPasting = false }
-        let order = Order(plainText: plainText, app: app, wait: wait, leavesOut: leavesOut, latest: latest)
+        let order = Order(plainText: plainText, app: app, wait: wait, checks: checks)
         guard let load = load(clips, plainText: plainText) else { return await pasteEach(clips, order) }
         guard !load.isEmpty else { return .refused }
         if let outcome = await writeAndPress(load, Array(clips.indices), order) {
@@ -178,6 +153,7 @@ final class Paster {
             return outcome
         }
         guard !Task.isCancelled else { return .refused }
+        guard checks.isWanted() else { return .overtaken }
         return gaveUpOnKeys(order) ? .stopped(done: 0) : await writeOnly(load, order)
     }
 
@@ -186,6 +162,7 @@ final class Paster {
         for _ in 0..<2 {
             await takeCopy()
             guard !Task.isCancelled else { return .refused }
+            guard order.checks.isWanted() else { return .overtaken }
             switch write(load) {
             case .done:
                 explain(order.copied)
@@ -206,11 +183,10 @@ final class Paster {
         let plainText: Bool
         let app: pid_t?
         let wait: KeyWait
-        let leavesOut: () -> Bool
-        let latest: (([Int]) async -> [Copied])?
+        let checks: Checks
 
         /// What is said when the user has to paste.
-        var copied: ClipboardNotice { leavesOut() ? .copiedInPart : .copied }
+        var copied: ClipboardNotice { checks.leavesOut() ? .copiedInPart : .copied }
     }
 
     /// What the clipboard gets for some items.
@@ -269,6 +245,7 @@ final class Paster {
         var fresh = isFresh ? load : nil
         for _ in 0..<2 {
             guard let load = await ready(load, places, &fresh, order) else { return nil }
+            guard order.checks.isWanted() else { return .overtaken }
             // All of it was taken out.
             guard !load.isEmpty else { return .pasted }
             switch write(load) {
@@ -296,7 +273,7 @@ final class Paster {
                 return fresh
             } else {
                 // Without it, the items are what they were.
-                guard let latest = order.latest else { return load }
+                guard let latest = order.checks.latest else { return load }
                 // Waiting for the store is waiting too.
                 let clips = await latest(places)
                 guard let load = self.load(clips, plainText: order.plainText) else { return nil }
@@ -318,18 +295,24 @@ final class Paster {
         for run in ClipJoiner.runs(of: clips, plainText: order.plainText || settings.plainText) {
             guard let load = load(run.clips, plainText: order.plainText) else { continue }
             if timeToRead > .zero { await mac.sleep(timeToRead) }
-            switch await writeAndPress(load, run.places, isFresh: done == 0, order) {
-            case .pasted: done = run.end
-            case .failed where done == 0: return .failed
-            case nil where done == 0:
-                guard !Task.isCancelled else { return .refused }
-                if gaveUpOnKeys(order) { return .stopped(done: 0) }
-                explain(mixRefusal)
-                return .refused
-            default: return .stopped(done: done)
+            let outcome = await writeAndPress(load, run.places, isFresh: done == 0, order)
+            if outcome == .pasted {
+                done = run.end
+                continue
             }
+            guard done == 0, outcome != .copied else { return .stopped(done: done) }
+            return outcome ?? refuse(order)
         }
         return .pasted
+    }
+
+    /// What becomes of a mix of which nothing can be pasted now.
+    private func refuse(_ order: Order) -> Outcome {
+        guard !Task.isCancelled else { return .refused }
+        guard order.checks.isWanted() else { return .overtaken }
+        if gaveUpOnKeys(order) { return .stopped(done: 0) }
+        explain(mixRefusal)
+        return .refused
     }
 
     private func press() -> Bool {

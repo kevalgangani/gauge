@@ -304,6 +304,9 @@
     "Nothing pinned" : {
       "comment" : "Clipboard, the panel with everything that was copied: the list 'Pinned' is empty."
     },
+    "Nothing was pasted" : {
+      "comment" : "Clipboard, a notice on the screen for a few seconds, after 'Looking for the files…': the user has gone to another app, copied something else or deleted the item since, so it wasn't pasted."
+    },
     "Open Link" : {
       "comment" : "Clipboard, the panel with everything that was copied, menu of a card, and read by VoiceOver: a command for a link. Opens the page in the browser."
     },
