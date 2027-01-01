@@ -9,8 +9,8 @@ extension LinkPolicyTests {
     private static let uuid = "550e8400-e29b-41d4-a716-446655440000"
 
     /// Whether `rest`, after a host, may be opened.
-    private func opens(_ rest: String) async throws -> Bool {
-        let url = try #require(URL(string: "https://a.com/" + rest))
+    private func opens(_ rest: String, on host: String = "a.com") async throws -> Bool {
+        let url = try #require(URL(string: "https://\(host)/" + rest))
         return await LinkPolicy { _ in ["8.8.8.8"] }.allowed(url) == .allowed(url)
     }
 
@@ -38,9 +38,13 @@ extension LinkPolicyTests {
     ])
     func noWordIsLost(_ word: String) async throws {
         let capital = word.prefix(1).uppercased() + word.dropFirst()
+        let middle = word.index(word.startIndex, offsetBy: word.count / 2)
+        let inside = word[..<middle] + word[middle...].prefix(1).uppercased() + word[middle...].dropFirst()
         for name in [
             word, "x_\(word)", "\(word)_x", "x-\(word)", "\(word)-x", "x.\(word)", "x[\(word)]", "x\(capital)",
             "\(word)X", "x_\(word.uppercased())_y", "x1\(word)",
+            // A capital inside the word, as in `signIn`, and a digit beside it.
+            "x1\(inside)", "1\(inside)", "\(inside)1x", "\(inside)2Id",
         ] {
             let escaped = name.replacing("[", with: "%5B").replacing("]", with: "%5D")
             #expect(try await !opens("?\(escaped)=1"), "\(name)")
@@ -49,6 +53,7 @@ extension LinkPolicyTests {
 
     @Test(arguments: [
         "apikeys", "authcodes", "apikeyid", "otpvalue", "x_apikeys", "apiKeyId", "login2", "x_2fa", "accesskeys",
+        "step2SignIn", "user1LogIn", "1signIn", "signIn2Id", "v2SignOut", "x1signIn", "signIn1x", "a1apiKey2",
     ])
     func refusesJoinedNames(_ name: String) async throws {
         #expect(try await !opens("?\(name)=1"))
@@ -57,9 +62,10 @@ extension LinkPolicyTests {
     // MARK: Titles with an identifier
 
     @Test(arguments: [
-        "My-Page-Title-\(hex)", "how-the-west-was-won-\(uuid)", "some-news-from-rome-\(hex).html",
+        "Our-Page-Title-\(hex)", "how-the-west-was-won-\(uuid)", "some-news-from-rome-\(hex).html",
         "die-schönsten-städte-europas-a-\(uuid)", "новости-дня-сегодня-\(hex)", "दिल्ली-की-खबर-\(uuid)",
-        "\(hex)-news-from-rome", "The-10-best-films-ever-\(hex)",
+        "\(hex)-news-from-rome", "Der-Weg-ist-das-Ziel-\(hex)", "東京-の-天気-\(hex)", "create-a-website-with-swift-\(hex)",
+        "The-10-best-films-ever-\(hex)",
     ])
     func opensTitlesWithAnIdentifier(_ segment: String) async throws {
         #expect(try await opens("x/" + segment))
@@ -69,6 +75,13 @@ extension LinkPolicyTests {
         hex, uuid, "My-Page-\(hex)", "story-\(uuid)", "reset-your-password-\(hex)", "how-to-reset-a-router-\(uuid)",
         "please-sign-in-here-\(uuid)", "please-verifyemail-now-then-\(hex)", "one_two_three-\(hex)",
         "ABCD-EFGH-IJKL-\(hex)", "kJhG-fDsA-qWeR-\(hex)", "a1-b2-c3-\(hex)", "one-two-\(hex)?a=three",
+        // Too short to be words, but for those between.
+        "My-Page-Title-\(hex)", "a-b-c-\(hex)", "to-be-or-not-\(hex)", "go-to-my-page-\(hex)", "ab-cd-ef-gh-\(uuid)",
+        // Nothing but words that are often with the listed ones.
+        "complete-your-registration-\(hex)", "finish-setting-up-your-account-\(hex)",
+        "continue-to-your-account-\(uuid)", "create-your-account-\(hex)", "claim-your-free-gift-\(hex)",
+        "Create-Your-Account-\(hex)", "finish-setting-up-your-account-kJ7hGfD3sAqWeRtYuIoPzXcV9bNmLkJhGfDs",
+        "the-secret-garden-book-\(hex)",
     ])
     func refusesIdentifiersWithoutATitle(_ segment: String) async throws {
         #expect(try await !opens("x/" + segment))
@@ -84,7 +97,13 @@ extension LinkPolicyTests {
 
     @Test(arguments: [
         "x/\(hex)", "commit/x/\(hex)", "commit-x/\(hex)", "commit/\(hex)/\(hex)", "commit/\(uuid)", "commit/\(hex)g",
-        "commit/\(hex)\(hex)a1", "commit/kJ7hGfD3sAqWeRtYuIoPzXcV9bNmLkJhGfDs", "x?commit=\(hex)", "commit/login",
+        "commit/\(hex)\(hex)a1", "commit/kJ7hGfD3sAqWeRtYuIoPzXcV9bNmLkJhGfDs", "x?commit=\(hex)",
+        "me/code/commit/login",
+        // Without an owner and a project it is no address of code.
+        "raw/\(hex)", "blob/\(hex)", "x/raw/\(hex)", "x/commit/\(hex)", "x/tree/\(hex)", "blame/\(hex)",
+        "commits/\(hex)",
+        "me/code/commit/x/\(hex)", "me/code/commit/\(hex)/\(hex)", "me/code/commit/\(uuid)", "me/code/commit/\(hex)g",
+        "me/code/commit/\(hex)\(hex)a1", "me/code/commit-x/\(hex)",
     ])
     func refusesOtherHashes(_ rest: String) async throws {
         #expect(try await !opens(rest))
@@ -93,10 +112,11 @@ extension LinkPolicyTests {
     // MARK: Queries
 
     @Test(arguments: [
-        "authuser=0", "list=PLrAXtmErZgOeiKm4sgNOknGvNjby9efdf", "q=login", "query=password", "search=magic",
+        "authuser=0", "q=login", "search_query=login", "k=magic", "keyword=reset", "k=password+manager",
+        "query=password", "search=magic",
         "s=reset", "text=verify", "title=Magic+Johnson", "Q=login", "q=login%20page", "q=/login",
         "q=this%20and/or%20that",
-        "q=login%20and/or%20signup",
+        "q=login%20and/or%20signup", "q=b.com/x%20login", "q=login%20https://b.com/x%20login",
     ])
     func opensTheseQueries(_ query: String) async throws {
         #expect(try await opens("?" + query))
@@ -106,9 +126,58 @@ extension LinkPolicyTests {
         "auth_user=0", "authuserid=0", "x=1&authuser=login", "playlist=PLrAXtmErZgOeiKm4sgNOknGvNjby9efdf",
         "list=login", "list=a/login/b", "x_list=\(hex)", "q=site/login/abc", "q=https://b.com/login", "q=a%5Clogin",
         "q=https:/login", "q=\(hex)", "q=token=1", "qq=login", "name=login", "subtitle=verify",
+        "list=PLrAXtmErZgOeiKm4sgNOknGvNjby9efdf", "q=https://b.com/login%20how", "q=b.com/login+how+to",
+        "q=how%20to%20b.com/reset/1%20now", "k=site/login", "search_query=https://b.com/login%20x",
     ])
     func refusesTheseQueries(_ query: String) async throws {
         #expect(try await !opens("?" + query))
+    }
+
+    @Test(arguments: [
+        "youtube.com", "www.youtube.com", "m.youtube.com", "music.youtube.com", "youtu.be", "WWW.YouTube.com.",
+    ])
+    func opensPlaylists(_ host: String) async throws {
+        let list = "playlist?list=PLrAXtmErZgOeiKm4sgNOknGvNjby9efdf"
+        let url = try #require(URL(string: "https://\(host)/\(list)"))
+        let answer = await LinkPolicy { _ in ["8.8.8.8"] }.allowed(url)
+        #expect(answer != .refused)
+        #expect(try await !opens("watch?list=login", on: host))
+        #expect(try await !opens("watch?v=PLrAXtmErZgOeiKm4sgNOknGvNjby9efdf", on: host))
+    }
+
+    @Test(arguments: ["a.com", "notyoutube.com", "youtube.com.a.com", "youtube.a.com", "x.youtu.be", "youtube.de"])
+    func refusesListsElsewhere(_ host: String) async throws {
+        #expect(try await !opens("playlist?list=PLrAXtmErZgOeiKm4sgNOknGvNjby9efdf", on: host))
+    }
+
+    /// A value of several words is mostly something to read.
+    @Test(arguments: [
+        "magic+mouse", "Reset+Buttons", "login+abc", "login%20abc", "Magic%20Mouse%202", "login:%20how%20it%20works",
+        "oauth2+guide", "the+login+123",
+    ])
+    func opensValuesOfSeveralWords(_ value: String) async throws {
+        #expect(try await opens("?name=\(value)"))
+    }
+
+    @Test(arguments: [
+        "login+a1b2c3", "login%20123456", "verify+my+email", "reset+password", "sign-in+a1", "verify-123456+x",
+        "x/login+a1b2c3", "b.com/reset+password",
+    ])
+    func refusesValuesOfSeveralWords(_ value: String) async throws {
+        #expect(try await !opens("?name=\(value)"))
+    }
+
+    @Test(arguments: [
+        "secret", "secret/abc", "shared_invite/zt-abc", "joinchat/AbCd", "sharedInvite", "auth0/login", "auth1",
+    ])
+    func refusesMoreWords(_ path: String) async throws {
+        #expect(try await !opens(path))
+        #expect(try await !opens("x/" + path))
+    }
+
+    @Test(arguments: ["auth0", "auth0/docs", "blog/Auth0", "secret-garden", "secretary"])
+    func opensNamesWithWords(_ path: String) async throws {
+        #expect(try await opens(path))
     }
 
     // MARK: Ends of words
@@ -122,7 +191,8 @@ extension LinkPolicyTests {
     func refusesWordsWithAnEnd(_ text: String) async throws {
         #expect(try await !opens(text))
         #expect(try await !opens("x/\(text)/y"))
-        #expect(try await !opens("?action=\(text)"))
+        // In a value several words are something to read.
+        #expect(try await opens("?action=\(text)") == ["login+abc", "login%20abc"].contains(text))
     }
 
     @Test(arguments: [

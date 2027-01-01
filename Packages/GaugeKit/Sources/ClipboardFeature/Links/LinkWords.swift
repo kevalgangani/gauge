@@ -12,9 +12,11 @@ enum LinkWords {
     private static let words = list([
         "2fa", "accept", "activate", "activation", "approve", "auth", "authenticate", "authentication",
         "authorisation", "authorise", "authorization", "authorize", "callback", "cancel", "confirm",
-        "confirmation", "delete", "forgot", "invitation", "invitations", "invite", "invites", "join", "login",
+        "confirmation", "delete", "forgot", "invitation", "invitations", "invite", "invites", "join", "joinchat",
+        "login",
         "logoff", "logon", "logout", "magic", "mfa", "oauth", "oauth2", "openid", "optout", "otp", "passwd",
-        "password", "passwords", "recover", "recovery", "reset", "revoke", "saml", "saml2", "signin", "signoff",
+        "password", "passwords", "recover", "recovery", "reset", "revoke", "saml", "saml2", "secret", "sharedinvite",
+        "signin", "signoff",
         "signon", "signout", "sso", "token", "unsubscribe", "verification", "verify",
     ])
     /// Words that are often with them and change nothing.
@@ -25,6 +27,15 @@ enum LinkWords {
         "registration", "request", "set", "signup", "step", "subscription", "success", "to", "update", "user",
         "via", "web", "with", "wp", "your",
     ])
+    /// With ``fillers``, words that a title can't be made of alone: they ask somebody to do something.
+    private static let titleFillers = fillers.union(
+        list([
+            "a", "and", "back", "claim", "continue", "download", "finish", "for", "free", "get", "gift", "gifts",
+            "here",
+            "in", "of", "offer", "one", "open", "order", "our", "payment", "please", "prize", "reward", "setting",
+            "share",
+            "shared", "sign", "start", "the", "this", "time", "up", "view", "welcome",
+        ]))
     private static let longestWord = 14
 
     /// Parts of a host's name.
@@ -46,7 +57,9 @@ enum LinkWords {
     ]
 
     /// Names of query items with what people type or read, where a word such as `login` does nothing.
-    private static let freeNames: Set<String> = ["q", "query", "s", "search", "text", "title"]
+    private static let freeNames: Set<String> = [
+        "k", "keyword", "q", "query", "s", "search", "search_query", "text", "title",
+    ]
     /// What comes before the hash of a version in the address of code.
     private static let hashKinds: Set<String> = ["blame", "blob", "commit", "commits", "raw", "tree"]
 
@@ -64,20 +77,24 @@ enum LinkWords {
         }
         let segments = split(Text(path.unicodeScalars), at: "/\\")
         return !segments.indices.contains { index in
-            let isHash = index > 0 && hashKinds.contains(small(segments[index - 1])) && isHash(segments[index])
+            // An owner and a project come before.
+            let isHash = index > 2 && hashKinds.contains(small(segments[index - 1])) && isHash(segments[index])
             return !isHash && isRiskySegment(segments[index])
         }
             // A value can be an address with a query of its own.
-            && !split(Text(query.unicodeScalars), at: "&;?#").contains(where: isRiskyItem)
+            && !split(Text(query.unicodeScalars), at: "&;?#").contains {
+                isRiskyItem($0, mayBePlaylist: host == "youtu.be" || ("." + host).hasSuffix(".youtube.com"))
+            }
     }
 
     /// Whether a part of a path is one of the words, has something like a query item in it, or looks random.
     private static func isRiskySegment(_ segment: Text) -> Bool {
-        hasWord(segment) || isRandomSegment(segment) && !hasTitle(segment)
-            || split(segment, at: "&;?#").contains { $0.contains("=") && isRiskyItem($0) }
+        // The name of a company, which many write about.
+        small(segment) != "auth0" && hasWord(segment) || isRandomSegment(segment) && !hasTitle(segment)
+            || split(segment, at: "&;?#").contains { $0.contains("=") && isRiskyItem($0, mayBePlaylist: false) }
     }
 
-    private static func isRiskyItem(_ item: Text) -> Bool {
+    private static func isRiskyItem(_ item: Text, mayBePlaylist: Bool) -> Bool {
         let parts = item.split(separator: "=", omittingEmptySubsequences: false)
         let name = parts.first.map(small) ?? ""
         // All but the last can be a name, as a value can begin with one. `authuser` is the number of an account.
@@ -86,23 +103,37 @@ enum LinkWords {
         if parts.dropFirst().contains(where: { isRiskyValue($0, isFree: freeNames.contains(name)) }) { return true }
         let halves = item.split(separator: "=", maxSplits: 1, omittingEmptySubsequences: false)
         // A playlist has a long identifier.
-        return halves.prefix(name == "list" ? 1 : 2).contains(where: isRandomValue)
+        return halves.prefix(mayBePlaylist && name == "list" ? 1 : 2).contains(where: isRandomValue)
     }
 
     /// Whether `value` is one of the words, or a path with one. If it `isFree`, only a path counts.
     private static func isRiskyValue(_ value: Text, isFree: Bool) -> Bool {
-        let segments = split(value, at: "/\\")
-        guard isFree else { return segments.contains(where: hasWord) }
-        return (segments.count > 1 || value.contains(":/".unicodeScalars))
-            // In a sentence, as in "this and/or that", only the whole part counts.
-            && segments.contains { $0.contains(where: isBlank) ? isOnlyWords(letters($0)) : hasWord($0) }
+        guard isFree else {
+            return split(value, at: "/\\").contains { $0.contains(where: isBlank) ? isRiskySentence($0) : hasWord($0) }
+        }
+        // A path ends at a blank, and what is around it is only text.
+        return value.split(whereSeparator: isBlank).contains { part in
+            let segments = split(part, at: "/\\")
+            return (segments.count > 1 || part.contains(":/".unicodeScalars)) && segments.contains(where: hasWord)
+        }
+    }
+
+    /// Whether several words do something: as a whole, or the first with a part with a digit after it, which can be a
+    /// code. Otherwise they are something to read, such as the name of an article.
+    private static func isRiskySentence(_ text: Text) -> Bool {
+        if isOnlyWords(letters(text)) { return true }
+        let parts = text.split(whereSeparator: isBlank)
+        guard let first = parts.first, isWordWithNumber(first) else { return false }
+        return (alphanumerics(first).dropFirst() + parts.dropFirst().prefix(1).map(letters))
+            .contains { $0.contains(where: \.isNumber) }
     }
 
     private static func isRiskyName(_ name: Text) -> Bool {
         let whole = letters(name)
-        let runs = name.split { !isLetter($0) && !isNumber($0) && !isPartOfLetter($0) }.map(letters)
+        // Cut at digits but not at capitals, which can also be inside a word, as in `signIn2`.
+        let runs = Text(plain(name).unicodeScalars).split { !isLetter($0) && !isPartOfLetter($0) }.map(letters)
         return itemParts.contains { whole.filter { !$0.isNumber }.contains($0) }
-            || ([whole] + runs + nameWords(name)).contains { word in
+            || ([whole] + alphanumerics(name) + runs + nameWords(name)).contains { word in
                 isOnlyWords(word, of: itemWords, with: itemFillers) || itemEnds.contains { word.hasSuffix($0) }
             }
     }
@@ -119,7 +150,7 @@ enum LinkWords {
 
     /// Whether `text` is one of the words, alone or with what it is for, as `verify-123456` and `invite-abc123-x`.
     private static func isWordWithNumber(_ text: Text) -> Bool {
-        let parts = text.split { !isLetter($0) && !isNumber($0) && !isPartOfLetter($0) }.map(letters)
+        let parts = alphanumerics(text)
         var start = ""
         for (index, part) in parts.enumerated() {
             let hasNumber = part.contains(where: \.isNumber)
@@ -142,7 +173,7 @@ enum LinkWords {
     private static func isOnlyWords(_ text: String) -> Bool { isOnlyWords(text, of: words, with: fillers) }
 
     private static func isOnlyWords(
-        _ text: String, of words: Set<ArraySlice<UInt8>>, with fillers: Set<ArraySlice<UInt8>>
+        _ text: String, of words: Set<ArraySlice<UInt8>>, with fillers: Set<ArraySlice<UInt8>>, needsWord: Bool = true
     ) -> Bool {
         let bytes = Array(text.utf8)
         // Without the number, if there is one.
@@ -160,7 +191,7 @@ enum LinkWords {
                 }
             }
         }
-        return ends[end].listed
+        return needsWord ? ends[end].listed : ends[end].any
     }
 
     /// The letters and digits of `text`, in small letters and without accents, and ordinary ones for those of
@@ -169,6 +200,11 @@ enum LinkWords {
         var result = String.UnicodeScalarView()
         result.append(contentsOf: plain(text).lowercased().unicodeScalars.filter { isLetter($0) || isNumber($0) })
         return String(result)
+    }
+
+    /// The same for each run of letters and digits in `text`.
+    private static func alphanumerics(_ text: Text) -> [String] {
+        text.split { !isLetter($0) && !isNumber($0) && !isPartOfLetter($0) }.map(letters)
     }
 
     /// The words of a name such as `inviteId`, `OTPValue` or `api_key`, in small letters.
@@ -213,9 +249,11 @@ enum LinkWords {
     private static func split(_ text: Text, at separators: String) -> [Text] {
         text.split { separators.unicodeScalars.contains($0) }
     }
+}
 
-    // MARK: Random text
+// MARK: Random text
 
+extension LinkWords {
     private enum Sign { case small, capital, digit }
 
     /// How many letters and digits `text` has, and how often they change from one kind to another.
@@ -260,17 +298,22 @@ enum LinkWords {
             && mixed.contains(where: \.hasDigit) || hasUUID(runs)
     }
 
-    /// Whether `segment` has three words or more between hyphens, and none of those that do something. Then it is a
+    /// Whether `segment` has three words or more between hyphens, and is no request to do something. Then it is a
     /// title, and what looks random only tells it from others.
     private static func hasTitle(_ segment: Text) -> Bool {
         let parts = segment.split(separator: "-").filter { part in
             part.allSatisfy { isLetter($0) || isPartOfLetter($0) }
         }
-        // Groups of a key are in capitals, or in both.
-        let count = parts.count { part in !part.dropFirst().contains { $0.properties.isUppercase } }
         let words = parts.map(letters)
-        return count >= 3 && !words.contains(where: isOnlyWords)
-            && !zip(words, words.dropFirst()).contains { isOnlyWords($0 + $1) }
+        guard !words.contains(where: isOnlyWords),
+            !zip(words, words.dropFirst()).contains(where: { isOnlyWords($0 + $1) })
+        else { return false }
+        // Groups of a key are in capitals, or in both.
+        let plain = parts.filter { part in !part.dropFirst().contains { $0.properties.isUppercase } }
+        // Two letters are a word where each stands for a syllable, but hardly in scripts with capitals.
+        let count = plain.count { part in !part.contains { $0.properties.isCased } || part.count(where: isLetter) >= 3 }
+        return count >= 3
+            && !plain.allSatisfy { isOnlyWords(letters($0), of: Self.words, with: titleFillers, needsWord: false) }
     }
 
     private static func isHash(_ segment: Text) -> Bool {
