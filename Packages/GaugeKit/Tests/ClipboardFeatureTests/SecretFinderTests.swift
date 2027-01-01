@@ -14,6 +14,22 @@ import Testing
         #expect(SecretFinder.looksSecret(" \(text)\n"))
     }
 
+    /// As pages, documents and other programs write them.
+    @Test(arguments: [
+        "4111\u{A0}1111\u{A0}1111\u{A0}1111", "4111\u{202F}1111\u{202F}1111\u{202F}1111", "4111  1111  1111  1111",
+        "4111\u{2011}1111\u{2011}1111\u{2011}1111", "4111 1111 1111 1111\0", "xK9mQ2vL8pR4\0", "xK9mQ2vL8pR4\n\0",
+        "AKIAIOSFODNN7EXAMPLE\0", "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.c2lnbmF0dXJl\0",
+        "eyJhbGciOiJSU0EifQ.a2V5.aXY.dGV4dA.dGFn", "eyJhbGciOiJkaXIifQ..aXY.dGV4dA.dGFn",
+        "---- BEGIN SSH2 ENCRYPTED PRIVATE KEY ----\nabc", "PuTTY-User-Key-File-3: ssh-ed25519\nabc",
+    ])
+    func isSecretInAnotherForm(_ text: String) { #expect(SecretFinder.looksSecret(text)) }
+
+    @Test(arguments: [
+        "4111  1111  1111  1112", "eyJhbGciOiJSU0EifQ.a2V5.aXY.dGV4dA", "---- BEGIN SSH2 PUBLIC KEY ----\nabc",
+        "It starts with PuTTY-User-Key-File- and a number",
+    ])
+    func isNotSecretInAnotherForm(_ text: String) { #expect(!SecretFinder.looksSecret(text)) }
+
     @Test(arguments: [
         "4111 1111 1111 1112", "StatusBarController.tool", "StatusBarController2", "makeClipboard()",
         "a_B3_cdefghijk", "IMG_2041.HEIC", "Report2027Final.pdf", "/Users/me/Xk9mQ2vL8", "me9@Example.com",

@@ -16,17 +16,17 @@ import Testing
     ])
     func privateItemsAreSkippedUnreadUnlessAllowed(_ type: String) {
         let types = ["public.utf8-plain-text", type]
-        #expect(IgnoreRules().skips(types: types, source: source))
-        #expect(!IgnoreRules(skipsPrivate: false).skips(types: types, source: source))
-        #expect(!IgnoreRules().skips(types: ["public.utf8-plain-text"], source: source))
+        #expect(IgnoreRules().skips(types: types))
+        #expect(!IgnoreRules(skipsPrivate: false).skips(types: types))
+        #expect(!IgnoreRules().skips(types: ["public.utf8-plain-text"]))
     }
 
     @Test func anAppOnTheListIsSkipped() {
-        #expect(IgnoreRules(apps: ["com.example.app"]).skips(types: [], source: source))
+        #expect(IgnoreRules(apps: ["com.example.app"]).skips(source))
         // macOS doesn't tell ids apart by case either.
-        #expect(IgnoreRules(apps: ["com.Example.App"]).skips(types: [], source: source))
-        #expect(!IgnoreRules(apps: ["com.example"]).skips(types: [], source: source))
-        #expect(!IgnoreRules(apps: ["com.example.app"]).skips(types: [], source: ClipSource()))
+        #expect(IgnoreRules(apps: ["com.Example.App"]).skips(source))
+        #expect(!IgnoreRules(apps: ["com.example"]).skips(source))
+        #expect(!IgnoreRules(apps: ["com.example.app"]).skips(ClipSource()))
     }
 
     @Test func wordsAreFoundInAnyCase() {
@@ -34,6 +34,82 @@ import Testing
         #expect(rules.applied(to: copied("My SECRET Project")) == nil)
         #expect(rules.applied(to: copied("Secret Project.pdf", .files)) == nil)
         #expect(rules.applied(to: copied("My project")) == copied("My project"))
+    }
+
+    /// It is on the main thread, so nobody may notice it.
+    @Test func wordsAreFoundFastInALongText() {
+        let text = copied(String(repeating: "lorem ipsum dolor é ", count: 250_000))
+        let rules = IgnoreRules(words: ["one", "two", "three", "four", "five"], secrets: .save)
+        let time = ContinuousClock().measure { #expect(rules.applied(to: text) == text) }
+        #expect(time < .seconds(1))
+    }
+
+    private func styled(_ type: String, _ data: Data) -> Copied {
+        let plain = ClipForm(type: "public.utf8-plain-text", data: Data("plain".utf8))
+        return Copied(kind: .text, text: "plain", forms: [plain, ClipForm(type: type, data: data)], source: source)
+    }
+
+    /// Whether the form with styles is kept beside a plain text without the word.
+    private func keeps(_ type: String, _ data: Data) -> Bool {
+        let rules = IgnoreRules(words: ["secret project"])
+        let forms = rules.applied(to: styled(type, data))?.forms.map(\.type)
+        #expect(forms?.first == "public.utf8-plain-text")
+        return forms?.last == type
+    }
+
+    @Test(arguments: [
+        "<p>My SECRET Project</p>", "<p>my se<b>cret</b> pro<i>ject</i></p>", "secret<br>\n  project",
+        "<td>secret</td><td>project</td>", "secret&nbsp;project", "&#115;ecret&#x20;project",
+        "<a title='a > b'>secret</a> project", "a < b secret project", "<!-- a --><style>p{}</style>secret project",
+        "secr&shy;et project", "<p don't>secret project</p>",
+    ])
+    func aWordOnlyInHTMLLeavesTheHTMLOut(_ html: String) {
+        #expect(!keeps("public.html", Data(html.utf8)))
+        #expect(!keeps("public.html", Data("\u{FEFF}\(html)".utf16.flatMap { [UInt8($0 & 255), UInt8($0 >> 8)] })))
+    }
+
+    /// Only what is shown counts, not the markup around it.
+    @Test(arguments: [
+        "<p>My project &amp; caf&eacute;, AT&T, 1 < 2 &#8364;</p>", "<p class=\"secret project\">a</p>",
+        "<!-- secret project -->a", "<style>/* secret project */</style>a", "",
+    ])
+    func otherHTMLIsKept(_ html: String) { #expect(keeps("public.html", Data(html.utf8))) }
+
+    /// Nobody can tell what is in these.
+    @Test func whatCantBeReadIsLeftOutOnceThereAreWords() {
+        let unread: [(String, Data)] = [
+            ("public.html", Data([0x3C, 0x70, 0x3E, 0xE9, 0xFF])), ("public.html", Data("a<!-- b".utf8)),
+            ("public.html", Data("a<p title=\"b".utf8)), ("public.html", Data("<style>a".utf8)),
+            ("public.html", Data("&madeup;".utf8)), ("public.html", Data("a\u{1B}$B".utf8)),
+            ("public.html", Data(repeating: 0x61, count: 5_000_001)), ("public.rtf", Data("no RTF".utf8)),
+        ]
+        for (type, data) in unread {
+            #expect(!keeps(type, data))
+            #expect(IgnoreRules(words: [" "]).applied(to: styled(type, data))?.forms.count == 2)
+        }
+    }
+
+    @Test func aWordOnlyInRTFLeavesTheRTFOut() {
+        #expect(!keeps("public.rtf", Data(#"{\rtf1 my \b secret\b0\~pro\i ject}"#.utf8)))
+        #expect(keeps("public.rtf", Data(#"{\rtf1{\info{\title secret project}}my project}"#.utf8)))
+    }
+
+    /// The longest that is read, made to take long.
+    @Test(arguments: ["<", "<!", "<a ", "&", "<b>", "&#", "<a b='", "<!-- -->", "</style", "&amp;"])
+    func nastyHTMLTakesNoTime(_ part: String) {
+        let html = Data(String(repeating: part, count: 5_000_000 / part.utf8.count).utf8)
+        let time = ContinuousClock().measure { _ = keeps("public.html", html) }
+        #expect(time < .seconds(5))
+    }
+
+    /// Together they are a text with spaces, which is none.
+    @Test func aSecretAmongSeveralTextsIsFound() {
+        let several = copied("xK9mQ2vL8pR4\nT7#kLp9!vQ2z")
+        #expect(IgnoreRules().applied(to: several)?.isSecret == false)
+        let texts = ["hello", "T7#kLp9!vQ2z"]
+        #expect(IgnoreRules().applied(to: several, texts: texts)?.isSecret == true)
+        #expect(IgnoreRules(secrets: .skip).applied(to: several, texts: texts) == nil)
+        #expect(IgnoreRules().applied(to: several, texts: ["a", "b"])?.isSecret == false)
     }
 
     /// An empty line in the list isn't in every text.

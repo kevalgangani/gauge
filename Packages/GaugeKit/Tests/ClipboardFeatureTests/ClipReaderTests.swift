@@ -8,10 +8,10 @@ import Testing
 /// Pins what becomes of a copy, on pasteboards of the tests' own.
 @MainActor
 @Suite struct ClipReaderTests {
-    private let front = ClipSource(bundleID: "com.example.front", name: "Front")
+    let front = ClipSource(bundleID: "com.example.front", name: "Front")
 
     /// What is read from a pasteboard with `items`, and what of them was asked for.
-    private func read(_ items: [NSPasteboardItem], rules: IgnoreRules = IgnoreRules()) -> ClipReader.Result {
+    func read(_ items: [NSPasteboardItem], rules: IgnoreRules = IgnoreRules()) -> ClipReader.Result {
         let board = NSPasteboard.withUniqueName()
         defer { board.releaseGlobally() }
         board.clearContents()
@@ -19,15 +19,15 @@ import Testing
         return ClipReader().read(board, front: front, rules: rules)
     }
 
-    private func item(_ forms: [NSPasteboard.PasteboardType: Data]) -> NSPasteboardItem {
+    func item(_ forms: [NSPasteboard.PasteboardType: Data]) -> NSPasteboardItem {
         let item = NSPasteboardItem()
         for (type, data) in forms { item.setData(data, forType: type) }
         return item
     }
 
-    private func text(_ text: String) -> NSPasteboardItem { item([.string: Data(text.utf8)]) }
+    func text(_ text: String) -> NSPasteboardItem { item([.string: Data(text.utf8)]) }
 
-    private func copied(_ result: ClipReader.Result) throws -> Copied {
+    func copied(_ result: ClipReader.Result) throws -> Copied {
         guard case .copied(let copied) = result else {
             Issue.record("Nothing was copied")
             throw CancellationError()
@@ -189,22 +189,6 @@ import Testing
         #expect(provider.asked.isEmpty)
     }
 
-    @Test(arguments: ["org.nspasteboard.ConcealedType", "org.nspasteboard.TransientType"])
-    func aPrivateItemIsNeverAskedForItsText(_ type: String) throws {
-        let provider = Provider()
-        func marked() -> NSPasteboardItem {
-            let item = item([.init(type): Data()])
-            item.setDataProvider(provider, forTypes: [.string])
-            return item
-        }
-        // The mark counts wherever it is.
-        #expect(read([text("a"), marked()]) == .skipped)
-        #expect(provider.asked.isEmpty)
-        // Allowed, it is asked, so the provider does notice.
-        #expect(try copied(read([marked()], rules: IgnoreRules(skipsPrivate: false))).text == "private")
-        #expect(provider.asked == [.string])
-    }
-
     @Test(arguments: ["", "   ", "\n\t"]) func blankTextIsNothing(_ text: String) {
         #expect(read([self.text(text)]) == .nothing)
     }
@@ -229,27 +213,32 @@ import Testing
         #expect(try copied(read([same])).source == front)
     }
 
+    @Test(arguments: [" com.example.marked\n\0", "\0com.example.marked"])
+    func theMarkedSourceIsTrimmed(_ id: String) throws {
+        let marked = item([.string: Data("a".utf8), ClipReader.sourceType: Data(id.utf8)])
+        #expect(try copied(read([marked])).source == ClipSource(bundleID: "com.example.marked"))
+    }
+
+    @Test(arguments: ["", " \n", "\0"]) func anEmptySourceIsNone(_ id: String) throws {
+        let marked = item([.string: Data("a".utf8), ClipReader.sourceType: Data(id.utf8)])
+        #expect(try copied(read([marked])).source == front)
+    }
+
+    /// Copy Text says the text is from Gauge, also when it was read off a password app.
+    @Test func theAppInFrontCountsBesideTheMarkedOne() throws {
+        let rules = IgnoreRules(apps: ["com.example.front"])
+        let forms = [.string: Data("a".utf8), ClipReader.sourceType: Data("com.example.marked".utf8)]
+        #expect(read([item(forms)], rules: rules) == .skipped)
+        // Not when it came from another device.
+        let remote = forms.merging([ClipReader.remoteType: Data()]) { first, _ in first }
+        #expect(try copied(read([item(remote)], rules: rules)).source.isOtherDevice)
+        #expect(read([item(remote)], rules: IgnoreRules(apps: ["com.example.marked"])) == .skipped)
+    }
+
     /// The app in front here has nothing to do with it.
     @Test func whatCameFromAnotherDeviceSaysSo() throws {
         let remote = item([.string: Data("a".utf8), ClipReader.remoteType: Data()])
         #expect(try copied(read([remote])).source == ClipSource(isOtherDevice: true))
-    }
-
-    // MARK: Refused
-
-    @Test func ownItemsAreSkipped() {
-        let own = item([.string: Data("a".utf8), ClipReader.ownType: Data()])
-        #expect(read([own], rules: IgnoreRules(skipsPrivate: false)) == .skipped)
-    }
-
-    @Test func tooLargeIsSkipped() throws {
-        #expect(read([item([.png: Data(count: 50_000_001)])]) == .skipped)
-        #expect(try copied(read([item([.png: Data(count: 50_000_000)])])).byteCount == 50_000_000)
-    }
-
-    @Test func theRulesApplyToWhatWasRead() throws {
-        #expect(read([text("My Word")], rules: IgnoreRules(words: ["word"])) == .skipped)
-        #expect(try copied(read([text("xK9mQ2vL8pR4")])).isSecret)
     }
 
     // MARK: The value
@@ -264,19 +253,5 @@ import Testing
         let files = Copied(files: [(URL(filePath: "/a/b"), Data()), (URL(filePath: "/c"), Data())], source: front)
         #expect(files.digest == Data(SHA256.hash(data: Data("files\0/a/b\0/c".utf8))))
         #expect(image.digest == Data(SHA256.hash(data: Data("image\0".utf8) + [1, 2])))
-    }
-}
-
-/// Notes what it is asked for.
-private final class Provider: NSObject, NSPasteboardItemDataProvider {
-    private(set) var asked: [NSPasteboard.PasteboardType] = []
-
-    func pasteboard(
-        _ pasteboard: NSPasteboard?, item: NSPasteboardItem, provideDataForType type: NSPasteboard.PasteboardType
-    ) {
-        // Letting go of the pasteboard asks for everything, after the reading.
-        guard pasteboard != nil else { return }
-        asked.append(type)
-        item.setData(Data("private".utf8), forType: type)
     }
 }

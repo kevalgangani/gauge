@@ -30,57 +30,68 @@ struct ClipReader {
         case skipped
     }
 
+    /// Ends the reading of what is larger than ``sizeLimit``.
+    private struct TooLarge: Error {}
+
     /// Reads `board`, where something was just copied while the app `front` was in front.
     func read(_ board: NSPasteboard, front: ClipSource, rules: IgnoreRules) -> Result {
-        // These items answer nothing more once something else is copied. So the types looked at and the data
-        // read always belong together, and a password copied in between isn't read.
+        let count = board.changeCount
+        // These items answer nothing more once something else is copied, so what is read is from one copy.
         let items = board.pasteboardItems ?? []
-        let types = Set(items.flatMap(\.types))
-        guard !types.contains(Self.ownType) else { return .skipped }
-        let source = source(of: items, types: types, front: front)
-        guard !rules.skips(types: types.map(\.rawValue), source: source) else { return .skipped }
-        guard let copied = content(of: items, source: source) else { return .nothing }
-        guard copied.byteCount <= Self.sizeLimit, let kept = rules.applied(to: copied) else { return .skipped }
+        guard let source = allowedSource(of: items, front: front, rules: rules) else { return .skipped }
+        let content: (copied: Copied, texts: [String])?
+        do { content = try self.content(of: items, source: source) } catch { return .skipped }
+        guard let content else { return .nothing }
+        guard var kept = rules.applied(to: content.copied, texts: content.texts) else { return .skipped }
+        // An app may add its mark after the text, to the same copy and without changing the count. So the marks
+        // are looked at again. After another copy they can't be.
+        guard let source = allowedSource(of: board.pasteboardItems ?? [], front: front, rules: rules),
+            board.changeCount == count
+        else { return .skipped }
+        kept.source = source
         return .copied(kept)
     }
 
-    /// The app that says it was it, otherwise the one in front. That one has nothing to do with what came from
-    /// another device.
+    /// Where `items` are from; nil when they mustn't be saved. No more than the types is read of a private item.
+    private func allowedSource(of items: [NSPasteboardItem], front: ClipSource, rules: IgnoreRules) -> ClipSource? {
+        let types = Set(items.flatMap(\.types))
+        guard !types.contains(Self.ownType), !rules.skips(types: types.map(\.rawValue)) else { return nil }
+        let source = source(of: items, types: types, front: front)
+        // The app in front counts beside the one that is named: Copy Text can read a password off another app.
+        // It has nothing to do with what came from another device.
+        guard !rules.skips(source), source.isOtherDevice || !rules.skips(front) else { return nil }
+        return source
+    }
+
+    /// The app that says it was it, otherwise the one in front, unless it came from another device.
     private func source(
         of items: [NSPasteboardItem], types: Set<NSPasteboard.PasteboardType>, front: ClipSource
     ) -> ClipSource {
-        let isRemote = types.contains(Self.remoteType)
-        let marked = items.lazy.compactMap { $0.string(forType: Self.sourceType) }.first { !$0.isEmpty }
-        if isRemote { return ClipSource(bundleID: marked, isOtherDevice: true) }
+        let marked = items.lazy.compactMap { $0.string(forType: Self.sourceType) }
+            .map { $0.trimmingCharacters(in: .blankOrNUL) }.first { !$0.isEmpty }
+        if types.contains(Self.remoteType) { return ClipSource(bundleID: marked, isOtherDevice: true) }
         guard let marked, marked != front.bundleID else { return front }
         return ClipSource(bundleID: marked)
     }
 
-    /// The first kind that fits: files, a picture without text, a color, a link, a text.
-    private func content(of items: [NSPasteboardItem], source: ClipSource) -> Copied? {
+    /// The first kind that fits: files, a picture without text, a color, a link, a text. With a text come the
+    /// texts it was put together from.
+    private func content(of items: [NSPasteboardItem], source: ClipSource) throws -> (Copied, [String])? {
         let files = items.compactMap(fileURL)
-        if !files.isEmpty { return copied(files, source: source) }
-        var texts = items.compactMap { item in
-            item.string(forType: .string).flatMap { Self.isBlank($0) ? nil : (item: item, text: $0) }
-        }
+        if !files.isEmpty { return copied(files, source: source).map { ($0, []) } }
+        let texts = try texts(in: items) { $0.string(forType: .string) }
         if texts.isEmpty, let picture = picture(in: items) {
-            return Copied(kind: .image, text: "", forms: [picture], source: source)
+            try checkSize(picture.data.count)
+            return (Copied(kind: .image, text: "", forms: [picture], source: source), [])
         }
-        if let color = color(in: items, source: source) { return color }
+        if let color = color(in: items, source: source) { return (color, []) }
+        if !texts.isEmpty { return try copied(texts, styles: [.rtf, .html], source: source) }
         // Some apps copy a link as an address only.
-        let isAddress = texts.isEmpty
-        if isAddress { texts = items.compactMap { item in Self.address(in: item).map { (item: item, text: $0) } } }
-        guard let first = texts.first else { return nil }
-        let text = texts.map(\.text).joined(separator: "\n")
-        var forms = [ClipForm(type: NSPasteboard.PasteboardType.string.rawValue, data: Data(text.utf8))]
-        // The styles of several texts can't be put together.
-        if texts.count == 1 {
-            let others: [NSPasteboard.PasteboardType] = isAddress ? [.URL, .rtf, .html] : [.rtf, .html]
-            forms += others.compactMap { form($0, of: first.item) }
-        }
-        let (kind, main) = Self.kind(of: text)
-        return Copied(kind: kind, text: main, forms: forms, source: source)
+        let addresses = try self.texts(in: items, read: Self.address)
+        return addresses.isEmpty ? nil : try copied(addresses, styles: [.URL, .rtf, .html], source: source)
     }
+
+    private func checkSize(_ size: Int) throws { if size > Self.sizeLimit { throw TooLarge() } }
 
     private func form(_ type: NSPasteboard.PasteboardType, of item: NSPasteboardItem) -> ClipForm? {
         guard item.types.contains(type), let data = item.data(forType: type), !data.isEmpty else { return nil }
@@ -129,6 +140,41 @@ struct ClipReader {
     }
 
     // MARK: Texts
+
+    /// The text of an item, and the item for its styles.
+    private typealias ItemText = (item: NSPasteboardItem, text: String)
+
+    private func texts(in items: [NSPasteboardItem], read: (NSPasteboardItem) -> String?) throws -> [ItemText] {
+        var texts: [ItemText] = []
+        var size = 0
+        for item in items {
+            guard let text = read(item), !Self.isBlank(text) else { continue }
+            size += text.utf8.count + (texts.isEmpty ? 0 : 1)
+            try checkSize(size)
+            texts.append((item, text))
+        }
+        return texts
+    }
+
+    /// One item of `texts`, with the forms `styles` if there is only one: those of several can't be put together.
+    private func copied(
+        _ texts: [ItemText], styles: [NSPasteboard.PasteboardType], source: ClipSource
+    ) throws -> (Copied, [String]) {
+        let text = texts.map(\.text).joined(separator: "\n")
+        var forms = [ClipForm(type: NSPasteboard.PasteboardType.string.rawValue, data: Data(text.utf8))]
+        if texts.count == 1 {
+            var size = text.utf8.count
+            for style in styles {
+                guard let form = form(style, of: texts[0].item) else { continue }
+                size += form.data.count
+                try checkSize(size)
+                forms.append(form)
+            }
+        }
+        let (kind, main) = Self.kind(of: text)
+        let parts = texts.count > 1 ? texts.map(\.text) : []
+        return (Copied(kind: kind, text: main, forms: forms, source: source), parts)
+    }
 
     private static func isBlank(_ text: String) -> Bool { text.allSatisfy(\.isWhitespace) }
 

@@ -25,7 +25,7 @@ struct Copied: Equatable, Sendable {
     /// Empty for an image.
     let text: String
     /// What goes back on the clipboard. For files, the data of each is a bookmark and not what the type says.
-    let forms: [ClipForm]
+    var forms: [ClipForm]
     var source: ClipSource
     /// Whether it looks like a password, a key or a card number, and is shown only when asked for.
     var isSecret = false

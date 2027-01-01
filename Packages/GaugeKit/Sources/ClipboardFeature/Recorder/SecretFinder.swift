@@ -1,5 +1,10 @@
 import Foundation
 
+extension CharacterSet {
+    /// What may be around a text without being part of it. Some programs copy the zero that ends their texts.
+    static let blankOrNUL = whitespacesAndNewlines.union(CharacterSet(charactersIn: "\0"))
+}
+
 /// Recognises texts that are a secret by their look: card numbers, keys and random passwords.
 ///
 /// When it isn't sure, it says no: an ordinary text that is hidden is in the way at every copy, and password
@@ -14,20 +19,28 @@ enum SecretFinder {
     /// Whether the whole of `text` looks like a secret, or a private key is anywhere in it.
     static func looksSecret(_ text: String) -> Bool {
         if hasPrivateKey(text) { return true }
-        let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let text = text.trimmingCharacters(in: .blankOrNUL)
         return isCardNumber(text) || isKey(text) || isWebToken(text) || isRandom(text)
     }
 
     private static func hasPrivateKey(_ text: String) -> Bool {
         // Nearly every text is done here. Looking at the bytes takes milliseconds even for the longest.
+        let bytes = Data(text.utf8)
         // not a text: what the first line of a key says
-        guard Data(text.utf8).range(of: Data("PRIVATE KEY".utf8)) != nil else { return false }
-        return text.contains(/-----BEGIN [A-Z0-9 ]*PRIVATE KEY(?: BLOCK)?-----/)
+        if bytes.range(of: Data("PRIVATE KEY".utf8)) != nil,
+            text.contains(/-----BEGIN [A-Z0-9 ]*PRIVATE KEY(?: BLOCK)?-----|---- BEGIN [A-Z0-9 ]*PRIVATE KEY ----/)
+        {
+            return true
+        }
+        return bytes.range(of: Data("PuTTY-User-Key-File-".utf8)) != nil
+            && text.contains(/PuTTY-User-Key-File-[0-9]+:/)
     }
 
     /// 13 to 19 digits, in groups or not, whose last one is right by the Luhn formula.
     private static func isCardNumber(_ text: String) -> Bool {
-        guard text.utf8.count <= 40, text.wholeMatch(of: /[0-9](?:[ \-]?[0-9]){12,18}/) != nil else { return false }
+        // Between two digits: up to two spaces or hyphens, also those that keep a line together.
+        let number = /[0-9](?:[ \u{A0}\u{2007}\u{202F}\-\u{2011}]{0,2}[0-9]){12,18}/
+        guard text.utf8.count <= 130, text.wholeMatch(of: number) != nil else { return false }
         let digits = text.compactMap(\.wholeNumberValue)
         let sum = digits.reversed().enumerated().reduce(0) { sum, next in
             let (place, digit) = next
@@ -42,9 +55,11 @@ enum SecretFinder {
             && !word.contains(where: \.isWhitespace)
     }
 
-    /// A JSON Web Token: three parts, the first of which is an object in Base64.
+    /// A JSON Web Token: an object in Base64, and two more parts, or four when it is encrypted. The first of
+    /// those four can be empty.
     private static func isWebToken(_ word: String) -> Bool {
-        word.hasPrefix("eyJ") && word.wholeMatch(of: /[\w\-]+\.[\w\-]+\.[\w\-]+/.asciiOnlyWordCharacters()) != nil
+        let token = /[\w\-]+(?:\.[\w\-]+|\.[\w\-]*\.[\w\-]+\.[\w\-]+)\.[\w\-]+/.asciiOnlyWordCharacters()
+        return word.hasPrefix("eyJ") && word.wholeMatch(of: token) != nil
     }
 
     /// 12 to 64 characters with both cases and digits, where the kind of character changes once in four or more.
