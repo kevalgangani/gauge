@@ -32,7 +32,7 @@ extension ClipStore {
     /// own, and at any deletion SQLite may put parts of the index together: the longer the history, the larger those
     /// are, and with many items it happens more often. So `mostMerging` is at least that, or this share of the file.
     ///
-    /// The figures are from about 3,000 measured deletions in histories of up to 25,000 items, and a little more. They
+    /// The figures are from about 1,700 measured deletions in histories of up to 25,000 items, and a little more. They
     /// are no upper limits: SQLite promises none. The most that one item took was 4.6 MB, and 200 took 32.
     private static let roomAround = (
         item: Int64(32_000), merging: Int64(5_500_000), mostMerging: Int64(9_000_000), share: Int64(4)
