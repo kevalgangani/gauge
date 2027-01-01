@@ -50,6 +50,10 @@ _NOT_SHOWN = re.compile(
     r"#Preview\(|\bfunction\(|\b(?:valueMissing|serviceNotFound|fatalError|preconditionFailure|assertionFailure)\(|\bcapacityUnavailable\([^()]*\breason:|"
     r"(?:\b[lL]ogger|Log\.logger\([^()]*\))\s*\.(?:debug|info|notice|warning|error|fault|log)\()\s*$")
 _DEFAULT_VALUE = re.compile(r"\"§\"\s*,\s*defaultValue:\s*$")
+# A statement for SQLite, by its first words and their capitals.
+_SQL = re.compile(
+    r"SELECT \S.* FROM\b|SELECT \w+\(\)|INSERT INTO \w+\(|UPDATE \w+ SET |DELETE FROM \w+ WHERE |"
+    r"CREATE (?:VIRTUAL )?(?:TABLE|INDEX) |PRAGMA \w+", re.DOTALL)
 _SPECIFIER = re.compile(r"%(?:\d+\$)?[-+0-9.]*(?:lld|llu|ld|lu|lf|[@dfsu])")
 _NUMBER = re.compile(r"%(?:\d+\$)?[-+0-9.]*(?:lld|llu|ld|lu|lf|[dfu])")
 _HOLE = "\x00"
@@ -127,6 +131,8 @@ def _after_interpolation(source, index):
 def _reads_like_words(value):
     words = value.replace(_HOLE, "").strip()
     if not any(character.isalpha() for character in words) or words.startswith("/") or "://" in words:
+        return False
+    if _SQL.match(words):
         return False
     if " " in words:
         return True
