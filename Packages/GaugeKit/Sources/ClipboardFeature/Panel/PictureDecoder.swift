@@ -23,14 +23,16 @@ struct PictureSize: Hashable, Sendable {
 /// Opens pictures that anybody may have made, and makes them small.
 enum PictureDecoder {
     /// What a picture says about itself.
-    private struct About {
+    struct About {
+        /// Before it is turned.
         let size: CGSize
+        /// Whether it is shown on its side, as a photo that was taken upright.
+        let isTurned: Bool
         let isInterlaced: Bool
-        /// Whether it is a PNG with frames, also when it has only one.
-        let isAnimated: Bool
     }
 
-    /// What `data` is, whatever it was called when it was copied; nil when it is no picture.
+    /// What `data` is, whatever it was called when it was copied; nil when it is no picture. In Gauge, ImageIO is asked
+    /// for more only about a ``CopiedPicture/safe(_:type:)``.
     static func source(_ data: Data) -> (source: CGImageSource, type: String)? {
         let options = [kCGImageSourceShouldCache: false] as CFDictionary
         guard let source = CGImageSourceCreateWithData(data as CFData, options),
@@ -39,13 +41,12 @@ enum PictureDecoder {
         return (source, type)
     }
 
-    /// Whether Gauge may make the picture small itself. What doesn't say enough about itself isn't for Gauge.
-    static func isOwn(_ source: CGImageSource, _ type: String) -> Bool {
-        guard let about = about(source), !about.isAnimated else { return false }
-        return canDecode(type, about.size, isInterlaced: about.isInterlaced)
+    /// Whether Gauge may make the picture small itself. One without a size isn't for Gauge.
+    static func isSmallEnough(_ source: CGImageSource, _ type: String) -> Bool {
+        about(source).map { canDecode(type, $0.size, isInterlaced: $0.isInterlaced) } ?? false
     }
 
-    /// Whether Gauge itself may make a picture of `size` small that isn't animated. Only types whose memory was
+    /// Whether Gauge itself may make a picture of `size` small. Only types whose memory was
     /// measured are here, each with the limit of its kind of color that takes most: just below it, a PNG took up to
     /// 247 MB and a JPEG 122.
     ///
@@ -68,7 +69,7 @@ enum PictureDecoder {
     }
 
     /// What the picture says about itself, which is read without decoding it; nil when it has no size.
-    private static func about(_ source: CGImageSource) -> About? {
+    static func about(_ source: CGImageSource) -> About? {
         guard let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
             let width = properties[kCGImagePropertyPixelWidth] as? Double,
             let height = properties[kCGImagePropertyPixelHeight] as? Double, width > 0, height > 0
@@ -76,10 +77,9 @@ enum PictureDecoder {
         let png = properties[kCGImagePropertyPNGDictionary] as? [CFString: Any]
         return About(
             size: CGSize(width: width, height: height),
-            isInterlaced: (png?[kCGImagePropertyPNGInterlaceType] as? Int ?? 0) != 0,
-            // ImageIO gives a delay for each PNG that it puts together from frames, which takes up to 16 bytes for
-            // each pixel, and for no other.
-            isAnimated: png?[kCGImagePropertyAPNGDelayTime] != nil)
+            // From 5 on.
+            isTurned: (properties[kCGImagePropertyOrientation] as? Int ?? 1) >= 5,
+            isInterlaced: (png?[kCGImagePropertyPNGInterlaceType] as? Int ?? 0) != 0)
     }
 
     /// The picture, upright and never larger than it is.
@@ -98,6 +98,20 @@ enum PictureDecoder {
     /// The most bytes an answer can have: what such a picture takes with nothing saved, and some for its colors.
     static func mostBytes(_ wanted: PictureSize) -> Int { Int(wanted.longest * wanted.longest) * 8 + 1_000_000 }
 
+    /// What the size of a picture is as an answer: the two numbers, as it is shown.
+    static func answer(sizeOf source: CGImageSource) -> Data? {
+        guard let about = about(source) else { return nil }
+        let sides = [about.size.width, about.size.height].map { String(Int($0)) }
+        return Data((about.isTurned ? sides.reversed() : sides).joined(separator: " ").utf8)
+    }
+
+    /// The size in an answer; nil when it isn't one.
+    static func size(inAnswer data: Data) -> CGSize? {
+        let sides = String(bytes: data, encoding: .utf8)?.split(separator: " ").compactMap { Int($0) } ?? []
+        guard sides.count == 2, sides.allSatisfy({ (1...Int(Int32.max)).contains($0) }) else { return nil }
+        return CGSize(width: sides[0], height: sides[1])
+    }
+
     /// A small picture as an answer to another process.
     static func answer(_ picture: CGImage) -> Data? {
         let data = NSMutableData()
@@ -108,7 +122,7 @@ enum PictureDecoder {
 
     /// The picture in an answer; nil when it isn't what was asked for. Whoever sent it has opened a stranger's file.
     static func picture(inAnswer data: Data, _ wanted: PictureSize) -> CGImage? {
-        guard data.count <= mostBytes(wanted), let (source, type) = source(data), type == answerType,
+        guard data.count <= mostBytes(wanted), let source = CopiedPicture.cleanedPNG(data),
             CGImageSourceGetCount(source) == 1, let about = about(source), !about.isInterlaced,
             max(about.size.width, about.size.height) <= wanted.longest
         else { return nil }

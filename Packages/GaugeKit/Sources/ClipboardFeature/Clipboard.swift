@@ -42,12 +42,13 @@ public final class Clipboard: SettingsTool {
     ) {
         let settings = ClipboardSettings()
         let store = directory.map { ClipStore(directory: $0) }
-        let recorder = store.map { Recorder(mac: .live, settings: settings, store: $0) }
+        let helper = PictureHelper()
+        let recorder = store.map { Recorder(mac: .live, settings: settings, store: $0, helper: helper) }
         self.init(
             settings: settings, recorder: recorder, store: store,
             links: store.map { LinkPreviews(store: $0, settings: settings) },
             desktop: PanelDesktop(giveBackFocus: giveBackFocus, openSettings: openSettings),
-            edgeDesktop: EdgeDesktop(), readText: readText)
+            edgeDesktop: EdgeDesktop(), helper: helper, readText: readText)
     }
 
     init(

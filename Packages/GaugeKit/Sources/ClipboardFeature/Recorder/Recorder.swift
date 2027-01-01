@@ -52,6 +52,8 @@ final class Recorder {
     @ObservationIgnored let mac: Mac
     @ObservationIgnored private let settings: ClipboardSettings
     @ObservationIgnored let store: ClipStore
+    /// Finds out how large a copied picture is.
+    @ObservationIgnored private let helper: PictureHelper
 
     /// What macOS said last, or that it lets Gauge read whatever it says.
     @ObservationIgnored private var access = PasteboardAccess.allowed
@@ -79,6 +81,12 @@ final class Recorder {
     @ObservationIgnored private var stopCleaningHourly: (() -> Void)?
     /// The copy that is being read or saved.
     @ObservationIgnored private var saving: Task<Void, Never>?
+    /// The last of the copies that wait to be saved, and how many there are: a picture until its size is found out, and
+    /// those after it, so they stay in their order.
+    @ObservationIgnored private var storing: Task<Void, Never>?
+    @ObservationIgnored private var unsaved = 0
+    /// The sizes of pictures that are being found out.
+    @ObservationIgnored private var measuring: Set<Task<CGSize?, Never>> = []
     /// The cleaning that was asked for last. It waits for those before.
     @ObservationIgnored private(set) var cleaning: Task<Void, Never>?
 
@@ -87,7 +95,8 @@ final class Recorder {
     /// The cleaning that is to come after that, by whether it may rewrite the file; nil for none.
     @ObservationIgnored private var heldCleaning: Bool?
 
-    init(mac: Mac, settings: ClipboardSettings, store: ClipStore) {
+    init(mac: Mac, settings: ClipboardSettings, store: ClipStore, helper: PictureHelper) {
+        self.helper = helper
         self.mac = mac
         self.settings = settings
         self.store = store
@@ -235,9 +244,10 @@ final class Recorder {
         }
         saving = task
         await task.value
+        await storing?.value
     }
 
-    /// Reads and saves `copy`, unless another one takes its place before. That one is for the next look.
+    /// Reads `copy` and has it saved, unless another one takes its place before. That one is for the next look.
     private func save(_ copy: Noted) async {
         let session = session
         let front = copy.front
@@ -256,8 +266,35 @@ final class Recorder {
         store.interruptCleaning()
         guard await open(), isCurrent(), let source = mac.source(front, rules) else { return }
         copied.source = source
+        // Finding out its size can take a process of its own, and time. Meanwhile others can be read.
+        let size = copied.kind == .image ? measure(copied) : nil
+        guard size != nil || unsaved > 0 else { return await store(copied, size: nil) }
+        unsaved += 1
+        storing = Task { [before = storing, copied] in
+            await before?.value
+            await store(copied, size: size)
+            unsaved -= 1
+        }
+    }
+
+    private func measure(_ copied: Copied) -> Task<CGSize?, Never>? {
+        guard let data = copied.forms.first?.data else { return nil }
+        let task = Task { [helper] in await helper.size(of: data) }
+        measuring.insert(task)
+        if isEnding { task.cancel() }
+        return task
+    }
+
+    /// Saves `copied`, whose size may still be found out.
+    private func store(_ copied: Copied, size: Task<CGSize?, Never>?) async {
+        let found = await size?.value
+        if let size {
+            measuring.remove(size)
+            // A rewrite may have begun meanwhile.
+            store.interruptCleaning()
+        }
         do {
-            let clip = try await store.save(copied)
+            let clip = try await store.save(copied, size: found)
             hasFailed = false
             settle()
             if settings.playsSound { mac.playSound() }
@@ -348,13 +385,16 @@ extension Recorder {
 
     // MARK: Quitting
 
-    /// Ends all it does, and waits for the copy that is being saved. For when Gauge quits.
+    /// Ends all it does, and waits for the copies that are being saved. For when Gauge quits.
     func flush() async {
         isEnding = true
         // The store does one thing after the other, and writing its file anew can take seconds.
         store.interruptCleaning()
         schedule()
         stopCleaning()
+        // Without their sizes the pictures are saved at once.
+        for task in measuring { task.cancel() }
         await saving?.value
+        await storing?.value
     }
 }

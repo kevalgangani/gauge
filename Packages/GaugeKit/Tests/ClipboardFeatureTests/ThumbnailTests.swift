@@ -195,7 +195,7 @@ import os
                 icon: SampleClips.iconPicture, id)
             let link = try #require(await harness.store.clip(id))
             let form = ClipForm(type: "public.png", data: try #require(SampleClips.chartPicture))
-            let image = try await harness.store.save(
+            let image = try await harness.store.saveMeasured(
                 Copied(kind: .image, text: "", forms: [form], source: SampleClips.preview))
             for clip in [link, image] {
                 let pictures = CardPictures(store: harness.store, icons: AppIcons())

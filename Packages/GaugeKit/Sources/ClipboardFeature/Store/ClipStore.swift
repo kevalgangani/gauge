@@ -146,7 +146,9 @@ actor ClipStore {
 
     /// Saves `copied` in front of all others. What is there already moves to the front with the new date, forms and
     /// source. It keeps its name, pin, collection, image text and preview, and stays shown if the user said so.
-    func save(_ copied: Copied) throws -> Clip {
+    /// `size` is the one that a picture is shown in, if it is known: finding it out isn't for the store, which does one
+    /// thing after the other.
+    func save(_ copied: Copied, size: CGSize? = nil) throws -> Clip {
         try changing { database, edit in
             let found = try database.rows("SELECT id FROM clips WHERE digest = ?", copied.digest) { $0.int64(at: 0) }
             let id: Int64
@@ -158,7 +160,7 @@ actor ClipStore {
                     copied.kind.rawValue)
                 id = try database.scalarInteger("SELECT last_insert_rowid()") ?? 0
             }
-            try setContent(copied, of: id, in: database, &edit)
+            try setContent(copied, size: size, of: id, in: database, &edit)
             try database.run(
                 """
                 UPDATE clips SET sourceID = ?, sourceName = ?, isOtherDevice = ?,

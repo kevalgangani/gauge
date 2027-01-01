@@ -10,6 +10,8 @@ struct CardPicture<Placeholder: View>: View {
     }
 
     let source: Source
+    /// Whether it fills its place whatever its shape is. Otherwise it keeps its shape and is never enlarged.
+    var fills = true
     /// When its item was last used. The newest are loaded first.
     let date: Date
     /// Gets whether it is still loading.
@@ -24,7 +26,12 @@ struct CardPicture<Placeholder: View>: View {
         // Not a group: that is nothing at all while the placeholder is empty, and then the task never begins.
         ZStack {
             if let picture {
-                Image(decorative: picture, scale: scale).resizable()
+                if fills {
+                    Image(decorative: picture, scale: scale).resizable()
+                } else {
+                    Image(decorative: picture, scale: scale).resizable().scaledToFit()
+                        .frame(maxWidth: CGFloat(picture.width) / scale, maxHeight: CGFloat(picture.height) / scale)
+                }
             } else {
                 placeholder(isLoading)
             }

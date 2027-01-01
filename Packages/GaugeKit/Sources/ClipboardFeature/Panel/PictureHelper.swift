@@ -14,13 +14,20 @@ actor PictureHelper {
 
     /// What starts the process, before the width and height wanted and whether it fills them.
     static let argument = "--make-picture-small"
+    /// What comes in place of those when only the size of the picture is wanted.
+    private static let sizeOnly = "size"
     /// What the process ends with when it can't open the picture, and when that takes too much memory.
     private static let (unreadable, tooMuchMemory): (Int32, Int32) = (65, 71)
     /// The most memory the process may take, in bytes. A photo of a phone needs less than 20 MB.
     static let mostMemory: UInt64 = 300_000_000
 
+    /// The most bytes that an answer with a size can have.
+    private static let mostOfSize = 100
+
     private let program: URL?
     private let timeout: Duration
+    /// How long it may take to find out a size.
+    private let sizeTimeout: Duration
     private let queue = PictureQueue()
     /// Those it couldn't make small. They aren't tried again until Gauge restarts.
     private var failed: Set<Name> = []
@@ -29,9 +36,13 @@ actor PictureHelper {
     /// Another number each time something is forgotten.
     private var round = 0
 
-    /// The process is one of `program`. It has `timeout`, and a second more before it is killed.
-    init(program: URL? = Bundle.main.executableURL, timeout: Duration = .seconds(9)) {
-        (self.program, self.timeout) = (program, timeout)
+    /// The process is one of `program`. It has `timeout`, or `sizeTimeout` when only a size is wanted, and a second
+    /// more before it is killed.
+    init(
+        program: URL? = Bundle.main.executableURL, timeout: Duration = .seconds(9),
+        sizeTimeout: Duration = .seconds(2)
+    ) {
+        (self.program, self.timeout, self.sizeTimeout) = (program, timeout, sizeTimeout)
     }
 
     func hasFailed(_ name: Name) -> Bool { failed.contains(name) }
@@ -86,20 +97,35 @@ actor PictureHelper {
         return nil
     }
 
+    private func answer(to data: Data, _ wanted: PictureSize) async throws -> Data? {
+        let arguments =
+            [wanted.room.width, wanted.room.height].map { String(Int($0)) } + [wanted.fills ? "fill" : "fit"]
+        return try await answer(to: data, arguments, within: timeout, most: PictureDecoder.mostBytes(wanted))
+    }
+
+    /// The size that the picture `data` is shown in; nil when there is none, or it takes too long to find out. Most
+    /// of them need no process. This waits for none of the pictures that are made small.
+    @concurrent nonisolated func size(of data: Data) async -> CGSize? {
+        let (size, isForeign) = CopiedPicture.size(of: data)
+        guard isForeign else { return size }
+        let answer = try? await answer(to: data, [Self.sizeOnly], within: sizeTimeout, most: Self.mostOfSize)
+        return answer.flatMap { $0 }.flatMap(PictureDecoder.size(inAnswer:))
+    }
+
     /// What the process prints; nil when it doesn't end as it should. Throws when the task was cancelled, or when it
     /// couldn't be started.
-    private func answer(to data: Data, _ wanted: PictureSize) async throws -> Data? {
+    private nonisolated func answer(
+        to data: Data, _ arguments: [String], within timeout: Duration, most: Int
+    ) async throws -> Data? {
         guard let program else { throw CocoaError(.fileNoSuchFile) }
         try Task.checkCancellation()
         let process = Process()
         process.executableURL = program
-        process.arguments =
-            [Self.argument] + [wanted.room.width, wanted.room.height].map { String(Int($0)) }
-            + [wanted.fills ? "fill" : "fit"]
+        process.arguments = [Self.argument] + arguments
         process.standardError = FileHandle.nullDevice
         process.qualityOfService = .userInitiated
-        let helper = try HelperProcess(starting: process, input: data, most: PictureDecoder.mostBytes(wanted))
-        let deadline = Task { [timeout] in
+        let helper = try HelperProcess(starting: process, input: data, most: most)
+        let deadline = Task {
             // What the Mac sleeps doesn't count.
             try await SuspendingClock().sleep(for: timeout)
             helper.stop()
@@ -122,7 +148,8 @@ actor PictureHelper {
     static func runIfAsked(_ arguments: [String] = CommandLine.arguments) {
         guard arguments.dropFirst().first == argument else { return }
         // Going on would start a second Gauge.
-        guard let wanted = wanted(arguments.dropFirst(2)) else { exit(EX_USAGE) }
+        let (rest, wanted) = (arguments.dropFirst(2), wanted(arguments.dropFirst(2)))
+        guard wanted != nil || rest.elementsEqual([sizeOnly]) else { exit(EX_USAGE) }
         HelperLife.endWithParent()
         // Before the picture is there.
         let watch = MemoryWatch(limit: mostMemory) { _exit(tooMuchMemory) }
@@ -143,9 +170,11 @@ actor PictureHelper {
         return PictureSize(room: CGSize(width: sides[0], height: sides[1]), fills: way == "fill")
     }
 
-    /// What the process prints about the picture in `data`; nil when it can't open that.
-    static func reply(to data: Data, _ wanted: PictureSize) -> Data? {
-        PictureDecoder.source(data).flatMap { PictureDecoder.decode($0.source, wanted) }
-            .flatMap(PictureDecoder.answer)
+    /// What the process prints about the picture in `data`, with nil as `wanted` only its size; nil when it can't open
+    /// that.
+    static func reply(to data: Data, _ wanted: PictureSize?) -> Data? {
+        guard let (source, _) = PictureDecoder.source(data) else { return nil }
+        guard let wanted else { return PictureDecoder.answer(sizeOf: source) }
+        return PictureDecoder.decode(source, wanted).flatMap(PictureDecoder.answer)
     }
 }

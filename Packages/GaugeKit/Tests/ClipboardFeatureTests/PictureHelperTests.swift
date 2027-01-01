@@ -211,6 +211,8 @@ import os
         #expect(
             PictureHelper.reply(to: Self.webP, Self.wanted).flatMap { PictureDecoder.source($0) }?.type == "public.png")
         #expect(PictureHelper.reply(to: Data("no picture".utf8), Self.wanted) == nil)
+        #expect(PictureHelper.reply(to: data, nil) == Data("600 300".utf8))
+        #expect(PictureHelper.reply(to: Data("no picture".utf8), nil) == nil)
     }
 
     /// Going on would start a second Gauge.
@@ -219,6 +221,9 @@ import os
             PictureHelper.runIfAsked(["Gauge", "--make-picture-small", "0", "30", "fit"])
         }
         await #expect(processExitsWith: .exitCode(64)) { PictureHelper.runIfAsked(["Gauge", "--make-picture-small"]) }
+        await #expect(processExitsWith: .exitCode(64)) {
+            PictureHelper.runIfAsked(["Gauge", "--make-picture-small", "size", "30", "fit"])
+        }
         PictureHelper.runIfAsked(["Gauge", "--something-else", "0", "30", "fit"])
         PictureHelper.runIfAsked(["Gauge"])
     }

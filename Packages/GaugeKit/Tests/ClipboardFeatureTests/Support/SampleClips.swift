@@ -119,7 +119,8 @@ extension PanelHarness {
             picture.map { ClipForm(type: NSPasteboard.PasteboardType.png.rawValue, data: $0) }
             ?? ClipForm(plainText: text)
         store.wait(1)
-        return try await store.store.save(Copied(kind: kind, text: text, forms: [form], source: source)).id
+        let copied = Copied(kind: kind, text: text, forms: [form], source: source)
+        return try await (picture == nil ? store.store.save(copied) : store.store.saveMeasured(copied)).id
     }
 
     /// Fills the history as in the mockup, the last one newest, with `collections` of their own.

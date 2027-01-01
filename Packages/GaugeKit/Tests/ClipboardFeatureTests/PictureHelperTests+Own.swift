@@ -1,10 +1,12 @@
 import CoreGraphics
 import Foundation
+import ImageIO
 import Testing
 
 @testable import ClipboardFeature
 
-/// Which pictures Gauge decodes itself: a JPEG and a still PNG. Any other goes to the helper, however small it is.
+/// Which pictures Gauge decodes itself: a JPEG with few notes, and what is left of a PNG without all but the picture.
+/// Any other goes to the helper, however small it is.
 extension PictureHelperTests {
     /// How often the helper is started for a card with the picture `data`.
     private func starts(for data: Data) async throws -> Int {
@@ -48,77 +50,61 @@ extension PictureHelperTests {
         }
     }
 
-    // MARK: Animated PNGs
+    // MARK: What is in the files
 
-    /// What can be put into a PNG.
-    enum Part {
-        /// Says that it is animated, with so many frames.
-        case animation(frames: UInt32)
-        case frame(UInt32)
-        /// The picture itself.
-        case picture
+    private static func chunk(_ name: String, _ numbers: [UInt32]) -> MadeUpPNG.Chunk {
+        let bytes = numbers.flatMap { number in [24, 16, 8, 0].map { UInt8(truncatingIfNeeded: number >> $0) } }
+        return MadeUpPNG.Chunk(name: name, content: Data(bytes))
+    }
 
-        func data(_ width: UInt32, _ height: UInt32, picture: Data) -> Data {
-            switch self {
-            case .animation(let frames): PictureHelperTests.part("acTL", PictureHelperTests.bytes([frames, 0]))
-            case .frame(let number):
-                PictureHelperTests.part(
-                    "fcTL", PictureHelperTests.bytes([number, width, height, 0, 0]) + Data([0, 1, 0, 10, 0, 0]))
-            case .picture: picture
-            }
+    /// ImageIO puts their frames together, with up to 16 bytes for each pixel, and refuses those with no frames. What
+    /// is left of them in Gauge is the one picture.
+    @Test(arguments: [UInt32(0), 1, 2]) func anAnimatedPNGIsAStillOneInGauge(_ frames: UInt32) async throws {
+        var png = MadeUpPNG(try Self.picture(50, 50))
+        png.insert(Self.chunk("acTL", [frames, 0]))
+        // Its number, size and place, and how long it is shown.
+        png.insert(Self.chunk("fcTL", [0, 50, 50, 0, 0, 0x0001_000A]))
+        #expect(try await starts(for: png.data) == 0)
+        let source = try #require(CopiedPicture.cleanedPNG(png.data))
+        let properties = try #require(CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any])
+        let about = try #require(properties[kCGImagePropertyPNGDictionary] as? [CFString: Any])
+        #expect(about[kCGImagePropertyAPNGDelayTime] == nil)
+    }
+
+    /// One that breaks off, and one of which nobody knows what it would take.
+    @Test func aPNGThatCantBeCleanedOrHasNoSizeGoesToIt() async throws {
+        #expect(try await starts(for: try Self.picture(50, 50).dropLast(12)) == 1)
+        var png = MadeUpPNG(try Self.picture(50, 50))
+        png.chunks[0] = Self.chunk("IHDR", [60_000_000, 50])
+        png.chunks[0].content += Data([8, 0, 0, 0, 0])
+        #expect(try await starts(for: png.data) == 1)
+    }
+
+    @Test func aJPEGWithManyNotesGoesToIt() async throws {
+        #expect(try await starts(for: try #require(PackedPicture.jpeg(words: 2_000))) == 0)
+        #expect(try await starts(for: try #require(PackedPicture.jpeg(words: 20_000))) == 1)
+    }
+
+    @Test func aJPEGIsLookedThroughToItsPicture() throws {
+        let data = try Self.picture(50, 50, type: "public.jpeg")
+        func part(_ kind: UInt8, _ count: Int, _ name: String = "") -> Data {
+            Data([0xFF, kind, UInt8((count + 2) >> 8), UInt8((count + 2) & 255)]) + Data(name.utf8)
+                + Data(count: count - name.utf8.count)
         }
-    }
-
-    private static func bytes(_ numbers: [UInt32]) -> Data {
-        Data(numbers.flatMap { number in [24, 16, 8, 0].map { UInt8(truncatingIfNeeded: number >> $0) } })
-    }
-
-    /// A part of a PNG, with its checksum.
-    private static func part(_ name: String, _ content: Data) -> Data {
-        let named = Data(name.utf8) + content
-        var sum = UInt32.max
-        for byte in named {
-            sum ^= UInt32(byte)
-            for _ in 0..<8 { sum = (sum >> 1) ^ (sum & 1 == 1 ? 0xEDB8_8320 : 0) }
+        func many(_ name: String) -> Data { (0..<9).reduce(Data()) { all, _ in all + part(0xE2, 65_000, name) } }
+        func with(_ parts: Data...) -> Bool {
+            CopiedPicture.hasFewNotes(data.prefix(2) + parts.reduce(Data(), +) + data.dropFirst(2))
         }
-        return bytes([UInt32(content.count)]) + named + bytes([~sum])
-    }
-
-    /// A PNG of 50 x 50 with these parts. It says it is `width` wide.
-    private static func png(_ parts: [Part], width: UInt32 = 50) throws -> Data {
-        let still = try picture(50, 50)
-        // The signature has 8 bytes, the header after it 25, and the end 12.
-        let start = try #require(still.range(of: Data("IDAT".utf8))).lowerBound - 4
-        let picture = still[start..<(still.count - 12)]
-        let header = part("IHDR", bytes([width, 50]) + still[24..<29])
-        return still.prefix(8) + header + parts.map { $0.data(50, 50, picture: picture) }.reduce(Data(), +)
-            + still.suffix(12)
-    }
-
-    /// ImageIO puts their frames together, which takes up to 16 bytes for each pixel. One frame is enough for that.
-    @Test(arguments: [
-        [Part.animation(frames: 1), .frame(0), .picture], [.animation(frames: 1), .picture],
-        [.frame(0), .animation(frames: 1), .picture], [.animation(frames: 1), .picture, .frame(0)],
-        [.animation(frames: 1), .animation(frames: 1), .frame(0), .picture],
-        [.animation(frames: 1), .animation(frames: 0), .frame(0), .picture],
-    ]) func anAnimatedPNGGoesToIt(_ parts: [Part]) async throws {
-        #expect(try await starts(for: Self.png(parts)) == 1)
-    }
-
-    /// ImageIO takes the first two for still, and can't open the others.
-    @Test(arguments: [
-        ([Part.picture], 0), ([.frame(0), .picture], 0), ([.animation(frames: 0), .frame(0), .picture], 1),
-        ([.frame(0), .picture, .animation(frames: 1)], 1),
-    ]) func onlyAPNGThatIsStillForSureIsDecodedInGauge(_ parts: [Part], _ count: Int) async throws {
-        #expect(try await starts(for: Self.png(parts)) == count)
-    }
-
-    /// Nobody knows what it would take.
-    @Test func oneWithoutASizeGoesToIt() async throws {
-        let data = try Self.png([.picture], width: 60_000_000)
-        let found = try #require(PictureDecoder.source(data))
-        #expect(found.type == "public.png")
-        #expect(!PictureDecoder.isOwn(found.source, found.type))
-        #expect(try await starts(for: data) == 1)
+        #expect(with())
+        #expect(with(part(0xE1, 65_000), part(0xED, 65_000)))
+        let most = [0xE1, 0xED, 0xFE, 0xE1].reduce(Data()) { $0 + part($1, 65_000) }
+        #expect(with(most) && !with(most, part(0xE1, 9_000)))
+        // A profile for printing, and something else in its place.
+        #expect(with(many("ICC_PROFILE\0")) && !with(many("MPF\0")))
+        // Something between two parts, a length that is none, and an end in the middle.
+        #expect(!with(Data([0])) && !with(Data([0xFF, 0xFF])) && !with(Data([0xFF, 0xE1, 0, 1])))
+        #expect(!CopiedPicture.hasFewNotes(data.prefix(30)) && !CopiedPicture.hasFewNotes(Data()))
+        // The same in the middle of other data.
+        #expect(CopiedPicture.hasFewNotes((Data([1, 2, 3]) + data).dropFirst(3)))
     }
 }
