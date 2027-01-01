@@ -196,6 +196,7 @@ extension ClipErasingTests {
             }
             // This one surely doesn't begin.
             try await store.delete([try await harness.save("last").id])
+            harness.wait(3_600)
             let request = await store.interrupter.request()
             store.interruptCleaning()
             try await store.clean(keepsFor: nil, limit: .max, since: request)
@@ -203,6 +204,7 @@ extension ClipErasingTests {
             thread.cancel()
             while !thread.isFinished { usleep(1_000) }
             // Nothing is left of the calls.
+            harness.wait(3_600)
             try await store.clean(keepsFor: nil, limit: .max)
             #expect(try probe.scalarInteger(ClipSchema.owesRewrite) == nil)
             #expect(try await store.count(.all, kind: nil, matching: "name") == 100)
