@@ -40,7 +40,7 @@ enum CardText {
         switch clip.kind {
         case .image: return ""
         case .text, .color: return start(of: clip.excerpt)
-        case .link: return start(of: linkTitle(of: clip) ?? site(of: clip.excerpt))
+        case .link: return start(of: linkTitle(of: clip) ?? site(of: clip))
         case .files:
             let names = fileNames(of: clip)
             let more = names.count > namedFiles ? [moreFiles(than: namedFiles, in: clip)] : []
@@ -89,49 +89,6 @@ enum CardText {
         formatter.unitsStyle = isSpoken ? .full : .short
         formatter.formattingContext = isSpoken ? .middleOfSentence : .beginningOfSentence
         return formatter.localizedString(for: now.timeIntervalSince(date) < 60 ? now : date, relativeTo: now)
-    }
-
-    // MARK: Links
-
-    /// The title of the page, if it is known.
-    static func linkTitle(of clip: Clip) -> String? {
-        guard let preview = clip.preview, [.ready, .noImage].contains(preview.state) else { return nil }
-        let title = preview.title?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        return title.isEmpty ? nil : title
-    }
-
-    /// The name of the site that `address` leads to. It is the one the browser would open, and not what a page says.
-    static func site(of address: String) -> String {
-        guard let host = URL(string: address)?.host()?.lowercased(), !host.isEmpty else { return address }
-        return host.hasPrefix("www.") ? String(host.dropFirst(4)) : host
-    }
-
-    /// The address of a link as its card shows it. One that Gauge doesn't open can have a key to an account in it, so
-    /// what it carries is covered.
-    static func address(of clip: Clip) -> String {
-        guard clip.preview?.state == .skipped else { return clip.excerpt }
-        var (rest, covered) = (clip.excerpt[...], "")
-        if let scheme = rest.range(of: "://") {
-            covered = String(rest[..<scheme.upperBound])
-            rest = rest[scheme.upperBound...]
-        }
-        let host = rest.prefix { !"/?#".contains($0) }
-        // not a text: covers the name and password before the site's own name.
-        covered += host.lastIndex(of: "@").map { dots(8) + host[$0...] } ?? String(host)
-        rest = rest[host.endIndex...]
-        let path = rest.prefix { !"?#".contains($0) }
-        covered += path
-        rest = rest[path.endIndex...]
-        if rest.first == "?" {
-            let query = rest.dropFirst().prefix { $0 != "#" }
-            covered += "?" + query.split(separator: "&").map(coveredItem).joined(separator: "&")
-            rest = rest[query.endIndex...]
-        }
-        return rest.isEmpty ? covered : covered + "#" + dots(8)
-    }
-
-    private static func coveredItem(_ item: Substring) -> String {
-        item.firstIndex(of: "=").map { item[...$0] + dots(8) } ?? dots(8)
     }
 
     /// Dots in place of what isn't shown.

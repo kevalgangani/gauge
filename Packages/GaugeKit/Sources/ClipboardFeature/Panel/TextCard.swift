@@ -11,8 +11,10 @@ struct TextCard: View {
 
     var body: some View {
         let isCode = CardText.looksLikeCode(text)
-        // Empty lines at the start would leave the card blank.
-        let start = text.drop(while: \.isNewline).prefix(Self.limit)
+        // Empty lines at the start would leave the card blank. Spaces before the first letter are kept, as in code.
+        let space = text.prefix(while: \.isWhitespace)
+        let start = text[(space.lastIndex(where: \.isNewline).map(text.index(after:)) ?? text.startIndex)...]
+            .prefix(Self.limit)
         Text(verbatim: String(start))
             .font(isCode ? .system(size: 12, design: .monospaced) : .body)
             .lineSpacing(3)

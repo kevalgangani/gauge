@@ -65,6 +65,8 @@ final class CardMenuView: NSView {
 @MainActor
 final class StripScroller {
     private weak var place: NSView?
+    /// How far the strip was scrolled from its first card.
+    private var start: CGFloat = 0
 
     /// Goes into the strip, to find the scroll view around it.
     var finder: some View { Finder(scroller: self).accessibilityHidden(true) }
@@ -81,21 +83,46 @@ final class StripScroller {
         func updateNSView(_ view: NSView, context: Context) { scroller.place = view }
     }
 
-    /// Keeps the cards in sight where they are when items come or go before them. At the start of the strip it does
-    /// nothing, so a new item is seen.
-    ///
-    /// `width`: what each card takes, with the gap. `edge`: what is before the first. `isMirrored`: whether that is at
-    /// the right.
-    func keepInPlace(_ old: [Int64], _ new: [Int64], width: CGFloat, edge: CGFloat, isMirrored: Bool) {
+    /// Notes how far the strip is scrolled, before it gets other cards. To be called while SwiftUI makes them.
+    /// `isMirrored`: whether the strip begins at the right.
+    func note(isMirrored: Bool) {
         guard let strip = place?.enclosingScrollView, let whole = strip.documentView?.frame.width else { return }
         let sight = strip.contentView.bounds
-        let start = isMirrored ? whole - sight.maxX : sight.minX
-        let index = Int((start - edge) / width)
-        guard start > edge, old.indices.contains(index), let now = new.firstIndex(of: old[index]) else { return }
-        // When the strip gets its new length, SwiftUI keeps what is before the sight as long as it is now.
-        let distance = CGFloat(now - index) * width
-        strip.contentView.setBoundsOrigin(CGPoint(x: sight.minX + (isMirrored ? -distance : distance), y: sight.minY))
+        start = isMirrored ? whole - sight.maxX : sight.minX
+    }
+
+    /// Keeps the cards in sight where they were when ``note(isMirrored:)`` was called last, though items came or went
+    /// before them, by the first that stayed in its row. At the start of the strip it does nothing, so a new item is
+    /// seen.
+    ///
+    /// SwiftUI does so by itself at times, and at others not. So this goes to a place and not by a distance, and only
+    /// once for each new list: at worst the strip jumps. `width`: what each card takes, with the gap. `edge`: what is
+    /// before the first.
+    func keepInPlace(_ old: [Int64], _ new: [Int64], width: CGFloat, edge: CGFloat, isMirrored: Bool) {
+        guard let strip = place?.enclosingScrollView, let whole = strip.documentView?.frame.width, start > edge
+        else { return }
+        let sight = strip.contentView.bounds
+        let inSight = Int((start - edge) / width)...Int((start - edge + sight.width) / width)
+        guard let moved = Self.shift(of: inSight, old, new) else { return }
+        let start = min(max(start + CGFloat(moved) * width, 0), max(whole - sight.width, 0))
+        strip.contentView.setBoundsOrigin(
+            CGPoint(x: isMirrored ? whole - sight.width - start : start, y: sight.minY))
         strip.reflectScrolledClipView(strip.contentView)
+    }
+
+    /// How many places the first card at `places` of `old` that stayed in its row went on; nil when none did.
+    private static func shift(of places: ClosedRange<Int>, _ old: [Int64], _ new: [Int64]) -> Int? {
+        let now = Dictionary(new.enumerated().map { ($1, $0) }, uniquingKeysWith: { first, _ in first })
+        var gone = old.prefix(places.lowerBound).count { now[$0] == nil }
+        for index in places where old.indices.contains(index) {
+            guard let place = now[old[index]] else {
+                gone += 1
+                continue
+            }
+            // One whose item was used again went to the front, past more than what was deleted.
+            if place >= index - gone { return place - index }
+        }
+        return nil
     }
 
     static func move(_ strip: NSScrollView, by distance: CGFloat) {

@@ -103,8 +103,10 @@ import Testing
             try await harness.open(with: "a", "b", "c")
             try harness.select("c", "a")
             let found = try await host(harness.model).elements()
-            let marked = found.filter { $0.isSelected && $0.label.hasPrefix("Text, ") }.map { $0.label.prefix(7) }
-            #expect(marked == ["Text, c", "Text, a"])
+            let marked = found.filter { $0.isSelected && $0.label.hasPrefix("Text, ") }
+            #expect(marked.map { $0.label.prefix(7) } == ["Text, c", "Text, a"])
+            // The one the keys move from is told from the others.
+            #expect(marked.map(\.text) == ["", "current item"])
             #expect(found.contains { $0.text == "2 selected" })
         }
     }
@@ -143,6 +145,9 @@ import Testing
                     "Quick Look", "Pin", "Collection", "Travel", "Work", "New Collection…", "Delete",
                 ])
             let menu = ClipMenu(model: model, ids: model.selection).menu()
+            // Return and Space choose the line that is marked, and no other.
+            #expect(
+                !menu.items.contains { ["\r", " "].contains($0.keyEquivalent) && $0.keyEquivalentModifierMask.isEmpty })
             #expect(menu.items.filter { $0.state == .on }.map(\.title) == ["Travel"])
             model.select(model.clips[1].id, extending: true, range: false)
             #expect(menuTitles(model).first == "Paste 2 Items")

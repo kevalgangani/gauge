@@ -62,10 +62,11 @@ struct ClipMenu {
 
     // MARK: The menu
 
-    /// The keys the panel has for an action, to be shown beside it.
+    /// The keys the panel has for an action, to be shown beside it. Not Return for Paste and Space for Quick Look: in
+    /// an open menu these choose the line that is marked.
     private static let keys: [PanelAction: (String, NSEvent.ModifierFlags)] = [
-        .paste: ("\r", []), .pastePlain: ("\r", .shift), .copy: ("c", .command), .edit: ("e", .command),
-        .quickLook: (" ", []), .pin: ("p", .command), .unpin: ("p", .command), .delete: ("\u{8}", .command),
+        .pastePlain: ("\r", .shift), .copy: ("c", .command), .edit: ("e", .command),
+        .pin: ("p", .command), .unpin: ("p", .command), .delete: ("\u{8}", .command),
     ]
 
     func menu() -> NSMenu {

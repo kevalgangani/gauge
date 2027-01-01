@@ -81,11 +81,15 @@ struct CardView: View {
         .frame(minHeight: 100, idealHeight: Self.size.height, maxHeight: Self.size.height)
         .background(CardBackground())
         .clipShape(shape)
+        .background { CardShadow() }
         .overlay { shape.strokeBorder(edge, lineWidth: 1) }
         .overlay(alignment: .topTrailing) { if state.isOneOfSeveral, state.mark != .none { tick } }
         .overlay { CardMark(mark: state.mark) }
         .contentShape(shape)
         .accessibilityElement(children: .ignore)
+        .accessibilityValue(
+            state.mark == .focused && state.isOneOfSeveral ? Text("current item", bundle: .module) : Text(verbatim: "")
+        )
         .accessibilityLabel(
             Text(
                 verbatim: CardText.spoken(
@@ -117,6 +121,25 @@ struct CardView: View {
             case .files: FilesCard(clip: clip, isMissing: state.isMissing)
             case .color: ColorCard(code: clip.excerpt)
             }
+        }
+    }
+}
+
+extension ShapeStyle where Self == Color {
+    /// For what matters less. The system's secondary color is too pale for small letters in light: this has more than
+    /// 4.5:1, and like that one it gets stronger with Increase Contrast.
+    /// Within it, `.primary` is this color too, and `Color.primary` the strong one.
+    static var quiet: Color { Color(nsColor: .labelColor).opacity(0.7) }
+}
+
+/// A soft shadow under a card, of plain shapes: a blurred one would be drawn anew while the strip moves.
+private struct CardShadow: View {
+    var body: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: CardView.radius + 1, style: .continuous).fill(.black.opacity(0.03))
+                .padding(-1).offset(y: 1.5)
+            RoundedRectangle(cornerRadius: CardView.radius, style: .continuous).fill(.black.opacity(0.06))
+                .offset(y: 1)
         }
     }
 }
@@ -162,14 +185,14 @@ struct HiddenCard: View {
     var body: some View {
         VStack(spacing: 7) {
             Image(systemName: "lock.fill").font(.system(size: 20)).accessibilityHidden(true)
-            Text(verbatim: CardText.dots(12)).font(.body.weight(.semibold)).tracking(1).foregroundStyle(.primary)
+            Text(verbatim: CardText.dots(12)).font(.body.weight(.semibold)).tracking(1).foregroundStyle(Color.primary)
                 .accessibilityHidden(true)
             VStack(spacing: 2) {
-                Text(verbatim: CardText.hiddenName(of: kind)).fontWeight(.semibold).foregroundStyle(.primary)
+                Text(verbatim: CardText.hiddenName(of: kind)).fontWeight(.semibold).foregroundStyle(Color.primary)
                 Text("Looks like a password or key", bundle: .module)
             }
         }
-        .foregroundStyle(.secondary)
+        .foregroundStyle(.quiet)
         .multilineTextAlignment(.center)
         .padding(12)
         .frame(maxWidth: .infinity, maxHeight: .infinity)

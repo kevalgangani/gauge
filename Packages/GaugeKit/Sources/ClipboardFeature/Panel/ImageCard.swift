@@ -12,7 +12,7 @@ struct ImageCard: View {
             Color(nsColor: .secondarySystemFill)
             CardPicture(source: .clip(clip.id, side: fit.side)) { isLoading in
                 if !isLoading {
-                    Image(systemName: "photo").font(.system(size: 28)).foregroundStyle(.secondary)
+                    Image(systemName: "photo").font(.system(size: 28)).foregroundStyle(.quiet)
                         .accessibilityHidden(true)
                 }
             }

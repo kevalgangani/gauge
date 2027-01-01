@@ -20,7 +20,7 @@ struct FilesCard: View {
                     }
                 }
                 if names.count > shown || clip.characterCount > Clip.excerptLimit {
-                    Text(verbatim: CardText.moreFiles(than: shown, in: clip)).foregroundStyle(.secondary)
+                    Text(verbatim: CardText.moreFiles(than: shown, in: clip)).foregroundStyle(.quiet)
                         .padding(.leading, 25)
                 }
             }
@@ -32,7 +32,7 @@ struct FilesCard: View {
                 } icon: {
                     Image(systemName: "questionmark.folder").accessibilityHidden(true)
                 }
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.quiet)
             }
         }
         .padding(12)

@@ -139,6 +139,9 @@
     "Copy Text from Image" : {
       "comment" : "Clipboard, the panel with everything that was copied, menu of a card, and read by VoiceOver: a command for a picture. Finds the text in the picture and copies it."
     },
+    "current item" : {
+      "comment" : "Clipboard, the panel with everything that was copied. VoiceOver says it after a card when several are selected: the one the arrow keys move from, and not only one of the selected ones."
+    },
     "Delete" : {
       "comment" : "Clipboard, the panel with everything that was copied, menu of a card, and read by VoiceOver: a command. Deletes the items from the history."
     },
@@ -355,16 +358,13 @@
       "comment" : "Clipboard settings: a switch. Whether the tool's icon is in the menu bar."
     },
     "Text" : {
-      "comment" : "Clipboard, the panel with everything that was copied. VoiceOver says it first of a card: the kind of item. In lists of kinds the same words are in the plural."
+      "comment" : "Clipboard, the panel with everything that was copied. VoiceOver says it first of a card: the kind of item. In lists of kinds the same words are in the plural. Also in the menu that limits the list to one kind."
     },
     "Text in image: %@" : {
       "comment" : "Clipboard, the panel with everything that was copied, on a card: at the bottom of a picture, when the search found words in it. %@ is the text with those words."
     },
     "text in image: %@" : {
       "comment" : "Clipboard, the panel with everything that was copied. VoiceOver says it as a part of a card, between commas, as in 'Link, Destinations on the rise, from Safari, 2 minutes ago': the words the search found in a picture. %@ is the text with those words."
-    },
-    "Texts" : {
-      "comment" : "Clipboard, the panel with everything that was copied, the menu that limits the list to one kind: copied texts."
     },
     "That couldn't be copied" : {
       "comment" : "Clipboard, a notice on the screen for a few seconds: what the user chose couldn't be put on the clipboard."

@@ -86,7 +86,9 @@ import Testing
         case .ready: #expect(found == ["Destinations on the rise", "example.com"])
         // Its icon takes the picture's place.
         case .noImage: #expect(found == ["E", "Destinations on the rise", "example.com"])
-        case .unreachable, .skipped: #expect(found == ["example.com", SampleClips.coast])
+        case .unreachable: #expect(found == ["example.com", SampleClips.coast])
+        case .skipped:
+            #expect(found == ["example.com", "https://www.example.com/places/" + CardText.dots(8)])
         }
     }
 
@@ -97,22 +99,68 @@ import Testing
             ])
     }
 
-    @Test func whatASkippedLinkCarriesIsCovered() {
-        func address(_ text: String, _ state: LinkPreview.State? = .skipped) -> String {
-            CardText.address(of: SampleClips.link(text, state))
+    /// What can be a key is covered, wherever in the address it is.
+    @Test(arguments: [
+        ("https://accounts.example.com/reset?token=abc&b=2#part", "https://accounts.example.com/reset?token=*&b=*#*"),
+        ("https://me:pass@example.com:8080/login", "https://*@example.com:8080/login"),
+        ("https://me@example.com", "https://*@example.com"),
+        ("https://example.com/reset/Zk3vQ9xT2b/", "https://example.com/reset/*/"),
+        ("https://example.com/reset/qzxkvbtm", "https://example.com/reset/*"),
+        ("https://example.com/482913/confirm", "https://example.com/*/confirm"),
+        ("https://example.com/correct-horse-battery-staple", "https://example.com/*"),
+        ("https://example.com/Reset-Password", "https://example.com/Reset-Password"),
+        ("https://example.com/%61bc", "https://example.com/*"),
+        ("https://example.com/login;jsessionid=8F2A/more?x=1", "https://example.com/login;*?x=*"),
+        ("https://example.com/verify?c2VjcmV0dG9rZW4=", "https://example.com/verify?*"),
+        ("https://example.com/verify?c2VjcmV0dG9rZW4=a", "https://example.com/verify?*"),
+        ("https://example.com/verify?flag&token=", "https://example.com/verify?*&*"),
+        ("https://4f7a91c2be.login.example.com/", "https://*.login.example.com/"),
+        ("https://a1b2-c3d4.example.com/", "https://*.example.com/"),
+        ("https://www.mail2.example.com/", "https://www.mail2.example.com/"),
+        ("http://192.168.1.20/login", "http://192.168.1.20/login"),
+        ("http://router/login", "http://router/login"),
+    ]) func whatALinkThatIsNeverOpenedCarriesIsCovered(_ address: String, _ shown: String) {
+        let clip = SampleClips.link(address, .skipped)
+        #expect(CardText.address(of: clip) == shown.replacingOccurrences(of: "*", with: CardText.dots(8)))
+    }
+
+    /// Also where the site's name alone is shown or spoken.
+    @Test func aKeyInTheNameOfASiteIsCovered() async throws {
+        let clip = SampleClips.link("https://4f7a91c2be.example.com/login", .skipped)
+        #expect(try await !words(card(clip)).joined().contains("4f7a"))
+        #expect(try await !words(LinkCard(clip: clip)).joined().contains("4f7a"))
+    }
+
+    @Test func onlyThePasswordIsCoveredInOtherAddresses() {
+        for state in [nil, .waiting, .unreachable, .ready] as [LinkPreview.State?] {
+            func address(_ text: String) -> String { CardText.address(of: SampleClips.link(text, state)) }
+            #expect(address("https://example.com/a1b2c3;d?b=c#e") == "https://example.com/a1b2c3;d?b=c#e")
+            #expect(address("https://me:pa:ss@example.com/a@b") == "https://me:\(CardText.dots(8))@example.com/a@b")
+            #expect(address("https://me@example.com/a:b@c") == "https://me@example.com/a:b@c")
         }
-        let dots = CardText.dots(8)
-        #expect(
-            address("https://accounts.example.com/reset?token=abc&b=2#part")
-                == "https://accounts.example.com/reset?token=\(dots)&b=\(dots)#\(dots)")
-        #expect(address("https://me:pass@example.com/a") == "https://\(dots)@example.com/a")
-        #expect(address("https://example.com/a@b?flag") == "https://example.com/a@b?\(dots)")
-        #expect(address("https://example.com/a?b=c", .unreachable) == "https://example.com/a?b=c")
+    }
+
+    /// The user asked to see it.
+    @Test(arguments: [LinkPreview.State.skipped, .unreachable]) func aRevealedLinkShowsItsAddress(
+        _ state: LinkPreview.State
+    ) async throws {
+        let address = "https://me:pass@4f7a91c2be.example.com/reset/Zk3vQ9xT2b?c2VjcmV0dG9rZW4="
+        var clip = SampleClips.link(address, state)
+        clip.isSecret = true
+        #expect(CardText.address(of: clip) == address)
+        #expect(CardText.site(of: clip) == "4f7a91c2be.example.com")
+    }
+
+    @Test func theNameOfASiteIsTheHost() {
         #expect(CardText.site(of: "https://www.Example.com:8080/a") == "example.com")
         #expect(CardText.site(of: "not an address") == "not an address")
     }
 
     // MARK: Others
+
+    @Test func emptyLinesAtTheStartOfATextAreLeftOut() async throws {
+        #expect(try await words(TextCard(text: "\n  \n\t\r\n  indented\n\nmore")) == ["  indented\n\nmore"])
+    }
 
     @Test func aFoundWordInAPictureIsShown() async throws {
         var clip = SampleClips.clip(.image)

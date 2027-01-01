@@ -13,7 +13,7 @@ struct LinkCard: View {
             top.frame(maxWidth: .infinity).frame(height: Self.picture.height).clipped()
             VStack(alignment: .leading, spacing: 3) {
                 // What the site says, as plain text.
-                Text(verbatim: CardText.linkTitle(of: clip) ?? CardText.site(of: clip.excerpt))
+                Text(verbatim: CardText.linkTitle(of: clip) ?? CardText.site(of: clip))
                     .font(.system(size: 14, weight: .semibold))
                 below
             }
@@ -28,9 +28,9 @@ struct LinkCard: View {
             LoadingBar().frame(width: 162, height: 12).padding(.top, 5)
         } else {
             let isTitled = CardText.linkTitle(of: clip) != nil
-            Text(verbatim: isTitled ? CardText.site(of: clip.excerpt) : CardText.address(of: clip))
+            Text(verbatim: isTitled ? CardText.site(of: clip) : CardText.address(of: clip))
                 .font(.callout)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.quiet)
         }
     }
 
@@ -39,7 +39,7 @@ struct LinkCard: View {
         case .waiting: LoadingBar(radius: 0)
         case .ready:
             if let image = preview?.imageFile {
-                CardPicture(source: .preview(image, Self.picture)) { isLoading in
+                CardPicture(source: .preview(image, clip: clip.id, Self.picture)) { isLoading in
                     if isLoading { LinkGround() } else { LinkPlate { chain } }
                 }
                 .scaledToFill()
@@ -57,10 +57,10 @@ struct LinkCard: View {
 
     /// The site's own icon, or its first letter.
     @ViewBuilder private var siteIcon: some View {
-        let letter = Text(verbatim: CardText.site(of: clip.excerpt).prefix(1).uppercased())
+        let letter = Text(verbatim: CardText.site(of: clip).prefix(1).uppercased())
             .font(.system(size: 22, weight: .bold))
         if let icon = preview?.iconFile {
-            CardPicture(source: .preview(icon, LinkPlate<Text>.size)) { isLoading in
+            CardPicture(source: .preview(icon, clip: clip.id, LinkPlate<Text>.size)) { isLoading in
                 if !isLoading { letter }
             }
             .scaledToFill()
@@ -86,7 +86,7 @@ private struct LinkPlate<Sign: View>: View {
         ZStack {
             LinkGround()
             sign
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.quiet)
                 .frame(width: Self.size.width, height: Self.size.height)
                 .background(CardBackground())
                 .clipShape(shape)

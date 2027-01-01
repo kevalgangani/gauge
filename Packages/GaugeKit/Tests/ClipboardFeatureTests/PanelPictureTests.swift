@@ -150,7 +150,8 @@ import Testing
             }
         }
         .padding(20)
-        .background(.regularMaterial)
+        // As the panel's: given directly, it would tint the letters.
+        .background { Rectangle().fill(.regularMaterial) }
         .environment(\.cardPictures, pictures)
         .environment(\.isPanelOpen, true)
         let width = CGFloat(samples.count) * 246 + 20

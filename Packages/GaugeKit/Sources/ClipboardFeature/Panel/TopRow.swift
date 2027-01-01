@@ -37,7 +37,7 @@ struct TopRow: View {
         Picker(selection: $model.kind) {
             Text("All types", bundle: .module).tag(ClipKind?.none)
             Divider()
-            Text("Texts", bundle: .module).tag(ClipKind?.some(.text))
+            Text("Text", bundle: .module).tag(ClipKind?.some(.text))
             Text("Links", bundle: .module).tag(ClipKind?.some(.link))
             Text("Images", bundle: .module).tag(ClipKind?.some(.image))
             Text("Files", bundle: .module).tag(ClipKind?.some(.files))

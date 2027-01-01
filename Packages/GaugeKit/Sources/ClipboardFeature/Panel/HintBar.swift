@@ -36,7 +36,7 @@ struct HintBar: View {
             count
         }
         .font(.callout)
-        .foregroundStyle(.secondary)
+        .foregroundStyle(.quiet)
         .lineLimit(1)
         .padding(EdgeInsets(top: 9, leading: 16, bottom: 11, trailing: 16))
     }
@@ -58,7 +58,7 @@ struct HintBar: View {
 
     private func keys(_ keys: String, _ name: LocalizedStringResource) -> some View {
         HStack(spacing: 5) {
-            Text(verbatim: keys).fontWeight(.semibold).foregroundStyle(.primary)
+            Text(verbatim: keys).fontWeight(.semibold).foregroundStyle(Color.primary)
             Text(name)
         }
     }
@@ -66,7 +66,7 @@ struct HintBar: View {
     private func line(_ message: PanelMessage) -> some View {
         HStack(spacing: 6) {
             Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange).accessibilityHidden(true)
-            Text(message.title).foregroundStyle(.primary)
+            Text(message.title).foregroundStyle(Color.primary)
             if let button = message.button {
                 Button {
                     message.run(model)

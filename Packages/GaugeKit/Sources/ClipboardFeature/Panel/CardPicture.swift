@@ -6,7 +6,7 @@ struct CardPicture<Placeholder: View>: View {
         /// What was copied as this item, its longer side so many points long.
         case clip(Int64, side: CGFloat)
         /// A file of a link's preview, large enough to fill this.
-        case preview(String, CGSize)
+        case preview(String, clip: Int64, CGSize)
     }
 
     let source: Source
@@ -39,8 +39,8 @@ struct CardPicture<Placeholder: View>: View {
         guard let pictures else { return nil }
         switch source {
         case .clip(let id, let side): return await pictures.thumbnails.picture(id, side: side, scale: scale)
-        case .preview(let name, let size):
-            return await pictures.thumbnails.picture(at: pictures.file(name), covering: size, scale: scale)
+        case .preview(let name, let id, let size):
+            return await pictures.thumbnails.picture(at: pictures.file(name), of: id, covering: size, scale: scale)
         }
     }
 }

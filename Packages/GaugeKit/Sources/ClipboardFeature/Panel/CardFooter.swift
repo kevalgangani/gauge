@@ -19,7 +19,7 @@ struct CardFooter: View {
             Text(verbatim: CardText.time(clip.date, now: now)).lineLimit(1).fixedSize()
         }
         .font(.subheadline)
-        .foregroundStyle(.secondary)
+        .foregroundStyle(.quiet)
         .padding(.horizontal, 10)
         .frame(height: Self.height)
         .task(id: clip.source.bundleID) {
@@ -29,7 +29,7 @@ struct CardFooter: View {
 
     @ViewBuilder private var who: some View {
         if let name = clip.name {
-            Text(verbatim: name).fontWeight(.semibold).foregroundStyle(.primary)
+            Text(verbatim: name).fontWeight(.semibold).foregroundStyle(Color.primary)
         } else if let app = pictures?.icons.name(of: clip.source) ?? clip.source.name {
             Text(verbatim: app)
         }
