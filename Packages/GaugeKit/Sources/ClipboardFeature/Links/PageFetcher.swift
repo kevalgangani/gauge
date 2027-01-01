@@ -17,8 +17,6 @@ struct PageFetcher: Sendable {
     enum Result: Equatable, Sendable {
         /// What the page says, and its address after all redirects.
         case page(PageTags, last: URL)
-        /// The site answers, but not to this kind of visitor.
-        case siteRefused(last: URL)
         /// The link, or where it was redirected to, mustn't be asked.
         case policyRefused
         /// There is no network, or nobody knows the host.
@@ -75,17 +73,11 @@ struct PageFetcher: Sendable {
         self.connections = connections
     }
 
-    /// Whether the policy accepts `url`, for an address that something else has asked.
-    func accepts(_ url: URL) async -> Bool {
-        if case .allowed = await policy.allowed(url) { true } else { false }
-    }
-
     /// Reads what the page at `url` says about itself.
     func page(_ url: URL) async -> Result {
         switch await load(url, .page, check: policy.allowed) {
         case .body(let data, let type, let last, let isWhole):
             Self.page(PageTags(html: data, contentType: type, page: last, isWhole: isWhole), last: last)
-        case .siteRefused(let last): .siteRefused(last: last)
         case .policyRefused: .policyRefused
         case .offline: .offline
         case .failed: .failed
@@ -103,7 +95,7 @@ struct PageFetcher: Sendable {
         case .body(let data, _, _, _): .data(data)
         case .policyRefused: .policyRefused
         case .offline: .offline
-        case .siteRefused, .failed: .failed
+        case .failed: .failed
         }
     }
 
@@ -111,7 +103,6 @@ struct PageFetcher: Sendable {
 
     private enum Loaded {
         case body(Data, type: String?, last: URL, isWhole: Bool)
-        case siteRefused(last: URL)
         case policyRefused, offline, failed
     }
 
@@ -134,7 +125,6 @@ struct PageFetcher: Sendable {
             case .redirect(let target): next = target
             case .body(let data, let type, let isWhole):
                 return .body(data, type: type, last: address, isWhole: isWhole)
-            case .siteRefused: return .siteRefused(last: address)
             case .wentInside: return .policyRefused
             case .offline: return .offline
             case .failed: return .failed
@@ -188,7 +178,6 @@ final class PageRequest: NSObject, Sendable {
         /// Not whole when the time was over before the end, which is so only for a page.
         case body(Data, type: String?, isWhole: Bool)
         case redirect(URL)
-        case siteRefused
         /// The connection was made to an address that the policy refuses.
         case wentInside
         case offline, failed
@@ -255,7 +244,6 @@ final class PageRequest: NSObject, Sendable {
     /// Ends it with what the headers say, or nil if its body is to be read.
     private func end(for response: URLResponse) -> End? {
         guard let response = response as? HTTPURLResponse else { return .failed }
-        if [401, 403, 429].contains(response.statusCode) { return .siteRefused }
         // What is compressed comes in large pieces: with gzip up to a thousand times what was sent, and with others
         // far more. So no other is taken, whatever the site likes to send.
         let compression = response.value(forHTTPHeaderField: "content-encoding")?.lowercased() ?? "identity"

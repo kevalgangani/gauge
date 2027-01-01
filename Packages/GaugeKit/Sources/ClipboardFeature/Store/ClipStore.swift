@@ -29,6 +29,8 @@ actor ClipStore {
         var obsolete: [ClipFiles.File] = []
         /// Whether something that was copied or typed was deleted or replaced, and is to go from the files too.
         var erases = false
+        /// The items of which only the preview changed, when nothing else did.
+        var onlyPreviews: Set<Int64>?
     }
 
     let files: ClipFiles
@@ -94,8 +96,8 @@ actor ClipStore {
         database = nil
     }
 
-    /// Says when something in the history changed. Changes that come while nobody looks are one.
-    nonisolated func changes() -> AsyncStream<Void> { announcer.changes() }
+    /// Says when something in the history changed, and what. Changes that come while nobody looks are one.
+    nonisolated func changes() -> AsyncStream<ClipChange> { announcer.changes() }
 
     /// Where the picture or icon `name` of a ``LinkPreview`` is.
     nonisolated func previewFile(_ name: String) -> URL {
@@ -156,7 +158,7 @@ actor ClipStore {
             // Until then the deletion may not be on the disk, and a power loss would bring back a row without its
             // file. If that failed, cleaning deletes them.
             if isLogEmpty { files.remove(edit.obsolete) }
-            announcer.announce()
+            announcer.announce(edit.onlyPreviews.map { .previews($0) } ?? .any)
             return result
         } catch {
             files.remove(edit.written)

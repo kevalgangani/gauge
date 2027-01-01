@@ -181,7 +181,9 @@ extension ClipStore {
     /// Deletes every preview of a link, for when the user turns them off.
     func deletePreviews() throws {
         try changing { database, edit in
-            for id in try database.rows("SELECT clip FROM previews", read: { $0.int64(at: 0) }) {
+            let ids = try database.rows("SELECT clip FROM previews") { $0.int64(at: 0) }
+            edit.onlyPreviews = Set(ids)
+            for id in ids {
                 try removePreview(of: id, in: database, &edit)
                 try index(id, in: database, &edit)
             }

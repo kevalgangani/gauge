@@ -19,7 +19,7 @@ import Testing
             let picture = try #require(try harness.picture(preview))
             #expect(picture.width == 900 && picture.height == 450)
             // The icon is only for a card without a picture.
-            #expect(preview?.iconFile == nil && harness.applesAsked.isEmpty)
+            #expect(preview?.iconFile == nil)
             #expect(harness.site.asked == ["/a", "/a.png"])
         }
     }
@@ -35,7 +35,7 @@ import Testing
                 await harness.loader.retryWaiting()
                 #expect(clip.preview == nil)
             }
-            #expect(harness.site.lookups.isEmpty && harness.applesAsked.isEmpty)
+            #expect(harness.site.lookups.isEmpty)
         }
     }
 
@@ -63,66 +63,42 @@ import Testing
                 await harness.loader.refresh(clip.id)
             }
             await harness.loader.retryWaiting()
-            #expect(harness.site.lookups.isEmpty && harness.applesAsked.isEmpty)
+            #expect(harness.site.lookups.isEmpty)
         }
     }
 
     @Test func aRefusedLinkIsSkippedForGood() async throws {
         try await Harness.run { harness in
-            harness.applesTitle = "No"
             harness.site["/a"] = .redirect("/login")
             for path in ["/a", "/login"] {
                 let clip = try await harness.load(path)
                 #expect(clip.preview?.state == .skipped && clip.preview?.title == nil)
                 await harness.loader.refresh(clip.id)
             }
-            #expect(harness.site.asked == ["/a"] && harness.applesAsked.isEmpty)
+            #expect(harness.site.asked == ["/a"])
         }
     }
 
-    // MARK: Apple's
-
-    @Test(arguments: [401, 403, 429]) func applesIsAskedOnlyWhenTheSiteRefused(_ status: Int) async throws {
+    /// It is asked again only when the user wants that.
+    @Test(arguments: [401, 403, 429]) func aSiteThatRefusesIsAskedOnce(_ status: Int) async throws {
         try await Harness.run { harness in
-            harness.applesTitle = "Apple's title"
-            harness.put("With", at: "/with", picture: "/a.png")
-            harness.put("Without", at: "/without")
-            harness.site["/bare"] = .html("<p>Nothing")
-            harness.site["/broken"] = .status(500)
-            #expect(try await harness.load("/with").preview?.title == "With")
-            #expect(try await harness.load("/without").preview?.title == "Without")
-            #expect(try await harness.load("/bare").preview?.title == nil)
-            #expect(try await harness.load("/broken").preview?.state == .unreachable)
-            #expect(harness.applesAsked.isEmpty)
-
-            harness.site["/short"] = .redirect("/refuses")
-            harness.site["/refuses"] = .status(status)
-            let refused = try await harness.load("/short").preview
-            #expect(refused?.state == .noImage && refused?.title == "Apple's title" && refused?.imageFile == nil)
-            #expect(harness.applesAsked == [harness.site.url("/refuses")])
+            harness.site["/a"] = .redirect("/b")
+            harness.site["/b"] = .status(status)
+            let clip = try await harness.load("/a")
+            #expect(clip.preview?.state == .unreachable && clip.preview?.title == nil)
+            #expect(clip.preview?.site == harness.site.host)
+            await harness.loader.retryWaiting()
+            try await harness.load("/a")
+            #expect(harness.site.asked == ["/a", "/b"])
+            harness.put("B", at: "/b")
+            await harness.loader.refresh(clip.id)
+            #expect(try await harness.preview(clip)?.title == "B")
         }
     }
 
-    /// Where it was led to is only known at the end.
-    @Test(arguments: ["http://127.0.0.1/", "http://localhost:8080/", "https://inside.HOST/", "https://HOST/login"])
-    func whatApplesFoundAtARefusedAddressIsDropped(_ last: String) async throws {
-        try await Harness.run { harness in
-            harness.refuse("/a")
-            harness.applesTitle = "Inside"
-            harness.site.place("inside." + harness.site.host, at: ["192.168.0.1"])
-            harness.applesLast = URL(string: last.replacing("HOST", with: harness.site.host))
-            let preview = try await harness.load("/a").preview
-            #expect(preview?.state == .unreachable && preview?.title == nil && harness.applesAsked.count == 1)
-            harness.applesLast = harness.site.url("/elsewhere")
-            harness.refuse("/b")
-            #expect(try await harness.load("/b").preview?.title == "Inside")
-        }
-    }
-
-    /// Nor is anything else of the page.
+    /// Nor anything else of the page.
     @Test func afterARefusedPictureNothingIsAsked() async throws {
         try await Harness.run { harness in
-            harness.applesTitle = "No"
             harness.site.place("inside." + harness.site.host, at: ["192.168.0.1"])
             harness.site["/a"] = .html(
                 """
@@ -138,7 +114,7 @@ import Testing
             harness.site.place("gone." + harness.site.host, at: [])
             harness.site["/c"] = .html("<title>C</title><link rel=icon href=https://gone.\(harness.site.host)/a.png>")
             #expect(try await harness.load("/c").preview?.state == .noImage)
-            #expect(harness.site.asked == ["/a", "/b", "/c", "/favicon.ico"] && harness.applesAsked.isEmpty)
+            #expect(harness.site.asked == ["/a", "/b", "/c", "/favicon.ico"])
         }
     }
 
@@ -182,7 +158,7 @@ import Testing
             let last = try await harness.preview(clip)
             #expect(last?.state == .unreachable && last?.tries == 3)
             await harness.loader.retryWaiting()
-            #expect(harness.site.lookups.count == 3 && harness.applesAsked.isEmpty)
+            #expect(harness.site.lookups.count == 3)
             // Asked by hand it begins anew.
             await harness.loader.refresh(clip.id)
             #expect(try await harness.preview(clip)?.tries == 1)
@@ -198,7 +174,7 @@ import Testing
             harness.put("A", at: "/a", picture: "/a.png")
             harness.site["/a.png"] = .failure(.notConnectedToInternet)
             let clip = try await harness.load("/a")
-            #expect(clip.preview?.state == .waiting && clip.preview?.title == "A" && harness.applesAsked.isEmpty)
+            #expect(clip.preview?.state == .waiting && clip.preview?.title == "A")
             // What is known by then stays, also when the page can't be had any more.
             for state in [LinkPreview.State.waiting, .noImage] {
                 harness.site.place(harness.site.host, at: [])
@@ -206,6 +182,18 @@ import Testing
                 let preview = try await harness.preview(clip)
                 #expect(preview?.state == state && preview?.title == "A")
             }
+        }
+    }
+
+    @Test func aSiteThatRefusesLaterLeavesTheTitle() async throws {
+        try await Harness.run { harness in
+            harness.put("A", at: "/a", picture: "/a.png")
+            harness.site["/a.png"] = .failure(.notConnectedToInternet)
+            let clip = try await harness.load("/a")
+            harness.site["/a"] = .status(403)
+            await harness.loader.retryWaiting()
+            let preview = try await harness.preview(clip)
+            #expect(preview?.state == .noImage && preview?.title == "A")
         }
     }
 
