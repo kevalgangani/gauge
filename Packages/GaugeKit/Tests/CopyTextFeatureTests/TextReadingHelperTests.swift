@@ -1,9 +1,7 @@
 import CoreGraphics
 import Foundation
 import GaugeTestSupport
-import ImageIO
 import Testing
-import UniformTypeIdentifiers
 import Vision
 import os
 
@@ -15,7 +13,7 @@ import os
     private struct Failure: Error {}
 
     /// Runs `body` in a folder of its own, which is deleted after it.
-    private func inFolder(_ body: (URL) async throws -> Void) async throws {
+    func inFolder(_ body: (URL) async throws -> Void) async throws {
         let folder = FileManager.default.temporaryDirectory
             .appending(path: "gauge-helper-tests-\(UUID().uuidString)", directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -137,6 +135,77 @@ import os
         #expect(try await text("echo nonsense") == nil)
     }
 
+    /// Each ends before, while or after somebody waits for it. However it falls, all come back.
+    @Test(.timeLimit(.minutes(2))) func manyThatEndAtOnceAllComeBack() async throws {
+        try await inFolder { folder in
+            let program = try script("exit 1", in: folder)
+            let file = folder.appending(path: "a.png")
+            await withTaskGroup(of: Bool.self) { group in
+                for _ in 0..<16 {
+                    group.addTask {
+                        for _ in 0..<25 {
+                            let text = try? await TextReadingHelper.text(
+                                in: file, priority: .userInitiated, program: program)
+                            guard text == .some(nil) else { return false }
+                        }
+                        return true
+                    }
+                }
+                for await areUnanswered in group { #expect(areUnanswered) }
+            }
+        }
+    }
+
+    /// A process it started has the output still open.
+    @Test(.timeLimit(.minutes(1))) func whatItStartedDoesNotHoldItUp() async throws {
+        try await inFolder { folder in
+            let file = folder.appending(path: "a.png")
+            let started = folder.appending(path: "started")
+            let found = #"{"lines":[{"text":"a","frame":[[0,0],[1,1]]}],"codes":[]}"#
+            for (answer, expected) in [("", nil), (found, "a")] {
+                let program = try script(
+                    "/bin/sleep 300 &\necho $! > '\(started.path)'\nprintf '%s' '\(answer)'", in: folder)
+                let start = ContinuousClock.now
+                let text = try await TextReadingHelper.text(in: file, priority: .userInitiated, program: program)
+                #expect(text == expected)
+                #expect(ContinuousClock.now - start < .seconds(20))
+                let process = try String(contentsOf: started, encoding: .utf8)
+                kill(try #require(pid_t(process.trimmingCharacters(in: .whitespacesAndNewlines))), SIGKILL)
+            }
+        }
+    }
+
+    @Test(.timeLimit(.minutes(1))) func oneThatDoesNotListenIsKilled() async throws {
+        try await inFolder { folder in
+            let started = folder.appending(path: "started")
+            let program = try script(
+                "trap '' TERM\necho $$ > '\(started.path)'\nwhile :; do /bin/sleep 1; done", in: folder)
+            await #expect(throws: TextReadingHelper.Failure.self) {
+                try await TextReadingHelper.run(program, on: "x", timeout: .seconds(1))
+            }
+            let text = try String(contentsOf: started, encoding: .utf8)
+            let process = try #require(pid_t(text.trimmingCharacters(in: .whitespacesAndNewlines)))
+            #expect(await waitUntil { kill(process, 0) != 0 })
+        }
+    }
+
+    /// Cancelled before, while and after it starts and ends.
+    @Test(.timeLimit(.minutes(1))) func cancelledAtAnyMomentItComesBack() async throws {
+        try await inFolder { folder in
+            let program = try script("exit 1", in: folder)
+            await withTaskGroup(of: Void.self) { group in
+                for number in 0..<200 {
+                    group.addTask {
+                        let task = Task { try await TextReadingHelper.run(program, on: "x") }
+                        try? await Task.sleep(for: .microseconds(number * 100))
+                        task.cancel()
+                        _ = await task.result
+                    }
+                }
+            }
+        }
+    }
+
     @Test func aProgramThatIsGoneIsNoAnswer() async throws {
         for program in [URL(filePath: "/made-up/Gauge"), nil] {
             await #expect(throws: (any Error).self) {
@@ -192,50 +261,5 @@ import os
         let late = OSAllocatedUnfairLock(initialState: 0)
         TextReadingHelper.whenGone(parent.processIdentifier) { late.withLock { $0 += 1 } }
         #expect(await waitUntil { late.withLock { $0 } > 0 })
-    }
-
-    // MARK: The picture
-
-    private func save(_ width: Int, _ height: Int, orientation: Int? = nil, in folder: URL) throws -> URL {
-        let context = try #require(
-            CGContext(
-                data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
-                space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue))
-        let file = folder.appending(path: "a.png")
-        let target = try #require(
-            CGImageDestinationCreateWithURL(file as CFURL, UTType.png.identifier as CFString, 1, nil))
-        let properties = orientation.map { [kCGImagePropertyOrientation: $0] as CFDictionary }
-        CGImageDestinationAddImage(target, try #require(context.makeImage()), properties)
-        try #require(CGImageDestinationFinalize(target))
-        return file
-    }
-
-    /// A whole display is read as it is, as large as they come.
-    @Test func anAreaOfADisplayKeepsItsSize() async throws {
-        try await inFolder { folder in
-            let image = try #require(TextReadingHelper.picture(try save(7_680, 4_320, in: folder), for: .searching))
-            #expect(image.width == 7_680 && image.height == 4_320)
-        }
-    }
-
-    @Test func aHugePictureIsReadSmaller() async throws {
-        try await inFolder { folder in
-            let image = try #require(TextReadingHelper.picture(try save(16_000, 5_000, in: folder), for: .searching))
-            #expect(image.width * image.height <= TextReadingHelper.largest)
-            #expect(image.width * image.height > TextReadingHelper.largest * 9 / 10)
-            #expect(abs(Double(image.width) / Double(image.height) - 3.2) < 0.01)
-            // Copy Text opens what it took as it is.
-            let whole = TextReadingHelper.picture(folder.appending(path: "a.png"), for: .copying)
-            #expect(whole?.width == 16_000)
-        }
-    }
-
-    /// A photo from a phone is saved on its side, with a note how it is held.
-    @Test func aTurnedPictureIsReadUpright() async throws {
-        try await inFolder { folder in
-            let file = try save(60, 40, orientation: 6, in: folder)
-            let image = try #require(TextReadingHelper.picture(file, for: .searching))
-            #expect(image.width == 40 && image.height == 60)
-        }
     }
 }

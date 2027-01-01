@@ -46,6 +46,46 @@ extension ImageTextReaderTests {
         }
     }
 
+    /// What nobody had to look at says nothing of the process.
+    @Test func whatIsKnownWithoutTheProcessCountsNothing() async throws {
+        try await Harness.run { harness in
+            try await harness.save(1)
+            _ = try await harness.store.store.save(StoreHarness.picture())
+            try await harness.save(3)
+            harness.reading.deadly = [try data(1), try data(3)]
+            await harness.reader.wake()
+            #expect(try await harness.texts() == [nil, "", nil])
+            harness.reading.deadly = [try data(3)]
+            for _ in 1...2 {
+                await harness.reader.wake()
+                #expect(try await harness.texts() == [nil, "", "words"])
+            }
+            await harness.reader.wake()
+            #expect(try await harness.texts() == ["", "", "words"])
+        }
+    }
+
+    /// The tool and its settings both tell the reader, and it may still be busy with ending the last round. All that is
+    /// one reason to look.
+    @Test func turningTheToolOnIsOneTry() async throws {
+        try await Harness.run { harness in
+            try await harness.save()
+            harness.reading.texts = [nil]
+            harness.reading.isSlow = true
+            harness.reader.apply()
+            #expect(await waitUntil { harness.reading.running == 1 })
+            harness.reading.isSlow = false
+            harness.settings.isEnabled = false
+            harness.reader.apply()
+            harness.settings.isEnabled = true
+            harness.reader.apply()
+            #expect(await waitUntil { harness.reading.given.count == 2 })
+            try await Task.sleep(for: .milliseconds(100))
+            // The one that was stopped, and one try.
+            #expect(harness.reading.given.count == 2)
+        }
+    }
+
     /// Two that fail with one between them that is read are each at fault.
     @Test func failuresApartFromEachOtherCount() async throws {
         try await Harness.run { harness in
