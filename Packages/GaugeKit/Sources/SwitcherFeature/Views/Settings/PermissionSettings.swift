@@ -63,7 +63,7 @@ struct PermissionSettings: View {
             LocalizedStringResource(
                 """
                 macOS isn't passing keys on, so its own switcher takes over. \
-                Try turning Accessibility off and on again.
+                Try turning \(AccessibilityList.name) off and on again.
                 """,
                 bundle: .switcherFeature)
         case .secureInput:

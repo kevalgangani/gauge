@@ -35,6 +35,8 @@ struct Mac {
     var hasAccessibility: () -> Bool
     /// Whether a password field, or an app that protects typing like one, keeps keys from other apps.
     var hasSecureInput: () -> Bool
+    /// Whether a window of Gauge has the keyboard. Its panel can while another app is in front.
+    var hasKeyWindow: () -> Bool
     /// Whether the user holds Command, Shift, Option or Control.
     var modifiersAreDown: () -> Bool
     /// Presses ⌘V, and says whether it could.
@@ -76,6 +78,8 @@ extension Mac {
             frontPID: { NSWorkspace.shared.frontmostApplication?.processIdentifier },
             hasAccessibility: { AXIsProcessTrusted() },
             hasSecureInput: { IsSecureEventInputEnabled() },
+            // The app's own keyWindow isn't meant for an app that isn't active.
+            hasKeyWindow: { NSApplication.shared.windows.contains(where: \.isKeyWindow) },
             modifiersAreDown: { KeyPresser.modifiersAreDown() },
             pressPaste: { KeyPresser.pressPaste() })
     }

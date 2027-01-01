@@ -1,6 +1,9 @@
 import AppKit
 
 /// Puts items of the history on the clipboard, and presses ⌘V in the app the user is in.
+///
+/// Whoever has a window of Gauge open, such as the panel, closes it before calling ``paste(_:plainText:into:)``.
+/// While a window of Gauge has the keyboard, ⌘V would go there although another app is in front, so it isn't pressed.
 @MainActor
 final class Paster {
     /// What became of it.
@@ -11,9 +14,11 @@ final class Paster {
         case copied
         /// Something came in between. The first `done` items were pasted.
         case stopped(done: Int)
-        /// Nothing was done: the items don't go on the clipboard together, nothing is left of them, the clipboard
-        /// didn't take them, or something else is being pasted.
+        /// Nothing was done: the items don't go on the clipboard together, nothing is left of them, or something else
+        /// is being pasted.
         case refused
+        /// The clipboard didn't take it. What was there before may be gone.
+        case failed
     }
 
     /// How long keys the user holds are waited for: a second, in short steps.
@@ -33,31 +38,29 @@ final class Paster {
         self.show = show
     }
 
-    /// Whether Gauge may press ⌘V now.
+    /// Whether Gauge may press ⌘V now. It can be asked while the panel is open.
     var canPaste: Bool { settings.pastes && mac.hasAccessibility() && !mac.hasSecureInput() }
 
     /// Puts `clips` on the clipboard, for the user to paste. Items that don't go there together are refused.
     func copy(_ clips: [Copied], plainText: Bool) -> Outcome {
-        guard case .one(let forms, let urls) = join(clips, plainText: plainText),
-            write(forms, urls, isSecret: clips.contains(where: \.isSecret)) != nil
+        guard case .one(let forms, let urls) = join(clips, plainText: plainText), !forms.isEmpty || !urls.isEmpty
         else { return .refused }
-        return .copied
+        return write(forms, urls, of: clips) == nil ? .failed : .copied
     }
 
     /// Pastes `clips` into `app`, the one that was in front when the user chose them. When that can't be done they
     /// are only copied, and a notice says so. Items that don't go on the clipboard together are pasted one after
-    /// another, or not touched.
+    /// another, or not touched. Close Gauge's own window first.
     func paste(_ clips: [Copied], plainText: Bool, into app: pid_t?) async -> Outcome {
         guard !isPasting else { return .refused }
         isPasting = true
         defer { isPasting = false }
-        switch join(clips, plainText: plainText) {
-        case .one(let forms, let urls):
-            guard let count = write(forms, urls, isSecret: clips.contains(where: \.isSecret)) else { return .refused }
-            return await pressPaste(count, into: app)
-        case .oneByOne:
+        guard case .one(let forms, let urls) = join(clips, plainText: plainText) else {
             return await pasteEach(clips, plainText: plainText, into: app)
         }
+        guard !forms.isEmpty || !urls.isEmpty else { return .refused }
+        guard let count = write(forms, urls, of: clips) else { return .failed }
+        return await pressPaste(count, into: app)
     }
 
     private func join(_ clips: [Copied], plainText: Bool) -> ClipJoiner.Result {
@@ -66,14 +69,15 @@ final class Paster {
             removesTracking: settings.removesTracking)
     }
 
-    /// Writes this with the marks it needs, and returns the change count of it; nil when there is nothing to write
-    /// or it wasn't taken.
-    private func write(_ forms: [ClipForm], _ urls: [URL], isSecret: Bool) -> Int? {
-        guard !forms.isEmpty || !urls.isEmpty else { return nil }
+    /// Writes what `clips` became, with the marks it needs, and returns the change count of it. When it isn't taken,
+    /// a notice says so, and the answer is nil.
+    private func write(_ forms: [ClipForm], _ urls: [URL], of clips: [Copied]) -> Int? {
         var marks = [ClipReader.ownType.rawValue]
         // Other apps that keep what is copied leave it alone then.
-        if isSecret { marks.append(IgnoreRules.concealedType) }
-        return mac.write(forms + marks.map { ClipForm(type: $0, data: Data()) }, urls)
+        if clips.contains(where: \.isSecret) { marks.append(IgnoreRules.concealedType) }
+        let count = mac.write(forms + marks.map { ClipForm(type: $0, data: Data()) }, urls)
+        if count == nil { show(.failed) }
+        return count
     }
 
     // MARK: Pressing ⌘V
@@ -89,33 +93,36 @@ final class Paster {
         return .copied
     }
 
+    /// Pastes a mix. Whatever can prevent it is looked at before the first item is written.
     private func pasteEach(_ clips: [Copied], plainText: Bool, into app: pid_t?) async -> Outcome {
-        guard canPaste(into: app) else {
-            if !mac.hasAccessibility() { show(.needsAccessibility) }
+        guard canPaste(into: app), await keysAreReleased(), canPaste(into: app) else {
+            show(mac.hasAccessibility() ? .notTogether : .needsAccessibility)
             return .refused
         }
-        var last: Int?
-        for (done, clip) in clips.enumerated() {
-            // Files that are gone are left out.
-            guard case .one(let forms, let urls) = join([clip], plainText: plainText),
-                !forms.isEmpty || !urls.isEmpty
-            else { continue }
-            if last != nil { await mac.sleep(Self.pause) }
-            // All of it is asked before writing, so what the user copied meanwhile isn't lost.
-            guard await keysAreReleased(), canPaste(into: app), last == nil || mac.changeCount() == last,
-                let count = write(forms, urls, isSecret: clip.isSecret)
-            else { return last == nil ? .refused : .stopped(done: done) }
-            last = count
+        var (done, last) = (0, Int?.none)
+        for run in ClipJoiner.runs(of: clips, plainText: plainText || settings.plainText) {
+            guard case .one(let forms, let urls) = join(run.clips, plainText: plainText) else { continue }
+            if let last {
+                await mac.sleep(Self.pause)
+                // Asked before writing, so what the user copied meanwhile isn't lost.
+                guard await keysAreReleased(), canPaste(into: app), mac.changeCount() == last else {
+                    return .stopped(done: done)
+                }
+            }
+            guard let count = write(forms, urls, of: run.clips) else {
+                return last == nil ? .failed : .stopped(done: done)
+            }
             guard canPaste(into: app), mac.changeCount() == count, mac.pressPaste() else {
                 return .stopped(done: done)
             }
+            (done, last) = (run.end, count)
         }
-        return last == nil ? .refused : .pasted
+        return .pasted
     }
 
     /// Whether ⌘V would reach `app`, and not Gauge or an app the user has gone to since.
     private func canPaste(into app: pid_t?) -> Bool {
-        guard let app, app != getpid(), !Task.isCancelled else { return false }
+        guard let app, app != getpid(), !mac.hasKeyWindow(), !Task.isCancelled else { return false }
         return canPaste && mac.frontPID() == app
     }
 

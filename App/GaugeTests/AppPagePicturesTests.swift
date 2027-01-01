@@ -158,7 +158,7 @@ final class AppPagePicturesTests {
             frontApp: { ClipSource() }, openPasteboardSettings: {}, playSound: {},
             sleep: { _ in try? await Task.sleep(for: .seconds(60)) }, every: { _, _, _ in {} },
             write: { _, _ in nil }, frontPID: { nil }, hasAccessibility: { false }, hasSecureInput: { false },
-            modifiersAreDown: { false }, pressPaste: { false })
+            hasKeyWindow: { false }, modifiersAreDown: { false }, pressPaste: { false })
         let recorder = Recorder(mac: mac, settings: settings, store: ClipStore(directory: folder))
         let tool = Clipboard(settings: settings, recorder: recorder, readText: { _ in nil })
         tool.isEnabled = true
@@ -190,7 +190,7 @@ final class AppPagePicturesTests {
             source: { front, _ in front }, frontApp: { ClipSource() }, openPasteboardSettings: {}, playSound: {},
             sleep: { _ in }, every: { _, _, _ in {} },
             write: { _, _ in nil }, frontPID: { nil }, hasAccessibility: { false }, hasSecureInput: { false },
-            modifiersAreDown: { false }, pressPaste: { false })
+            hasKeyWindow: { false }, modifiersAreDown: { false }, pressPaste: { false })
         let store = ClipStore(directory: file.appending(path: "Clipboard"))
         let recorder = Recorder(mac: mac, settings: settings, store: store)
         let tool = Clipboard(settings: settings, recorder: recorder, readText: { _ in nil })

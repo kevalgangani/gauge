@@ -10,32 +10,70 @@ enum ClipJoiner {
         case oneByOne
     }
 
+    /// Neighbors of a mix that are pasted at once.
+    struct Run {
+        var clips: [Copied]
+        /// Whether texts can be added.
+        let isText: Bool
+        /// How many items of the mix are done once it is pasted.
+        var end: Int
+    }
+
     /// Puts `clips` together in their order. One keeps all its forms, files stay files, and everything with a text
     /// becomes one text. `plainText` leaves only text, also of files; a picture has none and stays what it is.
-    /// `removesTracking` cleans what is a link, and not a text with links in it.
+    /// `removesTracking` cleans what is a link, and not a text with links in it. Files that are gone are left out.
     static func join(
         _ clips: [Copied], plainText: Bool, separator: Separator, removesTracking: Bool
     ) -> Result {
+        let clips = clips.filter { !isGone($0) }
         guard let first = clips.first else { return .one([], []) }
-        if !plainText, clips.allSatisfy({ $0.kind == .files }) { return .one([], urls(of: clips)) }
+        if !plainText, clips.allSatisfy({ $0.kind == .files }) { return .one([], clips.flatMap(urls)) }
         if clips.count == 1, !plainText || first.kind == .image {
             return .one(removesTracking && first.kind == .link ? formsWithoutTracking(of: first) : first.forms, [])
         }
-        guard clips.allSatisfy({ $0.kind != .image && (plainText || $0.kind != .files) }) else { return .oneByOne }
-        let texts = clips.map { clip in
+        guard clips.allSatisfy({ isText($0, plainText: plainText) }) else { return .oneByOne }
+        let texts = clips.flatMap { clip in
             switch clip.kind {
-            case .link: removesTracking ? LinkCleaner.cleaned(clip.text) : clip.text
-            case .files: clip.text.split(separator: "\n").joined(separator: separator.text)
-            case .text, .color, .image: clip.text
+            case .link: [removesTracking ? LinkCleaner.cleaned(clip.text) : clip.text]
+            case .files: urls(of: clip).map(\.lastPathComponent)
+            case .text, .color, .image: [clip.text]
             }
         }
         let text = Data(texts.joined(separator: separator.text).utf8)
         return .one([ClipForm(type: NSPasteboard.PasteboardType.string.rawValue, data: text)], [])
     }
 
-    /// The files that can still be found, without asking the user for anything or mounting a disk.
-    private static func urls(of clips: [Copied]) -> [URL] {
-        clips.flatMap(\.forms).compactMap { form in
+    /// Splits a mix into what is pasted one after another: neighboring texts together, and all else by itself.
+    /// Files that are gone are left out.
+    static func runs(of clips: [Copied], plainText: Bool) -> [Run] {
+        var runs: [Run] = []
+        for (index, clip) in clips.enumerated() where !isGone(clip) {
+            let isText = isText(clip, plainText: plainText)
+            if isText, let last = runs.last, last.isText {
+                runs[runs.count - 1] = Run(clips: last.clips + [clip], isText: true, end: index + 1)
+            } else {
+                runs.append(Run(clips: [clip], isText: isText, end: index + 1))
+            }
+        }
+        return runs
+    }
+
+    /// Whether it can be joined with other texts.
+    private static func isText(_ clip: Copied, plainText: Bool) -> Bool {
+        switch clip.kind {
+        case .text, .link, .color: true
+        case .files: plainText
+        case .image: false
+        }
+    }
+
+    // MARK: Files
+
+    private static func isGone(_ clip: Copied) -> Bool { clip.kind == .files && urls(of: clip).isEmpty }
+
+    /// Its files that can still be found, without asking the user for anything or mounting a disk.
+    private static func urls(of clip: Copied) -> [URL] {
+        clip.forms.compactMap { form in
             var isStale = false
             return try? URL(
                 resolvingBookmarkData: form.data, options: [.withoutUI, .withoutMounting],
@@ -45,44 +83,24 @@ enum ClipJoiner {
 
     // MARK: Tracking
 
+    /// The address is cleaned in the forms that are nothing else. RTF and HTML are never edited: they stay as they
+    /// are, or are left out when they may track.
     private static func formsWithoutTracking(of link: Copied) -> [ClipForm] {
-        let clean = LinkCleaner.cleaned(link.text)
-        return link.forms.compactMap { form in
+        link.forms.compactMap { form in
             switch NSPasteboard.PasteboardType(form.type) {
-            case .URL:
-                // It can be written in another way than the text.
-                return String(data: form.data, encoding: .utf8).map {
-                    ClipForm(type: form.type, data: Data(LinkCleaner.cleaned($0).utf8))
+            case .string:
+                // It can have space around the address.
+                text(of: form) {
+                    $0.replacingOccurrences(of: link.text, with: LinkCleaner.cleaned(link.text), options: .literal)
                 }
-            case _ where clean == link.text: return form
-            case .string: return replacing(link.text, with: clean, in: form)
-            default:
-                // HTML writes & as &amp;.
-                let (escaped, cleanEscaped) = (Self.escaped(link.text), Self.escaped(clean))
-                let new = replacing(escaped, with: cleanEscaped, in: replacing(link.text, with: clean, in: form))
-                // Rather no styles than a link that still tracks: it may be there in another way of writing.
-                return new == form || holdsTracking(new, of: link) ? nil : new
+            case .URL: text(of: form, LinkCleaner.cleaned)  // It can be written in another way than the text.
+            default: TrackingFinder.mayTrack(form.data) ? nil : form
             }
         }
     }
 
-    private static func escaped(_ address: String) -> String { address.replacingOccurrences(of: "&", with: "&amp;") }
-
-    private static func replacing(_ address: String, with clean: String, in form: ClipForm) -> ClipForm {
-        guard let text = String(data: form.data, encoding: .isoLatin1) else { return form }
-        let new = text.replacingOccurrences(of: bytes(address), with: bytes(clean), options: .literal)
-        return new.data(using: .isoLatin1).map { ClipForm(type: form.type, data: $0) } ?? form
-    }
-
-    private static func holdsTracking(_ form: ClipForm, of link: Copied) -> Bool {
-        let text = String(data: form.data, encoding: .isoLatin1) ?? ""
-        return LinkCleaner.tracking(in: link.text).contains { text.contains(bytes($0)) }
-    }
-
-    /// `text` with one character for each of its bytes. So forms in any encoding can be searched, and the rest of
-    /// them stays as it is.
-    private static func bytes(_ text: String) -> String {
-        String(data: Data(text.utf8), encoding: .isoLatin1) ?? text
+    private static func text(of form: ClipForm, _ change: (String) -> String) -> ClipForm? {
+        String(data: form.data, encoding: .utf8).map { ClipForm(type: form.type, data: Data(change($0).utf8)) }
     }
 }
 

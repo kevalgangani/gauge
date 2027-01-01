@@ -33,6 +33,8 @@ final class MadeUpMac {
     var front: pid_t?
     var hasAccessibility = true
     var hasSecureInput = false
+    /// Whether a window of Gauge has the keyboard.
+    var hasKeyWindow = false
     var keysAreDown = false
     /// Whether the clipboard takes what is written.
     var takesItems = true
@@ -109,6 +111,7 @@ final class MadeUpMac {
             frontPID: { self.front },
             hasAccessibility: { self.hasAccessibility },
             hasSecureInput: { self.hasSecureInput },
+            hasKeyWindow: { self.hasKeyWindow },
             modifiersAreDown: {
                 if !self.keysAreDown { self.log.append("released") }
                 return self.keysAreDown

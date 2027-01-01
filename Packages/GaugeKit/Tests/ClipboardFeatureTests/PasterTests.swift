@@ -92,6 +92,14 @@ import Testing
         await onlyCopies()
     }
 
+    /// Its panel can have the keyboard while another app is in front.
+    @Test func whileGaugeHasTheKeyboardItOnlyCopies() async {
+        mac.hasKeyWindow = true
+        // The panel asks this while it is open.
+        #expect(paster.canPaste)
+        await onlyCopies()
+    }
+
     /// Nothing is waited for when it couldn't be pasted anyway.
     private func onlyCopies(into app: pid_t? = Self.app) async {
         mac.log = []
@@ -106,6 +114,10 @@ import Testing
     @Test func anotherAppInFrontGetsNothing() async { await changesWhileWaiting { $0.front = 502 } }
     @Test func secureInputThatComesOnStopsIt() async { await changesWhileWaiting { $0.hasSecureInput = true } }
     @Test func accessibilityTakenAwayStopsIt() async { await changesWhileWaiting { $0.hasAccessibility = false } }
+
+    @Test func gaugesOwnWindowThatTakesTheKeyboardStopsIt() async {
+        await changesWhileWaiting { $0.hasKeyWindow = true }
+    }
 
     @Test func turnedOffMeanwhileItOnlyCopies() async {
         await changesWhileWaiting { [settings] _ in settings.pastes = false }
@@ -140,12 +152,14 @@ import Testing
         #expect(notices.shown == [.copied])
     }
 
-    @Test func aClipboardThatTakesNothingGetsNoKeys() async {
+    /// What was there before is gone then, so it isn't as if nothing was done.
+    @Test func aClipboardThatTakesNothingSaysSo() async {
         mac.takesItems = false
-        #expect(await paste([Clips.text("a")]) == .refused)
-        #expect(paster.copy([Clips.text("a")], plainText: false) == .refused)
-        #expect(mac.log == ["write", "write"])
-        #expect(notices.shown.isEmpty)
+        #expect(await paste([Clips.text("a")]) == .failed)
+        #expect(paster.copy([Clips.text("a")], plainText: false) == .failed)
+        #expect(await paste(mix) == .failed)
+        #expect(!mac.log.contains("press"))
+        #expect(notices.shown == [.failed, .failed, .failed])
     }
 
     @Test func twoAtOnceAreOne() async {
@@ -223,6 +237,42 @@ import Testing
     @Test func aMixStopsWhenSomethingElseIsCopied() async { await stopsAfterOne { $0.copy("c") } }
     @Test func aMixStopsWhenKeysStayDown() async { await stopsAfterOne { $0.keysAreDown = true } }
 
+    @Test func aMixStopsWhenGaugeTakesTheKeyboard() async { await stopsAfterOne { $0.hasKeyWindow = true } }
+
+    @Test func aMixStopsWhenTheClipboardTakesNoMore() async {
+        mac.whileWaiting = { [mac] _ in mac.takesItems = false }
+        #expect(await paste(mix) == .stopped(done: 1))
+        #expect(notices.shown == [.failed])
+    }
+
+    /// Or there would be nothing between them.
+    @Test func neighboringTextsInAMixAreOnePaste() async {
+        settings.separator = .comma
+        let clips = [
+            Clips.text("a", [.rtf: "{}"]), Clips.text("https://b.com/?gclid=1"), StoreHarness.picture(),
+            Clips.text("c"),
+            Clips.text("#fa0"),
+        ]
+        #expect(await paste(clips) == .pasted)
+        #expect(texts == ["a, https://b.com/", "", "c, #FFAA00"])
+        #expect(mac.log.filter { $0 == "press" }.count == 3)
+    }
+
+    /// Items are counted, and a run of texts is pasted or not as a whole.
+    @Test(arguments: [(1, 2), (2, 3)])
+    func aStopCountsTheItemsOfWholeRuns(_ pastes: Int, _ done: Int) async {
+        mac.whileWaiting = { [mac] _ in if mac.written.count == pastes { mac.front = 502 } }
+        let clips = [Clips.text("a"), Clips.text("b"), StoreHarness.picture(), Clips.text("c"), Clips.text("d")]
+        #expect(await paste(clips) == .stopped(done: done))
+        #expect(mac.written.count == pastes)
+    }
+
+    @Test func textsAroundFilesThatAreGoneAreNeighbors() async throws {
+        let gone = try await Clips.withFiles(["a.txt"]) { try Clips.files($0) }
+        #expect(await paste([Clips.text("a"), gone, Clips.text("b"), StoreHarness.picture(), gone]) == .pasted)
+        #expect(texts == ["a\nb", ""])
+    }
+
     private func stopsAfterOne(_ change: @escaping @MainActor (MadeUpMac) -> Void) async {
         mac.whileWaiting = { [mac] _ in change(mac) }
         #expect(await paste(mix) == .stopped(done: 1))
@@ -239,14 +289,22 @@ import Testing
         mac.hasAccessibility = false
         #expect(await paste(mix) == .refused)
         #expect(notices.shown == [.needsAccessibility])
+        notices.shown = []
         mac.hasAccessibility = true
-        // Allowing it wouldn't help here, so nothing says so.
+        // Allowing it wouldn't help with any of these.
         mac.hasSecureInput = true
         #expect(await paste(mix) == .refused)
         mac.hasSecureInput = false
+        settings.pastes = false
+        #expect(await paste(mix) == .refused)
+        settings.pastes = true
+        mac.hasKeyWindow = true
+        #expect(await paste(mix) == .refused)
+        mac.hasKeyWindow = false
+        #expect(await paste(mix, into: getpid()) == .refused)
         mac.keysAreDown = true
         #expect(await paste(mix) == .refused)
         #expect(mac.written.isEmpty)
-        #expect(notices.shown.count == 1)
+        #expect(notices.shown == Array(repeating: .notTogether, count: 5))
     }
 }

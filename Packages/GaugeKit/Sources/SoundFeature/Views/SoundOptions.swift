@@ -33,8 +33,9 @@ struct SoundOptions: View {
         .help(Text("The volume keys move in quarter steps, as with Option-Shift held.", bundle: .module))
         if preferences.finerVolumeSteps, preferences.volumeKeysNeedPermission {
             PermissionRow(
-                Text("Allow Gauge under Accessibility, then turn this off and on again.", bundle: .module),
-                button: Text("Open Accessibility Settings", bundle: .module)
+                Text(
+                    "Allow Gauge under \(AccessibilityList.name), then turn this off and on again.", bundle: .module),
+                button: Text("Open \(AccessibilityList.name) Settings", bundle: .module)
             ) { SystemSettingsPage.accessibility.open() }
         }
     }

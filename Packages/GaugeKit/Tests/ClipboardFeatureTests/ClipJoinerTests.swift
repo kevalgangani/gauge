@@ -68,6 +68,11 @@ import Testing
             #expect(names(join([both])) == ["a.txt"])
             #expect(names(join([second, both])) == ["a.txt"])
             #expect(join([second]) == .one([], []))
+            #expect(join([both], plainText: true) == text("a.txt"))
+            #expect(join([second], plainText: true) == .one([], []))
+            // Nothing stands between the others for it.
+            #expect(join([Clips.text("x"), second, Clips.text("y")], plainText: true) == text("x\ny"))
+            #expect(join([Clips.text("x"), second, Clips.text("y")]) == text("x\ny"))
         }
     }
 
@@ -102,24 +107,11 @@ import Testing
 
     // MARK: Tracking
 
-    @Test func eachFormOfALinkLosesTheTracking() {
+    @Test func aLinkLosesTheTracking() {
         let long = "https://a.com/?id=1&utm_source=x"
-        let link = Clips.text(
-            " \(long)\n",
-            [
-                .URL: long, .html: "<a href=\"https://a.com/?id=1&amp;utm_source=x\">\(long)</a>",
-                .rtf: "{\\rtf1 {\\field{\\*\\fldinst HYPERLINK \"\(long)\"}{\\fldrslt A}}}",
-            ])
         let short = "https://a.com/?id=1"
-        #expect(
-            join([link])
-                == .one(
-                    [
-                        Clips.form(.string, " \(short)\n"),
-                        Clips.form(.html, "<a href=\"\(short)\">\(short)</a>"),
-                        Clips.form(.rtf, "{\\rtf1 {\\field{\\*\\fldinst HYPERLINK \"\(short)\"}{\\fldrslt A}}}"),
-                        Clips.form(.URL, short),
-                    ], []))
+        let link = Clips.text(" \(long)\n", [.URL: long])
+        #expect(join([link]) == .one([Clips.form(.string, " \(short)\n"), Clips.form(.URL, short)], []))
         #expect(join([link], plainText: true) == text(short))
         #expect(join([link, Clips.text("b")]) == text("\(short)\nb"))
         #expect(join([link], removesTracking: false) == .one(link.forms, []))
@@ -133,19 +125,26 @@ import Testing
             join([link]) == .one([Clips.form(.string, "https://A.com"), Clips.form(.URL, "https://a.com/")], []))
     }
 
-    /// Rather no styles than a link that still tracks.
+    /// Nothing is edited in there, so nothing in there breaks.
     @Test(arguments: [
-        "<a href=\"https://a.com/?utm%5Fsource=x\">A</a>",
-        "<a href=\"https://A.com?utm_source=x\">https://a.com/?utm_source=x</a>",
+        ("https://a.com/?utm_source=x", "https://a.com/?utm_source=x&amp;id=5"),
+        ("https://a.com/?utm_source=x", "https://a.com/?utm_source=xyz"),
+        ("https://a.com/", "https://a.com/?utm_source=x"),
+        ("https://a.com/?gclid=1", "https://a.com/?gclid=1&amp;fbclid=9"),
     ])
-    func stylesThatCannotBeCleanedAreLeftOut(_ html: String) {
-        let link = Clips.text("https://a.com/?utm_source=x", [.html: html])
-        #expect(join([link]) == text("https://a.com/"))
+    func stylesWithTrackingAreLeftOut(_ address: String, _ target: String) {
+        let html = "<a href=\"\(target)\">\(address)</a>"
+        let rtf = "{\\rtf1 {\\field{\\*\\fldinst HYPERLINK \"\(target)\"}{\\fldrslt \(address)}}}"
+        let link = Clips.text(address, [.html: html, .rtf: rtf])
+        #expect(join([link]) == text(LinkCleaner.cleaned(address)))
+        #expect(join([link], removesTracking: false) == .one(link.forms, []))
     }
 
-    @Test func aLinkWithoutTrackingKeepsAllItsForms() {
-        let link = Clips.text("https://a.com/?id=1", [.html: "<a href=\"https://b.com/?utm_source=x\">A</a>"])
-        #expect(join([link]) == .one(link.forms, []))
+    @Test func stylesWithoutTrackingStayAsTheyAre() {
+        let html = Clips.form(.html, "<a href=\"https://b.com/?id=5&amp;q=1\">https://a.com/</a>")
+        let link = Clips.text(
+            "https://a.com/?utm_source=x", [.html: "<a href=\"https://b.com/?id=5&amp;q=1\">https://a.com/</a>"])
+        #expect(join([link]) == .one([Clips.form(.string, "https://a.com/"), html], []))
     }
 
     @Test func aTextWithLinksInItStaysAsItIs() {

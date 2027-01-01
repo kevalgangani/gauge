@@ -68,6 +68,8 @@ struct SettingsPageTests {
     @Test func theMissingPermissionIsCalledWhatSystemSettingsCallsIt() {
         let text = String(localized: PermissionSettings.explanation(of: .needsAccessibility))
         #expect(text.hasPrefix("The switcher can't work without \(String(localized: AccessibilityList.name))."))
+        let refused = String(localized: PermissionSettings.explanation(of: .keysRefused))
+        #expect(refused.hasSuffix("Try turning \(String(localized: AccessibilityList.name)) off and on again."))
     }
 
     @Test func anAppThatIsGoneIsListedByItsIdentifier() {

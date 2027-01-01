@@ -9,20 +9,32 @@ import Testing
 /// Pins what the screen says when nothing could be pasted. Set GAUGE_RENDER_DIR to write the pictures there.
 @MainActor
 @Suite struct ClipboardNoticeTests {
+    private func lines(_ notice: ClipboardNotice) -> [String] {
+        [notice.title, notice.detail].compactMap { $0.map { String(localized: $0) } }
+    }
+
     @Test func itSaysWhatToDo() {
-        #expect(String(localized: ClipboardNotice.copied.title) == "Copied. Press ⌘V to paste.")
+        #expect(lines(.copied) == ["Copied. Press ⌘V to paste."])
+        #expect(lines(.notTogether) == ["These can't be pasted together right now", "Paste them one at a time."])
+        #expect(lines(.failed) == ["That couldn't be copied"])
     }
 
     /// By the name macOS has for the list, or nobody finds it there.
     @Test func itNamesTheListAsSystemSettingsDoes() {
         let list = String(localized: AccessibilityList.name)
-        #expect(String(localized: ClipboardNotice.needsAccessibility.title) == "Allow \(list) to paste these together")
+        #expect(
+            lines(.needsAccessibility)
+                == ["Gauge can't paste these together yet", "Allow it in System Settings, under \(list)."])
     }
 
     @Test func pictures() async throws {
-        for (notice, name) in [(ClipboardNotice.copied, "copied"), (.needsAccessibility, "needs-accessibility")] {
+        let notices: [(ClipboardNotice, String)] = [
+            (.copied, "copied"), (.needsAccessibility, "needs-accessibility"), (.notTogether, "not-together"),
+            (.failed, "failed"),
+        ]
+        for (notice, name) in notices {
             let view = ClipboardNoticeView(notice: notice).fixedSize().padding(20)
-            try await WindowRenderer.write(view, named: "paste-\(name)", width: 560)
+            try await WindowRenderer.write(view, named: "paste-\(name)", width: 480)
         }
     }
 }

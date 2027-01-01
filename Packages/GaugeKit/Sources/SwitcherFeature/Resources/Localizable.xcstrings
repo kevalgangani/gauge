@@ -1989,6 +1989,53 @@
         }
       }
     },
+    "macOS isn't passing keys on, so its own switcher takes over. Try turning %@ off and on again." : {
+      "comment" : "App Switcher settings: warning sentence that says why the switcher isn't working. %@ is the list in System Settings > Privacy & Security, by macOS's own name: 'Accessibility', or 'System & App Protection Override' in newer versions.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS leitet keine Tastatureingaben weiter. Daher wird der App-Umschalter von macOS verwendet. Versuche, „%@“ für Gauge zu deaktivieren und wieder zu aktivieren."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS no transmite las pulsaciones de teclas, así que se usa su propio selector. Prueba a desactivar y volver a activar %@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS ne transmet pas les touches : son propre sélecteur prend donc le relais. Essayez de désactiver %@, puis de l’activer à nouveau."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS दबाई गई कीज़ आगे नहीं भेज रहा है, इसलिए उसका अपना स्विचर काम कर रहा है। %@ को बंद करके फिर से चालू करने की कोशिश करें।"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "キー入力がmacOSから渡されていないため、macOS標準のスイッチャーが使用されています。“%@”をオフにしてから、もう一度オンにしてみてください。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O macOS não está repassando as teclas, por isso usa o próprio seletor. Tente desativar e ativar “%@” novamente."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS未传递按键，因此改用其自带的切换器。请尝试关闭“%@”权限，然后重新打开。"
+          }
+        }
+      }
+    },
     "minimized" : {
       "comment" : "Read by VoiceOver after a window's title: state of the window, it is minimized into the Dock. Lower case, part of a list such as 'Notes, minimized, hidden'.",
       "localizations" : {
@@ -4347,53 +4394,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "没有“%@”权限，切换器无法工作。在获得允许前，将改用macOS自带的切换器。"
-          }
-        }
-      }
-    },
-    "macOS isn't passing keys on, so its own switcher takes over. Try turning Accessibility off and on again." : {
-      "comment" : "App Switcher settings: warning sentence that says why the switcher isn't working. 'Accessibility' is the macOS permission in System Settings; translate it the same way as the row title.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "macOS leitet keine Tastatureingaben weiter. Daher wird der App-Umschalter von macOS verwendet. Versuche, „Bedienungshilfen“ für Gauge zu deaktivieren und wieder zu aktivieren."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "macOS no transmite las pulsaciones de teclas, así que se usa su propio selector. Prueba a desactivar y volver a activar Accesibilidad."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "macOS ne transmet pas les touches : son propre sélecteur prend donc le relais. Essayez de désactiver Accessibilité, puis de l’activer à nouveau."
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "macOS दबाई गई कीज़ आगे नहीं भेज रहा है, इसलिए उसका अपना स्विचर काम कर रहा है। ऐक्सेसिबिलिटी को बंद करके फिर से चालू करने की कोशिश करें।"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "キー入力がmacOSから渡されていないため、macOS標準のスイッチャーが使用されています。“アクセシビリティ”をオフにしてから、もう一度オンにしてみてください。"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O macOS não está repassando as teclas, por isso usa o próprio seletor. Tente desativar e ativar “Acessibilidade” novamente."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "macOS未传递按键，因此改用其自带的切换器。请尝试关闭“无障碍（辅助功能）”权限，然后重新打开。"
           }
         }
       }
