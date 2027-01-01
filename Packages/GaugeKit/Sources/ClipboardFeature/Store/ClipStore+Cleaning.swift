@@ -30,7 +30,7 @@ extension ClipStore {
     static let batch = (count: 200, bytes: Int64(2_000_000))
     /// What the log takes for a deletion besides twice the bytes of the items. Each item touches pages of its own, and
     /// now and then SQLite also puts parts of the index together, more likely for many items. Measured in histories of
-    /// up to 20,000 items: up to 1.6 MB for one item, 4.6 for 20, 10.4 for 200 and 35 for 1,000. The log has hardly
+    /// up to 20,000 items: up to 1.6 MB for one item, 4.7 for 20, 12.9 for 200 and 35 for 1,000. The log has hardly
     /// more than every page of the file, as it was and anew, so a short history needs less.
     private static let roomAround = (item: Int64(32_000), merging: Int64(1_700_000), mostMerging: Int64(6_000_000))
     /// Up to this many bytes of items a deletion is small. It needs what it takes and spares nothing, as it may be
