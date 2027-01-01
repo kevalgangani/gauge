@@ -121,7 +121,7 @@ extension ClipStore {
             guard isDone, isLogEmpty else { return }
             try reading { try $0.execute(ClipSchema.rewritten) }
             hasRewriteFailed = false
-            noteClearing()
+            settleNote()
         } catch {
             if (error as? ClipStoreError)?.isInterruption == true {
                 (lastRewrite, hasRewriteFailed) = (last, false)

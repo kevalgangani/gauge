@@ -23,8 +23,8 @@ extension ClipErasingTests {
         try await Harness.run { harness in
             let pinned = try await harness.save("pinned").id
             try await harness.store.setPinned(true, [pinned])
-            let last = try await harness.save("SECRETWORD").id
-            try harness.files.noteClearing(ClipFiles.Clearing(highest: last, token: 7))
+            try await harness.save("SECRETWORD")
+            try harness.noteClearing()
             try await harness.save("new")
             let again = try await harness.reopened()
             #expect(try await harness.list() == ["new", "pinned"])
@@ -48,8 +48,10 @@ extension ClipErasingTests {
             #expect(harness.files.clearing == nil)
             if endsRightAfter {
                 // Before the file could say so.
-                let token = try #require(try owesClearing(harness))
-                try harness.files.noteClearing(ClipFiles.Clearing(highest: 9, token: token))
+                let database = try harness.database()
+                let identity = try #require(try database.scalarInteger(ClipSchema.identity))
+                let number = try #require(try database.scalarInteger(ClipSchema.lastClearing))
+                try harness.files.noteClearing(ClipFiles.Clearing(database: identity, number: number, highest: 9))
             }
             try await harness.store.setPinned(false, [pinned])
             let again = try await harness.reopened()
@@ -157,13 +159,14 @@ extension ClipErasingTests {
     @Test func theNoteOfANewerHistoryGoesWithIt() async throws {
         try await Harness.run { harness in
             try await harness.save("a")
-            try harness.files.noteClearing(ClipFiles.Clearing(highest: 9, token: 7))
+            try harness.noteClearing()
+            let clearing = try #require(harness.files.clearing)
             try harness.database().execute("PRAGMA user_version = 99")
             await harness.store.close()
             _ = try await harness.reopened()
             #expect(!harness.files.hasClearing)
             let moved = harness.directory.appending(path: ClipStore.unsupportedFolderName)
-            #expect(ClipFiles(directory: moved).clearing == ClipFiles.Clearing(highest: 9, token: 7))
+            #expect(ClipFiles(directory: moved).clearing == clearing)
         }
     }
 }

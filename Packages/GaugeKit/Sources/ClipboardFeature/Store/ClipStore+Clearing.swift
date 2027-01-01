@@ -17,27 +17,56 @@ extension ClipStore {
         try await clearAll(mayRewrite: mayRewrite, since: request ?? interrupter.request())
     }
 
-    private func clearAll(mayRewrite: Bool, since request: SQLiteInterrupter.Request) throws {
-        let highest = try reading { try $0.scalarInteger("SELECT MAX(id) FROM clips") } ?? 0
-        let clearing = ClipFiles.Clearing(highest: highest, token: .random(in: 1 ... .max))
-        do {
-            try files.noteClearing(clearing)
-        } catch {
-            // It works without, unless Gauge ends now.
-            ClipFiles.logger.error("Couldn't note the clearing: \((error as NSError).code, privacy: .public)")
+    /// Opens the history if need be and clears it, without the rewrite. That is one turn of the store, so nothing that
+    /// is asked for later comes before it. Also says whether it was open.
+    func openAndClear() -> (wasOpen: Bool, result: Result<Void, any Error>) {
+        let wasOpen = isOpen
+        let result = Result {
+            try open()
+            try clearAll(mayRewrite: false, since: interrupter.request())
         }
+        return (wasOpen, result)
+    }
+
+    private func clearAll(mayRewrite: Bool, since request: SQLiteInterrupter.Request) throws {
         do {
+            let clearing = try newClearing()
+            // It has all that one from before would have deleted.
+            pendingClearing = clearing
+            do {
+                try ClipStoreError.translating { try files.noteClearing(clearing) }
+            } catch {
+                // It works without, unless Gauge ends now.
+                ClipFiles.logger.error("Couldn't note the clearing: \(Self.code(of: error), privacy: .public)")
+            }
             try carryOut(clearing)
         } catch {
-            // The user is told, and decides whether to ask again.
-            noteClearing()
+            refuseClearing()
             throw error
         }
         if mayRewrite { interrupter.accepting(since: request) { rewrite() } }
     }
 
+    /// A clearing of all that is there now.
+    private func newClearing() throws -> ClipFiles.Clearing {
+        if try reading({ try $0.scalarInteger(ClipSchema.identity) }) == nil {
+            try reading { try ClipSchema.identify(as: .random(in: 1 ... .max), in: $0) }
+            // So that is on the disk before a note refers to it.
+            emptyLog()
+        }
+        return try reading { database in
+            let last = try database.scalarInteger(ClipSchema.lastClearing) ?? 0
+            return ClipFiles.Clearing(
+                database: try database.scalarInteger(ClipSchema.identity) ?? 0,
+                number: max(last, refusedClearing ?? 0, pendingClearing?.number ?? 0) + 1,
+                highest: try database.scalarInteger("SELECT MAX(id) FROM clips") ?? 0)
+        }
+    }
+
     /// Deletes what was there when `clearing` was asked for.
     private func carryOut(_ clearing: ClipFiles.Clearing) throws {
+        isCarryingOut = true
+        defer { isCarryingOut = false }
         try changing { database, edit in
             let ids = try database.rows("SELECT id FROM clips WHERE \(Self.isLoose) AND id <= ?", clearing.highest) {
                 $0.int64(at: 0)
@@ -45,40 +74,84 @@ extension ClipStore {
             try remove(ids, in: database, &edit)
             // What was deleted before is cleared too.
             if try edit.erases || database.scalarInteger(ClipSchema.owesRewrite) != nil {
-                try ClipSchema.oweClearing(clearing.token, since: now(), in: database)
+                try ClipSchema.oweClearing(since: now(), in: database)
             }
+            try ClipSchema.settleClearing(clearing.number, in: database)
         }
+        pendingClearing = nil
         files.removeUnsupported()
         hasRewriteFailed = false
-        noteClearing()
+        settleNote()
+    }
+
+    /// The user is told that it failed, and decides whether to ask again. So it isn't done later.
+    private func refuseClearing() {
+        if let pendingClearing { refusedClearing = pendingClearing.number }
+        pendingClearing = nil
+        settleNote()
+        // It couldn't be emptied. Without it the rest of an earlier one is still known once the database is open.
+        if files.clearing != nil { files.endClearing() }
+    }
+
+    // MARK: After a start
+
+    /// Reads from the note whether a clearing is to be carried out.
+    func loadClearing() {
+        pendingClearing = files.clearing.flatMap { $0.number > refusedClearing ?? 0 ? $0 : nil }
     }
 
     /// Carries out a clearing that was asked for and didn't come to its deletion, as Gauge ended. Nothing if there is
-    /// none. If it fails, the note stays, and the next cleaning that may rewrite tries again.
-    func resumeClearing() {
-        do {
-            let done = try reading { try $0.scalarInteger(ClipSchema.owesClearing) }
-            if let clearing = files.clearing, clearing.token != done { try carryOut(clearing) } else { noteClearing() }
-        } catch {
-            ClipFiles.logger.error("Couldn't clear the history: \(String(describing: error), privacy: .public)")
+    /// none, or if it is of another database or done. If it fails, it is still to be done.
+    func carryOutPending() throws {
+        guard !isCarryingOut else { return }
+        // Opening finds the note.
+        if wasOpened, !isOpen { try open() }
+        guard let clearing = pendingClearing else { return }
+        let isDue = try reading { database in
+            try database.scalarInteger(ClipSchema.identity) == clearing.database
+                && clearing.number > database.scalarInteger(ClipSchema.lastClearing) ?? 0
+        }
+        if isDue {
+            try carryOut(clearing)
+        } else {
+            pendingClearing = nil
+            settleNote()
         }
     }
 
-    /// Makes the note, and what is known without the file, say what the file says: that the rest of a clearing is to
-    /// be done, or nothing.
-    func noteClearing() {
+    /// The same where nobody waits for it. If it fails, the next change or cleaning that may rewrite tries again.
+    func resumeClearing() {
+        do {
+            try carryOutPending()
+        } catch {
+            ClipFiles.logger.error("Couldn't clear the history: \(Self.code(of: error), privacy: .public)")
+        }
+        settleNote()
+    }
+
+    /// Makes the note, and what is known without the file, say what the database says: that the rest of a clearing is
+    /// to be done, or nothing. The note of one that is still to be carried out stays.
+    func settleNote() {
         do {
             let since = try reading { try $0.scalarInteger(ClipSchema.clearingSince) }
             clearingSince.withLock { $0 = since.map { Date(timeIntervalSinceReferenceDate: Double($0)) } }
+            guard pendingClearing == nil else { return }
             if since == nil {
                 files.endClearing()
             } else if !files.hasClearing || files.clearing != nil {
-                try files.noteClearing(nil)
+                try ClipStoreError.translating { try files.noteClearing(nil) }
             }
         } catch {
-            ClipFiles.logger.error("Couldn't note the clearing: \(String(describing: error), privacy: .public)")
+            ClipFiles.logger.error("Couldn't note the clearing: \(Self.code(of: error), privacy: .public)")
         }
     }
+
+    /// What the log may have of `error`: the rest can have the user's name in a path.
+    private static func code(of error: any Error) -> String {
+        (error as? ClipStoreError).map(String.init(describing:)) ?? String((error as NSError).code)
+    }
+
+    // MARK: The rest
 
     /// For how many seconds a clearing has been owed; nil when none is.
     nonisolated var clearingAge: TimeInterval? {
@@ -88,6 +161,10 @@ extension ClipStore {
 
     /// Whether something of a clearing may be left to do. It opens nothing.
     nonisolated var mayOweClearing: Bool { clearingAge != nil || files.hasClearing }
+
+    /// Whether something of a clearing is left to do. A note alone doesn't say so once the history is open: it may be
+    /// one that can't be taken away.
+    var isClearingLeft: Bool { isOpen ? pendingClearing != nil || clearingAge != nil : mayOweClearing }
 
     /// Whether a ``clear(mayRewrite:since:)`` gave way before the file was rewritten, and that can be done now. After
     /// a failure, as on a full disk, it waits like any other.

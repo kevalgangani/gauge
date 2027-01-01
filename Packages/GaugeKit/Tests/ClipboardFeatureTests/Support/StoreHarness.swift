@@ -20,6 +20,8 @@ struct StoreHarness: Sendable {
     private let space: OSAllocatedUnfairLock<[Int64]>
     /// Happens whenever it asks for that, as it does in the middle of a rewrite.
     private let asking: OSAllocatedUnfairLock<@Sendable () -> Void>
+    /// Happens whenever it asks for the time, as it does in the middle of a clearing.
+    private let timing: OSAllocatedUnfairLock<@Sendable () -> Void>
 
     var directory: URL { parent.appending(path: "Clipboard", directoryHint: .isDirectory) }
     var file: URL { directory.appending(path: ClipStore.fileName) }
@@ -51,6 +53,8 @@ struct StoreHarness: Sendable {
         self.space = space
         let asking = OSAllocatedUnfairLock<@Sendable () -> Void>(initialState: {})
         self.asking = asking
+        let timing = OSAllocatedUnfairLock<@Sendable () -> Void>(initialState: {})
+        self.timing = timing
         store = ClipStore(
             directory: parent.appending(path: "Clipboard", directoryHint: .isDirectory),
             now: {
@@ -59,6 +63,7 @@ struct StoreHarness: Sendable {
                     usleep(200)
                 }
                 isStuck.withLock { $0 = false }
+                timing.withLock { $0 }()
                 return clock.withLock { $0 }
             },
             freeSpace: { directory in
@@ -81,6 +86,8 @@ struct StoreHarness: Sendable {
     func setFreeSpace(_ bytes: Int64...) { space.withLock { $0 = bytes } }
 
     func whenAskedForSpace(_ action: @escaping @Sendable () -> Void) { asking.withLock { $0 = action } }
+
+    func whenAskedForTime(_ action: @escaping @Sendable () -> Void) { timing.withLock { $0 = action } }
 
     /// Has the next rewrite wait in its middle, when the index is done and the file isn't, until it is told to stop.
     /// If nobody does that, it goes on after 10 seconds. Returns whether it waits or has waited.

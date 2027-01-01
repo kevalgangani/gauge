@@ -161,6 +161,71 @@ extension RecorderTests {
         }
     }
 
+    /// The first one still runs when the user asks again, and then copies something.
+    @Test func whatIsCopiedAfterTheSecondClearingStays() async throws {
+        try await Harness.run { harness async throws in
+            await cleaned(harness.recorder)
+            harness.store.hold()
+            let busy = Task { try await harness.store.save("busy") }
+            #expect(await waitUntil { harness.store.isHolding })
+            var tasks: [Task<Void, any Error>] = []
+            for _ in 0..<2 {
+                let last = harness.recorder.clearing
+                tasks.append(Task { try await harness.recorder.clearHistory() })
+                #expect(await waitUntil { harness.recorder.clearing != last })
+            }
+            let copy = Task { await harness.copy("later") }
+            #expect(await waitUntil { !harness.mac.reads.isEmpty })
+            harness.store.letGo()
+            _ = try await busy.value
+            for task in tasks { try await task.value }
+            await copy.value
+            #expect(try await harness.list() == ["later"])
+        }
+    }
+
+    /// A clearing from before the start can't be done, and a copy would be taken for a part of it.
+    @Test func aCopyThatCantBeSavedBeforeALateClearingIsTold() async throws {
+        try await Harness.run(isOn: false) { harness async throws in
+            try await harness.store.save("cleared")
+            try harness.store.noteClearing()
+            let database = try harness.store.database()
+            try database.execute(
+                "CREATE TRIGGER stop BEFORE DELETE ON clips BEGIN SELECT RAISE(ABORT, ''); END")
+            harness.settings.isEnabled = true
+            let recorder = restarted(harness)
+            recorder.apply()
+            await cleaned(recorder)
+            harness.mac.copy("a")
+            await recorder.check()
+            #expect(recorder.status == .cannotSave)
+            #expect(try await harness.list() == ["cleared"])
+            try database.execute("DROP TRIGGER stop")
+            harness.mac.copy("b")
+            await recorder.check()
+            #expect(recorder.status == .saving)
+            #expect(try await harness.list() == ["b"])
+            await recorder.flush()
+        }
+    }
+
+    /// Otherwise the history would stay open, and be opened every hour for good.
+    @Test func aNoteThatStaysKeepsNothingOpen() async throws {
+        try await Harness.run(isOn: false) { harness async throws in
+            try await harness.store.save("cleared")
+            try harness.store.noteClearing()
+            try harness.store.keepNote(true)
+            defer { try? harness.store.keepNote(false) }
+            let recorder = restarted(harness)
+            recorder.apply()
+            await cleaned(recorder)
+            #expect(try await harness.list().isEmpty)
+            #expect(harness.store.files.hasClearing)
+            #expect(await !recorder.store.isOpen)
+            #expect(harness.mac.waits.isEmpty)
+        }
+    }
+
     @Test(arguments: [290.0, 310]) func afterFiveMinutesAClearingStartsRightAfterACopy(age: Double) async throws {
         try await Harness.run { harness async throws in
             await cleaned(harness.recorder)

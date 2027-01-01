@@ -31,7 +31,7 @@ actor ClipStore {
     /// Stops a rewrite of the file, and nothing else.
     let interrupter = SQLiteInterrupter()
     private var database: SQLiteDatabase?
-    private var wasOpened = false
+    private(set) var wasOpened = false
     /// Whether nothing that was deleted is in SQLite's log of changes, and all that was deleted is so on the disk.
     private(set) var isLogEmpty = false
     /// When the file was last rewritten, or that was tried.
@@ -42,6 +42,14 @@ actor ClipStore {
     var isRewriteLate = false
     /// Since when a clearing is owed, as the file says. Anyone can ask, also while the store is busy.
     let clearingSince = OSAllocatedUnfairLock<Date?>(initialState: nil)
+    /// The clearing that the note asks for and that isn't carried out. Nothing else changes before it is, so it can't
+    /// reach what came or was let go of since.
+    var pendingClearing: ClipFiles.Clearing?
+    /// Whether that is being done.
+    var isCarryingOut = false
+    /// The number of a clearing that the user was told had failed, until the database has it. It and those before
+    /// aren't to be carried out any more.
+    var refusedClearing: Int64?
     private let announcer = ClipAnnouncer()
 
     /// A store in `directory`, which is its own: others mustn't put anything there. Nothing is read or written
@@ -65,6 +73,7 @@ actor ClipStore {
         wasOpened = true
         // After a crash, what was deleted may still be in the log.
         emptyLog()
+        loadClearing()
         resumeClearing()
     }
 
@@ -117,8 +126,10 @@ actor ClipStore {
         }
     }
 
-    /// Runs `body` in a transaction, and says that something changed.
+    /// Runs `body` in a transaction, and says that something changed. A clearing that is still to be carried out comes
+    /// first, and if that fails, so does this.
     func changing<T>(_ body: (SQLiteDatabase, inout Edit) throws -> T) throws -> T {
+        try carryOutPending()
         var edit = Edit()
         do {
             let result = try reading { database in
@@ -126,11 +137,13 @@ actor ClipStore {
                 files.remove(edit.written)
                 edit = Edit()
                 return try database.transaction {
+                    if let refusedClearing { try ClipSchema.settleClearing(refusedClearing, in: database) }
                     let result = try body(database, &edit)
                     if edit.erases { try ClipSchema.oweRewrite(since: now(), in: database) }
                     return result
                 }
             }
+            refusedClearing = nil
             if edit.erases { emptyLog() }
             // Until then the deletion may not be on the disk, and a power loss would bring back a row without its
             // file. If that failed, cleaning deletes them.

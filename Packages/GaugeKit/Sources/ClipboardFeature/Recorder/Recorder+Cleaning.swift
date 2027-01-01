@@ -77,10 +77,13 @@ extension Recorder {
         guard !isEnding else { throw CancellationError() }
         // The user waits for this, and it ends with a rewrite too.
         store.interruptCleaning()
-        let task = Task { [before = clearing] in
+        let task = Task(priority: .high) { [before = clearing] in
+            // The store is asked before anything else, as what is copied from now on isn't to be cleared. Only then it
+            // waits for the clearing before, for those who wait for both.
+            let (wasOpen, result) = await store.openAndClear()
+            if !wasOpen { closesStore = !isOn }
             _ = await before?.result
-            try await openStore()
-            try await store.clear(mayRewrite: false)
+            try result.get()
         }
         clearing = task
         defer { finishClearing() }
@@ -118,7 +121,7 @@ extension Recorder {
     /// tried again. While it is on, the hourly cleaning does that.
     private func endClearing() async {
         guard !isOn, !isEnding else { return }
-        if store.mayOweClearing {
+        if await store.isClearingLeft {
             // One that gave way has its next try already.
             if await !store.isClearingOwed { finishLater(.seconds(Self.hourly.interval)) { true } }
         } else if closesStore {

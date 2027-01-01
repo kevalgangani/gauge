@@ -33,7 +33,9 @@ extension ClipErasingTests {
 
     private func expectNothingLeft(_ harness: Harness) throws {
         #expect(try !owes(harness))
-        #expect(try harness.database().scalarInteger("SELECT COUNT(*) FROM meta") == 0)
+        // Only what stays for good.
+        let keys = "SELECT group_concat(key, ' ') FROM (SELECT key FROM meta ORDER BY key)"
+        #expect(try harness.database().scalarText(keys) == "database lastClearing")
         #expect(try !harness.isOnDisk("SECRETWORD"))
         // The index has it in small letters.
         #expect(try !harness.isOnDisk("secretword"))
