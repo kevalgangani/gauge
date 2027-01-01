@@ -7,6 +7,8 @@ import Foundation
 struct PageScanner {
     /// The values of the tags that matter, in order, by the name of the meta tag or the kind of link.
     private(set) var found: [String: [ArraySlice<UInt8>]] = [:]
+    /// Whether the head ends in these bytes, so that no more of the page is needed.
+    private(set) var hasHeadEnd = false
     /// What the page says it is written in.
     private(set) var encoding: String.Encoding?
 
@@ -38,7 +40,10 @@ struct PageScanner {
                 readTag()
             } else if has("</"), let next = byte(at: index + 2), Self.isLetter(next) {
                 index += 2
-                if name() == "head" { return }
+                if name() == "head" {
+                    hasHeadEnd = true
+                    return
+                }
                 _ = readAttributes(keeping: false)
             } else if has("<!") || has("<?") || has("</") {
                 _ = skip(to: UInt8(ascii: ">"))

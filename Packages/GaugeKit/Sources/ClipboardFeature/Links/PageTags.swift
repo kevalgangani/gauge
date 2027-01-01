@@ -12,6 +12,9 @@ struct PageTags: Equatable, Sendable {
     /// The best first, ``most`` at most and then `/favicon.ico`, which most sites have without saying so.
     var icons: [URL]
 
+    /// Whether the page was read up to where nothing more of it matters. Otherwise there may be more than is here.
+    let isWhole: Bool
+
     /// The most pictures, and the most icons, that are taken from a page.
     static let most = 5
     private static let longestTitle = 300
@@ -20,15 +23,23 @@ struct PageTags: Equatable, Sendable {
     private static let limit = 1 << 20
 
     /// Reads the start of the page at `page`. `contentType` is the header of that name.
-    init(html: Data, contentType: String?, page: URL) {
+    ///
+    /// Without `isWhole` the page broke off somewhere. What would have come can say how the letters before it are to
+    /// be read, and where its addresses begin. So a title counts only if it can be read for certain, and a picture or
+    /// icon only with its whole address.
+    init(html: Data, contentType: String?, page: URL, isWhole: Bool = true) {
         let content = PageEncoding.prepare(Array(html.prefix(Self.limit)), contentType: contentType)
         let scanner = PageScanner(content.bytes)
         let encoding = content.encoding ?? scanner.encoding
+        let isWhole = isWhole || scanner.hasHeadEnd
+        self.isWhole = isWhole
 
         func texts(_ names: [String]) -> [String] {
-            names.flatMap { scanner.found[$0] ?? [] }.map { PageCharacters.decoded(PageEncoding.text($0, encoding)) }
+            names.flatMap { scanner.found[$0] ?? [] }
+                .filter { isWhole || encoding != nil || String(bytes: $0, encoding: .utf8) != nil }
+                .map { PageCharacters.decoded(PageEncoding.text($0, encoding)) }
         }
-        func addresses(_ names: [String], from base: URL) -> [URL] {
+        func addresses(_ names: [String], from base: URL?) -> [URL] {
             var result: [URL] = []
             for address in texts(names).compactMap({ Self.address($0, from: base) })
             where result.count < Self.most && !result.contains(address) {
@@ -36,7 +47,7 @@ struct PageTags: Equatable, Sendable {
             }
             return result
         }
-        let base = addresses(["base"], from: page).first ?? page
+        let base = isWhole ? addresses(["base"], from: page).first ?? page : nil
         title = texts(["og:title", "twitter:title", "title"]).lazy.map(Self.line).first { !$0.isEmpty }
         images = addresses(["og:image:secure_url", "og:image", "twitter:image"], from: base)
         icons = addresses(["apple-touch-icon", "icon"], from: base)
@@ -95,7 +106,7 @@ struct PageTags: Equatable, Sendable {
         return end > text.startIndex ? String(text[..<end]) : String(text.unicodeScalars.prefix(mostScalars))
     }
 
-    private static func address(_ text: String, from base: URL) -> URL? {
+    private static func address(_ text: String, from base: URL?) -> URL? {
         // Browsers leave these out, also in the middle.
         let text = text.filter { !$0.isNewline && $0 != "\t" }.trimmingCharacters(in: .whitespaces)
         guard !text.isEmpty, let url = URL(string: text, relativeTo: base)?.absoluteURL,
