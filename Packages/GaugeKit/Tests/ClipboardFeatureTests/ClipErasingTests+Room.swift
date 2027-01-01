@@ -86,7 +86,7 @@ extension ClipErasingTests {
     @Test func cleaningNeedsNoMoreRoomThanAPartOfIt() async throws {
         try await Harness.run { harness in
             _ = try await fill(harness, 200)
-            harness.setFreeSpace(33_000_000)
+            harness.setFreeSpace(36_000_000)
             try await harness.store.clean(keepsFor: 0, limit: .max, mayRewrite: false)
             #expect(try await count(harness) == 0)
         }
@@ -223,6 +223,17 @@ extension ClipErasingTests {
             try await harness.store.delete(ids)
             #expect(try log(harness).count < needed)
             try probe.execute("COMMIT")
+        }
+    }
+
+    /// SQLite can put parts of the index together at any deletion: 4.6 MB were measured for a single item. That can't
+    /// take more than all there is, so a short history needs no more for it.
+    @Test func aDeletionHasRoomForTheIndex() async throws {
+        try await Harness.run { harness in
+            let first = try await harness.save("one").id
+            #expect(try await harness.store.room(toDelete: [first]) < 1_000_000)
+            for _ in 0..<2_000 { try await harness.save(Self.words(600)) }
+            #expect(try await harness.store.room(toDelete: [first]) > 5_000_000)
         }
     }
 
