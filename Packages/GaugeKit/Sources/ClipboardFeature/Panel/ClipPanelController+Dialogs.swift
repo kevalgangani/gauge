@@ -24,7 +24,11 @@ extension ClipPanelController {
     /// The panel has the keyboard again, by a click that may have been beside the dialog's field.
     func returnToField() {
         // Once the click is done.
-        Task { if isOpen, model.form != nil, panel?.isEditing == false { panel?.contentView?.focusDialogField() } }
+        Task {
+            guard isOpen, let panel else { return }
+            model.hasKeyboard = desktop.hasKeys(panel)
+            if model.form != nil, !panel.isEditing { panel.contentView?.focusDialogField() }
+        }
     }
 
     /// Gives the keyboard back to the search field, once SwiftUI lets it be used again.

@@ -88,6 +88,20 @@ enum PanelMessage: Equatable {
         }
     }
 
+    /// The picture over it in an empty list.
+    var symbol: String {
+        switch self {
+        case .nothingCopied: "clipboard"
+        case .nothingPinned: "pin"
+        case .emptyCollection: "folder"
+        case .noMatches: "magnifyingglass"
+        case .paused: "pause.circle"
+        case .notAsked, .notAskedYet, .noAccess: "lock"
+        case .cannotSave, .notCleared, .cannotLoad, .failed, .tooLong, .skippedLink, .noPreview:
+            "exclamationmark.triangle"
+        }
+    }
+
     /// More about it; nil when ``button`` says enough.
     var detail: LocalizedStringResource? {
         switch self {

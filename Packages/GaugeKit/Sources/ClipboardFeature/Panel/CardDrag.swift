@@ -57,7 +57,8 @@ final class CardDrag: NSObject, NSDraggingSource {
         press = nil
         // With Control it opens the menu.
         guard let model, !event.modifierFlags.contains(.control), let content = window.contentView,
-            let id = CardMenuView.card(at: event.locationInWindow, in: content)?.id
+            let card = CardMenuView.card(at: event.locationInWindow, in: content), let id = card.id,
+            !card.isUnderScrollBar(at: event.locationInWindow)
         else { return }
         let ids = model.selection.contains(id) ? model.selection : [id]
         press = Press(id: id, start: event.locationInWindow, ids: ids)

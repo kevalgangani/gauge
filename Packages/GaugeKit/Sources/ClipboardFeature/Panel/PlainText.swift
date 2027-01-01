@@ -4,6 +4,9 @@ import SwiftUI
 /// A long text that scrolls, to read or to change. Nothing of it is replaced while the user types, such as quotation
 /// marks: it may be code.
 struct PlainText: NSViewRepresentable {
+    /// The corners of one that is changed, as those of a large text field.
+    static let radius: CGFloat = 7
+
     let text: String
     /// What VoiceOver calls it.
     let label: String
@@ -42,7 +45,8 @@ struct PlainText: NSViewRepresentable {
         view.string = text
         view.setSelectedRange(NSRange(location: 0, length: 0))
         view.delegate = context.coordinator
-        let scroll = NSScrollView()
+        let scroll = onChange == nil ? NSScrollView() : RingedScrollView()
+        if onChange != nil { scroll.focusRingType = .exterior }
         scroll.hasVerticalScroller = true
         scroll.autohidesScrollers = true
         scroll.documentView = view
@@ -83,6 +87,15 @@ struct PlainText: NSViewRepresentable {
             let data = (view.string as NSString).data(using: String.Encoding.utf8.rawValue)
             // Nil with half a character in it.
             onChange(data.flatMap { String(bytes: $0, encoding: .utf8) } ?? view.string)
+        }
+    }
+
+    /// Has the system's ring around it while the text in it has the keyboard, as a text field does. macOS draws it, so
+    /// it is gone when another window is used.
+    private final class RingedScrollView: NSScrollView {
+        override var focusRingMaskBounds: NSRect { bounds }
+        override func drawFocusRingMask() {
+            NSBezierPath(roundedRect: bounds, xRadius: PlainText.radius, yRadius: PlainText.radius).fill()
         }
     }
 

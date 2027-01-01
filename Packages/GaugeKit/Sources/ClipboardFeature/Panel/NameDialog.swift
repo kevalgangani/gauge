@@ -20,7 +20,7 @@ struct NameField: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text("Name", bundle: .module).foregroundStyle(.quiet).accessibilityHidden(true)
+            Text("Name", bundle: .module).foregroundStyle(.quiet).dialogText().accessibilityHidden(true)
             FocusedField(text: $name, label: String(localized: "Name", bundle: .module), isLocked: isLocked)
         }
     }

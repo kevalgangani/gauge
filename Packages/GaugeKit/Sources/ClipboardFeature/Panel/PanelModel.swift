@@ -44,6 +44,8 @@ final class PanelModel {
     /// What went wrong last; nil once it is right again, or the user does something else.
     var problem: PanelProblem?
     private(set) var isOpen = false
+    /// Whether the panel has the keyboard. Without it, what is selected is gray, as everywhere in macOS.
+    var hasKeyboard = true
     /// Whether the store answered since it was opened, if only with a ``problem``. Until then there is nothing to show.
     private(set) var hasLoaded = false
 

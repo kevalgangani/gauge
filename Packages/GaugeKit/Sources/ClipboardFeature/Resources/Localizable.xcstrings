@@ -59,7 +59,7 @@
     "Add to Queue" : {
       "comment" : "Clipboard, the panel with everything that was copied, menu of a card, and read by VoiceOver: a command. Puts the items at the end of the queue, from which they are pasted one after the other."
     },
-    "All types" : {
+    "All Types" : {
       "comment" : "Clipboard, the panel with everything that was copied, the menu that limits the list to one kind: all kinds are shown."
     },
     "Allow Gauge in System Settings" : {
@@ -103,11 +103,11 @@
     "Another device" : {
       "comment" : "Clipboard, the panel with everything that was copied, on a card: where an item is from, in the place of an app's name, such as 'Safari'. It was copied on the user's iPhone, iPad or another Mac."
     },
-    "As plain text" : {
+    "As Plain Text" : {
       "comment" : "Clipboard, the panel with everything that was copied, the line of keys at the bottom: what ⇧↩ does. It pastes the item without its fonts, colors and sizes. Short."
     },
     "Blue" : {
-      "comment" : "Clipboard, the panel with everything that was copied, dialog for a new collection: name of a color to choose, read by VoiceOver."
+      "comment" : "Clipboard, the panel with everything that was copied, dialog for a new collection: name of a color to choose."
     },
     "Can't be found" : {
       "comment" : "Clipboard, the panel with everything that was copied, on a card: below the names of files that were copied and have been moved or deleted since. They can't be pasted."
@@ -137,7 +137,7 @@
       "comment" : "Clipboard, the panel with everything that was copied, menu of a card: a heading above the names of the user's collections. Choosing one puts the item into it. A collection: items the user keeps together."
     },
     "Color" : {
-      "comment" : "Clipboard, the panel with everything that was copied. VoiceOver says it first of a card: the kind of item. In lists of kinds the same words are in the plural. Also read for the group of buttons that choose the color of a new collection."
+      "comment" : "Clipboard, the panel with everything that was copied. VoiceOver says it first of a card: the kind of item. In lists of kinds the same words are in the plural. Also the label of the pop-up button with the color of a new collection."
     },
     "Colors" : {
       "comment" : "Clipboard, the panel with everything that was copied, the menu that limits the list to one kind: copied colors."
@@ -198,13 +198,13 @@
     "Done" : {
       "comment" : "Clipboard, the sheet about macOS's permission to read what other apps copy: the button of its last step, which closes it."
     },
-    "Edit color" : {
+    "Edit Color" : {
       "comment" : "Clipboard, the panel with everything that was copied, title of the dialog that changes the text of a copied color, such as #1F8FA6."
     },
-    "Edit link" : {
+    "Edit Link" : {
       "comment" : "Clipboard, the panel with everything that was copied, title of the dialog that changes the text of a copied link."
     },
-    "Edit text" : {
+    "Edit Text" : {
       "comment" : "Clipboard, the panel with everything that was copied, title of the dialog that changes a copied text."
     },
     "Edit…" : {
@@ -253,7 +253,7 @@
       "comment" : "Clipboard settings: the first tab, in the toolbar."
     },
     "Green" : {
-      "comment" : "Clipboard, the panel with everything that was copied, dialog for a new collection: name of a color to choose, read by VoiceOver."
+      "comment" : "Clipboard, the panel with everything that was copied, dialog for a new collection: name of a color to choose."
     },
     "Hidden item" : {
       "comment" : "Clipboard, the panel with everything that was copied, on a card: what it is, when its content isn't shown because it looks like a password. VoiceOver says it too."
@@ -310,7 +310,7 @@
       "comment" : "Clipboard, second line, below 'Your history couldn't be cleared'. 'It' is the history."
     },
     "Mint" : {
-      "comment" : "Clipboard, the panel with everything that was copied, dialog for a new collection: name of a color to choose, read by VoiceOver."
+      "comment" : "Clipboard, the panel with everything that was copied, dialog for a new collection: name of a color to choose."
     },
     "Move to %@" : {
       "comment" : "Clipboard, the panel with everything that was copied, a command VoiceOver offers for a card: puts the item into a collection. %@ is the name the user gave that, such as 'Travel'."
@@ -319,10 +319,7 @@
       "comment" : "Clipboard, the panel with everything that was copied, its dialogs, above the field for the name of an item or a collection, and read by VoiceOver."
     },
     "New Collection" : {
-      "comment" : "Clipboard, the panel with everything that was copied: the button with a plus after the names of the collections. Its tooltip, and what VoiceOver calls it."
-    },
-    "New collection" : {
-      "comment" : "Clipboard, the panel with everything that was copied, title of the dialog that makes a collection, a list of items with a name and a color."
+      "comment" : "Clipboard, the panel with everything that was copied: the button with a plus after the names of the collections, its tooltip and what VoiceOver calls it. Also the title of the dialog it opens, which makes a collection: a list of items with a name and a color."
     },
     "New Collection…" : {
       "comment" : "Clipboard, the panel with everything that was copied, menu of a card, and read by VoiceOver: a command. Opens a dialog to make a collection, and puts the items into it."
@@ -364,7 +361,7 @@
       "comment" : "Clipboard, the sheet about macOS's permission to read what other apps copy: the button of its second step. It opens the list 'Paste from Other Apps'. Also in the panel with everything that was copied, beside 'Not saving yet'."
     },
     "Orange" : {
-      "comment" : "Clipboard, the panel with everything that was copied, dialog for a new collection: name of a color to choose, read by VoiceOver."
+      "comment" : "Clipboard, the panel with everything that was copied, dialog for a new collection: name of a color to choose."
     },
     "Paste" : {
       "comment" : "Clipboard, the panel with everything that was copied, menu of a card, and read by VoiceOver: a command. Pastes the item into the app in use. Also in the line of keys at the bottom, as what ↩ does."
@@ -414,7 +411,7 @@
       "comment" : "Clipboard, the panel with everything that was copied, below 'Nothing pinned'."
     },
     "Pink" : {
-      "comment" : "Clipboard, the panel with everything that was copied, dialog for a new collection: name of a color to choose, read by VoiceOver."
+      "comment" : "Clipboard, the panel with everything that was copied, dialog for a new collection: name of a color to choose."
     },
     "Pinned" : {
       "comment" : "Clipboard, the name of the list with the items the user pinned, beside 'History' and the user's own collections. No collection can have this name."
@@ -426,7 +423,7 @@
       "comment" : "Clipboard, the panel with everything that was copied, Quick Look, which shows an item large: button beside '1 of 3', read by VoiceOver. Several files were copied at once."
     },
     "Purple" : {
-      "comment" : "Clipboard, the panel with everything that was copied, dialog for a new collection: name of a color to choose, read by VoiceOver."
+      "comment" : "Clipboard, the panel with everything that was copied, dialog for a new collection: name of a color to choose."
     },
     "Queue" : {
       "comment" : "Clipboard, the panel with everything that was copied: a button that is on or off. It opens a small box with the items that are to be pasted one after the other, and everything copied while that is open joins them."
@@ -434,11 +431,11 @@
     "Quick Look" : {
       "comment" : "Clipboard, the panel with everything that was copied, menu of a card, and read by VoiceOver: a command. Shows the item large. macOS's own name for this, as in Finder's File menu."
     },
-    "Quick paste" : {
+    "Quick Paste" : {
       "comment" : "Clipboard, the panel with everything that was copied, the line of keys at the bottom: what ⌘1 to ⌘9 do. Each pastes one of the first nine items. Short."
     },
     "Red" : {
-      "comment" : "Clipboard, the panel with everything that was copied, dialog for a new collection: name of a color to choose, read by VoiceOver."
+      "comment" : "Clipboard, the panel with everything that was copied, dialog for a new collection: name of a color to choose."
     },
     "Refresh Preview" : {
       "comment" : "Clipboard, the panel with everything that was copied, menu of a card, and read by VoiceOver: a command for a link. Gets the title and picture of the page again."
@@ -452,7 +449,7 @@
     "Rename" : {
       "comment" : "Clipboard, the panel with everything that was copied, button of the dialog 'Rename item'."
     },
-    "Rename item" : {
+    "Rename Item" : {
       "comment" : "Clipboard, the panel with everything that was copied, title of the dialog that gives an item a name."
     },
     "Rename…" : {
@@ -479,7 +476,7 @@
     "Select only that one." : {
       "comment" : "Clipboard, a short note on the screen after a key did nothing: the line under 'That works with one item at a time'."
     },
-    "Select several" : {
+    "Select Several" : {
       "comment" : "Clipboard, the panel with everything that was copied, the line of keys at the bottom: what a click with ⌘ held does. Short."
     },
     "Show All" : {
@@ -620,7 +617,7 @@
       "comment" : "Clipboard settings: below the shortcut 'Show History', whose keys are ⇧⌘V at first. Paste and Match Style: as macOS names this command in the Edit menu of its apps."
     },
     "Yellow" : {
-      "comment" : "Clipboard, the panel with everything that was copied, dialog for a new collection: name of a color to choose, read by VoiceOver."
+      "comment" : "Clipboard, the panel with everything that was copied, dialog for a new collection: name of a color to choose."
     },
     "You can't undo this." : {
       "comment" : "Clipboard, the panel with everything that was copied, dialog that asks whether to delete several items: the line under the question."

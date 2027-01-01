@@ -77,6 +77,7 @@ struct PanelView: View {
         }
         .environment(\.cardPictures, pictures)
         .environment(\.isPanelOpen, model.isOpen)
+        .environment(\.isPanelInUse, model.hasKeyboard)
         .onChange(of: model.clips.map(\.id)) { old, new in forgetDeleted(Set(old).subtracting(new)) }
         .onChange(of: model.isOpen) { _, isOpen in
             if !isOpen { Task { await pictures.thumbnails.forgetAll() } }

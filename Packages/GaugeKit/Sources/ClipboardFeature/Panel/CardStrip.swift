@@ -50,7 +50,6 @@ struct CardStrip: View {
     var body: some View {
         ScrollViewReader { strip in
             ScrollView(.horizontal) { cards }
-                .scrollIndicators(.never)
                 .onChange(of: listed) { old, new in
                     isOther = true
                     if old.isOpen != new.isOpen || old.opening != new.opening { showSelected(in: strip) }

@@ -28,7 +28,7 @@ enum DialogHint: Equatable {
 final class DialogForm {
     let dialog: PanelDialog
     /// The name of the item or the collection.
-    var name = "" { didSet { if name != oldValue { refused = nil } } }
+    var name = "" { didSet { if name != oldValue { (refused, missesName) = (nil, true) } } }
     var color = CollectionColor.red
     /// The text that is edited; nil until it was read.
     var text: String? { didSet { refusedPaste = false } }
@@ -40,6 +40,8 @@ final class DialogForm {
     private var isGone = false
     /// Whether something that would make the text too long was pasted last.
     private var refusedPaste = false
+    /// Whether it says that a name is missing. Not before something was typed or tried: nobody did anything wrong yet.
+    private var missesName = false
     /// Why the store didn't take the name, though nothing was wrong with it here.
     private var refused: CollectionNameError?
     /// The text as it was.
@@ -117,7 +119,9 @@ final class DialogForm {
             guard let text else { return nil }
             return text.allSatisfy(\.isWhitespace) ? .needsText : clip.hasStyles ? .losesStyles : nil
         case .rename(let clip): return clip.name != nil && name.allSatisfy(\.isWhitespace) ? .losesName : nil
-        case .newCollection: return nameError.map { $0 == .empty ? .needsName : .nameTaken }
+        case .newCollection:
+            guard let nameError else { return nil }
+            return nameError != .empty ? .nameTaken : missesName ? .needsName : nil
         }
     }
 
@@ -134,6 +138,7 @@ final class DialogForm {
     /// being saved.
     @discardableResult
     func confirm() -> Task<Void, Never>? {
+        if !isLocked { missesName = true }
         guard canConfirm, let model else { return nil }
         (isSaving, hasFailed) = (true, false)
         return Task {

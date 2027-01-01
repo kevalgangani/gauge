@@ -69,11 +69,13 @@ struct ClipMenu {
         .pin: ("p", .command), .unpin: ("p", .command), .delete: ("\u{8}", .command),
     ]
 
-    func menu() -> NSMenu {
+    /// `fromClick`: whether it opens with a click on a card. Then it leaves out what can't be done, as such menus do.
+    /// That of ⌘K has all there is, always at the same place, and says why something is off.
+    func menu(fromClick: Bool = false) -> NSMenu {
         let menu = NSMenu()
         menu.autoenablesItems = false
         var last = 0
-        for action in offered where action != .move(nil) {
+        for action in offered where action != .move(nil) && !(fromClick && isLeftOut(action)) {
             let part = part(of: action)
             if part != last, !menu.items.isEmpty { menu.addItem(.separator()) }
             if part != last, part == 2 {
@@ -83,6 +85,11 @@ struct ClipMenu {
             menu.addItem(item(for: action))
         }
         return menu
+    }
+
+    /// Whether a menu that opens with a click goes without `action`. Copy and Paste are in every such menu of macOS.
+    private func isLeftOut(_ action: PanelAction) -> Bool {
+        ![.paste, .copy].contains(action) && model.refusal(of: action, for: ids) != nil
     }
 
     /// Between two parts is a line.
@@ -113,9 +120,9 @@ struct ClipMenu {
         // Choosing the one they are in takes them out.
         let item = ClipMenuItem(collection.name) { run(isIn ? .move(nil) : action) }
         item.state = isIn ? .on : members > 0 ? .mixed : .off
-        item.image = NSImage(systemSymbolName: "circle.fill", accessibilityDescription: nil)?
-            .withSymbolConfiguration(
-                .init(paletteColors: [collection.color.native]).applying(.init(pointSize: 9, weight: .regular)))
+        item.image = collection.color.dot
+        // Otherwise menus there have no pictures.
+        if #available(macOS 27, *) { item.preferredImageVisibility = .visible }
         return item
     }
 
@@ -133,7 +140,7 @@ struct ClipMenu {
             let point = place.map { content.convert($0, from: nil) } ?? middle(of: last, in: content)
             // Not within this task: nothing else would run on the main actor until the menu closes.
             RunLoop.main.perform {
-                MainActor.assumeIsolated { popUp(menu.menu(), point, content) }
+                MainActor.assumeIsolated { popUp(menu.menu(fromClick: place != nil), point, content) }
             }
         }
     }
@@ -161,23 +168,6 @@ private final class ClipMenuItem: NSMenuItem {
     @available(*, unavailable) required init(coder: NSCoder) { fatalError("It is never in a file") }
 
     @objc private func choose() { run() }
-}
-
-extension CollectionColor {
-    /// The system's color of that name, for AppKit.
-    var native: NSColor {
-        switch self {
-        case .red: .systemRed
-        case .orange: .systemOrange
-        case .yellow: .systemYellow
-        case .green: .systemGreen
-        case .mint: .systemMint
-        case .blue: .systemBlue
-        case .purple: .systemPurple
-        // The system's pink is nearly its red, and the same to some.
-        case .pink: NSColor(srgbRed: 245 / 255, green: 145 / 255, blue: 235 / 255, alpha: 1)
-        }
-    }
 }
 
 /// What the cards ask of the model.

@@ -66,9 +66,11 @@ func withKeyboardNavigation<Result>(_ body: () throws -> Result) throws -> Resul
 }
 
 extension NSView {
-    /// The first view of a type in this one.
-    func first<Found: NSView>(_ type: Found.Type) -> Found? {
-        self as? Found ?? subviews.lazy.compactMap { $0.first(type) }.first
+    /// The first view of a type in this one, of those that `isIt` holds for.
+    func first<Found: NSView>(_ type: Found.Type, where isIt: (Found) -> Bool = { _ in true }) -> Found? {
+        if let found = self as? Found, isIt(found) { return found }
+        for view in subviews { if let found = view.first(type, where: isIt) { return found } }
+        return nil
     }
 }
 

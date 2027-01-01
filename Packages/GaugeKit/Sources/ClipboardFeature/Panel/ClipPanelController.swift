@@ -109,6 +109,7 @@ final class ClipPanelController {
     func open() {
         guard !isOpen, let screen = desktop.screenWithPointer() else { return }
         isOpen = true
+        model.hasKeyboard = true
         opening += 1
         forgetDrag()
         let givenBack = desktop.giveBackFocus()
@@ -304,9 +305,9 @@ extension ClipPanelController {
     /// it has it.
     func closeWithoutKeys() {
         Task { [opening] in
-            guard isOpen, opening == self.opening, menu == nil, !isGivingBack, !cardDrag.isDragging, !holdsChanges,
-                let panel, !desktop.hasKeys(panel)
-            else { return }
+            guard isOpen, opening == self.opening, !isGivingBack, let panel else { return }
+            model.hasKeyboard = desktop.hasKeys(panel)
+            guard !model.hasKeyboard, menu == nil, !cardDrag.isDragging, !holdsChanges else { return }
             lostKeysAt = desktop.uptime()
             close()
         }

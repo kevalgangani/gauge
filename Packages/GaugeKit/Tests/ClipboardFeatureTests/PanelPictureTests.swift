@@ -8,7 +8,7 @@ import Testing
 /// Draws the panel and its cards with made-up items, to look at beside the mockup. Does nothing unless GAUGE_RENDER_DIR
 /// names a folder for the pictures.
 @MainActor
-@Suite(.enabled(if: ViewRenderer.writes)) struct PanelPictureTests {
+@Suite(.serialized, .enabled(if: ViewRenderer.writes)) struct PanelPictureTests {
     typealias Harness = PanelHarness
 
     /// A desktop, for the panel to lie on.

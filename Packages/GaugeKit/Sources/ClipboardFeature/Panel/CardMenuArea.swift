@@ -68,6 +68,12 @@ final class CardMenuView: NSView {
         return view.subviews.lazy.compactMap { card(at: place, in: $0) }.first
     }
 
+    /// Whether the scroll bar lies over it at `place`, a point in the window, and would get a click there.
+    func isUnderScrollBar(at place: CGPoint) -> Bool {
+        guard let strip = enclosingScrollView else { return false }
+        return strip.hitTest(strip.superview?.convert(place, from: nil) ?? place) is NSScroller
+    }
+
     /// The one over the card of `id`, if that is built.
     static func find(_ id: Int64, in view: NSView) -> CardMenuView? {
         if let card = view as? CardMenuView, card.id == id { return card }

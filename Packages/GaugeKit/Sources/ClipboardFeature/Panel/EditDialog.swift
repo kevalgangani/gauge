@@ -5,9 +5,13 @@ struct EditDialog: View {
     let form: DialogForm
     let kind: ClipKind
 
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: PlainText.radius, style: .continuous) }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(verbatim: CardText.name(of: kind)).foregroundStyle(.quiet).accessibilityHidden(true)
+            Text(verbatim: CardText.name(of: kind)).foregroundStyle(.quiet).dialogText().accessibilityHidden(true)
             Group {
                 if let text = form.text {
                     PlainText(
@@ -18,9 +22,11 @@ struct EditDialog: View {
                 }
             }
             .frame(minHeight: 44, idealHeight: 124, maxHeight: 124)
-            .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
+            .clipShape(shape)
             .overlay {
-                RoundedRectangle(cornerRadius: 7, style: .continuous).strokeBorder(Color.accentColor.opacity(0.7))
+                // As that of a system field. The ring around it is the system's, see ``PlainText``.
+                shape.strokeBorder(contrast == .increased ? Color.primary : Color(nsColor: .separatorColor))
+                    .allowsHitTesting(false)
             }
             if form.hint != nil { DialogHintLine(hint: form.hint).padding(.top, 2) }
         }

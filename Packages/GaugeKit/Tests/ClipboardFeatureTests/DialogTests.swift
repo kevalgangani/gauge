@@ -117,11 +117,30 @@ import Testing
             let model = harness.model
             model.dialog = .newCollection(for: [])
             let form = try #require(model.form)
-            #expect(form.hint == .needsName && !form.canConfirm)
             form.name = name
             #expect(form.hint == .nameTaken && !form.canConfirm && form.confirm() == nil)
             form.name = "Travel"
             #expect(form.hint == nil && form.canConfirm)
+        }
+    }
+
+    /// Nobody did anything wrong by opening it. The button that is off says enough.
+    @Test func aMissingNameIsSaidOnceSomethingWasTypedOrTried() async throws {
+        try await Harness.run { harness async throws in
+            await harness.open()
+            let model = harness.model
+            model.dialog = .newCollection(for: [])
+            let typed = try #require(model.form)
+            #expect(typed.hint == nil && !typed.canConfirm)
+            typed.name = "T"
+            #expect(typed.hint == nil)
+            typed.name = ""
+            #expect(typed.hint == .needsName && !typed.canConfirm)
+            model.dialog = nil
+            model.dialog = .newCollection(for: [])
+            let tried = try #require(model.form)
+            #expect(tried.hint == nil && tried.confirm() == nil)
+            #expect(tried.hint == .needsName && model.form === tried)
         }
     }
 
@@ -234,15 +253,19 @@ import Testing
             let hosted = HostedView(PanelView(model: harness.model).frame(height: 338), width: 1_412)
             let found = try await hosted.elements { $0.contains { $0.label == "Create" } }
             #expect(!found.contains { $0.label.hasPrefix("Text, a") || $0.label == "Search copied items" })
-            let names = [
-                "Name", "Cancel", "Create", "Red", "Orange", "Yellow", "Green", "Mint", "Blue", "Purple", "Pink",
-            ]
-            for name in names { #expect(found.contains { $0.label == name }, "\(name)") }
-            #expect(found.filter(\.isSelected).map(\.label) == ["Red"])
+            for name in ["Name", "Color", "Cancel", "Create"] {
+                #expect(found.contains { $0.label == name }, "\(name)")
+            }
+            let color = try #require(found.first { $0.label == "Color" })
+            #expect(color.role == "AXPopUpButton" && color.text == "Red")
             #expect(found.first { $0.label == "Create" }?.isEnabled == false)
-            #expect(found.contains { $0.spoken.contains("A collection needs a name.") })
-            try #require(found.first { $0.label == "Green" }).press()
-            #expect(harness.model.form?.color == .green)
+            #expect(!found.contains { $0.spoken.contains("A collection needs a name.") })
+            harness.model.form?.color = .green
+            let other = try await hosted.elements { $0.contains { $0.label == "Color" && $0.text == "Green" } }
+            #expect(other.contains { $0.label == "Color" && $0.text == "Green" })
+            #expect(harness.model.form?.confirm() == nil)
+            let tried = try await hosted.elements { $0.contains { $0.spoken.contains("A collection needs a name.") } }
+            #expect(tried.contains { $0.spoken.contains("A collection needs a name.") })
             try #require(found.first { $0.label == "Cancel" }).press()
             #expect(harness.model.dialog == nil)
         }
