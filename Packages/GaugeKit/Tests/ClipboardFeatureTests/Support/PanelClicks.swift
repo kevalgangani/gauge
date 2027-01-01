@@ -11,9 +11,18 @@ extension WindowHarness {
     ///
     /// Suites run at the same time, and what this changes is there once for all windows. So they take turns.
     func whileClickable(_ body: @MainActor (ClipPanel) async throws -> Void) async throws {
-        while Self.isClickable { try await Task.sleep(for: .milliseconds(5)) }
-        Self.isClickable = true
-        defer { Self.isClickable = false }
+        try await Self.inTurn { try await beClickable(body) }
+    }
+
+    /// Runs `body` while no other test has a window to click in.
+    static func inTurn(_ body: () async throws -> Void) async throws {
+        while isClickable { try await Task.sleep(for: .milliseconds(5)) }
+        isClickable = true
+        defer { isClickable = false }
+        try await body()
+    }
+
+    private func beClickable(_ body: @MainActor (ClipPanel) async throws -> Void) async throws {
         let panel = try panel
         let isKey = #selector(getter: NSWindow.isKeyWindow)
         let method = try #require(class_getInstanceMethod(NSWindow.self, isKey))

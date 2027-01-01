@@ -149,13 +149,20 @@ import Testing
             strip.flashScrollers()
             #expect(card.isUnderScrollBar(at: place))
             #expect(!card.isUnderScrollBar(at: CGPoint(x: place.x, y: place.y + 40)))
-            try harness.mouse(.leftMouseDown, place)
+            // Not by the window: the bar would wait for the release itself, and take one that is for another test.
+            @MainActor func follow(_ type: NSEvent.EventType, _ place: CGPoint) throws {
+                let event = NSEvent.mouseEvent(
+                    with: type, location: place, modifierFlags: [], timestamp: 0, windowNumber: 0, context: nil,
+                    eventNumber: 0, clickCount: 1, pressure: 1)
+                #expect(try !harness.controller.followMouse(#require(event)))
+            }
+            try follow(.leftMouseDown, place)
             for step in 1...20 {
-                try harness.mouse(.leftMouseDragged, CGPoint(x: place.x + 4 * CGFloat(step), y: place.y))
+                try follow(.leftMouseDragged, CGPoint(x: place.x + 4 * CGFloat(step), y: place.y))
+                // A drag begins once the item was read.
                 try await Task.sleep(for: .milliseconds(10))
             }
             #expect(harness.drags.isEmpty)
-            try harness.mouse(.leftMouseUp, place)
         }
     }
 

@@ -19,6 +19,9 @@ import Testing
     private func open(_ harness: Harness, _ text: String) async throws {
         try harness.press(" ", kVK_Space)
         #expect(await waitUntil { harness.controller.quickLook.content == .text(text, isWhole: true) })
+        // It gets the size for the text a moment after the text.
+        let size = QuickLookSize.size(for: .text(text, isWhole: true), within: CGSize(width: 1_000, height: 1_000))
+        #expect(await waitUntil { window(harness).frame.size == size })
     }
 
     // MARK: Where it lies
@@ -163,11 +166,15 @@ import Testing
             #expect(button.frame.midX < window.frame.minX + 40)
             let title = try #require(found.first { $0.spoken == "Text" && $0.frame.height < 30 })
             #expect(abs(title.frame.midX - window.frame.midX) < 2)
-            try await harness.whileClickable { _ in
-                let place = window.convertPoint(fromScreen: CGPoint(x: button.frame.midX, y: button.frame.midY))
-                try await ActiveApp.click(place, in: window) { !look.isOpen }
+            let place = window.convertPoint(fromScreen: CGPoint(x: button.frame.midX, y: button.frame.midY))
+            // Beside every screen. Gauge isn't active and the window has no keyboard, as it always is.
+            try await Harness.inTurn {
+                window.setFrameOrigin(CGPoint(x: -6_000, y: 200))
+                ActiveApp.show(window)
+                try await ActiveApp.click(place, in: window)
             }
-            #expect(!look.isOpen && harness.controller.isOpen)
+            #expect(!look.isOpen)
+            #expect(harness.controller.isOpen)
         }
     }
 
