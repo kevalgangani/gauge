@@ -19,8 +19,8 @@ extension PasteQueueTests {
         }
     }
 
-    /// Nothing goes to another app, or over what was copied since. Only who was told to wait is told of that.
-    @Test(arguments: Move.allCases, [1, 5]) func whoeverMovedOnGetsNothing(by move: Move, at step: Int) async throws {
+    /// Nothing goes to another app, or over what was copied since the user was told to wait, and that is said.
+    @Test(arguments: Move.allCases) func whoeverMovedOnGetsNothing(by move: Move) async throws {
         for all in [false, true] {
             try await withDisks { harness, disks in
                 try await harness.add(MadeUpDisks.item(150), Clips.text("b"))
@@ -29,13 +29,108 @@ extension PasteQueueTests {
                     steps = $0
                     // The one in line was pressed before that too.
                     if steps == 1 { harness.queue.press() }
-                    if steps == step { self.move(harness, by: move) }
+                    if steps == 5 { self.move(harness, by: move) }
                 }
                 await harness.queue.press(all: all).value
-                #expect(steps <= step + 1 && harness.mac.written.isEmpty && harness.presses == 0)
+                #expect(steps <= 6 && harness.mac.written.isEmpty && harness.presses == 0)
                 #expect(harness.queue.entries.count == 2 && harness.queue.searched.isEmpty)
-                #expect(harness.notices == (step > 2 ? [.notPasted] : []) && disks.searches == 1)
+                #expect(harness.notices == [.notPasted] && disks.searches == 1)
             }
+        }
+    }
+
+    /// As long as nobody was told to wait, files are pasted as a text is: a copy stops nothing, and in another app
+    /// they are on the clipboard, with a word about that.
+    @Test(arguments: Move.allCases) func beforeTheNoticeFilesArePastedAsTexts(by move: Move) async throws {
+        try await withDisks { harness, disks in
+            try await harness.add(MadeUpDisks.item(20))
+            harness.mac.answer([10, 10], on: disks) { step in
+                if step == 1 { self.move(harness, by: move) } else { disks.letGo() }
+            }
+            await harness.queue.pasteNext()
+            #expect(harness.mac.written.map(\.urls.count) == [20] && harness.queue.entries.isEmpty)
+            #expect(harness.presses == (move == .copy ? 1 : 0))
+            #expect(harness.notices == (move == .copy ? [] : [.copied]))
+        }
+    }
+
+    /// The clipboard is compared with what was there when the user was told.
+    @Test func aCopyBeforeTheNoticeEndsNothingAfterIt() async throws {
+        try await withDisks { harness, disks in
+            try await harness.add(MadeUpDisks.item(150))
+            harness.mac.answer(Self.slowly, on: disks) { if $0 == 1 { harness.mac.copy("new") } }
+            await harness.queue.pasteNext()
+            #expect(harness.mac.written.map(\.urls.count) == [150] && harness.presses == 1)
+            #expect(harness.notices.isEmpty)
+        }
+    }
+
+    /// Something was pasted by then.
+    @Test func emptyingItHalfwaySaysNothing() async throws {
+        try await withDisks { harness, disks in
+            try await harness.add(MadeUpDisks.item(150), Clips.text("b"))
+            harness.mac.answer(Self.slowly, on: disks)
+            harness.mac.onPress = { harness.queue.clear() }
+            await harness.queue.pasteAll()
+            #expect(harness.presses == 1 && harness.notices.isEmpty && harness.panel.requests.searches == 1)
+        }
+    }
+
+    // MARK: An app that writes what is copied anew
+
+    /// Such an app does so at each copy and paste, a moment after it.
+    private func addRewriter(to mac: MadeUpMac) { mac.onPress = { mac.copy("rewritten") } }
+
+    @Test(arguments: [false, true]) func twoQuickPressesPasteBoth(isSlow: Bool) async throws {
+        try await withDisks { harness, disks in
+            try await harness.add(MadeUpDisks.item(3, on: MadeUpDisks.other), MadeUpDisks.item(150))
+            addRewriter(to: harness.mac)
+            if isSlow { harness.mac.answer(Self.slowly, on: disks) } else { disks.letGo() }
+            disks.allow(3, on: MadeUpDisks.other)
+            harness.queue.press()
+            await harness.queue.pasteNext()
+            #expect(harness.mac.written.map(\.urls.count) == [3, 150] && harness.presses == 2)
+            #expect(harness.queue.entries.isEmpty && harness.notices.isEmpty)
+        }
+    }
+
+    @Test(arguments: [false, true]) func pasteAllComesToItsEnd(isSlow: Bool) async throws {
+        try await withDisks { harness, disks in
+            let (few, many) = (MadeUpDisks.item(3, on: MadeUpDisks.other), MadeUpDisks.item(150))
+            try await harness.add(few, Clips.text("b"), many, Clips.text("d"))
+            addRewriter(to: harness.mac)
+            if isSlow { harness.mac.answer(Self.slowly, on: disks) } else { disks.letGo() }
+            disks.allow(3, on: MadeUpDisks.other)
+            await harness.queue.pasteAll()
+            #expect(harness.mac.written.map(\.urls.count) == [3, 0, 150, 0] && harness.presses == 4)
+            #expect(harness.queue.entries.isEmpty && harness.notices.isEmpty)
+        }
+    }
+
+    /// Only once for each write of Gauge: what comes after that is a copy of the user.
+    @Test func aCopyAfterTheRewriteEndsTheWait() async throws {
+        try await withDisks { harness, disks in
+            try await harness.add(Clips.text("a"), MadeUpDisks.item(150))
+            addRewriter(to: harness.mac)
+            harness.mac.answer(Self.slowly, on: disks) { if $0 == 5 { harness.mac.copy("new") } }
+            harness.queue.press()
+            await harness.queue.pasteNext()
+            #expect(harness.mac.written.count == 1 && harness.notices == [.notPasted])
+        }
+    }
+
+    /// The user was told to wait, so the end isn't silent either when the keys are held for too long.
+    @Test func keysThatAreHeldForTooLongAfterTheNoticeSaySo() async throws {
+        try await withDisks { harness, disks in
+            try await harness.add(MadeUpDisks.item(30), Clips.text("b"))
+            harness.mac.answer([10, 10, 9], on: disks) { step in
+                guard step == 3 else { return }
+                harness.mac.keysAreDown = true
+                await disks.answer(1)
+            }
+            await harness.queue.pasteNext()
+            #expect(harness.mac.written.isEmpty && harness.queue.entries.count == 2)
+            #expect(harness.notices == [.notPasted])
         }
     }
 
@@ -65,16 +160,22 @@ extension PasteQueueTests {
         }
     }
 
-    /// Without the permission it is only copied. A copy in the moment of the writing is replaced otherwise, once.
-    @Test func aCopyInTheMomentOfTheWritingStays() async throws {
+    /// Without the permission it is only copied. A copy in the moment of the writing is replaced, once, unless the user
+    /// was told to wait.
+    @Test(arguments: [true, false]) func aCopyInTheMomentOfTheWritingStaysAfterTheNotice(isTold: Bool) async throws {
         try await withDisks { harness, disks in
-            try await harness.add(MadeUpDisks.item(3), Clips.text("b"))
-            disks.letGo()
+            try await harness.add(MadeUpDisks.item(isTold ? 30 : 3), Clips.text("b"))
             let mac = harness.mac
+            if isTold { mac.answer([10, 10, 9, 1], on: disks) } else { disks.letGo() }
             mac.hasAccessibility = false
-            mac.afterWrite = { mac.copy("new") }
+            var copies = 0
+            mac.afterWrite = {
+                copies += 1
+                if copies == 1 { mac.copy("new") }
+            }
             await harness.queue.pasteNext()
-            #expect(mac.written.count == 1 && harness.notices.isEmpty && harness.queue.entries.count == 2)
+            #expect(mac.written.count == (isTold ? 1 : 2) && harness.queue.entries.count == (isTold ? 2 : 1))
+            #expect(harness.notices == [isTold ? .notPasted : .copied])
         }
     }
 

@@ -10,7 +10,7 @@ final class Paster {
     /// How long after one item the next one is pasted. The app has to have read the first by then.
     private static let pause: Duration = .milliseconds(300)
 
-    private let mac: Mac
+    let mac: Mac
     private let settings: ClipboardSettings
     private let show: (ClipboardNotice) -> Void
     private let hide: () -> Void
@@ -32,6 +32,12 @@ final class Paster {
     private var pressedAt: ContinuousClock.Instant?
     /// How often it changed the clipboard.
     private var changes = 0
+    /// How often another app wrote anew what it had put there, as far as it saw that.
+    var rewrites = 0
+    /// The change count after its last write and when that was, until another app has written anew what it put there.
+    var lastWrite: (count: Int, time: ContinuousClock.Instant)?
+    /// How often it has put something on the clipboard that stayed there at first.
+    private(set) var writes = 0
     /// The number of the last turn.
     var lastTurn = 0
     /// The number of the turn whose items were put on the clipboard last. Those begun before it come too late.
@@ -48,24 +54,8 @@ final class Paster {
         (self.mac, self.settings, self.show, self.hide) = (mac, settings, show, hide)
     }
 
-    /// Whether Gauge may press ⌘V now. It can be asked while the panel is open.
-    var canPaste: Bool { settings.pastes && mac.hasAccessibility() && !mac.hasSecureInput() }
-
     /// A number that changes with each copy that isn't from here.
     var otherCopies: Int { mac.changeCount() - changes }
-
-    /// Whether items of these kinds go on the clipboard together. Others are pasted one after another, if at all.
-    func canCopy(_ kinds: [ClipKind], plainText: Bool) -> Bool {
-        ClipJoiner.canJoin(kinds, plainText: plainText || settings.plainText)
-    }
-
-    /// Why items of these kinds can't be pasted now; nil when they can, or can at least be copied for the user to
-    /// paste.
-    func refusal(toPaste kinds: [ClipKind], plainText: Bool) -> ClipboardNotice? {
-        canPaste || canCopy(kinds, plainText: plainText) ? nil : mixRefusal
-    }
-
-    private var mixRefusal: ClipboardNotice { mac.hasAccessibility() ? .notTogether : .needsAccessibility }
 
     /// Waits until nothing is being pasted, and the app in front had the time to read what was pasted last.
     func waitForLast() async {
@@ -74,6 +64,7 @@ final class Paster {
                 await withCheckedContinuation { waiting.append($0) }
             } else if timeToRead > .zero {
                 await mac.sleep(timeToRead)
+                noteRewrite()
             } else {
                 return
             }
@@ -221,12 +212,18 @@ final class Paster {
         var marks = [ClipReader.ownType.rawValue]
         // Other apps that keep what is copied leave it alone then.
         if load.isSecret { marks.append(IgnoreRules.concealedType) }
+        noteRewrite()
         let before = mac.changeCount()
         let own = mac.write(load.forms + marks.map { ClipForm(type: $0, data: Data()) }, load.urls)
         let now = mac.changeCount()
         // One that failed has emptied the clipboard all the same.
         if own != nil || now != before { changes += 1 }
-        if let own { return now == own ? noted(now, .done) : .replaced }
+        if let own {
+            guard now == own else { return .replaced }
+            writes += 1
+            lastWrite = (own, mac.now())
+            return noted(now, .done)
+        }
         return now > before + 1 ? .replaced : noted(now, .failed)
     }
 
@@ -294,7 +291,10 @@ final class Paster {
         var done = 0
         for run in ClipJoiner.runs(of: clips, plainText: order.plainText || settings.plainText) {
             guard let load = load(run.clips, plainText: order.plainText) else { continue }
-            if timeToRead > .zero { await mac.sleep(timeToRead) }
+            if timeToRead > .zero {
+                await mac.sleep(timeToRead)
+                noteRewrite()
+            }
             let outcome = await writeAndPress(load, run.places, isFresh: done == 0, order)
             if outcome == .pasted {
                 done = run.end
@@ -345,4 +345,23 @@ final class Paster {
         }
         return hasWaited
     }
+}
+
+/// What can be pasted now.
+extension Paster {
+    /// Whether Gauge may press ⌘V now. It can be asked while the panel is open.
+    var canPaste: Bool { settings.pastes && mac.hasAccessibility() && !mac.hasSecureInput() }
+
+    /// Whether items of these kinds go on the clipboard together. Others are pasted one after another, if at all.
+    func canCopy(_ kinds: [ClipKind], plainText: Bool) -> Bool {
+        ClipJoiner.canJoin(kinds, plainText: plainText || settings.plainText)
+    }
+
+    /// Why items of these kinds can't be pasted now; nil when they can, or can at least be copied for the user to
+    /// paste.
+    func refusal(toPaste kinds: [ClipKind], plainText: Bool) -> ClipboardNotice? {
+        canPaste || canCopy(kinds, plainText: plainText) ? nil : mixRefusal
+    }
+
+    private var mixRefusal: ClipboardNotice { mac.hasAccessibility() ? .notTogether : .needsAccessibility }
 }

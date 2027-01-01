@@ -188,12 +188,13 @@ extension PanelModel {
         defer { wait.end() }
         let (items, leavesOut) = await contents(of: clips, for: wait)
         await paster.waitForLast()
-        guard isOpen, opening == self.opening else { return }
+        guard !items.isEmpty else { return }
+        guard isOpen, opening == self.opening else { return wait.explainEnd() }
         // The user may have pressed the key again, or copied something here. What another app copied stops no paste
         // that was asked for, unless files were looked for. No dialog is closed, with what is typed there.
-        guard !items.isEmpty, !isPasting else { return }
-        guard paster.isNewest(turn), wait.isWanted, !wait.isInterrupted else { return wait.explainEnd() }
+        guard !isPasting, paster.isNewest(turn), wait.isWanted, !wait.isInterrupted else { return wait.explainEnd() }
         isPasting = true
+        wait.beginPasting()
         defer {
             isPasting = false
             if !isOpen { recorder.resumeCleaning() }
@@ -205,7 +206,7 @@ extension PanelModel {
         }
         await waitForReturn(of: app)
         // Here too, only what the user chose meanwhile stops it.
-        guard paster.isNewest(turn) else { return }
+        guard paster.isNewest(turn) else { return wait.explainEnd() }
         let outcome = await paster.paste(
             items.map(\.content), plainText: plainText, into: app, in: turn,
             checks: Paster.Checks(

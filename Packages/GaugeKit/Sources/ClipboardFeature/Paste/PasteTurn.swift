@@ -1,4 +1,4 @@
-import Darwin
+import Foundation
 
 /// Which of several actions may still put something on the clipboard: the one that was begun last wins, whichever has
 /// read its items first. What another app copied since stays, unless the user pastes.
@@ -6,6 +6,30 @@ struct PasteTurn {
     let number: Int
     /// ``Paster/otherCopies`` when it was begun.
     let otherCopies: Int
+}
+
+/// What other apps copy meanwhile.
+extension Paster {
+    /// How long after a write of Gauge another app can write it anew. Some do so with all that is copied, as those that
+    /// take the styles off.
+    private static let rewriteTime: Duration = .seconds(1)
+
+    /// A number that changes with each copy of the user, as far as that is known: without what another app makes of
+    /// Gauge's own right after the write, once for each.
+    var userCopies: Int {
+        noteRewrite()
+        return otherCopies - rewrites
+    }
+
+    /// Looks whether what Gauge wrote last was written anew. Later that can't be told from a copy of the user.
+    func noteRewrite() {
+        guard let last = lastWrite else { return }
+        let isOver = last.time.duration(to: mac.now()) > Self.rewriteTime
+        let isRewritten = mac.changeCount() != last.count
+        guard isOver || isRewritten else { return }
+        if !isOver { rewrites += 1 }
+        lastWrite = nil
+    }
 }
 
 /// The order of all that the history and the queue put on the clipboard.

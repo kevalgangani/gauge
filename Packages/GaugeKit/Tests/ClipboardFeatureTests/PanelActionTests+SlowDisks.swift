@@ -80,7 +80,7 @@ extension PanelActionTests {
             }
             await harness.model.perform(action, on: [id])
             #expect(steps <= 6 && harness.mac.log.isEmpty && !harness.requests.saysItLooks)
-            #expect(harness.requests.notices == (action == .copy ? [.failed] : []))
+            #expect(harness.requests.notices == [action == .copy ? .failed : .notPasted])
         }
     }
 

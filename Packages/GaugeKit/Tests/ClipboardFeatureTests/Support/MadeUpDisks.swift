@@ -53,6 +53,9 @@ final class MadeUpDisks: Sendable {
         _ = await waitUntil { self.known >= before + count }
     }
 
+    /// The same without waiting, for files that are looked for later.
+    func allow(_ count: Int, on disk: String) { state.withLock { $0.answers[disk, default: 0] += count } }
+
     /// Waits until the first file is looked for.
     @MainActor func begin() async { _ = await waitUntil { !self.asked.isEmpty } }
 

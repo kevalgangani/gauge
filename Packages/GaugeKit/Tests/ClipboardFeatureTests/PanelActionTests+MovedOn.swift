@@ -22,6 +22,8 @@ extension PanelActionTests {
     @Test(arguments: Move.allCases, [PanelAction.paste, .copy])
     func whoeverMovedOnKeepsThePanel(by move: Move, action: PanelAction) async throws {
         for step in [1, 5] {
+            // A copy is no reason before the user was told to wait.
+            if move == .copy, step == 1 { continue }
             try await withDisks(MadeUpDisks.item(150), "b") { harness, disks, id in
                 let text = try harness.id("b")
                 var steps = 0
@@ -35,6 +37,30 @@ extension PanelActionTests {
                 let notice: ClipboardNotice = action == .copy ? .failed : .notPasted
                 #expect(harness.requests.notices == (step > 2 ? [notice] : []))
             }
+        }
+    }
+
+    /// As with a text. What was copied is never replaced by a copy that was asked for before it.
+    @Test(arguments: [PanelAction.paste, .copy], [[20], [10, 10, 10]])
+    func aCopyBeforeTheNoticeStopsNoPaste(action: PanelAction, answers: [Int]) async throws {
+        try await withDisks(MadeUpDisks.item(answers.reduce(0, +))) { harness, disks, id in
+            harness.mac.answer(answers, on: disks) { if $0 == 1 { harness.mac.copy("new") } }
+            await harness.model.perform(action, on: [id])
+            #expect(harness.mac.written.count == (action == .paste ? 1 : 0))
+            if action == .paste { #expect(harness.requests.notices.isEmpty && !harness.model.isOpen) }
+        }
+    }
+
+    /// An app that writes each copy anew, a moment after it.
+    @Test func aPasteAfterARewriteIsDone() async throws {
+        try await withDisks(MadeUpDisks.item(150), "b") { harness, disks, id in
+            let (mac, model) = (harness.mac, harness.model)
+            let text = try harness.id("b")
+            mac.answer(Self.slowly, on: disks) { if $0 == 3 { mac.copy("rewritten") } }
+            mac.passesDiskTime = true
+            await model.perform(.copy, on: [text])
+            await model.perform(.paste, on: [id])
+            #expect(mac.written.map(\.urls.count) == [0, 150] && harness.requests.notices.isEmpty)
         }
     }
 

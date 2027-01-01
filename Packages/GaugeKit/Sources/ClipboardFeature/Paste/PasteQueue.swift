@@ -31,9 +31,14 @@ final class PasteQueue {
     /// The press that is being done.
     struct Current {
         let press: Press
-        /// Whether it is for files that had to be looked for, and the user was told to wait for them.
+        /// Whether it is for files that had to be looked for.
         var hasLooked = false
-        var isTold = false
+        /// ``Paster/userCopies`` when the user was told to wait for them; nil before that.
+        var copies: Int?
+        /// ``Paster/writes`` when the pasting began.
+        var writes: Int?
+
+        var isTold: Bool { copies != nil }
     }
 
     /// An entry with all that was copied as it, read to be pasted.
@@ -115,6 +120,11 @@ final class PasteQueue {
 
     /// Empties it, and stops what is being pasted.
     func clear() {
+        explainEnd()
+        empty()
+    }
+
+    private func empty() {
         working?.cancel()
         (working, current, presses, entries) = (nil, nil, [], [])
     }
@@ -128,7 +138,7 @@ final class PasteQueue {
     /// Empties and closes it. For when the tool is turned off, or Gauge quits.
     func turnOff() {
         isOpen = false
-        clear()
+        empty()
     }
 
     private static func presentable(_ clip: Clip) -> Clip { clip.isSecret ? clip.withoutContent : clip }
@@ -235,16 +245,23 @@ extension PasteQueue {
     /// What became of it; nil when it came too late, or there was nothing to paste.
     private func paste(_ press: Press) async -> Paster.Outcome? {
         let known = missing
-        while !Task.isCancelled, !entries.isEmpty, !isOvertaken(press) {
-            guard await paster.waitUntilReady(keyWait) else { return .stopped(done: 0) }
-            guard paster.isNewest(press.turn) else { return nil }
+        while !Task.isCancelled, !entries.isEmpty, !hasMovedOn(press) {
+            guard await paster.waitUntilReady(keyWait) else {
+                explainEnd()
+                return .stopped(done: 0)
+            }
+            guard paster.isNewest(press.turn) else {
+                explainEnd()
+                return nil
+            }
             // Read only now, so that it is what the history has.
             guard let items = await contents(for: press) else { return .failed }
             guard paster.isNewest(press.turn), !paster.yieldsToPanel(press.turn), !isOverruled(press) else {
+                explainEnd()
                 return nil
             }
             // One was deleted, moved or edited meanwhile, or the user holds the keys again.
-            guard !isOvertaken(press), items.map(\.entry) == chosen(by: press), paster.isReady else { continue }
+            guard !hasMovedOn(press), items.map(\.entry) == chosen(by: press), paster.isReady else { continue }
             let notice = notice(of: press, hasItems: !items.isEmpty, known: known)
             if items.isEmpty { return explainNothing(notice) }
             let outcome = await paste(items, press, without: notice)
@@ -253,7 +270,7 @@ extension PasteQueue {
         }
         guard !Task.isCancelled else { return nil }
         // Those in line that the user has moved on from too were meant for the same.
-        presses.removeAll(where: hasMovedOn)
+        presses.removeAll(where: isPast)
         explainEnd()
         return nil
     }
@@ -265,7 +282,11 @@ extension PasteQueue {
         return notice == .diskIsSilent ? .refused : nil
     }
 
-    private func explainEnd() { if current?.isTold == true { paster.explain(.notPasted) } }
+    /// Says that nothing was pasted, if the user was told to wait for it.
+    private func explainEnd() {
+        guard let current, current.isTold, current.writes ?? paster.writes == paster.writes else { return }
+        paster.explain(.notPasted)
+    }
 
     /// What is to be said about files that `press` is for and that can't be pasted. The rows say it of those that were
     /// marked as gone before, in `known`.
@@ -290,6 +311,7 @@ extension PasteQueue {
             return .refused
         }
         closePanel()
+        current?.writes = paster.writes
         var left: Set<UUID> = []
         // What was there at first, and not when it was looked for again.
         func lost(_ marked: Set<UUID>) -> Bool { !left.isDisjoint(with: marked) }
@@ -309,6 +331,7 @@ extension PasteQueue {
         // They were used last. What was asked for is done, so nothing is said when only this fails.
         do { try await store.touch(finished.map(\.clip.id)) } catch { log(error) }
         if outcome != .pasted {
+            if outcome == .stopped(done: 0) { explainEnd() }
             if done > 0, outcome != .copied, let notice { paster.explain(notice) }
             return outcome
         }

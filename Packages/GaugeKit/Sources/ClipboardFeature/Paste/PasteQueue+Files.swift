@@ -42,17 +42,24 @@ extension PasteQueue {
         !paster.isNewest(press.turn) || paster.yieldsToPanel(press.turn) || isOverruled(press) || hasMovedOn(press)
     }
 
-    /// Whether the user has gone to another app since, or something was copied that Gauge didn't put there.
+    /// Whether the user was told to wait for `press`, and is in another app than at the press or has copied something
+    /// since. Before that, files are pasted as a text is, whatever was copied.
     func hasMovedOn(_ press: Press) -> Bool {
+        guard let current, let copies = current.copies else { return false }
+        if mac.frontPID() != press.app { return true }
+        // Once the first is pasted nobody waits any more, and the rest follows.
+        let hasBegun = current.writes.map { $0 != paster.writes } ?? false
+        return !hasBegun && paster.userCopies != copies
+    }
+
+    /// Whether `press`, which waits in line, was meant for another app or for what was on the clipboard before.
+    func isPast(_ press: Press) -> Bool {
         mac.frontPID() != press.app || paster.otherCopies != press.turn.otherCopies
     }
 
-    /// The same of one whose files were looked for. Others don't take long, and what was asked for is done.
-    func isOvertaken(_ press: Press) -> Bool { current?.hasLooked == true && hasMovedOn(press) }
-
     /// Whether `items` are still to be pasted for `press`. Asked right before the write.
     func isWanted(_ items: [Item], _ press: Press) -> Bool {
-        if current?.hasLooked == true, hasMovedOn(press) || isOverruled(press) { return false }
+        if hasMovedOn(press) || current?.hasLooked == true && isOverruled(press) { return false }
         guard !press.isForAll, let id = items.first?.entry.id else { return true }
         return isNext(id, for: press, after: missing)
     }
@@ -100,7 +107,7 @@ extension PasteQueue {
             isWanted() && entries.contains { $0.clip.id == id && ids.contains($0.id) }
         } onSlow: { isSlow in
             paster.noteSearch(isSlow)
-            if isSlow { current?.isTold = true }
+            if isSlow, current?.isTold == false { current?.copies = paster.userCopies }
             searched = isSlow ? ids : []
             // The keys count from now on.
             if !isSlow { pressedAt = max(pressedAt, mac.now()) }

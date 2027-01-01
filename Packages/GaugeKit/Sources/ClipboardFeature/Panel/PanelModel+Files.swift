@@ -108,11 +108,11 @@ extension PanelModel {
         return (contents, leavesOut)
     }
 
-    /// Says what became of a `wait` that ended before the files were found, if the user was told of it. Who closes the
-    /// panel knows that nothing is pasted, and who copies something else what is on the clipboard.
+    /// Says what became of a `wait` that ended before the files were found, if the user was told of it. Who copies
+    /// something else from here knows what is on the clipboard.
     func explainEnd(of wait: PanelWait, isClosed: Bool, isCopy: Bool) {
         if !isCopy {
-            if !isClosed { wait.explainEnd() }
+            wait.explainEnd()
         } else if wait.isTold || isClosed && wait.isWanted, paster.isNewest(wait.turn) {
             paster.explain(.failed)
         }
@@ -144,7 +144,7 @@ extension PanelModel {
         let found = await files.files(
             of: Dictionary(lookedFor.map { ($0.id, $0.content) }) { first, _ in first }, isWanted: isWanted,
             onSlow: { isSlow in
-                if isSlow { wait.isTold = true }
+                if isSlow { wait.tell() }
                 paster.noteSearch(isSlow)
             })
         await wait.lookForDeleted()

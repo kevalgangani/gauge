@@ -183,8 +183,8 @@ extension PanelActionTests {
         }
     }
 
-    /// That is newer than what the files are waited for.
-    @Test(arguments: [false, true]) func anotherAppsCopyEndsTheWaitForFiles(isMix: Bool) async throws {
+    /// The user wasn't told to wait, so it is as with a text.
+    @Test(arguments: [false, true]) func anotherAppsCopyStopsNoPasteOfFiles(isMix: Bool) async throws {
         try await withSlowFile("b") { harness, hang in
             let model = harness.model
             let files = try #require(model.clips.first { $0.kind == .files }).id
@@ -194,8 +194,8 @@ extension PanelActionTests {
             harness.mac.copy("another app's")
             hang.letGo()
             await pasting.value
-            #expect(harness.mac.log.isEmpty && harness.mac.written.isEmpty)
-            #expect(model.isOpen && harness.requests.notices.isEmpty)
+            #expect(harness.mac.written.count == ids.count && !model.isOpen)
+            #expect(harness.requests.notices.isEmpty)
         }
     }
 

@@ -73,6 +73,57 @@ import Testing
         #expect(await waitUntil { model.ids == expected }, "\(model.ids)")
     }
 
+    /// As one in the paste queue, when the shortcut pastes that very item. Its end never comes, and the next drag
+    /// begins as always. The one that comes back has nothing of that drag.
+    @Test(arguments: [false, true]) func aRowCanGoWhileItIsDragged(comesBack: Bool) async throws {
+        try await ActiveApp.pretending {
+            let window = Mouse.window(for: OrderHost(model: model))
+            defer { window.close() }
+            try await ActiveApp.bringToFront(window)
+            let content = try #require(window.contentView)
+            var start = try await middle(of: "low", in: window)
+            ActiveApp.keepInFront(window)
+            let end = CGPoint(x: start.x, y: start.y - 24)
+            await Mouse.dragSlowly(from: start, to: end, in: window) { [model] step in
+                if step == 5 {
+                    model.ids.removeFirst()
+                    #expect(
+                        await waitUntil(each: window.layOut) {
+                            AccessibilityElement(of: content).all.filter { !$0.label.isEmpty }.count == 2
+                        })
+                }
+                // It fades out under the pointer first, where its gesture goes on.
+                if step == 8 { #expect(await waitUntil(each: window.layOut) { model.gone == ["low"] }) }
+            }
+            #expect(model.ids == ["tall", "last"])
+            if comesBack { model.ids = ["low", "tall", "last"] }
+            start = try await middle(of: "last", in: window)
+            ActiveApp.keepInFront(window)
+            try await Mouse.drag(from: start, to: CGPoint(x: start.x, y: start.y + 100), in: window)
+            let expected = comesBack ? ["last", "low", "tall"] : ["last", "tall"]
+            #expect(await waitUntil { model.ids == expected }, "\(model.ids)")
+        }
+    }
+
+    /// The middle of the row `id`, once all rows are as the model has them and stand still.
+    private func middle(of id: String, in window: NSWindow) async throws -> CGPoint {
+        let content = try #require(window.contentView)
+        var (places, times): ([CGRect], Int) = ([], 0)
+        let isPlaced = await waitUntil(each: window.layOut) {
+            let rows = AccessibilityElement(of: content).all.filter { element in
+                ["low", "tall", "last"].contains { element.label.hasPrefix($0) }
+            }
+            let now = rows.sorted { $0.label < $1.label }.map(\.frame)
+            times = now == places && rows.count == model.ids.count && !now.contains(where: \.isEmpty) ? times + 1 : 0
+            places = now
+            return times == 10
+        }
+        try #require(isPlaced, "\(id)")
+        let place = try #require(AccessibilityElement(of: content).all.first { $0.label.hasPrefix(id) }).frame
+        let frame = window.convertFromScreen(place)
+        return CGPoint(x: frame.midX, y: frame.midY)
+    }
+
     @Test func whilePausedNothingIsDragged() async throws {
         try await drag("low", by: 60, paused: true)
         #expect(model.ids == ["low", "tall", "last"])
@@ -120,6 +171,8 @@ import Testing
 @MainActor @Observable
 private final class OrderModel {
     var ids = ["low", "tall", "last"]
+    /// The rows whose views are gone.
+    @ObservationIgnored var gone: [String] = []
     var isPaused = false
     var isOn = false
 }
@@ -132,7 +185,7 @@ private struct OrderHost: View {
 
     var body: some View {
         DraggableRows(ids: model.ids, rowHeight: rowHeight, hasLines: hasLines, isPaused: model.isPaused) { id in
-            OrderRow(id: id, isLabelled: isLabelled)
+            OrderRow(id: id, isLabelled: isLabelled).onDisappear { model.gone.append(id) }
         }
         .onMoveRow { model.ids = ListOrder.moving($0, to: $1, in: model.ids) }
     }

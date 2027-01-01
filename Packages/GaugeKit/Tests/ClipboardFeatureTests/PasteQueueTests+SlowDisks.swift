@@ -121,7 +121,9 @@ extension PasteQueueTests {
                 }
             }
             await queue.pasteNext()
-            #expect(steps <= 6 && !requests.saysItLooks && harness.notices.isEmpty && queue.searched.isEmpty)
+            #expect(steps <= 6 && !requests.saysItLooks && queue.searched.isEmpty)
+            // With the tool turned off nothing is said, and another one is pasted in place of one that is removed.
+            #expect(harness.notices == ([.cleared, .panelOpened].contains(end) ? [.notPasted] : []))
             // Then the next one is next.
             #expect(harness.written == (end == .removed ? ["b"] : []))
         }
