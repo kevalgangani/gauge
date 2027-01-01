@@ -17,15 +17,6 @@ import Testing
         return (panel, try #require(panel.contentView?.first(NSSegmentedControl.self)))
     }
 
-    /// The middle of a segment.
-    private func middle(_ segment: Int, of lists: NSSegmentedControl) -> CGPoint {
-        let widths = (0..<lists.segmentCount).map { lists.width(forSegment: $0) }
-        // The control adds a little between them.
-        let scale = lists.bounds.width / widths.reduce(0, +)
-        return CGPoint(
-            x: (widths[..<segment].reduce(0, +) + widths[segment] / 2) * scale, y: lists.bounds.midY)
-    }
-
     private func isInSearch(_ panel: ClipPanel) -> Bool {
         (panel.firstResponder as? NSText)?.delegate is NSSearchField
     }
@@ -39,7 +30,7 @@ import Testing
                 // Twice, as macOS goes another way once the control was used.
                 for (segment, filter) in [(1, ClipFilter.pinned), (0, .all), (1, .pinned)] {
                     try withKeyboardNavigation {
-                        try harness.click(middle(segment, of: lists), of: lists, in: panel)
+                        try harness.click(lists.middle(of: segment), of: lists, in: panel)
                     }
                     #expect(harness.model.filter == filter && isInSearch(panel))
                 }
@@ -74,24 +65,10 @@ import Testing
                     // Once the click is over it can be reached with Tab again.
                     #expect(button.acceptsFirstResponder)
                 }
-                #expect(cell.openings == 2 && cell.tookFocus == false)
+                #expect(cell.openings == 2 && cell.tookFocus != true)
             }
             try harness.press("w", kVK_ANSI_W)
             #expect(harness.model.search == "w")
-        }
-    }
-
-    /// In place of the menu, which would show on the screen.
-    private final class SilentCell: NSPopUpButtonCell {
-        private(set) var openings = 0
-        /// Whether the button took the focus during a click on it.
-        private(set) var tookFocus: Bool?
-
-        override func performClick(withFrame frame: NSRect, in view: NSView) { openings += 1 }
-        override func trackMouse(with event: NSEvent, in rect: NSRect, of view: NSView, untilMouseUp: Bool) -> Bool {
-            openings += 1
-            tookFocus = view.acceptsFirstResponder
-            return true
         }
     }
 
@@ -101,7 +78,7 @@ import Testing
             let (_, lists) = try await open(harness)
             try await harness.whileClickable { panel in
                 #expect(lists.acceptsFirstResponder)
-                try harness.click(middle(1, of: lists), of: lists, in: panel)
+                try harness.click(lists.middle(of: 1), of: lists, in: panel)
                 #expect(lists.acceptsFirstResponder)
                 let other = Asking(lists)
                 other.frame = CGRect(x: 0, y: 0, width: 20, height: 20)
@@ -147,7 +124,7 @@ import Testing
                 #expect(await waitUntil { scroller.bounds.minX > 0 })
                 let place = scroller.bounds.minX
                 let segment = lists.segmentCount - 3
-                try harness.click(middle(segment, of: lists), of: lists, in: panel)
+                try harness.click(lists.middle(of: segment), of: lists, in: panel)
                 let wanted = harness.model.collections[segment - 2]
                 #expect(harness.model.filter == .collection(wanted.id) && place > 0)
             }

@@ -8,7 +8,12 @@ import Testing
 extension WindowHarness {
     /// Runs `body` with the panel open, transparent and beside all screens, where nobody sees it. There it takes clicks
     /// as it does when it has the keyboard.
+    ///
+    /// Suites run at the same time, and what this changes is there once for all windows. So they take turns.
     func whileClickable(_ body: @MainActor (ClipPanel) async throws -> Void) async throws {
+        while Self.isClickable { try await Task.sleep(for: .milliseconds(5)) }
+        Self.isClickable = true
+        defer { Self.isClickable = false }
         let panel = try panel
         let isKey = #selector(getter: NSWindow.isKeyWindow)
         let method = try #require(class_getInstanceMethod(NSWindow.self, isKey))
@@ -64,5 +69,29 @@ extension NSView {
     /// The first view of a type in this one.
     func first<Found: NSView>(_ type: Found.Type) -> Found? {
         self as? Found ?? subviews.lazy.compactMap { $0.first(type) }.first
+    }
+}
+
+extension NSSegmentedControl {
+    /// The middle of a segment.
+    func middle(of segment: Int) -> CGPoint {
+        let widths = (0..<segmentCount).map { width(forSegment: $0) }
+        // The control adds a little between them.
+        let scale = bounds.width / widths.reduce(0, +)
+        return CGPoint(x: (widths[..<segment].reduce(0, +) + widths[segment] / 2) * scale, y: bounds.midY)
+    }
+}
+
+/// In place of the menu, which would show on the screen.
+final class SilentCell: NSPopUpButtonCell {
+    private(set) var openings = 0
+    /// Whether the button took the focus during a click on it; nil when macOS opened the menu without asking the cell.
+    private(set) var tookFocus: Bool?
+
+    override func performClick(withFrame frame: NSRect, in view: NSView) { openings += 1 }
+    override func trackMouse(with event: NSEvent, in rect: NSRect, of view: NSView, untilMouseUp: Bool) -> Bool {
+        openings += 1
+        tookFocus = view.acceptsFirstResponder
+        return true
     }
 }

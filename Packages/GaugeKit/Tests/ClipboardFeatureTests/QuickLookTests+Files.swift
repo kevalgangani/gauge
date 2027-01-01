@@ -22,6 +22,16 @@ extension QuickLookTests {
         }
     }
 
+    /// macOS makes the preview of these within Gauge, and asks the user for the contacts.
+    @Test(arguments: ["a.vcf", "a.VCF", "a.vcard"])
+    func contactCardsArentPreviewed(_ name: String) async throws {
+        try await Clips.withFiles([name]) { files in
+            let file = QuickLookFile(try #require(files.first))
+            #expect(!file.isPreviewed && file.size == 1, "\(file.type)")
+        }
+        #expect(!QuickLookFile.canPreview(.vCard, isHere: true))
+    }
+
     @Test(arguments: ["a.txt", "a.pdf", "a.png", "a.mov", "a.swift", "a.docx", "a.json"])
     func otherFilesArePreviewed(_ name: String) async throws {
         try await Clips.withFiles([name]) { files in

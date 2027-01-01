@@ -22,6 +22,10 @@ struct ListPicker: NSViewRepresentable {
     func updateNSView(_ view: ListScroller, context: Context) {
         view.choose = choose
         view.show(items, chosen, isMirrored: context.environment.layoutDirection == .rightToLeft)
+        // Not while a dialog is open. SwiftUI doesn't tell the controls in a view.
+        if view.control.isEnabled != context.environment.isEnabled {
+            view.control.isEnabled = context.environment.isEnabled
+        }
     }
 
     /// As wide as all names need, or as there is room for.
@@ -260,6 +264,8 @@ private final class ListControl: NSSegmentedControl {
 
     /// An arrow chooses at once, as in a tab view. macOS would only go to the next name, and Space would choose it.
     override func keyDown(with event: NSEvent) {
+        // A control can keep the focus when it is turned off.
+        guard isEnabled else { return }
         let isMirrored = userInterfaceLayoutDirection == .rightToLeft
         switch Int(event.keyCode) {
         case kVK_LeftArrow: choose(selectedSegment + (isMirrored ? 1 : -1))

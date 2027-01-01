@@ -4,7 +4,8 @@ import UniformTypeIdentifiers
 /// A copied file as Quick Look shows it: as the system previews it, or with its icon only.
 ///
 /// Nobody agreed to anything being fetched for a look. So what the preview could load from the network isn't previewed,
-/// nor is a file that isn't on this Mac.
+/// nor is a file that isn't on this Mac. Cards of contacts aren't either: macOS makes their preview within Gauge, which
+/// would then ask for the contacts.
 struct QuickLookFile: Equatable, Sendable {
     let url: URL
     let type: UTType
@@ -52,7 +53,8 @@ struct QuickLookFile: Equatable, Sendable {
     }
 
     static func canPreview(_ type: UTType, isHere: Bool) -> Bool {
-        isHere && !type.conforms(to: .directory) && !online.contains { type.conforms(to: $0) }
+        isHere && !type.conforms(to: .directory) && !type.conforms(to: .vCard)
+            && !online.contains { type.conforms(to: $0) }
     }
 
     /// Whether all of a file is on this Mac. `flags`: as `stat` gives them. `download`: what iCloud Drive says; nil for

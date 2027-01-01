@@ -69,6 +69,8 @@ private struct GlassPopUp: NSViewRepresentable {
             !$0.isSeparatorItem && $0.representedObject as? ClipKind == kind
         }
         if let place, place != area.button.indexOfSelectedItem { area.button.selectItem(at: place) }
+        // Not while a dialog is open. SwiftUI doesn't tell the controls in a view.
+        area.button.isEnabled = context.environment.isEnabled
     }
 
     @MainActor

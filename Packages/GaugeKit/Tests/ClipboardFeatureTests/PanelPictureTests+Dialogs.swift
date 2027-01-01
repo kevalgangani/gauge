@@ -36,6 +36,7 @@ extension PanelPictureTests {
             await harness.open()
             let model = harness.model
             try await draw(.edit, "Ask about", harness, named: "dialog-edit")
+            try await write(glass: model, named: "native-dialog-edit")
             try await write(panel: model, named: "dialog-edit-low", width: 996, height: 272)
             let edited = try #require(model.form)
             edited.refusePaste()
@@ -105,6 +106,9 @@ extension PanelPictureTests {
                     try #require(await waitUntil { look.clip == clip && look.content != .loading })
                     try await write(
                         PanelView(model: model, quickLook: look), named: name, size: PanelViewTests.size)
+                    if name == "quick-look" {
+                        try await write(glass: model, named: "native-quick-look", quickLook: look)
+                    }
                 }
                 look.close()
             }

@@ -57,6 +57,30 @@ import Testing
         }
     }
 
+    /// After some clicks SwiftUI draws the dialog as soon as it can. The panel takes the keyboard from the search
+    /// before that, or it would take it from the dialog's field.
+    @Test(arguments: [PanelAction.rename, .newCollection])
+    func aFieldThatIsThereAtOnceKeepsTheKeyboard(_ action: PanelAction) async throws {
+        try await Harness.run { harness async throws in
+            try await harness.open(with: "a")
+            try await harness.harness.store.store.rename(harness.harness.id("a"), to: "Old")
+            #expect(await waitUntil { harness.model.clips.first?.name == "Old" })
+            let (tell, content) = (harness.model.onDialog, try #require(harness.panel.contentView))
+            var hadField = false
+            harness.model.onDialog = {
+                content.layoutSubtreeIfNeeded()
+                hadField = self.isInField(harness)
+                tell()
+            }
+            await harness.model.perform(action)
+            content.layoutSubtreeIfNeeded()
+            #expect(!hadField && isInField(harness))
+            // The name it has is selected, so this replaces it.
+            try harness.press("h", kVK_ANSI_H)
+            #expect(await waitUntil { harness.model.form?.name == "h" })
+        }
+    }
+
     @Test func escapeClosesOnlyTheDialog() async throws {
         try await Harness.run { harness async throws in
             try await harness.open(with: "a", "b")

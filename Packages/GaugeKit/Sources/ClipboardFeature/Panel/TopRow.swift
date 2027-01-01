@@ -1,11 +1,15 @@
 import SwiftUI
 
-/// The search, which list is shown, which kind, the queue and the settings: macOS's own controls, on its own glass
-/// from macOS 26 on, as in a toolbar.
+/// The search, which list is shown, which kind, the queue and the settings: macOS's own controls, as in a toolbar.
+///
+/// The menu and the buttons are on its glass from macOS 26 on, the lists and the search field from 27 on. On 26 those
+/// two have only their own look.
 struct TopRow: View {
     @Bindable var model: PanelModel
     @Binding var isQueueOpen: Bool
     let openSettings: () -> Void
+
+    @Environment(\.isEnabled) private var isEnabled
 
     /// As between the groups of a toolbar.
     private static let gap: CGFloat = 8
@@ -58,11 +62,16 @@ struct TopRow: View {
             } icon: {
                 Image(systemName: "text.line.last.and.arrowtriangle.forward")
             }
-            // On glass macOS leaves the letters black on the accent color.
-            .foregroundStyle(isQueueOpen ? Color(nsColor: .alternateSelectedControlTextColor) : .primary)
+            .foregroundStyle(queueColor)
         }
         .toggleStyle(.button)
         .modifier(GlassButton())
+    }
+
+    /// A color that is given, as on glass macOS leaves the letters as they are on the accent color, or when it is off.
+    private var queueColor: Color {
+        if isQueueOpen { return Color(nsColor: .alternateSelectedControlTextColor) }
+        return isEnabled ? .primary : Color(nsColor: .disabledControlTextColor)
     }
 
     private var settings: some View {

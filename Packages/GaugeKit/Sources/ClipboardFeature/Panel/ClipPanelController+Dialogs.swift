@@ -51,11 +51,19 @@ extension ClipPanelController {
     /// Does what the key of `event` is for in the dialog. False when it is for its field or buttons.
     private func take(_ event: NSEvent, for form: DialogForm, in panel: ClipPanel) -> Bool {
         if !event.isARepeat { dropsHeldKeys = false }
-        // It was pressed for what was there before, or while nothing can be changed.
-        if dropsHeldKeys || form.isSaving { return true }
+        // It was pressed for what was there before.
+        if dropsHeldKeys { return true }
         var writesReturn = false
         if case .edit = form.dialog { writesReturn = true }
-        switch PanelKeys.dialogCommand(for: event, writesReturn: writesReturn, isComposing: panel.isComposing) {
+        let command = PanelKeys.dialogCommand(
+            for: event, writesReturn: writesReturn, isComposing: panel.isComposing)
+        if form.isSaving {
+            // Nothing can be changed or taken back now, but nobody has to wait for a slow disk. A text that isn't saved
+            // after all is there again when its item is edited the next time.
+            if command == .cancel { close() }
+            return true
+        }
+        switch command {
         case nil: return false
         case .cancel: form.cancel()
         case .confirm: form.confirm()

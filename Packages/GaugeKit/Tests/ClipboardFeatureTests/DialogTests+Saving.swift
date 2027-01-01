@@ -36,7 +36,6 @@ extension DialogTests {
             #expect(await waitUntil { Self.editor(harness)?.isEditable == false })
             // Neither typed, nor canceled.
             try harness.press("x", kVK_ANSI_X)
-            try harness.press("\u{1B}", kVK_Escape)
             form.cancel()
             #expect(harness.model.form === form && (action == .edit ? form.text : form.name)?.contains("x") == false)
             let content = try #require(harness.panel.contentView)
@@ -48,6 +47,35 @@ extension DialogTests {
             await saving.value
             try await busy.value
             #expect(harness.model.dialog == nil && harness.model.problem == nil)
+        }
+    }
+
+    /// Nobody has to wait for a disk that is slow. What was typed is there again if it isn't saved after all.
+    @Test(arguments: [false, true]) func escapeWhileItSavesClosesThePanel(_ fails: Bool) async throws {
+        try await WindowHarness.run { harness async throws in
+            try await harness.open(with: "a")
+            let other = try harness.harness.store.database()
+            if fails {
+                try other.execute(
+                    "CREATE TRIGGER full BEFORE UPDATE ON clips BEGIN SELECT RAISE(ABORT, 'full'); END")
+            }
+            let form = try await type("b", in: .edit, harness)
+            let busy = await harness.harness.keepStoreBusy()
+            let saving = try #require(form.confirm())
+            try harness.press("\u{1B}", kVK_Escape)
+            #expect(!harness.controller.isOpen && harness.model.dialog == nil)
+            #expect(harness.model.drafts.count == 1)
+            harness.harness.store.letGo()
+            await saving.value
+            // It changes the store too, which fails then.
+            _ = try? await busy.value
+            #expect(await waitUntil { harness.model.drafts.isEmpty == !fails })
+            try await harness.open()
+            try harness.harness.select(fails ? "a" : "ba")
+            await harness.model.perform(.edit)
+            let again = try #require(harness.model.form)
+            #expect(await waitUntil { again.text == "ba" })
+            #expect(again.hasChanges == fails)
         }
     }
 

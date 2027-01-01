@@ -1,7 +1,10 @@
 import Foundation
 
 /// How long a text may be that is laid out in the panel. What takes long is a line without an end, as it is laid out
-/// whole for each key. Both limits were measured: up to them a key takes less than a tenth of a second.
+/// whole for each key.
+///
+/// Both limits were measured, in a build without optimizing on a fast Mac. At them a key took at most 54 ms in every
+/// script that was tried, and 80 ms in five million characters of short Arabic lines. A slower Mac takes longer.
 enum TextLimit {
     /// The most characters, as UTF-16 counts them.
     static let all = 5_000_000
@@ -28,6 +31,8 @@ enum TextLimit {
     /// How many letters of Latin take as long as `character`.
     private static func cost(of character: Unicode.Scalar) -> Int {
         switch character.value {
+        // A tab, whose place is looked up, and accents that are put on the letter before them.
+        case 0x09, 0x0300...0x036F: 4
         // Latin, Greek, Cyrillic, signs, Chinese, Japanese and Korean.
         case ..<0x0590, 0x2000..<0xD800: 1
         // Thai, Lao, Tibetan, Burmese, Khmer and their neighbors: where a word ends is looked up in a dictionary.

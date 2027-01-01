@@ -10,6 +10,9 @@ final class WindowHarness {
     static let first = PanelDesktop.Screen(id: 1, visible: CGRect(x: 0, y: 80, width: 1440, height: 790))
     static let second = PanelDesktop.Screen(id: 2, visible: CGRect(x: 1440, y: 0, width: 1920, height: 1055))
 
+    /// Whether the panel of a test takes clicks at the moment.
+    static var isClickable = false
+
     let harness: PanelHarness
     private(set) var controller: ClipPanelController
     let center = NotificationCenter()

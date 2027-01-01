@@ -24,6 +24,8 @@ import Testing
         ("x", 30_000, false), ("x", 30_001, true), ("水", 30_000, false), ("水", 30_001, true),
         // Scripts whose letters join, or whose words have no space between them, take longer.
         ("ن", 7_500, false), ("ن", 7_501, true), ("न", 7_501, true), ("ก", 5_000, false), ("ก", 5_001, true),
+        // A place for a tab is looked up, and accents of their own are put on the letter before.
+        ("\t", 7_500, false), ("\t", 7_501, true), ("\u{301}", 7_500, false), ("\u{36F}", 7_501, true),
         ("👍", 15_004, true), ("x\n", 5_000_000, false), ("x\n", 5_000_002, true), ("x\r\n", 300_000, false),
         ("x\u{2029}", 300_000, false), ("x\u{2028}", 300_000, true), ("水\n", 5_000_002, true),
     ]) func aTextIsTooLong(_ unit: String, _ count: Int, _ isTooLong: Bool) {
@@ -60,7 +62,7 @@ import Testing
         return (form, try #require(harness.panel.firstResponder as? NSTextView))
     }
 
-    @Test(arguments: [("x", 2_000_000), (line, 5_100_000)])
+    @Test(arguments: [("x", 2_000_000), ("\t", 7_600), ("\t", 14_900), (line, 5_100_000)])
     func aTextThatIsTooLongIsntEdited(_ unit: String, _ count: Int) async throws {
         try await Harness.run { harness async throws in
             try await harness.open(with: Self.text(unit, count), "a")

@@ -26,8 +26,13 @@ extension PanelModel {
     /// Another dialog opened, or the one that was open closed.
     func dialogChanged() {
         if !isOpen { form?.keepDraft() }
-        form = dialog.map { DialogForm($0, of: self) }
+        guard let dialog else {
+            form = nil
+            return onDialog()
+        }
+        // First, as SwiftUI can draw the new dialog at once. Its field takes the keyboard then, and has to keep it.
         onDialog()
+        form = DialogForm(dialog, of: self)
     }
 
     /// The whole text of `id`, for editing; nil when it can't be read, and ``problem`` says so. Also nil when the panel
@@ -48,7 +53,9 @@ extension PanelModel {
     }
 
     /// The most bytes of an item that can't be too long to edit, whatever is in them.
-    private static let surelyShort = TextLimit.line / 2
+    ///
+    /// No byte costs more than a tab.
+    private static let surelyShort = TextLimit.line / 4
 
     /// Opens the editor for `clip`, unless its text is too long for it.
     func edit(_ clip: Clip) async {

@@ -18,9 +18,9 @@ final class ClipPanelController {
     let desktop: PanelDesktop
     /// Keeps the pictures it made small, and knows which it couldn't, for as long as Gauge runs.
     private let helper: PictureHelper
-    /// Has the helper forget what is deleted, also while the panel is closed.
     /// Lets the cards and Quick Look make one picture at a time.
     private let queue = PictureQueue()
+    /// Has the helper forget what is deleted, also while the panel is closed.
     private let forgetting: Task<Void, Never>
     /// A new number each time it is opened.
     private(set) var opening = 0

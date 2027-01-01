@@ -6,7 +6,10 @@ import Testing
 @testable import ClipboardFeature
 
 /// Draws the panel over a white, a gray and a black desktop, and measures whether the names of the lists can be read
-/// there. Does nothing unless GAUGE_RENDER_DIR names a folder for the pictures.
+/// there.
+///
+/// Only when GAUGE_RENDER_DIR names a folder for the pictures: it takes 7 seconds, and its windows have to be open,
+/// beside all screens, to be drawn with glass.
 @MainActor
 @Suite(.serialized, .enabled(if: ViewRenderer.writes)) struct PanelGroundTests {
     @Test(arguments: [("white", 1.0), ("gray", 0.5), ("black", 0.0)], [false, true])
