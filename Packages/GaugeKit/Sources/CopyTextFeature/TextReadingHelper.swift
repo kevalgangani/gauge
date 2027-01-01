@@ -45,9 +45,12 @@ public enum TextReadingHelper {
 
     /// In the process that is to read a text: does so and ends it. Otherwise does nothing. Call it before
     /// anything else of the app starts.
-    public static func runIfAsked() {
-        let arguments = CommandLine.arguments
-        guard (3...4).contains(arguments.count), let purpose = Purpose(rawValue: arguments[1]) else { return }
+    public static func runIfAsked() { runIfAsked(CommandLine.arguments) }
+
+    static func runIfAsked(_ arguments: [String]) {
+        guard arguments.count > 1, let purpose = Purpose(rawValue: arguments[1]) else { return }
+        // Going on would start a second Gauge.
+        guard (3...4).contains(arguments.count) else { exit(EX_USAGE) }
         HelperLife.endWithParent()
         let scripts = arguments.dropFirst(3).first?.split(separator: ",").compactMap {
             MixedScript(rawValue: String($0))

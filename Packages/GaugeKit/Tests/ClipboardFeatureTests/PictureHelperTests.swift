@@ -12,7 +12,7 @@ import os
 @Suite(.serialized) struct PictureHelperTests {
     /// One pixel, in a format that Gauge doesn't open itself.
     static let webP = Data(base64Encoded: "UklGRhoAAABXRUJQVlA4TA0AAAAvAAAAEAcQERGIiP4HAA==") ?? Data()
-    private static let wanted = PictureSize(room: CGSize(width: 60, height: 60), fills: false)
+    static let wanted = PictureSize(room: CGSize(width: 60, height: 60), fills: false)
 
     /// A folder with a script in it, and what it wrote there.
     struct Folder {
@@ -45,7 +45,7 @@ import os
         try await body(folder)
     }
 
-    private static func picture(_ width: Int, _ height: Int, type: String = "public.png") throws -> Data {
+    static func picture(_ width: Int, _ height: Int, type: String = "public.png") throws -> Data {
         let context = try #require(
             CGContext(
                 data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
@@ -149,6 +149,37 @@ import os
         }
     }
 
+    /// A TIFF of one color, which is little data at any size.
+    private static func tiff(_ width: Int, _ height: Int, bits: Int) throws -> Data {
+        let isFloat = bits == 32
+        let info = CGImageAlphaInfo.none.rawValue | (isFloat ? CGBitmapInfo.floatComponents.rawValue : 0)
+        let order = isFloat ? CGBitmapInfo.byteOrder32Little.rawValue : 0
+        let context = try #require(
+            CGContext(
+                data: nil, width: width, height: height, bitsPerComponent: bits, bytesPerRow: 0,
+                space: CGColorSpaceCreateDeviceGray(), bitmapInfo: info | order))
+        let data = NSMutableData()
+        let target = try #require(CGImageDestinationCreateWithData(data, "public.tiff" as CFString, 1, nil))
+        let packed = [kCGImagePropertyTIFFDictionary: [kCGImagePropertyTIFFCompression: 5]] as CFDictionary
+        CGImageDestinationAddImage(target, try #require(context.makeImage()), packed)
+        #expect(CGImageDestinationFinalize(target))
+        return data as Data
+    }
+
+    /// ImageIO decodes some of them whole, with up to 16 bytes for each pixel.
+    @Test func largeTIFFsGoToIt() async throws {
+        try await Self.inFolder("cat > /dev/null; cat answer") { folder in
+            try folder.save(try Self.picture(50, 25), "answer")
+            let helper = PictureHelper(program: folder.program)
+            let (small, large) = (try Self.tiff(3_000, 2_000, bits: 8), try Self.tiff(5_000, 4_000, bits: 32))
+            _ = await Thumbnails(helper: helper) { _ in small }.picture(1, side: 25, scale: 2)
+            #expect(folder.starts == 0)
+            let picture = await Thumbnails(helper: helper) { _ in large }.picture(2, side: 25, scale: 2)
+            #expect(picture?.height == 25)
+            #expect(folder.starts == 1)
+        }
+    }
+
     // MARK: When it runs
 
     @Test func itEndsWithTheCardThatWantedIt() async throws {
@@ -235,6 +266,16 @@ import os
         #expect(
             PictureHelper.reply(to: Self.webP, Self.wanted).flatMap { PictureDecoder.source($0) }?.type == "public.png")
         #expect(PictureHelper.reply(to: Data("no picture".utf8), Self.wanted) == nil)
+    }
+
+    /// Going on would start a second Gauge.
+    @Test func wrongSizesEndTheProcess() async {
+        await #expect(processExitsWith: .exitCode(64)) {
+            PictureHelper.runIfAsked(["Gauge", "--make-picture-small", "0", "30", "fit"])
+        }
+        await #expect(processExitsWith: .exitCode(64)) { PictureHelper.runIfAsked(["Gauge", "--make-picture-small"]) }
+        PictureHelper.runIfAsked(["Gauge", "--something-else", "0", "30", "fit"])
+        PictureHelper.runIfAsked(["Gauge"])
     }
 
     @Test func itIsntStartedForOtherArguments() {

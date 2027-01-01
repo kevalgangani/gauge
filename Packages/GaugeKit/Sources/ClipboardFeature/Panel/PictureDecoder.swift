@@ -22,16 +22,24 @@ struct PictureSize: Hashable, Sendable {
 
 /// Opens pictures that anybody may have made, and makes them small.
 enum PictureDecoder {
-    /// How many pixels a picture may have that ImageIO makes small a part at a time, which takes some 20 MB. Three 6K
-    /// screens side by side have 61 million.
-    private static let mostInParts = 250e6
-    /// The same for one it first decodes whole, which takes 4 or 8 bytes for each pixel: about 240 MB at most.
-    private static let mostWhole = 30e6
-    /// Those that are made small so.
-    private static let inParts: Set<String> = ["public.jpeg", "public.png", "public.tiff", "com.microsoft.bmp"]
-    /// What Gauge decodes itself: these are as large as they say, before anything is decoded. In others, such as HEIC
-    /// and AVIF, a small picture can be made of huge parts.
-    private static let own = inParts.union(["com.compuserve.gif"])
+    /// How many pixels a picture may have that Gauge decodes itself, by what it is. None takes more than some 250 MB.
+    /// Their files don't lie about the size. In others, such as HEIC and AVIF, a small picture can be made of huge
+    /// parts.
+    ///
+    /// ImageIO makes many of them small a part at a time, but decodes others whole, depending on their kind of color.
+    /// So each has the limit of the kind that takes most, whatever it says it has.
+    private static let most: [String: Double] = [
+        // Always a part at a time.
+        "public.jpeg": 250e6,
+        // With a palette, 4 bytes for each pixel.
+        "public.png": 60e6, "com.microsoft.bmp": 60e6,
+        // Up to 8 bytes with all its frames and what they are drawn on.
+        "com.compuserve.gif": 30e6,
+        // With 32 bits for each color, 16 bytes.
+        "public.tiff": 15e6,
+    ]
+    /// The same for an interlaced PNG, which takes up to 8 bytes for each pixel.
+    private static let mostInterlaced = 30e6
 
     /// What `data` is, whatever it was called when it was copied; nil when it is no picture.
     static func source(_ data: Data) -> (source: CGImageSource, type: String)? {
@@ -42,18 +50,15 @@ enum PictureDecoder {
         return (source, type)
     }
 
-    /// Whether Gauge may decode pictures of `type` itself.
-    static func isOwn(_ type: String) -> Bool { own.contains(type) }
-
-    /// The picture made small in this process; nil when it is too large for that.
-    static func decodeHere(_ source: CGImageSource, _ type: String, _ wanted: PictureSize) -> CGImage? {
-        guard let (size, isInterlaced) = size(of: source), canDecode(type, size, isInterlaced: isInterlaced) else {
-            return nil
-        }
-        return decode(source, longest: wanted.longest(of: size))
+    /// Whether Gauge may make the picture small itself.
+    static func isOwn(_ source: CGImageSource, _ type: String) -> Bool {
+        guard most[type] != nil else { return false }
+        // One without a size is broken, which takes nothing to find out.
+        guard let (size, isInterlaced) = size(of: source) else { return true }
+        return canDecode(type, size, isInterlaced: isInterlaced)
     }
 
-    /// The same whatever that takes, for a process that is there for nothing else.
+    /// The picture made small, whatever that takes; nil when it can't be opened.
     static func decode(_ source: CGImageSource, _ wanted: PictureSize) -> CGImage? {
         size(of: source).flatMap { decode(source, longest: wanted.longest(of: $0.size)) }
     }
@@ -70,8 +75,8 @@ enum PictureDecoder {
 
     /// Whether making a picture of `size` small takes little enough memory. A tiny file can hold a huge one.
     static func canDecode(_ type: String, _ size: CGSize, isInterlaced: Bool) -> Bool {
-        isOwn(type)
-            && size.width * size.height <= (inParts.contains(type) && !isInterlaced ? mostInParts : mostWhole)
+        guard let most = most[type] else { return false }
+        return size.width * size.height <= (isInterlaced ? min(most, mostInterlaced) : most)
     }
 
     /// The picture, upright and never larger than it is.

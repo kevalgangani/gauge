@@ -47,7 +47,7 @@ public final class Clipboard: SettingsTool {
         settings: ClipboardSettings, recorder: Recorder? = nil, store: ClipStore? = nil,
         desktop: PanelDesktop = PanelDesktop(),
         isLowPower: @escaping () -> Bool = { ProcessInfo.processInfo.isLowPowerModeEnabled },
-        temporaryFolder: URL = ImageTextReader.standardFolder,
+        temporaryFolder: URL = ImageTextReader.standardFolder, helper: PictureHelper = PictureHelper(),
         readText: @escaping @Sendable (URL) async throws -> String?
     ) {
         self.settings = settings
@@ -65,7 +65,7 @@ public final class Clipboard: SettingsTool {
             let model = PanelModel(
                 store: recorder.store, recorder: recorder, paster: paster, settings: settings,
                 openURL: desktop.openURL)
-            return ClipPanelController(model: model, desktop: desktop)
+            return ClipPanelController(model: model, desktop: desktop, helper: helper)
         }
         access = recorder.map { AccessSetup(recorder: $0) }
         recorder?.onStatusChange = { [weak access, weak imageText] status in
@@ -88,11 +88,13 @@ public final class Clipboard: SettingsTool {
     }
 
     /// Starts or stops the saving, and the reading of pictures, to match the settings. Turned off, it has no history
-    /// open.
+    /// open and keeps none of its pictures in memory.
     public func apply() {
         recorder?.apply()
         imageText?.apply()
-        if !settings.isEnabled { panel?.close() }
+        guard !settings.isEnabled else { return }
+        panel?.close()
+        panel?.forgetPictures()
     }
 
     /// In a process that was started only to make a picture small: does so and ends it. Call it before anything else of

@@ -14,8 +14,10 @@ final class ClipPanelController {
     var showMenu: () -> Void = {}
 
     private let desktop: PanelDesktop
-    /// Knows which pictures it couldn't make small, for as long as Gauge runs.
+    /// Keeps the pictures it made small, and knows which it couldn't, for as long as Gauge runs.
     private let helper: PictureHelper
+    /// Has the helper forget what is deleted, also while the panel is closed.
+    private let forgetting: Task<Void, Never>
     /// A new number each time it is opened.
     private var opening = 0
     private var screen: PanelDesktop.Screen?
@@ -34,6 +36,9 @@ final class ClipPanelController {
         self.model = model
         self.desktop = desktop
         self.helper = helper
+        forgetting = Task { [store = model.store, changes = model.store.changes()] in
+            for await _ in changes { await helper.forgetDeleted(in: store) }
+        }
         model.closePanel = { [weak self] in self?.close() }
         model.showInFinder = { [weak self] urls in
             self?.close()
@@ -48,6 +53,11 @@ final class ClipPanelController {
             ClipMenu.open(for: self.model, in: panel, popUp: desktop.popUp)
         }
     }
+
+    deinit { forgetting.cancel() }
+
+    /// Drops the small pictures that are kept while it is closed.
+    func forgetPictures() { Task { [helper] in await helper.forgetAll() } }
 
     /// The view in the window.
     private var content: some View {

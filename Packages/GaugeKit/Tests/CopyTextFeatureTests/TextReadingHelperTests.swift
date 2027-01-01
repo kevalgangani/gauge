@@ -243,4 +243,14 @@ import Vision
         #expect(try read(.copying) == found(["poor"]))
         #expect(throws: Failure.self) { try read(.searching) }
     }
+
+    /// Going on would start a second Gauge.
+    @Test func wrongArgumentsEndTheProcess() async {
+        await #expect(processExitsWith: .exitCode(64)) { TextReadingHelper.runIfAsked(["Gauge", "--read-text"]) }
+        await #expect(processExitsWith: .exitCode(64)) {
+            TextReadingHelper.runIfAsked(["Gauge", "--read-text-to-search", "a", "b", "c"])
+        }
+        TextReadingHelper.runIfAsked(["Gauge"])
+        TextReadingHelper.runIfAsked(["Gauge", "--something-else", "a"])
+    }
 }

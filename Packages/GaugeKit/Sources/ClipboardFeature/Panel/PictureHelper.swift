@@ -24,6 +24,10 @@ actor PictureHelper {
     private let queue = PictureQueue()
     /// Those it couldn't make small. They aren't tried again until Gauge restarts.
     private var failed: Set<Name> = []
+    /// What it made, also while the panel is closed, as making it again takes long.
+    private var made = KeptPictures(most: 60, mostBytes: 40_000_000)
+    /// Another number each time something is forgotten.
+    private var round = 0
 
     /// The process is one of `program`. It has `timeout`, and a second more before it is killed.
     init(program: URL? = Bundle.main.executableURL, timeout: Duration = .seconds(9)) {
@@ -31,6 +35,30 @@ actor PictureHelper {
     }
 
     func hasFailed(_ name: Name) -> Bool { failed.contains(name) }
+
+    /// How many pictures are kept now.
+    var count: Int { made.count }
+
+    /// The picture, if it was made before.
+    func kept(_ key: PictureKey) -> CGImage? { made.picture(key) }
+
+    /// Forgets the pictures of what isn't in `store` any more.
+    func forgetDeleted(in store: ClipStore) async {
+        round += 1
+        guard made.count > 0 else { return }
+        let clips = (try? await store.clips(Array(made.ids))) ?? []
+        let files = Dictionary(
+            uniqueKeysWithValues: clips.map { ($0.id, [$0.preview?.imageFile, $0.preview?.iconFile]) })
+        made.drop { key in
+            guard let files = files[key.name.id] else { return true }
+            return key.name.file.map { !files.contains($0.lastPathComponent) } ?? false
+        }
+    }
+
+    func forgetAll() {
+        round += 1
+        made.drop { _ in true }
+    }
 
     /// The small picture of what `read` gives; nil when that fails, failed before, or the task was cancelled, which
     /// ends the process. Of those that wait, the one with the latest `date` is next.
@@ -42,9 +70,14 @@ actor PictureHelper {
 
     private func make(_ name: Name, _ wanted: PictureSize, from read: @Sendable () async -> Data?) async -> CGImage? {
         guard !failed.contains(name), !Task.isCancelled, let data = await read() else { return nil }
+        let round = round
         do {
             let answer = try await answer(to: data, wanted)
-            if let picture = answer.flatMap({ PictureDecoder.picture(inAnswer: $0, wanted) }) { return picture }
+            if let picture = answer.flatMap({ PictureDecoder.picture(inAnswer: $0, wanted) }) {
+                // What was forgotten meanwhile doesn't come back.
+                if round == self.round { made.keep(picture, as: PictureKey(name: name, size: wanted)) }
+                return picture
+            }
             failed.insert(name)
         } catch {
             // It couldn't be started, or nobody wants it any more: the picture isn't to blame.
@@ -84,12 +117,11 @@ actor PictureHelper {
 
     // MARK: In the process
 
-    /// In the process that is to make a picture small: does so and ends it. Otherwise does nothing.
-    static func runIfAsked() {
-        let arguments = CommandLine.arguments
-        guard arguments.count == 5, arguments[1] == argument, let wanted = wanted(arguments.dropFirst(2)) else {
-            return
-        }
+    /// In the process that is to make a picture small: does so and ends it, also when it can't. Otherwise does nothing.
+    static func runIfAsked(_ arguments: [String] = CommandLine.arguments) {
+        guard arguments.dropFirst().first == argument else { return }
+        // Going on would start a second Gauge.
+        guard let wanted = wanted(arguments.dropFirst(2)) else { exit(EX_USAGE) }
         HelperLife.endWithParent()
         // Before the picture is there.
         let watch = MemoryWatch(limit: mostMemory) { _exit(tooMuchMemory) }
@@ -102,8 +134,9 @@ actor PictureHelper {
     }
 
     static func wanted(_ arguments: ArraySlice<String>) -> PictureSize? {
-        let sides = arguments.compactMap(Int.init)
-        guard sides.count == 2, sides.allSatisfy({ (1...10_000).contains($0) }), let way = arguments.last,
+        let sides = arguments.dropLast().compactMap { Int($0) }
+        guard arguments.count == 3, sides.count == 2, sides.allSatisfy({ (1...10_000).contains($0) }),
+            let way = arguments.last,
             ["fill", "fit"].contains(way)
         else { return nil }
         return PictureSize(room: CGSize(width: sides[0], height: sides[1]), fills: way == "fill")
