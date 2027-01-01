@@ -6,6 +6,14 @@ import Observation
 /// first, and nothing while the Mac saves power.
 @MainActor
 final class ImageTextReader {
+    /// The pictures of one round at which the process ended without an answer.
+    private struct Round {
+        /// They are for the next round.
+        var passedOver: Set<Int64> = []
+        /// The last one, until the next picture tells whether it was at fault.
+        var unanswered: Int64?
+    }
+
     /// How often the process may end without an answer at one picture. Then that counts as one without text.
     private static let tries = 3
 
@@ -126,7 +134,8 @@ final class ImageTextReader {
             hasNews = false
             // After the last reading ended, so nothing comes later.
             if owesDeletion { await deleteTexts() }
-            while mayGoOn, !isPaused, await readNext() {}
+            var round = Round()
+            while mayGoOn, !isPaused, await readNext(in: &round) {}
         }
         work = nil
     }
@@ -143,31 +152,47 @@ final class ImageTextReader {
 
     /// Reads the newest picture that nobody looked at, and saves its text. False when there is none, or when something
     /// went wrong that has nothing to do with the picture: that is for the next time.
-    private func readNext() async -> Bool {
+    private func readNext(in round: inout Round) async -> Bool {
         do {
             try await store.open()
-            guard let id = try await store.imagesWithoutText(limit: 1).first, mayGoOn, !isPaused else { return false }
+            let ids = try await store.imagesWithoutText(limit: round.passedOver.count + 1)
+            guard mayGoOn, !isPaused else { return false }
+            guard let id = ids.first(where: { !round.passedOver.contains($0) }) else {
+                try await countFailure(in: &round)
+                return false
+            }
             let task = Task { [store, read, folder] in try await Self.text(of: id, in: store, folder, read) }
             reading = task
             let result = await task.result
             reading = nil
             // Whatever it gave, nobody looked at the whole picture.
             if task.isCancelled { return true }
-            let text = try result.get()
-            if text == nil {
-                failures[id, default: 0] += 1
-                guard failures[id, default: 0] >= Self.tries else {
-                    ClipFiles.logger.notice("Nobody could look for text in a picture")
-                    return false
-                }
+            guard let text = try result.get() else {
+                ClipFiles.logger.notice("Nobody could look for text in a picture")
+                // Two in a row: it is the Mac, and neither counts.
+                guard round.unanswered == nil else { return false }
+                round.unanswered = id
+                round.passedOver.insert(id)
+                return true
             }
-            try await store.setImageText(text ?? "", id)
+            try await store.setImageText(text, id)
             failures[id] = nil
+            try await countFailure(in: &round)
             return true
         } catch {
             log(error)
             return false
         }
+    }
+
+    /// Counts the last failure of `round`, if there is one. After the third at a picture nobody looks at it again.
+    private func countFailure(in round: inout Round) async throws {
+        guard let id = round.unanswered else { return }
+        round.unanswered = nil
+        failures[id, default: 0] += 1
+        guard failures[id, default: 0] >= Self.tries else { return }
+        try await store.setImageText("", id)
+        failures[id] = nil
     }
 
     /// The text in the picture `id`; empty when there is none or it can't be opened, and nil when nobody could look.

@@ -6,24 +6,73 @@ import Testing
 
 /// What is saved of a picture's text, also when something fails, and what is left of the picture.
 extension ImageTextReaderTests {
-    /// The process dies at one picture each time. That doesn't keep those behind it waiting for good.
+    /// The process dies at one picture each time. Those behind it are read in the same round.
     @Test func aFailureIsNotTriedForever() async throws {
+        try await Harness.run { harness in
+            for gray in UInt8(1)...4 { try await harness.save(gray) }
+            harness.reading.deadly = [try data(3)]
+            await harness.reader.wake()
+            #expect(harness.reading.given.map(\.data) == [try data(4), try data(3), try data(2), try data(1)])
+            #expect(try await harness.texts() == ["words", nil, "words", "words"])
+            await harness.reader.wake()
+            #expect(try await harness.texts() == ["words", nil, "words", "words"])
+            await harness.reader.wake()
+            #expect(try await harness.texts() == ["words", "", "words", "words"])
+            await harness.reader.wake()
+            #expect(harness.reading.given.count == 6)
+        }
+    }
+
+    /// Two in a row say that something is wrong with the Mac, and nothing about the pictures.
+    @Test func twoFailuresInARowEndTheRoundAndDoNotCount() async throws {
+        try await Harness.run { harness in
+            for gray in UInt8(1)...3 { try await harness.save(gray) }
+            harness.reading.deadly = [try data(1), try data(2), try data(3)]
+            for count in 1...4 {
+                await harness.reader.wake()
+                // The newest first, each time.
+                #expect(harness.reading.given.map(\.data).suffix(2) == [try data(3), try data(2)])
+                #expect(harness.reading.given.count == 2 * count)
+            }
+            #expect(try await harness.texts() == [nil, nil, nil])
+            // None of those counted: it takes three more.
+            harness.reading.deadly = [try data(3)]
+            for _ in 1...2 {
+                await harness.reader.wake()
+                #expect(try await harness.texts() == [nil, "words", "words"])
+            }
+            await harness.reader.wake()
+            #expect(try await harness.texts() == ["", "words", "words"])
+        }
+    }
+
+    /// Two that fail with one between them that is read are each at fault.
+    @Test func failuresApartFromEachOtherCount() async throws {
+        try await Harness.run { harness in
+            for gray in UInt8(1)...3 { try await harness.save(gray) }
+            harness.reading.deadly = [try data(1), try data(3)]
+            await harness.reader.wake()
+            #expect(harness.reading.given.count == 3)
+            #expect(try await harness.texts() == [nil, "words", nil])
+        }
+    }
+
+    /// What is copied later comes before one that failed, and that one before the older ones.
+    @Test func afterAFailureTheNewestStillComesFirst() async throws {
         try await Harness.run { harness in
             try await harness.save(1)
             try await harness.save(2)
-            harness.reading.deadly = [try #require(try Harness.picture(2).forms.first?.data)]
-            for count in 1...2 {
-                await harness.reader.wake()
-                #expect(harness.reading.given.count == count)
-                #expect(try await harness.texts() == [nil, nil])
-            }
-            // What is copied meanwhile comes before it.
+            harness.reading.deadly = [try data(1), try data(2)]
+            await harness.reader.wake()
+            harness.reading.deadly = []
             try await harness.save(3)
             await harness.reader.wake()
-            #expect(try await harness.texts() == ["words", "", "words"])
-            #expect(harness.reading.given.count == 5)
+            #expect(harness.reading.given.map(\.data).suffix(3) == [try data(3), try data(2), try data(1)])
+            #expect(try await harness.texts() == ["words", "words", "words"])
         }
     }
+
+    private func data(_ gray: UInt8) throws -> Data { try #require(try Harness.picture(gray).forms.first?.data) }
 
     /// As after the app was moved while it ran. That says nothing about the pictures, however often it happens.
     @Test func withoutTheProcessNothingIsSaved() async throws {
