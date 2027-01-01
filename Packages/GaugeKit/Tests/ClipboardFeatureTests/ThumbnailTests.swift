@@ -1,0 +1,104 @@
+import AppKit
+import GaugeTestSupport
+import ImageIO
+import Testing
+import UniformTypeIdentifiers
+import os
+
+@testable import ClipboardFeature
+
+/// Pins that pictures are made small, kept for a while, and not made for nothing.
+@Suite struct ThumbnailTests {
+    /// A PNG of one color, in gray so that a large one is quick to make.
+    private static func png(_ width: Int, _ height: Int) throws -> Data {
+        let context = try #require(
+            CGContext(
+                data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
+                space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue))
+        context.setFillColor(gray: 0.5, alpha: 1)
+        context.fill(CGRect(x: 0, y: 0, width: width, height: height))
+        let data = NSMutableData()
+        let destination = try #require(
+            CGImageDestinationCreateWithData(data, UTType.png.identifier as CFString, 1, nil))
+        CGImageDestinationAddImage(destination, try #require(context.makeImage()), nil)
+        #expect(CGImageDestinationFinalize(destination))
+        return data as Data
+    }
+
+    /// Gives `data` for every item and counts how often.
+    private final class Reader: Sendable {
+        let count = OSAllocatedUnfairLock(initialState: 0)
+        let data: Data
+        init(_ data: Data) { self.data = data }
+        var thumbnails: Thumbnails {
+            Thumbnails { [self] _ in
+                count.withLock { $0 += 1 }
+                return data
+            }
+        }
+    }
+
+    @Test func aPictureIsDecodedSmall() async throws {
+        let picture = try #require(
+            await Reader(Self.png(8_000, 6_000)).thumbnails.picture(1, side: 226, scale: 2))
+        #expect(picture.width == 452 && picture.height == 339)
+    }
+
+    @Test func aSmallPictureIsntBlownUp() async throws {
+        let picture = try #require(await Reader(Self.png(20, 10)).thumbnails.picture(1, side: 226, scale: 2))
+        #expect(picture.width == 20 && picture.height == 10)
+    }
+
+    @Test func aPictureIsKeptUntilSixtyOthersCame() async throws {
+        let reader = Reader(try Self.png(4, 4))
+        let thumbnails = reader.thumbnails
+        for id in 0..<60 { _ = await thumbnails.picture(Int64(id), side: 10, scale: 1) }
+        // Used again, so the second is now the oldest.
+        _ = await thumbnails.picture(0, side: 10, scale: 1)
+        #expect(reader.count.withLock { $0 } == 60)
+        _ = await thumbnails.picture(60, side: 10, scale: 1)
+        _ = await thumbnails.picture(0, side: 10, scale: 1)
+        #expect(reader.count.withLock { $0 } == 61)
+        _ = await thumbnails.picture(1, side: 10, scale: 1)
+        #expect(reader.count.withLock { $0 } == 62)
+        #expect(await thumbnails.count == 60)
+    }
+
+    @Test func aCardThatLeftGetsNothingRead() async throws {
+        let reader = Reader(try Self.png(4, 4))
+        let thumbnails = reader.thumbnails
+        let task = Task {
+            withUnsafeCurrentTask { $0?.cancel() }
+            return await thumbnails.picture(1, side: 10, scale: 1)
+        }
+        #expect(await task.value == nil)
+        #expect(reader.count.withLock { $0 } == 0)
+    }
+
+    @Test func whatIsNoPictureGivesNone() async {
+        #expect(await Reader(Data("no picture".utf8)).thumbnails.picture(1, side: 10, scale: 1) == nil)
+        #expect(await Thumbnails { _ in nil }.picture(1, side: 10, scale: 1) == nil)
+    }
+
+    @Test func aPreviewsPictureCoversItsPlace() async throws {
+        try await Clips.withFiles(["wide.png"]) { files in
+            let file = try #require(files.first)
+            try Self.png(900, 300).write(to: file)
+            let thumbnails = Thumbnails { _ in nil }
+            let picture = try #require(
+                await thumbnails.picture(at: file, covering: CGSize(width: 226, height: 112), scale: 2))
+            #expect(picture.height >= 224 && picture.width < 900)
+        }
+    }
+
+    @Test func aStoredPictureIsRead() async throws {
+        try await StoreHarness.run { harness in
+            let data = try Self.png(40, 20)
+            let copied = Copied(
+                kind: .image, text: "", forms: [ClipForm(type: "public.png", data: data)], source: ClipSource())
+            let id = try await harness.store.save(copied).id
+            let picture = await Thumbnails(store: harness.store).picture(id, side: 10, scale: 1)
+            #expect(picture?.width == 10)
+        }
+    }
+}

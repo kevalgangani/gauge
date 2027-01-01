@@ -1,0 +1,118 @@
+import SwiftUI
+
+/// What the panel says in place of the cards, or in the line below them.
+@MainActor
+enum PanelMessage {
+    case nothingCopied, nothingPinned, emptyCollection, noMatches
+    /// The user paused the saving.
+    case paused
+    /// macOS hasn't asked yet whether Gauge may read what is copied; and it was to, and didn't.
+    case notAsked, notAskedYet
+    /// macOS doesn't allow it.
+    case noAccess
+    case cannotSave
+    /// The list couldn't be read.
+    case cannotLoad
+    /// What the user wanted last wasn't done.
+    case failed
+
+    /// Why nothing is saved now; nil when all is well, or the tool is off.
+    private static func forSaving(_ recorder: Recorder) -> Self? {
+        switch recorder.status {
+        case .off, .saving: nil
+        case .paused: .paused
+        case .needsAccess(.notAsked): recorder.hasAsked ? .notAskedYet : .notAsked
+        case .needsAccess: .noAccess
+        case .cannotSave: .cannotSave
+        }
+    }
+
+    /// Why no card is there.
+    static func forEmptyList(of model: PanelModel) -> Self {
+        if model.problem == .loading { return .cannotLoad }
+        if !model.search.allSatisfy(\.isWhitespace) || model.kind != nil { return .noMatches }
+        switch model.filter {
+        case .all: return forSaving(model.recorder) ?? .nothingCopied
+        case .pinned: return .nothingPinned
+        case .collection: return .emptyCollection
+        }
+    }
+
+    /// What the line below says; nil when there is nothing, or it is said above already.
+    static func forLine(of model: PanelModel) -> Self? {
+        let message = model.problem.map { $0 == .loading ? cannotLoad : failed } ?? forSaving(model.recorder)
+        return model.clips.isEmpty && message == forEmptyList(of: model) ? nil : message
+    }
+
+    var title: LocalizedStringResource {
+        switch self {
+        case .nothingCopied: LocalizedStringResource("Nothing copied yet", bundle: .clipboardFeature)
+        case .nothingPinned: LocalizedStringResource("Nothing pinned", bundle: .clipboardFeature)
+        case .emptyCollection: LocalizedStringResource("This collection is empty", bundle: .clipboardFeature)
+        case .noMatches: LocalizedStringResource("No matches", bundle: .clipboardFeature)
+        case .paused: LocalizedStringResource("Saving is paused", bundle: .clipboardFeature)
+        case .notAsked, .notAskedYet, .noAccess:
+            LocalizedStringResource("Not saving yet", bundle: .clipboardFeature)
+        case .cannotSave: LocalizedStringResource("New items aren't being saved", bundle: .clipboardFeature)
+        case .cannotLoad: LocalizedStringResource("The history can't be read", bundle: .clipboardFeature)
+        case .failed: LocalizedStringResource("That didn't work", bundle: .clipboardFeature)
+        }
+    }
+
+    var detail: LocalizedStringResource {
+        switch self {
+        case .nothingCopied:
+            LocalizedStringResource("Copy something in any app and it appears here.", bundle: .clipboardFeature)
+        case .nothingPinned:
+            LocalizedStringResource("Pin an item to keep it until you delete it.", bundle: .clipboardFeature)
+        case .emptyCollection:
+            LocalizedStringResource("Right-click an item in History to move it here.", bundle: .clipboardFeature)
+        case .noMatches:
+            LocalizedStringResource("Try another word or show everything.", bundle: .clipboardFeature)
+        case .paused:
+            LocalizedStringResource("What you copy is kept again once you resume.", bundle: .clipboardFeature)
+        case .notAsked:
+            LocalizedStringResource(
+                "macOS will ask you whether it may. After that, one switch in System Settings is needed.",
+                bundle: .clipboardFeature)
+        case .notAskedYet:
+            LocalizedStringResource(
+                "macOS hasn't asked yet. Copy something in any app, and it will.", bundle: .clipboardFeature)
+        case .noAccess:
+            LocalizedStringResource(
+                "Choose **Allow** for Gauge under Paste from Other Apps. Until then, nothing is saved.",
+                bundle: .clipboardFeature)
+        case .cannotSave:
+            LocalizedStringResource(
+                "Gauge can't write its history, as on a full disk. It tries again each time you copy.",
+                bundle: .clipboardFeature)
+        case .cannotLoad, .failed: LocalizedStringResource("Try it again.", bundle: .clipboardFeature)
+        }
+    }
+
+    /// The button that helps; nil for none.
+    var button: LocalizedStringResource? {
+        switch self {
+        case .nothingPinned, .emptyCollection: LocalizedStringResource("Show History", bundle: .clipboardFeature)
+        case .noMatches: LocalizedStringResource("Show All", bundle: .clipboardFeature)
+        case .paused: LocalizedStringResource("Resume Saving", bundle: .clipboardFeature)
+        case .notAsked: LocalizedStringResource("Continue", bundle: .clipboardFeature)
+        case .noAccess: LocalizedStringResource("Open System Settings", bundle: .clipboardFeature)
+        case .cannotLoad: LocalizedStringResource("Try Again", bundle: .clipboardFeature)
+        case .nothingCopied, .notAskedYet, .cannotSave, .failed: nil
+        }
+    }
+
+    /// What ``button`` does.
+    func run(_ model: PanelModel) {
+        switch self {
+        case .nothingPinned, .emptyCollection: model.filter = .all
+        case .noMatches: (model.search, model.kind, model.filter) = ("", nil, .all)
+        case .paused: model.recorder.isPaused = false
+        case .notAsked: model.recorder.askOnce()
+        case .noAccess: model.recorder.mac.openPasteboardSettings()
+        case .cannotLoad: Task { await model.load() }
+        case .nothingCopied, .notAskedYet, .cannotSave, .failed: break
+        }
+    }
+}

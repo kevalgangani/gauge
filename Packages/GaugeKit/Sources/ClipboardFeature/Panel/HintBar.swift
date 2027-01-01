@@ -1,0 +1,93 @@
+import SwiftUI
+
+/// The keys that matter most, what is wrong if anything is, and how many items there are.
+struct HintBar: View {
+    let model: PanelModel
+
+    private struct Hint: Identifiable {
+        let id: String
+        let name: LocalizedStringResource
+    }
+
+    private static let click = String(localized: "⌘-click", bundle: .module)
+
+    /// The most useful ones first: where there is little room, the last ones go.
+    private var hints: [Hint] {
+        let pastes = model.settings.pastes
+        let paste = LocalizedStringResource("Paste", bundle: .clipboardFeature)
+        let copy = LocalizedStringResource("Copy", bundle: .clipboardFeature)
+        return [Hint(id: "↩", name: pastes ? paste : copy)] + (pastes ? [Hint(id: "⌘C", name: copy)] : []) + [
+            Hint(id: "⇧↩", name: LocalizedStringResource("As plain text", bundle: .clipboardFeature)),
+            Hint(id: "⌘1–9", name: LocalizedStringResource("Quick paste", bundle: .clipboardFeature)),
+            Hint(id: Self.click, name: LocalizedStringResource("Select several", bundle: .clipboardFeature)),
+        ]
+    }
+
+    var body: some View {
+        let message = PanelMessage.forLine(of: model)
+        HStack(spacing: 18) {
+            ViewThatFits(in: .horizontal) {
+                ForEach(Array(stride(from: hints.count, through: 0, by: -1)), id: \.self) { count in
+                    row(hints.prefix(count))
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if let message { line(message) }
+            count
+        }
+        .font(.callout)
+        .foregroundStyle(.secondary)
+        .lineLimit(1)
+        .padding(EdgeInsets(top: 9, leading: 16, bottom: 11, trailing: 16))
+    }
+
+    private func row(_ hints: ArraySlice<Hint>) -> some View {
+        HStack(spacing: 18) {
+            ForEach(hints) { keys($0.id, $0.name).accessibilityElement(children: .combine) }
+            Button {
+                ClipMenu.open(for: model, in: NSApp.currentEvent?.window)
+            } label: {
+                keys("⌘K", LocalizedStringResource("Actions", bundle: .clipboardFeature))
+            }
+            .buttonStyle(.plain)
+            .disabled(model.selection.isEmpty)
+        }
+        .fixedSize()
+    }
+
+    private func keys(_ keys: String, _ name: LocalizedStringResource) -> some View {
+        HStack(spacing: 5) {
+            Text(verbatim: keys).fontWeight(.semibold).foregroundStyle(.primary)
+            Text(name)
+        }
+    }
+
+    private func line(_ message: PanelMessage) -> some View {
+        HStack(spacing: 6) {
+            Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange).accessibilityHidden(true)
+            Text(message.title).foregroundStyle(.primary)
+            if let button = message.button {
+                Button {
+                    message.run(model)
+                } label: {
+                    Text(button)
+                }.buttonStyle(.link).padding(.leading, 4)
+            }
+        }
+        .fixedSize()
+        .help(Text(message.detail))
+    }
+
+    private var count: some View {
+        let selected = model.selection.count
+        return Group {
+            if selected > 1 {
+                Text("\(selected) selected", bundle: .module)
+            } else {
+                Text("\(model.total) items", bundle: .module)
+            }
+        }
+        .monospacedDigit()
+        .fixedSize()
+    }
+}
