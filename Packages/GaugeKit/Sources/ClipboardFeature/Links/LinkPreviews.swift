@@ -134,10 +134,11 @@ final class LinkPreviews {
         Task { if await settle(), !isEnding { await loader.retryWaiting() } }
     }
 
-    /// Loads the preview of `id` once more, and returns when that is done.
-    func refresh(_ id: Int64) async {
+    /// Loads the preview of `id` once more, and returns what came of it when that is done.
+    @discardableResult
+    func refresh(_ id: Int64) async -> PreviewLoader.Outcome? {
         apply()
-        if await settle(), !isEnding { await loader.refresh(id) }
+        return await settle() && !isEnding ? await loader.refresh(id) : nil
     }
 
     /// Ends all requests, and returns when nothing is saved any more. For when Gauge quits.

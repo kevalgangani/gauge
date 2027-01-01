@@ -119,6 +119,38 @@ extension PanelActionTests {
         }
     }
 
+    @Test func refreshSaysWhyNothingCame() async throws {
+        try await Harness.run { harness async throws in
+            harness.settings.linkPreviews = true
+            try await harness.open(with: "https://a.com/x")
+            let expected: [(PreviewLoader.Outcome?, PanelProblem?)] = [
+                (.skipped, .skippedLink), (.loaded, nil), (.nothing, .noPreview), (nil, nil),
+            ]
+            for (outcome, problem) in expected {
+                harness.requests.outcome = outcome
+                await harness.model.perform(.refreshPreview)
+                #expect(harness.model.problem == problem)
+                #expect((problem?.previewText == nil) == (problem == nil))
+            }
+            // It can take seconds, and is for the panel it was asked in, with nothing on top.
+            harness.requests.outcome = .nothing
+            let id = try #require(harness.model.clips.first?.id)
+            harness.model.refresh = { _ in
+                harness.model.dialog = .delete([id])
+                return .nothing
+            }
+            await harness.model.perform(.refreshPreview)
+            #expect(harness.model.problem == nil)
+            harness.model.dialog = nil
+            harness.model.refresh = { _ in
+                harness.model.didClose()
+                return .nothing
+            }
+            await harness.model.perform(.refreshPreview)
+            #expect(harness.model.problem == nil)
+        }
+    }
+
     @Test func pinAndCollectionGoBothWays() async throws {
         try await Harness.run { harness async throws in
             let model = harness.model

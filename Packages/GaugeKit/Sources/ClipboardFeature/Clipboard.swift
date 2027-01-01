@@ -71,7 +71,7 @@ public final class Clipboard: SettingsTool {
                 store: recorder.store, recorder: recorder, paster: paster, settings: settings,
                 openURL: desktop.openURL)
             let panel = ClipPanelController(model: model, desktop: desktop)
-            model.refresh = { [links] in await links?.refresh($0) }
+            model.refresh = { [links] in await links?.refresh($0) ?? nil }
             model.wasEdited = { [links] in links?.load($0) }
             panel.onOpen = { [links] in links?.retryWaiting() }
             return panel

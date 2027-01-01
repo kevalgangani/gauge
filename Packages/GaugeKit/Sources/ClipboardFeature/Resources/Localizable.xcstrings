@@ -28,6 +28,12 @@
     "Gauge can't paste these together yet" : {
       "comment" : "Clipboard, a notice on the screen for a few seconds, first line: the user chose several items, such as a picture and a text, that can't be on the clipboard together, and Gauge may not press keys yet to paste them one after another."
     },
+    "Gauge couldn't get a preview" : {
+      "comment" : "Clipboard, the line at the bottom of the history's panel, after the user chose Refresh Preview: the site refused, sent nothing to show, or there is no network. A preview from before stays."
+    },
+    "Gauge doesn't open links like this one" : {
+      "comment" : "Clipboard, the line at the bottom of the history's panel, after the user chose Refresh Preview for a link that Gauge leaves alone, such as one for signing in. Don't say that it is never opened."
+    },
     "Gauge needs to read what you copy" : {
       "comment" : "Clipboard, the sheet about macOS's permission to read what other apps copy: title of its first step."
     },

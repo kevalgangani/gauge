@@ -54,7 +54,7 @@ extension PreviewLoaderTests {
             #expect(await waitUntil { harness.site.lookups.count == 1 })
             let others = [
                 Task { await harness.loader.load(clip, isSkipped: false) },
-                Task { await harness.loader.refresh(clip.id) }, Task { await harness.loader.retryWaiting() },
+                Task { _ = await harness.loader.refresh(clip.id) }, Task { await harness.loader.retryWaiting() },
             ]
             try await Task.sleep(for: .milliseconds(50))
             harness.isHeld = false

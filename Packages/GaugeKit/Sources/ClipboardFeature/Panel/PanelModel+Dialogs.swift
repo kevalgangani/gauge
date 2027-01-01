@@ -17,6 +17,20 @@ enum PanelProblem: Equatable {
     case loading
     /// What the user wanted last wasn't done.
     case action
+    /// The preview of a link that Gauge doesn't open was asked for.
+    case skippedLink
+    /// No new preview came.
+    case noPreview
+
+    /// What the panel's line says about a preview; nil for the others, which aren't about one.
+    var previewText: LocalizedStringResource? {
+        switch self {
+        case .loading, .action: nil
+        case .skippedLink:
+            LocalizedStringResource("Gauge doesn't open links like this one", bundle: .clipboardFeature)
+        case .noPreview: LocalizedStringResource("Gauge couldn't get a preview", bundle: .clipboardFeature)
+        }
+    }
 }
 
 /// What the panel's dialogs do once the user confirms them. Each closes its dialog when that worked.

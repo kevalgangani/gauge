@@ -49,8 +49,8 @@ final class PanelModel {
     @ObservationIgnored var closePanel: () -> Void = {}
     /// Adds items to the queue.
     @ObservationIgnored var addToQueue: ([Clip]) -> Void = { _ in }
-    /// Fetches the preview of a link again.
-    @ObservationIgnored var refresh: (Int64) async -> Void = { _ in }
+    /// Fetches the preview of a link again, and says what came of it; nil when there is nothing to say.
+    @ObservationIgnored var refresh: (Int64) async -> PreviewLoader.Outcome? = { _ in nil }
     /// Gets an item whose text the user changed.
     @ObservationIgnored var wasEdited: (Clip) -> Void = { _ in }
     /// Gives the text in a picture, or nil when it finds none.

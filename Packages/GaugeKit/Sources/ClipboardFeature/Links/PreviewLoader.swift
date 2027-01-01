@@ -7,6 +7,15 @@ import SQLiteKit
 /// is never saved. An item that is deleted, hidden or edited while its page loads gets nothing.
 @MainActor
 final class PreviewLoader {
+    /// What came of a link, for the user who asked for it.
+    enum Outcome {
+        case loaded
+        /// Gauge doesn't open such a link.
+        case skipped
+        /// The site refused, or had nothing to show, or there is no network. An older preview stays.
+        case nothing
+    }
+
     /// One link that is loaded or waits for its turn.
     @MainActor private final class Job {
         let id: Int64
@@ -14,6 +23,8 @@ final class PreviewLoader {
         let excerpt: String
         let isRefresh: Bool
         var task: Task<Void, Never>?
+        /// Nil when it was stopped, or the item isn't the same any more.
+        var outcome: Outcome?
         private var isDone = false
         private var waiting: [CheckedContinuation<Void, Never>] = []
 
@@ -46,6 +57,12 @@ final class PreviewLoader {
         var isOffline = false
         /// Whether there may be a picture, or more of the page, that couldn't be had.
         var hasMissed = false
+
+        /// Whether the site gave anything to show this time.
+        var hasCome: Bool {
+            guard case .page = page else { return false }
+            return title != nil || image != nil || icon != nil
+        }
     }
 
     private static let mostAtOnce = 2
@@ -96,13 +113,22 @@ final class PreviewLoader {
     }
 
     /// Loads the preview of `id` once more. The old one stays until there is a new one, also when that fails. A link
-    /// that was skipped stays so.
-    func refresh(_ id: Int64) async {
-        guard isOn else { return }
+    /// that was skipped stays so. Nil when it was stopped, or there is no such link.
+    @discardableResult
+    func refresh(_ id: Int64) async -> Outcome? {
+        guard isOn else { return nil }
+        var outcome: Outcome?
         await counted {
-            guard let link = await link(id), link.clip.preview?.state != .skipped, isOn else { return }
-            await run(add(link.clip, isRefresh: true))
+            guard let link = await link(id), isOn else { return }
+            guard link.clip.preview?.state != .skipped else {
+                outcome = .skipped
+                return
+            }
+            let job = add(link.clip, isRefresh: true)
+            await run(job)
+            outcome = job.outcome
         }
+        return outcome
     }
 
     /// Tries those again that had no network or were interrupted. For when the panel opens, which mustn't wait for it.
@@ -180,7 +206,10 @@ final class PreviewLoader {
         guard let link = await link(job.id), link.clip.excerpt == job.excerpt, isGoing else { return }
         let old = link.clip.preview
         guard job.isRefresh ? old?.state != .skipped : old == nil || old?.state == .waiting else { return }
-        guard !mustSkip(link.clip) else { return await saving { try await $0.skipPreview(job.id) } ?? () }
+        guard !mustSkip(link.clip) else {
+            job.outcome = .skipped
+            return await saving { try await $0.skipPreview(job.id) } ?? ()
+        }
         let findings = Findings()
         // From a try that got the page but not its picture.
         if old?.state == .waiting { findings.title = old?.title }
@@ -191,9 +220,13 @@ final class PreviewLoader {
         if let old, [.ready, .noImage].contains(old.state),
             findings.hasMissed || ![.ready, .noImage].contains(new.state)
         {
+            job.outcome = new.state == .skipped ? .skipped : .nothing
             return
         }
         await saving { try await $0.setPreview(new, image: findings.image, icon: findings.icon, of: link) }
+        // It may have been deleted, hidden or edited meanwhile.
+        guard let now = await self.link(job.id), now.clip.preview?.state == new.state else { return }
+        job.outcome = new.state == .skipped ? .skipped : findings.hasCome ? .loaded : .nothing
     }
 
     /// Whether the work under way is still wanted.
