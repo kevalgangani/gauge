@@ -48,8 +48,9 @@ final class FileLookup {
 
         init(for searches: [Int64: Search], _ clock: PressClock) { (left, self.clock) = (searches, clock) }
 
-        /// Whether it took so long that the user is to be told.
-        var isLate: Bool { clock.isLate(after: step * steps) }
+        /// Whether it took so long that the user is to be told. Never before the first step: a wait for a copy can have
+        /// used up the time, and the notice would only flash for files that are found at once.
+        var isLate: Bool { steps > 0 && clock.isLate(after: step * steps) }
 
         /// Takes out what is found, was given up or isn't wanted.
         mutating func settle(_ isWanted: (Int64, Bool) -> Bool) {

@@ -1,7 +1,8 @@
 import Foundation
 
-/// How long what the user asked for has waited since the press, or since it put something on the clipboard last. An app
-/// that copies all the time would keep it waiting without end otherwise.
+/// How long what the user asked for has waited since the press, or since it put something on the clipboard last. For a
+/// press in line that is since its turn came. An app that copies all the time would keep it waiting without end
+/// otherwise.
 ///
 /// Only the searches for files and the waits for copies count, and not the time in which the user holds the keys or
 /// something else is being pasted.
