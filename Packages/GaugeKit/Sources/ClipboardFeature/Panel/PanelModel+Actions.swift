@@ -312,12 +312,12 @@ extension PanelModel {
         var (text, wasTold) = (clip.imageText, false)
         // This can take seconds, in which the user may have copied something else.
         if text == nil { (text, wasTold) = await paster.whileSaying(.lookingForText) { await readImage(clip.id) } }
-        // The panel's line says it, or the notice if the user was told to wait and can't see that line.
+        // The panel's line says it, or the notice if the user was told to wait and can't see that line. Nothing does
+        // when Gauge itself has put something newer on the clipboard, as the user asked for that.
         func sayItFailed() {
-            if wasTold, !isOpen || opening != self.opening { explainLateFailure() } else { fail(in: opening) }
+            guard paster.isNewest(turn) else { return }
+            if wasTold, !isOpen || opening != self.opening { paster.explain(.failed) } else { fail(in: opening) }
         }
-        // Not when Gauge itself has put something newer there, as the user asked for that.
-        func explainLateFailure() { if paster.isNewest(turn) { paster.explain(.failed) } }
         guard let text, !text.isEmpty else { return sayItFailed() }
         // It may have been deleted meanwhile, or is while the text waits for its turn.
         let wait = PanelWait(turn, in: self)
@@ -329,7 +329,7 @@ extension PanelModel {
         let isCopied = await paster.copy([copied], plainText: true, in: turn) { !wait.left.isEmpty }
         guard !isCopied else { return }
         // Otherwise something newer is on the clipboard.
-        if wait.left.isEmpty { sayItFailed() } else if wasTold { explainLateFailure() }
+        if wait.left.isEmpty { sayItFailed() } else if wasTold, paster.isNewest(turn) { paster.explain(.failed) }
     }
 
     /// Opens the whole address, if it is one on the web.
