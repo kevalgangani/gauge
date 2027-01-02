@@ -177,7 +177,8 @@ enum QuickLookSize {
     private static let least = CGSize(width: 360, height: 240)
     private static let small = CGSize(width: 480, height: 320)
     /// How much of a text is measured and laid out at once, as UTF-16 counts it: a character can have many parts. That
-    /// fills most screens. All that is done for a text then took less than 0.1 s in the scripts that were tried.
+    /// fills most screens. All that is done for a text then took about 0.1 to 0.3 s in the scripts that were measured,
+    /// the most in Burmese, Khmer and Urdu without spaces.
     private static let measured = 10_000
 
     /// Whether all of `text` is measured.

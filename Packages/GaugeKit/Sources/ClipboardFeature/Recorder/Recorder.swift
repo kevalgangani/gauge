@@ -189,11 +189,7 @@ final class Recorder {
     }
 
     /// What was copied until now isn't saved.
-    private func passOver() {
-        lastCount = mac.changeCount()
-        noted = nil
-        taking.finish(lastCount)
-    }
+    private func passOver() { passOver(mac.changeCount()) }
 
     /// Says what it does now, and looks as often as that takes.
     func settle() {
