@@ -82,7 +82,7 @@ extension PanelViewTests {
         try await PanelHarness.run { harness async throws in
             try await harness.open(with: "a")
             let title = "Your history couldn't be cleared"
-            let detail = failure == .noRoom ? "Make room on your disk, then clear it again." : "Try again."
+            let detail = failure == .noRoom ? "Make room on your disk, then clear the history again." : "Try again."
             @MainActor func says(_ found: [AccessibilityElement]) -> Bool {
                 found.contains { $0.spoken.contains(title) && $0.spoken.contains(detail) }
             }

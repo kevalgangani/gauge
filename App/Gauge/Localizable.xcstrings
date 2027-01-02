@@ -2,7 +2,51 @@
   "sourceLanguage" : "en",
   "strings" : {
     "%@: %@" : {
-      "comment" : "In the list of all keyboard shortcuts, and under a shortcut that was refused: a tool's name and what the shortcut does, as in 'Clipboard: Show History'."
+      "comment" : "In the list of all keyboard shortcuts, and under a shortcut that was refused: a tool's name and what the shortcut does, as in 'Clipboard: Show History'.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@: %2$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@: %2$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ : %2$@"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ : %2$@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@: %2$@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@: %2$@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@：%2$@"
+          }
+        }
+      }
     },
     "%@ %@" : {
       "comment" : "Settings, a module's page, Menu Bar: a row of the list of items. The first is the item's name, such as 'CPU', the second its style, such as 'Graph', drawn dimmed. Japanese and Chinese may leave out the space.",
@@ -9089,10 +9133,98 @@
       }
     },
     "Clipboard" : {
-      "comment" : "Clipboard settings: name of the tool that keeps what was copied, in the sidebar and as the page's title. Room for about 14 characters."
+      "comment" : "Clipboard settings: name of the tool that keeps what was copied, in the sidebar and as the page's title. Room for about 14 characters.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zwischenablage"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Portapapeles"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Presse-papiers"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "क्लिपबोर्ड"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "クリップボード"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Itens Copiados"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "剪贴板"
+          }
+        }
+      }
     },
     "Everything you copy, to find and paste again. It stays on this Mac." : {
-      "comment" : "Settings sidebar, help tag of 'Clipboard': what the tool does."
+      "comment" : "Settings sidebar, help tag of 'Clipboard': what the tool does.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alles, was du kopierst, zum Wiederfinden und erneuten Einsetzen. Es bleibt auf diesem Mac."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todo lo que copias, para encontrarlo y pegarlo de nuevo. Se queda en este Mac."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tout ce que vous copiez, à retrouver et à coller à nouveau. Rien ne quitte ce Mac."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आपकी कॉपी की हुई हर चीज़, ताकि आप उसे ढूँढकर फिर से पेस्ट कर सकें। सब कुछ इसी Mac पर रहता है।"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "コピーしたものをすべて保存し、あとから見つけてもう一度ペーストできます。データはこのMacから外に出ません。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tudo o que você copia, para encontrar e colar de novo. Fica neste Mac."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保存你拷贝的所有内容，方便日后查找并再次粘贴。内容仅保留在此Mac上。"
+          }
+        }
+      }
     },
     "Works in any app." : {
       "comment" : "Settings, Copy Text: below the row 'Shortcut'.",

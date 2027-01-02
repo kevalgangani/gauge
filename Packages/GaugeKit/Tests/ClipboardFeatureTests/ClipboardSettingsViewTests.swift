@@ -20,7 +20,7 @@ import Testing
         "links": ["Show previews of links", "Remove tracking from links"],
         "collections": ["No collections", "New Collection…"],
         "privacy": [
-            "Passwords and private items", "Text that looks like a password, key or card number",
+            "Skip passwords and private items", "Text that looks like a password, key or card number",
             "Hide history from screen sharing and screenshots", "Never save what is copied from these apps",
             "Passwords", "Keychain Access", "1Password", "Add Apps", "Never save text with these words", "Add",
         ],
@@ -52,7 +52,7 @@ import Testing
                 Switch(page: general, name: "Always paste as plain text", setting: \.plainText),
                 Switch(page: general, name: "Play a sound when something is copied", setting: \.playsSound),
                 Switch(page: general, name: "Search text in images", setting: \.readsImages),
-                Switch(page: privacy, name: "Passwords and private items", setting: \.skipsPrivate),
+                Switch(page: privacy, name: "Skip passwords and private items", setting: \.skipsPrivate),
                 Switch(
                     page: privacy, name: "Hide history from screen sharing and screenshots",
                     setting: \.hidesFromCapture),
@@ -171,12 +171,14 @@ import Testing
             }
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             let page = try pages.open("general")
-            #expect(try await page.says("There is also a history from a newer version of Gauge."))
+            #expect(try await page.says("There is also a history from a newer version of Gauge than this one."))
             let button = try await page.control(.button, "Clear History…")
             #expect(button.isEnabled)
             let question = try page.window.hiddenSheet(openedBy: button)
             #expect(
-                AccessibilityElement(of: question).all.contains { $0.text.contains("from a newer version of Gauge") })
+                AccessibilityElement(of: question).all.contains {
+                    $0.text.contains("It also deletes the whole history from a newer version of Gauge than this one.")
+                })
             await answer(question, "Clear History", on: page)
             #expect(try await page.stopsSaying("from a newer version of Gauge"))
             #expect(!FileManager.default.fileExists(atPath: folder.path))
@@ -191,8 +193,9 @@ import Testing
             for failure in [ClearingFailure.noRoom, .other] {
                 pages.harness.recorder.failedClearing = failure
                 let notice = ClipboardNotice.notCleared(failure)
-                #expect(try await page.says(String(localized: notice.title)))
-                #expect(try await page.says(String(localized: try #require(notice.detail))))
+                let detail = String(localized: try #require(notice.detail))
+                // On two lines, as languages end a sentence with marks of their own.
+                #expect(try await page.says("\(String(localized: notice.title))\n\(detail)"))
             }
             let button = try await page.control(.button, "Clear History…")
             await answer(try page.window.hiddenSheet(openedBy: button), "Clear History", on: page)

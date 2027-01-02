@@ -30,6 +30,41 @@ extension PanelPictureTests {
         }
     }
 
+    /// The line at the bottom on the smallest screens: what is wrong in full, and as many of the keys as fit.
+    @Test func linesInANarrowPanel() async throws {
+        try await Harness.run { harness async throws in
+            try await harness.fill()
+            await harness.open()
+            let model = harness.model
+            func draw(_ name: String) async throws {
+                try await write(panel: model, named: "line-" + name, width: 996)
+            }
+            try await draw("keys")
+            for (name, problem) in [
+                ("failed", PanelProblem.action), ("too-long", .tooLong), ("skipped-link", .skippedLink),
+                ("no-preview", .noPreview),
+            ] {
+                model.problem = problem
+                try await draw(name)
+            }
+            model.problem = nil
+            harness.recorder.failedClearing = .noRoom
+            try await draw("not-cleared")
+            harness.recorder.failedClearing = nil
+            harness.settings.isEnabled = true
+            harness.recorder.apply()
+            harness.recorder.isPaused = true
+            try await draw("paused")
+            harness.mac.access = .denied
+            harness.recorder.isPaused = false
+            try await draw("no-access")
+            harness.mac.access = .allowed
+            await harness.recorder.check()
+            try await harness.stopSaving()
+            try await draw("cannot-save")
+        }
+    }
+
     @Test func emptyPanels() async throws {
         try await Harness.run { harness async throws in
             await harness.open()

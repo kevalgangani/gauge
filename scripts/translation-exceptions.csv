@@ -152,7 +152,7 @@ ja,same,%@ at %@,"Two values, joined by a colon"
 zh-Hans,same,%@ at %@,"Two values, joined by a colon"
 ja,same,Earbuds,"A product's name, which tells them from their case"
 zh-Hans,same,Apps,Apple's word in Chinese too
-zh-Hans,same,"%1$@, average of %2$#@count@","Its Chinese words stand around the plural form, where the check does not look"
+zh-Hans,same:other,"%1$@, average of %2$#@count@","Its Chinese words stand around the plural form, where the check does not look"
 *,menu,"%1$@, %2$@","Two values and a comma, in different places"
 *,menu,%1$@ %2$@,"Two values side by side, both only spoken"
 hi,menu,Colours,Singular and plural are one word in this language
@@ -241,3 +241,43 @@ fr,room,%lld Efficiency,The legend gives each kind a line of its own
 fr,room,%lld Performance,The legend gives each kind a line of its own
 fr,room,Load,Six letters; the item is as wide as its label
 pt-BR,room,Battery power,"One letter over, on a line with a short value"
+pt-BR,same:one,%lld sensors,The singular is the Portuguese word
+pt-BR,same:one,"%1$@, average of %2$#@count@","The singular in it, sensor, is the Portuguese word"
+de,same,Link,"The German word (Apple, same meaning)"
+de,same,Links,"The German word (Apple, same meaning)"
+de,same,Name,The German word (same meaning)
+de,same,Orange,"The German word (Apple, same meaning)"
+es,same,Color,"The Spanish word (Apple, same meaning)"
+fr,same,Actions,"The French word (Apple, same meaning)"
+fr,same,Collection,"The French word (Apple, same meaning)"
+fr,same,Collections,"The French word (Apple, same meaning)"
+fr,same,Image,"The French word (Apple, same meaning)"
+fr,same,Images,"The French word (Apple, same meaning)"
+fr,same,Orange,"The French word (Apple, same meaning)"
+pt-BR,same,Link,Apple's word in Portuguese too
+pt-BR,same,Links,Apple's word in Portuguese too
+pt-BR,same:one,%lld items,The singular is the Portuguese word
+pt-BR,same:one,"%1$lld items, %2$@",The singular is the Portuguese word
+hi,menu,Collections,Singular and plural are one word in this language
+ja,menu,Collections,Singular and plural are one word in this language
+zh-Hans,menu,Collections,Singular and plural are one word in this language
+hi,menu,Colors,Singular and plural are one word in this language
+ja,menu,Colors,Singular and plural are one word in this language
+zh-Hans,menu,Colors,Singular and plural are one word in this language
+hi,menu,Images,Singular and plural are one word in this language
+ja,menu,Images,Singular and plural are one word in this language
+zh-Hans,menu,Images,Singular and plural are one word in this language
+hi,menu,Links,Singular and plural are one word in this language
+ja,menu,Links,Singular and plural are one word in this language
+zh-Hans,menu,Links,Singular and plural are one word in this language
+es,menu,%@ at %@,An alert's title; the other is a tool and its shortcut
+de,menu,%@ at %@,An alert's title; the other is a tool and its shortcut
+fr,menu,%@ at %@,An alert's title; the other is a tool and its shortcut
+pt-BR,menu,%@ at %@,An alert's title; the other is a tool and its shortcut
+ja,menu,%@ at %@,An alert's title; the other is a tool and its shortcut
+zh-Hans,menu,%@ at %@,An alert's title; the other is a tool and its shortcut
+es,menu,Looking for the files…,A notice on the screen; the other is a line in the queue's window
+de,menu,Looking for the files…,A notice on the screen; the other is a line in the queue's window
+fr,menu,Looking for the files…,A notice on the screen; the other is a line in the queue's window
+pt-BR,menu,Looking for the files…,A notice on the screen; the other is a line in the queue's window
+de,menu,Queue,The button and the title of the window that it opens

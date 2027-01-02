@@ -11,7 +11,8 @@ import Testing
         var texts: [String] = []
     }
 
-    private static let notCleared = "Your history couldn't be cleared. Make room on your disk, then clear it again."
+    private static let notCleared =
+        "Your history couldn't be cleared. Make room on your disk, then clear the history again."
 
     /// Runs `body` with the line of a panel that is open and has one card. `expect` waits for all that was said.
     private func run(

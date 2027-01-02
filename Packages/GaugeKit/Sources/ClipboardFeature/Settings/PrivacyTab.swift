@@ -9,8 +9,8 @@ struct PrivacyTab: View {
     var body: some View {
         Section {
             Toggle(isOn: $settings.skipsPrivate) {
-                Text("Passwords and private items", bundle: .module)
-                Text("Never saves what an app marks as confidential or temporary.", bundle: .module)
+                Text("Skip passwords and private items", bundle: .module)
+                Text("Leaves out what an app marks as confidential or temporary.", bundle: .module)
             }
             SettingsPicker(selection: $settings.secrets) {
                 Text("Hide in history", bundle: .module).tag(SecretHandling.hide)
@@ -22,7 +22,7 @@ struct PrivacyTab: View {
             }
             Toggle(isOn: $settings.hidesFromCapture) {
                 Text("Hide history from screen sharing and screenshots", bundle: .module)
-                Text("Some apps that record the screen may still show it.", bundle: .module)
+                Text("Some apps that record the screen may still show the history.", bundle: .module)
             }
         }
         .disabled(!settings.isEnabled)

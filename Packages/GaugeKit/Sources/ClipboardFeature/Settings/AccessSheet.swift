@@ -58,7 +58,7 @@ struct AccessSheet: View {
         switch access.step {
         case .explaining:
             Text(
-                "macOS will ask you whether it may. After that, one switch in System Settings is needed.",
+                "macOS will ask you whether it may. After that, choose **Allow** for Gauge in System Settings.",
                 bundle: .module)
         case .waiting:
             Text("macOS hasn't asked yet. Copy something in any app, and it will.", bundle: .module)

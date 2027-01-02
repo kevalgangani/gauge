@@ -96,8 +96,8 @@ private struct ClearHistoryRow: View {
             if summary.contents?.hasNewer == true {
                 Text(
                     """
-                    This deletes all items except pinned ones and those in collections, and the whole history from a \
-                    newer version of Gauge. You can't undo this.
+                    This deletes all items except pinned ones and those in collections. It also deletes the whole \
+                    history from a newer version of Gauge than this one. You can't undo this.
                     """, bundle: .module)
             } else {
                 Text(
@@ -120,7 +120,7 @@ private struct ClearHistoryRow: View {
                     bundle: .module)
             }
             if contents.hasNewer {
-                Text("There is also a history from a newer version of Gauge.", bundle: .module)
+                Text("There is also a history from a newer version of Gauge than this one.", bundle: .module)
             }
         } else if summary.isUnreadable {
             Text("Gauge can't read it right now.", bundle: .module)
@@ -131,11 +131,12 @@ private struct ClearHistoryRow: View {
         amount.bytes.formatted(.byteCount(style: .file))
     }
 
-    /// The same words as in the notice on the screen.
+    /// The same words as in the notice on the screen, and on two lines as there: languages end a sentence with marks
+    /// of their own.
     private static func notice(of failure: ClearingFailure) -> some View {
         let notice = ClipboardNotice.notCleared(failure)
         let title = String(localized: notice.title)
-        let text = notice.detail.map { "\(title). \(String(localized: $0))" } ?? title
+        let text = notice.detail.map { "\(title)\n\(String(localized: $0))" } ?? title
         return WarningLabel(Text(verbatim: text)).font(.subheadline).padding(.top, 2)
     }
 }

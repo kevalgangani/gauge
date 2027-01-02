@@ -719,7 +719,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "无障碍（辅助功能）"
+            "value" : "辅助功能"
           }
         }
       }
@@ -1101,7 +1101,51 @@
       }
     },
     "Device Control and Data Access" : {
-      "comment" : "A list in System Settings > Privacy & Security, as macOS 27.0 to 27.2 names it; it was called 'Accessibility' before. Used by itself and inside sentences. It must match macOS's own wording in your language."
+      "comment" : "A list in System Settings > Privacy & Security, as macOS 27.0 to 27.2 names it; it was called 'Accessibility' before. Used by itself and inside sentences. It must match macOS's own wording in your language.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gerätesteuerung und Datenzugriff"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Control de dispositivos y acceso a datos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrôle de l’appareil et accès aux données"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "डिवाइस नियंत्रण और डेटा ऐक्सेस"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "デバイスの制御とデータへのアクセス"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Controle do Dispositivo e Acesso a Dados"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "设备控制和数据访问"
+          }
+        }
+      }
     },
     "Do you want to force “%@” to quit?" : {
       "comment" : "Question in an alert before an app is force quit. The placeholder is the app's name.",
@@ -3554,7 +3598,51 @@
       }
     },
     "System & App Protection Override" : {
-      "comment" : "A list in System Settings > Privacy & Security, as macOS names it from version 27.3; it was called 'Accessibility' before. Used by itself and inside sentences. It must match macOS's own wording in your language."
+      "comment" : "A list in System Settings > Privacy & Security, as macOS names it from version 27.3; it was called 'Accessibility' before. Used by itself and inside sentences. It must match macOS's own wording in your language.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Umgehen von Schutzfunktionen für System und Apps"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anulación de las protecciones del sistema y las apps"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ignorer les protections du système et des apps"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सिस्टम और ऐप सुरक्षा ओवरराइड"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "システムとアプリの保護の上書き"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ignorar Proteção do Sistema e dos Apps"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "系统与App保护覆盖"
+          }
+        }
+      }
     },
     "Text" : {
       "comment" : "Settings, Menu Bar: name of a style of a menu bar item: the value as text alone. Room for about 14 characters.",

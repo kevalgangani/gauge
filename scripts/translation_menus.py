@@ -15,7 +15,7 @@ MENUS = [
         ("CPUFeature", "CPU"), ("GPUFeature", "GPU"), ("MemoryFeature", "Memory"), ("DiskFeature", "Disk"),
         ("BatteryFeature", "Battery"), ("NetworkFeature", "Network"), ("BluetoothFeature", "Bluetooth"),
         ("SensorsFeature", "Sensors"), ("SoundFeature", "Sound"), ("ClockFeature", "Clock"),
-        ("KeepAwakeFeature", "Keep Awake")]),
+        ("KeepAwakeFeature", "Keep Awake"), ("App", "Clipboard")]),
     ("a page's tabs", _of("App", "Menu Bar", "Dropdown", "Alerts", "Options")),
     ("the menu of a menu bar item", _of(
         "App", "Edit Dropdown", "Change Style", "Pause Monitoring", "Resume Monitoring", "Gauge Settings",
@@ -54,4 +54,12 @@ MENUS = [
         "CopyTextFeature", "Copy Text", "Capture Area", "Capture Window", "Capture Full Screen", "Clear")),
     ("Keep Awake's times", _of(
         "KeepAwakeFeature", "30 Minutes", "1 Hour", "2 Hours", "5 Hours", "Until I Turn It Off")),
+    ("Clipboard's tabs", _of("ClipboardFeature", "General", "Links", "Collections", "Privacy")),
+    ("Clipboard's lists", _of("ClipboardFeature", "History", "Pinned", "Queue")),
+    ("Clipboard's kinds", _of("ClipboardFeature", "All Types", "Text", "Links", "Images", "Files", "Colors")),
+    ("Keep items for", _of("ClipboardFeature", "1 day", "1 week", "1 month", "3 months", "Forever")),
+    ("Between several items, put", _of("ClipboardFeature", "A new line", "A space", "A comma", "Nothing")),
+    ("Text that looks like a password", _of("ClipboardFeature", "Hide in history", "Don't save", "Save as usual")),
+    ("a collection's Color", _of(
+        "ClipboardFeature", "Blue", "Green", "Yellow", "Orange", "Red", "Pink", "Purple", "Mint")),
 ]
