@@ -154,7 +154,7 @@ import Testing
             tool.isEnabled = true
             await edge.move(700, 0)
             await edge.pass(0.3)
-            #expect(tool.panel?.isOpen == true && tool.panel?.model.app == 501)
+            #expect(await waitUntil { tool.panel?.isOpen == true } && tool.panel?.model.app == 501)
             #expect(tool.canOpenAtEdge)
             edge.changeDock(EdgeDesktop.Dock(autohides: true))
             #expect(!tool.canOpenAtEdge && !edge.isWatched)

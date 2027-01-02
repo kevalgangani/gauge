@@ -44,7 +44,8 @@ extension PasteQueueTests {
     @Test(arguments: Move.allCases) func beforeTheNoticeFilesArePastedAsTexts(by move: Move) async throws {
         try await withDisks { harness, disks in
             try await harness.add(MadeUpDisks.item(20))
-            harness.mac.answer([20], on: disks) { step in
+            // The user has moved on before any file is found.
+            harness.mac.answer([], on: disks) { step in
                 if step == 1 {
                     self.move(harness, by: move)
                     disks.letGo()
@@ -223,6 +224,8 @@ extension PasteQueueTests {
             guard step == 3 else { return }
             mac.keysAreDown = true
             await disks.answer(1)
+            // The made-up time would pass on a busy Mac until they are handed over.
+            _ = await waitUntil { harness.queue.files.isIdle }
             mac.whileWaiting = { _ in
                 guard mac.keysAreDown else { return }
                 await act()

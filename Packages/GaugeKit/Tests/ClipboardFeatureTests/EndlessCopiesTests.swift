@@ -68,6 +68,8 @@ import Testing
     ) async throws {
         try await QueueHarness.run { harness in
             let id = try await harness.store.store.save(item(kind)).id
+            // Each opening looks for files too, and can find out only in the middle of a paste that they aren't here.
+            harness.panel.model.files.find = { content, _ in content.forms.map { _ in URL(filePath: "/") } }
             if place == .queue { try await harness.add(item(kind)) } else { await harness.panel.open() }
             let copier = Copier(harness, kind, every: period, until: end)
             defer { copier.stop() }

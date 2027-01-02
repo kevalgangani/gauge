@@ -121,7 +121,9 @@ import Testing
             harness.model.filter = .collection(last.id)
             try await harness.whileClickable { panel in
                 let scroller = try #require(lists.enclosing(ListScroller.self))
-                #expect(await waitUntil { scroller.bounds.minX > 0 })
+                // A window that nobody sees is laid out only when asked.
+                let isScrolled = await waitUntil(each: panel.layOut) { scroller.bounds.minX > 0 }
+                #expect(isScrolled, "\(harness.model.filter), \(scroller.chosenFrame) in \(scroller.bounds)")
                 let place = scroller.bounds.minX
                 let segment = lists.segmentCount - 3
                 try harness.click(lists.middle(of: segment), of: lists, in: panel)

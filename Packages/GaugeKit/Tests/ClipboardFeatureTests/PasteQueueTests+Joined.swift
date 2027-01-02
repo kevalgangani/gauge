@@ -131,7 +131,8 @@ extension PasteQueueTests {
     /// Gauge itself doesn't open it.
     @Test func aQueuedPictureOfAnotherTypeIsMadeSmallByTheHelper() async throws {
         try await PictureHelperTests.inFolder(#"echo "$*" >> arguments; cat > /dev/null; cat answer"#) { folder in
-            try folder.save(try PictureHelperTests.picture(36, 24), "answer")
+            // No larger than what is wanted on a screen with one pixel to the point, or it is refused.
+            try folder.save(try PictureHelperTests.picture(18, 12), "answer")
             try await Harness.run(helper: PictureHelper(program: folder.program)) { harness in
                 try await harness.add(Self.foreign())
                 let pictures = try #require(harness.tool.queueBox).pictures

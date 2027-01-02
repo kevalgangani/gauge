@@ -44,7 +44,8 @@ extension PanelActionTests {
     @Test(arguments: [PanelAction.paste, .copy])
     func aCopyStopsNoQuickPaste(action: PanelAction) async throws {
         try await withDisks(MadeUpDisks.item(20)) { harness, disks, id in
-            harness.mac.answer([20], on: disks) { step in
+            // The copy is there before any file is found.
+            harness.mac.answer([], on: disks) { step in
                 if step == 1 {
                     harness.mac.copy("new")
                     disks.letGo()

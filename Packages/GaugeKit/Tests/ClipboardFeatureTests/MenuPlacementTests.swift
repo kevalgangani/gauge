@@ -59,18 +59,23 @@ import Testing
         nonisolated(unsafe) let menu = menu
         let before = NSApplication.shared.windows.filter(\.isVisible)
         nonisolated(unsafe) let known = before
-        let timer = Timer(timeInterval: 0.15, repeats: false) { _ in
+        nonisolated(unsafe) var looks = 0
+        // It opens only when no other test has one open, so it is looked for until it is there and lies still.
+        let timer = Timer(timeInterval: 0.1, repeats: true) { _ in
             MainActor.assumeIsolated {
+                let last = frame
                 // Another test's window is no menu as high as this one.
                 frame =
                     NSApplication.shared.windows.first {
                         $0.isVisible && $0.level >= .popUpMenu && !known.contains($0)
                     }?.frame
-                menu.cancelTrackingWithoutAnimation()
+                looks += 1
+                if frame != nil && frame == last || looks > 100 { menu.cancelTrackingWithoutAnimation() }
             }
         }
         RunLoop.main.add(timer, forMode: .common)
         NSWindow.whileTransparent(open)
+        timer.invalidate()
         return frame
     }
 }
