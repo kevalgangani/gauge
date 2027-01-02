@@ -95,6 +95,74 @@ import Testing
         }
     }
 
+    /// What is saved takes the draft with it that it was made of, whatever was made of that.
+    @Test(arguments: [(PanelAction.newCollection, "Trips 2027"), (.rename, "Trips 2027"), (.rename, "")])
+    func changedAndSavedItIsForgotten(_ action: PanelAction, _ name: String) async throws {
+        try await Harness.run { harness async throws in
+            try await harness.open(with: "a")
+            try await open(action, harness).name = "Trips"
+            try await closeAndOpen(harness)
+            let form = try await open(action, harness)
+            #expect(form.name == "Trips")
+            form.name = name
+            await form.confirm()?.value
+            #expect(harness.model.form == nil && harness.model.drafts.isEmpty)
+            let saved = action == .rename ? harness.model.clips.first?.name : harness.model.collections.first?.name
+            #expect(saved == (name.isEmpty ? nil : name))
+            let next = try await open(action, harness)
+            #expect(next.name == (action == .rename ? name : "") && !next.hasChanges)
+        }
+    }
+
+    /// A dialog that was opened meanwhile has a draft of its own. That is none of what was saved.
+    @Test(arguments: [PanelAction.rename, .newCollection])
+    func aNewerDraftOutlivesWhatIsSaved(_ action: PanelAction) async throws {
+        try await Harness.run { harness async throws in
+            try await harness.open(with: "a")
+            try await open(action, harness).name = "Trips"
+            try await closeAndOpen(harness)
+            let form = try await open(action, harness)
+            form.name = "Trips 2027"
+            let busy = await harness.harness.keepStoreBusy()
+            let saving = try #require(form.confirm())
+            harness.controller.close()
+            harness.controller.open()
+            // The list can't be read yet, and what was there is still known.
+            harness.model.dialog = form.dialog
+            try #require(harness.model.form !== form)
+            harness.model.form?.name = "Another"
+            harness.controller.close()
+            harness.harness.store.letGo()
+            await saving.value
+            _ = try? await busy.value
+            // A name of the item is another one now, and what was typed for the old one is gone with it.
+            if action == .newCollection { #expect(harness.model.drafts.collection?.name == "Another") }
+            #expect(harness.model.drafts.count <= 1)
+        }
+    }
+
+    /// In the field, which has the keyboard, with all of it there to be typed on.
+    @Test(arguments: [PanelAction.rename, .newCollection])
+    func itIsInTheFieldAndTypedOn(_ action: PanelAction) async throws {
+        try await Harness.run { harness async throws in
+            try await harness.open(with: "a")
+            try await open(action, harness).name = "Mine"
+            try await closeAndOpen(harness)
+            let form = try await open(action, harness)
+            #expect(await waitUntil { editor(harness)?.string == "Mine" })
+            editor(harness)?.insertText(" too", replacementRange: NSRange(location: 4, length: 0))
+            #expect(form.name == "Mine too" && editor(harness)?.string == "Mine too")
+            try harness.press("\r", kVK_Return)
+            #expect(await waitUntil { harness.model.form == nil && harness.model.drafts.isEmpty })
+        }
+    }
+
+    /// The view that is typed in, unless that is the search field.
+    private func editor(_ harness: Harness) -> NSTextView? {
+        let view = harness.controller.panel?.firstResponder as? NSTextView
+        return view?.delegate is NSSearchField ? nil : view
+    }
+
     /// Also while the panel is closed: nothing that is for an item outlives it.
     @Test func itGoesWithTheItemAndItsName() async throws {
         try await Harness.run { harness async throws in

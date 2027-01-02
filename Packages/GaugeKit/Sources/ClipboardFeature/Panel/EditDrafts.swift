@@ -61,8 +61,11 @@ final class EditDrafts {
 
     func forget(_ field: Field) { drafts[field] = nil }
 
-    /// The same once `typed` was saved after all. What was typed since stays.
-    func forget(_ field: Field, saved typed: String) { if drafts[field]?.typed == typed { forget(field) } }
+    /// The same once something was saved after all, if what is kept is one of `texts`: what was saved, or the draft it
+    /// was made of. What was typed since stays.
+    func forget(_ field: Field, ifOneOf texts: [String?]) {
+        if let typed = drafts[field]?.typed, texts.contains(typed) { forget(field) }
+    }
 
     private func stopListening() {
         listening?.cancel()

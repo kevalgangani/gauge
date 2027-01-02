@@ -46,6 +46,9 @@ final class DialogForm {
     private var refused: CollectionNameError?
     /// The text as it was.
     @ObservationIgnored private var original: String?
+    /// The draft it started with, if there was one: what was typed for the item, or the collection.
+    @ObservationIgnored private var draft: String?
+    @ObservationIgnored private var collectionDraft: EditDrafts.Collection?
     @ObservationIgnored private weak var model: PanelModel?
 
     init(_ dialog: PanelDialog, of model: PanelModel) {
@@ -55,9 +58,11 @@ final class DialogForm {
         case .edit(let clip): Task { await read(clip) }
         // What was typed when the panel closed, if there is something.
         case .rename(let clip):
-            name = model.drafts.typed(for: .name(clip.id), original: clip.name) ?? clip.name ?? ""
+            draft = model.drafts.typed(for: .name(clip.id), original: clip.name)
+            name = draft ?? clip.name ?? ""
         case .newCollection:
             let draft = model.drafts.collection
+            collectionDraft = draft
             (name, color) = (draft?.name ?? "", draft?.color ?? .next(after: model.collections))
         case .delete: break
         }
@@ -76,7 +81,8 @@ final class DialogForm {
         }
         original = text
         // What was typed when the panel closed.
-        self.text = model.drafts.typed(for: .text(clip.id), original: text) ?? text
+        draft = model.drafts.typed(for: .text(clip.id), original: text)
+        self.text = draft ?? text
     }
 
     /// Whether nothing can be typed now. What is there can still be selected and copied.
@@ -116,13 +122,14 @@ final class DialogForm {
         }
     }
 
-    /// Forgets what was kept when the panel closed while it was being saved.
+    /// Forgets the draft it started with, and what was kept when the panel closed while it was being saved.
     func wasSaved() {
         guard let drafts = model?.drafts else { return }
         switch dialog {
-        case .edit(let clip): if let text { drafts.forget(.text(clip.id), saved: text) }
-        case .rename(let clip): drafts.forget(.name(clip.id), saved: name)
-        case .newCollection: if drafts.collection?.name == name { drafts.collection = nil }
+        case .edit(let clip): drafts.forget(.text(clip.id), ifOneOf: [text, draft])
+        case .rename(let clip): drafts.forget(.name(clip.id), ifOneOf: [name, draft])
+        case .newCollection:
+            if drafts.collection?.name == name || drafts.collection == collectionDraft { drafts.collection = nil }
         case .delete: break
         }
     }
