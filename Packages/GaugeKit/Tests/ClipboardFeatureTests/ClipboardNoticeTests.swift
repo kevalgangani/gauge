@@ -38,7 +38,8 @@ import Testing
         #expect(ClipboardNotice.copied.spoken.text == "Copied. Press ⌘V to paste.")
         #expect(ClipboardNotice.copiedInPart.spoken.text == "Copied. Press ⌘V to paste. Some files were left out.")
         #expect(ClipboardNotice.hidden.spoken.text == "This item is hidden. Choose Show Hidden Text first.")
-        #expect(ClipboardNotice.lookingForFiles.spoken.waits && !ClipboardNotice.failed.spoken.waits)
+        #expect(ClipboardNotice.lookingForFiles.spoken.waits && ClipboardNotice.lookingForText.spoken.waits)
+        #expect(!ClipboardNotice.failed.spoken.waits)
     }
 
     /// It is taken away when the files are found.
