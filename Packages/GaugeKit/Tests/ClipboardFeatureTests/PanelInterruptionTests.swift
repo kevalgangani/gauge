@@ -100,13 +100,17 @@ import Testing
     @Test(arguments: Way.allCases) func whateverOpensEndsTheWait(by way: Way) async throws {
         try await withDisks(MadeUpDisks.item(150)) { harness, disks, id in
             let mac = harness.harness.mac
-            var (steps, failure): (Int, (any Error)?) = (0, nil)
+            var (steps, isOver) = (0, false)
+            var failure: (any Error)?
             mac.answer(Array(repeating: 12, count: 12) + [6], on: disks) { step in
                 steps = step
                 guard step == 5 else { return }
                 do { try await self.go(way, harness) } catch { failure = error }
+                isOver = true
             }
             await harness.model.perform(.paste, on: [id])
+            // The paste ends with the first move of a drag, before that has begun.
+            #expect(await waitUntil(timeout: .seconds(20)) { isOver })
             if let failure { throw failure }
             #expect(steps <= 6 && mac.log.isEmpty && harness.controller.isOpen)
             #expect(harness.harness.requests.notices == [.notPasted])
