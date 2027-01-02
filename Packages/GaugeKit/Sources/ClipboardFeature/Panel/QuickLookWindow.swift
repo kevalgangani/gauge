@@ -25,6 +25,8 @@ final class QuickLookWindow {
     private let measure: (String) -> CGFloat
     /// The text that was measured last. It is the same one each time the queue or the screen changes.
     private var measured: (text: String, height: CGFloat)?
+    /// How large it is for what was read last; nil until something was.
+    private var size: CGSize?
 
     init(_ look: QuickLook, measure: @escaping (String) -> CGFloat = { QuickLookSize.height(of: $0) }) {
         (self.look, self.measure) = (look, measure)
@@ -61,7 +63,7 @@ final class QuickLookWindow {
         panel.parent?.removeChildWindow(panel)
         panel.orderOut(nil)
         panel.contentView = nil
-        measured = nil
+        (measured, size) = (nil, nil)
     }
 
     /// Goes along when the screen changes.
@@ -82,8 +84,7 @@ final class QuickLookWindow {
             // It has its new value only after this.
             Task { @MainActor in self?.follow(turn) }
         }
-        // Until the next one is read it stays as large as it is.
-        if content != .loading, content != .searching { place() }
+        if content.isRead { place() }
     }
 
     /// Lays out the whole text at once. AppKit guesses how high it is before that, and then a scroll bar that is always
@@ -105,10 +106,13 @@ final class QuickLookWindow {
         return height
     }
 
+    /// Gives it its size and place. Until the next one is read it stays as large as it is, or as there is room for.
     private func place() {
         let queue = queuePlace()
         let most = PanelPlacement.mostForQuickLook(in: visible, beside: queue)
-        let size = QuickLookSize.size(for: look.content, within: most, height: height)
+        if look.content.isRead { size = QuickLookSize.size(for: look.content, within: most, height: height) }
+        let wanted = size ?? QuickLookSize.size(for: look.content, within: most)
+        let size = CGSize(width: min(wanted.width, most.width), height: min(wanted.height, most.height))
         panel.setFrame(PanelPlacement.quickLook(size, in: visible, beside: queue), display: true)
         panel.contentView?.layoutSubtreeIfNeeded()
         if case .text(let text, _) = look.content, QuickLookSize.isMeasured(text) { layOutText() }
@@ -116,6 +120,11 @@ final class QuickLookWindow {
         // It follows the shape of what is drawn, which macOS only looks at when told to.
         panel.invalidateShadow()
     }
+}
+
+extension QuickLook.Content {
+    /// Whether it is what there is to see of the item, and nothing else is about to come.
+    fileprivate var isRead: Bool { self != .loading && self != .searching }
 }
 
 /// A window that can be clicked, but never gets the keyboard.

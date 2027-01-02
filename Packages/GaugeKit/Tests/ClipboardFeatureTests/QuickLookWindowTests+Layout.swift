@@ -89,6 +89,44 @@ extension QuickLookWindowTests {
         }
     }
 
+    // MARK: While the next one is read
+
+    /// It stays as large as it is, and is still beside the queue and on the screen.
+    @Test func itKeepsItsSizeWhileTheNextOneIsRead() async throws {
+        try await PanelHarness.run { harness async throws in
+            for text in ["b", String(repeating: "a\n", count: 20)] { try await harness.store.save(text) }
+            try await harness.open()
+            let look = QuickLook(model: harness.model, pictures: Thumbnails(store: harness.store.store))
+            let (window, panel) = (QuickLookWindow(look), ClipPanel())
+            let visible = CGRect(x: 0, y: 0, width: 1_440, height: 1_200)
+            look.show(try #require(harness.model.clips.first))
+            window.show(over: panel, in: visible, isStill: true) { $0.addChildWindow($1, ordered: .above) }
+            #expect(await waitUntil { window.panel.frame.height > 340 })
+            let size = window.panel.frame.size
+            let busy = await harness.keepStoreBusy()
+            look.show(try #require(harness.model.clips.last))
+            try #require(look.content == .loading)
+            let queue = QueuePanel.frame(height: 400, in: visible)
+            window.queuePlace = { queue }
+            window.queueMoved()
+            #expect(window.panel.frame.size == size && !window.panel.frame.intersects(queue))
+            // Smaller only where there is no room for it, and then as large as before.
+            for width in [1_440.0, 800, 1_440] {
+                let screen = CGRect(x: 1_440, y: 100, width: width, height: 1_000)
+                window.queuePlace = { nil }
+                window.move(in: screen)
+                let frame = window.panel.frame
+                #expect(screen.contains(frame) && frame.midX == screen.midX)
+                #expect(frame.size == CGSize(width: min(size.width, width * 0.8), height: size.height))
+            }
+            harness.store.letGo()
+            try await busy.value
+            #expect(await waitUntil { look.content == .text("b", isWhole: true) && window.panel.frame.height == 240 })
+            window.close()
+            look.close()
+        }
+    }
+
     // MARK: Many flags
 
     /// AppKit's way to measure a text takes eight times as long for twice as many of them in a line.
@@ -113,10 +151,11 @@ extension QuickLookWindowTests {
                 measured.append(text)
                 return QuickLookSize.height(of: text)
             }
-            let visible = CGRect(x: 0, y: 0, width: 1_440, height: 1_200)
+            let (panel, visible) = (ClipPanel(), CGRect(x: 0, y: 0, width: 1_440, height: 1_200))
             look.show(try #require(harness.model.clips.first))
-            window.show(over: ClipPanel(), in: visible, isStill: true) { $0.addChildWindow($1, ordered: .above) }
+            window.show(over: panel, in: visible, isStill: true) { $0.addChildWindow($1, ordered: .above) }
             #expect(await waitUntil { measured == ["b"] })
+            try #require(window.panel.parent === panel)
             for _ in 0..<3 {
                 window.queueMoved()
                 window.move(in: visible.insetBy(dx: 10, dy: 0))
