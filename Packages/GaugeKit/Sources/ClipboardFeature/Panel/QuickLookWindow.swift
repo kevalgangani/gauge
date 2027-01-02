@@ -154,11 +154,11 @@ enum QuickLookSize {
     static let bar: CGFloat = 41
     private static let least = CGSize(width: 360, height: 240)
     private static let small = CGSize(width: 480, height: 320)
-    /// How much of a text is measured. More fills any screen.
+    /// How much of a text is measured, in characters. More fills any screen.
     private static let measured = 10_000
 
     /// Whether all of `text` is measured.
-    static func isMeasured(_ text: String) -> Bool { text.utf8.count <= measured }
+    static func isMeasured(_ text: String) -> Bool { text.dropFirst(measured).isEmpty }
 
     /// The size for `content`, as large as it needs and no larger than `most`.
     /// `bars` is what the scroll bar of a text is like, and `height` tells how high its lines are.

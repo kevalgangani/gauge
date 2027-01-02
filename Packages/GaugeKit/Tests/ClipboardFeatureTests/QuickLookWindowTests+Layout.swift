@@ -1,5 +1,6 @@
 import AppKit
 import GaugeTestSupport
+import SwiftUI
 import Testing
 
 @testable import ClipboardFeature
@@ -8,12 +9,13 @@ import Testing
 extension QuickLookWindowTests {
     private static let words = [
         ["river", "a", "harbor", "window,", "of", "considerable"], ["漢字", "かな", "文章です。", "長い文章がここに"],
-        ["مرحبا", "بالعالم", "نص"],
+        ["مرحبا", "بالعالم", "نص"], ["नदी", "के", "किनारे", "पुरानी", "चक्की", "है।"],
+        ["ஆற்றின்", "கரையில்", "பழைய", "ஆலை", "உள்ளது."], ["แม่น้ำไหลผ่าน", "โรงสีเก่า", "ริมทาง"],
     ]
 
     /// Paragraphs, which need more than the least height and less than the most.
-    private static let texts = (0..<30).map { number in
-        let words = words[number % 3]
+    private static let texts = (0..<36).map { number in
+        let words = words[number % words.count]
         return (0..<(320 + number * 4)).map { words[($0 * 7 + number) % words.count] }.joined(separator: " ")
     }
 
@@ -23,7 +25,7 @@ extension QuickLookWindowTests {
             for text in Self.texts { try await harness.store.save(text) }
             try await harness.open()
             let look = QuickLook(model: harness.model, pictures: Thumbnails(store: harness.store.store))
-            let visible = CGRect(x: 0, y: 0, width: 1_440, height: 1_200)
+            let visible = CGRect(x: 0, y: 0, width: 1_440, height: 2_400)
             var guessed: [Int] = []
             for (index, clip) in harness.model.clips.enumerated() {
                 let (window, panel) = (QuickLookWindow(look), ClipPanel())
@@ -34,7 +36,7 @@ extension QuickLookWindowTests {
                     await waitUntil {
                         window.panel.contentView?.first(NSTextView.self) != nil && window.panel.frame.width >= 680
                     })
-                try #require(window.panel.frame.height > 240 && window.panel.frame.height < 700, "\(index)")
+                try #require(window.panel.frame.height > 240 && window.panel.frame.height < 1_500, "\(index)")
                 let view = try #require(window.panel.contentView?.first(NSTextView.self))
                 let layout = try #require(view.layoutManager)
                 if layout.firstUnlaidCharacterIndex() < view.string.utf16.count { guessed.append(index) }
@@ -42,6 +44,48 @@ extension QuickLookWindowTests {
                 look.close()
             }
             #expect(guessed.isEmpty, "\(guessed.count) of \(Self.texts.count): \(guessed)")
+        }
+    }
+
+    /// Of every script, from one line to many, and with many flags.
+    private static let scripts: [String] = {
+        var texts = [String(repeating: "🇮🇳", count: 700), "👩‍👩‍👧‍👦 a\n" + String(repeating: "é漢🇫🇷 ", count: 200)]
+        for words in words {
+            for count in [1, 5, 40, 90, 200] {
+                texts.append((0..<count).map { words[$0 % words.count] }.joined(separator: " "))
+            }
+            let line = words.joined(separator: " ")
+            for count in [3, 9, 14] { texts.append(Array(repeating: line, count: count).joined(separator: "\n")) }
+            texts.append(words.joined(separator: "\n") + "\n\n")
+            texts.append("  {\n" + words.joined(separator: ";\n") + ";\n}\n")
+        }
+        return texts
+    }()
+
+    /// Whatever the setting for scroll bars is, none comes for a text that is no higher than the screen allows.
+    @Test(arguments: [NSScroller.Style.overlay, .legacy])
+    func everyScriptHasRoomForItsLines(_ bars: NSScroller.Style) throws {
+        for text in Self.scripts {
+            let most = CGSize(width: 1_200, height: 4_000)
+            let size = QuickLookSize.size(for: .text(text, isWhole: true), within: most, bars: bars)
+            let plain = PlainText(text: text, label: "", isCode: CardText.looksLikeCode(text))
+            let host = NSHostingView(rootView: plain)
+            host.sizingOptions = []
+            host.frame.size = CGSize(width: size.width, height: size.height - QuickLookSize.bar)
+            host.layoutSubtreeIfNeeded()
+            let view = try #require(host.first(NSTextView.self))
+            let scroll = try #require(view.enclosingScrollView)
+            scroll.scrollerStyle = bars
+            scroll.tile()
+            let (layout, container) = (try #require(view.layoutManager), try #require(view.textContainer))
+            layout.ensureLayout(for: container)
+            let needed = layout.usedRect(for: container).height + 2 * view.textContainerInset.height
+            let room = scroll.contentView.frame.height
+            #expect(needed <= room, "\(text.prefix(20)) \(text.count): \(needed) in \(room)")
+            // And hardly more than that, above the least height. Beside no bar the lines are a little wider, and can
+            // be one less.
+            let spare: CGFloat = bars == .legacy ? 30 : 10
+            #expect(room - needed < spare || size.height == 240, "\(text.prefix(20)) \(text.count): \(needed), \(room)")
         }
     }
 
