@@ -331,8 +331,13 @@ extension PasteQueue {
         if outcome != .pasted {
             if outcome == .stopped(done: 0) { explainEnd() }
             guard done > 0, outcome != .copied else { return outcome }
-            // The rest stays in the queue.
-            if current?.isTold == true { paster.explain(.restNotPasted) } else if let notice { paster.explain(notice) }
+            // The rest stays in the queue, unless the user has taken it out.
+            let isLeft = items.dropFirst(done).contains { item in entries.contains { $0.id == item.entry.id } }
+            if current?.isTold == true, isLeft {
+                paster.explain(.restNotPasted)
+            } else if let notice {
+                paster.explain(notice)
+            }
             return outcome
         }
         if lost(silent) {

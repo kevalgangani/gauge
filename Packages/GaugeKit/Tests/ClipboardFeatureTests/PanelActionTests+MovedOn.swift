@@ -63,13 +63,13 @@ extension PanelActionTests {
     }
 
     /// The files were waited for, and the text after them isn't pasted over something newer.
-    @Test func aCopyAfterTheFirstOfSeveralIsKept() async throws {
+    @Test(arguments: [true, false]) func aCopyAfterTheFirstOfSeveralIsKept(isRewritten: Bool) async throws {
         try await withDisks(MadeUpDisks.item(150), "b") { harness, disks, id in
             let (mac, text) = (harness.mac, try harness.id("b"))
             mac.answer(Self.slowly, on: disks)
             mac.onPress = {
                 // The first is an app that writes what is copied anew.
-                mac.copy("rewritten")
+                if isRewritten { mac.rewrite() }
                 mac.copy("new")
             }
             await harness.model.perform(.paste, on: [id, text])
@@ -82,7 +82,10 @@ extension PanelActionTests {
         try await withDisks(MadeUpDisks.item(150), "b") { harness, disks, id in
             let (mac, model) = (harness.mac, harness.model)
             let text = try harness.id("b")
-            mac.answer(Self.slowly, on: disks) { if $0 == 3 { mac.copy("rewritten") } }
+            // Without the recorder nothing tells it from a copy of the user.
+            harness.settings.isEnabled = true
+            harness.recorder.apply()
+            mac.answer(Self.slowly, on: disks) { if $0 == 3 { mac.rewrite() } }
             mac.passesDiskTime = true
             await model.perform(.copy, on: [text])
             await model.perform(.paste, on: [id])

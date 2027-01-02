@@ -12,10 +12,10 @@ final class Paster {
 
     let mac: Mac
     private let settings: ClipboardSettings
-    private let show: (ClipboardNotice) -> Void
-    private let hide: () -> Void
+    let show: (ClipboardNotice) -> Void
+    let hide: () -> Void
     /// What was said last, and what is being looked for meanwhile, each time it is.
-    private var said: (notice: ClipboardNotice?, searches: [ClipboardNotice]) = (nil, [])
+    var said: (notice: ClipboardNotice?, searches: [ClipboardNotice]) = (nil, [])
     /// Saves what other apps copy, and is asked before Gauge replaces it.
     weak var recorder: Recorder?
     private var isPasting = false {
@@ -32,10 +32,6 @@ final class Paster {
     private var pressedAt: ContinuousClock.Instant?
     /// How often it changed the clipboard.
     private var changes = 0
-    /// How often another app wrote anew what it had put there, as far as it saw that.
-    var rewrites = 0
-    /// The change count after its last write and when that was, until another app has written anew what it put there.
-    var lastWrite: (count: Int, time: ContinuousClock.Instant)?
     /// How often it has put something on the clipboard that stayed there at first.
     private(set) var writes = 0
     /// The number of the last turn.
@@ -64,7 +60,6 @@ final class Paster {
                 await withCheckedContinuation { waiting.append($0) }
             } else if timeToRead > .zero {
                 await mac.sleep(timeToRead)
-                noteRewrite()
             } else {
                 return
             }
@@ -93,46 +88,6 @@ final class Paster {
             await takeCopy()
         } while !isReady
         return true
-    }
-
-    /// Says why something isn't done, unless nobody wants it any more.
-    func explain(_ notice: ClipboardNotice) {
-        guard !Task.isCancelled else { return }
-        said.notice = notice
-        show(notice)
-    }
-
-    /// Says that something is being looked for, which `notice` is about, until this was called with false as often as
-    /// with true.
-    func noteSearch(_ goesOn: Bool, _ notice: ClipboardNotice = .lookingForFiles) {
-        if goesOn {
-            said.searches.append(notice)
-            if said.searches.count(where: { $0 == notice }) == 1 { explain(notice) }
-        } else {
-            said.searches.firstIndex(of: notice).map { _ = said.searches.remove(at: $0) }
-            guard !said.searches.contains(notice), said.notice == notice else { return }
-            if let other = said.searches.last { return explain(other) }
-            said.notice = nil
-            hide()
-        }
-    }
-
-    /// Does `work`, and says with `notice` that it goes on once that takes longer than the user waits without a word.
-    /// Gives what came of it, and whether that was said.
-    func whileSaying<Value: Sendable>(
-        _ notice: ClipboardNotice, _ work: () async -> Value
-    ) async -> (value: Value, wasSaid: Bool) {
-        var wasSaid = false
-        let clock = Task {
-            await mac.sleep(FileLookup.quietTime)
-            guard !Task.isCancelled else { return }
-            wasSaid = true
-            noteSearch(true, notice)
-        }
-        let value = await work()
-        clock.cancel()
-        if wasSaid { noteSearch(false, notice) }
-        return (value, wasSaid)
     }
 
     /// Puts `clips` on the clipboard, for the user to paste. Items that don't go there together are refused.
@@ -234,7 +189,6 @@ final class Paster {
         var marks = [ClipReader.ownType.rawValue]
         // Other apps that keep what is copied leave it alone then.
         if load.isSecret { marks.append(IgnoreRules.concealedType) }
-        noteRewrite()
         let before = mac.changeCount()
         let own = mac.write(load.forms + marks.map { ClipForm(type: $0, data: Data()) }, load.urls)
         let now = mac.changeCount()
@@ -243,7 +197,7 @@ final class Paster {
         if let own {
             guard now == own else { return .replaced }
             writes += 1
-            lastWrite = (own, mac.now())
+            recorder?.noteOwnWrite(load.forms, load.urls, count: own)
             return noted(now, .done)
         }
         return now > before + 1 ? .replaced : noted(now, .failed)
@@ -313,10 +267,7 @@ final class Paster {
         var done = 0
         for run in ClipJoiner.runs(of: clips, plainText: order.plainText || settings.plainText) {
             guard let load = load(run.clips, plainText: order.plainText) else { continue }
-            if timeToRead > .zero {
-                await mac.sleep(timeToRead)
-                noteRewrite()
-            }
+            if timeToRead > .zero { await mac.sleep(timeToRead) }
             let outcome = await writeAndPress(load, run.places, isFresh: done == 0, order)
             if outcome == .pasted {
                 done = run.end

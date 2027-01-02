@@ -186,7 +186,8 @@ extension PanelModel {
         let (app, opening) = (app, opening)
         let wait = PanelWait(turn, in: self)
         defer { wait.end() }
-        let (items, leavesOut) = await contents(of: clips, for: wait)
+        let (items, leftOut) = await contents(of: clips, for: wait)
+        let leavesOut = !leftOut.isEmpty
         await paster.waitForLast()
         guard !items.isEmpty else { return }
         guard isOpen, opening == self.opening else { return wait.explainEnd() }
@@ -213,15 +214,26 @@ extension PanelModel {
                 leavesOut: { leavesOut }, latest: { await wait.latest(of: $0.map { items[$0] }) },
                 isWanted: { wait.isWanted }))
         if outcome == .overtaken { wait.explainEnd() }
-        let done = outcome.done(of: items.count)
+        await finish(outcome, of: items.map(\.id), leftOut: leftOut, among: clips, wait)
+    }
+
+    /// Says what became of a paste of the items `ids`, if that isn't clear, and selects what is left of it. `leftOut`
+    /// are those among `clips` whose disk didn't answer.
+    private func finish(
+        _ outcome: Paster.Outcome, of ids: [Int64], leftOut: [Int64], among clips: [Clip], _ wait: PanelWait
+    ) async {
+        let done = outcome.done(of: ids.count)
+        await wait.lookForDeleted()
+        let rest = ids.dropFirst(done).filter { !wait.hasLooked || wait.left.contains($0) }
         // For one that was only copied, that notice says it.
-        if wait.isTold, done > 0, done < items.count {
+        if wait.isTold, done > 0, !rest.isEmpty {
             paster.explain(.restNotPasted)
-        } else if leavesOut, done > 0, outcome != .copied {
+        } else if !leftOut.isEmpty, done > 0, outcome != .copied {
             paster.explain(.filesLeftOut)
         }
-        await moveToFront(items.prefix(done).map(\.id))
-        await keepSelected(items.dropFirst(done).map(\.id))
+        await moveToFront(Array(ids.prefix(done)))
+        // With those that were left out: the notice is about them too.
+        if !rest.isEmpty { await keepSelected(clips.map(\.id).filter(Set(rest + leftOut).contains)) }
     }
 
     /// How long an app that gets the focus back from a dropdown of Gauge is waited for.
@@ -242,14 +254,14 @@ extension PanelModel {
         guard !isRepeated(.copy, on: clips, turn) else { return }
         let wait = PanelWait(turn, in: self)
         defer { wait.end() }
-        let (items, leavesOut) = await contents(of: clips, for: wait, evenIfClosed: true)
+        let (items, leftOut) = await contents(of: clips, for: wait, evenIfClosed: true)
         guard !items.isEmpty else { return }
         let isCopied = await paster.copy(items.map(\.content), plainText: false, in: turn) { wait.isWanted }
         guard isCopied else {
             if !wait.isWanted { explainEnd(of: wait, isClosed: !isOpen, isCopy: true) }
             return
         }
-        if leavesOut { paster.explain(.filesLeftOut) }
+        if !leftOut.isEmpty { paster.explain(.filesLeftOut) }
         let ids = Set(items.map(\.id))
         onCopy(clips.filter { ids.contains($0.id) })
         await moveToFront(items.map(\.id))
@@ -315,8 +327,9 @@ extension PanelModel {
         guard !wait.left.isEmpty else { return sayItFailed() }
         let copied = Copied(kind: .text, text: text, forms: [ClipForm(plainText: text)], source: ClipSource())
         let isCopied = await paster.copy([copied], plainText: true, in: turn) { !wait.left.isEmpty }
-        // Something newer is on the clipboard.
-        if !isCopied, wasTold { paster.explain(.failed) }
+        guard !isCopied else { return }
+        // Otherwise something newer is on the clipboard.
+        if wait.left.isEmpty { sayItFailed() } else if wasTold { paster.explain(.failed) }
     }
 
     /// Opens the whole address, if it is one on the web.

@@ -82,6 +82,10 @@ final class Recorder {
     @ObservationIgnored var noted: Noted?
     /// For a copy that Gauge is about to replace, see ``takeCopy()``.
     @ObservationIgnored var taking = Taking()
+    /// What Gauge wrote last, see ``noteRead(_:of:)``.
+    @ObservationIgnored var ownWrite: OwnWrite?
+    /// The change counts of what other apps made of that.
+    @ObservationIgnored var rewrites: [ClosedRange<Int>] = []
     /// The change count at which macOS was last made to ask.
     @ObservationIgnored private(set) var askedCount = 0
     /// A new number each time it starts to save, so a copy from before a pause isn't saved after it.
@@ -150,6 +154,7 @@ final class Recorder {
         let watches = isOn && !isPausedNow
         if watches != isWatching {
             isWatching = watches
+            ownWrite = nil
             if watches { start() }
         }
         settle()

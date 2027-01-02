@@ -143,6 +143,19 @@ extension PanelActionTests {
         }
     }
 
+    /// The notice says that some weren't pasted. Those are all of them, and can be pasted again.
+    @Test func whatIsLeftOutIsSelectedWithTheRest() async throws {
+        try await withDisks(MadeUpDisks.item(1), "b") { harness, disks, silent in
+            let other = try await harness.store.store.save(MadeUpDisks.item(1, on: MadeUpDisks.other)).id
+            let text = try harness.id("b")
+            harness.mac.answer([], on: disks) { if $0 == 1 { await disks.answer(1, on: MadeUpDisks.other) } }
+            harness.mac.onPress = { harness.mac.copy("new") }
+            await harness.model.perform(.paste, on: [other, silent, text])
+            #expect(harness.mac.written.map(\.urls.count) == [1] && harness.requests.notices == [.restNotPasted])
+            #expect(Set(harness.model.selection) == [silent, text])
+        }
+    }
+
     private func ofTwoDisksOneIsDead(_ body: @MainActor (Harness, [Int64]) async throws -> Void) async throws {
         try await withDisks(MadeUpDisks.item(1)) { harness, disks, id in
             let other = try await harness.store.store.save(MadeUpDisks.item(1, on: MadeUpDisks.other)).id

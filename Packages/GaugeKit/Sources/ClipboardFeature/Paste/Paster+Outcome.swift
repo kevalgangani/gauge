@@ -47,3 +47,46 @@ extension Paster {
         var isWanted: () -> Bool = { true }
     }
 }
+
+/// What it tells the user.
+extension Paster {
+    /// Says why something isn't done, unless nobody wants it any more.
+    func explain(_ notice: ClipboardNotice) {
+        guard !Task.isCancelled else { return }
+        said.notice = notice
+        show(notice)
+    }
+
+    /// Says that something is being looked for, which `notice` is about, until this was called with false as often as
+    /// with true.
+    func noteSearch(_ goesOn: Bool, _ notice: ClipboardNotice = .lookingForFiles) {
+        if goesOn {
+            said.searches.append(notice)
+            if said.searches.count(where: { $0 == notice }) == 1 { explain(notice) }
+        } else {
+            said.searches.firstIndex(of: notice).map { _ = said.searches.remove(at: $0) }
+            guard !said.searches.contains(notice), said.notice == notice else { return }
+            if let other = said.searches.last { return explain(other) }
+            said.notice = nil
+            hide()
+        }
+    }
+
+    /// Does `work`, and says with `notice` that it goes on once that takes longer than the user waits without a word.
+    /// Gives what came of it, and whether that was said.
+    func whileSaying<Value: Sendable>(
+        _ notice: ClipboardNotice, _ work: () async -> Value
+    ) async -> (value: Value, wasSaid: Bool) {
+        var wasSaid = false
+        let clock = Task {
+            await mac.sleep(FileLookup.quietTime)
+            guard !Task.isCancelled else { return }
+            wasSaid = true
+            noteSearch(true, notice)
+        }
+        let value = await work()
+        clock.cancel()
+        if wasSaid { noteSearch(false, notice) }
+        return (value, wasSaid)
+    }
+}

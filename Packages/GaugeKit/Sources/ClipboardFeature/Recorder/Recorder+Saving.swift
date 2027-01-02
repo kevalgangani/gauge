@@ -16,6 +16,7 @@ extension Recorder {
     /// Looks once, and saves what was copied since the last time. The timer calls it.
     func check() async {
         guard isWatching, !isEnding else { return }
+        forgetOwnWrite()
         guard access == .allowed else {
             lookForAccess()
             if hasAsked, access == .notAsked, mac.changeCount() != askedCount { ask() }
@@ -55,6 +56,7 @@ extension Recorder {
         lastCount = copy.count
         let result = mac.read(front, rules)
         guard isWanted() else { return }
+        noteRead(result, of: copy)
         if result == .nothing, copy.looks < Self.furtherLooks {
             noted = copy
             noted?.looks += 1

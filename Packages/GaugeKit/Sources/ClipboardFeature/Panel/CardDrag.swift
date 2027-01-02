@@ -221,8 +221,8 @@ extension PanelModel {
         wait.isHeld = isHeld
         defer { wait.end() }
         let shown = clips.filter { ids.contains($0.id) && !isHidden($0) }
-        let (found, leavesOut) = await contents(of: shown, for: wait)
-        if leavesOut, !found.isEmpty { paster.explain(.filesLeftOut) }
+        let (found, leftOut) = await contents(of: shown, for: wait)
+        if !leftOut.isEmpty, !found.isEmpty { paster.explain(.filesLeftOut) }
         return CardDrag.items(for: found.map(\.content), settings)
     }
 }

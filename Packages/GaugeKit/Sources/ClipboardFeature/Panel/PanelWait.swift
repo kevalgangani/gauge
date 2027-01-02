@@ -43,7 +43,7 @@ final class PanelWait {
     var isWanted: Bool {
         guard isHeld() else { return false }
         guard hasLooked else { return true }
-        if writes, isTold, paster.userCopies != turn.userCopies { return false }
+        if writes, isTold, paster.hasUserCopied(since: turn) { return false }
         return !isInterrupted && !left.isEmpty
     }
 
