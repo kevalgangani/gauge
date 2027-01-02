@@ -99,9 +99,18 @@ final class CardMenuView: NSView {
 /// Moves the strip of cards where SwiftUI can't.
 @MainActor
 final class StripScroller {
-    private weak var place: NSView?
+    weak var place: NSView?
     /// How far the strip was scrolled from its first card.
     private var start: CGFloat = 0
+    /// Where the strip goes as soon as it has the width of its new cards.
+    private var goal: Goal?
+    private var isMoving = false
+
+    private struct Goal: Equatable {
+        /// From the first card.
+        let start: CGFloat
+        let isMirrored: Bool
+    }
 
     /// Goes into the strip, to find the scroll view around it.
     var finder: some View { Finder(scroller: self).accessibilityHidden(true) }
@@ -134,14 +143,57 @@ final class StripScroller {
     /// once for each new list: at worst the strip jumps. `width`: what each card takes, with the gap. `edge`: what is
     /// before the first.
     func keepInPlace(_ old: [Int64], _ new: [Int64], width: CGFloat, edge: CGFloat, isMirrored: Bool) {
+        stopWaiting()
         guard let strip = place?.enclosingScrollView, let whole = strip.documentView?.frame.width, start > edge
         else { return }
         let sight = strip.contentView.bounds
         let inSight = Int((start - edge) / width)...Int((start - edge + sight.width) / width)
         guard let moved = Self.shift(of: inSight, old, new) else { return }
-        let start = min(max(start + CGFloat(moved) * width, 0), max(whole - sight.width, 0))
+        let goal = Goal(start: start + CGFloat(moved) * width, isMirrored: isMirrored)
+        // On a busy Mac the strip can still be as wide as the old cards were.
+        guard whole != 2 * edge + CGFloat(new.count) * width, moved != 0 || isMirrored, let row = strip.documentView
+        else { return Self.go(to: goal, in: strip) }
+        self.goal = goal
+        row.postsFrameChangedNotifications = true
+        strip.contentView.postsBoundsChangedNotifications = true
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(hasGrown), name: NSView.frameDidChangeNotification, object: row)
+    }
+
+    /// SwiftUI gives the strip its new width, and then puts it back where it was. So the strip is held at its goal
+    /// until that is over, with the next turn of the run loop. Later would be seen as a jump.
+    @objc private func hasGrown() {
+        guard let goal, let strip = place?.enclosingScrollView else { return }
+        NotificationCenter.default.removeObserver(self, name: NSView.frameDidChangeNotification, object: nil)
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(hold), name: NSView.boundsDidChangeNotification, object: strip.contentView)
+        hold()
+        Task { [weak self] in
+            guard self?.goal == goal else { return }
+            self?.stopWaiting()
+        }
+    }
+
+    @objc private func hold() {
+        // Its own move comes here too.
+        guard let goal, !isMoving, let strip = place?.enclosingScrollView else { return }
+        isMoving = true
+        Self.go(to: goal, in: strip)
+        isMoving = false
+    }
+
+    private func stopWaiting() {
+        goal = nil
+        for name in [NSView.frameDidChangeNotification, NSView.boundsDidChangeNotification] {
+            NotificationCenter.default.removeObserver(self, name: name, object: nil)
+        }
+    }
+
+    private static func go(to goal: Goal, in strip: NSScrollView) {
+        let (sight, whole) = (strip.contentView.bounds, strip.documentView?.frame.width ?? 0)
+        let start = min(max(goal.start, 0), max(whole - sight.width, 0))
         strip.contentView.setBoundsOrigin(
-            CGPoint(x: isMirrored ? whole - sight.width - start : start, y: sight.minY))
+            CGPoint(x: goal.isMirrored ? whole - sight.width - start : start, y: sight.minY))
         strip.reflectScrolledClipView(strip.contentView)
     }
 

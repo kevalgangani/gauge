@@ -90,6 +90,40 @@ extension PanelViewTests {
         }
     }
 
+    /// On a busy Mac the strip gets the width of its new cards only after the list has changed.
+    @Test(arguments: [false, true], [false, true])
+    func theCardsInSightStayWhenTheStripGrowsLate(isLate: Bool, isMirrored: Bool) async throws {
+        let (width, edge): (CGFloat, CGFloat) = (238, 10)
+        let sight: CGFloat = 1_000
+        let strip = NSScrollView(frame: CGRect(x: 0, y: 0, width: sight, height: 300))
+        let row = NSView(frame: CGRect(x: 0, y: 0, width: 50 * width + 2 * edge, height: 300))
+        strip.documentView = row
+        let scroller = StripScroller()
+        scroller.place = row
+        func scroll(to start: CGFloat) {
+            strip.contentView.setBoundsOrigin(CGPoint(x: isMirrored ? row.frame.width - sight - start : start, y: 0))
+        }
+        scroll(to: 3_000)
+        scroller.note(isMirrored: isMirrored)
+        let old = (1...50).map { Int64($0) }
+        func grow() { row.setFrameSize(CGSize(width: 51 * width + 2 * edge, height: 300)) }
+        if !isLate { grow() }
+        scroller.keepInPlace(old, [51] + old, width: width, edge: edge, isMirrored: isMirrored)
+        if isLate {
+            grow()
+            // As SwiftUI does, in the same turn.
+            scroll(to: 3_000)
+        }
+        let start = isMirrored ? row.frame.width - sight - strip.contentView.bounds.minX : strip.contentView.bounds.minX
+        #expect(start == 3_000 + width)
+        // That is over soon: then it stays where the user scrolls.
+        try await Task.sleep(for: .milliseconds(50))
+        scroll(to: 500)
+        let place = strip.contentView.bounds.minX
+        row.setFrameSize(CGSize(width: 52 * width + 2 * edge, height: 300))
+        #expect(strip.contentView.bounds.minX == place)
+    }
+
     /// Its item goes to the front, and the strip doesn't follow.
     @Test func copyingTheFirstCardInSightAgainMovesNoOther() async throws {
         try await PanelHarness.run { harness async throws in
