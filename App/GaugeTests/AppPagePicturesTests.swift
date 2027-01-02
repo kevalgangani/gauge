@@ -87,12 +87,12 @@ final class AppPagePicturesTests {
                 contentRect: NSRect(x: -6000, y: 200, width: 900, height: height),
                 styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView], backing: .buffered,
                 defer: false)
+            // Transparent until `WindowRenderer` has checked that it is off every screen.
             window.alphaValue = 0
             window.contentViewController = content
             // The content gives the window its own height.
             window.setContentSize(NSSize(width: 900, height: height))
             window.setFrameOrigin(CGPoint(x: -6000, y: 200))
-            window.alphaValue = 1
             // The app's own scene takes it from the page.
             window.title =
                 switch page {
