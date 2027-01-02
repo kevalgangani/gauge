@@ -20,7 +20,7 @@ import Testing
 
     @Test func panel() async throws {
         try await PanelHarness.run { harness async throws in
-            try await harness.fill()
+            try await harness.fill(chartFrom: SampleClips.preview)
             await harness.open()
             // Windows look active only from the first picture of all on.
             try await WindowRenderer.write(Color.clear.frame(height: 10), named: "not-used", width: 10)

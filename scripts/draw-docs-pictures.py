@@ -35,6 +35,8 @@ SETTINGS_TESTS = "Packages/GaugeKit/Tests/DocsSettingsTests"
 LEFT_OUT = ("GaugeApp.swift", "AppDelegate.swift", "SparkleUpdater.swift", "TestHost.swift")
 # The suites of each kind of picture.
 SUITES = {"dropdowns": "DocsDropdowns|DocsSound", "clipboard": "DocsPanel", "settings": "DocsSettings"}
+# How many pixels wide the Settings pictures of the README are, which shows them 260 points wide.
+README_WIDTH = 936
 MADE_UP = ("MadeUpAudio.swift", "MadeUpModules.swift", "MadeUpReaders.swift", "MadeUpReadings.swift")
 STAND_INS = ("QuietActivator.swift", "MemoryHotkeyStore.swift", "Updates/FakeUpdater.swift",
              "Welcome/FakeLoginItem.swift", "NothingLost/StandInMac.swift")
@@ -98,7 +100,9 @@ def draw(copy, pictures, kinds):
 
 
 def put_in_place(pictures):
-    """Replaces the pictures that have one of the same name in `pictures`; returns their names."""
+    """Replaces the pictures that have one of the same name in `pictures`; returns their names.
+
+    The README shows the Settings window so small that half of a Retina screen's pixels are enough there."""
     replaced = []
     for folder, looks in ((ROOT / "docs/images", {"": "light", "-dark": "dark"}),
                           (ROOT / "site/src/assets", {"": "light", "-dark": "dark"})):
@@ -108,6 +112,9 @@ def put_in_place(pictures):
                 target = folder / (name + suffix + ".png")
                 if target.exists():
                     shutil.copyfile(pictures / ("%s-%s.png" % (name, look)), target)
+                    if folder.name == "images" and name.startswith("settings-"):
+                        subprocess.run(["sips", "--resampleWidth", str(README_WIDTH), target], check=True,
+                                       stdout=subprocess.DEVNULL)
                     replaced.append(target.relative_to(ROOT).as_posix())
     return replaced
 

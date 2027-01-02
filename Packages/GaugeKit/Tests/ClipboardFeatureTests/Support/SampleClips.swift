@@ -123,8 +123,12 @@ extension PanelHarness {
         return try await (picture == nil ? store.store.save(copied) : store.store.saveMeasured(copied)).id
     }
 
-    /// Fills the history as in the mockup, the last one newest, with `collections` of their own.
-    func fill(collections names: [(String, CollectionColor)] = [("Travel", .mint), ("Work", .purple)]) async throws {
+    /// Fills the history as in the mockup, the last one newest, with `collections` of their own. The chart is from
+    /// `chartSource`; without another one from Gauge, which has no icon in tests.
+    func fill(
+        collections names: [(String, CollectionColor)] = [("Travel", .mint), ("Work", .purple)],
+        chartFrom chartSource: ClipSource = ClipSource(bundleID: nil, name: "Gauge")
+    ) async throws {
         let store = store.store
         var collections: [Int64] = []
         for (name, color) in names { collections.append(try await store.addCollection(name, color).id) }
@@ -152,8 +156,7 @@ extension PanelHarness {
             LinkPreview(state: .noImage, title: "Ten walks along the channel", site: "walks.example.org", tries: 1),
             image: nil, icon: SampleClips.iconPicture, walks)
         self.store.wait(60 * 12)
-        let chart = try await add(
-            .image, "", from: ClipSource(bundleID: nil, name: "Gauge"), picture: SampleClips.chartPicture)
+        let chart = try await add(.image, "", from: chartSource, picture: SampleClips.chartPicture)
         try await store.setImageText("Monthly rainfall", chart)
         self.store.wait(60 * 7)
         try await add(.text, SampleClips.note, from: SampleClips.notes)
