@@ -35,8 +35,11 @@ final class PanelModel {
     /// What is typed in the ``dialog``.
     var form: DialogForm?
     /// What went wrong last; nil once it is right again, or the user does something else.
-    var problem: PanelProblem? { didSet { if problem != nil { failures = failures.advanced(by: 1) } } }
-    /// Counts each ``problem``. The same one can come again before a view has seen that it was gone.
+    var problem: PanelProblem? {
+        didSet { if problem != nil, problem != .loading || isRetrying { failures = failures.advanced(by: 1) } }
+    }
+    /// Counts each ``problem`` that came of what the user did. The same one can come again before a view has seen that
+    /// it was gone. The list is also read without the user, and that it can't be counts only after ``retry()``.
     private(set) var failures = 0
     private(set) var isOpen = false
     /// Whether the panel has the keyboard. Without it, what is selected is gray, as everywhere in macOS.
@@ -93,6 +96,9 @@ final class PanelModel {
     @ObservationIgnored private var needsAll = true
     /// How many items are to be loaded.
     @ObservationIgnored private var limit = pageSize
+
+    /// Whether the user wanted the list read again, until it was or couldn't be.
+    @ObservationIgnored private var isRetrying = false
 
     /// Whether the next reading chooses what is selected: what is left of a paste, or the first.
     @ObservationIgnored var startsSelection = true
@@ -163,7 +169,7 @@ final class PanelModel {
         typing?.cancel()
         typing = nil
         reading += 1
-        (dialog, problem) = (nil, nil)
+        (dialog, problem, isRetrying) = (nil, nil, false)
         revealed = []
         clips = clips.map(presentable)
         if !isPasting { recorder.resumeCleaning() }
@@ -199,6 +205,12 @@ final class PanelModel {
         needsAll = true
         read()
         await loaded()
+    }
+
+    /// The same because the user wants it, who is told if it fails again.
+    func retry() async {
+        isRetrying = isOpen
+        await load()
     }
 
     /// Searches now if that still waits for the last key, and waits for what is being read.
@@ -271,6 +283,7 @@ final class PanelModel {
             guard number == reading else { return }
             log(error)
             (problem, hasLoaded) = (.loading, true)
+            isRetrying = false
             limit = max(Self.pageSize, clips.count)
             // They aren't what was searched for.
             if shown != nil, query != shown { (clips, total) = ([], 0) }
@@ -285,7 +298,7 @@ final class PanelModel {
         let new = (isAll ? [] : old) + found.filter { !known.contains($0.id) }.map(presentable)
         if new != old { clips = new }
         let isOther = shown != nil && shown != query
-        (shown, needsAll, hasLoaded) = (query, false, true)
+        (shown, needsAll, hasLoaded, isRetrying) = (query, false, true, false)
         if problem == .loading { problem = nil }
         if startsSelection {
             let listed = Set(new.map(\.id))

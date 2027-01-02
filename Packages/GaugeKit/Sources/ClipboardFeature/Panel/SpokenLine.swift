@@ -13,8 +13,10 @@ struct SpokenLine {
         let all: [PanelMessage]
         /// Whether a dialog is open, which says itself what went wrong there.
         let hasDialog: Bool
-        /// How often something went wrong.
+        /// How often something went wrong that the user did.
         let failures: Int
+        /// The words in the search field.
+        let search: String
 
         /// Nil while the panel is closed, or its list isn't there yet.
         @MainActor
@@ -25,12 +27,14 @@ struct SpokenLine {
             above = PanelMessage.above(in: model)
             hasDialog = model.form != nil
             failures = model.failures
+            search = model.search
         }
     }
 
     /// What held the last time; nil when the panel wasn't open.
     private var held: [PanelMessage]?
     private var failures = 0
+    private var search = ""
     private var said: [Spoken] = []
 
     /// What is to be said now that it is `state`, if anything.
@@ -48,6 +52,9 @@ struct SpokenLine {
             said = said.filter { $0 != first.spoken }
         }
         failures = state.failures
+        // Another search that finds nothing is news, though the list was empty all the while.
+        if state.search != search { said = said.filter { $0 != PanelMessage.noMatches.spoken } }
+        search = state.search
         for (message, text) in zip(state.all, words) where isSaidElsewhere(message, state) { said.append(text) }
         held = state.all
         return state.shown.flatMap { say($0) }
@@ -77,8 +84,10 @@ struct SpokenLine {
 }
 
 extension PanelMessage {
-    /// Whether it says what came of something the user did, who can do that again. The list is read again all the time.
-    fileprivate var isOfOneAction: Bool { [.failed, .tooLong, .skippedLink, .noPreview].contains(self) }
+    /// Whether it can say what came of something the user did, who can do that again.
+    fileprivate var isOfOneAction: Bool {
+        [.cannotLoad, .failed, .tooLong, .skippedLink, .noPreview].contains(self)
+    }
 
     /// As much of it as the line shows. What has been so for a while waits for VoiceOver, but not that copies are lost.
     var spoken: Spoken {

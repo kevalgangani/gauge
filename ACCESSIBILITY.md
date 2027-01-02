@@ -33,11 +33,11 @@ supports today, what it doesn't yet, and how to tell us about a barrier.
   What a hidden item holds isn't read out. In the paste queue a row is read with its number,
   and Move Up, Move Down and Remove from Queue are actions. What the line under the cards says,
   such as that saving is paused, is announced once when it appears. So is why there are no
-  cards, such as that a search found nothing, as soon as you stop typing.
+  cards. That a search found nothing is said for each search, a second after you stop typing.
 - **Notices.** What Gauge shows on the screen for a moment is announced too: that Mic Mute was
   turned on or off, that Copy Text copied a text, or why Clipboard couldn't paste. The copied
   text itself isn't said aloud. For Mic Mute's switch in the Sound dropdown VoiceOver says the
-  new value instead, and which microphone isn't silent, if any.
+  new value instead, and what the dropdown warns of, such as a microphone that may not be muted.
 - **Graphs.** A live graph says its latest values. The time range is a control of its own, and
   a recorded graph or the history window carries an Audio Graph description, so VoiceOver can
   play it as sound and read its range and values.

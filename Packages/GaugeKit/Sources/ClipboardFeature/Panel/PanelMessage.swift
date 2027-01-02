@@ -173,7 +173,7 @@ enum PanelMessage: Equatable {
         case .paused: model.recorder.isPaused = false
         case .notAsked: model.recorder.askOnce()
         case .noAccess: model.recorder.mac.openPasteboardSettings()
-        case .cannotLoad: Task { await model.load() }
+        case .cannotLoad: Task { await model.retry() }
         case .nothingCopied, .notAskedYet, .cannotSave, .notCleared, .failed, .tooLong, .skippedLink, .noPreview: break
         }
     }

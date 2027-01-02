@@ -78,12 +78,29 @@ import Testing
             }
             gate.open()
             await expect(["No matches"], #_sourceLocation)
-            // It is still so.
-            await search("xyzz", harness)
-            await expect(["No matches"], #_sourceLocation)
             await search("", harness)
             await expect(["No matches"], #_sourceLocation)
             await search("x", harness)
+            await expect(["No matches", "No matches"], #_sourceLocation)
+        }
+    }
+
+    /// The list stays empty all the while, so nothing else tells that the next search found nothing either.
+    @Test func eachSearchWithoutResultsIsSaid() async throws {
+        let gate = Gate()
+        gate.open()
+        func wait() async { await gate.wait() }
+        try await run(rest: wait) { harness, expect in
+            await search("x", harness)
+            await expect(["No matches"], #_sourceLocation)
+            gate.close()
+            for text in ["xy", "xyz"] {
+                let before = gate.waiting
+                await search(text, harness)
+                #expect(await waitUntil { gate.waiting > before })
+                await expect(["No matches"], #_sourceLocation)
+            }
+            gate.open()
             await expect(["No matches", "No matches"], #_sourceLocation)
         }
     }
@@ -110,6 +127,39 @@ import Testing
             harness.model.clips = []
             harness.model.problem = .loading
             await expect(["The history can't be read"], #_sourceLocation)
+        }
+    }
+
+    /// It is read again after each change, which nobody asked for. Whoever presses the button waits for an answer.
+    @Test func tryingAgainInVainIsSaid() async throws {
+        try await run { harness, expect in
+            func texts(_ count: Int) -> [String] { Array(repeating: "The history can't be read", count: count) }
+            let (model, database) = (harness.model, try harness.store.database())
+            try database.execute("ALTER TABLE collections RENAME TO away")
+            for _ in 1...2 {
+                await model.load()
+                await expect(texts(1), #_sourceLocation)
+            }
+            // In the line, with a card above it.
+            try #require(!model.clips.isEmpty)
+            PanelMessage.cannotLoad.run(model)
+            await expect(texts(2), #_sourceLocation)
+            await model.load()
+            await expect(texts(2), #_sourceLocation)
+            // In place of the cards.
+            await search("x", harness)
+            try #require(model.clips.isEmpty)
+            await expect(texts(2), #_sourceLocation)
+            for count in 3...4 {
+                PanelMessage.cannotLoad.run(model)
+                await expect(texts(count), #_sourceLocation)
+            }
+            await model.load()
+            await expect(texts(4), #_sourceLocation)
+            try database.execute("ALTER TABLE away RENAME TO collections")
+            PanelMessage.cannotLoad.run(model)
+            #expect(await waitUntil { model.problem == nil })
+            await expect(texts(4) + ["No matches"], #_sourceLocation)
         }
     }
 
