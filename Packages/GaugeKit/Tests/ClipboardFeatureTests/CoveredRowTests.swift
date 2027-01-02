@@ -26,18 +26,31 @@ import Testing
         try await harness.harness.fill()
         try await harness.open()
         let content = try #require(harness.panel.contentView)
-        let names = ["New Collection", "Queue", "Clipboard Settings"]
-        let all = try await HostedView.elements(in: content) { all in
-            names.allSatisfy { name in all.contains { $0.label == name } }
-        }
-        let frames = names.compactMap { name in all.first { $0.label == name }?.frame }
-        try #require(frames.count == names.count)
+        let buttons = try await places(harness)
         let row = Row(
             lists: try #require(content.first(NSSegmentedControl.self)),
-            types: try #require(content.first(NSPopUpButton.self)), cell: SilentCell(),
-            buttons: try frames.map { try harness.panel.convertPoint(fromScreen: CGPoint(x: $0.midX, y: $0.midY)) })
+            types: try #require(content.first(NSPopUpButton.self)), cell: SilentCell(), buttons: buttons)
         row.types.cell = row.cell
         return row
+    }
+
+    /// Where the buttons are, once the collections are in the lists. They come a moment after the panel, and move the
+    /// first button: where it was is one of them then.
+    private func places(_ harness: Harness) async throws -> [CGPoint] {
+        let panel = try harness.panel
+        let content = try #require(panel.contentView)
+        let names = ["New Collection", "Queue", "Clipboard Settings"]
+        func frames(_ all: [AccessibilityElement]) -> [CGRect] {
+            names.compactMap { name in all.first { $0.label == name }?.frame }
+        }
+        func isSettled(_ frames: [CGRect]) -> Bool {
+            guard frames.count == names.count, let lists = content.first(NSSegmentedControl.self) else { return false }
+            let end = panel.convertToScreen(lists.convert(lists.bounds, to: nil)).maxX
+            return lists.segmentCount == harness.model.collections.count + 2 && frames[0].minX >= end
+        }
+        let found = frames(try await HostedView.elements(in: content) { isSettled(frames($0)) })
+        try #require(isSettled(found), "\(found)")
+        return found.map { panel.convertPoint(fromScreen: CGPoint(x: $0.midX, y: $0.midY)) }
     }
 
     private func put(_ cover: Cover, over harness: Harness) async throws {
@@ -152,7 +165,8 @@ import Testing
             let row = try await open(harness)
             try await harness.whileClickable { panel in
                 let content = try #require(panel.contentView)
-                try harness.click(content.convert(row.buttons[0], from: nil), of: content, in: panel)
+                let place = try await places(harness)[0]
+                try harness.click(content.convert(place, from: nil), of: content, in: panel)
                 #expect(await waitUntil { harness.model.dialog == .newCollection(for: []) })
             }
             let form = try #require(harness.model.form)
