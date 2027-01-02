@@ -47,3 +47,10 @@ enum ClipFilter: Equatable, Sendable {
     case all, pinned
     case collection(Int64)
 }
+
+/// What the panel lists.
+struct PanelQuery: Equatable {
+    var filter = ClipFilter.all
+    var kind: ClipKind?
+    var search = ""
+}

@@ -59,6 +59,11 @@ final class DialogForm {
         }
     }
 
+    /// Views hear of a change once it is there, see `ObservationRegistrar.store`.
+    nonisolated func withMutation<Member, Result>(
+        keyPath: KeyPath<DialogForm, Member>, _ change: () throws -> Result
+    ) rethrows -> Result { try _$observationRegistrar.store(change, thenTellOf: keyPath, in: self) }
+
     /// One that no collection has yet, or else each in turn.
     private static func nextColor(after collections: [ClipCollection]) -> CollectionColor {
         let all = CollectionColor.allCases

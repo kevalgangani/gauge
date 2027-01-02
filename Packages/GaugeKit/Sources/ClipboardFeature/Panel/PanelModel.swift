@@ -13,13 +13,6 @@ final class PanelModel {
     /// How long after the last key it searches.
     private static let typingPause: Duration = .milliseconds(80)
 
-    /// What is listed.
-    private struct Query: Equatable {
-        var filter = ClipFilter.all
-        var kind: ClipKind?
-        var search = ""
-    }
-
     /// The items that are loaded. A hidden one has nothing of its content, unless it is in ``revealed``.
     var clips: [Clip] = []
     /// How many there are, loaded or not.
@@ -92,7 +85,7 @@ final class PanelModel {
     @ObservationIgnored private var typing: Task<Void, Never>?
     @ObservationIgnored private var listening: Task<Void, Never>?
     /// What ``clips`` are of; nil before the first reading of an opening.
-    @ObservationIgnored private var shown: Query?
+    @ObservationIgnored private var shown: PanelQuery?
     /// Whether the list is to be read from its start, and not only what comes after it.
     @ObservationIgnored private var needsAll = true
     /// How many items are to be loaded.
@@ -126,7 +119,12 @@ final class PanelModel {
         self.openURL = openURL
     }
 
-    private var query: Query { Query(filter: filter, kind: kind, search: search) }
+    /// Views hear of a change once it is there, see `ObservationRegistrar.store`.
+    nonisolated func withMutation<Member, Result>(
+        keyPath: KeyPath<PanelModel, Member>, _ change: () throws -> Result
+    ) rethrows -> Result { try _$observationRegistrar.store(change, thenTellOf: keyPath, in: self) }
+
+    private var query: PanelQuery { PanelQuery(filter: filter, kind: kind, search: search) }
 
     // MARK: Opening and closing
 
@@ -274,7 +272,7 @@ final class PanelModel {
         }
     }
 
-    private func show(_ found: [Clip], of query: Query, isAll: Bool) {
+    private func show(_ found: [Clip], of query: PanelQuery, isAll: Bool) {
         let old = clips
         let known = Set(isAll ? [] : old.map(\.id))
         let new = (isAll ? [] : old) + found.filter { !known.contains($0.id) }.map(presentable)
