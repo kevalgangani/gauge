@@ -36,7 +36,7 @@ import Testing
             let page = try pages.open("collections")
             #expect(try await page.says("Travel"))
             let form = try await form("New Collection…", on: page)
-            #expect(says("New collection", in: form) && says("A collection needs a name.", in: form))
+            #expect(says("New Collection", in: form) && says("A collection needs a name.", in: form))
             #expect(try !button("Create", in: form).isEnabled)
             // The first color that none has.
             #expect(try color(in: form).text == "Orange")
@@ -61,7 +61,7 @@ import Testing
             _ = try await pages.store.addCollection("Work", .blue)
             let page = try pages.open("collections")
             let form = try await form("Rename Travel", on: page)
-            #expect(says("Rename collection", in: form))
+            #expect(says("Rename Collection", in: form))
             #expect(try color(in: form).text == "Red")
             // It may keep its own name, in another case too.
             try await page.type("TRAVEL", into: "Name", of: form)
@@ -91,7 +91,7 @@ import Testing
                     "Its items stay in History, but are no longer kept for good. Items older than 1 month are deleted, "
                         + "and the oldest ones when the history takes more than 500 MB. Pinned items stay.",
                     in: question))
-            #expect(!says("deleted soon", in: question))
+            #expect(await waitUntil { says("No items will be deleted soon.", in: question) })
             await answer(question, "Cancel", on: page)
             #expect(try await pages.store.collections().count == 1)
             await answer(try await page.window.laterSheet(openedBy: delete), "Delete Collection", on: page)

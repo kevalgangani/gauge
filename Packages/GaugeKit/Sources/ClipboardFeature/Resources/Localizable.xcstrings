@@ -269,6 +269,9 @@
     "Copy them one at a time." : {
       "comment" : "Clipboard, a short note on the screen after a key did nothing: the line under \"These can't be copied together\"."
     },
+    "Counting items…" : {
+      "comment" : "Clipboard settings, tab Collections: the question before a collection is deleted, below what happens to its items: shown until Gauge knows how many items will be deleted soon."
+    },
     "Create" : {
       "comment" : "In Clipboard, the dialogs that make a collection, in the panel with everything that was copied and in the settings, tab Collections, where one can also be renamed: the button that makes the collection."
     },
@@ -515,10 +518,10 @@
       "comment" : "Clipboard settings, tab Privacy: below the switch 'Passwords and private items'. The app something is copied from can mark it so."
     },
     "New collection" : {
-      "comment" : "In Clipboard, the dialogs that make a collection, in the panel with everything that was copied and in the settings, tab Collections, where one can also be renamed: the title for a new one. A collection is a list of items with a name and a color."
+      "comment" : "Clipboard, the panel with everything that was copied, title of the dialog that makes a collection, a list of items with a name and a color."
     },
     "New Collection" : {
-      "comment" : "Clipboard, the panel with everything that was copied: the button with a plus after the names of the collections. Its tooltip, and what VoiceOver calls it."
+      "comment" : "Clipboard, the panel with everything that was copied: the button with a plus after the names of the collections, its tooltip and what VoiceOver calls it. Also the title of the dialog that makes a collection, there and in the settings, tab Collections: a list of items with a name and a color."
     },
     "New Collection…" : {
       "comment" : "Clipboard, a command that opens a dialog for the name and color of a new collection. In the panel with everything that was copied, in the menu of a card and read by VoiceOver: it also puts the items into it. In Clipboard's settings, tab Collections: a button."
@@ -534,6 +537,9 @@
     },
     "No items" : {
       "comment" : "Clipboard settings, tab General: below 'Clear history', in place of how many items there are."
+    },
+    "No items will be deleted soon." : {
+      "comment" : "Clipboard settings, tab Collections: the question before a collection is deleted, below what happens to its items: none of them is too old or too much then."
     },
     "No matches" : {
       "comment" : "Clipboard, the panel with everything that was copied: nothing was found by the search, or there is nothing of the chosen kind."
@@ -708,12 +714,12 @@
       "comment" : "Clipboard settings, tab Links: a switch. 'Tracking' is the part of a web address that only tells the site where its visitor came from."
     },
     "Rename" : {
-      "comment" : "Clipboard, a button that gives something the name that was typed: in the panel with everything that was copied, dialog 'Rename item', and in the settings, tab Collections, dialog 'Rename collection', where it also gives the color."
+      "comment" : "Clipboard, a button that gives something the name that was typed: in the panel with everything that was copied, dialog 'Rename item', and in the settings, tab Collections, dialog 'Rename Collection', where it also gives the color."
     },
     "Rename %@" : {
       "comment" : "Clipboard settings, tab Collections: read by VoiceOver for the button 'Rename…'. %@ is the name of the collection."
     },
-    "Rename collection" : {
+    "Rename Collection" : {
       "comment" : "Clipboard settings, tab Collections, the dialog that makes a collection or renames one: its title for one that is there."
     },
     "Rename item" : {
@@ -778,6 +784,9 @@
     },
     "Some apps that record the screen may still show it." : {
       "comment" : "Clipboard settings, tab Privacy: below the switch 'Hide history from screen sharing and screenshots'. 'It' is the history."
+    },
+    "Some items in History may be deleted soon. You can't undo this." : {
+      "comment" : "Clipboard settings, tab Collections: the question before a collection is deleted, below what happens to its items: Gauge couldn't count how many items are too old or too much then. 'History' is the list of everything that was copied."
     },
     "Takes out parts such as utm_source and fbclid when you paste." : {
       "comment" : "Clipboard settings, tab Links: below the switch 'Remove tracking from links'. utm_source and fbclid are names in web addresses and stay as they are."
@@ -866,7 +875,7 @@
       "comment" : "Clipboard, the panel with everything that was copied: a list the user made has no items."
     },
     "This collection was deleted." : {
-      "comment" : "Clipboard settings, tab Collections, dialog 'Rename collection', under the field: why the button 'Rename' is off. The collection was deleted while the dialog was open."
+      "comment" : "Clipboard settings, tab Collections, dialog 'Rename Collection', under the field: why the button 'Rename' is off. The collection was deleted while the dialog was open."
     },
     "This deletes all items except pinned ones and those in collections, and the whole history from a newer version of Gauge. You can't undo this." : {
       "comment" : "Clipboard settings, tab General: the question after 'Clear History…' when there is also a history that this version can't read. All of that one is deleted."

@@ -21,4 +21,19 @@ extension NSBitmapImageRep {
         context.flushGraphics()
         return page
     }
+
+    /// Draws this at the left of `page`, `height` points from its bottom, on about the color of a dialog.
+    func place(on page: NSBitmapImageRep, at height: CGFloat, isDark: Bool) {
+        guard let context = NSGraphicsContext(bitmapImageRep: page) else { return }
+        NSGraphicsContext.saveGraphicsState()
+        defer { NSGraphicsContext.restoreGraphicsState() }
+        NSGraphicsContext.current = context
+        let scale = page.size.width / CGFloat(page.pixelsWide)
+        let frame = CGRect(
+            x: 0, y: height, width: CGFloat(pixelsWide) * scale, height: CGFloat(pixelsHigh) * scale)
+        NSColor(white: isDark ? 0.17 : 0.96, alpha: 1).setFill()
+        frame.fill()
+        draw(in: frame, from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: false, hints: nil)
+        context.flushGraphics()
+    }
 }

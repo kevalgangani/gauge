@@ -82,8 +82,8 @@ struct CollectionForm: View {
 
     private var title: Text {
         switch subject {
-        case .new: Text("New collection", bundle: .module)
-        case .renamed: Text("Rename collection", bundle: .module)
+        case .new: Text("New Collection", bundle: .module)
+        case .renamed: Text("Rename Collection", bundle: .module)
         }
     }
 

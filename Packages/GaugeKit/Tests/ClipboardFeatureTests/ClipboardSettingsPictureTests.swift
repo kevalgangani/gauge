@@ -147,6 +147,26 @@ import Testing
         }
     }
 
+    /// The question in each of its states, one above the other: nothing may move.
+    @Test func questionStates() throws {
+        for isDark in [false, true] {
+            let question = CollectionAlert(
+                name: "Recipes", consequence: KeepTime.month.consequence(limit: .mb500), lost: .counting)
+            let window = question.alert.window
+            window.appearance = NSAppearance(named: isDark ? .darkAqua : .aqua)
+            let states = [LostItems.counting, .counted(0), .counted(1), .counted(2_345), .unknown]
+            let size = window.frame.size
+            let page = NSView(frame: CGRect(x: 0, y: 0, width: size.width, height: size.height * 5))
+            let sheet = try #require(ViewRenderer.image(of: page))
+            for (index, state) in states.enumerated() {
+                question.show(state)
+                let picture = try #require(window.contentView.flatMap { ViewRenderer.image(of: $0) })
+                picture.place(on: sheet, at: CGFloat(states.count - 1 - index) * size.height, isDark: isDark)
+            }
+            try ViewRenderer.save(sheet, named: "settings-delete-question-states", isDark: isDark)
+        }
+    }
+
     private func drawQuestion(
         openedBy button: String, on tab: String, of pages: SettingsPages, isDark: Bool,
         then change: (() async throws -> Void)? = nil

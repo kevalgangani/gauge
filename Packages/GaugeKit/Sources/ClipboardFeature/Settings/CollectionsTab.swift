@@ -8,8 +8,8 @@ struct CollectionsTab: View {
     @State private var edited: CollectionForm.Subject?
     /// The collection that is to be deleted, kept until its question is gone.
     @State private var deleted: ClipCollection?
-    /// How many items are deleted soon after; nil when that couldn't be told.
-    @State private var lost: Int?
+    /// How many items are deleted soon after.
+    @State private var lost = LostItems.counting
     @State private var isAsking = false
 
     private var collections: [HistoryContents.Collection] { summary?.contents?.collections ?? [] }
@@ -32,14 +32,17 @@ struct CollectionsTab: View {
                 .task(id: settings.isEnabled) { await summary?.follow() }
                 .task(id: isAsking) {
                     guard isAsking, let deleted else { return }
-                    await summary?.followLost(without: deleted.id) { if !Task.isCancelled { lost = $0 } }
+                    await summary?.followLost(without: deleted.id) {
+                        if !Task.isCancelled { lost = LostItems($0) }
+                    }
                 }
                 .sheet(item: $edited) { subject in
                     if let summary { CollectionForm(subject: subject, summary: summary) }
                 }
                 .background {
                     CollectionQuestion(
-                        isPresented: $isAsking, name: deleted?.name ?? "", consequence: consequence
+                        isPresented: $isAsking, name: deleted?.name ?? "",
+                        consequence: settings.keepsFor.consequence(limit: settings.sizeLimit), lost: lost
                     ) {
                         guard let id = deleted?.id else { return }
                         Task { await summary?.delete(id) }
@@ -52,16 +55,6 @@ struct CollectionsTab: View {
             .foregroundStyle(.secondary)
         }
         .disabled(!settings.isEnabled)
-    }
-
-    /// What happens to its items, and how many go soon: they keep their date, so some may be too old already, and they
-    /// take room, so older ones may have to go that weren't in it.
-    private var consequence: String {
-        let limits = settings.keepsFor.consequence(limit: settings.sizeLimit)
-        guard let lost, lost > 0 else { return limits }
-        let soon = String(
-            localized: "\(lost) items in History will be deleted soon. You can't undo this.", bundle: .module)
-        return [limits, soon].joined(separator: "\n\n")
     }
 
     private var none: some View {
@@ -83,10 +76,7 @@ struct CollectionsTab: View {
                 }
                 .accessibilityLabel(Text("Rename \(collection.name)", bundle: .module))
                 Button {
-                    Task {
-                        lost = await summary?.countLost(without: collection.id)
-                        (deleted, isAsking) = (collection, true)
-                    }
+                    (deleted, lost, isAsking) = (collection, .counting, true)
                 } label: {
                     Text("Delete…", bundle: .module)
                 }
@@ -114,8 +104,9 @@ struct CollectionsTab: View {
 }
 
 extension KeepTime {
-    /// What happens to the items of a collection that is deleted.
-    fileprivate func consequence(limit: SizeLimit) -> String {
+    /// What happens to the items of a collection that is deleted. They keep their date, so some may be too old already,
+    /// and they take room, so older ones may have to go that weren't in it.
+    func consequence(limit: SizeLimit) -> String {
         let size = Int64(limit.bytes).formatted(.byteCount(style: .file))
         return switch self {
         case .day:
