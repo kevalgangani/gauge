@@ -183,7 +183,9 @@ import Testing
                 at: pages.harness.store.directory.appending(path: ClipStore.unsupportedFolderName),
                 withIntermediateDirectories: true)
             let clearing = Self.text(LocalizedStringResource("Clear History…", bundle: .clipboardFeature))
-            try await drawQuestion(openedBy: clearing, on: "general", of: pages, isDark: false, suffix: "-newer")
+            for isDark in [false, true] {
+                try await drawQuestion(openedBy: clearing, on: "general", of: pages, isDark: isDark, suffix: "-newer")
+            }
         }
     }
 
