@@ -44,8 +44,13 @@ extension PasteQueueTests {
     @Test(arguments: Move.allCases) func beforeTheNoticeFilesArePastedAsTexts(by move: Move) async throws {
         try await withDisks { harness, disks in
             try await harness.add(MadeUpDisks.item(20))
-            harness.mac.answer([10, 10], on: disks) { step in
-                if step == 1 { self.move(harness, by: move) } else { disks.letGo() }
+            harness.mac.answer([20], on: disks) { step in
+                if step == 1 {
+                    self.move(harness, by: move)
+                    disks.letGo()
+                }
+                // No step is over before all is found. After a copy they are looked for once more.
+                _ = await waitUntil { harness.queue.files.isIdle }
             }
             await harness.queue.pasteNext()
             #expect(harness.mac.written.map(\.urls.count) == [20] && harness.queue.entries.isEmpty)
