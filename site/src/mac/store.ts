@@ -54,7 +54,11 @@ export type Readings = {
   write: number;
   load: number;
 };
-export type Page = Id | 'general' | 'switcher' | 'copyText' | 'about';
+export type Page = Id | 'general' | 'switcher' | 'copyText' | 'clipboard' | 'about';
+/** What Clipboard has saved, in items and MB, and what it is told to leave out. */
+export type Amount = { items: number; size: number };
+export type Collection = Amount & { name: string; color: string };
+export type Clips = { loose: Amount; collections: Collection[]; apps: string[]; words: string[] };
 type Name = 'settings' | 'install' | 'welcome' | 'history' | 'trash';
 export type Mac = {
   on: Record<Id, boolean>;
@@ -95,6 +99,8 @@ export type Mac = {
   cities: City[];
   switcher: boolean;
   copyText: boolean;
+  clipboard: boolean;
+  clips: Clips;
   layout: number;
   gone: string[];
 };
@@ -196,7 +202,7 @@ let state: Mac = {
   at: null,
   page: 'cpu',
   tab: 0,
-  keys: {},
+  keys: { 'clipboard.show': '⇧⌘V', 'clipboard.next': '⌃⌘V' },
   options: {},
   windows: {
     settings: place(0, 0, true),
@@ -225,6 +231,16 @@ let state: Mac = {
   ],
   switcher: true,
   copyText: false,
+  clipboard: false,
+  clips: {
+    loose: { items: 36, size: 22.7 },
+    collections: [
+      { name: 'Work', color: 'Blue', items: 2, size: 1.3 },
+      { name: 'Recipes', color: 'Orange', items: 0, size: 0 },
+    ],
+    apps: ['1Password', 'Keychain Access', 'Passwords'],
+    words: [],
+  },
   layout: 0,
   gone: [],
 };

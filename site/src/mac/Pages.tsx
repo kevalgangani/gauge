@@ -12,8 +12,9 @@ export type Control =
   | { keys: string }
   | { fixed: string }
   | { ticks: string[] }
-  | { system: true };
-export type Row = [name: string, control: Control, detail?: string];
+  | { system: true }
+  | { show: ReactNode };
+export type Row = [name: string, control: Control, detail?: ReactNode];
 export type Group = { title?: string; rows: Row[]; note?: string };
 
 export const Card = ({
@@ -45,6 +46,13 @@ export const Line = ({
       {name}
       {detail && <small>{detail}</small>}
     </span>
+    {children}
+  </div>
+);
+
+/** The settings of a tool, which can't be changed until it is on. */
+export const Waiting = ({ on, children }: { on: boolean; children: ReactNode }) => (
+  <div inert={!on} className={on ? undefined : 'm-waiting'}>
     {children}
   </div>
 );
@@ -372,6 +380,7 @@ export function Rows({
           ))}
         </span>
       );
+    if ('show' in c) return c.show;
     if ('fixed' in c) return <kbd className="m-fixed">{c.fixed}</kbd>;
     return value ? (
       <em>✓ Allowed</em>

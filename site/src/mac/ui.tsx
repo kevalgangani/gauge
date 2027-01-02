@@ -355,8 +355,14 @@ export function PopoverButton({
     </>
   );
 }
-/** An alert over the Settings window, with the app's icon. */
-export function ask(title: string, text: string, action: string, act: () => void) {
+/** An alert over the Settings window, with the app's icon. `harmless` if its action can be undone. */
+export function ask(
+  title: string,
+  text: string,
+  action: string,
+  act: () => void,
+  harmless = false,
+) {
   const close = () => set({ sheet: null });
   set({
     sheet: (
@@ -371,7 +377,7 @@ export function ask(title: string, text: string, action: string, act: () => void
         <p>{text}</p>
         <button
           type="button"
-          className="m-danger"
+          className={harmless ? 'm-agree' : 'm-danger'}
           onClick={() => {
             close();
             act();

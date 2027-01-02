@@ -121,7 +121,11 @@ export default function MenuBar({ pages, home }: Props) {
       const id = Object.entries(get().keys).find(([, k]) => k === shortcut(e))?.[0] as
         | Id
         | undefined;
-      if (id && (id as string) !== 'copyText.area' && !(e.target as Element).closest('.m-record')) {
+      if (
+        id &&
+        !/^(copyText|clipboard)\./.test(id) &&
+        !(e.target as Element).closest('.m-record')
+      ) {
         e.preventDefault();
         if ((id as string) === 'sound.mute') set({ muted: !get().muted });
         else if ((id as string) === 'sound.next') set({ output: (get().output + 1) % 3 });
