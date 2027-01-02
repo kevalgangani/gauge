@@ -1,6 +1,6 @@
 import AppKit
 
-/// The keys and the focus while something lies over the cards: a dialog or Quick Look.
+/// The keys and the focus while a dialog lies over the cards, or Quick Look is open.
 extension ClipPanelController {
     /// A dialog opened, or the one that was open closed.
     func dialogChanged() {
@@ -24,7 +24,11 @@ extension ClipPanelController {
     /// The panel has the keyboard again, by a click that may have been beside the dialog's field.
     func returnToField() {
         // Once the click is done.
-        Task { if isOpen, model.form != nil, panel?.isEditing == false { panel?.contentView?.focusDialogField() } }
+        Task {
+            guard isOpen, let panel else { return }
+            model.hasKeyboard = desktop.hasKeys(panel)
+            if model.form != nil, !panel.isEditing { panel.contentView?.focusDialogField() }
+        }
     }
 
     /// Gives the keyboard back to the search field, once SwiftUI lets it be used again.
@@ -42,10 +46,10 @@ extension ClipPanelController {
     }
 
     /// Does what the key of `event` is for in the dialog or Quick Look. False when it is for a field or button there,
-    /// and nil when nothing lies over the cards.
+    /// and nil when neither is open.
     func takeInCover(_ event: NSEvent, in panel: ClipPanel) -> Bool? {
         if let form = model.form { return take(event, for: form, in: panel) }
-        return quickLook.isOpen ? takeInQuickLook(event, in: panel) : nil
+        return quickLook.isOpen ? takeInQuickLook(event) : nil
     }
 
     /// Does what the key of `event` is for in the dialog. False when it is for its field or buttons.
@@ -71,18 +75,6 @@ extension ClipPanelController {
         }
         return true
     }
-
-    /// Does what the key of `event` is for in Quick Look.
-    private func takeInQuickLook(_ event: NSEvent, in panel: ClipPanel) -> Bool {
-        switch PanelKeys.quickLookCommand(for: event, hasSelection: panel.hasSelectedText) {
-        case nil: return false
-        case .close, .action(.quickLook): quickLook.close()
-        case .move(let step): model.move(step)
-        case .action(let action): model.press(action)
-        default: break
-        }
-        return true
-    }
 }
 
 /// Dragging cards out.
@@ -99,11 +91,18 @@ extension ClipPanelController {
         }
     }
 
+    /// Forgets an old drag, which would keep the panel open. None can be running when this is called.
+    func forgetDrag() {
+        cardDrag.forget()
+        wentElsewhere = false
+    }
+
     /// Looks at the mouse for a drag. True when one begins with `event`.
     func followMouse(_ event: NSEvent) -> Bool {
-        guard isOpen, model.dialog == nil, !quickLook.isOpen, let panel, cardDrag.follow(event, in: panel)
-        else { return false }
-        wentElsewhere = false
+        if event.type == .leftMouseDown { forgetDrag() }
+        guard isOpen, model.dialog == nil, let panel else { return false }
+        closeQuickLook(for: event, in: panel)
+        guard cardDrag.follow(event, in: panel) else { return false }
         // The views don't hear that the button goes up.
         panel.releaseMouse()
         return true

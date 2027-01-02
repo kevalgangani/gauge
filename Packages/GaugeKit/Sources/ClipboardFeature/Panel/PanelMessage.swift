@@ -88,6 +88,20 @@ enum PanelMessage: Equatable {
         }
     }
 
+    /// The picture over it in an empty list.
+    var symbol: String {
+        switch self {
+        case .nothingCopied: "clipboard"
+        case .nothingPinned: "pin"
+        case .emptyCollection: "folder"
+        case .noMatches: "magnifyingglass"
+        case .paused: "pause.circle"
+        case .notAsked, .notAskedYet, .noAccess: "lock"
+        case .cannotSave, .notCleared, .cannotLoad, .failed, .tooLong, .skippedLink, .noPreview:
+            "exclamationmark.triangle"
+        }
+    }
+
     /// More about it; nil when ``button`` says enough.
     var detail: LocalizedStringResource? {
         switch self {
@@ -118,7 +132,7 @@ enum PanelMessage: Equatable {
                 bundle: .clipboardFeature)
         case .notCleared(let failure): ClipboardNotice.notCleared(failure).detail
         case .cannotLoad, .tooLong, .skippedLink, .noPreview: nil
-        case .failed: LocalizedStringResource("Try it again.", bundle: .clipboardFeature)
+        case .failed: LocalizedStringResource("Try again.", bundle: .clipboardFeature)
         }
     }
 

@@ -50,6 +50,35 @@ extension DialogTests {
         }
     }
 
+    /// SwiftUI moves the field into another view when the dialog has faded in, and may do that at any time.
+    @Test(arguments: [0, 1, 2], [false, true]) func theFieldKeepsTheKeyboardWhenItIsMoved(
+        _ index: Int, _ isSaving: Bool
+    ) async throws {
+        try await WindowHarness.run { harness async throws in
+            try await harness.open(with: "a")
+            let form = try await type("b", in: Self.actions[index], harness)
+            var (saving, busy): (Task<Void, Never>?, Task<Void, any Error>?)
+            if isSaving {
+                busy = await harness.harness.keepStoreBusy()
+                saving = form.confirm()
+                try #require(await waitUntil { Self.editor(harness)?.isEditable == false })
+            }
+            let place = Self.editor(harness)?.selectedRange()
+            let content = try #require(harness.panel.contentView)
+            let field = try #require(content.first(NSView.self) { $0 is any DialogField })
+            let moved = index == 0 ? field.enclosingScrollView : field
+            let old = try #require(moved?.superview)
+            let new = NSView(frame: old.bounds)
+            old.addSubview(new)
+            try new.addSubview(#require(moved))
+            // What is typed next goes on there, and replaces nothing.
+            #expect(Self.editor(harness) != nil && Self.editor(harness)?.selectedRange() == place)
+            if isSaving { harness.harness.store.letGo() }
+            await saving?.value
+            try await busy?.value
+        }
+    }
+
     /// Nobody has to wait for a disk that is slow. What was typed is there again if it isn't saved after all.
     @Test(arguments: [false, true]) func escapeWhileItSavesClosesThePanel(_ fails: Bool) async throws {
         try await WindowHarness.run { harness async throws in

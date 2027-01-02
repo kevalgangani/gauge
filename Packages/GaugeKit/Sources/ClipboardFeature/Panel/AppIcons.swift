@@ -28,6 +28,11 @@ final class AppIcons {
         self.find = find
     }
 
+    /// Views hear of a change once it is there, see `ObservationRegistrar.store`.
+    nonisolated func withMutation<Member, Result>(
+        keyPath: KeyPath<AppIcons, Member>, _ change: () throws -> Result
+    ) rethrows -> Result { try _$observationRegistrar.store(change, thenTellOf: keyPath, in: self) }
+
     /// Finds the app with this bundle id, unless that was done.
     func load(_ id: String) async {
         if apps[id] != nil {
@@ -38,9 +43,12 @@ final class AppIcons {
         guard loading.insert(id).inserted else { return }
         defer { loading.remove(id) }
         // One that isn't here any more is not looked for at each card.
-        apps[id] = await find(id) ?? App(name: nil, icon: nil)
+        let app = await find(id) ?? App(name: nil, icon: nil)
         order.append(id)
-        if order.count > limit { apps[order.removeFirst()] = nil }
+        var all = apps
+        all[id] = app
+        if order.count > limit { all[order.removeFirst()] = nil }
+        apps = all
     }
 
     /// What the app of `source` is called; nil when nobody knows.

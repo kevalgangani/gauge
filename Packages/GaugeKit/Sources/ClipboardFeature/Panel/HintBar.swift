@@ -17,9 +17,9 @@ struct HintBar: View {
         let paste = LocalizedStringResource("Paste", bundle: .clipboardFeature)
         let copy = LocalizedStringResource("Copy", bundle: .clipboardFeature)
         return [Hint(id: "↩", name: pastes ? paste : copy)] + (pastes ? [Hint(id: "⌘C", name: copy)] : []) + [
-            Hint(id: "⇧↩", name: LocalizedStringResource("As plain text", bundle: .clipboardFeature)),
-            Hint(id: "⌘1–9", name: LocalizedStringResource("Quick paste", bundle: .clipboardFeature)),
-            Hint(id: Self.click, name: LocalizedStringResource("Select several", bundle: .clipboardFeature)),
+            Hint(id: "⇧↩", name: LocalizedStringResource("As Plain Text", bundle: .clipboardFeature)),
+            Hint(id: "⌘1–9", name: LocalizedStringResource("Quick Paste", bundle: .clipboardFeature)),
+            Hint(id: Self.click, name: LocalizedStringResource("Select Several", bundle: .clipboardFeature)),
         ]
     }
 
@@ -39,7 +39,10 @@ struct HintBar: View {
                     line(message)
                 }.layoutPriority(1)
             }
-            if model.hasLoaded { count }
+            HStack(spacing: 8) {
+                actions
+                if model.hasLoaded { count }
+            }
         }
         .font(.callout)
         .foregroundStyle(.quiet)
@@ -50,22 +53,32 @@ struct HintBar: View {
     private func row(_ hints: ArraySlice<Hint>) -> some View {
         HStack(spacing: 18) {
             ForEach(hints) { keys($0.id, $0.name).accessibilityElement(children: .combine) }
-            Button {
-                // VoiceOver presses it without an event.
-                ClipMenu.open(for: model, in: NSApp.currentEvent?.window ?? NSApp.keyWindow)
-            } label: {
-                keys("⌘K", LocalizedStringResource("Actions", bundle: .clipboardFeature))
-            }
-            .buttonStyle(.plain)
-            .disabled(model.selection.isEmpty)
         }
         .fixedSize()
+    }
+
+    /// The system's button for a bar, apart from the keys, which can't be clicked.
+    private var actions: some View {
+        Button {
+            // VoiceOver presses it without an event.
+            ClipMenu.open(for: model, in: NSApp.currentEvent?.window ?? NSApp.keyWindow)
+        } label: {
+            keys("⌘K", LocalizedStringResource("Actions", bundle: .clipboardFeature))
+        }
+        .buttonStyle(.accessoryBar)
+        .disabled(model.selection.isEmpty)
+        // Its own colors don't show that.
+        .opacity(model.selection.isEmpty ? 0.4 : 1)
+        .fixedSize()
+        // It is higher than the line, which would move the cards.
+        .padding(.vertical, -6)
     }
 
     private func keys(_ keys: String, _ name: LocalizedStringResource) -> some View {
         HStack(spacing: 5) {
             Text(verbatim: keys).fontWeight(.semibold).foregroundStyle(Color.primary)
-            Text(name)
+            // Said again, as the button has a paler color of its own.
+            Text(name).foregroundStyle(Color.quiet)
         }
     }
 

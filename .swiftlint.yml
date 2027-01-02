@@ -33,3 +33,12 @@ custom_rules:
     match_kinds: [identifier, typeidentifier]
     message: "Use TestDefaults() or testDefaults() of GaugeTestSupport, which stay in memory"
     severity: error
+  # These classes store first and tell after that, see StoredFirst.swift. A change in place is told too early, and a view
+  # can miss it. The names are those of their properties; a new one goes in here.
+  clipboard_change_in_place:
+    name: "Change in Place"
+    included: "Packages/GaugeKit/Sources/ClipboardFeature/(Panel|Recorder/Recorder|Settings|Clipboard).*\\.swift"
+    regex: '\b(clips|total|collections|search|filter|kind|selection|revealed|missing|dialog|form|problem|name|color|text|refused|apps|clip|content|status|failedClearing)[?!]?(\.(append|insert|remove|removeAll|removeFirst|removeLast|removeSubrange|removeValue|popFirst|popLast|subtract|formUnion|formIntersection|formSymmetricDifference|update|updateValue|merge|sort|reverse|shuffle|swapAt|replaceSubrange|toggle|negate)\b\s*[({]|\s*(\+|-)=|\[[^\]\n]*\][?!]?(\.\w+[?!]?)*\s*(=(?!=)|(\+|-)=))'
+    excluded_match_kinds: [comment, comment.mark, comment.url, doccomment, doccomment.field, string]
+    message: "Assign the whole value: a change in place is told before it is made, see StoredFirst.swift"
+    severity: error

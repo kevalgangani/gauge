@@ -28,7 +28,7 @@ enum DialogHint: Equatable {
 final class DialogForm {
     let dialog: PanelDialog
     /// The name of the item or the collection.
-    var name = "" { didSet { if name != oldValue { refused = nil } } }
+    var name = "" { didSet { if name != oldValue { (refused, missesName) = (nil, true) } } }
     var color = CollectionColor.red
     /// The text that is edited; nil until it was read.
     var text: String? { didSet { refusedPaste = false } }
@@ -40,6 +40,8 @@ final class DialogForm {
     private var isGone = false
     /// Whether something that would make the text too long was pasted last.
     private var refusedPaste = false
+    /// Whether it says that a name is missing. Not before something was typed or tried: nobody did anything wrong yet.
+    private var missesName = false
     /// Why the store didn't take the name, though nothing was wrong with it here.
     private var refused: CollectionNameError?
     /// The text as it was.
@@ -52,17 +54,15 @@ final class DialogForm {
         switch dialog {
         case .edit(let clip): Task { await read(clip) }
         case .rename(let clip): name = clip.name ?? ""
-        case .newCollection: color = Self.nextColor(after: model.collections)
+        case .newCollection: color = .next(after: model.collections)
         case .delete: break
         }
     }
 
-    /// One that no collection has yet, or else each in turn.
-    private static func nextColor(after collections: [ClipCollection]) -> CollectionColor {
-        let all = CollectionColor.allCases
-        let used = Set(collections.map(\.color))
-        return all.first { !used.contains($0) } ?? all[collections.count % all.count]
-    }
+    /// Views hear of a change once it is there, see `ObservationRegistrar.store`.
+    nonisolated func withMutation<Member, Result>(
+        keyPath: KeyPath<DialogForm, Member>, _ change: () throws -> Result
+    ) rethrows -> Result { try _$observationRegistrar.store(change, thenTellOf: keyPath, in: self) }
 
     private func read(_ clip: Clip) async {
         guard let model, !model.isHidden(clip), let text = await model.text(of: clip.id) else {
@@ -117,7 +117,9 @@ final class DialogForm {
             guard let text else { return nil }
             return text.allSatisfy(\.isWhitespace) ? .needsText : clip.hasStyles ? .losesStyles : nil
         case .rename(let clip): return clip.name != nil && name.allSatisfy(\.isWhitespace) ? .losesName : nil
-        case .newCollection: return nameError.map { $0 == .empty ? .needsName : .nameTaken }
+        case .newCollection:
+            guard let nameError else { return nil }
+            return nameError != .empty ? .nameTaken : missesName ? .needsName : nil
         }
     }
 
@@ -134,6 +136,7 @@ final class DialogForm {
     /// being saved.
     @discardableResult
     func confirm() -> Task<Void, Never>? {
+        if !isLocked { missesName = true }
         guard canConfirm, let model else { return nil }
         (isSaving, hasFailed) = (true, false)
         return Task {

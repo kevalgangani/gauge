@@ -51,14 +51,7 @@ struct CollectionForm: View {
                         .focused($isTyping)
                         .onSubmit(save)
                     SettingsPicker(selection: $color) {
-                        ForEach(CollectionColor.allCases, id: \.self) { choice in
-                            Label {
-                                Text(choice.name)
-                            } icon: {
-                                if let dot = choice.dot { Image(nsImage: dot) }
-                            }
-                            .tag(choice)
-                        }
+                        CollectionColorChoices()
                     } label: {
                         Text("Color", bundle: .module)
                     }

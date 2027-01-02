@@ -107,6 +107,11 @@ final class Recorder {
     /// The cleaning that is to come after that, by whether it may rewrite the file; nil for none.
     @ObservationIgnored var heldCleaning: Bool?
 
+    /// Views hear of a change once it is there, see `ObservationRegistrar.store`. The panel's messages are about it.
+    nonisolated func withMutation<Member, Result>(
+        keyPath: KeyPath<Recorder, Member>, _ change: () throws -> Result
+    ) rethrows -> Result { try _$observationRegistrar.store(change, thenTellOf: keyPath, in: self) }
+
     init(mac: Mac, settings: ClipboardSettings, store: ClipStore, helper: PictureHelper) {
         waiting = WaitingCopies(helper: helper)
         self.mac = mac
@@ -209,20 +214,6 @@ final class Recorder {
     }
 
     // MARK: Access
-
-    /// Reads the clipboard once, which makes macOS ask whether Gauge may. What was read isn't kept. When macOS asks
-    /// nothing, as it may with an empty clipboard, the next copy is read as well, unless ``withdraw()`` comes before.
-    func askOnce() {
-        guard looksForAccess, access != .allowed, !hasAsked, !isEnding else { return }
-        // What was known may be two seconds old, and there is to be one question.
-        lookForAccess()
-        guard access == .notAsked else { return }
-        hasAsked = true
-        ask()
-    }
-
-    /// The user no longer wants macOS to ask.
-    func withdraw() { hasAsked = false }
 
     private func ask() {
         askedCount = mac.changeCount()
@@ -360,4 +351,20 @@ final class Recorder {
         hasFailed = true
         settle()
     }
+}
+
+extension Recorder {
+    /// Reads the clipboard once, which makes macOS ask whether Gauge may. What was read isn't kept. When macOS asks
+    /// nothing, as it may with an empty clipboard, the next copy is read as well, unless ``withdraw()`` comes before.
+    func askOnce() {
+        guard looksForAccess, access != .allowed, !hasAsked, !isEnding else { return }
+        // What was known may be two seconds old, and there is to be one question.
+        lookForAccess()
+        guard access == .notAsked else { return }
+        hasAsked = true
+        ask()
+    }
+
+    /// The user no longer wants macOS to ask.
+    func withdraw() { hasAsked = false }
 }

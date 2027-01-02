@@ -50,11 +50,15 @@ final class CardDrag: NSObject, NSDraggingSource {
     /// Forgets the button that is down.
     func cancel() { press = nil }
 
+    /// Forgets a drag that macOS never said the end of, as when the panel closed in the middle of it.
+    func forget() { dragged = nil }
+
     private func begin(_ event: NSEvent, in window: NSWindow) {
         press = nil
         // With Control it opens the menu.
         guard let model, !event.modifierFlags.contains(.control), let content = window.contentView,
-            let id = CardMenuView.card(at: event.locationInWindow, in: content)?.id
+            let card = CardMenuView.card(at: event.locationInWindow, in: content), let id = card.id,
+            !card.isUnderScrollBar(at: event.locationInWindow)
         else { return }
         let ids = model.selection.contains(id) ? model.selection : [id]
         press = Press(id: id, start: event.locationInWindow, ids: ids)

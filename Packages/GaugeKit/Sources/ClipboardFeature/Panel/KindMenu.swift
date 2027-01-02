@@ -27,7 +27,7 @@ struct KindMenu: View {
 
     fileprivate static func name(of kind: ClipKind?) -> LocalizedStringResource {
         switch kind {
-        case nil: LocalizedStringResource("All types", bundle: .clipboardFeature)
+        case nil: LocalizedStringResource("All Types", bundle: .clipboardFeature)
         case .text: LocalizedStringResource("Text", bundle: .clipboardFeature)
         case .link: LocalizedStringResource("Links", bundle: .clipboardFeature)
         case .image: LocalizedStringResource("Images", bundle: .clipboardFeature)

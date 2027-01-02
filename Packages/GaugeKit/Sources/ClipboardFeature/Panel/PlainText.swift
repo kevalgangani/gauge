@@ -4,6 +4,15 @@ import SwiftUI
 /// A long text that scrolls, to read or to change. Nothing of it is replaced while the user types, such as quotation
 /// marks: it may be code.
 struct PlainText: NSViewRepresentable {
+    /// The corners of one that is changed, as those of a large text field.
+    static let radius: CGFloat = 7
+    /// Around a text that is only read.
+    static let readingInset = CGSize(width: 9, height: 10)
+
+    static func font(isCode: Bool) -> NSFont {
+        isCode ? .monospacedSystemFont(ofSize: 12, weight: .regular) : .preferredFont(forTextStyle: .body)
+    }
+
     let text: String
     /// What VoiceOver calls it.
     let label: String
@@ -30,10 +39,10 @@ struct PlainText: NSViewRepresentable {
         view.isAutomaticTextReplacementEnabled = false
         view.isAutomaticSpellingCorrectionEnabled = false
         view.smartInsertDeleteEnabled = false
-        view.font = isCode ? .monospacedSystemFont(ofSize: 12, weight: .regular) : .preferredFont(forTextStyle: .body)
+        view.font = Self.font(isCode: isCode)
         view.textColor = .labelColor
         view.backgroundColor = .textBackgroundColor
-        view.textContainerInset = CGSize(width: onChange == nil ? 9 : 4, height: onChange == nil ? 10 : 7)
+        view.textContainerInset = onChange == nil ? Self.readingInset : CGSize(width: 4, height: 7)
         view.isVerticallyResizable = true
         view.autoresizingMask = .width
         view.maxSize = CGSize(width: CGFloat.greatestFiniteMagnitude, height: .greatestFiniteMagnitude)
@@ -42,9 +51,16 @@ struct PlainText: NSViewRepresentable {
         view.string = text
         view.setSelectedRange(NSRange(location: 0, length: 0))
         view.delegate = context.coordinator
-        let scroll = NSScrollView()
+        let scroll = onChange == nil ? NSScrollView() : RingedScrollView()
+        if onChange != nil {
+            scroll.focusRingType = .exterior
+            scroll.drawsBackground = false
+        }
         scroll.hasVerticalScroller = true
-        scroll.autohidesScrollers = true
+        // A text with a bar that hides itself must not take the keyboard in `viewDidMoveToWindow`, as one that is
+        // edited does: AppKit can then lay it out forever. With the bar gone it is wider, is laid out again and too
+        // tall, and with the bar there it is narrower, and not that tall yet.
+        scroll.autohidesScrollers = onChange == nil
         scroll.documentView = view
         return scroll
     }
@@ -86,8 +102,43 @@ struct PlainText: NSViewRepresentable {
         }
     }
 
+    /// Has the system's ring around it while the text in it has the keyboard, as a text field does. macOS draws it, so
+    /// it is gone when another window is used.
+    private final class RingedScrollView: NSScrollView {
+        override var focusRingMaskBounds: NSRect { bounds }
+        override func drawFocusRingMask() {
+            NSBezierPath(roundedRect: bounds, xRadius: PlainText.radius, yRadius: PlainText.radius).fill()
+        }
+
+        /// Only what is inside has round corners, as the ring lies around it. A scroll bar with room of its own has
+        /// those on its side.
+        override func tile() {
+            super.tile()
+            let sides: [CACornerMask] = [
+                [.layerMinXMinYCorner, .layerMinXMaxYCorner], [.layerMaxXMinYCorner, .layerMaxXMaxYCorner],
+            ]
+            guard let bar = verticalScroller, scrollerStyle == .legacy, !bar.isHidden, bar.superview != nil else {
+                return round(contentView, sides[0].union(sides[1]))
+            }
+            let isLeft = bar.frame.midX < contentView.frame.midX
+            round(contentView, sides[isLeft ? 1 : 0])
+            round(bar, sides[isLeft ? 0 : 1])
+        }
+
+        private func round(_ view: NSView, _ corners: CACornerMask) {
+            view.wantsLayer = true
+            view.layer?.cornerRadius = PlainText.radius
+            view.layer?.cornerCurve = .continuous
+            view.layer?.maskedCorners = corners
+            view.layer?.masksToBounds = true
+        }
+    }
+
     private final class TextView: NSTextView, DialogField {
         var takesKeyboard = false
+
+        /// In Quick Look it is selected with the mouse, though its window never has the keyboard.
+        override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()

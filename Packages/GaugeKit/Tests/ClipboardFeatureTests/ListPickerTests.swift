@@ -128,8 +128,8 @@ import Testing
             let model = harness.model
             let (hosted, _) = try await host(model)
             let button = try #require(hosted.window.contentView?.first(NSPopUpButton.self))
-            let titles = ["All types", "", "Text", "Links", "Images", "Files", "Colors"]
-            #expect(button.itemArray.map(\.title) == titles && button.titleOfSelectedItem == "All types")
+            let titles = ["All Types", "", "Text", "Links", "Images", "Files", "Colors"]
+            #expect(button.itemArray.map(\.title) == titles && button.titleOfSelectedItem == "All Types")
             let width = button.frame.width
             for (title, kind) in [("Links", ClipKind.link), ("Colors", .color)] {
                 button.menu?.performActionForItem(at: button.indexOfItem(withTitle: title))
@@ -138,8 +138,8 @@ import Testing
             _ = try await hosted.elements()
             // Whoever else changes it, as the button under "No matches" does.
             model.kind = nil
-            _ = try await hosted.elements { _ in button.titleOfSelectedItem == "All types" }
-            #expect(button.titleOfSelectedItem == "All types" && button.frame.width == width)
+            _ = try await hosted.elements { _ in button.titleOfSelectedItem == "All Types" }
+            #expect(button.titleOfSelectedItem == "All Types" && button.frame.width == width)
         }
     }
 

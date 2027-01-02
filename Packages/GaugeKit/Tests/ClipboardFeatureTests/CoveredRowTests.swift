@@ -5,13 +5,13 @@ import Testing
 
 @testable import ClipboardFeature
 
-/// Pins that the top row can't be used while a dialog or Quick Look lies over it.
+/// Pins that the top row can't be used while a dialog lies over it.
 @MainActor
 @Suite(.serialized, .survivesRunLoopStops) struct CoveredRowTests {
     private typealias Harness = WindowHarness
 
     /// What can lie over the row.
-    enum Cover: CaseIterable, Sendable { case edit, rename, newCollection, delete, quickLook }
+    enum Cover: CaseIterable, Sendable { case edit, rename, newCollection, delete }
 
     /// The views of the row that macOS could give something to.
     private struct Row {
@@ -50,19 +50,15 @@ import Testing
         case .rename: await model.perform(.rename)
         case .newCollection: model.dialog = .newCollection(for: [])
         case .delete: await model.perform(.delete)
-        case .quickLook: model.quickLook(text)
         }
         #expect(await waitUntil { self.isCovered(harness) })
         // Once it is drawn.
-        let signs = ["Cancel", "Close Quick Look"]
         _ = try await HostedView.elements(in: try #require(harness.panel.contentView)) { all in
-            all.contains { signs.contains($0.label) }
+            all.contains { $0.label == "Cancel" }
         }
     }
 
-    private func isCovered(_ harness: Harness) -> Bool {
-        harness.model.form != nil || harness.controller.quickLook.isOpen
-    }
+    private func isCovered(_ harness: Harness) -> Bool { harness.model.form != nil }
 
     private func lies(in row: Row, _ responder: NSResponder?) -> Bool {
         responder === row.lists || responder === row.types || (responder as? NSText)?.delegate is NSSearchField
@@ -91,18 +87,17 @@ import Testing
                         row.lists.convert(row.lists.middle(of: 1), to: nil),
                         row.types.convert(CGPoint(x: 20, y: 8), to: nil),
                     ] + row.buttons
+                try await put(cover, over: harness)
                 for place in places {
-                    // A click beside Quick Look closes it.
-                    if !isCovered(harness) { try await put(cover, over: harness) }
+                    #expect(isCovered(harness))
                     let dialog = harness.model.dialog
                     try harness.click(content.convert(place, from: nil), of: content, in: panel)
                     #expect(harness.model.filter == .all && harness.model.kind == nil && row.cell.openings == 0)
                     #expect(harness.model.dialog == dialog && harness.settingsAsked.isEmpty)
-                    #expect(!lies(in: row, panel.firstResponder) || !isCovered(harness))
+                    #expect(!lies(in: row, panel.firstResponder))
                 }
                 // The same click works once nothing is over it.
                 harness.model.form?.cancel()
-                harness.controller.quickLook.close()
                 #expect(await waitUntil { row.lists.isEnabled && self.isInSearch(panel) })
                 try harness.click(row.lists.middle(of: 1), of: row.lists, in: panel)
                 #expect(harness.model.filter == .pinned)

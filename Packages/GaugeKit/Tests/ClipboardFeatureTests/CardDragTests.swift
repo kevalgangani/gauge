@@ -157,6 +157,62 @@ import Testing
         }
     }
 
+    /// The drop can come to nothing after the user went away. Nobody is at the panel then.
+    @Test(arguments: [false, true]) func droppedNowhereElsewhereItCloses(_ isApp: Bool) async throws {
+        try await Harness.run { harness async throws in
+            try await harness.open(with: "a", "b")
+            try await drag("a", harness)
+            if isApp {
+                harness.harness.mac.front = 777
+                harness.workspace.post(name: NSWorkspace.didActivateApplicationNotification, object: nil)
+            } else {
+                harness.workspace.post(name: NSWorkspace.activeSpaceDidChangeNotification, object: nil)
+            }
+            #expect(harness.controller.isOpen)
+            // It still has the keyboard, so only where the user went closes it.
+            harness.controller.cardDrag.ended([])
+            for _ in 0..<50 { await Task.yield() }
+            #expect(!harness.controller.isOpen)
+        }
+    }
+
+    /// Nobody can drop it then. macOS may never say that the drag ended, as its view is gone with the panel.
+    @Test(arguments: [
+        NSWorkspace.willSleepNotification, NSWorkspace.screensDidSleepNotification,
+        NSWorkspace.sessionDidResignActiveNotification, nil,
+    ]) func itClosesWhenNobodyIsThere(_ name: Notification.Name?) async throws {
+        try await Harness.run { harness async throws in
+            try await harness.open(with: "a", "b")
+            try await drag("a", harness)
+            // Otherwise the Mac is locked.
+            if let name {
+                harness.workspace.post(name: name, object: nil)
+            } else {
+                harness.locks.post(name: PanelDesktop.locked, object: nil)
+            }
+            #expect(!harness.controller.isOpen)
+            try await harness.open()
+            #expect(!harness.controller.cardDrag.isDragging)
+            harness.workspace.post(name: NSWorkspace.activeSpaceDidChangeNotification, object: nil)
+            #expect(!harness.controller.isOpen)
+        }
+    }
+
+    /// The button can't go down while something is dragged with it.
+    @Test func aPressEndsADragThatNobodyEnded() async throws {
+        try await Harness.run { harness async throws in
+            try await harness.open(with: "a", "b")
+            try await drag("a", harness)
+            harness.workspace.post(name: NSWorkspace.activeSpaceDidChangeNotification, object: nil)
+            #expect(harness.controller.isOpen)
+            try harness.mouse(.leftMouseDown, .zero)
+            try harness.mouse(.leftMouseUp, .zero)
+            #expect(!harness.controller.cardDrag.isDragging && !harness.controller.wentElsewhere)
+            harness.workspace.post(name: NSWorkspace.activeSpaceDidChangeNotification, object: nil)
+            #expect(!harness.controller.isOpen)
+        }
+    }
+
     @Test func allThatAreSelectedGoAlong() async throws {
         try await Harness.run { harness async throws in
             try await harness.open(with: "a", "b", "c")
