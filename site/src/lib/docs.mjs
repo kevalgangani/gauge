@@ -62,7 +62,7 @@ export const FAQ = [
   },
   {
     q: 'Does Gauge collect any data?',
-    a: 'No. Gauge has no analytics and no crash reporting. Readings and history stay on your Mac. Its only network requests are update checks and an optional public IP lookup, and both need your consent.',
+    a: 'No. Gauge has no analytics and no crash reporting. Readings, history and what Clipboard saves stay on your Mac. Its only network requests are update checks, an optional public IP lookup and optional previews of the links you copy, and each needs your consent.',
   },
   {
     q: 'Can Gauge show CPU temperature and fan speed on an M-series Mac?',
@@ -79,6 +79,10 @@ export const FAQ = [
   {
     q: 'How long does Gauge keep history?',
     a: 'Up to 30 days of readings of the modules shown in the menu bar, in a file on your Mac only. You can clear it or turn history off in Settings.',
+  },
+  {
+    q: 'Does Clipboard save my passwords?',
+    a: "Clipboard is off until you turn it on. It doesn't save what an app marks as private, as password managers usually do, or what you copy in Passwords, Keychain Access and 1Password. It hides other text that looks like a password, but can't recognise every one. Gauge doesn't encrypt the history, which is kept on your Mac only.",
   },
   {
     q: 'How do I update Gauge?',

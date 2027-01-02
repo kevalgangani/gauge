@@ -1,13 +1,13 @@
 # Gauge
 
-> Gauge is a free, open-source (MIT) menu bar system monitor for macOS, written in Swift 6 for Apple Silicon Macs running macOS 14 Sonoma or later. It shows CPU, GPU, memory, disk, temperatures, fans, network, battery, Bluetooth device batteries, sound and world clocks in the menu bar, with live graphs and up to 30 days of local history, plus per-app volume, Mic Mute, Keep Awake and an optional App Switcher. It speaks English, German, French, Spanish, Brazilian Portuguese, Hindi, Japanese and Simplified Chinese. It has no telemetry.
+> Gauge is a free, open-source (MIT) menu bar system monitor for macOS, written in Swift 6 for Apple Silicon Macs running macOS 14 Sonoma or later. It shows CPU, GPU, memory, disk, temperatures, fans, network, battery, Bluetooth device batteries, sound and world clocks in the menu bar, with live graphs and up to 30 days of local history, plus per-app volume, Mic Mute, Keep Awake, an optional App Switcher and an optional clipboard history that is kept on the Mac only. It speaks English, German, French, Spanish, Brazilian Portuguese, Hindi, Japanese and Simplified Chinese. It has no telemetry.
 
 ## Pages
 
 - [Home](https://kevalgangani.github.io/gauge/): overview
 - [Features](https://kevalgangani.github.io/gauge/features/): every menu bar item and what its dropdown shows
 - [Download](https://kevalgangani.github.io/gauge/download/): requirements, install steps, building from source
-- [Privacy](https://kevalgangani.github.io/gauge/privacy/): no telemetry, local history, the two consented network requests
+- [Privacy](https://kevalgangani.github.io/gauge/privacy/): no telemetry, local history, what Clipboard saves, the three kinds of network request and the consent each needs
 - [FAQ](https://kevalgangani.github.io/gauge/faq/): common questions
 - [Changelog](https://kevalgangani.github.io/gauge/changelog/): release notes for every version
 - [Accessibility](https://kevalgangani.github.io/gauge/accessibility/): VoiceOver, keyboard and system settings support

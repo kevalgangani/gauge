@@ -205,3 +205,20 @@ It also reads `CGSSessionScreenIsLocked`, an undocumented key of the public `CGS
 **Where.** `Packages/GaugeKit/Sources/SwitcherFeature/System/WindowServer.swift` and `WindowServer+Windows.swift`; `_AXUIElementGetWindow` in `AccessibilityElement.swift`; the session key in `PictureTaker.swift`.
 
 **If Apple removes or changes them.** The last column of the table says what is missing then. Everything else goes on working, and nothing crashes.
+
+## Clipboard: the lock, the Dock and copies from other devices (undocumented names)
+
+**What.** Names without a constant or documentation, all used with public calls:
+
+| Name | Used for | Without it |
+|---|---|---|
+| `com.apple.screenIsLocked`, `com.apple.screenIsUnlocked` | distributed notifications that close the history when the Mac is locked, and keep it from opening at the edge of the screen | it can stay open behind the lock screen |
+| `CGSSessionScreenIsLocked` | the key of `CGSessionCopyCurrentDictionary()` described above, as a second sign of the lock | only the notifications tell |
+| `autohide`, `orientation`, `tilesize`, `persistent-apps`, `persistent-others`, `recent-apps`, `show-recents` in `com.apple.dock` | reading where the Dock is and about how wide, for opening the history at the edge of the screen | a Dock that hides itself isn't noticed, or a fixed share of the screen's width counts as the Dock's |
+| `com.apple.is-remote-clipboard` | the pasteboard type that marks a copy from another device | it counts as from the app in front |
+
+Gauge only reads them.
+
+**Where.** `PanelDesktop.swift`, `EdgeDesktop.swift` and `DockTiles.swift` in `Packages/GaugeKit/Sources/ClipboardFeature/Panel`, and `Recorder/ClipReader.swift`.
+
+**If Apple removes or changes them.** The last column says what is missing then. Nothing crashes.
