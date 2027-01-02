@@ -66,9 +66,9 @@ extension Paster {
         } else {
             said.searches.firstIndex(of: notice).map { _ = said.searches.remove(at: $0) }
             guard !said.searches.contains(notice), said.notice == notice else { return }
-            if let other = said.searches.last { return explain(other) }
-            said.notice = nil
-            hide()
+            said.notice = said.searches.last
+            // Also in a task that was canceled: it is the other search that goes on, and this notice stays until then.
+            if let other = said.notice { show(other) } else { hide() }
         }
     }
 

@@ -139,4 +139,84 @@ extension PanelQueueTests {
             #expect(harness.window.harness.written.isEmpty && requests.notices == [.failed] && !requests.saysItLooks)
         }
     }
+
+    /// Something was copied that the user asked for later: the same text, or another card. Then nothing has failed.
+    @Test(arguments: [true, false], [true, false])
+    func aLongReadingThatIsOvertakenSaysNothing(isSame: Bool, isClosed: Bool) async throws {
+        try await run { harness in
+            let requests = harness.window.harness.requests
+            let id = try await harness.store.store.save(ImageTextHarness.picture()).id
+            try await harness.open(with: "other")
+            harness.reading.isSlow = true
+            let first = Task { await harness.model.perform(.copyImageText, on: [id]) }
+            #expect(await waitUntil { harness.reading.running == 1 && requests.saysItLooks })
+            let other = try harness.id("other")
+            let (action, wanted): (PanelAction, _) = isSame ? (.copyImageText, id) : (.copy, other)
+            let second = Task { await harness.model.perform(action, on: [wanted]) }
+            if isSame {
+                for _ in 0..<50 { await Task.yield() }
+            } else {
+                await second.value
+            }
+            if isClosed { harness.panel.close() }
+            harness.reading.isSlow = false
+            await first.value
+            await second.value
+            // The same text may be there twice.
+            #expect(Set(harness.window.harness.written) == [isSame ? "words" : "other"])
+            #expect(requests.notices.isEmpty && !requests.saysItLooks && harness.model.problem == nil)
+        }
+    }
+
+    /// The queue's files are looked for too, and that is said last. Then the tool is turned off, or only the queue's
+    /// wait ends: what is still looked for is said again, and nothing once that is over.
+    @Test func theNoticeEndsWithTheLastSearch() async throws {
+        try await run { harness in
+            let paster = harness.model.paster
+            let requests = harness.window.harness.requests
+            paster.noteSearch(true, .lookingForText)
+            paster.noteSearch(true, .lookingForFiles)
+            #expect(requests.lasting == .lookingForFiles)
+            let end = Task {
+                while !Task.isCancelled { await Task.yield() }
+                paster.noteSearch(false, .lookingForFiles)
+            }
+            end.cancel()
+            await end.value
+            #expect(requests.lasting == .lookingForText)
+            paster.noteSearch(false, .lookingForText)
+            #expect(!requests.saysItLooks && requests.notices.isEmpty)
+        }
+    }
+
+    /// The same as it comes about: a picture's text and the queue's files are looked for when the tool is turned off.
+    @Test func turnedOffNothingIsSaidAnyMore() async throws {
+        try await run { harness in
+            let (mac, requests) = (harness.window.harness.mac, harness.window.harness.requests)
+            let hang = Hang()
+            defer { hang.letGo() }
+            let id = try await harness.store.store.save(ImageTextHarness.picture()).id
+            try await harness.open(with: "other")
+            harness.reading.isSlow = true
+            let reading = Task { await harness.model.perform(.copyImageText, on: [id]) }
+            #expect(await waitUntil { requests.lasting == .lookingForText })
+            harness.queue.files.find = { content, _ in await hang.wait(for: content) }
+            var steps = 0
+            mac.passesDiskTime = true
+            mac.whileWaiting = { duration in
+                guard duration == FileLookup.step else { return }
+                steps += 1
+                // The user is told, and the disk isn't given up.
+                while steps > 2, !Task.isCancelled { await Task.yield() }
+            }
+            harness.queue.add([try await harness.store.store.save(MadeUpDisks.item(1))])
+            harness.queue.press()
+            #expect(await waitUntil { requests.lasting == .lookingForFiles })
+            harness.tool.isEnabled = false
+            #expect(await waitUntil { requests.lasting != .lookingForFiles })
+            harness.reading.isSlow = false
+            await reading.value
+            #expect(await waitUntil { !requests.saysItLooks })
+        }
+    }
 }
