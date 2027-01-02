@@ -116,7 +116,8 @@ extension QuickLookWindowTests {
                 window.queuePlace = { nil }
                 window.move(in: screen)
                 let frame = window.panel.frame
-                #expect(screen.contains(frame) && frame.midX == screen.midX)
+                // A screen with one pixel to the point has no halves.
+                #expect(screen.contains(frame) && abs(frame.midX - screen.midX) <= 0.5)
                 #expect(frame.size == CGSize(width: min(size.width, width * 0.8), height: size.height))
             }
             harness.store.letGo()

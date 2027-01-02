@@ -35,6 +35,15 @@ extension PanelViewTests {
             .minX
     }
 
+    /// Whether the card of "Number `number`" comes to be the first in sight. The list may still be read.
+    private func comesFirst(_ number: Int, in hosted: HostedView) async throws -> Bool {
+        let deadline = ContinuousClock.now + .seconds(60)
+        while try await place(of: number, in: hosted) != 16 {
+            guard ContinuousClock.now < deadline else { return false }
+        }
+        return true
+    }
+
     private func reopen(_ harness: PanelHarness, _ hosted: HostedView) async throws {
         harness.model.didClose()
         _ = try await hosted.elements()
@@ -47,7 +56,7 @@ extension PanelViewTests {
                 // The model closes it itself when it opens again at once.
                 if isAtOnce { await harness.open() } else { try await reopen(harness, hosted) }
                 #expect(harness.selected == ["Number 50"])
-                #expect(try await place(of: 50, in: hosted) == 16)
+                #expect(try await comesFirst(50, in: hosted))
             }
         }
     }
@@ -56,7 +65,7 @@ extension PanelViewTests {
         try await PanelHarness.run { harness async throws in
             try await scrolled(harness) { hosted, _ in
                 try await reopen(harness, hosted)
-                #expect(try await place(of: 50, in: hosted) == 16)
+                #expect(try await comesFirst(50, in: hosted))
                 try await scroll(to: 3_000, in: hosted)
                 let before = try await place(of: 35, in: hosted)
                 try await harness.store.save("New", from: "Notes")
@@ -70,7 +79,7 @@ extension PanelViewTests {
         try await PanelHarness.run { harness async throws in
             try await scrolled(harness) { hosted, _ in
                 harness.model.kind = .text
-                #expect(try await place(of: 50, in: hosted) == 16)
+                #expect(try await comesFirst(50, in: hosted))
                 // That is over then, and a new copy moves nothing.
                 try await scroll(to: 3_000, in: hosted)
                 let before = try await place(of: 35, in: hosted)

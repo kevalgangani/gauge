@@ -32,6 +32,10 @@ for argument in "$@"; do
     previous="$argument"
 done
 
+# Swift Testing starts all tests of a target at once. With a thousand of them on the few cores of a CI
+# machine each waits for all the others, until its time limit has passed. So only as many as there are cores.
+export SWT_EXPERIMENTAL_MAXIMUM_PARALLELIZATION_WIDTH="${SWT_EXPERIMENTAL_MAXIMUM_PARALLELIZATION_WIDTH:-$(sysctl -n hw.ncpu)}"
+
 status=0
 swift test --package-path "$package" "$@" 2>&1 | tee "$work/log" || status=$?
 

@@ -142,6 +142,9 @@ import Testing
             let content = try #require(harness.panel.contentView)
             _ = try await HostedView.elements(in: content) { _ in self.strip(in: content) != nil }
             let strip = try #require(strip(in: content))
+            // A Mac without a trackpad has the bar below the cards instead.
+            strip.scrollerStyle = .overlay
+            strip.layoutSubtreeIfNeeded()
             let bar = try #require(strip.horizontalScroller)
             let place = bar.convert(CGPoint(x: 60, y: bar.bounds.midY), to: nil)
             let card = try #require(CardMenuView.card(at: place, in: content))
