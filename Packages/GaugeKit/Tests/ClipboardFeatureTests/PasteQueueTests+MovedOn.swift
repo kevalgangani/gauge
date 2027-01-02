@@ -45,7 +45,10 @@ extension PasteQueueTests {
         try await withDisks { harness, disks in
             try await harness.add(MadeUpDisks.item(20))
             harness.mac.answer([10, 10], on: disks) { step in
-                if step == 1 { self.move(harness, by: move) } else { disks.letGo() }
+                guard step > 1 else { return self.move(harness, by: move) }
+                // Each search ends within its step, before the user would be told.
+                disks.letGo()
+                _ = await waitUntil { harness.queue.files.isIdle }
             }
             await harness.queue.pasteNext()
             #expect(harness.mac.written.map(\.urls.count) == [20] && harness.queue.entries.isEmpty)
