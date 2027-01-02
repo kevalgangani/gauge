@@ -5,6 +5,8 @@ import SwiftUI
 enum ClipboardNotice: Equatable {
     /// They are on the clipboard, and the rest is up to the user.
     case copied
+    /// The same, without some files that couldn't be found or whose disk doesn't answer.
+    case copiedInPart
     /// Several items that don't go on the clipboard together, and Gauge may not press keys.
     case needsAccessibility
     /// Several such items, and something else prevents it, such as a password field.
@@ -19,22 +21,36 @@ enum ClipboardNotice: Equatable {
     case notEditable
     /// The files were deleted, or are on a disk that isn't there.
     case filesGone
+    /// The disk with the files is there and doesn't answer, as a share whose server is away.
+    case diskIsSilent
+    /// The same of only some of several items. The others were pasted.
+    case filesLeftOut
+    /// The files are still being looked for, and nothing is pasted yet.
+    case lookingForFiles
+    /// The user was told to wait for files, and has gone on to something else or deleted them since.
+    case notPasted
+    /// The same once the first of several items was pasted.
+    case restNotPasted
     /// The clipboard didn't take it.
     case failed
     /// The user wanted the history cleared. As long as that is so, other places say the same.
     case notCleared(ClearingFailure)
 
-    /// How long it stays before fading, in seconds.
-    var duration: TimeInterval {
+    /// How long it stays before fading, in seconds; nil when it stays until it is taken away.
+    var duration: TimeInterval? {
         switch self {
-        case .copied, .failed, .filesGone: 2.5
-        case .needsAccessibility, .notTogether, .notCopiedTogether, .hidden, .oneAtATime, .notEditable, .notCleared: 4
+        case .copied, .notPasted, .restNotPasted, .failed, .filesGone, .diskIsSilent: 2.5
+        case .copiedInPart, .needsAccessibility, .notTogether, .notCopiedTogether, .hidden, .oneAtATime, .notEditable,
+            .filesLeftOut, .notCleared:
+            4
+        case .lookingForFiles: nil
         }
     }
 
     var title: LocalizedStringResource {
         switch self {
-        case .copied: LocalizedStringResource("Copied. Press ⌘V to paste.", bundle: .clipboardFeature)
+        case .copied, .copiedInPart:
+            LocalizedStringResource("Copied. Press ⌘V to paste.", bundle: .clipboardFeature)
         case .needsAccessibility:
             LocalizedStringResource("Gauge can't paste these together yet", bundle: .clipboardFeature)
         case .notTogether:
@@ -46,6 +62,12 @@ enum ClipboardNotice: Equatable {
             LocalizedStringResource("That works with one item at a time", bundle: .clipboardFeature)
         case .notEditable: LocalizedStringResource("This can't be edited", bundle: .clipboardFeature)
         case .filesGone: LocalizedStringResource("The files can't be found", bundle: .clipboardFeature)
+        case .diskIsSilent:
+            LocalizedStringResource("The disk with these files doesn't respond", bundle: .clipboardFeature)
+        case .filesLeftOut: LocalizedStringResource("Some files were left out", bundle: .clipboardFeature)
+        case .lookingForFiles: LocalizedStringResource("Looking for the files…", bundle: .clipboardFeature)
+        case .notPasted: LocalizedStringResource("Nothing was pasted", bundle: .clipboardFeature)
+        case .restNotPasted: LocalizedStringResource("Some items weren't pasted", bundle: .clipboardFeature)
         case .failed: LocalizedStringResource("That couldn't be copied", bundle: .clipboardFeature)
         case .notCleared: LocalizedStringResource("Your history couldn't be cleared", bundle: .clipboardFeature)
         }
@@ -57,6 +79,9 @@ enum ClipboardNotice: Equatable {
             LocalizedStringResource(
                 "Allow it in System Settings, under \(AccessibilityList.name).", bundle: .clipboardFeature)
         case .notTogether: LocalizedStringResource("Paste them one at a time.", bundle: .clipboardFeature)
+        case .filesLeftOut: LocalizedStringResource("Their disk doesn't respond.", bundle: .clipboardFeature)
+        case .copiedInPart: LocalizedStringResource("Some files were left out.", bundle: .clipboardFeature)
+        case .lookingForFiles: LocalizedStringResource("Their disk is slow.", bundle: .clipboardFeature)
         case .notCopiedTogether: LocalizedStringResource("Copy them one at a time.", bundle: .clipboardFeature)
         case .hidden: LocalizedStringResource("Choose Show Hidden Text first.", bundle: .clipboardFeature)
         case .oneAtATime: LocalizedStringResource("Select only that one.", bundle: .clipboardFeature)
@@ -64,16 +89,18 @@ enum ClipboardNotice: Equatable {
         case .notCleared(.noRoom):
             LocalizedStringResource("Make room on your disk, then clear it again.", bundle: .clipboardFeature)
         case .notCleared(.other): LocalizedStringResource("Try again.", bundle: .clipboardFeature)
-        case .copied, .failed, .filesGone: nil
+        case .copied, .notPasted, .restNotPasted, .failed, .filesGone, .diskIsSilent: nil
         }
     }
 
     var symbolName: String {
         switch self {
-        case .copied: "checkmark"
+        case .copied, .copiedInPart: "checkmark"
+        case .lookingForFiles: "magnifyingglass"
         case .needsAccessibility: "lock"
         case .hidden: "eye.slash"
-        case .notTogether, .notCopiedTogether, .oneAtATime, .notEditable, .failed, .filesGone, .notCleared:
+        case .notTogether, .notCopiedTogether, .oneAtATime, .notEditable, .notPasted, .restNotPasted,
+            .failed, .filesGone, .diskIsSilent, .filesLeftOut, .notCleared:
             "exclamationmark.triangle"
         }
     }

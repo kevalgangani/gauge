@@ -20,6 +20,8 @@ final class MadeUpMac {
     var isMarked = false
     /// Happens while something is read.
     var whileReading: () -> Void = {}
+    /// Happens when something was read, and before its marks are looked at again.
+    var afterReading: () -> Void = {}
     /// Happens while one form is read, which makes macOS ask.
     var whileAsking: () -> Void = {}
     /// Whether that reading gets something.
@@ -40,6 +42,16 @@ final class MadeUpMac {
     var takesItems = true
     /// Whether ⌘V can be pressed.
     var pressesKeys = true
+    /// Happen before ⌘V is pressed, and before something is written.
+    var onPress: () -> Void = {}
+    var onWrite: () -> Void = {}
+    /// Happens between the emptying of the clipboard and the writing, which is then refused.
+    var whileEmpty: (() -> Void)?
+    /// Happens right after something was written.
+    var afterWrite: () -> Void = {}
+    /// Whether the time a disk has to answer passes at once. It doesn't pass at all otherwise, as files are looked for
+    /// in real time.
+    var passesDiskTime = false
     /// What was done to paste: "write", "released" when no key was held any more, and "press".
     var log: [String] = []
     /// What was put on the clipboard.
@@ -49,6 +61,10 @@ final class MadeUpMac {
     private(set) var reads: [ClipSource] = []
     private(set) var counts = 0
     private(set) var waits: [Duration] = []
+    /// The time. It passes only while something waits.
+    private(set) var time = ContinuousClock.now
+    /// How often it was looked at.
+    private var looks = 0
     private(set) var sounds = 0
     private(set) var settingsOpened = 0
     private var timers: [Int: (ticker: Ticker, action: @MainActor () -> Void)] = [:]
@@ -80,14 +96,7 @@ final class MadeUpMac {
                 self.counts += 1
                 return self.count
             },
-            read: { front, rules in
-                self.reads.append(front)
-                let (contents, count) = (self.contents, self.count)
-                self.whileReading()
-                // As the real one does.
-                guard count == self.count, !(self.isMarked && rules.skipsPrivate) else { return .skipped }
-                return contents
-            },
+            read: { self.read($0, $1) },
             readOneForm: { _, _ in
                 self.questions += 1
                 self.whileAsking()
@@ -97,7 +106,19 @@ final class MadeUpMac {
             frontApp: { self.app },
             openPasteboardSettings: { self.settingsOpened += 1 },
             playSound: { self.sounds += 1 },
+            now: {
+                // A real clock never gives the same time twice.
+                self.looks += 1
+                return self.time + .nanoseconds(self.looks)
+            },
             sleep: { duration in
+                if duration == FileLookup.step, !self.passesDiskTime {
+                    try? await Task.sleep(for: .seconds(60))
+                    return
+                }
+                // Without what passed while it was looked at.
+                let duration = Duration.milliseconds((duration / .milliseconds(1)).rounded())
+                self.time += duration
                 self.waits.append(duration)
                 await self.whileWaiting(duration)
             },
@@ -117,18 +138,39 @@ final class MadeUpMac {
                 return self.keysAreDown
             },
             pressPaste: {
+                self.onPress()
                 self.log.append("press")
                 return self.pressesKeys
             })
     }
 
+    private func read(_ front: ClipSource, _ rules: IgnoreRules) -> ClipReader.Result {
+        reads.append(front)
+        let (contents, count) = (contents, count)
+        whileReading()
+        defer { afterReading() }
+        // As the real one does.
+        guard count == self.count, !(isMarked && rules.skipsPrivate), !rules.skips(front) else { return .skipped }
+        return contents
+    }
+
     private func write(_ forms: [ClipForm], _ urls: [URL]) -> Int? {
+        onWrite()
         log.append("write")
         // It is emptied in any case.
         count += 1
+        if let whileEmpty {
+            whileEmpty()
+            return nil
+        }
         guard takesItems else { return nil }
+        // The reader passes over what has Gauge's own mark.
+        contents = .skipped
+        isMarked = false
         written.append((forms, urls))
-        return count
+        let own = count
+        afterWrite()
+        return own
     }
 }
 

@@ -27,7 +27,14 @@ final class CardDrag: NSObject, NSDraggingSource {
     /// Runs once the mouse button was let go, with what was dragged, and whether an app took it.
     var onEnd: ([Int64], Bool) -> Void = { _, _ in }
 
-    private var press: Press? { didSet { if press == nil { number += 1 } } }
+    private var press: Press? {
+        didSet {
+            guard press == nil, oldValue != nil else { return }
+            number += 1
+            // Nobody waits for its files any more.
+            if oldValue?.items == nil { model?.files.wake() }
+        }
+    }
     /// Another number for each press.
     private var number = 0
     /// What is being dragged now.
@@ -85,8 +92,10 @@ final class CardDrag: NSObject, NSDraggingSource {
             return model.paster.explain(refusal)
         }
         self.press?.isLoading = true
+        // A paste that waits would close the panel under the pointer.
+        model.interrupt()
         Task { [number] in
-            let items = await model.draggedItems(press.ids)
+            let items = await model.draggedItems(press.ids) { [weak self] in number == self?.number }
             if number == self.number { self.press?.items = items }
         }
     }
@@ -205,9 +214,15 @@ extension CardDrag {
 }
 
 extension PanelModel {
-    /// What is offered when the items `ids` are dragged out, without those that are hidden.
-    func draggedItems(_ ids: [Int64]) async -> [NSPasteboardItem] {
+    /// What is offered when the items `ids` are dragged out, without those that are hidden, as long as `isHeld`: the
+    /// user may let go before their files are found.
+    func draggedItems(_ ids: [Int64], while isHeld: @escaping () -> Bool = { true }) async -> [NSPasteboardItem] {
+        let wait = PanelWait(paster.takeTurn(), writes: false, in: self)
+        wait.isHeld = isHeld
+        defer { wait.end() }
         let shown = clips.filter { ids.contains($0.id) && !isHidden($0) }
-        return CardDrag.items(for: await contents(of: shown).map(\.content), settings)
+        let (found, leavesOut) = await contents(of: shown, for: wait)
+        if leavesOut, !found.isEmpty { paster.explain(.filesLeftOut) }
+        return CardDrag.items(for: found.map(\.content), settings)
     }
 }

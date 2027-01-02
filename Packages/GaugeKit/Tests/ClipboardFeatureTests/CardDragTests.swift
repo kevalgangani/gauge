@@ -38,15 +38,12 @@ import Testing
 
     @Test func filesThatAreGoneArentOffered() async throws {
         try await Clips.withFiles(["a.txt", "b.txt", "c.txt"]) { files in
-            let clip = try Clips.files(files)
-            try FileManager.default.removeItem(at: files[1])
-            let items = CardDrag.items(for: [clip], settings)
+            let items = CardDrag.items(for: [Clips.found([files[0], nil, files[2]])], settings)
             #expect(types(items) == [["public.file-url"], ["public.file-url"]])
             #expect(
                 items.compactMap { $0.string(forType: .fileURL).flatMap(URL.init)?.lastPathComponent }
                     == ["a.txt", "c.txt"])
-            for file in [files[0], files[2]] { try FileManager.default.removeItem(at: file) }
-            #expect(CardDrag.items(for: [clip], settings).isEmpty)
+            #expect(CardDrag.items(for: [Clips.gone], settings).isEmpty)
         }
     }
 
@@ -85,7 +82,7 @@ import Testing
     /// Texts become one, as when they are pasted, and all else is an item of its own.
     @Test func severalGoTogether() async throws {
         try await Clips.withFiles(["a.txt"]) { files in
-            let clips = [Clips.text("a"), Clips.text("b"), StoreHarness.picture(), try Clips.files(files)]
+            let clips = [Clips.text("a"), Clips.text("b"), StoreHarness.picture(), Clips.found(files)]
             let items = CardDrag.items(for: clips, settings)
             #expect(types(items) == [["public.utf8-plain-text"], ["public.png"], ["public.file-url"]])
             #expect(items.first?.string(forType: .string) == "a\nb")

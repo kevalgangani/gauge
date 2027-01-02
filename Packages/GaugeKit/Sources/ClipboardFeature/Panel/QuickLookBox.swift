@@ -93,6 +93,8 @@ struct QuickLookBox: View {
         switch look.content {
         case .loading: Color.clear
         case .hidden: HiddenCard(kind: clip.kind)
+        case .searching: note(Text("Looking for its files…", bundle: .module), "magnifyingglass")
+        case .silent: note(Text("Its disk doesn't respond", bundle: .module), "externaldrive.badge.xmark")
         case .gone: note(Text("Can't be found", bundle: .module), "questionmark.folder")
         case .failed: note(Text("This can't be shown", bundle: .module), "eye.slash")
         case .text(let text, _):

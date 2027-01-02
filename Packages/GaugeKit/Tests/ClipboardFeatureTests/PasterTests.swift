@@ -41,7 +41,7 @@ import Testing
 
     @Test func itWritesClosesWaitsAndPresses() async {
         #expect(await paste([Clips.text("a")]) == .pasted)
-        #expect(mac.log == ["write", "released", "press"])
+        #expect(mac.log == ["released", "write", "press"])
         #expect(texts == ["a"])
         #expect(notices.shown.isEmpty)
     }
@@ -130,20 +130,53 @@ import Testing
             change(mac)
         }
         #expect(await paste([Clips.text("a")]) == .copied)
-        #expect(mac.log == ["write", "released"])
+        #expect(mac.log == ["released", "write"])
         #expect(notices.shown == [.copied])
     }
 
-    /// Another copy took its place: ⌘V would paste that one, and the notice would be wrong.
-    @Test func whatIsCopiedMeanwhileIsNotPasted() async {
+    /// The user asked for the paste, so it goes ahead.
+    @Test func whatAnotherAppCopiesMeanwhileStopsNothing() async {
         mac.keysAreDown = true
         mac.whileWaiting = { [mac] _ in
             mac.keysAreDown = false
             mac.copy("b")
         }
-        #expect(await paste([Clips.text("a")]) == .stopped(done: 0))
-        #expect(mac.log == ["write", "released"])
+        #expect(await paste([Clips.text("a")]) == .pasted)
+        #expect(mac.log == ["released", "write", "press"])
         #expect(notices.shown.isEmpty)
+    }
+
+    /// Between the writing and ⌘V.
+    @Test func aCopyInTheLastMomentIsReplacedOnce() async {
+        var copies = 1
+        mac.afterWrite = { [mac] in
+            if copies > 0 { mac.copy("b") }
+            copies -= 1
+        }
+        #expect(await paste([Clips.text("a")]) == .pasted)
+        #expect(texts == ["a", "a"] && mac.log.filter { $0 != "released" } == ["write", "write", "press"])
+        #expect(notices.shown.isEmpty)
+        // Also when it came while the clipboard was empty.
+        mac.log = []
+        mac.whileEmpty = { [mac] in
+            mac.whileEmpty = nil
+            mac.copy("b")
+        }
+        #expect(await paste([Clips.text("a")]) == .pasted)
+        #expect(mac.log.filter { $0 != "released" } == ["write", "write", "press"] && notices.shown.isEmpty)
+        // ⌘V would paste the other one.
+        (copies, mac.log) = (9, [])
+        #expect(await paste([Clips.text("a")]) == .failed)
+        #expect(mac.log.filter { $0 != "released" } == ["write", "write"] && notices.shown == [.failed])
+    }
+
+    @Test(arguments: [1, 2]) func whatIsCanceledDoesNothingAndSaysNothing(count: Int) async {
+        mac.keysAreDown = true
+        var pasting: Task<Paster.Outcome, Never>?
+        mac.whileWaiting = { _ in pasting?.cancel() }
+        pasting = Task { await paste(Array(mix.prefix(count))) }
+        #expect(await pasting?.value == .refused)
+        #expect(mac.log.isEmpty && notices.shown.isEmpty)
     }
 
     @Test func keysThatCannotBePressedLeaveItCopied() async {
@@ -173,6 +206,49 @@ import Testing
         #expect(second == .refused)
         #expect(texts == ["a"])
         #expect(await paste([Clips.text("c")]) == .pasted)
+    }
+
+    /// The items are read again only when something was waited for. Reading can mean to look for files.
+    @Test(arguments: [false, true]) func whatWasJustReadIsNotReadAgain(hasToWait: Bool) async {
+        mac.keysAreDown = hasToWait
+        mac.whileWaiting = { [mac] _ in mac.keysAreDown = false }
+        var reads = 0
+        let outcome = await paster.paste(
+            [Clips.text("a")], plainText: false, into: Self.app,
+            checks: Paster.Checks(latest: { _ in
+                reads += 1
+                return [Clips.text("b")]
+            }))
+        #expect(outcome == .pasted && reads == (hasToWait ? 1 : 0) && texts == [hasToWait ? "b" : "a"])
+    }
+
+    /// It is asked right before the writing, wherever that is done, and nothing is said.
+    @Test(arguments: [true, false], [1, 2]) func whatIsNotWantedAnyMoreIsNotWritten(
+        canPaste: Bool, count: Int
+    ) async {
+        mac.hasAccessibility = canPaste
+        mac.keysAreDown = true
+        var isWanted = true
+        mac.whileWaiting = { [mac] _ in (mac.keysAreDown, isWanted) = (false, false) }
+        // Without the permission no keys are waited for.
+        if !canPaste { isWanted = false }
+        let clips = count == 1 ? [Clips.text("a")] : [Clips.text("a"), Clips.found("a.txt")]
+        let outcome = await paster.paste(
+            clips, plainText: false, into: Self.app, checks: Paster.Checks(isWanted: { isWanted }))
+        #expect(outcome == .overtaken && mac.written.isEmpty && notices.shown.isEmpty)
+    }
+
+    /// Nobody would learn of one of two notices.
+    @Test(arguments: [false, true]) func oneNoticeSaysThatItWasCopiedInPart(stillIs: Bool) async {
+        mac.hasAccessibility = false
+        _ = await paster.paste(
+            [Clips.text("a")], plainText: false, into: Self.app, checks: Paster.Checks(leavesOut: { true }))
+        #expect(notices.shown == [.copiedInPart])
+        mac.hasAccessibility = true
+        mac.pressesKeys = false
+        _ = await paster.paste(
+            [Clips.text("a")], plainText: false, into: Self.app, checks: Paster.Checks(leavesOut: { stillIs }))
+        #expect(notices.shown == [.copiedInPart, stillIs ? .copiedInPart : .copied])
     }
 
     // MARK: What is written
@@ -211,8 +287,8 @@ import Testing
         #expect(notices.shown.isEmpty)
     }
 
-    @Test func filesThatAreGoneAreRefused() async throws {
-        let clip = try await Clips.withFiles(["a.txt"]) { try Clips.files($0) }
+    @Test func filesThatAreGoneAreRefused() async {
+        let clip = Clips.gone
         #expect(await paste([clip]) == .refused)
         #expect(paster.copy([clip], plainText: false) == .refused)
         #expect(await paste([]) == .refused)
@@ -234,17 +310,15 @@ extension PasterTests {
 
     @Test func aMixStopsWhenTheAppChanges() async { await stopsAfterOne { $0.front = 502 } }
     @Test func aMixStopsWithSecureInput() async { await stopsAfterOne { $0.hasSecureInput = true } }
-    /// Somebody copied something else, which isn't to be lost.
-    @Test func aMixStopsWhenSomethingElseIsCopied() async { await stopsAfterOne { $0.copy("c") } }
-    /// Nor is it lost when the first item isn't written yet.
-    @Test func aMixReplacesNothingCopiedBeforeItStarts() async {
+    /// Neither before it starts nor between its parts.
+    @Test func aMixGoesOnWhenAnotherAppCopies() async {
         mac.keysAreDown = true
         mac.whileWaiting = { [mac] _ in
             mac.keysAreDown = false
             mac.copy("c")
         }
-        #expect(await paste(mix) == .stopped(done: 0))
-        #expect(mac.log == ["released"])
+        #expect(await paste(mix) == .pasted)
+        #expect(mac.log == ["released", "write", "press", "released", "write", "press"])
         #expect(notices.shown.isEmpty)
     }
 
@@ -280,8 +354,8 @@ extension PasterTests {
         #expect(mac.written.count == pastes)
     }
 
-    @Test func textsAroundFilesThatAreGoneAreNeighbors() async throws {
-        let gone = try await Clips.withFiles(["a.txt"]) { try Clips.files($0) }
+    @Test func textsAroundFilesThatAreGoneAreNeighbors() async {
+        let gone = Clips.gone
         #expect(await paste([Clips.text("a"), gone, Clips.text("b"), StoreHarness.picture(), gone]) == .pasted)
         #expect(texts == ["a\nb", ""])
     }

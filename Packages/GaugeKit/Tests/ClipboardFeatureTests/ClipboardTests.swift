@@ -108,6 +108,40 @@ import Testing
         }
     }
 
+    /// The tool as the app makes it. Its panel and queue share one paster, or neither would know what the other does.
+    @Test func itsPanelAndItsQueueWorkTogether() async throws {
+        try await RecorderHarness.run { harness async throws in
+            // The windows of other tests, which lose the keyboard too, would close the panel.
+            let desktop = PanelDesktop(
+                takeKeys: { _ in }, hasKeys: { _ in true }, center: NotificationCenter(),
+                workspace: NotificationCenter())
+            let tool = Clipboard(
+                settings: harness.settings, recorder: harness.recorder, desktop: desktop,
+                queueDesktop: MadeUpDesktop().desktop, readText: { _ in nil })
+            let (panel, queue) = (try #require(tool.panel), try #require(tool.queue))
+            #expect(panel.model.paster === queue.paster && tool.paster === queue.paster)
+            harness.mac.front = 501
+            await harness.copy("a")
+            await harness.copy("b")
+            #expect(queue.entries.isEmpty)
+            tool.isQueueOpen.toggle()
+            panel.open()
+            #expect(await waitUntil { panel.model.hasLoaded })
+            let ids = panel.model.clips.map(\.id)
+            try #require(ids.count == 2)
+            await panel.model.perform(.copy, on: [ids[1]])
+            await panel.model.perform(.addToQueue, on: [ids[0]])
+            await harness.copy("c")
+            #expect(queue.entries.map(\.clip.excerpt) == ["a", "b", "c"])
+            await queue.pasteNext()
+            // ⌘V would have gone to the panel.
+            #expect(!panel.isOpen && harness.mac.log.last == "press")
+            #expect(queue.entries.map(\.clip.excerpt) == ["b", "c"])
+            tool.isEnabled = false
+            #expect(queue.entries.isEmpty && !tool.isQueueOpen)
+        }
+    }
+
     /// From the same app as with the shortcut. Turned off, nothing watches the pointer any more.
     @Test func thePointerAtTheEdgeOpensTheHistory() async throws {
         try await RecorderHarness.run { harness async throws in

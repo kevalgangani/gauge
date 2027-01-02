@@ -17,7 +17,7 @@ import Testing
             try harness.select("a")
             await harness.model.perform(.paste)
             // The panel is closed before the key is pressed, which would go there otherwise.
-            #expect(harness.mac.log == ["close", "write", "released", "press"])
+            #expect(harness.mac.log == ["close", "released", "write", "press"])
             #expect(harness.written == ["a"])
             #expect(try await harness.store.list() == ["a", "c", "b"])
             await harness.open()

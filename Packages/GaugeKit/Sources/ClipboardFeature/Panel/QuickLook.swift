@@ -13,8 +13,12 @@ final class QuickLook {
         case loading
         /// The item is hidden, and nothing of it was read.
         case hidden
+        /// Its files are being looked for, and that takes a while.
+        case searching
         /// Its files can't be found.
         case gone
+        /// Their disk doesn't answer.
+        case silent
         /// It couldn't be read, or its picture is too large.
         case failed
         /// The text, or the beginning of a longer one.
@@ -126,12 +130,22 @@ final class QuickLook {
         switch copied.kind {
         case .color: return .color(copied.text)
         case .files:
-            let files = await model.findFiles(copied)
-            return files.isEmpty ? .gone : .files(await Self.look(at: files))
+            let found = await find(copied, of: clip.id, in: model)
+            if found.urls.isEmpty { return found.isOpen ? .silent : .gone }
+            return .files(await Self.look(at: found.urls))
         case .text, .link, .image:
             let (text, isWhole) = await TextLimit.beginning(of: copied.text, most: Self.limit)
             return .text(text, isWhole: isWhole)
         }
+    }
+
+    /// The files of `copied`, as far as their disks answer. One that says nothing isn't waited for.
+    private func find(_ copied: Copied, of id: Int64, in model: PanelModel) async -> FoundFiles {
+        defer { model.files.forget() }
+        let found = await model.files.files(
+            of: [id: copied], isWanted: { _, _ in !Task.isCancelled },
+            onSlow: { isSlow in if isSlow, !Task.isCancelled { content = .searching } })
+        return found[id] ?? FoundFiles()
     }
 
     /// A slow disk can take its time, so a thread is used that nobody else waits for.

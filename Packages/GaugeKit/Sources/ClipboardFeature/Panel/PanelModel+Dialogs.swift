@@ -44,6 +44,7 @@ extension PanelModel {
             form = nil
             return onDialog()
         }
+        interrupt()
         // First, as SwiftUI can draw the new dialog at once. Its field takes the keyboard then, and has to keep it.
         onDialog()
         form = DialogForm(dialog, of: self)

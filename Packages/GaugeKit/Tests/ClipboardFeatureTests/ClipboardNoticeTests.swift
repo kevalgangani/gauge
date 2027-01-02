@@ -19,11 +19,22 @@ import Testing
         #expect(lines(.notCopiedTogether) == ["These can't be copied together", "Copy them one at a time."])
         #expect(lines(.hidden) == ["This item is hidden", "Choose Show Hidden Text first."])
         #expect(lines(.filesGone) == ["The files can't be found"])
+        #expect(lines(.diskIsSilent) == ["The disk with these files doesn't respond"])
+        #expect(lines(.filesLeftOut) == ["Some files were left out", "Their disk doesn't respond."])
+        #expect(lines(.copiedInPart) == ["Copied. Press ⌘V to paste.", "Some files were left out."])
+        #expect(lines(.lookingForFiles) == ["Looking for the files…", "Their disk is slow."])
+        #expect(lines(.notPasted) == ["Nothing was pasted"])
+        #expect(lines(.restNotPasted) == ["Some items weren't pasted"])
         #expect(lines(.failed) == ["That couldn't be copied"])
         #expect(
             lines(.notCleared(.noRoom))
                 == ["Your history couldn't be cleared", "Make room on your disk, then clear it again."])
         #expect(lines(.notCleared(.other)) == ["Your history couldn't be cleared", "Try again."])
+    }
+
+    /// It is taken away when the files are found.
+    @Test func itStaysWhileFilesAreLookedFor() {
+        #expect(ClipboardNotice.lookingForFiles.duration == nil && ClipboardNotice.copiedInPart.duration == 4)
     }
 
     /// By the name macOS has for the list, or nobody finds it there.
@@ -37,7 +48,11 @@ import Testing
     @Test func pictures() async throws {
         let notices: [(ClipboardNotice, String)] = [
             (.copied, "copied"), (.needsAccessibility, "needs-accessibility"), (.notTogether, "not-together"),
-            (.failed, "failed"), (.filesGone, "files-gone"), (.notCleared(.noRoom), "not-cleared"),
+            (.failed, "failed"), (.filesGone, "files-gone"), (.diskIsSilent, "disk-silent"),
+            (.filesLeftOut, "files-left-out"), (.copiedInPart, "copied-in-part"),
+            (.lookingForFiles, "looking-for-files"), (.notPasted, "not-pasted"),
+            (.restNotPasted, "rest-not-pasted"),
+            (.notCleared(.noRoom), "not-cleared"),
             (.notCleared(.other), "not-cleared-again"),
         ]
         for (notice, name) in notices {

@@ -16,18 +16,21 @@ enum ClipJoiner {
         /// Whether texts can be added.
         let isText: Bool
         /// How many items of the mix are done once it is pasted.
-        var end: Int
+        var end: Int { (places.last ?? -1) + 1 }
+        /// Where its items are in the mix.
+        var places: [Int]
     }
 
     /// Puts `clips` together in their order. One keeps all its forms, files stay files, and everything with a text
     /// becomes one text. `plainText` leaves only text, also of files; a picture has none and stays what it is.
-    /// `removesTracking` cleans what is a link, and not a text with links in it. Files that are gone are left out.
+    /// `removesTracking` cleans what is a link, and not a text with links in it. Files are those in ``Copied/found``:
+    /// nothing is looked for here, as that could hold all of Gauge up. An item without any is left out.
     static func join(
         _ clips: [Copied], plainText: Bool, separator: Separator, removesTracking: Bool
     ) -> Result {
-        let clips = clips.filter { !isGone($0) }
+        let clips = clips.filter { !hasNoFiles($0) }
         guard let first = clips.first else { return .one([], []) }
-        if !plainText, clips.allSatisfy({ $0.kind == .files }) { return .one([], clips.flatMap(urls)) }
+        if !plainText, clips.allSatisfy({ $0.kind == .files }) { return .one([], clips.flatMap(\.found.urls)) }
         if clips.count == 1, !plainText || first.kind == .image {
             return .one(removesTracking && first.kind == .link ? formsWithoutTracking(of: first) : first.forms, [])
         }
@@ -35,7 +38,7 @@ enum ClipJoiner {
         let texts = clips.flatMap { clip in
             switch clip.kind {
             case .link: [removesTracking ? LinkCleaner.cleaned(clip.text) : clip.text]
-            case .files: urls(of: clip).map(\.lastPathComponent)
+            case .files: clip.found.urls.map(\.lastPathComponent)
             case .text, .color, .image: [clip.text]
             }
         }
@@ -49,19 +52,21 @@ enum ClipJoiner {
     }
 
     /// Splits a mix into what is pasted one after another: neighboring texts together, and all else by itself.
-    /// Files that are gone are left out.
+    /// Files that weren't found are left out.
     static func runs(of clips: [Copied], plainText: Bool) -> [Run] {
         var runs: [Run] = []
-        for (index, clip) in clips.enumerated() where !isGone(clip) {
+        for (index, clip) in clips.enumerated() where !hasNoFiles(clip) {
             let isText = isText(clip.kind, plainText: plainText)
             if isText, let last = runs.last, last.isText {
-                runs[runs.count - 1] = Run(clips: last.clips + [clip], isText: true, end: index + 1)
+                runs[runs.count - 1] = Run(clips: last.clips + [clip], isText: true, places: last.places + [index])
             } else {
-                runs.append(Run(clips: [clip], isText: isText, end: index + 1))
+                runs.append(Run(clips: [clip], isText: isText, places: [index]))
             }
         }
         return runs
     }
+
+    private static func hasNoFiles(_ clip: Copied) -> Bool { clip.kind == .files && clip.found.urls.isEmpty }
 
     /// Whether it can be joined with other texts.
     private static func isText(_ kind: ClipKind, plainText: Bool) -> Bool {
@@ -69,20 +74,6 @@ enum ClipJoiner {
         case .text, .link, .color: true
         case .files: plainText
         case .image: false
-        }
-    }
-
-    // MARK: Files
-
-    private static func isGone(_ clip: Copied) -> Bool { clip.kind == .files && urls(of: clip).isEmpty }
-
-    /// Its files that can still be found, without asking the user for anything or mounting a disk.
-    static func urls(of clip: Copied) -> [URL] {
-        clip.forms.compactMap { form in
-            var isStale = false
-            return try? URL(
-                resolvingBookmarkData: form.data, options: [.withoutUI, .withoutMounting],
-                bookmarkDataIsStale: &isStale)
         }
     }
 
