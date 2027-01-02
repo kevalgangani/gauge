@@ -1,5 +1,6 @@
 import Carbon.HIToolbox
 import GaugeTestSupport
+import GaugeUI
 import HotkeyKit
 import Testing
 
@@ -58,6 +59,28 @@ import Testing
         store.setHotkey(own, named: "clipboard.show")
         set()
         #expect(store.hotkey(named: "clipboard.show") == own)
+        #expect(store.hotkey(named: "clipboard.pasteNext") == pasteNextKeys)
+    }
+
+    /// As on Clipboard's page: neither of its shortcuts takes the keys of the other, or of another tool.
+    @Test func keysThatAreTakenAreRefused() {
+        set()
+        let (model, area) = (AppDelegate().settingsModel, Hotkey(carbonKeyCode: 8, carbonModifiers: cmdKey | shiftKey))
+        store.setHotkey(area, named: "copyText.area")
+        let hotkeys = DropdownHotkeys(
+            featureIDs: [], shortcuts: model.toolShortcuts.map { FeatureShortcut(id: $0.id, title: "") {} },
+            store: store, setActions: { _ in })
+        let taken = [
+            ("clipboard.show", pasteNextKeys, "Clipboard: Paste Next from Queue"),
+            ("clipboard.pasteNext", area, "Copy Text"),
+            ("clipboard.pasteNext", showKeys, "Clipboard: Show History"),
+        ]
+        for (name, keys, owner) in taken {
+            let edit = hotkeys.editModel(name: name, refusalText: model.shortcutIsTaken)
+            edit.recordAndSave(keys)
+            #expect(edit.refusal == "\(keys.displayText) is already the shortcut for \(owner).")
+        }
+        #expect(store.hotkey(named: "clipboard.show") == showKeys)
         #expect(store.hotkey(named: "clipboard.pasteNext") == pasteNextKeys)
     }
 

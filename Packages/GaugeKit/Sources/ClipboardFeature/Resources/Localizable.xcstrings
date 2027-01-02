@@ -419,7 +419,7 @@
       "comment" : "Clipboard, the panel with everything that was copied, on a card: what it is, when the text isn't shown because it looks like a password. VoiceOver says it too."
     },
     "Hide history from screen sharing and screenshots" : {
-      "comment" : "Clipboard settings, tab Privacy: a switch."
+      "comment" : "Clipboard settings, tab Privacy: a switch. It hides the panel with everything that was copied, and the small floating box with the queue."
     },
     "Hide in history" : {
       "comment" : "Clipboard settings, tab Privacy: a choice of the menu 'Text that looks like a password, key or card number'. It is saved, and the history shows dots."
@@ -679,7 +679,7 @@
       "comment" : "Clipboard, a notice on the screen for a few seconds, second line, below 'These can't be pasted together right now'."
     },
     "Pastes the next item of the queue, in any app." : {
-      "comment" : "Clipboard settings: below the shortcut 'Paste Next'. The queue: items the user lined up to paste one after the other."
+      "comment" : "Clipboard settings: below the shortcut 'Paste Next from Queue'. The queue: items the user lined up to paste one after the other."
     },
     "Pause Saving" : {
       "comment" : "Clipboard, menu of its icon in the menu bar: a command. Nothing that is copied is saved until 'Resume Saving' is chosen."
@@ -1014,8 +1014,8 @@
     "What you copy is kept again once you resume." : {
       "comment" : "Clipboard, the panel with everything that was copied, below 'Saving is paused', above the button 'Resume Saving'."
     },
-    "When off, choosing an item only copies it." : {
-      "comment" : "Clipboard settings, tab General: below the switch 'Paste into the app you're using'."
+    "When off, items are only copied." : {
+      "comment" : "Clipboard settings, tab General: below the switch 'Paste into the app you're using'. It is about what the user chooses in the history, and about 'Paste Next' and 'Paste All' of the queue."
     },
     "With previews on, each site sees your IP address, as when you visit it. Gauge skips links that look like sign-in, password reset or local network links." : {
       "comment" : "Clipboard settings, tab Links: the note below the two switches. Don't promise that such links are never opened: Gauge can't recognize all of them."

@@ -363,5 +363,8 @@ extension Paster {
         canPaste || canCopy(kinds, plainText: plainText) ? nil : mixRefusal
     }
 
-    private var mixRefusal: ClipboardNotice { mac.hasAccessibility() ? .notTogether : .needsAccessibility }
+    /// The permission wouldn't help while the user has turned pasting off.
+    private var mixRefusal: ClipboardNotice {
+        mac.hasAccessibility() || !settings.pastes ? .notTogether : .needsAccessibility
+    }
 }
