@@ -52,18 +52,3 @@ private struct ColorButton: View {
         .accessibilityAddTraits(isChosen ? .isSelected : [])
     }
 }
-
-extension CollectionColor {
-    var name: LocalizedStringResource {
-        switch self {
-        case .red: LocalizedStringResource("Red", bundle: .clipboardFeature)
-        case .orange: LocalizedStringResource("Orange", bundle: .clipboardFeature)
-        case .yellow: LocalizedStringResource("Yellow", bundle: .clipboardFeature)
-        case .green: LocalizedStringResource("Green", bundle: .clipboardFeature)
-        case .mint: LocalizedStringResource("Mint", bundle: .clipboardFeature)
-        case .blue: LocalizedStringResource("Blue", bundle: .clipboardFeature)
-        case .purple: LocalizedStringResource("Purple", bundle: .clipboardFeature)
-        case .pink: LocalizedStringResource("Pink", bundle: .clipboardFeature)
-        }
-    }
-}

@@ -28,12 +28,26 @@ extension ClipStore {
     /// in the database. Each page that is overwritten is in SQLite's log first, so a whole history at once would need
     /// its size once more.
     static let batch = (count: 200, bytes: Int64(2_000_000))
-    /// What the log takes for a deletion: twice the bytes of the items, for each item what is changed around it in the
-    /// index, and for many items no more than this. In trials it took nine tenths of that at most.
-    private static let roomAround = (item: Int64(200_000), most: Int64(1_000_000))
-    /// Up to here a deletion is small. It needs what it takes and spares nothing, as it may be what the user does
-    /// because the disk is full.
-    private static let smallRoom: Int64 = 3_000_000
+    /// What is reckoned for the log of a deletion besides twice the bytes of the items. Each item touches pages of its
+    /// own, and at any deletion SQLite may put parts of the index together: the longer the history, the larger those
+    /// are, and with many items it happens more often. So the most for that is `mostMerging` or this share of the file,
+    /// but never more than `mostShare`, as clearing a long history is what makes room. Without ``sparedBytes`` on top
+    /// that is `mostAlone`.
+    ///
+    /// The figures are from about 3,000 measured deletions in histories of up to 25,000 items and 300 MB, and a little
+    /// more. They are no upper limits: SQLite promises none. The most that one item took was 4.6 MB, and 200 took 32
+    /// when they were from all over the history, and 17 when they were the oldest.
+    private static let roomAround = (
+        item: Int64(32_000), merging: Int64(5_500_000), mostMerging: Int64(9_000_000), share: Int64(4),
+        mostShare: Int64(15_000_000), mostAlone: Int64(25_000_000)
+    )
+    /// The log of a deletion never had more than 1.2 times what the file uses. So twice that and this is enough, and
+    /// a short history can be cleared with little room.
+    private static let roomBesideFile: Int64 = 300_000
+    /// Up to this many bytes of items a deletion is small. It needs what it takes and spares nothing, as it may be
+    /// what the user does because the disk is full. So does one that deletes larger files than that, as it makes room,
+    /// and one of a single item, as it can't be done in smaller parts.
+    private static let smallBytes: Int64 = 1_000_000
 
     /// Deletes what is older than `keepsFor` seconds, if given, then the oldest until the rest takes `limit` bytes
     /// at most, its previews and what the search needs included. Pinned items and those in a collection stay and
@@ -60,20 +74,7 @@ extension ClipStore {
     }
 
     private func cleanAll(keepsFor: TimeInterval?, limit: Int, mayRewrite: Bool) throws {
-        // The clock may have been moved back: an item from the future isn't old.
-        let oldest = keepsFor.map { now() - $0 } ?? .distantPast
-        var ids = try reading { database in
-            try database.rows(
-                """
-                SELECT id FROM (
-                    SELECT id, date, SUM(clips.byteCount + indexBytes + COALESCE(previews.byteCount, 0))
-                        OVER (ORDER BY position DESC) AS total
-                    FROM clips LEFT JOIN previews ON clip = id WHERE \(Self.isLoose) AND date >= ?1)
-                WHERE total > ?2
-                UNION ALL SELECT id FROM clips WHERE \(Self.isLoose) AND date < ?1
-                """, oldest, limit
-            ) { $0.int64(at: 0) }[...]
-        }
+        var ids = try unwanted(keepsFor: keepsFor, limit: limit, where: Self.isLoose)[...]
         while !ids.isEmpty {
             ids = try changing { database, edit in
                 let part = try firstBatch(of: ids, in: database)
@@ -89,6 +90,25 @@ extension ClipStore {
             noticeLateRewrite()
         }
         try removeLostFiles()
+    }
+
+    /// The items that are too old or too much, the oldest first. `isLoose`: which are looked at, in SQL.
+    func unwanted(keepsFor: TimeInterval?, limit: Int, where isLoose: String) throws -> [Int64] {
+        // The clock may have been moved back: an item from the future isn't old.
+        let oldest = keepsFor.map { now() - $0 } ?? .distantPast
+        return try reading { database in
+            try database.rows(
+                """
+                SELECT id, position FROM (
+                    SELECT id, position, SUM(clips.byteCount + indexBytes + COALESCE(previews.byteCount, 0))
+                        OVER (ORDER BY position DESC) AS total
+                    FROM clips LEFT JOIN previews ON clip = id WHERE \(isLoose) AND date >= ?1)
+                WHERE total > ?2
+                UNION ALL SELECT id, position FROM clips WHERE \(isLoose) AND date < ?1
+                ORDER BY position
+                """, oldest, limit
+            ) { $0.int64(at: 0) }
+        }
     }
 
     /// Whether the last rewrite is long enough ago for another.
@@ -201,12 +221,13 @@ extension ClipStore {
 
     // MARK: Parts
 
-    /// As many of `ids`, from the first on, as are deleted together.
+    /// As many of `ids`, from the first on, as are deleted together. A large one is on its own.
     func firstBatch(of ids: ArraySlice<Int64>, in database: SQLiteDatabase) throws -> [Int64] {
         var (part, bytes) = ([Int64](), Int64(0))
-        for id in ids.prefix(Self.batch.count) where bytes < Self.batch.bytes {
+        for id in ids.prefix(Self.batch.count) {
+            bytes += try size(of: id, in: database).stored
+            guard part.isEmpty || bytes <= Self.batch.bytes else { break }
             part.append(id)
-            bytes += try storedBytes(of: id, in: database)
         }
         return part
     }
@@ -218,21 +239,32 @@ extension ClipStore {
 
     /// The bytes that are to be free before `ids` are deleted.
     func room(toDelete ids: [Int64], in database: SQLiteDatabase) throws -> Int64 {
-        let bytes = try ids.reduce(0) { try $0 + storedBytes(of: $1, in: database) }
-        let taken = 2 * bytes + min(Int64(ids.count) * Self.roomAround.item, Self.roomAround.most)
-        let isSmall = taken <= Self.smallRoom && ids.count < Self.batch.count
-        return isSmall ? taken : taken + Self.sparedBytes
+        let sizes = try ids.map { try size(of: $0, in: database) }
+        let (stored, count, used) = (sizes.reduce(0) { $0 + $1.stored }, Int64(ids.count), try usedBytes(of: database))
+        let around = Self.roomAround
+        func taken(atMost most: Int64) -> Int64 {
+            let merging = min(count * around.merging, max(around.mostMerging, min(used / around.share, most)))
+            return min(2 * stored + min(count * around.item + merging, 2 * used), 2 * used + Self.roomBesideFile)
+        }
+        let alone = taken(atMost: around.mostAlone)
+        let isSmall = stored <= Self.smallBytes && ids.count < Self.batch.count
+        let makesRoom = sizes.reduce(0) { $0 + $1.inFiles } > alone
+        return isSmall || makesRoom || ids.count == 1 ? alone : taken(atMost: around.mostShare) + Self.sparedBytes
     }
 
-    /// The bytes of `id` that are in the database, and not in files.
-    private func storedBytes(of id: Int64, in database: SQLiteDatabase) throws -> Int64 {
-        let bytes = try database.rows(
+    /// The bytes of `id` that are in the database, and those in files of its own.
+    private func size(of id: Int64, in database: SQLiteDatabase) throws -> (stored: Int64, inFiles: Int64) {
+        let sizes = try database.rows(
             """
-            SELECT indexBytes + COALESCE((SELECT SUM(LENGTH(data)) FROM forms WHERE clip = clips.id), 0)
+            SELECT indexBytes, byteCount, COALESCE((SELECT SUM(LENGTH(data)) FROM forms WHERE clip = clips.id), 0),
+                COALESCE((SELECT byteCount FROM previews WHERE clip = clips.id), 0)
             FROM clips WHERE id = ?
             """, id
-        ) { $0.int64(at: 0) }
-        return bytes.first ?? 0
+        ) { row in
+            let inDatabase = row.int64(at: 2)
+            return (row.int64(at: 0) + inDatabase, row.int64(at: 1) - inDatabase + row.int64(at: 3))
+        }
+        return sizes.first ?? (0, 0)
     }
 
     /// Deletes every preview of a link, for when the user turns them off.

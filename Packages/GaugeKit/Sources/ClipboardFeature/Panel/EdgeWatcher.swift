@@ -106,7 +106,9 @@ final class EdgeWatcher {
         screens = desktop.screens()
         guard stopWatching == nil else { return }
         stopWatching = desktop.watchMoves { [weak self] in self?.moved() }
-        away = AwayObserver(workspace: desktop.workspace, locks: desktop.locks) { [weak self] in self?.endRest() }
+        away = AwayObserver(
+            workspace: desktop.workspace, locks: desktop.locks, isLocked: desktop.isLocked
+        ) { [weak self] in self?.endRest() }
     }
 
     private static func isPossible(_ dock: EdgeDesktop.Dock) -> Bool {
@@ -144,6 +146,7 @@ final class EdgeWatcher {
             hasToLeave = false
             return endRest()
         }
+        if away?.isAway == true { away?.look() }
         guard !hasToLeave, away?.isAway != true else { return }
         guard !desktop.isButtonHeld() else { return endRest() }
         if let rest, abs(pointer.x - rest.x) <= Self.trembling { return }

@@ -124,10 +124,25 @@ final class Recorder {
         get { isPausedNow }
         set {
             guard newValue != isPausedNow else { return }
+            // Whoever pauses it is done with that for now.
+            if newValue { isLedToAccess = false }
             isPausedNow = newValue
             apply()
         }
     }
+
+    /// Whether the user is being led to allowing it. Then it looks for that while it is paused too, and says what is
+    /// missing. It still saves nothing.
+    @ObservationIgnored var isLedToAccess = false {
+        didSet {
+            guard isLedToAccess != oldValue, isPausedNow, isOn, !isEnding else { return }
+            if isLedToAccess { access = currentAccess() }
+            settle()
+        }
+    }
+
+    /// Whether it cares for access now.
+    private var looksForAccess: Bool { isWatching || isOn && isLedToAccess }
 
     // MARK: Starting and stopping
 
@@ -170,7 +185,7 @@ final class Recorder {
         let now: Status =
             if !isOn {
                 .off
-            } else if isPausedNow {
+            } else if isPausedNow, !isLedToAccess || access == .allowed {
                 .paused
             } else if access != .allowed {
                 .needsAccess(access)
@@ -184,7 +199,7 @@ final class Recorder {
     }
 
     func schedule() {
-        let wanted = !isWatching || isEnding ? nil : access == .allowed ? Self.watching : Self.waiting
+        let wanted = !looksForAccess || isEnding ? nil : access == .allowed ? Self.watching : Self.waiting
         guard wanted?.interval != ticker?.interval else { return }
         ticker?.stop()
         ticker = wanted.map { wanted in
@@ -198,7 +213,7 @@ final class Recorder {
     /// Reads the clipboard once, which makes macOS ask whether Gauge may. What was read isn't kept. When macOS asks
     /// nothing, as it may with an empty clipboard, the next copy is read as well, unless ``withdraw()`` comes before.
     func askOnce() {
-        guard isWatching, access != .allowed, !hasAsked, !isEnding else { return }
+        guard looksForAccess, access != .allowed, !hasAsked, !isEnding else { return }
         // What was known may be two seconds old, and there is to be one question.
         lookForAccess()
         guard access == .notAsked else { return }
@@ -223,7 +238,8 @@ final class Recorder {
         settle()
     }
 
-    private func currentAccess() -> PasteboardAccess {
+    /// Whether macOS lets Gauge read, as it says now.
+    func currentAccess() -> PasteboardAccess {
         let access = mac.access()
         if access != .notAsked { isUnasked = false }
         return isUnasked ? .allowed : access
@@ -239,12 +255,13 @@ final class Recorder {
 
     /// Looks once, and saves what was copied since the last time. The timer calls it.
     func check() async {
-        guard isWatching, !isEnding else { return }
+        guard looksForAccess, !isEnding else { return }
         guard access == .allowed else {
             lookForAccess()
             if hasAsked, access == .notAsked, mac.changeCount() != askedCount { ask() }
             return
         }
+        guard isWatching else { return }
         // By the time it is read, another app may be in front.
         guard saving == nil else { return noticeCopy() }
         let count = mac.changeCount()

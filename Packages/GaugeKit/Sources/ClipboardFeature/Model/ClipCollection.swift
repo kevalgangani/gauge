@@ -18,6 +18,17 @@ struct ClipCollection: Identifiable, Equatable, Sendable {
         let names = ["History", "Pinned"] + translated
         return names.contains { ClipStore.folded($0) == ClipStore.folded(name) }
     }
+
+    /// Why a collection can't be called `name` beside `collections`; nil when it can. `id` is the one that is renamed,
+    /// if any.
+    static func nameError(
+        _ name: String, for id: Int64?, among collections: [ClipCollection]
+    ) -> CollectionNameError? {
+        let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        if name.isEmpty { return .empty }
+        let isTaken = collections.contains { $0.id != id && ClipStore.folded($0.name) == ClipStore.folded(name) }
+        return isTaken || isReserved(name) ? .taken : nil
+    }
 }
 
 /// The color of a collection. The words are saved, so they never change.

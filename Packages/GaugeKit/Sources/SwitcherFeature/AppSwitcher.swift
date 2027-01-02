@@ -1,4 +1,5 @@
 import GaugeUI
+import HotkeyKit
 import Observation
 import SwiftUI
 
@@ -31,6 +32,9 @@ public final class AppSwitcher: SettingsTool {
     /// Starts or stops the switcher to match its settings. Call once launch has finished: the
     /// first call also turns macOS's own shortcuts back on if an earlier run couldn't.
     public func apply() { engine.apply() }
+
+    /// The keys it answers to, in use or not, for others that are to stay off them.
+    public var hotkeys: [Hotkey] { settings.hotkeys }
 
     /// The tabs of the switcher's Settings page.
     public var tabs: [SettingsToolTab] {

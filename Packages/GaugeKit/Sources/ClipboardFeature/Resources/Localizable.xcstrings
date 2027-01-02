@@ -5,7 +5,7 @@
       "comment" : "Clipboard, the panel with everything that was copied, Quick Look, which shows an item large: beside the title, when several files were copied at once: the number of the file that is shown, and how many there are, such as '1 of 3'."
     },
     "%lld items" : {
-      "comment" : "Clipboard, the panel with everything that was copied, in the corner at the bottom: how many items the list has.",
+      "comment" : "Clipboard: how many items a list has. In the panel with everything that was copied, in the corner at the bottom. In its settings below the name of a collection.",
       "localizations" : {
         "en" : {
           "variations" : {
@@ -20,6 +20,52 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "%lld items"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld items in History will be deleted soon. You can't undo this." : {
+      "comment" : "Clipboard settings, tab Collections: the question before a collection is deleted, below what happens to its items: how many items are too old or too much then. They can be from the collection, or older ones that weren't in it. 'History' is the list of everything that was copied.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld item in History will be deleted soon. You can't undo this."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld items in History will be deleted soon. You can't undo this."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld items, %@" : {
+      "comment" : "Clipboard settings, tab General: below 'Clear history': how many items there are that aren't kept for good, and how much room they take, as in '38 items, 24 MB'.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld item, %2$@"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld items, %2$@"
                 }
               }
             }
@@ -50,14 +96,44 @@
         }
       }
     },
+    "1 day" : {
+      "comment" : "Clipboard settings, tab General: a choice of the menu 'Keep items for'."
+    },
+    "1 month" : {
+      "comment" : "Clipboard settings, tab General: a choice of the menu 'Keep items for'."
+    },
+    "1 week" : {
+      "comment" : "Clipboard settings, tab General: a choice of the menu 'Keep items for'."
+    },
+    "3 months" : {
+      "comment" : "Clipboard settings, tab General: a choice of the menu 'Keep items for'."
+    },
     "A collection needs a name." : {
-      "comment" : "Clipboard, the panel with everything that was copied, dialog for a new collection: why the button 'Create' is off, while the field is empty."
+      "comment" : "In Clipboard, the dialogs that make a collection, in the panel with everything that was copied and in the settings, tab Collections, where one can also be renamed: why the button 'Create' or 'Rename' is off, while the field is empty."
+    },
+    "A comma" : {
+      "comment" : "Clipboard settings, tab General: a choice of the menu 'Between several items, put'."
+    },
+    "A new line" : {
+      "comment" : "Clipboard settings, tab General: a choice of the menu 'Between several items, put'."
+    },
+    "A space" : {
+      "comment" : "Clipboard settings, tab General: a choice of the menu 'Between several items, put'. The space character."
     },
     "Actions" : {
       "comment" : "Clipboard, the panel with everything that was copied, the line of keys at the bottom: what ⌘K does. It opens the menu with everything that can be done with the selected items. Also a button."
     },
+    "Add" : {
+      "comment" : "Clipboard settings, tab Privacy: the button beside the field 'Word or phrase'."
+    },
+    "Add Apps" : {
+      "comment" : "Clipboard settings, tab Privacy: a button below the list of apps. It opens a panel to choose apps."
+    },
     "Add to Queue" : {
       "comment" : "Clipboard, the panel with everything that was copied, menu of a card, and read by VoiceOver: a command. Puts the items at the end of the queue, from which they are pasted one after the other."
+    },
+    "Add Word" : {
+      "comment" : "Clipboard settings, tab Privacy: read by VoiceOver for the button 'Add' beside the field 'Word or phrase'."
     },
     "All types" : {
       "comment" : "Clipboard, the panel with everything that was copied, the menu that limits the list to one kind: all kinds are shown."
@@ -67,6 +143,12 @@
     },
     "Allow it in System Settings, under %@." : {
       "comment" : "Clipboard, a notice on the screen for a few seconds, second line, below 'Gauge can't paste these together yet'. %@ is the list in System Settings > Privacy & Security, by macOS's own name: 'Accessibility', or 'System & App Protection Override' in newer versions."
+    },
+    "Allowed" : {
+      "comment" : "Clipboard settings, tab General: in a row about a permission, behind a tick: macOS lets Gauge do this."
+    },
+    "Always paste as plain text" : {
+      "comment" : "Clipboard settings, tab General: a switch."
     },
     "Always Show" : {
       "comment" : "Clipboard, the panel with everything that was copied, menu of a card, and read by VoiceOver: a command for a hidden text, one that looks like a password. From then on it is no longer hidden. 'Show Hidden Text' beside it shows it only until the panel closes."
@@ -106,17 +188,20 @@
     "As plain text" : {
       "comment" : "Clipboard, the panel with everything that was copied, the line of keys at the bottom: what ⇧↩ does. It pastes the item without its fonts, colors and sizes. Short."
     },
-    "Blue" : {
-      "comment" : "Clipboard, the panel with everything that was copied, dialog for a new collection: name of a color to choose, read by VoiceOver."
+    "Between several items, put" : {
+      "comment" : "Clipboard settings, tab General: a menu with 'A new line', 'A space', 'A comma' and 'Nothing'. What stands between several items that are pasted at once as one text."
     },
-    "Can't be found" : {
-      "comment" : "Clipboard, the panel with everything that was copied, on a card: below the names of files that were copied and have been moved or deleted since. They can't be pasted."
+    "Blue" : {
+      "comment" : "In Clipboard, the dialogs that make a collection, in the panel with everything that was copied and in the settings, tab Collections, where one can also be renamed: name of a color to choose, read by VoiceOver."
     },
     "can't be found" : {
       "comment" : "Clipboard, the panel with everything that was copied. VoiceOver says it as a part of a card, between commas, as in 'Link, Destinations on the rise, from Safari, 2 minutes ago': the copied files were moved or deleted."
     },
+    "Can't be found" : {
+      "comment" : "Clipboard, the panel with everything that was copied, on a card: below the names of files that were copied and have been moved or deleted since. They can't be pasted."
+    },
     "Cancel" : {
-      "comment" : "Clipboard, a button that closes a question and changes nothing: in the dialogs of the panel with everything that was copied, and in the settings, tab Links, before previews of links are turned on."
+      "comment" : "Clipboard, a button that closes a question or a dialog and changes nothing: in the panel with everything that was copied, and in the settings."
     },
     "Choose **Allow** for Gauge under Paste from Other Apps. Until then, nothing is saved." : {
       "comment" : "Clipboard, the sheet about macOS's permission to read what other apps copy, second step, above the button 'Open System Settings'. 'Paste from Other Apps' is a list in System Settings under Privacy & Security and 'Allow' a choice there: use macOS's own words for both. Keep the asterisks, which make the word bold. Also in the panel, below 'Not saving yet'."
@@ -124,8 +209,23 @@
     "Choose Show Hidden Text first." : {
       "comment" : "Clipboard, a short note on the screen after a key did nothing: the line under 'This item is hidden'. 'Show Hidden Text' is a command in the menu of the item; use the same words."
     },
+    "Clear History" : {
+      "comment" : "Clipboard settings, tab General: the question after 'Clear History…': the button that deletes the items."
+    },
+    "Clear history" : {
+      "comment" : "Clipboard settings, tab General: name of a row, with the button 'Clear History…' and how much there is below it."
+    },
+    "Clear history?" : {
+      "comment" : "Clipboard settings, tab General: title of the question after 'Clear History…'."
+    },
+    "Clear History…" : {
+      "comment" : "Clipboard settings, tab General: a button. It asks first whether everything that was copied is to be deleted."
+    },
     "Clipboard" : {
       "comment" : "Clipboard, the icon in the menu bar and the window with the history: what VoiceOver calls them. The name of the tool that keeps what was copied."
+    },
+    "Clipboard is off: nothing new is saved, and what was saved before is kept." : {
+      "comment" : "Clipboard settings, tab General: below the row 'Clear history', while the tool is off. 'Clipboard' is the tool's name."
     },
     "Clipboard Settings" : {
       "comment" : "Clipboard, the panel with everything that was copied: the button with a gear. Its tooltip, and what VoiceOver calls it."
@@ -136,14 +236,17 @@
     "Collection" : {
       "comment" : "Clipboard, the panel with everything that was copied, menu of a card: a heading above the names of the user's collections. Choosing one puts the item into it. A collection: items the user keeps together."
     },
+    "Collections" : {
+      "comment" : "Clipboard settings: the third tab, in the toolbar, about the lists the user makes to keep items together."
+    },
     "Color" : {
-      "comment" : "Clipboard, the panel with everything that was copied. VoiceOver says it first of a card: the kind of item. In lists of kinds the same words are in the plural. Also read for the group of buttons that choose the color of a new collection."
+      "comment" : "Clipboard, a noun in the singular. In the panel with everything that was copied, VoiceOver says it first of a card: the kind of item. In lists of kinds the same words are in the plural. Also in the dialogs that make a collection, in the panel and in the settings: the label of the choice of its color."
     },
     "Colors" : {
       "comment" : "Clipboard, the panel with everything that was copied, the menu that limits the list to one kind: copied colors."
     },
     "Continue" : {
-      "comment" : "Clipboard, the sheet about macOS's permission to read what other apps copy: the button of its first step. macOS then asks its question. Also in the panel with everything that was copied, below the same words about that question."
+      "comment" : "Clipboard, the sheet about macOS's permission to read what other apps copy: the button of its first step. macOS then asks its question. Also in the panel with everything that was copied, below the same words about that question, and in Clipboard's settings, in the row 'Paste from Other Apps', where it opens that sheet."
     },
     "Copied items" : {
       "comment" : "Clipboard, the panel with everything that was copied: what VoiceOver calls the row of cards."
@@ -154,6 +257,9 @@
     "Copy" : {
       "comment" : "Clipboard, the panel with everything that was copied, menu of a card, and read by VoiceOver: a command. Also in the line of keys at the bottom, as what ⌘C does."
     },
+    "Copy and Paste" : {
+      "comment" : "Clipboard settings, tab General: heading of a group of settings."
+    },
     "Copy something in any app and it appears here." : {
       "comment" : "Clipboard, the panel with everything that was copied, below 'Nothing copied yet'."
     },
@@ -163,14 +269,20 @@
     "Copy them one at a time." : {
       "comment" : "Clipboard, a short note on the screen after a key did nothing: the line under \"These can't be copied together\"."
     },
+    "Counting items…" : {
+      "comment" : "Clipboard settings, tab Collections: the question before a collection is deleted, below what happens to its items: shown until Gauge knows how many items will be deleted soon."
+    },
     "Create" : {
-      "comment" : "Clipboard, the panel with everything that was copied, button of the dialog 'New collection'."
+      "comment" : "In Clipboard, the dialogs that make a collection, in the panel with everything that was copied and in the settings, tab Collections, where one can also be renamed: the button that makes the collection."
     },
     "current item" : {
       "comment" : "Clipboard, the panel with everything that was copied. VoiceOver says it after a card when several are selected: the one the arrow keys move from, and not only one of the selected ones."
     },
     "Delete" : {
       "comment" : "Clipboard, the panel with everything that was copied, menu of a card, and read by VoiceOver: a command. Deletes the items from the history."
+    },
+    "Delete %@" : {
+      "comment" : "Clipboard settings, tab Collections: read by VoiceOver for the button 'Delete…'. %@ is the name of the collection."
     },
     "Delete %lld items?" : {
       "comment" : "Clipboard, the panel with everything that was copied, title of the dialog that asks before several items are deleted. Always more than one.",
@@ -195,6 +307,18 @@
         }
       }
     },
+    "Delete Collection" : {
+      "comment" : "Clipboard settings, tab Collections: the question after 'Delete…': the button that deletes the collection."
+    },
+    "Delete “%@”?" : {
+      "comment" : "Clipboard settings, tab Collections: title of the question after 'Delete…'. %@ is the name of the collection."
+    },
+    "Delete…" : {
+      "comment" : "Clipboard settings, tab Collections: a button in the row of a collection. It asks first."
+    },
+    "Don't save" : {
+      "comment" : "Clipboard settings, tab Privacy: a choice of the menu 'Text that looks like a password, key or card number'."
+    },
     "Done" : {
       "comment" : "Clipboard, the sheet about macOS's permission to read what other apps copy: the button of its last step, which closes it."
     },
@@ -210,8 +334,14 @@
     "Edit…" : {
       "comment" : "Clipboard, the panel with everything that was copied, menu of a card, and read by VoiceOver: a command. Opens a dialog to change the text."
     },
+    "Everything is kept on this Mac only." : {
+      "comment" : "Clipboard settings, tab General: below the group 'History'. What was copied is never sent anywhere."
+    },
     "Files" : {
       "comment" : "Clipboard, the panel with everything that was copied. VoiceOver says it first of a card: the kind of item. In lists of kinds the same words are in the plural. Also in the menu that limits the list to one kind."
+    },
+    "Forever" : {
+      "comment" : "Clipboard settings, tab General: a choice of the menu 'Keep items for'."
     },
     "from %@" : {
       "comment" : "Clipboard, the panel with everything that was copied. VoiceOver says it as a part of a card, between commas, as in 'Link, Destinations on the rise, from Safari, 2 minutes ago': the app it was copied in. %@ is the app's name, such as 'Safari'."
@@ -221,6 +351,15 @@
     },
     "Gauge can't paste these together yet" : {
       "comment" : "Clipboard, a notice on the screen for a few seconds, first line: the user chose several items, such as a picture and a text, that can't be on the clipboard together, and Gauge may not press keys yet to paste them one after another."
+    },
+    "Gauge can't read it right now." : {
+      "comment" : "Clipboard settings, tab General: below 'Clear history', in place of how many items there are. 'It' is the history."
+    },
+    "Gauge can't read your collections right now." : {
+      "comment" : "Clipboard settings, tab Collections: a warning in place of the list."
+    },
+    "Gauge can't recognize every one." : {
+      "comment" : "Clipboard settings, tab Privacy: below 'Text that looks like a password, key or card number'. Not every password, key or card number is recognized."
     },
     "Gauge can't save right now" : {
       "comment" : "Clipboard, the sheet about macOS's permission to read what other apps copy: title in place of 'Gauge now saves what you copy' when macOS allows it but the history can't be written, as on a full disk. VoiceOver says it too."
@@ -253,7 +392,7 @@
       "comment" : "Clipboard settings: the first tab, in the toolbar."
     },
     "Green" : {
-      "comment" : "Clipboard, the panel with everything that was copied, dialog for a new collection: name of a color to choose, read by VoiceOver."
+      "comment" : "In Clipboard, the dialogs that make a collection, in the panel with everything that was copied and in the settings, tab Collections, where one can also be renamed: name of a color to choose, read by VoiceOver."
     },
     "Hidden item" : {
       "comment" : "Clipboard, the panel with everything that was copied, on a card: what it is, when its content isn't shown because it looks like a password. VoiceOver says it too."
@@ -264,11 +403,20 @@
     "Hidden text" : {
       "comment" : "Clipboard, the panel with everything that was copied, on a card: what it is, when the text isn't shown because it looks like a password. VoiceOver says it too."
     },
+    "Hide history from screen sharing and screenshots" : {
+      "comment" : "Clipboard settings, tab Privacy: a switch."
+    },
+    "Hide in history" : {
+      "comment" : "Clipboard settings, tab Privacy: a choice of the menu 'Text that looks like a password, key or card number'. It is saved, and the history shows dots."
+    },
     "Hide Message" : {
       "comment" : "Clipboard, the panel with everything that was copied, the line below the items: a small button, shown as a cross, that puts away the message that the history couldn't be cleared. Its name is shown when the pointer rests on it, and read by VoiceOver."
     },
     "History" : {
-      "comment" : "Clipboard, the name of the list with everything that was copied, beside 'Pinned' and the user's own collections. No collection can have this name."
+      "comment" : "Clipboard, the name of the list with everything that was copied, beside 'Pinned' and the user's own collections. No collection can have this name. Also the heading of a group in Clipboard's settings."
+    },
+    "Hold the pointer at the bottom edge, beside the Dock. A full Dock leaves little of it free." : {
+      "comment" : "Clipboard settings, tab General: below the switch 'Open at the edge of the screen'. 'It' is the edge: where the Dock is, nothing opens."
     },
     "Image" : {
       "comment" : "Clipboard, the panel with everything that was copied. VoiceOver says it first of a card: the kind of item. In lists of kinds the same words are in the plural."
@@ -276,14 +424,44 @@
     "Images" : {
       "comment" : "Clipboard, the panel with everything that was copied, the menu that limits the list to one kind: copied pictures."
     },
+    "Images are read on this Mac." : {
+      "comment" : "Clipboard settings, tab General: below the switch 'Search text in images'. Nothing is sent anywhere for that."
+    },
     "in %@" : {
       "comment" : "Clipboard, the panel with everything that was copied. VoiceOver says it as a part of a card, between commas, as in 'Link, Destinations on the rise, from Safari, 2 minutes ago': the collection it is in. %@ is the name the user gave that, such as 'Travel'."
+    },
+    "In upper or lower case, and also as a part of longer words." : {
+      "comment" : "Clipboard settings, tab Privacy: below the list of words. How they are looked for in a text: 'art' is also found in 'Party'."
     },
     "It may read what you copy, but can't write its history. It tries again each time you copy." : {
       "comment" : "Clipboard, the sheet about macOS's permission to read what other apps copy: below the title 'Gauge can't save right now'. 'It' is Gauge."
     },
+    "Items in a collection are kept until you delete them, and still appear in History." : {
+      "comment" : "Clipboard settings, tab Collections: below the list. History is the list with everything that was copied."
+    },
+    "Its items stay in History, but are no longer kept for good. Items older than 1 day are deleted, and the oldest ones when the history takes more than %@. Pinned items stay." : {
+      "comment" : "Clipboard settings, tab Collections: the question before a collection is deleted: what happens to its items when 'Keep items for' is '1 day'. 'History' is the list of everything that was copied. The placeholder is a size, as in '500 MB'."
+    },
+    "Its items stay in History, but are no longer kept for good. Items older than 1 month are deleted, and the oldest ones when the history takes more than %@. Pinned items stay." : {
+      "comment" : "Clipboard settings, tab Collections: the question before a collection is deleted: what happens to its items when 'Keep items for' is '1 month'. 'History' is the list of everything that was copied. The placeholder is a size, as in '500 MB'."
+    },
+    "Its items stay in History, but are no longer kept for good. Items older than 1 week are deleted, and the oldest ones when the history takes more than %@. Pinned items stay." : {
+      "comment" : "Clipboard settings, tab Collections: the question before a collection is deleted: what happens to its items when 'Keep items for' is '1 week'. 'History' is the list of everything that was copied. The placeholder is a size, as in '500 MB'."
+    },
+    "Its items stay in History, but are no longer kept for good. Items older than 3 months are deleted, and the oldest ones when the history takes more than %@. Pinned items stay." : {
+      "comment" : "Clipboard settings, tab Collections: the question before a collection is deleted: what happens to its items when 'Keep items for' is '3 months'. 'History' is the list of everything that was copied. The placeholder is a size, as in '500 MB'."
+    },
+    "Its items stay in History, but are no longer kept for good. The oldest ones are deleted when the history takes more than %@. Pinned items stay." : {
+      "comment" : "Clipboard settings, tab Collections: the question before a collection is deleted: what happens to its items when 'Keep items for' is 'Forever'. 'History' is the list of everything that was copied. The placeholder is a size, as in '500 MB'."
+    },
     "Its name will be removed." : {
       "comment" : "Clipboard, the panel with everything that was copied, dialog 'Rename item', under the empty field: what the button 'Rename' does now."
+    },
+    "Keep items for" : {
+      "comment" : "Clipboard settings, tab General: a menu with times, from '1 day' to 'Forever'. Items that are older are deleted."
+    },
+    "Leaves out fonts, colors and sizes." : {
+      "comment" : "Clipboard settings, tab General: below the switch 'Always paste as plain text'."
     },
     "Link" : {
       "comment" : "Clipboard, the panel with everything that was copied. VoiceOver says it first of a card: the kind of item. In lists of kinds the same words are in the plural."
@@ -306,32 +484,62 @@
     "macOS will ask you whether it may. After that, one switch in System Settings is needed." : {
       "comment" : "Clipboard, the sheet about macOS's permission to read what other apps copy: below the title 'Gauge needs to read what you copy'. 'It' is Gauge."
     },
+    "Make one to keep items that belong together." : {
+      "comment" : "Clipboard settings, tab Collections: below 'No collections'. 'One' is a collection."
+    },
     "Make room on your disk, then clear it again." : {
       "comment" : "Clipboard, second line, below 'Your history couldn't be cleared'. 'It' is the history."
     },
     "Mint" : {
-      "comment" : "Clipboard, the panel with everything that was copied, dialog for a new collection: name of a color to choose, read by VoiceOver."
+      "comment" : "In Clipboard, the dialogs that make a collection, in the panel with everything that was copied and in the settings, tab Collections, where one can also be renamed: name of a color to choose, read by VoiceOver."
     },
     "Move to %@" : {
       "comment" : "Clipboard, the panel with everything that was copied, a command VoiceOver offers for a card: puts the item into a collection. %@ is the name the user gave that, such as 'Travel'."
     },
     "Name" : {
-      "comment" : "Clipboard, the panel with everything that was copied, its dialogs, above the field for the name of an item or a collection, and read by VoiceOver."
+      "comment" : "Clipboard, the dialogs of the panel with everything that was copied, and of the settings, tab Collections: the label of the field for the name of an item or a collection. Also read by VoiceOver."
     },
-    "New Collection" : {
-      "comment" : "Clipboard, the panel with everything that was copied: the button with a plus after the names of the collections. Its tooltip, and what VoiceOver calls it."
+    "Needed to paste for you." : {
+      "comment" : "Clipboard settings, tab General: below the name of the permission with which Gauge may press keys in other apps."
+    },
+    "Needed to paste for you. Without it, items are only copied." : {
+      "comment" : "Clipboard settings, tab General: below the name of the permission with which Gauge may press keys in other apps, while macOS doesn't allow it."
+    },
+    "Needed to save what you copy." : {
+      "comment" : "Clipboard settings, tab General: below 'Paste from Other Apps'."
+    },
+    "Never save text with these words" : {
+      "comment" : "Clipboard settings, tab Privacy: heading of a list of words."
+    },
+    "Never save what is copied from these apps" : {
+      "comment" : "Clipboard settings, tab Privacy: heading of a list of apps."
+    },
+    "Never saves what an app marks as confidential or temporary." : {
+      "comment" : "Clipboard settings, tab Privacy: below the switch 'Passwords and private items'. The app something is copied from can mark it so."
     },
     "New collection" : {
       "comment" : "Clipboard, the panel with everything that was copied, title of the dialog that makes a collection, a list of items with a name and a color."
     },
+    "New Collection" : {
+      "comment" : "Clipboard, the panel with everything that was copied: the button with a plus after the names of the collections, its tooltip and what VoiceOver calls it. Also the title of the dialog that makes a collection, there and in the settings, tab Collections: a list of items with a name and a color."
+    },
     "New Collection…" : {
-      "comment" : "Clipboard, the panel with everything that was copied, menu of a card, and read by VoiceOver: a command. Opens a dialog to make a collection, and puts the items into it."
+      "comment" : "Clipboard, a command that opens a dialog for the name and color of a new collection. In the panel with everything that was copied, in the menu of a card and read by VoiceOver: it also puts the items into it. In Clipboard's settings, tab Collections: a button."
     },
     "New items aren't being saved" : {
       "comment" : "Clipboard, the panel with everything that was copied: something is wrong, and what is copied now isn't kept. In place of the cards when there are none, or in the line at the bottom, where it has to be short."
     },
     "Next File" : {
       "comment" : "Clipboard, the panel with everything that was copied, Quick Look, which shows an item large: button beside '1 of 3', read by VoiceOver. Several files were copied at once."
+    },
+    "No collections" : {
+      "comment" : "Clipboard settings, tab Collections: in place of the list while there are none."
+    },
+    "No items" : {
+      "comment" : "Clipboard settings, tab General: below 'Clear history', in place of how many items there are."
+    },
+    "No items will be deleted soon." : {
+      "comment" : "Clipboard settings, tab Collections: the question before a collection is deleted, below what happens to its items: none of them is too old or too much then."
     },
     "No matches" : {
       "comment" : "Clipboard, the panel with everything that was copied: nothing was found by the search, or there is nothing of the chosen kind."
@@ -342,11 +550,20 @@
     "Not saving yet" : {
       "comment" : "Clipboard, the panel with everything that was copied: macOS doesn't let Gauge read what is copied. In place of the cards when there are none, or in the line at the bottom, beside a button that helps."
     },
+    "Not saving yet. Gauge needs this to read what you copy." : {
+      "comment" : "Clipboard settings, tab General: below 'Paste from Other Apps', while macOS doesn't allow it."
+    },
+    "Nothing" : {
+      "comment" : "Clipboard settings, tab General: a choice of the menu 'Between several items, put'."
+    },
     "Nothing copied yet" : {
       "comment" : "Clipboard, the panel with everything that was copied: there is nothing in it."
     },
     "Nothing pinned" : {
       "comment" : "Clipboard, the panel with everything that was copied: the list 'Pinned' is empty."
+    },
+    "Off while the Dock is hidden at the bottom edge, as the Dock comes out there." : {
+      "comment" : "Clipboard settings, tab General: below the switch 'Open at the edge of the screen', why it is off and can't be turned on. macOS hides the Dock by itself and shows it when the pointer is at that edge."
     },
     "Only text, links and colors can." : {
       "comment" : "Clipboard, a short note on the screen after a key did nothing: the line under \"This can't be edited\". These are the kinds of items that can be edited."
@@ -357,14 +574,20 @@
     "Only the plain text is saved. Its fonts and colors are removed." : {
       "comment" : "Clipboard, the panel with everything that was copied, dialog 'Edit text', under the text. The item was copied with fonts and colors, and saving keeps only the letters."
     },
+    "Open at the edge of the screen" : {
+      "comment" : "Clipboard settings, tab General: a switch. The history opens when the pointer rests at the bottom edge of the screen."
+    },
     "Open Link" : {
       "comment" : "Clipboard, the panel with everything that was copied, menu of a card, and read by VoiceOver: a command for a link. Opens the page in the browser."
     },
     "Open System Settings" : {
-      "comment" : "Clipboard, the sheet about macOS's permission to read what other apps copy: the button of its second step. It opens the list 'Paste from Other Apps'. Also in the panel with everything that was copied, beside 'Not saving yet'."
+      "comment" : "Clipboard, the sheet about macOS's permission to read what other apps copy: the button of its second step. It opens the list 'Paste from Other Apps'. Also in the panel with everything that was copied, beside 'Not saving yet', and in Clipboard's settings, in the rows about permissions."
     },
     "Orange" : {
-      "comment" : "Clipboard, the panel with everything that was copied, dialog for a new collection: name of a color to choose, read by VoiceOver."
+      "comment" : "In Clipboard, the dialogs that make a collection, in the panel with everything that was copied and in the settings, tab Collections, where one can also be renamed: name of a color to choose, read by VoiceOver."
+    },
+    "Passwords and private items" : {
+      "comment" : "Clipboard settings, tab Privacy: a switch. While it is on, these aren't saved."
     },
     "Paste" : {
       "comment" : "Clipboard, the panel with everything that was copied, menu of a card, and read by VoiceOver: a command. Pastes the item into the app in use. Also in the line of keys at the bottom, as what ↩ does."
@@ -395,7 +618,13 @@
     "Paste as Plain Text" : {
       "comment" : "Clipboard, the panel with everything that was copied, menu of a card, and read by VoiceOver: a command. Pastes the items without their fonts, colors and sizes."
     },
-    "Paste Next" : {
+    "Paste from Other Apps" : {
+      "comment" : "Clipboard settings, tab General: name of a permission, as macOS calls it in System Settings > Privacy & Security."
+    },
+    "Paste into the app you're using" : {
+      "comment" : "Clipboard settings, tab General: a switch. An item chosen in the history is pasted right away."
+    },
+    "Paste Next from Queue" : {
       "comment" : "Clipboard: title of a keyboard shortcut in Settings. It pastes the next of the items the user has lined up in a queue."
     },
     "Paste them one at a time." : {
@@ -407,6 +636,9 @@
     "Pause Saving" : {
       "comment" : "Clipboard, menu of its icon in the menu bar: a command. Nothing that is copied is saved until 'Resume Saving' is chosen."
     },
+    "Permissions" : {
+      "comment" : "Clipboard settings, tab General: heading of the rows about what macOS lets Gauge do."
+    },
     "Pin" : {
       "comment" : "Clipboard, the panel with everything that was copied, menu of a card, and read by VoiceOver: a command. A pinned item is kept until the user deletes it."
     },
@@ -414,19 +646,51 @@
       "comment" : "Clipboard, the panel with everything that was copied, below 'Nothing pinned'."
     },
     "Pink" : {
-      "comment" : "Clipboard, the panel with everything that was copied, dialog for a new collection: name of a color to choose, read by VoiceOver."
-    },
-    "Pinned" : {
-      "comment" : "Clipboard, the name of the list with the items the user pinned, beside 'History' and the user's own collections. No collection can have this name."
+      "comment" : "In Clipboard, the dialogs that make a collection, in the panel with everything that was copied and in the settings, tab Collections, where one can also be renamed: name of a color to choose, read by VoiceOver."
     },
     "pinned" : {
       "comment" : "Clipboard, the panel with everything that was copied. VoiceOver says it as a part of a card, between commas, as in 'Link, Destinations on the rise, from Safari, 2 minutes ago': the user pinned it, so it is kept."
     },
+    "Pinned" : {
+      "comment" : "Clipboard, the name of the list with the items the user pinned, beside 'History' and the user's own collections. No collection can have this name."
+    },
+    "Pinned items and collections stay until you delete them." : {
+      "comment" : "Clipboard settings, tab General: below the menu 'Keep items for'. Those are never deleted for their age."
+    },
+    "Pinned or in collections: %lld items, %@" : {
+      "comment" : "Clipboard settings, tab General: below 'Clear history' and how many items there are: how many more are kept for good, and how much room they take, as in 'Pinned or in collections: 5 items, 24 MB'.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Pinned or in collections: %1$lld item, %2$@"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Pinned or in collections: %1$lld items, %2$@"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Play a sound when something is copied" : {
+      "comment" : "Clipboard settings, tab General: a switch."
+    },
     "Previous File" : {
       "comment" : "Clipboard, the panel with everything that was copied, Quick Look, which shows an item large: button beside '1 of 3', read by VoiceOver. Several files were copied at once."
     },
+    "Privacy" : {
+      "comment" : "Clipboard settings: the fourth tab, in the toolbar, about what is never saved and who can see the history."
+    },
     "Purple" : {
-      "comment" : "Clipboard, the panel with everything that was copied, dialog for a new collection: name of a color to choose, read by VoiceOver."
+      "comment" : "In Clipboard, the dialogs that make a collection, in the panel with everything that was copied and in the settings, tab Collections, where one can also be renamed: name of a color to choose, read by VoiceOver."
     },
     "Queue" : {
       "comment" : "Clipboard, the panel with everything that was copied: a button that is on or off. It opens a small box with the items that are to be pasted one after the other, and everything copied while that is open joins them."
@@ -438,7 +702,7 @@
       "comment" : "Clipboard, the panel with everything that was copied, the line of keys at the bottom: what ⌘1 to ⌘9 do. Each pastes one of the first nine items. Short."
     },
     "Red" : {
-      "comment" : "Clipboard, the panel with everything that was copied, dialog for a new collection: name of a color to choose, read by VoiceOver."
+      "comment" : "In Clipboard, the dialogs that make a collection, in the panel with everything that was copied and in the settings, tab Collections, where one can also be renamed: name of a color to choose, read by VoiceOver."
     },
     "Refresh Preview" : {
       "comment" : "Clipboard, the panel with everything that was copied, menu of a card, and read by VoiceOver: a command for a link. Gets the title and picture of the page again."
@@ -450,13 +714,19 @@
       "comment" : "Clipboard settings, tab Links: a switch. 'Tracking' is the part of a web address that only tells the site where its visitor came from."
     },
     "Rename" : {
-      "comment" : "Clipboard, the panel with everything that was copied, button of the dialog 'Rename item'."
+      "comment" : "Clipboard, a button that gives something the name that was typed: in the panel with everything that was copied, dialog 'Rename item', and in the settings, tab Collections, dialog 'Rename Collection', where it also gives the color."
+    },
+    "Rename %@" : {
+      "comment" : "Clipboard settings, tab Collections: read by VoiceOver for the button 'Rename…'. %@ is the name of the collection."
+    },
+    "Rename Collection" : {
+      "comment" : "Clipboard settings, tab Collections, the dialog that makes a collection or renames one: its title for one that is there."
     },
     "Rename item" : {
       "comment" : "Clipboard, the panel with everything that was copied, title of the dialog that gives an item a name."
     },
     "Rename…" : {
-      "comment" : "Clipboard, the panel with everything that was copied, menu of a card, and read by VoiceOver: a command. Opens a dialog to give the item a name."
+      "comment" : "Clipboard, a command that opens a dialog for a new name. In the panel with everything that was copied, in the menu of a card and read by VoiceOver: for the name of the item. In Clipboard's settings, tab Collections, a button in the row of a collection: for its name and color."
     },
     "Resume Saving" : {
       "comment" : "Clipboard, menu of its icon in the menu bar: a command, in place of 'Pause Saving' while that is so. Also a button in the panel, beside 'Saving is paused'."
@@ -467,6 +737,9 @@
     "Save" : {
       "comment" : "Clipboard, the panel with everything that was copied, button of the dialog 'Edit text'."
     },
+    "Save as usual" : {
+      "comment" : "Clipboard settings, tab Privacy: a choice of the menu 'Text that looks like a password, key or card number'."
+    },
     "Saving is paused" : {
       "comment" : "Clipboard, the panel with everything that was copied: the user chose 'Pause Saving'. In place of the cards when there are none, or in the line at the bottom, beside the button 'Resume Saving'."
     },
@@ -475,6 +748,9 @@
     },
     "Search copied items" : {
       "comment" : "Clipboard, the panel with everything that was copied: what VoiceOver calls the search field."
+    },
+    "Search text in images" : {
+      "comment" : "Clipboard settings, tab General: a switch. Gauge reads the text in copied pictures, so that the search finds them."
     },
     "Select only that one." : {
       "comment" : "Clipboard, a short note on the screen after a key did nothing: the line under 'That works with one item at a time'."
@@ -506,6 +782,12 @@
     "Show previews of links?" : {
       "comment" : "Clipboard settings, tab Links: the question before previews of links are turned on. Its title."
     },
+    "Some apps that record the screen may still show it." : {
+      "comment" : "Clipboard settings, tab Privacy: below the switch 'Hide history from screen sharing and screenshots'. 'It' is the history."
+    },
+    "Some items in History may be deleted soon. You can't undo this." : {
+      "comment" : "Clipboard settings, tab Collections: the question before a collection is deleted, below what happens to its items: Gauge couldn't count how many items are too old or too much then. 'History' is the list of everything that was copied."
+    },
     "Takes out parts such as utm_source and fbclid when you paste." : {
       "comment" : "Clipboard settings, tab Links: below the switch 'Remove tracking from links'. utm_source and fbclid are names in web addresses and stay as they are."
     },
@@ -518,17 +800,20 @@
     "text in image: %@" : {
       "comment" : "Clipboard, the panel with everything that was copied. VoiceOver says it as a part of a card, between commas, as in 'Link, Destinations on the rise, from Safari, 2 minutes ago': the words the search found in a picture. %@ is the text with those words."
     },
+    "Text that looks like a password, key or card number" : {
+      "comment" : "Clipboard settings, tab Privacy: a menu with 'Hide in history', 'Don't save' and 'Save as usual'. A key is one for a program or a service, such as an API key."
+    },
     "That couldn't be copied" : {
       "comment" : "Clipboard, a notice on the screen for a few seconds: what the user chose couldn't be put on the clipboard."
     },
     "That couldn't be saved. Try again." : {
-      "comment" : "Clipboard, the panel with everything that was copied, its dialogs, under the field: saving didn't work, such as when the disk is full."
+      "comment" : "Clipboard, the dialogs of the panel with everything that was copied, and of the settings, tab Collections, under the field: saving didn't work, such as when the disk is full. What was typed is still there."
     },
     "That didn't work" : {
       "comment" : "Clipboard, the panel with everything that was copied, in the line at the bottom: what the user chose last, such as pinning or copying an item, couldn't be done."
     },
     "That name is already used." : {
-      "comment" : "Clipboard, the panel with everything that was copied, dialog for a new collection: why the button 'Create' is off. Another collection has this name, or it is 'History' or 'Pinned'."
+      "comment" : "In Clipboard, the dialogs that make a collection, in the panel with everything that was copied and in the settings, tab Collections, where one can also be renamed: why the button 'Create' or 'Rename' is off. Another collection has this name, or it is 'History' or 'Pinned'."
     },
     "That works with one item at a time" : {
       "comment" : "Clipboard, a short note on the screen after a key did nothing: title. Several items are selected, and only one can be edited at once."
@@ -556,11 +841,20 @@
         }
       }
     },
+    "The collection couldn't be deleted. Try again." : {
+      "comment" : "Clipboard settings, tab Collections: a warning below the list."
+    },
     "The files can't be found" : {
       "comment" : "Clipboard, a notice on the screen for a few seconds, and the reason why 'Paste' and other commands are off: the files of the chosen items were deleted or moved to the Trash, or are on a disk that isn't connected. It can be one file."
     },
     "The history can't be read" : {
       "comment" : "Clipboard, the panel with everything that was copied: something is wrong, and the items can't be shown. In place of the cards when there are none, or in the line at the bottom, beside the button 'Try Again'."
+    },
+    "The oldest items go first, but no pinned ones and none in collections." : {
+      "comment" : "Clipboard settings, tab General: below the menu 'Use at most'. Which items are deleted when the history takes more room than that."
+    },
+    "There is also a history from a newer version of Gauge." : {
+      "comment" : "Clipboard settings, tab General: below 'Clear history' and how many items there are. This version can't read it and has put it aside. 'Clear History…' deletes it too."
     },
     "These can't be copied together" : {
       "comment" : "Clipboard, a short note on the screen after a key did nothing: title. Several items are selected that no app could take at once, such as a picture and a text."
@@ -579,6 +873,15 @@
     },
     "This collection is empty" : {
       "comment" : "Clipboard, the panel with everything that was copied: a list the user made has no items."
+    },
+    "This collection was deleted." : {
+      "comment" : "Clipboard settings, tab Collections, dialog 'Rename Collection', under the field: why the button 'Rename' is off. The collection was deleted while the dialog was open."
+    },
+    "This deletes all items except pinned ones and those in collections, and the whole history from a newer version of Gauge. You can't undo this." : {
+      "comment" : "Clipboard settings, tab General: the question after 'Clear History…' when there is also a history that this version can't read. All of that one is deleted."
+    },
+    "This deletes all items except pinned ones and those in collections. You can't undo this." : {
+      "comment" : "Clipboard settings, tab General: the question after 'Clear History…'."
     },
     "This item is hidden" : {
       "comment" : "Clipboard, a short note on the screen after a key did nothing: title. The item looks like a password, so its text isn't shown."
@@ -607,20 +910,29 @@
     "Unpin" : {
       "comment" : "Clipboard, the panel with everything that was copied, menu of a card, and read by VoiceOver: a command, in place of 'Pin' for a pinned item."
     },
+    "Use at most" : {
+      "comment" : "Clipboard settings, tab General: a menu with sizes, from '250 MB' to '5 GB'. How much room the history may take on the disk."
+    },
     "What you copy from now on is kept on this Mac." : {
       "comment" : "Clipboard, the sheet about macOS's permission to read what other apps copy: below the title 'Gauge now saves what you copy'."
     },
     "What you copy is kept again once you resume." : {
       "comment" : "Clipboard, the panel with everything that was copied, below 'Saving is paused', above the button 'Resume Saving'."
     },
+    "When off, choosing an item only copies it." : {
+      "comment" : "Clipboard settings, tab General: below the switch 'Paste into the app you're using'."
+    },
     "With previews on, each site sees your IP address, as when you visit it. Gauge skips links that look like sign-in, password reset or local network links." : {
       "comment" : "Clipboard settings, tab Links: the note below the two switches. Don't promise that such links are never opened: Gauge can't recognize all of them."
+    },
+    "Word or phrase" : {
+      "comment" : "Clipboard settings, tab Privacy: in the empty field for one more word, below the list."
     },
     "Works in any app, instead of what the app does with these keys. ⇧⌘V is often Paste and Match Style." : {
       "comment" : "Clipboard settings: below the shortcut 'Show History', whose keys are ⇧⌘V at first. Paste and Match Style: as macOS names this command in the Edit menu of its apps."
     },
     "Yellow" : {
-      "comment" : "Clipboard, the panel with everything that was copied, dialog for a new collection: name of a color to choose, read by VoiceOver."
+      "comment" : "In Clipboard, the dialogs that make a collection, in the panel with everything that was copied and in the settings, tab Collections, where one can also be renamed: name of a color to choose, read by VoiceOver."
     },
     "You can't undo this." : {
       "comment" : "Clipboard, the panel with everything that was copied, dialog that asks whether to delete several items: the line under the question."

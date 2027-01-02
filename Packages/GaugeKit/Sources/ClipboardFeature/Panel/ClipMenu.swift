@@ -163,23 +163,6 @@ private final class ClipMenuItem: NSMenuItem {
     @objc private func choose() { run() }
 }
 
-extension CollectionColor {
-    /// The system's color of that name, for AppKit.
-    var native: NSColor {
-        switch self {
-        case .red: .systemRed
-        case .orange: .systemOrange
-        case .yellow: .systemYellow
-        case .green: .systemGreen
-        case .mint: .systemMint
-        case .blue: .systemBlue
-        case .purple: .systemPurple
-        // The system's pink is nearly its red, and the same to some.
-        case .pink: NSColor(srgbRed: 245 / 255, green: 145 / 255, blue: 235 / 255, alpha: 1)
-        }
-    }
-}
-
 /// What the cards ask of the model.
 extension PanelModel {
     /// Selects `id` before its menu opens, unless it is selected already, alone or with others.

@@ -34,9 +34,9 @@ struct SettingsPageAppearance {
         title: Text("About"), symbolName: "gauge.about", tint: .gray,
         description: Text("Version, licence, source code and updates."))
 
-    /// The page of the tool with `menuBarID`: Copy Text's for any id it doesn't know.
+    /// The page of the tool with `menuBarID`, as ``SettingsDestination/Page/tool(_:)`` has it.
     static func tool(_ menuBarID: String) -> SettingsPageAppearance {
-        menuBarID == "tool.clipboard" ? .clipboard : .copyText
+        SettingsDestination.Page.tool(menuBarID) == .clipboard ? .clipboard : .copyText
     }
 
     /// A menu bar item, as the item describes itself.
