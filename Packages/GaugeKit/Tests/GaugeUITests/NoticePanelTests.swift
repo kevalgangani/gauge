@@ -1,3 +1,4 @@
+import GaugeTestSupport
 import SwiftUI
 import Testing
 
@@ -5,9 +6,15 @@ import Testing
 
 @MainActor
 @Suite struct NoticePanelTests {
+    /// A panel that nobody sees.
+    private func unseen(_ panel: NoticePanel) -> NoticePanel {
+        panel.order = { _ in }
+        return panel
+    }
+
     /// A notice can go before its time.
     @Test func aHiddenNoticeFades() {
-        let panel = NoticePanel { _ in }
+        let panel = unseen(NoticePanel { _ in })
         panel.hide()
         #expect(panel.panel == nil)
         panel.show(Text(verbatim: "Notice"), for: 60, saying: Spoken("Notice"))
@@ -31,7 +38,7 @@ import Testing
     /// Over a panel that is above menus, if it is for one.
     @Test(arguments: [NSWindow.Level.statusBar, .popUpMenu])
     func itFloatsWhereItIsTold(_ level: NSWindow.Level) {
-        let panel = NoticePanel(level: level) { _ in }
+        let panel = unseen(NoticePanel(level: level) { _ in })
         panel.show(Text(verbatim: "Notice"), for: 60, saying: Spoken("Notice"))
         #expect(panel.panel?.level == level)
         panel.panel?.close()
@@ -42,7 +49,7 @@ import Testing
     /// It never gets the focus, so nobody would hear of it otherwise.
     @Test func eachNoticeIsSaidOnce() {
         var said: [String] = []
-        let panel = NoticePanel { said.append($0.text) }
+        let panel = unseen(NoticePanel { said.append($0.text) })
         defer { panel.panel?.close() }
         func show(_ text: String, for duration: TimeInterval?) {
             panel.show(Text(verbatim: text), for: duration, saying: Spoken(text))
