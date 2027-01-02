@@ -168,6 +168,25 @@ import Testing
 
     // MARK: Files in Quick Look
 
+    /// It doesn't jump to another size and back when the queue opens while files are looked for.
+    @Test func quickLookKeepsItsSizeWhileFilesAreLookedFor() async throws {
+        try await withDisks(MadeUpDisks.item(1)) { harness, disks, id in
+            let (look, window) = (harness.controller.quickLook, harness.controller.quickLookWindow)
+            look.show(try #require(harness.model.clips.first { $0.excerpt == "b" }))
+            #expect(await waitUntil { window.panel.frame.height == 240 })
+            let size = window.panel.frame.size
+            var sizes: [CGSize] = []
+            harness.harness.mac.answer([], on: disks) { _ in
+                guard look.content == .searching else { return }
+                window.placeAnew()
+                sizes.append(window.panel.frame.size)
+            }
+            harness.model.select(id, extending: false, range: false)
+            #expect(await waitUntil { look.content == .silent })
+            #expect(!sizes.isEmpty && sizes.allSatisfy { $0 == size })
+        }
+    }
+
     @Test func quickLookSaysThatItLooksAndThatTheDiskIsSilent() async throws {
         try await withDisks(MadeUpDisks.item(1)) { harness, disks, _ in
             let look = harness.controller.quickLook

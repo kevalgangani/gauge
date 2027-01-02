@@ -10,7 +10,7 @@ import Testing
         let panel = NoticePanel { _ in }
         panel.hide()
         #expect(panel.panel == nil)
-        panel.show(Text(verbatim: "Notice"), for: 60, saying: "Notice")
+        panel.show(Text(verbatim: "Notice"), for: 60, saying: Spoken("Notice"))
         #expect(panel.panel?.alphaValue == 1)
         #expect(panel.panel?.animator().alphaValue == 1)
         panel.hide()
@@ -32,7 +32,7 @@ import Testing
     @Test(arguments: [NSWindow.Level.statusBar, .popUpMenu])
     func itFloatsWhereItIsTold(_ level: NSWindow.Level) {
         let panel = NoticePanel(level: level) { _ in }
-        panel.show(Text(verbatim: "Notice"), for: 60, saying: "Notice")
+        panel.show(Text(verbatim: "Notice"), for: 60, saying: Spoken("Notice"))
         #expect(panel.panel?.level == level)
         panel.panel?.close()
     }
@@ -42,10 +42,10 @@ import Testing
     /// It never gets the focus, so nobody would hear of it otherwise.
     @Test func eachNoticeIsSaidOnce() {
         var said: [String] = []
-        let panel = NoticePanel { said.append($0) }
+        let panel = NoticePanel { said.append($0.text) }
         defer { panel.panel?.close() }
         func show(_ text: String, for duration: TimeInterval?) {
-            panel.show(Text(verbatim: text), for: duration, saying: text)
+            panel.show(Text(verbatim: text), for: duration, saying: Spoken(text))
         }
         show("Copied", for: 60)
         #expect(said == ["Copied"])
@@ -71,6 +71,13 @@ import Testing
         ("Press the keys.", "Some are missing.", "Press the keys. Some are missing."),
         ("Reading…", "Wait.", "Reading… Wait."),
     ]) func bothLinesAreSaid(_ title: String, _ detail: String?, _ text: String) {
-        #expect(NoticePanel.words(title, detail) == text)
+        #expect(Spoken(title, detail).text == text)
+    }
+
+    /// Who is told that something goes on can hear what VoiceOver says to its end, and who did something learns at once
+    /// what came of it.
+    @Test func onlyWhatInformsWaits() {
+        #expect(Spoken("a", waits: true).announcement.accessibilitySpeechAnnouncementPriority == .low)
+        #expect(Spoken("a").announcement.accessibilitySpeechAnnouncementPriority == .default)
     }
 }

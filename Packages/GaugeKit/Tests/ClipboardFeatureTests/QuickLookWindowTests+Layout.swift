@@ -108,7 +108,7 @@ extension QuickLookWindowTests {
             try #require(look.content == .loading)
             let queue = QueuePanel.frame(height: 400, in: visible)
             window.queuePlace = { queue }
-            window.queueMoved()
+            window.placeAnew()
             #expect(window.panel.frame.size == size && !window.panel.frame.intersects(queue))
             // Smaller only where there is no room for it, and then as large as before.
             for width in [1_440.0, 800, 1_440] {
@@ -127,6 +127,45 @@ extension QuickLookWindowTests {
         }
     }
 
+    /// The queue is moved a little past the middle meanwhile, and the other side has more room then.
+    @Test func itStaysOnItsSideOfTheQueueWhileTheNextOneIsRead() async throws {
+        try await PanelHarness.run { harness async throws in
+            for text in ["b", String(repeating: "a\n", count: 20)] { try await harness.store.save(text) }
+            try await harness.open()
+            let look = QuickLook(model: harness.model, pictures: Thumbnails(store: harness.store.store))
+            let (window, panel) = (QuickLookWindow(look), ClipPanel())
+            look.show(try #require(harness.model.clips.first))
+            #expect(await waitUntil { look.content != .loading })
+            var queue = CGRect(x: 470, y: 400, width: 300, height: 400)
+            window.queuePlace = { queue }
+            window.show(over: panel, in: CGRect(x: 0, y: 0, width: 1_200, height: 1_200), isStill: true) {
+                $0.addChildWindow($1, ordered: .above)
+            }
+            let size = window.panel.frame.size
+            #expect(window.panel.frame.maxX == 460 && size.width == 446)
+            let busy = await harness.keepStoreBusy()
+            look.show(try #require(harness.model.clips.last))
+            try #require(look.content == .loading)
+            // To the left there are 421 pt now, and to the right 431.
+            queue.origin.x = 445
+            window.placeAnew()
+            #expect(window.panel.frame.maxX == 435)
+            #expect(window.panel.frame.size == CGSize(width: 421, height: size.height))
+            // And back.
+            queue.origin.x = 470
+            window.placeAnew()
+            #expect(window.panel.frame.size == size)
+            // Far enough for it to go to the other side, as large as it is.
+            queue.origin.x = 420
+            window.placeAnew()
+            #expect(window.panel.frame.minX == 730 && window.panel.frame.size == size)
+            harness.store.letGo()
+            try await busy.value
+            window.close()
+            look.close()
+        }
+    }
+
     // MARK: Many flags
 
     /// AppKit's way to measure a text takes eight times as long for twice as many of them in a line.
@@ -137,6 +176,68 @@ extension QuickLookWindowTests {
                 let text = Array(repeating: line, count: lines).joined(separator: "\n")
                 _ = QuickLookSize.size(for: .text(text, isWhole: true), within: CGSize(width: 1_000, height: 800))
             }
+        }
+    }
+
+    /// A character can have many parts, and then ten thousand of them would keep Gauge busy for a second.
+    @Test(arguments: ["a" + String(repeating: "\u{301}", count: 20) + " ", "ទន្លេហូរកាត់ភូមិចាស់"])
+    func noTextTakesMuchLongerThanOthers(_ unit: String) {
+        let text = Array(repeating: String(repeating: unit, count: 50), count: 400).joined(separator: "\n")
+        let most = (text as NSString).rangeOfComposedCharacterSequence(at: 10_000).location
+        let start = (text as NSString).substring(to: most)
+        #expect(QuickLookSize.isMeasured(start) && !QuickLookSize.isMeasured(text))
+        var (short, long) = (Duration.seconds(100), Duration.seconds(100))
+        for _ in 0..<10 {
+            short = min(short, processorTime { _ = QuickLookSize.height(of: start) })
+            long = min(long, processorTime { _ = QuickLookSize.height(of: text) })
+            if long < short * 3 { break }
+        }
+        #expect(long < short * 3, "\(long), \(short)")
+    }
+
+    /// It was laid out once already, to measure it, and has a scroll bar in any case. Of the last one the part that is
+    /// measured would fit, and the rest is long.
+    @Test(arguments: [
+        ("river harbor\n", 200, false), ("river harbor\n", 5, true),
+        (String(repeating: "a" + String(repeating: "\u{301}", count: 20), count: 50) + "\n", 200, false),
+    ])
+    func aTextThatDoesntFitIsntLaidOutToItsEnd(_ line: String, _ lines: Int, _ isLaidOut: Bool) async throws {
+        try await PanelHarness.run { harness async throws in
+            try await harness.open(with: String(repeating: line, count: lines))
+            let look = QuickLook(model: harness.model, pictures: Thumbnails(store: harness.store.store))
+            look.show(try #require(harness.model.clips.first))
+            #expect(await waitUntil { if case .text = look.content { true } else { false } })
+            let (window, panel) = (QuickLookWindow(look), ClipPanel())
+            window.show(over: panel, in: CGRect(x: 0, y: 0, width: 1_440, height: 900), isStill: true) {
+                $0.addChildWindow($1, ordered: .above)
+            }
+            let view = try #require(window.panel.contentView.flatMap(QuickLookWindow.text))
+            let layout = try #require(view.layoutManager)
+            #expect((layout.firstUnlaidCharacterIndex() >= view.string.utf16.count) == isLaidOut)
+            window.close()
+            look.close()
+        }
+    }
+
+    /// The setting can change while it is open, as when a mouse is connected.
+    @Test func itMakesRoomForScrollBarsThatAreShownFromNowOn() async throws {
+        try await PanelHarness.run { harness async throws in
+            try await harness.open(with: "a")
+            let look = QuickLook(model: harness.model, pictures: Thumbnails(store: harness.store.store))
+            var bars = NSScroller.Style.overlay
+            let (window, panel) = (QuickLookWindow(look), ClipPanel())
+            window.bars = { bars }
+            look.show(try #require(harness.model.clips.first))
+            window.show(over: panel, in: CGRect(x: 0, y: 0, width: 1_440, height: 1_200), isStill: true) {
+                $0.addChildWindow($1, ordered: .above)
+            }
+            #expect(await waitUntil { window.panel.frame.width == 680 })
+            bars = .legacy
+            NotificationCenter.default.post(name: NSScroller.preferredScrollerStyleDidChangeNotification, object: nil)
+            let side = NSScroller.scrollerWidth(for: .regular, scrollerStyle: .legacy)
+            #expect(await waitUntil { window.panel.frame.width == 680 + side })
+            window.close()
+            look.close()
         }
     }
 
@@ -157,7 +258,7 @@ extension QuickLookWindowTests {
             #expect(await waitUntil { measured == ["b"] })
             try #require(window.panel.parent === panel)
             for _ in 0..<3 {
-                window.queueMoved()
+                window.placeAnew()
                 window.move(in: visible.insetBy(dx: 10, dy: 0))
             }
             #expect(measured == ["b"])

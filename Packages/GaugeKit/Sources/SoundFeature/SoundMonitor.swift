@@ -135,9 +135,11 @@ public final class SoundMonitor: Feature {
     private func sayMicMute(isOn: Bool, isReminder: Bool = false) {
         let state: MicMuteNotice.State = isOn ? microphone.areAllSilent ? .muted : .on : .off
         let shortcut = isOn ? shortcutText(Self.micMuteShortcutID) : nil
+        let isFromSwitch = microphone.isSwitching
         showNotice(
             MicMuteNotice(
-                state: state, shortcut: shortcut, isReminder: isReminder, isFromSwitch: microphone.isSwitching))
+                state: state, shortcut: shortcut, isReminder: isReminder, isFromSwitch: isFromSwitch,
+                warning: isFromSwitch ? microphone.warning : nil))
     }
 
     /// Every Mac has an audio system.

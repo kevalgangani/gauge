@@ -15,7 +15,7 @@ import Testing
 
     /// Runs `body` with the line of a panel that is open and has one card. `expect` waits for all that was said.
     private func run(
-        before: (PanelHarness) -> Void = { _ in },
+        before: (PanelHarness) -> Void = { _ in }, rest: @escaping @MainActor () async -> Void = {},
         _ body: @MainActor (PanelHarness, _ expect: ([String], SourceLocation) async -> Void) async throws -> Void
     ) async throws {
         try await PanelHarness.run { harness async throws in
@@ -24,7 +24,8 @@ import Testing
             before(harness)
             try await harness.open(with: "a")
             let said = Said()
-            let hosted = HostedView(HintBar(model: harness.model) { said.texts.append($0) }, width: 1_412)
+            let hosted = HostedView(
+                HintBar(model: harness.model, announce: { said.texts.append($0.text) }, rest: rest), width: 1_412)
             _ = try await hosted.elements()
             try await body(harness) { texts, place in
                 _ = await waitUntil { said.texts.count >= texts.count }
@@ -47,6 +48,73 @@ import Testing
         }
     }
 
+    /// It can fail before SwiftUI draws that it was tried again.
+    @Test func theSameFailureIsSaidAgain() async throws {
+        try await run { harness, expect in
+            for count in 1...3 {
+                harness.model.problem = nil
+                harness.model.fail()
+                await expect(Array(repeating: "That didn't work", count: count), #_sourceLocation)
+            }
+        }
+    }
+
+    // MARK: In place of the cards
+
+    private func search(_ text: String, _ harness: PanelHarness) async {
+        harness.model.search = text
+        await harness.model.settle()
+    }
+
+    @Test func thatNothingMatchesIsSaidOnceTheTypingRests() async throws {
+        let gate = Gate()
+        func wait() async { await gate.wait() }
+        try await run(rest: wait) { harness, expect in
+            for text in ["x", "xy", "xyz"] {
+                let before = gate.waiting
+                await search(text, harness)
+                #expect(await waitUntil { gate.waiting > before })
+                await expect([], #_sourceLocation)
+            }
+            gate.open()
+            await expect(["No matches"], #_sourceLocation)
+            // It is still so.
+            await search("xyzz", harness)
+            await expect(["No matches"], #_sourceLocation)
+            await search("", harness)
+            await expect(["No matches"], #_sourceLocation)
+            await search("x", harness)
+            await expect(["No matches", "No matches"], #_sourceLocation)
+        }
+    }
+
+    @Test func whyThereAreNoCardsIsSaidOnce() async throws {
+        try await run { harness, expect in
+            harness.model.filter = .pinned
+            await expect(["Nothing pinned"], #_sourceLocation)
+            harness.model.filter = .all
+            await harness.model.settle()
+            await harness.model.delete(harness.model.clips.map(\.id))
+            await expect(["Nothing pinned", "Nothing copied yet"], #_sourceLocation)
+            // The list is empty for that reason now, and then the line says it.
+            harness.recorder.isPaused = true
+            await expect(["Nothing pinned", "Nothing copied yet", "Saving is paused"], #_sourceLocation)
+            try await harness.store.save("b")
+            #expect(await waitUntil { !harness.model.clips.isEmpty })
+            await expect(["Nothing pinned", "Nothing copied yet", "Saving is paused"], #_sourceLocation)
+        }
+    }
+
+    @Test func thatTheHistoryCantBeReadIsSaid() async throws {
+        try await run { harness, expect in
+            harness.model.clips = []
+            harness.model.problem = .loading
+            await expect(["The history can't be read"], #_sourceLocation)
+        }
+    }
+
+    // MARK: What lasts
+
     /// Also when something else was in the line meanwhile, or no card was there.
     @Test func whatLastsIsSaidWhenItComes() async throws {
         func pause(_ harness: PanelHarness) { harness.recorder.isPaused = true }
@@ -59,6 +127,7 @@ import Testing
             harness.model.problem = nil
             harness.model.search = "none has this"
             await harness.model.settle()
+            texts.append("No matches")
             await expect(texts, #_sourceLocation)
             harness.model.search = ""
             await harness.model.settle()
@@ -107,5 +176,10 @@ import Testing
             harness.model.fail()
             await expect([], #_sourceLocation)
         }
+    }
+
+    @Test func onlyWhatHasBeenSoWaits() {
+        #expect([PanelMessage.paused, .noAccess, .notCleared(.noRoom), .nothingCopied].allSatisfy { $0.spoken.waits })
+        #expect([PanelMessage.failed, .tooLong, .cannotSave, .noMatches].allSatisfy { !$0.spoken.waits })
     }
 }
