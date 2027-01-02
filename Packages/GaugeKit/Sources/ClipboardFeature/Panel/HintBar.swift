@@ -6,11 +6,19 @@ struct HintBar: View {
     let model: PanelModel
     /// Speaks through VoiceOver, which is at the cards or in the search field.
     var announce: @MainActor (Spoken) -> Void = { $0.post() }
+    /// Waits until whoever types in the search field has stopped.
+    var rest: @MainActor () async -> Void = { try? await Task.sleep(for: .seconds(1)) }
     @State private var spoken = SpokenLine()
 
     private struct Hint: Identifiable {
         let id: String
         let name: LocalizedStringResource
+    }
+
+    /// What stands in place of the cards, and for which words.
+    private struct Above: Equatable {
+        let message: PanelMessage?
+        let search: String
     }
 
     private static let click = String(localized: "⌘-click", bundle: .module)
@@ -54,6 +62,13 @@ struct HintBar: View {
         .padding(EdgeInsets(top: 9, leading: 16, bottom: 11, trailing: 16))
         .onChange(of: SpokenLine.State(of: model), initial: true) { _, state in
             if let words = spoken.next(state) { announce(words) }
+        }
+        .task(id: Above(message: PanelMessage.above(in: model), search: model.search)) {
+            // Nobody knows before that whether this list is empty too.
+            await model.settle()
+            if PanelMessage.above(in: model) == .noMatches { await rest() }
+            guard !Task.isCancelled, let words = spoken.nextAbove(SpokenLine.State(of: model)) else { return }
+            announce(words)
         }
     }
 

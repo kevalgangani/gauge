@@ -32,7 +32,8 @@ supports today, what it doesn't yet, and how to tell us about a barrier.
   While the keyboard is in the search field, VoiceOver says each card the arrow keys choose.
   What a hidden item holds isn't read out. In the paste queue a row is read with its number,
   and Move Up, Move Down and Remove from Queue are actions. What the line under the cards says,
-  such as that saving is paused, is announced once when it appears.
+  such as that saving is paused, is announced once when it appears. So is why there are no
+  cards, such as that a search found nothing, as soon as you stop typing.
 - **Notices.** What Gauge shows on the screen for a moment is announced too: that Mic Mute was
   turned on or off, that Copy Text copied a text, or why Clipboard couldn't paste. The copied
   text itself isn't said aloud. For Mic Mute's switch in the Sound dropdown VoiceOver says the
@@ -90,8 +91,6 @@ supports today, what it doesn't yet, and how to tell us about a barrier.
 - **Menu bar warnings use colour.** When a reading crosses its warning level, the menu bar
   item turns red. The value itself stays visible, and VoiceOver reads it, but the item has no
   second visual cue besides the colour yet.
-- **An empty list in Clipboard isn't announced.** What stands in place of the cards, such as
-  that a search found nothing, can be read with VoiceOver but isn't announced.
 - **The paste queue's window never gets the keyboard.** ⌃⌘V pastes the next item from any app,
   but its rows and buttons need the pointer or VoiceOver.
 - **Differentiate Without Colour.** Graphs tell their lines apart by colour; Gauge doesn't

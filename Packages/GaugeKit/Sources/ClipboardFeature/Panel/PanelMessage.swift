@@ -44,6 +44,11 @@ enum PanelMessage: Equatable {
         }
     }
 
+    /// What stands in place of the cards; nil when there are some, or nobody knows yet.
+    static func above(in model: PanelModel) -> Self? {
+        model.isOpen && model.hasLoaded && model.clips.isEmpty ? forEmptyList(of: model) : nil
+    }
+
     private static func forProblem(_ problem: PanelProblem) -> Self {
         switch problem {
         case .loading: .cannotLoad
