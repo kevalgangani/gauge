@@ -1,49 +1,32 @@
 import GaugeUI
 import SwiftUI
 
-/// The queue as the user sees it: what comes next on top, and the buttons that paste it. As high as its rows, or as
-/// the room it gets; then the rows scroll.
+/// What is below the title of the queue's window: what comes next on top, and the buttons that paste it. As high as its
+/// rows, or as the room it gets; then the rows scroll.
 struct QueueBox: View {
     let queue: PasteQueue
     /// Makes the small pictures in the rows; nil where none are to be loaded.
     var pictures: CardPictures?
+    @Environment(\.accessibilityReduceTransparency) private var isSolid
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            header
             if queue.entries.isEmpty { explanation } else { rows }
             if let refusal = queue.refusal, let text = Self.reason(refusal) { reason(text) }
             footer
         }
         .frame(width: QueuePanel.width)
-        .background { QueueBoxBackground() }
+        // Under the title too.
+        .background { PanelBackground(isSolid: isSolid, isDense: true, fillsWindow: true).ignoresSafeArea() }
         // Its window never has the keyboard, and isn't out of use for that.
         .environment(\.controlActiveState, .key)
         .environment(\.cardPictures, pictures)
     }
 
-    private var header: some View {
-        HStack {
-            Text("Paste queue", bundle: .module).fontWeight(.semibold).accessibilityAddTraits(.isHeader)
-            // Not all rows may be in sight.
-            if !queue.entries.isEmpty {
-                Text(queue.entries.count, format: .number)
-                    .monospacedDigit()
-                    .foregroundStyle(.secondary)
-                    .accessibilityLabel(Text("\(queue.entries.count) items", bundle: .module))
-            }
-            Spacer()
-            SmallButton(symbolName: "xmark", size: 11, name: Text("Close queue", bundle: .module)) {
-                queue.isOpen = false
-            }
-        }
-        .padding(EdgeInsets(top: 8, leading: 14, bottom: 5, trailing: 9))
-    }
-
     private var explanation: some View {
         Text("Copy items in any app and they line up here. Then paste them one after another.", bundle: .module)
             .font(.callout)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(.quiet)
             .fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal, 14)
             .padding(.bottom, 8)
@@ -87,7 +70,7 @@ struct QueueBox: View {
     private func reason(_ text: LocalizedStringResource) -> some View {
         Text(text)
             .font(.callout)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(.quiet)
             .fixedSize(horizontal: false, vertical: true)
             .padding(EdgeInsets(top: 8, leading: 14, bottom: 0, trailing: 14))
     }
@@ -144,16 +127,22 @@ struct QueueBox: View {
     }
 }
 
-/// What the box lies on. Made simple for now: `PanelBackground` takes its place once that is in GaugeUI.
-private struct QueueBoxBackground: View {
-    @Environment(\.accessibilityReduceTransparency) private var isSolid
+/// How many items there are, beside the title. Not all rows may be in sight. It isn't a part of the title, which macOS
+/// draws too pale to be read in a window that never has the keyboard.
+struct QueueCount: View {
+    let queue: PasteQueue
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
-        shape
-            .fill(isSolid ? AnyShapeStyle(Color(nsColor: .windowBackgroundColor)) : AnyShapeStyle(.regularMaterial))
-            .overlay { shape.strokeBorder(.separator) }
-            .accessibilityHidden(true)
+        Text(queue.entries.count, format: .number)
+            .monospacedDigit()
+            .font(.callout)
+            .foregroundStyle(.quiet)
+            .accessibilityLabel(Text("\(queue.entries.count) items", bundle: .module))
+            .opacity(queue.entries.isEmpty ? 0 : 1)
+            .accessibilityHidden(queue.entries.isEmpty)
+            // As high as the title bar, and with room for many.
+            .frame(width: 60, height: QueuePanel.titleHeight, alignment: .trailing)
+            .padding(.trailing, 14)
     }
 }
 

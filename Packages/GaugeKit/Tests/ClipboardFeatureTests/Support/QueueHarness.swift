@@ -75,12 +75,26 @@ final class MadeUpDesktop {
     var screens = [first, second]
     var withPointer: QueueDesktop.Screen? = first
     private(set) var shown = 0
+    /// What waits for the mouse button.
+    private var held: [@MainActor () -> Void] = []
     let center = NotificationCenter()
 
     var desktop: QueueDesktop {
         QueueDesktop(
             screens: { self.screens }, screenWithPointer: { self.withPointer }, show: { _ in self.shown += 1 },
-            center: center)
+            whenReleased: { self.held.append($0) }, center: center)
+    }
+
+    /// The user drags `window` by its title to this place, and lets go unless `isHeld`.
+    func drag(_ window: NSWindow, to place: CGPoint, isHeld: Bool = false) {
+        window.setFrameOrigin(place)
+        if !isHeld { release() }
+    }
+
+    func release() {
+        let held = held
+        self.held = []
+        for action in held { action() }
     }
 
     func changeScreens(to screens: [QueueDesktop.Screen]) {

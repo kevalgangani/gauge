@@ -39,7 +39,7 @@ struct QueueRow: View {
             .overlay { shape.strokeBorder(.separator) }
     }
 
-    private static var removeName: Text { Text("Remove from queue", bundle: .module) }
+    private static var removeName: Text { Text("Remove from Queue", bundle: .module) }
 
     private var content: some View {
         let title = Self.title(of: entry.clip)

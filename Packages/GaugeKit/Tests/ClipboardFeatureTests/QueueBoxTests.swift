@@ -37,8 +37,8 @@ import Testing
                 rows.map(\.label) == [
                     "1, Window seat", "2, Hidden item", "3, Image", "4, example.com/trips", "5, #1F9D8A",
                 ])
-            #expect(rows.first?.actionNames == ["Move Down", "Remove from queue"])
-            #expect(rows.last?.actionNames == ["Move Up", "Remove from queue"])
+            #expect(rows.first?.actionNames == ["Move Down", "Remove from Queue"])
+            #expect(rows.last?.actionNames == ["Move Up", "Remove from Queue"])
             #expect(!elements.contains { $0.spoken.contains("hunter2") })
         }
     }
@@ -67,12 +67,11 @@ import Testing
             let view = hosted(harness)
             try #require(try await view.element("Paste Next")).press()
             #expect(await waitUntil { harness.texts == ["b", "c", "d"] && harness.written == ["a"] })
-            try #require(try await view.element("Remove from queue")).press { harness.texts == ["c", "d"] }
+            try #require(try await view.element("Remove from Queue")).press { harness.texts == ["c", "d"] }
             try #require(try await view.element("Paste All")).press()
             #expect(await waitUntil { harness.queue.entries.isEmpty && harness.written.last == "c\nd" })
             await harness.copy("e")
             try #require(try await view.element("Clear")).press { harness.queue.entries.isEmpty }
-            try #require(try await view.element("Close queue")).press { !harness.queue.isOpen }
         }
     }
 
@@ -184,7 +183,7 @@ import Testing
             harness.panel.settings.hidesFromCapture = false
             #expect(await waitUntil { panel.sharingType == .readOnly })
             for isDark in [false, true] {
-                try await WindowRenderer.write(panel, named: "queue-\(name)", isDark: isDark)
+                try await WindowRenderer.write(panel, named: "queue-\(name)", isDark: isDark, isActive: false)
             }
             panel.orderOut(nil)
         }

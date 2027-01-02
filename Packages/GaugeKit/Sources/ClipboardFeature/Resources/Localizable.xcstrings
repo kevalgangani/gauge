@@ -5,7 +5,7 @@
       "comment" : "Clipboard, the panel with everything that was copied, Quick Look, which shows an item large: beside the title, when several files were copied at once: the number of the file that is shown, and how many there are, such as '1 of 3'."
     },
     "%lld items" : {
-      "comment" : "Clipboard, the panel with everything that was copied, in the corner at the bottom: how many items the list has. Also the small floating box with the queue: what VoiceOver says for the number beside its title, how many items are in it.",
+      "comment" : "Clipboard, the panel with everything that was copied, in the corner at the bottom: how many items the list has. Also the small floating window with the queue: what VoiceOver says for the number beside its title, how many items are in it.",
       "localizations" : {
         "en" : {
           "variations" : {
@@ -135,9 +135,6 @@
     },
     "Close Quick Look" : {
       "comment" : "Clipboard, the panel with everything that was copied, Quick Look, which shows an item large: button, read by VoiceOver."
-    },
-    "Close queue" : {
-      "comment" : "Clipboard, the small floating box with the queue, items that are pasted one after another: tooltip of the x at its top right, and what VoiceOver calls it. The items stay in the queue."
     },
     "Collection" : {
       "comment" : "Clipboard, the panel with everything that was copied, menu of a card: a heading above the names of the user's collections. Choosing one puts the item into it. A collection: items the user keeps together."
@@ -343,7 +340,7 @@
       "comment" : "Clipboard, the panel with everything that was copied, dialog for a new collection: name of a color to choose, read by VoiceOver."
     },
     "Move Down" : {
-      "comment" : "Clipboard, the small floating box with the queue, items that are pasted one after another: a command VoiceOver offers for an item. Swaps it with the one below."
+      "comment" : "Clipboard, the small floating window with the queue, items that are pasted one after another: a command in the menu of an item's line, also offered by VoiceOver. Swaps it with the one below."
     },
     "Move to %@" : {
       "comment" : "Clipboard, the panel with everything that was copied, a command VoiceOver offers for a card: puts the item into a collection. %@ is the name the user gave that, such as 'Travel'."
@@ -352,7 +349,7 @@
       "comment" : "Clipboard, the panel with everything that was copied, its dialogs, above the field for the name of an item or a collection, and read by VoiceOver."
     },
     "Move Up" : {
-      "comment" : "Clipboard, the small floating box with the queue, items that are pasted one after another: a command VoiceOver offers for an item. Swaps it with the one above."
+      "comment" : "Clipboard, the small floating window with the queue, items that are pasted one after another: a command in the menu of an item's line, also offered by VoiceOver. Swaps it with the one above."
     },
     "New Collection" : {
       "comment" : "Clipboard, the panel with everything that was copied: the button with a plus after the names of the collections. Its tooltip, and what VoiceOver calls it."
@@ -440,8 +437,8 @@
     "Paste Next" : {
       "comment" : "Clipboard: title of a keyboard shortcut in Settings, a command in the menu of the icon, and a button in the small floating box with the queue, where it stands beside 'Paste All' and 'Clear'. It pastes the next of the items the user has lined up in a queue."
     },
-    "Paste queue" : {
-      "comment" : "Clipboard, the small floating box with the queue, items that are pasted one after another: its title, a noun: the queue for pasting. Everything copied while the box is open joins it."
+    "Paste Queue" : {
+      "comment" : "Clipboard, the small floating window with the queue, items that are pasted one after another: its title, a noun: the queue for pasting. Everything copied while the window is open joins it."
     },
     "Paste them one at a time." : {
       "comment" : "Clipboard, a notice on the screen for a few seconds, second line, below 'These can't be pasted together right now'."
@@ -514,8 +511,8 @@
     "Remove from Collection" : {
       "comment" : "Clipboard, the panel with everything that was copied, a command VoiceOver offers for a card: takes the item out of the collection it is in. It stays in the history."
     },
-    "Remove from queue" : {
-      "comment" : "Clipboard, the small floating box with the queue, items that are pasted one after another: tooltip of the x at the end of an item's line, and what VoiceOver calls it. The item stays in the history."
+    "Remove from Queue" : {
+      "comment" : "Clipboard, the small floating window with the queue, items that are pasted one after another: a command in the menu of an item's line, tooltip of the x at its end, and what VoiceOver calls both. The item stays in the history."
     },
     "Remove tracking from links" : {
       "comment" : "Clipboard settings, tab Links: a switch. 'Tracking' is the part of a web address that only tells the site where its visitor came from."
