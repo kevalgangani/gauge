@@ -199,6 +199,29 @@ import Testing
             let text = try #require(content.first(NSTextView.self) { $0 is any DialogField })
             let scroll = try #require(text.enclosingScrollView)
             #expect(scroll.focusRingType == .exterior && scroll.focusRingMaskBounds == scroll.bounds)
+            // It lies around the field, so nothing may cut there. Only what is in the field has round corners.
+            let ring = scroll.convert(scroll.bounds.insetBy(dx: -4, dy: -4), to: nil)
+            var view: NSView? = scroll
+            while let next = view {
+                let cuts = next.clipsToBounds || next.layer?.masksToBounds == true || next.layer?.mask != nil
+                #expect(!cuts || next.convert(next.bounds, to: nil).contains(ring), "\(type(of: next))")
+                view = next.superview
+            }
+            let inside = try #require(scroll.contentView.layer)
+            #expect(inside.masksToBounds && inside.cornerRadius == 7)
+            // A scroll bar that is always there has the corners on its side.
+            // One that hides itself never ends: the text gets wider, then taller, and the bar is back.
+            try #require(!scroll.autohidesScrollers)
+            scroll.scrollerStyle = .legacy
+            scroll.layoutSubtreeIfNeeded()
+            let bar = try #require(scroll.verticalScroller?.layer)
+            let left: CACornerMask = [.layerMinXMinYCorner, .layerMinXMaxYCorner]
+            let right: CACornerMask = [.layerMaxXMinYCorner, .layerMaxXMaxYCorner]
+            #expect(bar.masksToBounds && bar.cornerRadius == 7)
+            #expect(inside.maskedCorners == left && bar.maskedCorners == right)
+            scroll.scrollerStyle = .overlay
+            scroll.layoutSubtreeIfNeeded()
+            #expect(inside.maskedCorners == left.union(right))
             // Its window isn't the one in use, so nothing of the accent color is around it.
             let picture = try #require(try await hosted.picture())
             let edge = scroll.convert(CGPoint(x: 0, y: scroll.bounds.midY), to: content)

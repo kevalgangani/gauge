@@ -74,6 +74,21 @@ final class CardMenuView: NSView {
         return strip.hitTest(strip.superview?.convert(place, from: nil) ?? place) is NSScroller
     }
 
+    /// Whether `place`, a point in the window, is on the scroll bar of the cards in `view`, or in their strip with a
+    /// card beside it.
+    static func isAmongCards(_ place: CGPoint, in view: NSView) -> Bool {
+        let cards = all(in: view)
+        guard let strip = cards.first?.enclosingScrollView else { return false }
+        if strip.hitTest(strip.superview?.convert(place, from: nil) ?? place) is NSScroller { return true }
+        let row = cards.reduce(CGRect.null) { $0.union($1.convert($1.bounds, to: nil)) }
+        let sight = strip.convert(strip.bounds, to: nil)
+        return sight.contains(place) && row.insetBy(dx: -CardStrip.gap, dy: -sight.height).contains(place)
+    }
+
+    private static func all(in view: NSView) -> [CardMenuView] {
+        (view as? CardMenuView).map { [$0] } ?? view.subviews.flatMap { all(in: $0) }
+    }
+
     /// The one over the card of `id`, if that is built.
     static func find(_ id: Int64, in view: NSView) -> CardMenuView? {
         if let card = view as? CardMenuView, card.id == id { return card }

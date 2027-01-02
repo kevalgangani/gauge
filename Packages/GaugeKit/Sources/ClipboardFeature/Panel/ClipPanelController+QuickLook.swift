@@ -31,10 +31,11 @@ extension ClipPanelController {
         return true
     }
 
-    /// A click on a card shows that one. One beside them closes Quick Look, and then does what it always does.
+    /// A click on a card shows that one, and one between them or on their scroll bar does nothing to Quick Look. Any
+    /// other closes it, and then does what it always does.
     func closeQuickLook(for event: NSEvent, in panel: ClipPanel) {
         guard event.type == .leftMouseDown, quickLook.isOpen, let content = panel.contentView,
-            CardMenuView.card(at: event.locationInWindow, in: content) == nil
+            !CardMenuView.isAmongCards(event.locationInWindow, in: content)
         else { return }
         quickLook.close()
     }

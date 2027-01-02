@@ -82,6 +82,23 @@ import Testing
         }
     }
 
+    /// It is there before the content is, and was on another screen the last time.
+    @Test func itOpensAtItsPlaceAtOnce() async throws {
+        try await Harness.run { harness async throws in
+            try await harness.open(with: "a")
+            try await open(harness, "a")
+            harness.controller.close()
+            harness.pointer = Harness.second
+            harness.controller.open()
+            #expect(await waitUntil { harness.model.hasLoaded })
+            try await open(harness, "a")
+            let (first, second) = (harness.addedPlaces[0], harness.addedPlaces[1])
+            #expect(Harness.first.visible.contains(first) && Harness.second.visible.contains(second))
+            // The size for a content that isn't there yet.
+            #expect(second.size == first.size && second.minY == 14 + 338 + 10)
+        }
+    }
+
     // MARK: The keyboard
 
     @Test func itNeverGetsTheKeyboard() async throws {
@@ -147,6 +164,43 @@ import Testing
                 #expect(!look.isOpen && harness.controller.isOpen)
             }
         }
+    }
+
+    /// Only what isn't about the cards closes it: nobody means that by missing a card by a little, or by scrolling.
+    @Test func aPressBetweenCardsOrOnTheScrollBarKeepsIt() async throws {
+        try await Harness.run { harness async throws in
+            for number in 1...20 { try await harness.harness.store.save("Number \(number)") }
+            try await harness.open(with: "a")
+            try await open(harness, "a")
+            let content = try #require(harness.panel.contentView)
+            let first = try #require(CardMenuView.find(harness.harness.id("a"), in: content))
+            let strip = try #require(first.enclosingScrollView)
+            strip.scrollerStyle = .legacy
+            strip.autohidesScrollers = false
+            strip.layoutSubtreeIfNeeded()
+            let card = first.convert(first.bounds, to: nil)
+            let bar = try #require(strip.horizontalScroller)
+            let onBar = bar.convert(CGPoint(x: bar.bounds.midX, y: bar.bounds.midY), to: nil)
+            for place in [
+                CGPoint(x: card.maxX + 6, y: card.midY), CGPoint(x: card.minX - 4, y: card.midY),
+                CGPoint(x: card.midX, y: card.maxY + 3), onBar,
+            ] {
+                #expect(CardMenuView.card(at: place, in: content) == nil)
+                try press(place, harness)
+                #expect(harness.controller.quickLook.isOpen, "\(place)")
+            }
+            // The line of keys below, and the top row.
+            try press(CGPoint(x: card.midX, y: 10), harness)
+            #expect(!harness.controller.quickLook.isOpen)
+        }
+    }
+
+    /// Not by the window: a scroll bar would wait for the release itself.
+    private func press(_ place: CGPoint, _ harness: Harness) throws {
+        let event = NSEvent.mouseEvent(
+            with: .leftMouseDown, location: place, modifierFlags: [], timestamp: 0, windowNumber: 0, context: nil,
+            eventNumber: 0, clickCount: 1, pressure: 1)
+        _ = harness.controller.followMouse(try #require(event))
     }
 
     /// Its own window is the one that is clicked. That never has the keyboard, and takes the first click all the same.

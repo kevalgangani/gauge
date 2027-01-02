@@ -35,6 +35,8 @@ final class QuickLookWindow {
         // What it shows decides the size, and not the views.
         host.sizingOptions = []
         panel.contentView = host
+        // It still has the frame of the last time, which can be on another screen.
+        place()
         follow(turn)
         panel.alphaValue = isStill ? 1 : 0
         add(parent, panel)
@@ -69,7 +71,7 @@ final class QuickLookWindow {
             Task { @MainActor in self?.follow(turn) }
         }
         // Until the next one is read it stays as large as it is.
-        if content != .loading || panel.frame.isEmpty { place() }
+        if content != .loading { place() }
     }
 
     private func place() {

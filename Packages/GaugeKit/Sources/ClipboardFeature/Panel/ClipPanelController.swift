@@ -223,7 +223,7 @@ extension ClipPanelController {
     /// Does what the key of `event` is for. False when it is for a field or the control with the focus.
     private func take(_ event: NSEvent) -> Bool {
         guard isOpen, let panel else { return false }
-        // First, so that nothing behind a dialog gets a key, and nothing unseen while Quick Look is open.
+        // First, so that nothing behind a dialog gets a key, and Quick Look gets its own.
         if let isTaken = takeInCover(event, in: panel) { return isTaken }
         return !panel.isForControl(event) && takeForCards(event, in: panel)
     }

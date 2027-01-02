@@ -120,7 +120,7 @@ enum PanelKeys {
         case .move, .close, .action(.quickLook), .action(.paste), .action(.pastePlain), .action(.copy): return command
         // To copy what is selected.
         case nil where event.modifierFlags.contains(.command): return nil
-        // What is typed would go into the search, which nobody sees now.
+        // What is typed would search, and the item that is shown could go from the list.
         default: return .ignore
         }
     }

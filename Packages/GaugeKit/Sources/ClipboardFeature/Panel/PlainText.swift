@@ -52,9 +52,14 @@ struct PlainText: NSViewRepresentable {
         view.setSelectedRange(NSRange(location: 0, length: 0))
         view.delegate = context.coordinator
         let scroll = onChange == nil ? NSScrollView() : RingedScrollView()
-        if onChange != nil { scroll.focusRingType = .exterior }
+        if onChange != nil {
+            scroll.focusRingType = .exterior
+            scroll.drawsBackground = false
+        }
         scroll.hasVerticalScroller = true
-        scroll.autohidesScrollers = true
+        // While a text that is edited gets the keyboard, AppKit could go on for good: with the bar gone it is wider, is
+        // laid out again and too tall, and with the bar there it is narrower, and not that tall yet.
+        scroll.autohidesScrollers = onChange == nil
         scroll.documentView = view
         return scroll
     }
@@ -102,6 +107,29 @@ struct PlainText: NSViewRepresentable {
         override var focusRingMaskBounds: NSRect { bounds }
         override func drawFocusRingMask() {
             NSBezierPath(roundedRect: bounds, xRadius: PlainText.radius, yRadius: PlainText.radius).fill()
+        }
+
+        /// Only what is inside has round corners, as the ring lies around it. A scroll bar with room of its own has
+        /// those on its side.
+        override func tile() {
+            super.tile()
+            let sides: [CACornerMask] = [
+                [.layerMinXMinYCorner, .layerMinXMaxYCorner], [.layerMaxXMinYCorner, .layerMaxXMaxYCorner],
+            ]
+            guard let bar = verticalScroller, scrollerStyle == .legacy, !bar.isHidden, bar.superview != nil else {
+                return round(contentView, sides[0].union(sides[1]))
+            }
+            let isLeft = bar.frame.midX < contentView.frame.midX
+            round(contentView, sides[isLeft ? 1 : 0])
+            round(bar, sides[isLeft ? 0 : 1])
+        }
+
+        private func round(_ view: NSView, _ corners: CACornerMask) {
+            view.wantsLayer = true
+            view.layer?.cornerRadius = PlainText.radius
+            view.layer?.cornerCurve = .continuous
+            view.layer?.maskedCorners = corners
+            view.layer?.masksToBounds = true
         }
     }
 
