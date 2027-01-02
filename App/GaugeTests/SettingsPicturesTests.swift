@@ -29,7 +29,7 @@ struct SettingsPicturesTests {
             NSApp.appearance = NSAppearance(named: isDark ? .darkAqua : .aqua)
             defer { NSApp.appearance = nil }
             let window = try await HostApp.openSettings()
-            defer { window.close() }
+            defer { closeUnseen(window) }
             for module in model.sidebarModules {
                 for tab in model.tabs(of: module) {
                     model.destination = .module(module.id, tab)
@@ -61,7 +61,7 @@ struct SettingsPicturesTests {
             NSApp.appearance = NSAppearance(named: isDark ? .darkAqua : .aqua)
             defer { NSApp.appearance = nil }
             let window = try await HostApp.openSettings()
-            defer { window.close() }
+            defer { closeUnseen(window) }
             for (tab, suffix) in [(SettingsTab.dropdown, ""), (.menuBar, "-item")] {
                 model.destination = .module("cpu", tab)
                 try await writeColourPopover(over: window, named: "settings-colour-popover\(suffix)", isDark: isDark)
@@ -92,7 +92,7 @@ struct SettingsPicturesTests {
             NSApp.appearance = NSAppearance(named: isDark ? .darkAqua : .aqua)
             defer { NSApp.appearance = nil }
             let window = try await HostApp.openSettings()
-            defer { window.close() }
+            defer { closeUnseen(window) }
             model.destination = .combined
             try await WindowRenderer.write(window, named: "settings-combined-page", isDark: isDark)
             // The labels as the app writes them in this language; the first reading's Options is CPU's.
@@ -140,6 +140,12 @@ struct SettingsPicturesTests {
         try ViewRenderer.save(WindowRenderer.image(of: [popover, window, desktop]), named: name, isDark: isDark)
         popover.close()
         try await Task.sleep(for: .seconds(0.5))
+    }
+
+    /// Closes the Settings window, which the other tests use as well, as transparent as they expect it.
+    private func closeUnseen(_ window: NSWindow) {
+        window.alphaValue = 0
+        window.close()
     }
 
     /// Puts the test host's settings back to what they are now.
