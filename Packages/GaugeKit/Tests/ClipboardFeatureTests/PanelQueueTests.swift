@@ -15,6 +15,8 @@ import Testing
         let panel: ClipPanelController
         let queue: PasteQueue
         let reading: MadeUpReading
+        /// The screens as the queue's window sees them.
+        let desktop: MadeUpDesktop
 
         var model: PanelModel { panel.model }
         var store: StoreHarness { window.harness.store }
@@ -58,7 +60,7 @@ import Testing
             try await body(
                 Harness(
                     window: window, tool: tool, panel: try #require(tool.panel), queue: try #require(tool.queue),
-                    reading: reading))
+                    reading: reading, desktop: queueDesktop))
             panel.store.letGo()
             tool.isEnabled = false
             await tool.imageText?.flush()

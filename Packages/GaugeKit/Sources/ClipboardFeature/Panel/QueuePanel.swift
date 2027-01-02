@@ -95,6 +95,9 @@ final class QueuePanel: NSPanel {
     override var canBecomeKey: Bool { false }
     override var canBecomeMain: Bool { false }
 
+    /// The top left one, which stays where it is when it gets longer.
+    var corner: CGPoint { CGPoint(x: frame.minX, y: frame.maxY) }
+
     /// Its controller keeps it within a screen, also while its rows come and go. macOS would do so in its own way when
     /// it is shown.
     override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect { frameRect }
@@ -114,7 +117,7 @@ final class QueueBoxController: NSObject {
     private let settings: ClipboardSettings
     private let desktop: QueueDesktop
     let pictures: CardPictures
-    /// Runs when it opened or closed, or went elsewhere, but not when it only got longer.
+    /// Runs when it opened or closed, or went elsewhere, also while the user moves it, but not when it only got longer.
     var onMove: () -> Void = {}
     /// The items whose pictures may be kept.
     private var shown: Set<Int64> = []
@@ -123,8 +126,11 @@ final class QueueBoxController: NSObject {
     /// Where the user has put its top left corner, and on which screen. It lasts until that screen is gone or Gauge
     /// quits.
     private var chosen: (screen: CGDirectDisplayID, corner: CGPoint)?
-    /// Whether the user moves it at the moment.
-    private var isHeld = false
+    /// The number of the move by the user that goes on.
+    private var hold: Int?
+    private var lastHold = 0
+    /// The screens there were when its own was chosen last. With others macOS may have moved it, and not the user.
+    private var screens: [QueueDesktop.Screen] = []
     /// Whether Gauge itself moves it.
     private var isPlacing = false
     private var observer: (any NSObjectProtocol)?
@@ -140,9 +146,15 @@ final class QueueBoxController: NSObject {
         follow()
     }
 
-    /// Where it lies while it is open, as long as it can get.
+    /// Where it lies while it is open, as long as it can get. While the user moves it, that is where it would stay, and
+    /// where it is.
     var longest: CGRect? {
-        screen.map { QueuePanel.frame(height: QueuePanel.limit(in: $0.visible), in: $0.visible) }
+        guard let panel, let screen else { return nil }
+        func frame(at corner: CGPoint?, on screen: QueueDesktop.Screen) -> CGRect {
+            QueuePanel.frame(height: QueuePanel.limit(in: screen.visible), at: corner, in: screen.visible)
+        }
+        guard hold != nil else { return frame(at: chosen?.corner, on: screen) }
+        return frame(at: panel.corner, on: self.screen(below: panel) ?? screen).union(panel.frame)
     }
 
     /// Updates the window now and after each change of what it depends on.
@@ -167,7 +179,7 @@ final class QueueBoxController: NSObject {
         self.panel = panel
         panel.sharingType = sharing
         if screen != nil { return place() }
-        let screens = desktop.screens()
+        screens = desktop.screens()
         let last = chosen.flatMap { chosen in screens.first { $0.id == chosen.screen } }
         if last == nil { chosen = nil }
         screen = last ?? desktop.screenWithPointer() ?? screens.first
@@ -207,7 +219,7 @@ final class QueueBoxController: NSObject {
 
     /// Makes the window as high as its rows need, and keeps its top where it is. Not while the user moves it.
     private func place() {
-        guard let panel, let screen, !isHeld else { return }
+        guard let panel, let screen, hold == nil else { return }
         let room = CGSize(width: QueuePanel.width, height: QueuePanel.limit(in: screen.visible))
         let frame = QueuePanel.frame(height: height(in: room), at: chosen?.corner, in: screen.visible)
         guard frame != panel.frame else { return }
@@ -234,7 +246,9 @@ final class QueueBoxController: NSObject {
     }
 
     private func followScreens() {
-        let screens = desktop.screens()
+        screens = desktop.screens()
+        // What seemed to be the user may have been macOS, which moves windows off a screen that goes away.
+        hold = nil
         guard let screen, let now = screens.first(where: { $0.id == screen.id }) ?? screens.first else { return }
         if now.id != screen.id { chosen = nil }
         self.screen = now
@@ -251,26 +265,36 @@ extension QueueBoxController: NSWindowDelegate {
     }
 
     func windowDidMove(_ notification: Notification) {
-        guard !isPlacing, !isHeld, screen != nil else { return }
-        isHeld = true
-        desktop.whenReleased { [weak self] in self?.settle() }
+        // With other screens than before ``followScreens()`` is about to put it where it belongs.
+        guard !isPlacing, screen != nil, desktop.screens() == screens else { return }
+        if hold == nil {
+            lastHold += 1
+            hold = lastHold
+            desktop.whenReleased { [weak self, lastHold] in self?.settle(lastHold) }
+        }
+        onMove()
     }
 
     /// Keeps it where the user has put it, on the screen that has most of it.
-    private func settle() {
-        isHeld = false
+    private func settle(_ move: Int) {
+        guard move == hold else { return }
+        hold = nil
         guard let panel, let screen else { return }
-        let frame = panel.frame
-        func area(_ screen: QueueDesktop.Screen) -> CGFloat {
-            let part = screen.visible.intersection(frame)
-            return part.width * part.height
-        }
-        let now = desktop.screens().max { area($0) < area($1) }.flatMap { area($0) > 0 ? $0 : nil } ?? screen
+        let now = self.screen(below: panel) ?? screen
         self.screen = now
-        let corner = CGPoint(x: frame.minX, y: frame.maxY)
         // Not what was over the edge: it would go back there as soon as the Dock makes room.
-        let held = QueuePanel.frame(height: frame.height, at: corner, in: now.visible)
+        let held = QueuePanel.frame(height: panel.frame.height, at: panel.corner, in: now.visible)
         chosen = (now.id, CGPoint(x: held.minX, y: held.maxY))
         place()
+        onMove()
+    }
+
+    /// The screen that has most of `panel`; nil when none has any of it.
+    private func screen(below panel: QueuePanel) -> QueueDesktop.Screen? {
+        func area(_ screen: QueueDesktop.Screen) -> CGFloat {
+            let part = screen.visible.intersection(panel.frame)
+            return part.width * part.height
+        }
+        return screens.max { area($0) < area($1) }.flatMap { area($0) > 0 ? $0 : nil }
     }
 }

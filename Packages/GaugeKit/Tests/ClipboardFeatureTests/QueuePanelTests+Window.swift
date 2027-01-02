@@ -135,6 +135,35 @@ extension QueuePanelTests {
         }
     }
 
+    /// macOS can move windows by itself when a screen goes away, before it tells of that or while it does. That is no
+    /// choice of the user.
+    @Test(arguments: [true, false]) func aMoveByMacOSIsNotRemembered(isToldFirst: Bool) async throws {
+        try await Harness.run { harness async throws in
+            let (panel, desktop) = (try await opened(harness), harness.desktop)
+            desktop.drag(panel, to: CGPoint(x: 2_000, y: 500))
+            if !isToldFirst {
+                // The list is the old one yet, so this looks like a drag.
+                desktop.drag(panel, to: CGPoint(x: 400, y: 200), isHeld: true)
+            }
+            desktop.screens = [MadeUpDesktop.first]
+            if isToldFirst { desktop.drag(panel, to: CGPoint(x: 400, y: 200)) }
+            desktop.changeScreens(to: [MadeUpDesktop.first])
+            let corner = CGPoint(x: first.maxX - 14, y: first.maxY - 14)
+            #expect(CGPoint(x: panel.frame.maxX, y: panel.frame.maxY) == corner)
+            desktop.release()
+            #expect(CGPoint(x: panel.frame.maxX, y: panel.frame.maxY) == corner)
+            harness.tool.isQueueOpen.toggle()
+            #expect(await waitUntil { panel.contentView == nil })
+            _ = try await opened(harness)
+            #expect(CGPoint(x: panel.frame.maxX, y: panel.frame.maxY) == corner)
+            // And the user can still move it.
+            desktop.drag(panel, to: CGPoint(x: 300, y: 300))
+            #expect(panel.frame.origin == CGPoint(x: 300, y: 300))
+            await harness.line(up: "a", "b", "c", "d")
+            #expect(panel.frame.minX == 300)
+        }
+    }
+
     /// macOS would move one with a title by itself, by the real screens.
     @Test func onlyGaugeHoldsItWithinTheScreen() async throws {
         try await Harness.run { harness async throws in
