@@ -114,14 +114,14 @@ import Testing
                 harness.recorder.onSave = { saved.append($0.kind == .image ? "picture" : $0.excerpt) }
                 harness.mac.copy(.copied(Self.copied(try Self.tiff())))
                 let first = Task { await harness.recorder.check() }
-                #expect(await waitUntil { folder.starts == 1 })
+                #expect(await waitUntil { folder.starts == 1 && harness.recorder.saving == nil })
                 var others: [Task<Void, Never>] = []
                 for text in ["b", "c"] {
                     harness.mac.copy(text)
                     let reads = harness.mac.reads.count
                     others.append(Task { await harness.recorder.check() })
-                    #expect(await waitUntil { harness.mac.reads.count > reads })
-                    try await Task.sleep(for: .milliseconds(50))
+                    // Until it is in line. Before that the next copy takes its place, as what is on the clipboard.
+                    #expect(await waitUntil { harness.mac.reads.count > reads && harness.recorder.saving == nil })
                 }
                 // The store is free, and none of them overtakes the first.
                 #expect(try await harness.list().isEmpty)
