@@ -82,7 +82,8 @@ final class AppPagePicturesTests {
                     isConfigured: isConfigured))
             content.sceneBridgingOptions = [.toolbars, .title]
             // On no screen from the start: the view brings its window to the front by itself.
-            let window = NSWindow(
+            // One with a title that macOS doesn't move back onto a screen.
+            let window = ActiveApp.Window(
                 contentRect: NSRect(x: -6000, y: 200, width: 900, height: height),
                 styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView], backing: .buffered,
                 defer: false)

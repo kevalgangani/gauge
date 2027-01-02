@@ -66,7 +66,7 @@ import Testing
         ]
         for (notice, name) in notices {
             let view = ClipboardNoticeView(notice: notice).fixedSize().padding(20)
-            try await WindowRenderer.write(view, named: "paste-\(name)", width: 480)
+            try await WindowRenderer.write(view, named: "paste-\(name)", width: 720)
         }
     }
 }

@@ -37,9 +37,13 @@ extension AppPagePicturesTests {
         tool.isEnabled = true
         try await write(.clipboard, named: "clipboard-on-whole", height: 1110, clipboard: tool) { window in
             let content = try #require(window.contentView)
+            // In the language the picture is in.
+            let kept = String(
+                localized: LocalizedStringResource(
+                    "Pinned or in collections: \(1) items, \("")", bundle: .clipboardFeature))
             #expect(
                 await waitUntil {
-                    AccessibilityElement(of: content).all.contains { $0.spoken.contains("Pinned or in collections") }
+                    AccessibilityElement(of: content).all.contains { $0.spoken.contains(kept) }
                 })
         }
         tool.isEnabled = false

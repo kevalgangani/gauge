@@ -26,6 +26,12 @@ import Testing
         }
     }
 
+    /// What the buttons are called in the language the pictures are drawn in.
+    private static func text(_ resource: LocalizedStringResource) -> String { String(localized: resource) }
+    private static func deleting(_ name: String) -> String {
+        text(LocalizedStringResource("Delete \(name)", bundle: .clipboardFeature))
+    }
+
     private func fill(_ pages: SettingsPages) async throws {
         for index in 1...36 { try await pages.harness.store.save("Made-up text \(index)") }
         let kept = try await pages.harness.store.save("An address")
@@ -123,8 +129,9 @@ import Testing
             try await fill(pages)
             for isDark in [false, true] {
                 pages.settings.keepsFor = isDark ? .forever : .month
-                try await drawQuestion(openedBy: "Clear History…", on: "general", of: pages, isDark: isDark)
-                try await drawQuestion(openedBy: "Delete Work", on: "collections", of: pages, isDark: isDark)
+                let clearing = Self.text(LocalizedStringResource("Clear History…", bundle: .clipboardFeature))
+                try await drawQuestion(openedBy: clearing, on: "general", of: pages, isDark: isDark)
+                try await drawQuestion(openedBy: Self.deleting("Work"), on: "collections", of: pages, isDark: isDark)
             }
         }
     }
@@ -138,7 +145,8 @@ import Testing
             try await pages.store.setPinned(true, [old])
             try pages.harness.store.database().execute("UPDATE clips SET date = date - 5000000 WHERE id = \(old)")
             for isDark in [false, true] {
-                try await drawQuestion(openedBy: "Delete Recipes", on: "collections", of: pages, isDark: isDark) {
+                try await drawQuestion(openedBy: Self.deleting("Recipes"), on: "collections", of: pages, isDark: isDark)
+                {
                     try await pages.store.move([old], toCollection: recipes.id)
                     try await pages.store.setPinned(false, [old])
                 }
@@ -167,14 +175,26 @@ import Testing
         }
     }
 
+    /// The question with a history of a newer Gauge, which has the most to say.
+    @Test func theQuestionWithANewerHistory() async throws {
+        try await SettingsPages.run { pages in
+            try await fill(pages)
+            try FileManager.default.createDirectory(
+                at: pages.harness.store.directory.appending(path: ClipStore.unsupportedFolderName),
+                withIntermediateDirectories: true)
+            let clearing = Self.text(LocalizedStringResource("Clear History…", bundle: .clipboardFeature))
+            try await drawQuestion(openedBy: clearing, on: "general", of: pages, isDark: false, suffix: "-newer")
+        }
+    }
+
     private func drawQuestion(
-        openedBy button: String, on tab: String, of pages: SettingsPages, isDark: Bool,
+        openedBy button: String, on tab: String, of pages: SettingsPages, isDark: Bool, suffix: String = "",
         then change: (() async throws -> Void)? = nil
     ) async throws {
         let content = try #require(pages.tool.tabs.first { $0.id == tab }).content
         let isGeneral = tab == "general"
         let name =
-            (isGeneral ? "settings-clear-question" : "settings-delete-question") + (change == nil ? "" : "-changed")
+            (isGeneral ? "settings-clear-question" : "settings-delete-question") + (change == nil ? suffix : "-changed")
         let page = HostedView(
             Form { content }.formStyle(.grouped).frame(height: isGeneral ? 860 : 320), width: 686, isDark: isDark)
         let window = page.window
@@ -196,6 +216,7 @@ import Testing
         let dialog = try #require(question.contentView.flatMap { ViewRenderer.image(of: $0) })
         try ViewRenderer.save(dialog.laid(on: picture, isDark: isDark), named: name, isDark: isDark)
         window.alphaValue = 0
-        await answer(question, "Cancel", on: page)
+        let cancel = Self.text(LocalizedStringResource("Cancel", bundle: .clipboardFeature))
+        await answer(question, cancel, on: page)
     }
 }
