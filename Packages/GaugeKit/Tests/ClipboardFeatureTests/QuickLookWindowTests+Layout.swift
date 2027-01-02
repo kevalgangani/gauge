@@ -156,6 +156,30 @@ extension QuickLookWindowTests {
         #expect(long < short * 3, "\(long), \(short)")
     }
 
+    /// It was laid out once already, to measure it, and has a scroll bar in any case. Of the last one the part that is
+    /// measured would fit, and the rest is long.
+    @Test(arguments: [
+        ("river harbor\n", 200, false), ("river harbor\n", 5, true),
+        (String(repeating: "a" + String(repeating: "\u{301}", count: 20), count: 50) + "\n", 200, false),
+    ])
+    func aTextThatDoesntFitIsntLaidOutToItsEnd(_ line: String, _ lines: Int, _ isLaidOut: Bool) async throws {
+        try await PanelHarness.run { harness async throws in
+            try await harness.open(with: String(repeating: line, count: lines))
+            let look = QuickLook(model: harness.model, pictures: Thumbnails(store: harness.store.store))
+            look.show(try #require(harness.model.clips.first))
+            #expect(await waitUntil { if case .text = look.content { true } else { false } })
+            let (window, panel) = (QuickLookWindow(look), ClipPanel())
+            window.show(over: panel, in: CGRect(x: 0, y: 0, width: 1_440, height: 900), isStill: true) {
+                $0.addChildWindow($1, ordered: .above)
+            }
+            let view = try #require(window.panel.contentView.flatMap(QuickLookWindow.text))
+            let layout = try #require(view.layoutManager)
+            #expect((layout.firstUnlaidCharacterIndex() >= view.string.utf16.count) == isLaidOut)
+            window.close()
+            look.close()
+        }
+    }
+
     /// The setting can change while it is open, as when a mouse is connected.
     @Test func itMakesRoomForScrollBarsThatAreShownFromNowOn() async throws {
         try await PanelHarness.run { harness async throws in
