@@ -50,11 +50,11 @@ export const Line = ({
   </div>
 );
 
-/** The settings of a tool, which can't be changed until it is on. */
+/** The settings of a tool, which can't be changed until it is on. They can be read, also by screen readers. */
 export const Waiting = ({ on, children }: { on: boolean; children: ReactNode }) => (
-  <div inert={!on} className={on ? undefined : 'm-waiting'}>
+  <fieldset disabled={!on} className={on ? undefined : 'm-waiting'}>
     {children}
-  </div>
+  </fieldset>
 );
 
 export const OPTIONS: Partial<Record<Id, Group[]>> = {

@@ -21,8 +21,8 @@ const size = (mb: number) => `${+mb.toFixed(1)} MB`;
 
 const KEEP = ['1 day', '1 week', '1 month', '3 months', 'Forever'],
   LIMITS = ['250 MB', '500 MB', '1 GB', '5 GB'];
-/** The places of both in the list of General's rows, by which they are kept. */
-const KEPT = { time: 'clipboard 3 0', limit: 'clipboard 3 1' };
+/** The places of both in the list of General's rows below the shortcuts, by which they are kept. */
+const KEPT = { time: 'clipboard 2 0', limit: 'clipboard 2 1' };
 
 function General({ mac, keys }: Props) {
   const { loose, collections } = mac.clips,
@@ -60,7 +60,7 @@ function General({ mac, keys }: Props) {
       )}
     </>,
   ];
-  const groups: Group[] = [
+  const shortcuts: Group[] = [
     {
       rows: [
         [
@@ -75,6 +75,8 @@ function General({ mac, keys }: Props) {
         ],
       ],
     },
+  ];
+  const groups: Group[] = [
     {
       rows: [
         [
@@ -140,6 +142,9 @@ function General({ mac, keys }: Props) {
   ];
   return (
     <>
+      <Waiting on={mac.clipboard}>
+        <Rows groups={shortcuts} at="clipboard shortcuts" mac={mac} keys={keys} />
+      </Waiting>
       {!mac.clipboard && loose.items + kept.items > 0 && (
         <Rows
           groups={[
@@ -221,6 +226,9 @@ const Dot = ({ color }: { color: string }) => (
   <i className="m-dot" style={{ background: COLORS[color] }} />
 );
 
+/** The panel's own lists, which no collection can be called after. */
+const RESERVED = ['history', 'pinned'];
+
 /** The sheet that makes a collection, or renames `old`. */
 function CollectionForm({ old, all }: { old?: Collection; all: Collection[] }) {
   const names = Object.keys(COLORS),
@@ -233,7 +241,9 @@ function CollectionForm({ old, all }: { old?: Collection; all: Collection[] }) {
     [typed, setTyped] = useState(false);
   const title = old ? 'Rename Collection' : 'New Collection',
     clean = name.trim(),
-    taken = all.some((c) => c !== old && c.name.toLowerCase() === clean.toLowerCase()),
+    taken =
+      RESERVED.includes(clean.toLowerCase()) ||
+      all.some((c) => c !== old && c.name.toLowerCase() === clean.toLowerCase()),
     close = () => set({ sheet: null });
   const save = (e: FormEvent) => {
     e.preventDefault();
@@ -249,6 +259,7 @@ function CollectionForm({ old, all }: { old?: Collection; all: Collection[] }) {
     <form
       className="m-shortcuts-sheet m-collection"
       role="dialog"
+      aria-modal="true"
       aria-label={title}
       onSubmit={save}
     >
@@ -274,7 +285,7 @@ function CollectionForm({ old, all }: { old?: Collection; all: Collection[] }) {
                 label="Color"
                 value={color}
                 set={setColor}
-                options={names.map((n) => [n, n])}
+                options={names.map((n) => [n, n, COLORS[n]])}
               />
             </span>
           </Line>
@@ -322,8 +333,9 @@ function Collections({ mac }: { mac: Mac }) {
         {!all.length && (
           <Line name="No collections" detail="Make one to keep items that belong together." />
         )}
-        {all.map((c) => (
-          <div key={c.name} className="m-form">
+        {all.map((c, i) => (
+          // By its place: a renamed one keeps its row, and so the button that has the keyboard.
+          <div key={i} className="m-form">
             <span>
               <Dot color={c.color} />
               <span>

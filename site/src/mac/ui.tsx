@@ -20,17 +20,39 @@ const boxOf = (e: Element): Box => {
 /** The floating things that are open, the topmost last: Escape and a click outside close only what is above. */
 const stack: symbol[] = [];
 
+/** The button that was pressed last, but for those of menus: what it opened gives it the keyboard back. Remembered here, as Safari doesn't focus a button that is clicked. */
+let pressed: HTMLElement | null = null;
+if (typeof document !== 'undefined')
+  document.addEventListener(
+    'click',
+    (e) => {
+      const button = (e.target as Element).closest<HTMLElement>('button, a');
+      if (button && !button.closest('[role="menu"]')) pressed = button;
+    },
+    true,
+  );
+/** Whether nothing has the keyboard, as after what had it was taken away. */
+const isFree = () => !document.activeElement || document.activeElement === document.body;
+/** Gives `button` the keyboard, unless it is gone or can't be used any more. */
+const giveBack = (button: HTMLElement | null) => {
+  button?.focus({ preventScroll: true });
+  return !!button && document.activeElement === button;
+};
+
 function Float({
   box,
   close,
   className,
   arrow,
   over,
+  from = 'button',
   children,
 }: {
   box: Box;
   close: () => void;
   className: string;
+  /** What opened it. Only a button gets the keyboard back. */
+  from?: 'button' | 'menu' | 'pointer';
   arrow?: boolean;
   over?: number;
   children: ReactNode;
@@ -63,6 +85,7 @@ function Float({
   // biome-ignore lint/correctness/useExhaustiveDependencies: its place in the stack is taken once, when it opens.
   useEffect(() => {
     stack.push(id.current);
+    const opener = from === 'button' ? pressed : null;
     const isTop = () => stack[stack.length - 1] === id.current;
     const down = (e: PointerEvent) => {
       const t = (e.target as Element).closest('[data-float]');
@@ -87,6 +110,7 @@ function Float({
     me.current!.dataset.float = `${stack.length - 1}`;
     return () => {
       stack.splice(stack.indexOf(id.current), 1);
+      if (isFree()) giveBack(opener);
       document.removeEventListener('pointerdown', down, true);
       document.removeEventListener('keydown', key, true);
       window.removeEventListener('scroll', scroll);
@@ -105,6 +129,8 @@ function Float({
 
 export type Choice = {
   label: string;
+  /** The color of a dot before it. */
+  dot?: string;
   act?: () => void;
   on?: boolean;
   off?: boolean;
@@ -176,6 +202,7 @@ function Rows({ items, close }: { items: Choice[]; close: () => void }) {
               }}
             >
               {item.on && <Check />}
+              {item.dot && <i className="m-dot" style={{ background: item.dot }} />}
               <span>{item.label}</span>
               {item.keys && <kbd>{item.keys}</kbd>}
               {item.sub && <Right />}
@@ -188,6 +215,7 @@ function Rows({ items, close }: { items: Choice[]; close: () => void }) {
           box={{ ...sub.box, left: sub.box.left + sub.box.width + 2, top: sub.box.top - 5 }}
           close={() => setSub(null)}
           className="m-popup"
+          from="menu"
         >
           <Rows
             items={items[sub.at]!.sub!}
@@ -206,7 +234,7 @@ export function useMenu(): [ReactNode, (e: MouseEvent, items: Choice[]) => void]
   const [state, setState] = useState<{ box: Box; items: Choice[] } | null>(null);
   return [
     state && (
-      <Float box={state.box} close={() => setState(null)} className="m-popup">
+      <Float box={state.box} close={() => setState(null)} className="m-popup" from="pointer">
         <Rows items={state.items} close={() => setState(null)} />
       </Float>
     ),
@@ -263,7 +291,8 @@ export function Popup({
   label: string;
   value: string;
   set: (v: string) => void;
-  options: [string, string][];
+  /** Each with its name, and the color of its dot if it has one. */
+  options: [value: string, name: string, dot?: string][];
 }) {
   const [box, setBox] = useState<Box | null>(null),
     at = Math.max(
@@ -280,7 +309,7 @@ export function Popup({
         onClick={(e) => {
           e.stopPropagation();
           const b = boxOf(e.currentTarget);
-          setBox({ ...b, left: b.left - 25 });
+          setBox({ ...b, left: b.left - (options[at]?.[2] ? 43 : 25) });
         }}
       >
         {options[at]?.[1]}
@@ -303,8 +332,9 @@ export function Popup({
       {box && (
         <Float box={box} over={5 + at * 24 + 2} close={() => setBox(null)} className="m-popup">
           <Rows
-            items={options.map(([v, name]) => ({
+            items={options.map(([v, name, dot]) => ({
               label: name,
+              dot,
               on: v === value,
               act: () => pick(v),
             }))}
@@ -355,6 +385,53 @@ export function PopoverButton({
     </>
   );
 }
+/** What lies over the Settings window until it is answered. It keeps the keyboard, Escape cancels it, and the button that opened it has the keyboard afterwards. What is under it is to be inert meanwhile. */
+export function Sheet({ children }: { children: ReactNode }) {
+  const me = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const sheet = me.current!,
+      dialog = sheet.firstElementChild as HTMLElement,
+      settings = sheet.parentElement!,
+      opener = pressed;
+    // So a click between its controls leaves the keyboard here.
+    dialog.tabIndex = -1;
+    if (!sheet.contains(document.activeElement)) dialog.focus({ preventScroll: true });
+    const key = (e: KeyboardEvent) => {
+      const at = document.activeElement;
+      if (e.key === 'Tab' && at?.closest('[data-float]')) {
+        // A menu of the sheet is open. Tab does nothing in a menu on a Mac.
+        e.preventDefault();
+        return;
+      }
+      // Elsewhere on the web page the keys are not the sheet's.
+      if (!at?.contains(sheet) && !sheet.contains(at)) return;
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        set({ sheet: null });
+      } else if (e.key === 'Tab') {
+        const all = [
+          ...sheet.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled)'),
+        ];
+        const i = all.indexOf(at as HTMLElement),
+          to = e.shiftKey ? (i > 0 ? i - 1 : all.length - 1) : (i + 1) % all.length;
+        e.preventDefault();
+        all[to]?.focus();
+      }
+    };
+    document.addEventListener('keydown', key);
+    return () => {
+      document.removeEventListener('keydown', key);
+      if (document.activeElement?.contains(settings) && !giveBack(opener))
+        settings.focus({ preventScroll: true });
+    };
+  }, []);
+  return (
+    <div ref={me} className="m-sheet">
+      {children}
+    </div>
+  );
+}
+
 /** An alert over the Settings window, with the app's icon. `harmless` if its action can be undone. */
 export function ask(
   title: string,
@@ -366,7 +443,13 @@ export function ask(
   const close = () => set({ sheet: null });
   set({
     sheet: (
-      <div className="m-alertbox" role="alertdialog" aria-label={title}>
+      <div
+        className="m-alertbox"
+        role="alertdialog"
+        aria-modal="true"
+        aria-label={title}
+        aria-describedby="m-alert-text"
+      >
         <img
           src={`${import.meta.env.BASE_URL.replace(/\/?$/, '/')}assets/gauge-icon-macos-256.png`}
           width="56"
@@ -374,7 +457,7 @@ export function ask(
           alt=""
         />
         <b>{title}</b>
-        <p>{text}</p>
+        <p id="m-alert-text">{text}</p>
         <button
           type="button"
           className={harmless ? 'm-agree' : 'm-danger'}

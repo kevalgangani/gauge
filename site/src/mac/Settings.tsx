@@ -45,7 +45,7 @@ import {
   show,
   useMac,
 } from './store';
-import { ask, MenuButton, PopoverButton, Popup, useMenu } from './ui';
+import { ask, MenuButton, PopoverButton, Popup, Sheet, useMenu } from './ui';
 
 const sign = (name: keyof typeof icons.signs) => icons.signs[name] as { w: number; d: string };
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
@@ -105,6 +105,10 @@ export function Recorder({ name, mac }: { name: string; mac: Mac }) {
         onClick={() => setRecording(true)}
         onBlur={() => setRecording(false)}
         onKeyDown={(e) => {
+          if (recording && e.key === 'Escape') {
+            e.stopPropagation();
+            setRecording(false);
+          }
           const k = recording && shortcut(e);
           if (k) {
             e.preventDefault();
@@ -1278,7 +1282,12 @@ function Shortcuts() {
       </div>
     );
   return (
-    <div className="m-shortcuts-sheet" role="dialog" aria-label="Keyboard shortcuts">
+    <div
+      className="m-shortcuts-sheet"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Keyboard shortcuts"
+    >
       <div>
         <h2>Keyboard shortcuts</h2>
         <p>Press one in any app to open or close that dropdown.</p>
@@ -1551,7 +1560,12 @@ const CopyText = ({ mac, keys }: { mac: Mac; keys: (name: string) => ReactNode }
 );
 
 const Packages = () => (
-  <div className="m-shortcuts-sheet m-packages" role="dialog" aria-label="Open-source packages">
+  <div
+    className="m-shortcuts-sheet m-packages"
+    role="dialog"
+    aria-modal="true"
+    aria-label="Open-source packages"
+  >
     <div>
       <h2>Open-source packages</h2>
       <p>Gauge is built with this free software.</p>
@@ -1702,8 +1716,8 @@ export default function Settings({
   const tab = tabs[mac.tab],
     keys = (name: string) => <Recorder name={name} mac={mac} />;
   return (
-    <div className="m-settings">
-      <aside>
+    <div className="m-settings" tabIndex={-1}>
+      <aside inert={!!mac.sheet}>
         <div className="m-lights-row" {...drag}>
           {lights}
         </div>
@@ -1755,7 +1769,7 @@ export default function Settings({
           {row('about', 'About', TINT.gray, sign('about'))}
         </ul>
       </aside>
-      <div className="m-page">
+      <div className="m-page" inert={!!mac.sheet}>
         <header {...drag}>
           <b>
             {id
@@ -1811,7 +1825,7 @@ export default function Settings({
           )}
         </div>
       </div>
-      {mac.sheet && <div className="m-sheet">{mac.sheet}</div>}
+      {mac.sheet && <Sheet>{mac.sheet}</Sheet>}
     </div>
   );
 }

@@ -3831,13 +3831,29 @@ a.m-button {
 }
 
 /* Clipboard's page, and what waits for a tool's switch. */
-.m-scroll > div:first-child .m-group:first-child {
+.m-scroll > fieldset:first-child .m-group:first-child {
   margin-top: 0;
+}
+.m-scroll > fieldset {
+  min-width: 0;
+  margin: 0;
+  border: 0;
+  padding: 0;
 }
 /* Names and explanations stay readable, as in the app; what can't be used is pale. */
 .m-waiting .m-form > :not(span:first-child),
 .m-waiting .m-add {
   opacity: 0.5;
+}
+.m-waiting .m-button:disabled {
+  color: inherit;
+}
+.m-settings:focus,
+.m-sheet > :focus {
+  outline: none;
+}
+.m-popup .m-dot {
+  margin-right: 7px;
 }
 .m-alertbox .m-agree {
   background: var(--m-accent);
