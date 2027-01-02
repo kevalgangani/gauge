@@ -92,9 +92,11 @@ final class QuickLookWindow {
 
     private func place() {
         let queue = queuePlace()
-        let most = PanelPlacement.mostForQuickLook(in: visible, beside: queue)
+        // It stays on its side of the queue while that is held in the middle.
+        let now = panel.parent == nil ? nil : panel.frame
+        let most = PanelPlacement.mostForQuickLook(in: visible, beside: queue, now: now)
         let size = QuickLookSize.size(for: look.content, within: most)
-        panel.setFrame(PanelPlacement.quickLook(size, in: visible, beside: queue), display: true)
+        panel.setFrame(PanelPlacement.quickLook(size, in: visible, beside: queue, now: now), display: true)
         panel.contentView?.layoutSubtreeIfNeeded()
         if case .text(let text, _) = look.content, QuickLookSize.isMeasured(text) { layOutText() }
         panel.displayIfNeeded()
