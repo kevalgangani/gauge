@@ -139,6 +139,8 @@ private final class PolicyRecord {
         },
         bringToFront: { [weak self] window in
             self?.policyWhenShown = self?.policy
+            // The history window is the app's own, and nobody is to see it.
+            window.alphaValue = 0
             window.orderBack(nil)
         },
         time: DockPresence.Time(

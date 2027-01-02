@@ -1,8 +1,10 @@
 import AppKit
+import ObjectiveC
+import Testing
 
 extension AccessibilityElement {
     /// Opens the menu of this pop-up button and chooses the item called `title`, then waits as
-    /// ``press(until:)`` does.
+    /// ``press(until:)`` does. Nobody sees the menu.
     public func choose(_ title: String, until tookEffect: () -> Bool) {
         // The menu is there only while it is open.
         let observer = NotificationCenter.default.addObserver(
@@ -12,7 +14,32 @@ extension AccessibilityElement {
             MainActor.assumeIsolated { (note.object as? NSMenu)?.chooseOnceUp(title) }
         }
         defer { NotificationCenter.default.removeObserver(observer) }
-        press(until: tookEffect)
+        NSWindow.whileTransparent { press(until: tookEffect) }
+    }
+}
+
+extension NSWindow {
+    /// Runs `body`, during which each window that is given an opacity is made transparent instead.
+    ///
+    /// AppKit makes the window of a menu, and then makes it opaque, right before it shows it: there is no moment
+    /// in between to hide it.
+    fileprivate static func whileTransparent(_ body: () -> Void) {
+        typealias Setter = @convention(c) (NSWindow, Selector, CGFloat) -> Void
+        let selector = #selector(setter: NSWindow.alphaValue)
+        guard let method = class_getInstanceMethod(NSWindow.self, selector) else {
+            Issue.record("The menu would be seen")
+            return
+        }
+        let original = method_getImplementation(method)
+        let setAlpha = unsafeBitCast(original, to: Setter.self)
+        let hide: @convention(block) (NSWindow, CGFloat) -> Void = { window, _ in setAlpha(window, selector, 0) }
+        let replacement = imp_implementationWithBlock(hide)
+        method_setImplementation(method, replacement)
+        defer {
+            method_setImplementation(method, original)
+            imp_removeBlock(replacement)
+        }
+        body()
     }
 }
 
