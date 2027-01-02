@@ -75,6 +75,8 @@ final class MadeUpDesktop {
     var screens = [first, second]
     var withPointer: QueueDesktop.Screen? = first
     private(set) var shown = 0
+    private(set) var isPressed = false
+    var now = ContinuousClock.now
     /// What waits for the mouse button.
     private var held: [@MainActor () -> Void] = []
     let center = NotificationCenter()
@@ -82,16 +84,24 @@ final class MadeUpDesktop {
     var desktop: QueueDesktop {
         QueueDesktop(
             screens: { self.screens }, screenWithPointer: { self.withPointer }, show: { _ in self.shown += 1 },
-            whenReleased: { self.held.append($0) }, center: center)
+            isPressed: { self.isPressed }, now: { self.now }, whenReleased: { self.held.append($0) }, center: center)
     }
 
     /// The user drags `window` by its title to this place, and lets go unless `isHeld`.
     func drag(_ window: NSWindow, to place: CGPoint, isHeld: Bool = false) {
+        isPressed = true
         window.setFrameOrigin(place)
         if !isHeld { release() }
     }
 
+    /// Something else than the user moves `window`, as macOS off a screen that goes away: no button is down.
+    func move(_ window: NSWindow, to place: CGPoint) {
+        window.setFrameOrigin(place)
+        release()
+    }
+
     func release() {
+        isPressed = false
         let held = held
         self.held = []
         for action in held { action() }
