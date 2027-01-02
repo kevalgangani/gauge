@@ -111,6 +111,31 @@ import Testing
         override func mouseDown(with event: NSEvent) { answer = control.acceptsFirstResponder }
     }
 
+    /// The collections come a moment after the panel. The names mustn't share the room that two of them had.
+    @Test func theRowHasRoomForTheCollectionsAtEachOpening() async throws {
+        for opening in 1...8 {
+            try await Harness.run { harness async throws in
+                let (panel, lists) = try await open(harness)
+                let scroller = try #require(lists.enclosing(ListScroller.self))
+                let hasRoom = await waitUntil(timeout: .seconds(10), each: panel.layOut) {
+                    lists.segmentCount == 4 && scroller.bounds.width >= scroller.fullSize.width
+                }
+                let sizes = "\(opening): \(Self.sizes(of: scroller))"
+                #expect(hasRoom, "\(sizes)")
+                #expect(lists.frame.width >= lists.intrinsicContentSize.width, "\(sizes)")
+            }
+        }
+    }
+
+    private static func sizes(of scroller: ListScroller) -> String {
+        let (lists, widths) = (scroller.control, (0..<scroller.control.segmentCount).map(scroller.control.width))
+        return """
+            \(lists.segmentCount) lists, chosen \(lists.selectedSegment), names \(widths.reduce(0, +)), needed \
+            \(lists.intrinsicContentSize), lists \(lists.frame), room \(scroller.bounds), \
+            waits \(scroller.needsLayout), above \(scroller.superview?.frame ?? .zero)
+            """
+    }
+
     @Test func aClickWhileScrolledChoosesWhatIsThere() async throws {
         try await Harness.run { harness async throws in
             let many = (1...20).map { ("Collection \($0)", CollectionColor.mint) }
@@ -123,7 +148,7 @@ import Testing
                 let scroller = try #require(lists.enclosing(ListScroller.self))
                 // A window that nobody sees is laid out only when asked.
                 let isScrolled = await waitUntil(each: panel.layOut) { scroller.bounds.minX > 0 }
-                #expect(isScrolled, "\(harness.model.filter), \(scroller.chosenFrame) in \(scroller.bounds)")
+                #expect(isScrolled, "\(harness.model.filter), \(Self.sizes(of: scroller))")
                 let place = scroller.bounds.minX
                 let segment = lists.segmentCount - 3
                 try harness.click(lists.middle(of: segment), of: lists, in: panel)

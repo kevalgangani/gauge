@@ -21,15 +21,23 @@ struct ListPicker: NSViewRepresentable {
 
     func updateNSView(_ view: ListScroller, context: Context) {
         view.choose = choose
-        view.show(items, chosen, isMirrored: context.environment.layoutDirection == .rightToLeft)
+        show(in: view, context)
         // Not while a dialog is open. SwiftUI doesn't tell the controls in a view.
         if view.control.isEnabled != context.environment.isEnabled {
             view.control.isEnabled = context.environment.isEnabled
         }
     }
 
+    private func show(in view: ListScroller, _ context: Context) {
+        view.show(items, chosen, isMirrored: context.environment.layoutDirection == .rightToLeft)
+    }
+
     /// As wide as all names need, or as there is room for.
+    ///
+    /// SwiftUI can ask before it updates the view, and doesn't always ask again after that: the lists of before would
+    /// be measured, and all names would share their room.
     func sizeThatFits(_ proposal: ProposedViewSize, nsView: ListScroller, context: Context) -> CGSize? {
+        show(in: nsView, context)
         let size = nsView.fullSize
         return CGSize(width: min(size.width, max(proposal.width ?? size.width, 0)), height: size.height)
     }
@@ -124,6 +132,8 @@ final class ListScroller: NSClipView {
         control.selectedSegment = index
         if hasOtherItems { invalidateIntrinsicContentSize() }
         needsLayout = true
+        // What is asked for during a layout can get lost.
+        if bounds.width > 0 { arrange() }
     }
 
     private func name(_ index: Int, _ item: ListPicker.Item) {
@@ -168,6 +178,10 @@ final class ListScroller: NSClipView {
 
     override func layout() {
         super.layout()
+        arrange()
+    }
+
+    private func arrange() {
         let (size, hidden) = (fullSize, row.frame.maxX - bounds.maxX)
         row.frame = CGRect(x: 0, y: 0, width: max(size.width, bounds.width), height: size.height)
         control.frame = row.bounds.insetBy(dx: Self.edge.width, dy: Self.edge.height)
