@@ -52,7 +52,8 @@ import os
         parent.terminate()
         #expect(await waitUntil { ends.withLock { $0 } > 0 })
         // It was gone before anybody looked.
-        parent.waitUntilExit()
+        // `waitUntilExit()` hears of the end only on the thread that started it, which the test may have left.
+        #expect(await waitUntil { !parent.isRunning })
         let late = OSAllocatedUnfairLock(initialState: 0)
         HelperLife.whenGone(parent.processIdentifier) { late.withLock { $0 += 1 } }
         #expect(await waitUntil { late.withLock { $0 } > 0 })
