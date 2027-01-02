@@ -10,7 +10,7 @@ import Testing
     typealias Harness = QueueHarness
 
     /// The box of a queue that was just opened.
-    private func opened(_ harness: Harness) async throws -> QueuePanel {
+    func opened(_ harness: Harness) async throws -> QueuePanel {
         let shown = harness.desktop.shown
         harness.tool.isQueueOpen.toggle()
         #expect(await waitUntil { harness.desktop.shown == shown + 1 })
@@ -35,7 +35,7 @@ import Testing
         try await Harness.run { harness async throws in
             let panel = try await opened(harness)
             #expect(!panel.canBecomeKey && !panel.canBecomeMain && panel.styleMask.contains(.nonactivatingPanel))
-            #expect(!panel.hidesOnDeactivate && !panel.isMovable)
+            #expect(!panel.hidesOnDeactivate)
             let behavior = panel.collectionBehavior
             #expect(behavior.contains([.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]))
             #expect(panel.level > .floating)
@@ -157,7 +157,7 @@ import Testing
                 let frame = panel.convertFromScreen(try #require(found))
                 return CGPoint(x: frame.midX, y: frame.midY)
             }
-            try await ActiveApp.click(try await middle(of: "Remove from queue"), in: panel)
+            try await ActiveApp.click(try await middle(of: "Remove from Queue"), in: panel)
             #expect(await waitUntil { harness.texts == ["b"] })
             try await ActiveApp.click(try await middle(of: "Paste Next"), in: panel)
             #expect(await waitUntil { harness.written == ["b"] && harness.presses == 1 })

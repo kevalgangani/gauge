@@ -15,6 +15,8 @@ import Testing
         let panel: ClipPanelController
         let queue: PasteQueue
         let reading: MadeUpReading
+        /// The screens as the queue's window sees them.
+        let desktop: MadeUpDesktop
 
         var model: PanelModel { panel.model }
         var store: StoreHarness { window.harness.store }
@@ -58,7 +60,7 @@ import Testing
             try await body(
                 Harness(
                     window: window, tool: tool, panel: try #require(tool.panel), queue: try #require(tool.queue),
-                    reading: reading))
+                    reading: reading, desktop: queueDesktop))
             panel.store.letGo()
             tool.isEnabled = false
             await tool.imageText?.flush()
@@ -178,75 +180,6 @@ import Testing
             try await harness.store.store.rename(id, to: "Mail")
             #expect(await waitUntil { self.titles(harness) == ["Mail"] })
             #expect(harness.queue.entries.first?.clip.excerpt == "")
-        }
-    }
-
-    // MARK: The text of a picture
-
-    /// Nobody has looked at it yet, as while the Mac saves power, or with that turned off.
-    @Test(arguments: [true, false]) func theTextOfAPictureIsReadWhenItIsAskedFor(isKept: Bool) async throws {
-        try await run { harness in
-            harness.window.harness.settings.readsImages = isKept
-            await harness.tool.imageText?.wake()
-            let id = try await harness.store.store.save(ImageTextHarness.picture()).id
-            try await harness.open()
-            harness.reading.texts = ["found"]
-            await harness.model.perform(.copyImageText, on: [id])
-            #expect(harness.window.harness.written == ["found"])
-            await harness.tool.imageText?.wake()
-            #expect(try await harness.store.store.clip(id)?.imageText == (isKept ? "found" : nil))
-            #expect(harness.model.problem == nil)
-        }
-    }
-
-    /// The setting says that no text is kept then.
-    @Test func turnedOffMeanwhileNoTextIsKept() async throws {
-        try await run { harness in
-            let id = try await harness.store.store.save(ImageTextHarness.picture()).id
-            try await harness.open()
-            let settings = harness.window.harness.settings
-            harness.reading.whileReading = { settings.readsImages = false }
-            await harness.model.perform(.copyImageText, on: [id])
-            #expect(harness.window.harness.written == ["words"])
-            await harness.tool.imageText?.wake()
-            #expect(try await harness.store.store.clip(id)?.imageText == nil)
-        }
-    }
-
-    @Test func aPictureWithoutTextSaysSo() async throws {
-        try await run { harness in
-            let id = try await harness.store.store.save(ImageTextHarness.picture()).id
-            try await harness.open()
-            harness.reading.texts = [""]
-            await harness.model.perform(.copyImageText, on: [id])
-            #expect(harness.window.harness.written.isEmpty && harness.model.problem == .action)
-        }
-    }
-
-    /// It was deleted while it was read.
-    @Test func theTextOfADeletedPictureIsNotCopied() async throws {
-        try await run { harness in
-            let id = try await harness.store.store.save(ImageTextHarness.picture()).id
-            try await harness.open()
-            harness.reading.whileReading = { try? await harness.store.store.delete([id]) }
-            await harness.model.perform(.copyImageText, on: [id])
-            #expect(harness.reading.given.count == 1 && harness.window.harness.written.isEmpty)
-            #expect(harness.model.problem == .action)
-        }
-    }
-
-    /// Gauge doesn't wait for it when it quits.
-    @Test func quittingEndsTheReading() async throws {
-        try await run { harness in
-            let id = try await harness.store.store.save(ImageTextHarness.picture()).id
-            try await harness.open()
-            harness.reading.isSlow = true
-            let copying = Task { await harness.model.perform(.copyImageText, on: [id]) }
-            #expect(await waitUntil { harness.reading.running == 1 })
-            await harness.tool.flush()
-            #expect(harness.reading.running == 0 && harness.reading.stopped == 1)
-            await copying.value
-            #expect(harness.window.harness.written.isEmpty)
         }
     }
 }

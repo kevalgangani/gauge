@@ -47,7 +47,7 @@ extension PasteQueue {
     /// after the first of several is pasted: Gauge may not have saved it, as with a password.
     func hasMovedOn(_ press: Press) -> Bool {
         guard let current, current.isTold else { return false }
-        return mac.frontPID() != press.app || paster.userCopies != press.turn.userCopies
+        return mac.frontPID() != press.app || paster.hasUserCopied(since: press.turn)
     }
 
     /// Whether `press`, which waits in line, was meant for another app or for what was on the clipboard before.

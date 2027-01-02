@@ -22,6 +22,10 @@ public enum WindowRenderer {
             guard let method = class_getInstanceMethod(NSWindow.self, NSSelectorFromString(name)) else { continue }
             method_setImplementation(method, imp_implementationWithBlock(always))
         }
+    }()
+
+    /// Has windows draw beside the screens too.
+    private static let drawsOutOfSight: Void = {
         // Off the screens they can't be seen, and what they show would not be kept up to date.
         let inSight: @convention(block) (NSWindow) -> UInt = { _ in NSWindow.OcclusionState.visible.rawValue }
         if let method = class_getInstanceMethod(NSWindow.self, #selector(getter: NSWindow.occlusionState)) {
@@ -86,14 +90,31 @@ public enum WindowRenderer {
         }
     }
 
+    private struct InSight: Error { let frame: CGRect }
+
+    /// Nobody is to see a window of a test.
+    private static func requireOutOfSight(_ window: NSWindow) throws {
+        guard NSScreen.screens.contains(where: { $0.frame.intersects(window.frame) }) else { return }
+        window.orderOut(nil)
+        throw InSight(frame: window.frame)
+    }
+
     /// Writes "<name>-light.png" or "<name>-dark.png" of `window`, moved off the screens, when
-    /// GAUGE_RENDER_DIR is set.
-    public static func write(_ window: NSWindow, named name: String, isDark: Bool) async throws {
+    /// GAUGE_RENDER_DIR is set. With `isActive` off it isn't made to look like the active one, for a window that never
+    /// is; no other may have been drawn before it then.
+    public static func write(
+        _ window: NSWindow, named name: String, isDark: Bool, isActive: Bool = true
+    ) async throws {
         guard ViewRenderer.folder != nil else { return }
-        looksActive
+        if isActive { looksActive }
+        drawsOutOfSight
         window.appearance = NSAppearance(named: isDark ? .darkAqua : .aqua)
         window.setFrameOrigin(origin)
+        // macOS can move a window back onto a screen when it is shown. Nobody is to see that.
+        window.alphaValue = 0
         window.orderFrontRegardless()
+        try requireOutOfSight(window)
+        window.alphaValue = 1
         // Until the first readings are drawn and switches have slid to their places.
         try await Task.sleep(for: .seconds(1))
         try ViewRenderer.save(image(of: window), named: name, isDark: isDark)

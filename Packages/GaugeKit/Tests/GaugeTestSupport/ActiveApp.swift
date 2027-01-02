@@ -8,6 +8,9 @@ public enum ActiveApp {
     public final class Window: NSWindow {
         override public var isKeyWindow: Bool { true }
         override public var canBecomeKey: Bool { true }
+
+        /// With a title, macOS would bring it onto a screen when it is shown.
+        override public func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect { frameRect }
     }
 
     /// How many tests pretend at the moment, and the real answer to put back after the last one.

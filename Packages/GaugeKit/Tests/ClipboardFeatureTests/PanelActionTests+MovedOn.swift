@@ -44,7 +44,14 @@ extension PanelActionTests {
     @Test(arguments: [PanelAction.paste, .copy])
     func aCopyStopsNoQuickPaste(action: PanelAction) async throws {
         try await withDisks(MadeUpDisks.item(20)) { harness, disks, id in
-            harness.mac.answer([20], on: disks) { if $0 == 1 { harness.mac.copy("new") } }
+            harness.mac.answer([20], on: disks) { step in
+                if step == 1 {
+                    harness.mac.copy("new")
+                    disks.letGo()
+                }
+                // No step is over before all is found. After a copy they are looked for once more.
+                _ = await waitUntil { harness.model.files.isIdle }
+            }
             await harness.model.perform(action, on: [id])
             #expect(harness.mac.written.count == (action == .paste ? 1 : 0))
             if action == .paste { #expect(harness.requests.notices.isEmpty && !harness.model.isOpen) }
@@ -63,13 +70,13 @@ extension PanelActionTests {
     }
 
     /// The files were waited for, and the text after them isn't pasted over something newer.
-    @Test func aCopyAfterTheFirstOfSeveralIsKept() async throws {
+    @Test(arguments: [true, false]) func aCopyAfterTheFirstOfSeveralIsKept(isRewritten: Bool) async throws {
         try await withDisks(MadeUpDisks.item(150), "b") { harness, disks, id in
             let (mac, text) = (harness.mac, try harness.id("b"))
             mac.answer(Self.slowly, on: disks)
             mac.onPress = {
                 // The first is an app that writes what is copied anew.
-                mac.copy("rewritten")
+                if isRewritten { mac.rewrite() }
                 mac.copy("new")
             }
             await harness.model.perform(.paste, on: [id, text])
@@ -82,7 +89,10 @@ extension PanelActionTests {
         try await withDisks(MadeUpDisks.item(150), "b") { harness, disks, id in
             let (mac, model) = (harness.mac, harness.model)
             let text = try harness.id("b")
-            mac.answer(Self.slowly, on: disks) { if $0 == 3 { mac.copy("rewritten") } }
+            // Without the recorder nothing tells it from a copy of the user.
+            harness.settings.isEnabled = true
+            harness.recorder.apply()
+            mac.answer(Self.slowly, on: disks) { if $0 == 3 { mac.rewrite() } }
             mac.passesDiskTime = true
             await model.perform(.copy, on: [text])
             await model.perform(.paste, on: [id])

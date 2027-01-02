@@ -99,12 +99,21 @@ import os
         }
     }
 
-    /// Whatever it printed by then.
+    /// Whatever it printed by then. The time of the last one is up once it has printed all: how long a script takes to
+    /// start is the Mac's affair.
     @Test(arguments: ["exit 71", "kill -9 $$", "sleep 60"])
     func oneThatFailsIsntTriedAgain(_ end: String) async throws {
-        try await Self.inFolder("cat > /dev/null; cat answer; \(end)") { folder in
+        try await Self.inFolder("cat > /dev/null; cat answer; echo >> printed; \(end)") { folder in
             try folder.save(try Self.picture(60, 30), "answer")
-            let helper = PictureHelper(program: folder.program, timeout: .milliseconds(end == "sleep 60" ? 500 : 9_000))
+            let limits = OSAllocatedUnfairLock(initialState: [Duration]())
+            let helper = PictureHelper(program: folder.program) { limit in
+                let count = limits.withLock {
+                    $0.append(limit)
+                    return $0.count
+                }
+                while folder.text("printed").count < count { try await Task.sleep(for: .milliseconds(5)) }
+                if end != "sleep 60" { try await Task.sleep(for: .seconds(60)) }
+            }
             // As at two openings of the panel.
             for _ in 0..<2 {
                 let thumbnails = Thumbnails(helper: helper) { _ in Self.webP }
@@ -114,6 +123,18 @@ import os
             let others = Thumbnails(helper: helper) { _ in Self.webP }
             _ = await others.picture(2, side: 30, scale: 2)
             #expect(folder.starts == 2)
+            #expect(await waitUntil { limits.withLock { $0 } == [.seconds(9), .seconds(9)] })
+        }
+    }
+
+    /// By the real clock, and whether its script came to its first line by then or not.
+    @Test func oneThatTakesTooLongIsEnded() async throws {
+        try await Self.inFolder("exec sleep 60") { folder in
+            let helper = PictureHelper(program: folder.program, timeout: .milliseconds(200))
+            let (name, start) = (PictureHelper.Name(id: 1, file: nil), ContinuousClock.now)
+            #expect(await helper.picture(name, Self.wanted, date: .now) { Self.webP } == nil)
+            #expect(await helper.hasFailed(name))
+            #expect(ContinuousClock.now - start < .seconds(30))
         }
     }
 

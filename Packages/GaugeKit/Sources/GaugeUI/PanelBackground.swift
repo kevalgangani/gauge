@@ -13,27 +13,32 @@ public struct PanelBackground: View {
 
     private let isSolid: Bool
     private let isDense: Bool
+    private let fillsWindow: Bool
     @Environment(\.colorScheme) private var scheme
 
     /// A plain color when `isSolid`, as with Reduce Transparency, and the blurred desktop otherwise. `isDense` lets
-    /// less of the desktop through in the dark look, for a panel with controls on glass.
-    public init(isSolid: Bool, isDense: Bool = false) { (self.isSolid, self.isDense) = (isSolid, isDense) }
+    /// less of the desktop through in the dark look, for a panel with controls on glass. With `fillsWindow` it has no
+    /// round corners and no edge of its own, for a window with a title bar, which macOS gives both.
+    public init(isSolid: Bool, isDense: Bool = false, fillsWindow: Bool = false) {
+        (self.isSolid, self.isDense, self.fillsWindow) = (isSolid, isDense, fillsWindow)
+    }
 
     /// The background, as large as the room it gets.
     public var body: some View {
-        let shape = RoundedRectangle(cornerRadius: Self.radius, style: .continuous)
+        let radius = fillsWindow ? 0 : Self.radius
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
         ZStack {
             if isSolid {
                 shape.fill(Color(nsColor: .windowBackgroundColor))
             } else {
-                BlurredDesktop(radius: Self.radius)
+                BlurredDesktop(radius: radius)
                 if isDense, scheme == .dark {
                     shape.fill(Color(nsColor: .windowBackgroundColor).opacity(Self.density))
                 }
             }
         }
         // A thin line keeps the edge visible where the desktop has the panel's own color.
-        .overlay { shape.strokeBorder(Color(nsColor: .separatorColor), lineWidth: 1) }
+        .overlay { if !fillsWindow { shape.strokeBorder(Color(nsColor: .separatorColor), lineWidth: 1) } }
         .accessibilityHidden(true)
     }
 }
@@ -48,7 +53,7 @@ private struct BlurredDesktop: NSViewRepresentable {
         view.material = .popover
         view.blendingMode = .behindWindow
         view.state = .active
-        view.maskImage = Self.mask(radius)
+        if radius > 0 { view.maskImage = Self.mask(radius) }
         return view
     }
 

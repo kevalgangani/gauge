@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 import GaugeTestSupport
 
 @testable import ClipboardFeature
@@ -79,6 +79,17 @@ final class MadeUpMac {
         count += 1
         contents = result
         isMarked = false
+    }
+
+    /// What another app makes of what Gauge wrote last: the same text without styles, or the same files.
+    func rewrite() {
+        guard let last = written.last else { return }
+        if last.urls.isEmpty {
+            let text = last.forms.first { $0.type == NSPasteboard.PasteboardType.string.rawValue }
+            copy(text.map { String(bytes: $0.data, encoding: .utf8) ?? "" } ?? "")
+        } else {
+            copy(.copied(Copied(files: last.urls.map { ($0, Data($0.path.utf8)) }, source: app)))
+        }
     }
 
     /// Writes what was copied only now, which doesn't change the count.
