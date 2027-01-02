@@ -1,4 +1,5 @@
 import AppKit
+import GaugeTestSupport
 
 /// Pictures for the README and the website, as things look on a screen: with rounded corners and a soft
 /// shadow, on nothing, so they fit a light and a dark page.
@@ -6,6 +7,14 @@ import AppKit
 enum PictureFrame {
     /// Around the picture, for the shadow, in points.
     private static let margin: CGFloat = 18
+
+    /// What `window` shows, in its corners and shadow as above. The picture is as sharp as the screen, and it alone
+    /// doesn't say how many of its pixels make a point.
+    static func framed(_ window: NSWindow, corners: CGFloat?, isDark: Bool) -> NSBitmapImageRep? {
+        let picture = WindowRenderer.image(of: window)
+        picture?.size = window.frame.size
+        return framed(picture, corners: corners, isDark: isDark)
+    }
 
     /// `picture` with its corners rounded by `corners` points, or as they are, and its shadow.
     static func framed(_ picture: NSBitmapImageRep?, corners: CGFloat?, isDark: Bool) -> NSBitmapImageRep? {

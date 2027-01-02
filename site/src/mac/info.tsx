@@ -13,6 +13,7 @@ const T = {
   pink: ['#ff4f70', '#ea0f3c'],
   brown: ['#c39a78', '#94684a'],
   teal: ['#4fd0d8', '#1ba0b0'],
+  amber: ['#eda42f', '#e08a00'],
 };
 type Info = {
   name: string;
@@ -153,6 +154,15 @@ export const INFO: Record<Id, Info> = {
     'Several readings in one item.',
   ),
 };
+/** The apps of this Mac that can be added to a list: the names of their icons, and their own. */
+export const APPS = [
+  ['disk', 'Disk Utility'],
+  ['activity', 'Activity Monitor'],
+  ['safari', 'Safari'],
+  ['photos', 'Photos'],
+  ['music', 'Music'],
+  ['xcode', 'Xcode'],
+];
 /** The colours a dropdown's charts can take: their names and what they are unless changed. */
 export const CHARTS: Partial<Record<Id, [string, string][]>> = {
   cpu: [

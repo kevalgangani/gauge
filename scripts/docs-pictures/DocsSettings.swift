@@ -32,7 +32,7 @@ import Testing
     private static let size = NSSize(width: 900, height: 700)
 
     @Test func pages() async throws {
-        let app = try #require(HostApp.delegate)
+        await runApp()
         // The preview takes readings of its own when it opens, so there are more than the graphs have.
         let modules = await MadeUpModules(.fine, samples: 300, spare: 60)
         modules.settings.registerModuleDefault(false, "clock")
@@ -54,8 +54,13 @@ import Testing
             featureIDs: modules.all.map { $0.featureID }, shortcuts: modules.all.flatMap { $0.shortcuts },
             store: shortcuts, setActions: { _ in })
         let view = SettingsView(model: model, appSwitcher: appSwitcher(), copyText: copyText, clipboard: clipboard)
-            .environment(hotkeys).environment(app.updatesModel).environment(app.welcome)
-            .environment(app.alertPermission).environment(\.warningStates, controller.warnings)
+            .environment(hotkeys).environment(\.warningStates, controller.warnings)
+            .environment(UpdatesModel(updater: FakeUpdater(), isConfigured: true, appVersion: ""))
+            .environment(AlertPermission(provider: SilentAlertNotifier()))
+            .environment(
+                WelcomeWindowController {
+                    WelcomeModel(settingsModel: model, settings: modules.settings, loginItem: FakeLoginItem())
+                })
 
         // Windows look active only from the first picture of all on.
         try await WindowRenderer.write(Color.clear.frame(height: 10), named: "not-used", width: 10)
@@ -75,9 +80,23 @@ import Testing
                 }
                 try await Task.sleep(for: .seconds(3))
                 try ViewRenderer.save(
-                    PictureFrame.framed(WindowRenderer.image(of: window), corners: nil, isDark: isDark),
+                    PictureFrame.framed(window, corners: nil, isDark: isDark),
                     named: page.name, isDark: isDark)
             }
+        }
+    }
+
+    /// Has this process take events as an app does: only then does macOS put the mark of the open tab in its place.
+    /// It can't come to the front and has no icon in the Dock.
+    private func runApp() async {
+        NSApplication.shared.setActivationPolicy(.prohibited)
+        await withCheckedContinuation { (running: CheckedContinuation<Void, Never>) in
+            // From a timer the main queue is served meanwhile, and with it this test.
+            let timer = Timer(timeInterval: 0.01, repeats: false) { _ in
+                RunLoop.main.perform { running.resume() }
+                MainActor.assumeIsolated { NSApplication.shared.run() }
+            }
+            RunLoop.main.add(timer, forMode: .default)
         }
     }
 
@@ -108,15 +127,15 @@ import Testing
     private func window(for view: some View, title: String) -> NSWindow {
         let content = NSHostingController(rootView: view)
         content.sceneBridgingOptions = [.toolbars, .title]
-        let window = NSWindow(
+        let window = ActiveApp.Window(
             contentRect: NSRect(origin: CGPoint(x: -6000, y: 200), size: Self.size),
             styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView], backing: .buffered,
             defer: false)
+        // Transparent until `WindowRenderer` has checked that it is off every screen.
         window.alphaValue = 0
         window.contentViewController = content
         window.setContentSize(Self.size)
         window.setFrameOrigin(CGPoint(x: -6000, y: 200))
-        window.alphaValue = 1
         window.title = title
         window.toolbarStyle = .unified
         window.isReleasedWhenClosed = false

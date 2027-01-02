@@ -1,9 +1,10 @@
 // Gauge's Settings window, page by page as in the app. What is changed here changes the menu bar above.
 import { type CSSProperties, type KeyboardEvent, type ReactNode, useState } from 'react';
 import icons from '../data/icons.json';
+import Clipboard, { CLIPBOARD_TABS } from './Clipboard';
 import { ColorWell } from './colors';
 import Dropdown, { App as AppIcon, Face } from './Dropdown';
-import { CHARTS, colorKey, IDS, INFO, parts, TINT } from './info';
+import { APPS, CHARTS, colorKey, IDS, INFO, parts, TINT } from './info';
 import {
   add,
   EntryView,
@@ -22,8 +23,8 @@ import {
   titleOf,
   turn,
 } from './items';
-import { Card, COPY_TEXT, Line, OPTIONS, Rows, SWITCHER } from './Pages';
-import { S, Segments, Slider, Switch, SymbolIcon, Tile } from './parts';
+import { Card, COPY_TEXT, Line, OPTIONS, Rows, SWITCHER, Waiting } from './Pages';
+import { plus, S, Segments, Slider, Switch, SymbolIcon, Tile, Trash } from './parts';
 import {
   type City,
   change,
@@ -44,7 +45,7 @@ import {
   show,
   useMac,
 } from './store';
-import { ask, MenuButton, PopoverButton, Popup, useMenu } from './ui';
+import { ask, MenuButton, PopoverButton, Popup, Sheet, useMenu } from './ui';
 
 const sign = (name: keyof typeof icons.signs) => icons.signs[name] as { w: number; d: string };
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
@@ -54,20 +55,6 @@ const Grip = (
     <path d="M0 .5h13M0 4h13M0 7.5h13" stroke="currentColor" />
   </svg>
 );
-const Trash = ({ label, act }: { label: string; act: () => void }) => (
-  <button
-    type="button"
-    className="m-delete"
-    aria-label={label}
-    onClick={(e) => {
-      e.stopPropagation();
-      act();
-    }}
-  >
-    <SymbolIcon d={S.trash} size={16} />
-  </button>
-);
-const plus = <SymbolIcon d={S.plus} size={13} />;
 
 /** Rows that are dragged to their place, or moved with the up and down arrow keys. */
 function useOrder<T>(list: T[], put: (list: T[]) => void) {
@@ -118,6 +105,10 @@ export function Recorder({ name, mac }: { name: string; mac: Mac }) {
         onClick={() => setRecording(true)}
         onBlur={() => setRecording(false)}
         onKeyDown={(e) => {
+          if (recording && e.key === 'Escape') {
+            e.stopPropagation();
+            setRecording(false);
+          }
           const k = recording && shortcut(e);
           if (k) {
             e.preventDefault();
@@ -488,14 +479,6 @@ function MenuBarTab({ id, mac }: { id: Id; mac: Mac }) {
   );
 }
 
-const MORE = [
-  ['disk', 'Disk Utility'],
-  ['activity', 'Activity Monitor'],
-  ['safari', 'Safari'],
-  ['photos', 'Photos'],
-  ['music', 'Music'],
-  ['xcode', 'Xcode'],
-];
 function DropdownTab({ id, mac }: { id: Id; mac: Mac }) {
   const off = mac.hidden[id] ?? [],
     list = parts(id, mac),
@@ -755,7 +738,7 @@ function DropdownTab({ id, mac }: { id: Id; mac: Mac }) {
                   label={a}
                   items={[
                     {
-                      label: `Remove ${MORE.find(([k]) => k === a)![1]}`,
+                      label: `Remove ${APPS.find(([k]) => k === a)![1]}`,
                       act: () => set({ apps: { ...mac.apps, [id]: apps.filter((x) => x !== a) } }),
                     },
                   ]}
@@ -765,7 +748,7 @@ function DropdownTab({ id, mac }: { id: Id; mac: Mac }) {
               ))}
               <MenuButton
                 className="m-button"
-                items={MORE.map(([k, n]) => ({
+                items={APPS.map(([k, n]) => ({
                   label: n,
                   off: apps.includes(k),
                   act: () => set({ apps: { ...mac.apps, [id]: [...apps, k] } }),
@@ -1299,7 +1282,12 @@ function Shortcuts() {
       </div>
     );
   return (
-    <div className="m-shortcuts-sheet" role="dialog" aria-label="Keyboard shortcuts">
+    <div
+      className="m-shortcuts-sheet"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Keyboard shortcuts"
+    >
       <div>
         <h2>Keyboard shortcuts</h2>
         <p>Press one in any app to open or close that dropdown.</p>
@@ -1316,6 +1304,18 @@ function Shortcuts() {
             </span>
             <Recorder name="copyText.area" mac={mac} />
           </div>
+          {[
+            ['clipboard.show', 'Clipboard: Show History'],
+            ['clipboard.next', 'Clipboard: Paste Next from Queue'],
+          ].map(([name, title]) => (
+            <div key={name} className="m-form">
+              <span>
+                <Tile tint={TINT.amber} icon={sign('clipboard')} />
+                {title}
+              </span>
+              <Recorder name={name} mac={mac} />
+            </div>
+          ))}
         </div>
       </div>
       <footer>
@@ -1552,15 +1552,20 @@ const Switcher = ({ mac, keys }: { mac: Mac; keys: (name: string) => ReactNode }
 /** Its settings wait for its switch, as in the app; the permission doesn't. */
 const CopyText = ({ mac, keys }: { mac: Mac; keys: (name: string) => ReactNode }) => (
   <>
-    <div inert={!mac.copyText} style={{ opacity: mac.copyText ? undefined : 0.5 }}>
+    <Waiting on={mac.copyText}>
       <Rows groups={COPY_TEXT.slice(0, 4)} at="copyText" mac={mac} keys={keys} />
-    </div>
+    </Waiting>
     <Rows groups={COPY_TEXT.slice(4)} at="copyText permissions" mac={mac} keys={keys} />
   </>
 );
 
 const Packages = () => (
-  <div className="m-shortcuts-sheet m-packages" role="dialog" aria-label="Open-source packages">
+  <div
+    className="m-shortcuts-sheet m-packages"
+    role="dialog"
+    aria-modal="true"
+    aria-label="Open-source packages"
+  >
     <div>
       <h2>Open-source packages</h2>
       <p>Gauge is built with this free software.</p>
@@ -1705,12 +1710,14 @@ export default function Settings({
           ]
         : mac.page === 'switcher'
           ? SWITCHER.map(([n]) => n)
-          : [];
+          : mac.page === 'clipboard'
+            ? CLIPBOARD_TABS
+            : [];
   const tab = tabs[mac.tab],
     keys = (name: string) => <Recorder name={name} mac={mac} />;
   return (
-    <div className="m-settings">
-      <aside>
+    <div className="m-settings" tabIndex={-1}>
+      <aside inert={!!mac.sheet}>
         <div className="m-lights-row" {...drag}>
           {lights}
         </div>
@@ -1745,11 +1752,24 @@ export default function Settings({
               set={(copyText) => set({ copyText })}
             />,
           )}
+          {row(
+            'clipboard',
+            'Clipboard',
+            TINT.amber,
+            sign('clipboard'),
+            undefined,
+            <Switch
+              small
+              label="Clipboard on or off"
+              on={mac.clipboard}
+              set={(clipboard) => set({ clipboard })}
+            />,
+          )}
           <h4>Gauge</h4>
           {row('about', 'About', TINT.gray, sign('about'))}
         </ul>
       </aside>
-      <div className="m-page">
+      <div className="m-page" inert={!!mac.sheet}>
         <header {...drag}>
           <b>
             {id
@@ -1758,6 +1778,7 @@ export default function Settings({
                   general: 'General',
                   switcher: 'App Switcher',
                   copyText: 'Copy Text',
+                  clipboard: 'Clipboard',
                   about: 'About',
                 }[mac.page as 'general']}
           </b>
@@ -1797,12 +1818,14 @@ export default function Settings({
             <Switcher mac={mac} keys={keys} />
           ) : mac.page === 'copyText' ? (
             <CopyText mac={mac} keys={keys} />
+          ) : mac.page === 'clipboard' ? (
+            <Clipboard mac={mac} keys={keys} />
           ) : (
             <About mac={mac} version={version} links={links} />
           )}
         </div>
       </div>
-      {mac.sheet && <div className="m-sheet">{mac.sheet}</div>}
+      {mac.sheet && <Sheet>{mac.sheet}</Sheet>}
     </div>
   );
 }

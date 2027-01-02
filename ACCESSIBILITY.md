@@ -52,10 +52,12 @@ supports today, what it doesn't yet, and how to tell us about a barrier.
   Keyboard Navigation on, Tab stops at the handle of a row that can be moved, and the arrow
   keys move it. In a module's list of menu bar items, the arrow keys choose an item and the
   Delete key removes it.
-- **Keys in Clipboard.** ⇧⌘V opens the history, unless you choose other keys. The arrow keys
-  choose an item, Return pastes it and Shift-Return pastes it as plain text. ⌘C copies, ⌘1 to ⌘9
-  paste one of the first nine, Space shows Quick Look, ⌘K opens the menu with all commands and
-  Escape closes.
+- **Keys in Clipboard.** ⇧⌘V opens the history, unless you choose other keys. The up and down
+  arrows choose an item. Return pastes it, Shift-Return pastes it as plain text, and ⌘1 to ⌘9
+  paste one of the first nine; with pasting turned off in Settings, these only copy. ⌘C copies,
+  ⌘K opens the menu with all commands and Escape closes. While the search field is empty, the
+  left and right arrows choose an item too, and Space shows Quick Look. Once you type, those
+  keys belong to the field.
 - **Reduce Motion.** With Reduce Motion on, rows open, lists change, graph ranges switch and
   dropdowns and the Settings window resize without animation. Clipboard's history and dialogs
   open without moving, and its loading bars stand still.
