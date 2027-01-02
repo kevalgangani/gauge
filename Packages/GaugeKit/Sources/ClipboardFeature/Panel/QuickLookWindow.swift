@@ -125,11 +125,14 @@ enum QuickLookSize {
     private static let measured = 10_000
 
     /// The size for `content`, as large as it needs and no larger than `most`.
-    @MainActor static func size(for content: QuickLook.Content, within most: CGSize) -> CGSize {
+    /// `bars` is what the scroll bar of a text is like.
+    @MainActor static func size(
+        for content: QuickLook.Content, within most: CGSize, bars: NSScroller.Style = NSScroller.preferredScrollerStyle
+    ) -> CGSize {
         let wanted: CGSize =
             switch content {
             case .loading, .hidden, .gone, .failed, .color: small
-            case .text(let text, _): size(of: text)
+            case .text(let text, _): size(of: text, bars)
             case .picture(let picture): size(ofPicture: picture.width, picture.height, within: most)
             case .files(let files):
                 // As the system's own.
@@ -140,14 +143,17 @@ enum QuickLookSize {
             height: min(max(wanted.height, least.height), most.height))
     }
 
-    @MainActor private static func size(of text: String) -> CGSize {
+    @MainActor private static func size(of text: String, _ bars: NSScroller.Style) -> CGSize {
         let (width, inset) = (CGFloat(680), PlainText.readingInset)
         let font = PlainText.font(isCode: CardText.looksLikeCode(text))
         // Around the lines is some room of the text view's own.
         let room = CGSize(width: width - 2 * inset.width - 10, height: .greatestFiniteMagnitude)
         let lines = (String(text.prefix(measured)) as NSString).boundingRect(
             with: room, options: [.usesLineFragmentOrigin, .usesFontLeading], attributes: [.font: font])
-        return CGSize(width: width, height: (lines.height + 2 * inset.height + bar + 4).rounded(.up))
+        // A bar that isn't drawn over the text can come for a moment while that is laid out. Without room of its own it
+        // would make the text narrower and so too tall, and would stay.
+        let side = bars == .legacy ? NSScroller.scrollerWidth(for: .regular, scrollerStyle: .legacy) : 0
+        return CGSize(width: width + side, height: (lines.height + 2 * inset.height + bar + 4).rounded(.up))
     }
 
     /// As large as the picture is, or smaller with the same shape.

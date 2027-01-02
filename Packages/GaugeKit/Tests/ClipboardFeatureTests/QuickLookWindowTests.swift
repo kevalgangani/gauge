@@ -55,6 +55,12 @@ import Testing
         let long = size(.text(String(repeating: "b\n", count: 20), isWhole: true))
         #expect(short.height < long.height && long.height < most.height && short.width == long.width)
         #expect(size(.text(String(repeating: "b\n", count: 5_000), isWhole: false)).height == most.height)
+        // A bar that is always shown has room beside the lines.
+        let text = QuickLook.Content.text("a", isWhole: true)
+        let side = NSScroller.scrollerWidth(for: .regular, scrollerStyle: .legacy)
+        let over = QuickLookSize.size(for: text, within: most, bars: .overlay)
+        let beside = QuickLookSize.size(for: text, within: most, bars: .legacy)
+        #expect(side > 0 && beside == CGSize(width: over.width + side, height: over.height))
         // The shape of the picture stays.
         let wide = size(try picture(1_800, 600))
         #expect(wide.width == most.width && abs((wide.width - 20) / (wide.height - 61) - 3) < 0.01)

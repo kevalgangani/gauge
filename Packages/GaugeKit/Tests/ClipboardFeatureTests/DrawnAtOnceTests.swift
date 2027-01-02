@@ -1,4 +1,5 @@
 import Foundation
+import GaugeTestSupport
 import Observation
 import Testing
 
@@ -87,6 +88,19 @@ import Testing
             #expect(told(of: { recorder.failedClearing }, by: { recorder.failedClearing = .other }) == .other)
             #expect(told(of: { recorder.hidesFailedClearing }, by: recorder.hideFailedClearing) == true)
             #expect(told(of: { recorder.isPaused }, by: { recorder.isPaused = true }) == true)
+        }
+    }
+
+    /// It follows the arrow keys, with which the cards scroll.
+    @Test func whatQuickLookShows() async throws {
+        try await PanelHarness.run { harness async throws in
+            try await harness.open(with: "a")
+            let look = QuickLook(model: harness.model, pictures: Thumbnails(store: harness.model.store))
+            let clip = try #require(harness.model.clips.first)
+            #expect(told(of: { look.clip?.id }, by: { look.show(clip) }) == clip.id)
+            let content = watch { look.content }
+            #expect(await waitUntil { look.content == .text("a", isWhole: true) })
+            #expect(content.value == look.content)
         }
     }
 

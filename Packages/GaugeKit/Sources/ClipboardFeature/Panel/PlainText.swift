@@ -57,8 +57,9 @@ struct PlainText: NSViewRepresentable {
             scroll.drawsBackground = false
         }
         scroll.hasVerticalScroller = true
-        // While a text that is edited gets the keyboard, AppKit could go on for good: with the bar gone it is wider, is
-        // laid out again and too tall, and with the bar there it is narrower, and not that tall yet.
+        // A text with a bar that hides itself must not take the keyboard in `viewDidMoveToWindow`, as one that is
+        // edited does: AppKit can then lay it out forever. With the bar gone it is wider, is laid out again and too
+        // tall, and with the bar there it is narrower, and not that tall yet.
         scroll.autohidesScrollers = onChange == nil
         scroll.documentView = view
         return scroll

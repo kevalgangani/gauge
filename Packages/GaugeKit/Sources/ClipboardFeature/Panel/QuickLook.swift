@@ -53,6 +53,11 @@ final class QuickLook {
         self.pictures = pictures
     }
 
+    /// Views hear of a change once it is there, see `ObservationRegistrar.store`.
+    nonisolated func withMutation<Member, Result>(
+        keyPath: KeyPath<QuickLook, Member>, _ change: () throws -> Result
+    ) rethrows -> Result { try _$observationRegistrar.store(change, thenTellOf: keyPath, in: self) }
+
     var isOpen: Bool { clip != nil }
 
     /// Shows `clip`, and from then on whatever gets the focus.
