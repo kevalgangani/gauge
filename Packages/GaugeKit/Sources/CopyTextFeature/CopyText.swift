@@ -50,7 +50,8 @@ public final class CopyText: SettingsTool {
         self.init(
             settings: CopyTextSettings(),
             mac: Mac(
-                show: { panel.show(CopyTextNoticeView(notice: $0), for: $0.duration) }, hide: { panel.hide() }))
+                show: { panel.show(CopyTextNoticeView(notice: $0), for: $0.duration, saying: $0.spoken) },
+                hide: { panel.hide() }))
     }
 
     init(settings: CopyTextSettings, mac: Mac) {

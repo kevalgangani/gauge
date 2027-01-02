@@ -93,6 +93,9 @@ enum ClipboardNotice: Equatable {
         }
     }
 
+    /// Both lines, for VoiceOver.
+    var spoken: String { NoticePanel.words(String(localized: title), detail.map { String(localized: $0) }) }
+
     var symbolName: String {
         switch self {
         case .copied, .copiedInPart: "checkmark"

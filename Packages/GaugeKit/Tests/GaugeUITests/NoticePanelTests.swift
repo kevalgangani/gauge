@@ -7,10 +7,10 @@ import Testing
 @Suite struct NoticePanelTests {
     /// A notice can go before its time.
     @Test func aHiddenNoticeFades() {
-        let panel = NoticePanel()
+        let panel = NoticePanel { _ in }
         panel.hide()
         #expect(panel.panel == nil)
-        panel.show(Text(verbatim: "Notice"), for: 60)
+        panel.show(Text(verbatim: "Notice"), for: 60, saying: "Notice")
         #expect(panel.panel?.alphaValue == 1)
         #expect(panel.panel?.animator().alphaValue == 1)
         panel.hide()
@@ -31,9 +31,46 @@ import Testing
     /// Over a panel that is above menus, if it is for one.
     @Test(arguments: [NSWindow.Level.statusBar, .popUpMenu])
     func itFloatsWhereItIsTold(_ level: NSWindow.Level) {
-        let panel = NoticePanel(level: level)
-        panel.show(Text(verbatim: "Notice"), for: 60)
+        let panel = NoticePanel(level: level) { _ in }
+        panel.show(Text(verbatim: "Notice"), for: 60, saying: "Notice")
         #expect(panel.panel?.level == level)
         panel.panel?.close()
+    }
+
+    // MARK: For VoiceOver
+
+    /// It never gets the focus, so nobody would hear of it otherwise.
+    @Test func eachNoticeIsSaidOnce() {
+        var said: [String] = []
+        let panel = NoticePanel { said.append($0) }
+        defer { panel.panel?.close() }
+        func show(_ text: String, for duration: TimeInterval?) {
+            panel.show(Text(verbatim: text), for: duration, saying: text)
+        }
+        show("Copied", for: 60)
+        #expect(said == ["Copied"])
+        // The user did it again.
+        show("Copied", for: 60)
+        #expect(said == ["Copied", "Copied"])
+        // One that stays is the same one until it goes.
+        for _ in 0..<3 { show("Looking", for: nil) }
+        #expect(said.dropFirst(2) == ["Looking"])
+        panel.hide()
+        show("Looking", for: nil)
+        show("Copied", for: 60)
+        show("Looking", for: nil)
+        #expect(said.dropFirst(3) == ["Looking", "Copied", "Looking"])
+        // VoiceOver says it in another way already.
+        panel.show(Text(verbatim: "On"), for: 60, saying: nil)
+        #expect(said.count == 6)
+    }
+
+    @Test(arguments: [
+        ("Nothing was pasted", nil, "Nothing was pasted"),
+        ("It is hidden", "Show it first.", "It is hidden. Show it first."),
+        ("Press the keys.", "Some are missing.", "Press the keys. Some are missing."),
+        ("Reading…", "Wait.", "Reading… Wait."),
+    ]) func bothLinesAreSaid(_ title: String, _ detail: String?, _ text: String) {
+        #expect(NoticePanel.words(title, detail) == text)
     }
 }

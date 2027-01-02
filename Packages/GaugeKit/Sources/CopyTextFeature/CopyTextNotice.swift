@@ -22,26 +22,29 @@ enum CopyTextNotice: Equatable {
         }
     }
 
-    var title: Text {
+    var title: String {
         switch self {
-        case .copied: Text("Text copied", bundle: .module)
-        case .reading: Text("Reading the text…", bundle: .module)
-        case .nothing: Text("No text found", bundle: .module)
-        case .failed: Text("The text couldn't be read", bundle: .module)
-        case .screenshotCopied: Text("Screenshot copied", bundle: .module)
-        case .screenshotFailed: Text("The screenshot couldn't be taken", bundle: .module)
-        case .needsPermission: Text("Allow Screen Recording", bundle: .module)
+        case .copied: String(localized: "Text copied", bundle: .module)
+        case .reading: String(localized: "Reading the text…", bundle: .module)
+        case .nothing: String(localized: "No text found", bundle: .module)
+        case .failed: String(localized: "The text couldn't be read", bundle: .module)
+        case .screenshotCopied: String(localized: "Screenshot copied", bundle: .module)
+        case .screenshotFailed: String(localized: "The screenshot couldn't be taken", bundle: .module)
+        case .needsPermission: String(localized: "Allow Screen Recording", bundle: .module)
         }
     }
 
-    var detail: Text? {
+    var detail: String? {
         switch self {
-        case .copied(let text): Text(verbatim: Self.firstLine(of: text))
-        case .reading: Text("The first time, macOS needs up to a minute.", bundle: .module)
-        case .needsPermission: Text("Turn on Gauge in System Settings, then try again.", bundle: .module)
+        case .copied(let text): Self.firstLine(of: text)
+        case .reading: String(localized: "The first time, macOS needs up to a minute.", bundle: .module)
+        case .needsPermission: String(localized: "Turn on Gauge in System Settings, then try again.", bundle: .module)
         case .nothing, .failed, .screenshotCopied, .screenshotFailed: nil
         }
     }
+
+    /// Both lines, for VoiceOver. A long text can be all in one line, and only its beginning is said.
+    var spoken: String { NoticePanel.words(title, detail.map { String($0.prefix(200)) }) }
 
     var symbolName: String {
         switch self {
@@ -65,7 +68,8 @@ struct CopyTextNoticeView: View {
 
     var body: some View {
         NoticeCapsule(
-            symbolName: notice.symbolName, title: notice.title, detail: notice.detail, accent: nil,
+            symbolName: notice.symbolName, title: Text(verbatim: notice.title),
+            detail: notice.detail.map { Text(verbatim: $0) }, accent: nil,
             // A long line is cut, so the notice always fits on the screen.
             maximumTextWidth: 300)
     }

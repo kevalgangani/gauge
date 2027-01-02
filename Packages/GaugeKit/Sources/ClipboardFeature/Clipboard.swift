@@ -127,7 +127,8 @@ public final class Clipboard: SettingsTool {
         let notices = NoticePanel(level: .popUpMenu)
         return Paster(
             mac: mac, settings: settings,
-            show: { notices.show(ClipboardNoticeView(notice: $0), for: $0.duration) }, hide: { notices.hide() })
+            show: { notices.show(ClipboardNoticeView(notice: $0), for: $0.duration, saying: $0.spoken) },
+            hide: { notices.hide() })
     }
 
     /// Whether the tool is on. Setting it saves it, and starts or stops the saving. Turned on without macOS's

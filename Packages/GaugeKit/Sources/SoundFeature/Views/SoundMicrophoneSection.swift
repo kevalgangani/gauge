@@ -69,7 +69,7 @@ struct SoundMicrophoneSection: View {
     private var muteSwitch: some View {
         let isMuted = Binding(
             get: { microphone.isMicMuted },
-            set: { if $0 != microphone.isMicMuted { microphone.toggleMicMute() } })
+            set: { if $0 != microphone.isMicMuted { microphone.switchMicMute() } })
         return SwitchRow(Text("Mute every microphone", bundle: .module), isOn: isMuted)
     }
 

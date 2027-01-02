@@ -220,6 +220,14 @@ import Testing
         #expect(TextReadingHelper.sampleWord("/made-up/area.png") == nil)
     }
 
+    /// The same words, and no more of a long text than its beginning.
+    @Test func voiceOverSaysTheNotice() throws {
+        #expect(CopyTextNotice.copied("\n Gate 12 \nB").spoken == "Text copied. Gate 12")
+        #expect(CopyTextNotice.nothing.spoken == "No text found")
+        #expect(CopyTextNotice.reading.spoken == "Reading the text… The first time, macOS needs up to a minute.")
+        #expect(CopyTextNotice.copied(String(repeating: "word ", count: 400)).spoken.count < 250)
+    }
+
     /// However long the text, the notice has room on the screen.
     @Test func aLongLineIsCut() {
         let notice = CopyTextNotice.copied("\n  " + String(repeating: "word ", count: 400) + "\nsecond")

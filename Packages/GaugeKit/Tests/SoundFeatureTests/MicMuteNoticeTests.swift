@@ -8,7 +8,7 @@ import Testing
 
 /// Pins the notice on the screen after Mic Mute was turned on or off: it says "muted" only when that is
 /// true, and names the person's own shortcut.
-@Suite(.serialized) @MainActor struct MicMuteNoticeTests {
+@Suite(.serialized, .survivesRunLoopStops) @MainActor struct MicMuteNoticeTests {
     /// The shortcut a person has set, who may record another one meanwhile.
     private final class Shortcut {
         var text: String?
@@ -80,6 +80,31 @@ import Testing
         #expect(try await texts(reminder(nil)) == ["Microphones muted", "Unmute in Gauge, under Sound"])
         #expect(reminder(nil).duration == 4 && reminder("⌃⌥M").duration == 4)
         #expect(MicMuteNotice(state: .muted, shortcut: nil).duration == 1.3)
+    }
+
+    // MARK: For VoiceOver
+
+    @Test func voiceOverSaysWhatItSays() {
+        #expect(MicMuteNotice(state: .muted, shortcut: "⌃⌥M").spoken == "Microphones muted. ⌃⌥M to unmute")
+        #expect(MicMuteNotice(state: .off, shortcut: nil).spoken == "Mic Mute Off")
+        #expect(
+            MicMuteNotice(state: .on, shortcut: nil, isReminder: true).spoken
+                == "Mic Mute On. Unmute in Gauge, under Sound")
+    }
+
+    /// VoiceOver says a switch's new value itself. That not every microphone is silent, the switch doesn't tell.
+    @Test(arguments: [true, false]) func whatTheSwitchSaysIsntSaidAgain(_ isSilent: Bool) async throws {
+        let sound = SampleSound { hardware, _ in if !isSilent { hardware.refusingInputs = [13] } }
+        let view = HostedView(SoundMicrophoneSection(microphone: sound.monitor.microphone))
+        for isOn in [true, false] {
+            try #require(try await view.elements().first { $0.label == "Mute every microphone" }).press()
+            #expect(await waitUntil { sound.monitor.microphone.isMicMuted == isOn })
+            #expect((sound.notices.last?.spoken == nil) == (isSilent || !isOn))
+        }
+        #expect(sound.notices.count == 2)
+        // The shortcut has no value to say.
+        sound.monitor.toggleMicMute()
+        #expect(sound.notices.last?.spoken != nil)
     }
 
     // MARK: How it looks
