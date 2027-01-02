@@ -44,9 +44,10 @@ final class SliderPointer {
     /// Where the knob is.
     func knob(_ label: String) throws -> Double { try #require(Double(try slider(label).text)) }
 
-    /// Whether the knob gets to `value`, once SwiftUI has drawn it anew.
-    func knob(_ label: String, comesTo value: Double) async -> Bool {
-        await waitUntil { self.found(label).flatMap { Double($0.text) }.map { abs($0 - value) < 0.002 } ?? false }
+    /// Whether the knob gets to `value`, once SwiftUI has drawn it anew. It is asked for at each look, as the last move
+    /// of a drag can come late.
+    func knob(_ label: String, comesTo value: @autoclosure @MainActor () -> Double) async -> Bool {
+        await waitUntil { self.found(label).flatMap { Double($0.text) }.map { abs($0 - value()) < 0.002 } ?? false }
     }
 
     private func tracker(of label: String) throws -> HoverTracker.TrackingView {

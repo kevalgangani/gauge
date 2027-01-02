@@ -221,7 +221,10 @@ extension WheelTests {
                     if let knob = try? pointer.knob("Volume") { knobs.append(knob) }
                 }
                 #expect(knobs.isEmpty || Set(knobs.map { Int($0 * 100) }).count > 4, "\(knobs)")
-                #expect(await pointer.knob("Volume", comesTo: device.volume))
+                let volume = device.volume
+                let isThere = await pointer.knob("Volume", comesTo: device.volume)
+                #expect(
+                    isThere, "\(pointer.found("Volume")?.text ?? "none") after \(knobs), \(volume) to \(device.volume)")
             }
         }
 
