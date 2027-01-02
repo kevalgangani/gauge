@@ -299,18 +299,24 @@ extension PanelModel {
 
     private func copyImageText(of clip: Clip, _ turn: PasteTurn) async {
         let opening = opening
-        var text = clip.imageText
+        var (text, wasTold) = (clip.imageText, false)
         // This can take seconds, in which the user may have copied something else.
-        if text == nil { text = await readImage(clip.id) }
-        guard let text, !text.isEmpty else { return fail(in: opening) }
+        if text == nil { (text, wasTold) = await paster.whileSaying(.lookingForText) { await readImage(clip.id) } }
+        // The panel's line says it, or the notice if the user was told to wait and can't see that line.
+        func sayItFailed() {
+            if wasTold, !isOpen || opening != self.opening { paster.explain(.failed) } else { fail(in: opening) }
+        }
+        guard let text, !text.isEmpty else { return sayItFailed() }
         // It may have been deleted meanwhile, or is while the text waits for its turn.
         let wait = PanelWait(turn, in: self)
         defer { wait.end() }
         wait.begin(with: [clip.id])
         await wait.lookForDeleted()
-        guard !wait.left.isEmpty else { return fail(in: opening) }
+        guard !wait.left.isEmpty else { return sayItFailed() }
         let copied = Copied(kind: .text, text: text, forms: [ClipForm(plainText: text)], source: ClipSource())
-        _ = await paster.copy([copied], plainText: true, in: turn) { !wait.left.isEmpty }
+        let isCopied = await paster.copy([copied], plainText: true, in: turn) { !wait.left.isEmpty }
+        // Something newer is on the clipboard.
+        if !isCopied, wasTold { paster.explain(.failed) }
     }
 
     /// Opens the whole address, if it is one on the web.

@@ -148,6 +148,7 @@ extension PanelModel {
                 throw ClipStoreError.notFound
             }
         }
+        if isDone { asked?.wasSaved() }
         guard opening == self.opening else { return !isGone }
         // Another dialog can be open by now, and be for the same.
         if isDone, self.form === asked { dialog = nil }

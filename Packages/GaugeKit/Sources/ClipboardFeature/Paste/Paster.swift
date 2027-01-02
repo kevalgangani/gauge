@@ -14,8 +14,8 @@ final class Paster {
     private let settings: ClipboardSettings
     private let show: (ClipboardNotice) -> Void
     private let hide: () -> Void
-    /// What was said last, and how many wait for files meanwhile.
-    private var said: (notice: ClipboardNotice?, searches: Int) = (nil, 0)
+    /// What was said last, and what is being looked for meanwhile, each time it is.
+    private var said: (notice: ClipboardNotice?, searches: [ClipboardNotice]) = (nil, [])
     /// Saves what other apps copy, and is asked before Gauge replaces it.
     weak var recorder: Recorder?
     private var isPasting = false {
@@ -102,15 +102,37 @@ final class Paster {
         show(notice)
     }
 
-    /// Says that files are being looked for, until this was called with false as often as with true.
-    func noteSearch(_ goesOn: Bool) {
-        said.searches += goesOn ? 1 : -1
-        if goesOn, said.searches == 1 {
-            explain(.lookingForFiles)
-        } else if said.searches == 0, said.notice == .lookingForFiles {
+    /// Says that something is being looked for, which `notice` is about, until this was called with false as often as
+    /// with true.
+    func noteSearch(_ goesOn: Bool, _ notice: ClipboardNotice = .lookingForFiles) {
+        if goesOn {
+            said.searches.append(notice)
+            if said.searches.count(where: { $0 == notice }) == 1 { explain(notice) }
+        } else {
+            said.searches.firstIndex(of: notice).map { _ = said.searches.remove(at: $0) }
+            guard !said.searches.contains(notice), said.notice == notice else { return }
+            if let other = said.searches.last { return explain(other) }
             said.notice = nil
             hide()
         }
+    }
+
+    /// Does `work`, and says with `notice` that it goes on once that takes longer than the user waits without a word.
+    /// Gives what came of it, and whether that was said.
+    func whileSaying<Value: Sendable>(
+        _ notice: ClipboardNotice, _ work: () async -> Value
+    ) async -> (value: Value, wasSaid: Bool) {
+        var wasSaid = false
+        let clock = Task {
+            await mac.sleep(FileLookup.quietTime)
+            guard !Task.isCancelled else { return }
+            wasSaid = true
+            noteSearch(true, notice)
+        }
+        let value = await work()
+        clock.cancel()
+        if wasSaid { noteSearch(false, notice) }
+        return (value, wasSaid)
     }
 
     /// Puts `clips` on the clipboard, for the user to paste. Items that don't go there together are refused.

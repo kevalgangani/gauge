@@ -241,4 +241,49 @@ import Testing
             #expect(harness.window.harness.written.isEmpty)
         }
     }
+
+    /// As for files that are looked for: after half a second, until it is done.
+    @Test(arguments: [true, false]) func aReadingThatTakesAWhileSaysSo(isSlow: Bool) async throws {
+        try await run { harness in
+            let (mac, requests) = (harness.window.harness.mac, harness.window.harness.requests)
+            let id = try await harness.store.store.save(ImageTextHarness.picture()).id
+            try await harness.open()
+            var (waits, isOver) = (0, false)
+            mac.whileWaiting = { duration in
+                guard duration == FileLookup.quietTime else { return }
+                waits += 1
+                while !isOver, !Task.isCancelled { await Task.yield() }
+            }
+            harness.reading.isSlow = true
+            let copying = Task { await harness.model.perform(.copyImageText, on: [id]) }
+            #expect(await waitUntil { harness.reading.running == 1 && waits == 1 })
+            #expect(!requests.saysItLooks)
+            if isSlow {
+                isOver = true
+                #expect(await waitUntil { requests.lasting == .lookingForText })
+            }
+            harness.reading.isSlow = false
+            await copying.value
+            #expect(harness.window.harness.written == ["words"] && !requests.saysItLooks)
+            #expect(requests.searches == (isSlow ? 1 : 0) && requests.notices.isEmpty)
+        }
+    }
+
+    /// Whoever was told to wait learns that nothing came of it: something else was copied, or there is no text and the
+    /// panel, which would say it, is closed.
+    @Test(arguments: [true, false]) func theEndOfALongReadingIsSaid(isCopy: Bool) async throws {
+        try await run { harness in
+            let requests = harness.window.harness.requests
+            let id = try await harness.store.store.save(ImageTextHarness.picture()).id
+            try await harness.open()
+            harness.reading.isSlow = true
+            harness.reading.texts = [isCopy ? "words" : ""]
+            let copying = Task { await harness.model.perform(.copyImageText, on: [id]) }
+            #expect(await waitUntil { harness.reading.running == 1 && requests.saysItLooks })
+            if isCopy { harness.window.harness.mac.copy("new") } else { harness.panel.close() }
+            harness.reading.isSlow = false
+            await copying.value
+            #expect(harness.window.harness.written.isEmpty && requests.notices == [.failed] && !requests.saysItLooks)
+        }
+    }
 }
