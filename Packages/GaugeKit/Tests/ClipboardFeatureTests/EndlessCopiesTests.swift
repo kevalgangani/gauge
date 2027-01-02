@@ -97,9 +97,7 @@ import Testing
                 #expect(!harness.panel.requests.saysItLooks, what)
                 // No copy is old enough to be read.
                 if period < 100 { #expect(!isPasted, what) }
-                // With 0.4 s the queue looks for the files again after a copy, and the notice comes meanwhile.
-                let isCaught = kind == .quickFiles && period == 400 && place == .queue
-                if period >= 400, kind != .slowFiles { #expect(isPasted != isCaught, what) }
+                if period >= 400, kind != .slowFiles { #expect(isPasted, what) }
                 if kind == .slowFiles { #expect(!isPasted, what) }
                 if place == .queue { #expect(harness.queue.entries.isEmpty == isPasted, what) }
                 await harness.panel.recorder.flush()
@@ -125,6 +123,55 @@ import Testing
             await harness.panel.model.perform(.copy, on: [id])
             #expect(copier.passed <= .milliseconds(1_250))
             #expect(harness.mac.written.isEmpty && harness.notices == [.failed])
+        }
+    }
+
+    /// A picture is read for so long that the user is told, and copies never stop. Whichever way it fails, that is said
+    /// once.
+    @Test(arguments: [50, 150, nil], [true, false])
+    func theEndOfALongReadingIsSaidOnce(every period: Int?, isClosed: Bool) async throws {
+        try await QueueHarness.run { harness in
+            let (model, mac, requests) = (harness.panel.model, harness.mac, harness.panel.requests)
+            let id = try await harness.store.store.save(StoreHarness.picture()).id
+            await harness.panel.open()
+            var copier: Copier?
+            model.readImage = { _ in
+                _ = await waitUntil { requests.saysItLooks }
+                if isClosed { model.didClose() }
+                // Without an app that copies, the clipboard takes nothing.
+                if let period { copier = Copier(harness, .text, every: period) } else { mac.takesItems = false }
+                return "words"
+            }
+            defer { copier?.stop() }
+            await model.perform(.copyImageText, on: [id])
+            #expect(mac.written.isEmpty && harness.notices == [.failed] && !requests.saysItLooks)
+            #expect(copier?.passed ?? .zero <= .milliseconds(1_250))
+        }
+    }
+
+    /// An empty one comes from a phone while others were copied for a while. It is saved if it is filled in the time
+    /// that is left for all of them. Otherwise nothing takes its place on the clipboard.
+    @Test(arguments: Place.allCases, [100, nil]) func aPhonesCopyAfterOthersIsNotLost(
+        in place: Place, filledAfter time: Int?
+    ) async throws {
+        try await run(.text, in: place, every: 50, until: .milliseconds(300)) { harness, copier, id in
+            let (mac, copying) = (harness.mac, harness.mac.whileWaiting)
+            var came: ContinuousClock.Instant?
+            mac.whileWaiting = { duration in
+                await copying(duration)
+                guard copier.passed >= .milliseconds(300) else { return }
+                if came == nil { mac.copy(.nothing) }
+                let since = came ?? mac.time
+                came = since
+                if let time, since.duration(to: mac.time) >= .milliseconds(time) { mac.fill("phone") }
+            }
+            await paste(id, in: place, harness)
+            #expect(copier.passed <= .milliseconds(1_250))
+            #expect(harness.presses == (time == nil ? 0 : 1) && mac.written.count == harness.presses)
+            #expect(harness.notices == (time == nil ? [.notPasted] : []))
+            await harness.panel.recorder.flush()
+            let saved = try await harness.store.list()
+            #expect(saved.contains("phone") == (time != nil))
         }
     }
 
@@ -242,5 +289,38 @@ import Testing
     @Test func madeUpTimeHasALimit() async {
         let mac = MadeUpMac()
         await withKnownIssue { for _ in 0..<MadeUpMac.mostWaits { await mac.mac.sleep(.milliseconds(1)) } }
+    }
+}
+
+/// What becomes of it when Gauge is quit meanwhile.
+extension EndlessCopiesTests {
+    enum Quit: CaseIterable { case whileCopyIsYoung, whileKeysAreHeld }
+
+    /// Gauge is quit right after a copy and a press. Nobody will save that copy any more, so it stays where it is.
+    @Test(arguments: Quit.allCases, [PanelAction.paste, .copy])
+    func quittingReplacesNoCopy(_ quit: Quit, _ action: PanelAction) async throws {
+        try await QueueHarness.run { harness in
+            let (mac, recorder) = (harness.mac, harness.panel.recorder)
+            let id = try await harness.store.store.save(Clips.text("a")).id
+            await harness.panel.open()
+            var (waits, passed) = (0, Duration.zero)
+            if quit == .whileCopyIsYoung { mac.copy("new") }
+            mac.keysAreDown = quit == .whileKeysAreHeld && action == .paste
+            mac.whileWaiting = { _ in
+                waits += 1
+                guard waits == 1 else { return }
+                if quit == .whileKeysAreHeld { mac.copy("new") }
+                mac.keysAreDown = false
+                // It waits for no paste, or this would never end.
+                let began = mac.time
+                await recorder.flush()
+                passed = began.duration(to: mac.time)
+            }
+            // Something has to be waited for.
+            if quit == .whileKeysAreHeld, action == .copy { mac.copy("older") }
+            await harness.panel.model.perform(action, on: [id])
+            #expect(waits >= 1 && mac.written.isEmpty && passed == .zero)
+            #expect(try await !harness.store.list().contains("new"))
+        }
     }
 }

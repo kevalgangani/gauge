@@ -27,7 +27,7 @@ extension Recorder {
 
     /// Whether there is a copy on the clipboard that would be lost if Gauge wrote to it now.
     var owesCopy: Bool {
-        guard isWatching, !isEnding, access == .allowed, currentAccess() == .allowed else { return false }
+        guard isWatching, access == .allowed, currentAccess() == .allowed else { return false }
         let count = mac.changeCount()
         return !taking.isDone(count) && taking.lateCount != count
     }
@@ -47,8 +47,8 @@ extension Recorder {
     /// missing. An empty one has ``takingTime`` to be filled, and is lost after that if Gauge writes. Nobody waits for
     /// the saving.
     ///
-    /// False when others kept coming for as long as `clock` allows, and the last one couldn't be read. Gauge mustn't
-    /// write then.
+    /// False when others kept coming for as long as `clock` allows, and the last one couldn't be read, or when Gauge is
+    /// quitting and nobody will save it. Gauge mustn't write then.
     @discardableResult
     func takeCopy(_ clock: PressClock = PressClock()) async -> Bool {
         guard owesCopy else { return true }
@@ -57,6 +57,10 @@ extension Recorder {
         var empty: Duration = .zero
         defer { clock.addCopies(began.duration(to: mac.now()), empty: empty) }
         while owesCopy, session == self.session, !Task.isCancelled {
+            guard !isEnding else {
+                clock.giveUp()
+                return false
+            }
             noticeCopy()
             let count = mac.changeCount()
             guard let copy = [savingCopy, noted].compactMap({ $0 }).first(where: { $0.count == count }) else {

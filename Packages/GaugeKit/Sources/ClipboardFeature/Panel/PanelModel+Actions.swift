@@ -328,8 +328,11 @@ extension PanelModel {
         let copied = Copied(kind: .text, text: text, forms: [ClipForm(plainText: text)], source: ClipSource())
         let isCopied = await paster.copy([copied], plainText: true, in: turn) { !wait.left.isEmpty }
         guard !isCopied else { return }
-        // Otherwise something newer is on the clipboard.
-        if wait.left.isEmpty { sayItFailed() } else if wasTold, paster.isNewest(turn) { paster.explain(.failed) }
+        guard !wait.left.isEmpty else { return sayItFailed() }
+        // Another app copied something newer, which nobody has said yet. The paster says it when copies kept coming, or
+        // the clipboard took nothing.
+        let isOvertaken = turn.otherCopies != paster.otherCopies && !turn.clock.isGivenUp
+        if wasTold, isOvertaken, paster.isNewest(turn) { paster.explain(.failed) }
     }
 
     /// Opens the whole address, if it is one on the web.
