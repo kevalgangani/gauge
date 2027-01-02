@@ -148,7 +148,9 @@ struct ClipMenu {
     /// A point on the card of `id`, or the panel's middle when that is out of sight.
     private static func middle(of id: Int64, in content: NSView) -> CGPoint {
         if let card = CardMenuView.find(id, in: content) {
-            let point = card.convert(CGPoint(x: 40, y: card.bounds.midY), to: content)
+            // Where the card begins.
+            let start = card.isMirrored ? card.bounds.maxX - 40 : 40
+            let point = card.convert(CGPoint(x: start, y: card.bounds.midY), to: content)
             if content.bounds.contains(point) { return point }
         }
         return CGPoint(x: content.bounds.midX, y: content.bounds.midY)

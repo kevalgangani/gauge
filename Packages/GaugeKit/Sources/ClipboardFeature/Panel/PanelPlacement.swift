@@ -14,6 +14,14 @@ enum PanelPlacement {
             height: max(0, min(height, visible.height - 2 * inset)))
     }
 
+    /// The top left corner of a menu of `size` that opens at `point`, so that all of it is in `visible`. It is moved up
+    /// where there is too little room below. `isMirrored`: whether it lies to the left of the point.
+    static func menuCorner(for size: CGSize, at point: CGPoint, in visible: CGRect, isMirrored: Bool) -> CGPoint {
+        // macOS keeps a menu this far from the Dock. Nearer, it cuts it off.
+        let top = max(point.y, visible.minY + 8 + size.height)
+        return CGPoint(x: isMirrored ? point.x - size.width : point.x, y: min(top, max(point.y, visible.maxY)))
+    }
+
     /// Between the panel and Quick Look.
     private static let gap: CGFloat = 10
     /// The top row of the panel, which Quick Look may cover where there is little room. The cards begin below it.
