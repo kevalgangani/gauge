@@ -53,7 +53,7 @@ private final class PreviewMemoryReader: MemoryReading {
 /// The Memory dropdown fed by a ``PreviewMemoryReader`` until it has some history.
 private struct MemoryDetailPreview: View {
     let model: MemoryModel
-    private let preferences = MemoryPreferences(defaults: MemoryDefaults() ?? .standard)
+    private let preferences = MemoryPreferences(defaults: PreviewDefaults.empty())
     private let sampleCount = 60
 
     init(pressure: MemoryPressure = .normal, hasSwap: Bool = true, fails: Bool = false) {

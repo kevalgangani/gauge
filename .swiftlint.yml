@@ -33,13 +33,13 @@ custom_rules:
     match_kinds: [identifier, typeidentifier]
     message: "Use TestDefaults() or testDefaults() of GaugeTestSupport, which stay in memory"
     severity: error
-  # The same for what ships, its previews too: MemoryDefaults for those. The Dock's settings are only read.
+  # The same for what ships, its previews too, whichever way a domain is opened. The Dock's settings are only read.
   settings_domain_in_sources:
     name: "Settings Domain in Sources"
     included: "(Packages/GaugeKit/Sources|App/Gauge)/.*\\.swift"
-    regex: 'UserDefaults\s*(\.init\s*)?\(\s*suiteName(?!\s*:\s*"com\.apple\.dock"\s*\))'
-    match_kinds: [identifier, typeidentifier]
-    message: "Use the app's own settings, or MemoryDefaults() of GaugeCore in a preview, which stays in memory"
+    regex: '(\bsuiteName\s*:(?!\s*(nil|"com\.apple\.dock")\s*\))|\b(CFPreferences\w+|addSuite|setPersistentDomain|removePersistentDomain)\s*\()'
+    excluded_match_kinds: [comment, comment.mark, comment.url, doccomment, doccomment.field, string]
+    message: "Use the app's own settings, or PreviewDefaults.empty() of GaugeCore in a preview, which stays in memory"
     severity: error
   # These classes store first and tell after that, see StoredFirst.swift. A change in place is told too early, and a view
   # can miss it. The names are those of their properties; a new one goes in here. `clip` stands apart as the only one

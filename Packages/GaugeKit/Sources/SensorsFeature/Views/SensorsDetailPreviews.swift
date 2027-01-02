@@ -56,7 +56,7 @@ private struct SensorsDetailPreview: View {
     private let sampleCount: Int
     /// In memory, so previews never read or write the real settings.
     let preferences = SensorsPreferences(
-        defaults: MemoryDefaults() ?? .standard)
+        defaults: PreviewDefaults.empty())
 
     init(reader: PreviewSensorReader, sampleCount: Int = 60) {
         self.sampleCount = sampleCount

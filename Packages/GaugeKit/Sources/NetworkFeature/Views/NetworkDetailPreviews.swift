@@ -98,7 +98,7 @@ private struct NetworkDetailPreview: View {
     private let sampleCount: Int
     /// In memory, so previews never read or write the real settings.
     let preferences = NetworkPreferences(
-        defaults: MemoryDefaults() ?? .standard)
+        defaults: PreviewDefaults.empty())
 
     /// The routing state as a Wi-Fi network with a router and DNS server.
     let localNetwork = LocalNetworkModel(

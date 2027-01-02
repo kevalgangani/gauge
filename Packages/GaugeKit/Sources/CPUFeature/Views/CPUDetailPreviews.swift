@@ -49,7 +49,7 @@ private struct CPUDetailPreview: View {
     let model: CPUModel
     private let sampleCount: Int
     /// In memory, so previews never read or write the real settings.
-    let preferences = CPUPreferences(defaults: MemoryDefaults() ?? .standard)
+    let preferences = CPUPreferences(defaults: PreviewDefaults.empty())
 
     /// - Parameter sampleCount: How many samples to take; 0 leaves the dropdown in its loading state.
     init(topology: CPUTopology, fails: Bool = false, sampleCount: Int = 60) {

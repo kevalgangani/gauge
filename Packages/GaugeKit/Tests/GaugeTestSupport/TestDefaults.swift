@@ -1,5 +1,4 @@
 import Foundation
-import GaugeCore
 
 /// Empty settings for one test, in memory only, so no test sees the user's settings or another test's.
 /// They are gone when the test lets go of them.
@@ -13,7 +12,7 @@ public struct TestDefaults {
     /// `NotificationCenter.default`, inside `set`, as macOS does it.
     public init(_ values: [String: Any] = [:], name: String = "gauge-test", announcesChanges: Bool = false) {
         self.name = name
-        let memory = MemoryDefaults(name: name)!  // swiftlint:disable:this force_unwrapping
+        let memory = MemoryDefaults(name: name)
         defaults = memory
         for (key, value) in values { defaults.set(value, forKey: key) }
         memory.announcesChanges = announcesChanges
