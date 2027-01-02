@@ -41,18 +41,10 @@ import Testing
     private func go(_ way: Way, _ harness: Harness) async throws {
         let (model, text) = (harness.model, try harness.harness.id("b"))
         switch way {
-        case .editKey, .deleteKey, .lookKey:
-            try harness.harness.select("b")
-            // Several are deleted after a question only.
-            if way == .deleteKey { model.select(try harness.harness.id("a"), extending: true, range: false) }
-            switch way {
-            case .editKey: try harness.press("e", kVK_ANSI_E, .command)
-            case .deleteKey: try harness.press("\u{8}", kVK_Delete, .command)
-            default: try harness.press(" ", kVK_Space)
-            }
-        case .menu: ClipMenu(model: model, ids: [text]).menu().items.first { $0.title == "Rename…" }.map(choose)
-        case .lookInMenu:
-            ClipMenu(model: model, ids: [text]).menu().items.first { $0.title == "Quick Look" }.map(choose)
+        case .editKey, .deleteKey, .lookKey: try pressKeys(of: way, harness)
+        case .menu, .lookInMenu:
+            let title = way == .menu ? "Rename…" : "Quick Look"
+            ClipMenu(model: model, ids: [text]).menu().items.first { $0.title == title }.map(choose)
         case .actionsList:
             try harness.harness.select("b")
             try harness.press("k", kVK_ANSI_K, .command)
@@ -65,14 +57,24 @@ import Testing
             try #require(found.first { $0.label == "New Collection" }).press { model.dialog != nil }
         case .drag: try await drag(text, harness)
         }
-        #expect(
-            await waitUntil {
-                switch way {
-                case .drag: harness.drags.count == 1
-                case .lookKey, .lookInMenu: harness.controller.quickLook.isOpen
-                default: model.dialog != nil
-                }
-            })
+        #expect(await waitUntil { self.isDone(way, harness) })
+    }
+
+    private func isDone(_ way: Way, _ harness: Harness) -> Bool {
+        if way.opensDialog { return harness.model.dialog != nil }
+        return way == .drag ? harness.drags.count == 1 : harness.controller.quickLook.isOpen
+    }
+
+    private func pressKeys(of way: Way, _ harness: Harness) throws {
+        try harness.harness.select("b")
+        switch way {
+        case .editKey: try harness.press("e", kVK_ANSI_E, .command)
+        case .deleteKey:
+            // Several are deleted after a question only.
+            harness.model.select(try harness.harness.id("a"), extending: true, range: false)
+            try harness.press("\u{8}", kVK_Delete, .command)
+        default: try harness.press(" ", kVK_Space)
+        }
     }
 
     private func choose(_ item: NSMenuItem) { _ = item.target?.perform(item.action) }

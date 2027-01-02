@@ -42,22 +42,6 @@ public enum Mouse {
         try await Task.sleep(for: .milliseconds(100))
     }
 
-    /// The same as by a slow hand: `onMove` runs after each move, with its number from 1, and what the views do in the
-    /// meantime is done. For views of SwiftUI only.
-    public static func dragSlowly(
-        from start: CGPoint, to end: CGPoint, in window: NSWindow, onMove: @escaping @MainActor (Int) async -> Void
-    ) async {
-        let steps = 12
-        if let pressed = event(.leftMouseDown, start, in: window) { window.sendEvent(pressed) }
-        for step in 1...steps {
-            let share = CGFloat(step) / CGFloat(steps)
-            let point = CGPoint(x: start.x + (end.x - start.x) * share, y: start.y + (end.y - start.y) * share)
-            if let moved = event(.leftMouseDragged, point, in: window) { window.sendEvent(moved) }
-            await onMove(step)
-        }
-        if let released = event(.leftMouseUp, end, in: window) { window.sendEvent(released) }
-    }
-
     /// The same without waiting afterwards. What was dragged has done what it does when this returns, and
     /// what SwiftUI draws anew because of it comes later.
     public static func dragAtOnce(

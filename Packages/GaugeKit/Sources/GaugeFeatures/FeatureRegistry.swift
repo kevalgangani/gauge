@@ -71,7 +71,8 @@ public enum FeatureRegistry {
             readTextNow: { try await readText(in: $0, priority: .userInitiated) })
     }
 
-    /// The text in the picture `file`, for Clipboard. Its `priority` is low unless the user waits for it. `program` is this one; tests have their own.
+    /// The text in the picture `file`, for Clipboard. Its `priority` is low unless the user waits for it. `program` is
+    /// this one; tests have their own.
     static func readText(
         in file: URL, priority: QualityOfService = .background, program: URL? = Bundle.main.executableURL
     ) async throws -> String? {

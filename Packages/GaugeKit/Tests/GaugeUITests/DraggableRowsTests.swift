@@ -83,17 +83,19 @@ import Testing
             let content = try #require(window.contentView)
             var start = try await middle(of: "low", in: window)
             ActiveApp.keepInFront(window)
-            let end = CGPoint(x: start.x, y: start.y - 24)
-            await Mouse.dragSlowly(from: start, to: end, in: window) { [model] step in
+            var step = 0
+            // In one go, as a press that is held here would swallow those of other tests.
+            Mouse.dragAtOnce(from: start, to: CGPoint(x: start.x, y: start.y - 24), in: window) { [model] in
+                step += 1
                 if step == 5 {
                     model.ids.removeFirst()
-                    #expect(
-                        await waitUntil(each: window.layOut) {
-                            AccessibilityElement(of: content).all.filter { !$0.label.isEmpty }.count == 2
-                        })
+                    let isTakenOut = Self.runLoop {
+                        AccessibilityElement(of: content).all.filter { !$0.label.isEmpty }.count == 2
+                    }
+                    #expect(isTakenOut)
                 }
                 // It fades out under the pointer first, where its gesture goes on.
-                if step == 8 { #expect(await waitUntil(each: window.layOut) { model.gone == ["low"] }) }
+                if step == 8 { #expect(Self.runLoop { model.gone == ["low"] }) }
             }
             #expect(model.ids == ["tall", "last"])
             if comesBack { model.ids = ["low", "tall", "last"] }
@@ -103,6 +105,16 @@ import Testing
             let expected = comesBack ? ["last", "low", "tall"] : ["last", "tall"]
             #expect(await waitUntil { model.ids == expected }, "\(model.ids)")
         }
+    }
+
+    /// Lets the window draw until `isDone`, with the mouse button down. Other tests wait meanwhile.
+    private static func runLoop(until isDone: () -> Bool) -> Bool {
+        let deadline = ContinuousClock.now + .seconds(10)
+        while !isDone() {
+            guard ContinuousClock.now < deadline else { return false }
+            RunLoop.main.run(mode: .default, before: Date(timeIntervalSinceNow: 0.01))
+        }
+        return true
     }
 
     /// The middle of the row `id`, once all rows are as the model has them and stand still.

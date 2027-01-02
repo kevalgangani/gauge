@@ -113,27 +113,30 @@ import Testing
             await harness.line(up: "a", "b", "c")
             ActiveApp.show(panel)
             defer { panel.orderOut(nil) }
-            let host = try #require(panel.contentView)
-            /// The middle of the row that VoiceOver calls `label`.
-            @MainActor func row(_ label: String) async throws -> CGPoint {
-                var (found, times): (CGRect?, Int) = (nil, 0)
-                // Until it stays where it is, as the window grows with the rows.
-                _ = await waitUntil {
-                    let now = AccessibilityElement(of: host).all.first { $0.label == label }?.frame
-                    times = now == found && now?.isEmpty == false ? times + 1 : 0
-                    found = now
-                    return times == 10
-                }
-                let frame = panel.convertFromScreen(try #require(found))
-                return CGPoint(x: frame.midX, y: frame.midY)
+            for (from, to, order) in [("1, a", "3, c", ["b", "c", "a"]), ("3, a", "2, c", ["b", "a", "c"])] {
+                let (start, end) = try await middles(of: from, to, in: panel)
+                // Nothing of another test can come between.
+                Mouse.dragAtOnce(from: start, to: end, in: panel)
+                #expect(await waitUntil { harness.texts == order }, "\(harness.texts)")
             }
-            try await Mouse.drag(from: try await row("1, a"), to: try await row("3, c"), in: panel)
-            #expect(await waitUntil { harness.texts == ["b", "c", "a"] })
-            // Until the rows have slid to their places.
-            try await Task.sleep(for: .milliseconds(400))
-            try await Mouse.drag(from: try await row("3, a"), to: try await row("2, c"), in: panel)
-            #expect(await waitUntil { harness.texts == ["b", "a", "c"] })
         }
+    }
+
+    /// The middles of two rows, as VoiceOver calls them, once both stay where they are: the window grows with the rows,
+    /// and they slide after a drag.
+    private func middles(of from: String, _ to: String, in panel: QueuePanel) async throws -> (CGPoint, CGPoint) {
+        let host = try #require(panel.contentView)
+        var (places, times): ([CGPoint], Int) = ([], 0)
+        let isStill = await waitUntil(each: panel.layOut) {
+            let all = AccessibilityElement(of: host).all
+            let now = [from, to].compactMap { label in all.first { $0.label == label && !$0.frame.isEmpty } }
+                .map { panel.convertFromScreen($0.frame) }.map { CGPoint(x: $0.midX, y: $0.midY) }
+            times = now.count == 2 && now == places ? times + 1 : 0
+            places = now
+            return times == 10
+        }
+        try #require(isStill, "\(places)")
+        return (places[0], places[1])
     }
 
     /// Another app is the active one, and the box isn't even the window with the keyboard.
