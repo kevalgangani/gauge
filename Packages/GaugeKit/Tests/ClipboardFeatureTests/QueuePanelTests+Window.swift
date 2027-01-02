@@ -135,32 +135,82 @@ extension QueuePanelTests {
         }
     }
 
-    /// macOS can move windows by itself when a screen goes away, before it tells of that or while it does. That is no
-    /// choice of the user.
-    @Test(arguments: [true, false]) func aMoveByMacOSIsNotRemembered(isToldFirst: Bool) async throws {
+    /// How macOS can move it when a screen goes away.
+    enum MoveOff: CaseIterable {
+        /// Once the list of screens is another one, and before it tells of that.
+        case withTheList
+        /// Some time before both, with no button down.
+        case first, twiceFirst
+        /// The same, while the user has the button down.
+        case whilePressed
+    }
+
+    /// That is no choice of the user.
+    @Test(arguments: MoveOff.allCases) func aMoveByMacOSIsNotRemembered(_ way: MoveOff) async throws {
         try await Harness.run { harness async throws in
             let (panel, desktop) = (try await opened(harness), harness.desktop)
-            desktop.drag(panel, to: CGPoint(x: 2_000, y: 500))
-            if !isToldFirst {
-                // The list is the old one yet, so this looks like a drag.
-                desktop.drag(panel, to: CGPoint(x: 400, y: 200), isHeld: true)
+            @MainActor func isInTheCorner() -> Bool {
+                panel.frame.maxX == first.maxX - 14 && panel.frame.maxY == first.maxY - 14
             }
-            desktop.screens = [MadeUpDesktop.first]
-            if isToldFirst { desktop.drag(panel, to: CGPoint(x: 400, y: 200)) }
+            desktop.drag(panel, to: CGPoint(x: 2_000, y: 500))
+            let place = CGPoint(x: 400, y: 200)
+            switch way {
+            case .withTheList:
+                desktop.screens = [MadeUpDesktop.first]
+                desktop.move(panel, to: place)
+            case .first: desktop.move(panel, to: place)
+            case .twiceFirst:
+                desktop.move(panel, to: CGPoint(x: 900, y: 300))
+                desktop.now += .milliseconds(600)
+                desktop.move(panel, to: place)
+            case .whilePressed: desktop.drag(panel, to: place, isHeld: true)
+            }
+            desktop.now += .milliseconds(600)
             desktop.changeScreens(to: [MadeUpDesktop.first])
-            let corner = CGPoint(x: first.maxX - 14, y: first.maxY - 14)
-            #expect(CGPoint(x: panel.frame.maxX, y: panel.frame.maxY) == corner)
+            #expect(isInTheCorner())
             desktop.release()
-            #expect(CGPoint(x: panel.frame.maxX, y: panel.frame.maxY) == corner)
+            #expect(isInTheCorner())
             harness.tool.isQueueOpen.toggle()
             #expect(await waitUntil { panel.contentView == nil })
             _ = try await opened(harness)
-            #expect(CGPoint(x: panel.frame.maxX, y: panel.frame.maxY) == corner)
+            #expect(isInTheCorner())
             // And the user can still move it.
             desktop.drag(panel, to: CGPoint(x: 300, y: 300))
             #expect(panel.frame.origin == CGPoint(x: 300, y: 300))
             await harness.line(up: "a", "b", "c", "d")
             #expect(panel.frame.minX == 300)
+        }
+    }
+
+    /// When another screen goes, it is again where the user has put it.
+    @Test func afterAMoveByMacOSItGoesBack() async throws {
+        try await Harness.run { harness async throws in
+            let (panel, desktop) = (try await opened(harness), harness.desktop)
+            desktop.drag(panel, to: CGPoint(x: 300, y: 400))
+            desktop.move(panel, to: CGPoint(x: 1_500, y: 200))
+            desktop.changeScreens(to: [MadeUpDesktop.first])
+            #expect(panel.frame.origin == CGPoint(x: 300, y: 400))
+        }
+    }
+
+    /// Tools that move windows have no button down either. Nothing happened to the screens then, or only later, or the
+    /// user has moved it since.
+    @Test(arguments: [0, 1, 2]) func aMoveByAnotherToolIsKept(_ way: Int) async throws {
+        try await Harness.run { harness async throws in
+            let (panel, desktop) = (try await opened(harness), harness.desktop)
+            desktop.move(panel, to: CGPoint(x: 300, y: 400))
+            switch way {
+            case 0: desktop.changeScreens(to: desktop.screens)
+            case 1:
+                desktop.now += .seconds(2)
+                desktop.changeScreens(to: [MadeUpDesktop.first])
+            default:
+                desktop.drag(panel, to: CGPoint(x: 300, y: 400))
+                desktop.drag(panel, to: CGPoint(x: 310, y: 400))
+                desktop.drag(panel, to: CGPoint(x: 300, y: 400))
+                desktop.changeScreens(to: [MadeUpDesktop.first])
+            }
+            #expect(panel.frame.origin == CGPoint(x: 300, y: 400))
         }
     }
 

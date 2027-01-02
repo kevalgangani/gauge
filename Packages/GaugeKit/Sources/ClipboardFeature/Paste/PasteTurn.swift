@@ -8,6 +8,8 @@ struct PasteTurn {
     let otherCopies: Int
     /// The change count of the clipboard when it was begun.
     let count: Int
+    /// How long it has waited.
+    let clock: PressClock
 }
 
 /// What other apps copy meanwhile.
@@ -28,7 +30,7 @@ extension Paster {
     func takeTurn() -> PasteTurn {
         lastTurn += 1
         recorder?.noticeCopy()
-        return PasteTurn(number: lastTurn, otherCopies: otherCopies, count: mac.changeCount())
+        return PasteTurn(number: lastTurn, otherCopies: otherCopies, count: mac.changeCount(), clock: PressClock())
     }
 
     /// Whether nothing from here was put on the clipboard that was begun after `turn`.
@@ -41,13 +43,18 @@ extension Paster {
     /// Whether the panel is about to paste something that was chosen after `turn`. Closing the panel would end that.
     func yieldsToPanel(_ turn: PasteTurn) -> Bool { panelPastes.contains { $0 > turn.number } }
 
-    /// Puts `clips` on the clipboard, unless they come too late or `isWanted` says no. Whether it did.
+    /// Puts `clips` on the clipboard, unless they come too late or `isWanted` says no. Whether it did. A notice says so
+    /// when it couldn't because of copies that kept coming.
     func copy(
         _ clips: [Copied], plainText: Bool, in turn: PasteTurn, isWanted: () -> Bool = { true }
     ) async -> Bool {
         repeat {
             await waitForLast()
-            await takeCopy()
+            guard await takeCopy(turn.clock) else {
+                // Whoever doesn't want it any more knows what to say.
+                if isWanted() { explain(.failed) }
+                return false
+            }
         } while !Task.isCancelled && hasToWait
         guard isNewest(turn), turn.otherCopies == otherCopies, isWanted(),
             copy(clips, plainText: plainText) == .copied
@@ -66,7 +73,7 @@ extension Paster {
         let written = writtenTurn
         writtenTurn = turn.number
         let outcome = await paste(
-            clips, plainText: plainText, into: app, waitingForKeys: wait, checks: checks)
+            clips, plainText: plainText, into: app, waitingForKeys: wait, checks: checks, clock: turn.clock)
         // It put nothing there.
         if [.refused, .overtaken, .failed, .stopped(done: 0)].contains(outcome), writtenTurn == turn.number {
             writtenTurn = written

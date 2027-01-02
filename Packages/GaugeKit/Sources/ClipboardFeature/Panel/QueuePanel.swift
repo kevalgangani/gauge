@@ -17,6 +17,9 @@ struct QueueDesktop {
         NSScreen.screens.first { NSMouseInRect(NSEvent.mouseLocation, $0.frame, false) }.flatMap(Screen.init)
     }
     var show: (NSPanel) -> Void = { $0.orderFrontRegardless() }
+    /// Whether the mouse button is down.
+    var isPressed: () -> Bool = { NSEvent.pressedMouseButtons & 1 != 0 }
+    var now: () -> ContinuousClock.Instant = { .now }
     /// Runs something as soon as the mouse button is up. macOS tells an app that its window moves, and not when the
     /// user lets go of it.
     var whenReleased: (@escaping @MainActor () -> Void) -> Void = { action in
@@ -126,6 +129,16 @@ final class QueueBoxController: NSObject {
     /// Where the user has put its top left corner, and on which screen. It lasts until that screen is gone or Gauge
     /// quits.
     private var chosen: (screen: CGDirectDisplayID, corner: CGPoint)?
+    /// What was so before it was moved with no button down, and when that was. Tools that move windows do so, and macOS
+    /// when a screen goes away, which Gauge may learn only after that.
+    private var before: Before?
+    private struct Before {
+        let chosen: (screen: CGDirectDisplayID, corner: CGPoint)?
+        let screen: QueueDesktop.Screen?
+        var time: ContinuousClock.Instant
+    }
+    /// For how long after such a move other screens mean that it was macOS.
+    private static let timeForScreens: Duration = .seconds(1)
     /// The number of the move by the user that goes on.
     private var hold: Int?
     private var lastHold = 0
@@ -179,7 +192,7 @@ final class QueueBoxController: NSObject {
         self.panel = panel
         panel.sharingType = sharing
         if screen != nil { return place() }
-        screens = desktop.screens()
+        readScreens()
         let last = chosen.flatMap { chosen in screens.first { $0.id == chosen.screen } }
         if last == nil { chosen = nil }
         screen = last ?? desktop.screenWithPointer() ?? screens.first
@@ -245,8 +258,20 @@ final class QueueBoxController: NSObject {
         }
     }
 
+    /// Notes which screens there are. If they have changed right after something else than the user moved the window,
+    /// that was macOS, and what was so before is so again.
+    private func readScreens() {
+        let now = desktop.screens()
+        if now != screens, let before, isRecent(before.time) { (chosen, screen) = (before.chosen, before.screen) }
+        (screens, before) = (now, nil)
+    }
+
+    private func isRecent(_ time: ContinuousClock.Instant) -> Bool {
+        time.duration(to: desktop.now()) <= Self.timeForScreens
+    }
+
     private func followScreens() {
-        screens = desktop.screens()
+        readScreens()
         // What seemed to be the user may have been macOS, which moves windows off a screen that goes away.
         hold = nil
         guard let screen, let now = screens.first(where: { $0.id == screen.id }) ?? screens.first else { return }
@@ -270,9 +295,21 @@ extension QueueBoxController: NSWindowDelegate {
         if hold == nil {
             lastHold += 1
             hold = lastHold
+            noteMove()
             desktop.whenReleased { [weak self, lastHold] in self?.settle(lastHold) }
         }
         onMove()
+    }
+
+    /// Keeps what was so before a move with no button down. Of several in a row that is before the first.
+    private func noteMove() {
+        if desktop.isPressed() {
+            before = nil
+        } else if let before, isRecent(before.time) {
+            self.before?.time = desktop.now()
+        } else {
+            before = Before(chosen: chosen, screen: screen, time: desktop.now())
+        }
     }
 
     /// Keeps it where the user has put it, on the screen that has most of it.

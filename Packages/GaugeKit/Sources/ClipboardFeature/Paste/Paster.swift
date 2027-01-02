@@ -80,12 +80,13 @@ final class Paster {
     /// Whether something else is being pasted or read, or a copy would be lost.
     var hasToWait: Bool { isPasting || timeToRead > .zero || recorder?.owesCopy == true }
 
-    /// Waits for that. False when the keys are held for too long, or the task is canceled.
-    func waitUntilReady(_ wait: KeyWait) async -> Bool {
+    /// Waits for that. False when the keys are held for too long, the task is canceled, or copies keep coming for
+    /// longer than `clock` allows.
+    func waitUntilReady(_ wait: KeyWait, _ clock: PressClock) async -> Bool {
         repeat {
             await waitForLast()
             guard await keysAreReleased(wait) != nil, !Task.isCancelled else { return false }
-            await takeCopy()
+            guard await takeCopy(clock) else { return false }
         } while !isReady
         return true
     }
@@ -98,8 +99,8 @@ final class Paster {
         return .failed
     }
 
-    /// Has the recorder take a copy that it hasn't dealt with and that Gauge is about to replace.
-    func takeCopy() async { await recorder?.takeCopy() }
+    /// Has the recorder take a copy that it hasn't dealt with and that Gauge is about to replace. False if it couldn't.
+    func takeCopy(_ clock: PressClock = PressClock()) async -> Bool { await recorder?.takeCopy(clock) ?? true }
 
     /// Pastes `clips` into `app`, the one that was in front when the user chose them. When that can't be done they
     /// are only copied, and a notice says so. Items that don't go on the clipboard together are pasted one after
@@ -108,12 +109,12 @@ final class Paster {
     /// What another app copies meanwhile stops nothing unless `checks` say so: the user asked for the paste.
     func paste(
         _ clips: [Copied], plainText: Bool, into app: pid_t?, waitingForKeys wait: KeyWait = .short,
-        checks: Checks = Checks()
+        checks: Checks = Checks(), clock: PressClock = PressClock()
     ) async -> Outcome {
         guard !isPasting, !Task.isCancelled else { return .refused }
         isPasting = true
         defer { isPasting = false }
-        let order = Order(plainText: plainText, app: app, wait: wait, checks: checks)
+        let order = Order(plainText: plainText, app: app, wait: wait, checks: checks, clock: clock)
         guard let load = load(clips, plainText: plainText) else { return await pasteEach(clips, order) }
         guard !load.isEmpty else { return .refused }
         if let outcome = await writeAndPress(load, Array(clips.indices), order) {
@@ -121,16 +122,16 @@ final class Paster {
             return outcome
         }
         guard !Task.isCancelled else { return .refused }
-        guard checks.isWanted() else { return .overtaken }
+        guard checks.isWanted(), !clock.isGivenUp else { return .overtaken }
         return gaveUpOnKeys(order) ? .stopped(done: 0) : await writeOnly(load, order)
     }
 
     /// Puts `load` on the clipboard, for the user to paste, and says so. A copy in that very moment is replaced, once.
     private func writeOnly(_ load: Load, _ order: Order) async -> Outcome {
         for _ in 0..<2 {
-            await takeCopy()
+            let isTaken = await takeCopy(order.clock)
             guard !Task.isCancelled else { return .refused }
-            guard order.checks.isWanted() else { return .overtaken }
+            guard isTaken, order.checks.isWanted() else { return .overtaken }
             switch write(load) {
             case .done:
                 explain(order.copied)
@@ -152,6 +153,7 @@ final class Paster {
         let app: pid_t?
         let wait: KeyWait
         let checks: Checks
+        let clock: PressClock
 
         /// What is said when the user has to paste.
         var copied: ClipboardNotice { checks.leavesOut() ? .copiedInPart : .copied }
@@ -222,7 +224,9 @@ final class Paster {
             // All of it was taken out.
             guard !load.isEmpty else { return .pasted }
             switch write(load) {
-            case .done: return press() ? .pasted : .copied
+            case .done:
+                order.clock.restart()
+                return press() ? .pasted : .copied
             case .replaced: fresh = nil
             case .failed:
                 explain(.failed)
@@ -240,7 +244,7 @@ final class Paster {
             guard let hasWaited = await keysAreReleased(order.wait), canPaste(into: order.app) else { return nil }
             if hasWaited { fresh = nil }
             if recorder?.owesCopy == true {
-                await takeCopy()
+                guard await takeCopy(order.clock) else { return nil }
                 fresh = nil
             } else if let fresh {
                 return fresh
@@ -282,7 +286,7 @@ final class Paster {
     /// What becomes of a mix of which nothing can be pasted now.
     private func refuse(_ order: Order) -> Outcome {
         guard !Task.isCancelled else { return .refused }
-        guard order.checks.isWanted() else { return .overtaken }
+        guard order.checks.isWanted(), !order.clock.isGivenUp else { return .overtaken }
         if gaveUpOnKeys(order) { return .stopped(done: 0) }
         explain(mixRefusal)
         return .refused
