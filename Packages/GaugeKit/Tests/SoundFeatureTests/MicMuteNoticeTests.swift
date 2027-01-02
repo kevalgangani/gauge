@@ -97,14 +97,15 @@ import Testing
         #expect(MicMuteNotice(state: .muted, shortcut: nil).spoken?.waits == false)
     }
 
-    /// VoiceOver says a switch's new value itself. That not every microphone is silent, the switch doesn't tell.
+    /// VoiceOver says a switch's new value itself. Which microphone isn't silent, it doesn't tell.
     @Test(arguments: [true, false]) func whatTheSwitchSaysIsntSaidAgain(_ isSilent: Bool) async throws {
         let sound = SampleSound { hardware, _ in if !isSilent { hardware.refusingInputs = [13] } }
         let view = HostedView(SoundMicrophoneSection(microphone: sound.monitor.microphone))
         for isOn in [true, false] {
             try #require(try await view.elements().first { $0.label == "Mute every microphone" }).press()
             #expect(await waitUntil { sound.monitor.microphone.isMicMuted == isOn })
-            #expect((sound.notices.last?.spoken == nil) == (isSilent || !isOn))
+            let warning = isSilent || !isOn ? nil : "Couldn't confirm that AirPods Pro went silent."
+            #expect(sound.notices.last?.spoken?.text == warning)
         }
         #expect(sound.notices.count == 2)
         // The shortcut has no value to say.

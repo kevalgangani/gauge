@@ -19,6 +19,8 @@ struct MicMuteNotice: Equatable {
     var isReminder = false
     /// Whether the user turned the switch in the dropdown, whose new value VoiceOver says itself.
     var isFromSwitch = false
+    /// What the dropdown warns of, if it was the switch.
+    var warning: MicMuteWarning?
 
     /// How long it stays before fading, in seconds.
     var duration: TimeInterval { isReminder ? 4 : 1.3 }
@@ -39,8 +41,9 @@ struct MicMuteNotice: Equatable {
         return isReminder ? String(localized: "Unmute in Gauge, under Sound", bundle: .module) : nil
     }
 
-    /// Both lines, for VoiceOver; nil when the switch says as much. It doesn't say that a microphone isn't silent.
-    var spoken: Spoken? { isFromSwitch && state != .on ? nil : Spoken(title, hint, waits: isReminder) }
+    /// Both lines, for VoiceOver. After the switch it is only what that doesn't say, as that a microphone isn't silent;
+    /// nil when there is nothing.
+    var spoken: Spoken? { isFromSwitch ? warning.map { Spoken($0.text) } : Spoken(title, hint, waits: isReminder) }
 }
 
 /// Draws a ``MicMuteNotice``: a capsule with the microphone in a circle, red while Mic Mute is on.

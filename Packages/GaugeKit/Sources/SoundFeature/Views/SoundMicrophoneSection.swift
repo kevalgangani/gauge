@@ -29,7 +29,7 @@ struct SoundMicrophoneSection: View {
                 preferredNote
             }
             muteSwitch
-            if let warning = microphone.warning { WarningLabel(Self.text(warning)) }
+            if let warning = microphone.warning { WarningLabel(Text(verbatim: warning.text)) }
         }
     }
 
@@ -95,19 +95,23 @@ struct SoundMicrophoneSection: View {
         }
         .font(.caption)
     }
+}
 
-    private static func list(_ names: [String]) -> String { names.formatted(.list(type: .and)) }
-
-    private static func text(_ warning: MicMuteWarning) -> Text {
-        switch warning {
+extension MicMuteWarning {
+    /// What the dropdown says of it, and VoiceOver.
+    var text: String {
+        switch self {
         case .notMuted(let names):
-            Text("Couldn't confirm that \(list(names)) went silent.", bundle: .module)
+            String(localized: "Couldn't confirm that \(Self.list(names)) went silent.", bundle: .module)
         case .notRestored(let names):
-            Text(
-                "Couldn't confirm that the input volume of \(list(names)) is back to what it was. Check it here.",
+            String(
+                localized:
+                    "Couldn't confirm that the input volume of \(Self.list(names)) is back to what it was. Check it here.",
                 bundle: .module)
         case .unreadable:
-            Text("Couldn't read the microphones to confirm they're muted.", bundle: .module)
+            String(localized: "Couldn't read the microphones to confirm they're muted.", bundle: .module)
         }
     }
+
+    private static func list(_ names: [String]) -> String { names.formatted(.list(type: .and)) }
 }
