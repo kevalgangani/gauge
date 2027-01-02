@@ -56,10 +56,14 @@ enum SampleClips {
     // Drawn once.
     static let coastPicture = draw(Coast(), CGSize(width: 900, height: 470))
     static let chartPicture = draw(Chart(), CGSize(width: 1280, height: 1130))
-    static let iconPicture = draw(
-        Image(systemName: "figure.walk").font(.system(size: 80)).foregroundStyle(.white)
-            .frame(maxWidth: .infinity, maxHeight: .infinity).background(.teal),
-        CGSize(width: 128, height: 128))
+    static let iconPicture = draw(Icon(), CGSize(width: 128, height: 128))
+
+    private struct Icon: View {
+        var body: some View {
+            Image(systemName: "figure.walk").font(.system(size: 80)).foregroundStyle(.white)
+                .frame(maxWidth: .infinity, maxHeight: .infinity).background(.teal)
+        }
+    }
 
     /// A bay with hills.
     private struct Coast: View {

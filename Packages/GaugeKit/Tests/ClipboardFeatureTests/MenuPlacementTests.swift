@@ -57,8 +57,7 @@ import Testing
     private static func frame(of menu: NSMenu, _ open: () -> Void) -> CGRect? {
         nonisolated(unsafe) var frame: CGRect?
         nonisolated(unsafe) let menu = menu
-        let before = NSApplication.shared.windows.filter(\.isVisible)
-        nonisolated(unsafe) let known = before
+        let known = NSApplication.shared.windows.filter(\.isVisible)
         nonisolated(unsafe) var looks = 0
         // It opens only when no other test has one open, so it is looked for until it is there and lies still.
         let timer = Timer(timeInterval: 0.1, repeats: true) { _ in

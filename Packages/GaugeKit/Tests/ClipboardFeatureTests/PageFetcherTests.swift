@@ -189,7 +189,7 @@ import Testing
         let session = URLSession(configuration: PageFetcher.configuration([StubProtocol.self]))
         defer { session.invalidateAndCancel() }
         let task = session.dataTask(with: URL(filePath: "/"))
-        try await expectLinearTime(small: 1 << 15, large: 1 << 17) { size in
+        expectLinearTime(small: 1 << 15, large: 1 << 17) { size in
             let request = PageRequest(.page)
             request.urlSession(session, dataTask: task, didReceive: Data("<script>".utf8))
             for _ in 0..<(size / 8) {

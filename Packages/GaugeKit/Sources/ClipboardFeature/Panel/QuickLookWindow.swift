@@ -227,7 +227,7 @@ enum QuickLookSize {
         return layout.usedRect(for: lines).height
     }
 
-    private static func size(ofLines height: CGFloat, _ bars: NSScroller.Style) -> CGSize {
+    @MainActor private static func size(ofLines height: CGFloat, _ bars: NSScroller.Style) -> CGSize {
         // A bar that isn't drawn over the text can come for a moment while that is laid out. Without room of its own it
         // would make the text narrower and so too tall, and would stay.
         let side = bars == .legacy ? NSScroller.scrollerWidth(for: .regular, scrollerStyle: .legacy) : 0

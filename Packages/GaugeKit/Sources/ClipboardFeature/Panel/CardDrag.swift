@@ -98,9 +98,9 @@ final class CardDrag: NSObject, NSDraggingSource {
         self.press?.isLoading = true
         // A paste that waits would close the panel under the pointer.
         model.interrupt()
-        Task { [number] in
+        Task { [weak self, number] in
             let items = await model.draggedItems(press.ids) { [weak self] in number == self?.number }
-            if number == self.number { self.press?.items = items }
+            if let self, number == self.number { self.press?.items = items }
         }
     }
 

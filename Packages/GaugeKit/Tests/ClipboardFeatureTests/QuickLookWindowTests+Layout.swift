@@ -23,7 +23,7 @@ extension QuickLookWindowTests {
     @Test func aTextThatFitsIsLaidOutAtOnce() async throws {
         try await PanelHarness.run { harness async throws in
             for text in Self.texts { try await harness.store.save(text) }
-            try await harness.open()
+            await harness.open()
             let look = QuickLook(model: harness.model, pictures: Thumbnails(store: harness.store.store))
             let visible = CGRect(x: 0, y: 0, width: 1_440, height: 2_400)
             var guessed: [Int] = []
@@ -95,7 +95,7 @@ extension QuickLookWindowTests {
     @Test func itKeepsItsSizeWhileTheNextOneIsRead() async throws {
         try await PanelHarness.run { harness async throws in
             for text in ["b", String(repeating: "a\n", count: 20)] { try await harness.store.save(text) }
-            try await harness.open()
+            await harness.open()
             let look = QuickLook(model: harness.model, pictures: Thumbnails(store: harness.store.store))
             let (window, panel) = (QuickLookWindow(look), ClipPanel())
             let visible = CGRect(x: 0, y: 0, width: 1_440, height: 1_200)
@@ -132,7 +132,7 @@ extension QuickLookWindowTests {
     @Test func itStaysOnItsSideOfTheQueueWhileTheNextOneIsRead() async throws {
         try await PanelHarness.run { harness async throws in
             for text in ["b", String(repeating: "a\n", count: 20)] { try await harness.store.save(text) }
-            try await harness.open()
+            await harness.open()
             let look = QuickLook(model: harness.model, pictures: Thumbnails(store: harness.store.store))
             let (window, panel) = (QuickLookWindow(look), ClipPanel())
             look.show(try #require(harness.model.clips.first))
@@ -246,7 +246,7 @@ extension QuickLookWindowTests {
     @Test func aTextIsMeasuredOnce() async throws {
         try await PanelHarness.run { harness async throws in
             for text in ["a", "b"] { try await harness.store.save(text) }
-            try await harness.open()
+            await harness.open()
             let look = QuickLook(model: harness.model, pictures: Thumbnails(store: harness.store.store))
             var measured: [String] = []
             let window = QuickLookWindow(look) { text in

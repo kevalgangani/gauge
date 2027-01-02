@@ -63,7 +63,7 @@ import Testing
             #expect(paster.copy([copied], plainText: false) == .copied)
             let turn = paster.takeTurn()
             await make(change, harness)
-            if byTimer { await harness.panel.recorder.check() } else { await paster.takeCopy() }
+            if byTimer { await harness.panel.recorder.check() } else { #expect(await paster.takeCopy()) }
             let isSame = [.same, .sameLinkWithSpace, .sameFiles].contains(change)
             #expect(paster.hasUserCopied(since: turn) == !isSame)
             // Nothing of it is kept for longer. Only without access nobody has looked yet.
@@ -83,7 +83,7 @@ import Testing
             let turn = paster.takeTurn()
             harness.mac.copy("new")
             #expect(!paster.hasUserCopied(since: turn))
-            await paster.takeCopy()
+            #expect(await paster.takeCopy())
             #expect(paster.hasUserCopied(since: turn))
         }
     }
@@ -95,10 +95,10 @@ import Testing
             _ = paster.copy([Clips.text("a")], plainText: false)
             if isSame { harness.mac.rewrite() } else { harness.mac.copy("new") }
             let turn = paster.takeTurn()
-            await paster.takeCopy()
+            #expect(await paster.takeCopy())
             #expect(!paster.hasUserCopied(since: turn))
             harness.mac.copy("newer")
-            await paster.takeCopy()
+            #expect(await paster.takeCopy())
             #expect(paster.hasUserCopied(since: turn))
         }
     }
