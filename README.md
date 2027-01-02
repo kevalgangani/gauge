@@ -145,7 +145,7 @@ Every pull request runs the tests, an app build and lint on GitHub Actions. Code
 
 ## Privacy
 
-Gauge has **no telemetry**: no analytics and no crash reporting. Readings and what Clipboard saves stay on your Mac, and logs go only to the macOS unified log on this Mac.
+Gauge has **no telemetry**: no analytics and no crash reporting. Readings and the history of Clipboard stay on your Mac, and logs go only to the macOS unified log on this Mac. Link previews, if you turn them on, open the links you copy.
 
 <details>
 <summary><b>The only network requests, each with your consent</b></summary>
@@ -157,9 +157,9 @@ Gauge has **no telemetry**: no analytics and no crash reporting. Readings and wh
 
   It asks when the lookup is turned on, every 10 minutes after that, and shortly after your network changes, whether or not the dropdown is open, so the country flag stays current. After failures it asks less often. It doesn't ask while monitoring is paused, or while nothing of Network is on show. The service sees your public address, as any website does. The requests send no User-Agent, cookie or other identifier.
 
-- **Link previews** in Clipboard, off by default: with Settings → Clipboard → Links → "Show previews of links" on, Gauge opens each web link you copy from then on, to get the page's title and image. The link's site gets the whole address and sees your IP address, as when you visit it. So does any site it redirects to, or that the page's image or icon is on. Your Mac's DNS service is asked for their names.
+- **Link previews** in Clipboard, off by default: with Settings → Clipboard → Links → "Show previews of links" on, Gauge opens each web link you copy from then on, to get the page's title and image. It also opens a link you edit in Clipboard or whose preview you refresh, and tries again when you open the history if there was no network. The link's site gets the whole address and sees your IP address, as when you visit it. Sites it redirects to, or that the page's image or icon is on, see your IP address too. Your Mac's DNS service is asked for their names.
 
-  The requests use https only and send no cookie, and nothing that names you or Gauge. Gauge skips links that look like sign-in, password reset or local network links, and those from apps on the never-save list. It can't recognise every link that works only once, so one may be opened. Turning previews off deletes the saved ones.
+  The requests use https only. Gauge adds no cookie and nothing that names you or Gauge, but sends the address as you copied it, with any tracking parts in it. Gauge skips links that look like sign-in, password reset or local network links, and those from apps on the never-save list. It can't recognise every link that works only once, so one may be opened. Turning previews off deletes the saved ones.
 
 Links in Settings, such as "What's new", open in your browser. So does a link you open from Clipboard.
 </details>
@@ -173,20 +173,20 @@ Gauge keeps up to 30 days of readings of the modules shown in the menu bar, in `
 <details>
 <summary><b>What Clipboard saves on this Mac</b></summary>
 
-Clipboard is off until you turn it on. Then it saves what you copy in `~/Library/Application Support/<bundle id>/Clipboard/`: text with its styles, links, images, colours, where copied files are, and the app each item came from. Your collections, the text found in images and saved link previews are there too. Time Machine leaves the folder out.
+Clipboard is off until you turn it on. Then it saves what you copy in `~/Library/Application Support/<bundle id>/Clipboard/`: text with its styles, links, images, colours, where copied files are, and the app each item came from. Your collections, the text found in images and saved link previews are there too. Time Machine leaves the folder out. While Gauge reads the text in an image, a copy of the image is in a private temporary folder. It is deleted afterwards, or at the next start.
 
-**Gauge doesn't encrypt it.** Other programs you run can read it, as they can read the clipboard. FileVault protects it while the Mac is off.
+**Gauge doesn't encrypt it.** Other programs you run can read it, as they can read the clipboard. FileVault, if you have turned it on, protects it while the Mac is off.
 
-- **Not saved:** what an app marks as private or temporary, as password managers usually do; what you copy in Passwords, Keychain Access, 1Password and other apps you add; text with words you choose; and items over 50 MB.
-- **Saved, but hidden:** text that looks like a password, key or card number. Gauge can't recognise every one. You can have such text not saved at all.
+- **Not saved:** what an app marks as private or temporary, as password managers usually do; what you copy in Passwords, Keychain Access, 1Password and other apps you add; text with words you choose; and items over 50 MB. Copies that arrive from your other devices are saved too, and the list of apps may not keep them out.
+- **Saved, but hidden:** text that looks like a password, key or card number. Gauge can't recognise every one, such as a password within a longer text, a link or an image. You can have such text not saved at all.
 
-Items go after a month, or when there are more than 500 MB, the oldest first. You can change both limits. Pinned items and those in collections stay. Clear History deletes everything else. Turning Clipboard off stops saving and keeps what is there.
+Items go after a month, or when there are more than 500 MB, the oldest first. You can change both limits. Pinned items and those in collections stay. Clear History deletes everything else. Turning Clipboard off stops saving and keeps what is there, also past these limits, until you clear it or turn Clipboard on again. [SECURITY.md](SECURITY.md#clipboard) has the details.
 </details>
 
 <details>
 <summary><b>Permissions, each only for what needs it</b></summary>
 
-macOS asks you for each of these when you first use what needs it. Gauge works without them.
+macOS asks you for each of these when you first use what needs it, except that you allow pasting from Clipboard yourself, from Settings → Clipboard. Gauge works without them.
 
 | Permission | For |
 |---|---|
