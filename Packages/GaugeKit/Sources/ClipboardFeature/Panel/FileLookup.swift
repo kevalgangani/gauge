@@ -8,7 +8,7 @@ final class FileLookup {
     /// one that goes on answering is waited for. The whole has no limit: an item with many files could never be pasted
     /// then. It ends, as each file takes ``answerTime`` at most, and the user can end it sooner.
     static let answerTime: Duration = .seconds(2)
-    /// After this long the user is told that files are being looked for.
+    /// After this long the user is told that files are being looked for. It counts from the press, see ``PressClock``.
     static let quietTime: Duration = .milliseconds(500)
     /// How often it is looked at how far they are.
     static let step: Duration = .milliseconds(250)
@@ -44,11 +44,12 @@ final class FileLookup {
         var found: [Int64: FoundFiles] = [:]
         private var silences: [Int64: Silence] = [:]
         private var steps = 0
+        private let clock: PressClock
 
-        init(for searches: [Int64: Search]) { left = searches }
+        init(for searches: [Int64: Search], _ clock: PressClock) { (left, self.clock) = (searches, clock) }
 
         /// Whether it took so long that the user is to be told.
-        var isLate: Bool { step * steps >= quietTime }
+        var isLate: Bool { clock.isLate(after: step * steps) }
 
         /// Takes out what is found, was given up or isn't wanted.
         mutating func settle(_ isWanted: (Int64, Bool) -> Bool) {
@@ -95,19 +96,22 @@ final class FileLookup {
     /// ``FoundFiles/File/unknown``. One that isn't wanted any more is missing, as are all when the task is canceled.
     ///
     /// `isWanted` is asked about each now and then, and at ``wake()``, with whether the user was told to wait. `onSlow`
-    /// gets true when they have to be told, and then false at the end.
+    /// gets true when they have to be told, and then false at the end. `clock` has how long they have waited before.
     func files(
-        of items: [Int64: Copied], isWanted: (Int64, Bool) -> Bool, onSlow: (Bool) -> Void
+        of items: [Int64: Copied], clock: PressClock = PressClock(), isWanted: (Int64, Bool) -> Bool,
+        onSlow: (Bool) -> Void
     ) async -> [Int64: FoundFiles] {
         var wait = Wait(
-            for: Dictionary(uniqueKeysWithValues: items.map { ($0, search(for: $1, as: $0)) }))
+            for: Dictionary(uniqueKeysWithValues: items.map { ($0, search(for: $1, as: $0)) }), clock)
         let (wakes, wake) = AsyncStream.makeStream(of: Bool.self)
         let asked = wait.left
         let number = join(asked, wake)
         var isTold = false
-        var clock: Task<Void, Never>?
+        var ticking: Task<Void, Never>?
+        let began = mac.now()
         defer {
-            clock?.cancel()
+            clock.addSearch(began.duration(to: mac.now()))
+            ticking?.cancel()
             leave(asked, number, found: wait.found)
             if isTold { onSlow(false) }
         }
@@ -120,10 +124,10 @@ final class FileLookup {
                 if !isTold { onSlow(true) }
                 isTold = true
             }
-            if clock == nil { clock = tick(wake) }
+            if ticking == nil { ticking = tick(wake) }
             guard let isStep = await next.next(), !Task.isCancelled else { return [:] }
             if isStep {
-                clock = nil
+                ticking = nil
                 wait.endStep()
             }
         }

@@ -1,5 +1,6 @@
 import AppKit
 import GaugeTestSupport
+import Testing
 
 @testable import ClipboardFeature
 
@@ -131,6 +132,7 @@ final class MadeUpMac {
                 let duration = Duration.milliseconds((duration / .milliseconds(1)).rounded())
                 self.time += duration
                 self.waits.append(duration)
+                guard self.isWithinLimit() else { return }
                 await self.whileWaiting(duration)
             },
             every: { interval, tolerance, action in
@@ -153,6 +155,19 @@ final class MadeUpMac {
                 self.log.append("press")
                 return self.pressesKeys
             })
+    }
+
+    /// How often a test can wait. Made-up time takes none, so what waits without end would keep a processor busy until
+    /// somebody notices.
+    static let mostWaits = 20_000
+
+    /// Fails the test once there are too many waits. Nothing happens in them any more, which mostly ends it. If not,
+    /// all tests end.
+    private func isWithinLimit() -> Bool {
+        guard waits.count >= Self.mostWaits else { return true }
+        if waits.count == Self.mostWaits { Issue.record("Something waits without end") }
+        if waits.count >= 2 * Self.mostWaits { fatalError("Something waits without end, and a test can't end") }
+        return false
     }
 
     private func read(_ front: ClipSource, _ rules: IgnoreRules) -> ClipReader.Result {
