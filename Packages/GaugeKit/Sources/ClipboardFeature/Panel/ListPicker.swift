@@ -128,7 +128,9 @@ final class ListScroller: NSClipView {
 
     private func name(_ index: Int, _ item: ListPicker.Item) {
         let font = control.font ?? .systemFont(ofSize: NSFont.systemFontSize)
-        let width = (item.name as NSString).size(withAttributes: [.font: font]).width.rounded(.up)
+        // Its start is wider than that already. All of it can take long, as with many flags.
+        let start = String(item.name.prefix(200))
+        let width = (start as NSString).size(withAttributes: [.font: font]).width.rounded(.up)
         control.setLabel(item.name, forSegment: index)
         // Given, and not left to the control: so it stays the same whichever is chosen.
         control.setWidth(

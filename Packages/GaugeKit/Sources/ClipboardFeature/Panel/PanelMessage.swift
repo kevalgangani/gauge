@@ -54,17 +54,22 @@ enum PanelMessage: Equatable {
         }
     }
 
-    /// What the line below says; nil when there is nothing, or it is said above already. What was just done comes
-    /// first, then that copies are lost, and then that something wasn't cleared: whoever clears the history relies on
-    /// it. Why else nothing is saved comes last: the user paused it, or has yet to allow it.
-    static func forLine(of model: PanelModel) -> Self? {
+    /// All that is to be said now, and the worst first. What was just done comes before that copies are lost, and that
+    /// before that something wasn't cleared: whoever clears the history relies on it. Why else nothing is saved comes
+    /// last: the user paused it, or has yet to allow it.
+    static func all(of model: PanelModel) -> [Self] {
         let (recorder, saving) = (model.recorder, forSaving(model.recorder))
         let messages = [
             model.problem.map(forProblem), saving == .cannotSave ? saving : nil,
             recorder.hidesFailedClearing ? nil : recorder.failedClearing.map(Self.notCleared), saving,
         ]
+        return messages.compactMap(\.self)
+    }
+
+    /// What the line below says; nil when there is nothing, or it is said above already.
+    static func forLine(of model: PanelModel) -> Self? {
         let above = model.clips.isEmpty ? forEmptyList(of: model) : nil
-        return messages.lazy.compactMap(\.self).first { $0 != above }
+        return all(of: model).first { $0 != above }
     }
 
     private static let didNotWork = LocalizedStringResource("That didn't work", bundle: .clipboardFeature)

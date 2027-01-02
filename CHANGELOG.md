@@ -20,6 +20,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Fixed
 
 - A click on Copy Text's icon in the menu bar closes the dropdown that is open, as a click on another item does.
+- VoiceOver announces the notices that Mic Mute and Copy Text show on the screen.
 
 ## [2.3.2] - 2026-12-30
 

@@ -17,25 +17,30 @@ struct MicMuteNotice: Equatable {
     let shortcut: String?
     /// Whether it is shown at launch, where nobody has just turned Mic Mute on.
     var isReminder = false
+    /// Whether the user turned the switch in the dropdown, whose new value VoiceOver says itself.
+    var isFromSwitch = false
 
     /// How long it stays before fading, in seconds.
     var duration: TimeInterval { isReminder ? 4 : 1.3 }
 
     /// The first line.
-    var title: Text {
+    var title: String {
         switch state {
-        case .muted: Text("Microphones muted", bundle: .module)
-        case .on: Text("Mic Mute On", bundle: .module)
-        case .off: Text("Mic Mute Off", bundle: .module)
+        case .muted: String(localized: "Microphones muted", bundle: .module)
+        case .on: String(localized: "Mic Mute On", bundle: .module)
+        case .off: String(localized: "Mic Mute Off", bundle: .module)
         }
     }
 
     /// The second line: how to end Mic Mute. Without a shortcut only somebody who hasn't just turned it on
     /// needs to know where.
-    var hint: Text? {
-        if let shortcut { return Text("\(shortcut) to unmute", bundle: .module) }
-        return isReminder ? Text("Unmute in Gauge, under Sound", bundle: .module) : nil
+    var hint: String? {
+        if let shortcut { return String(localized: "\(shortcut) to unmute", bundle: .module) }
+        return isReminder ? String(localized: "Unmute in Gauge, under Sound", bundle: .module) : nil
     }
+
+    /// Both lines, for VoiceOver; nil when the switch says as much. It doesn't say that a microphone isn't silent.
+    var spoken: String? { isFromSwitch && state != .on ? nil : NoticePanel.words(title, hint) }
 }
 
 /// Draws a ``MicMuteNotice``: a capsule with the microphone in a circle, red while Mic Mute is on.
@@ -45,7 +50,8 @@ struct MicMuteNoticeView: View {
     var body: some View {
         let isOn = notice.state != .off
         NoticeCapsule(
-            symbolName: isOn ? "mic.slash.fill" : "mic.fill", title: notice.title, detail: notice.hint,
+            symbolName: isOn ? "mic.slash.fill" : "mic.fill", title: Text(verbatim: notice.title),
+            detail: notice.hint.map { Text(verbatim: $0) },
             accent: isOn ? .red : nil)
     }
 }

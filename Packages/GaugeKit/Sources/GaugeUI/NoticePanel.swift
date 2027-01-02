@@ -2,20 +2,40 @@ import AppKit
 import SwiftUI
 
 /// Shows a notice like the volume one macOS shows: low in the middle of the screen with the pointer, also
-/// over an app in full screen, gone after a moment. It never takes focus or clicks.
+/// over an app in full screen, gone after a moment. It never takes focus or clicks, so VoiceOver is told what it says.
 @MainActor
 public final class NoticePanel {
     private(set) var panel: NSPanel?
     private var hideWork: DispatchWorkItem?
 
     private let level: NSWindow.Level
+    private let announce: @MainActor (String) -> Void
+    /// What VoiceOver was told of the notice that shows now, if that stays until it is taken away.
+    private var lasting: String?
 
-    /// A panel that shows nothing yet. `level` is how high it floats, for a notice that belongs over a higher window.
-    public init(level: NSWindow.Level = .statusBar) { self.level = level }
+    /// A panel that shows nothing yet. `level` is how high it floats, for a notice that belongs over a higher window,
+    /// and `announce` speaks through VoiceOver.
+    public init(
+        level: NSWindow.Level = .statusBar,
+        announce: @escaping @MainActor (String) -> Void = { AccessibilityNotification.Announcement($0).post() }
+    ) {
+        (self.level, self.announce) = (level, announce)
+    }
+
+    /// Both lines of a notice as VoiceOver says them.
+    public nonisolated static func words(_ title: String, _ detail: String?) -> String {
+        guard let detail else { return title }
+        return title + (title.last?.isPunctuation == true ? " " : ". ") + detail
+    }
 
     /// Shows `notice` for `duration` seconds, in place of any that shows. With nil it stays until ``hide()`` or the
     /// next one, a little higher than others.
-    public func show(_ notice: some View, for duration: TimeInterval?) {
+    ///
+    /// VoiceOver says `text`, and that of a notice that stays only once. Nil is for what it says anyway, as the new
+    /// value of a switch that the user is at.
+    public func show(_ notice: some View, for duration: TimeInterval?, saying text: String?) {
+        if let text, text != lasting { announce(text) }
+        lasting = duration == nil ? text : nil
         let panel = panel ?? Self.makePanel()
         panel.level = level
         self.panel = panel
@@ -46,6 +66,7 @@ public final class NoticePanel {
     /// Takes away the notice that shows, if any, before its time.
     public func hide() {
         hideWork?.cancel()
+        lasting = nil
         NSAnimationContext.runAnimationGroup {
             $0.duration = 0.25
             panel?.animator().alphaValue = 0

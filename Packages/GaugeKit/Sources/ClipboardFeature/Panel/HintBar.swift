@@ -3,6 +3,9 @@ import SwiftUI
 /// The keys that matter most, what is wrong if anything is, and how many items there are.
 struct HintBar: View {
     let model: PanelModel
+    /// Speaks through VoiceOver, which is at the cards or in the search field.
+    var announce: @MainActor (String) -> Void = { AccessibilityNotification.Announcement($0).post() }
+    @State private var spoken = SpokenLine()
 
     private struct Hint: Identifiable {
         let id: String
@@ -48,6 +51,9 @@ struct HintBar: View {
         .foregroundStyle(.quiet)
         .lineLimit(1)
         .padding(EdgeInsets(top: 9, leading: 16, bottom: 11, trailing: 16))
+        .onChange(of: SpokenLine.State(of: model), initial: true) { _, state in
+            if let text = spoken.next(state) { announce(text) }
+        }
     }
 
     private func row(_ hints: ArraySlice<Hint>) -> some View {

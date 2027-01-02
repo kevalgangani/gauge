@@ -33,6 +33,13 @@ import Testing
         #expect(lines(.notCleared(.other)) == ["Your history couldn't be cleared", "Try again."])
     }
 
+    /// The same words. None of them is from what was copied.
+    @Test func voiceOverSaysBothLines() {
+        #expect(ClipboardNotice.copied.spoken == "Copied. Press ⌘V to paste.")
+        #expect(ClipboardNotice.copiedInPart.spoken == "Copied. Press ⌘V to paste. Some files were left out.")
+        #expect(ClipboardNotice.hidden.spoken == "This item is hidden. Choose Show Hidden Text first.")
+    }
+
     /// It is taken away when the files are found.
     @Test func itStaysWhileFilesAreLookedFor() {
         #expect(ClipboardNotice.lookingForFiles.duration == nil && ClipboardNotice.copiedInPart.duration == 4)

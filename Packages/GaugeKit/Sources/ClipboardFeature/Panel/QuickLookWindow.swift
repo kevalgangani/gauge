@@ -21,8 +21,16 @@ final class QuickLookWindow {
     private var visible = CGRect.zero
     /// Another number each time it opens or closes.
     private var turn = 0
+    /// Finds how high the lines of a text are.
+    private let measure: (String) -> CGFloat
+    /// The text that was measured last. It is the same one each time the queue or the screen changes.
+    private var measured: (text: String, height: CGFloat)?
+    /// How large it is for what was read last; nil until something was.
+    private var size: CGSize?
 
-    init(_ look: QuickLook) { self.look = look }
+    init(_ look: QuickLook, measure: @escaping (String) -> CGFloat = { QuickLookSize.height(of: $0) }) {
+        (self.look, self.measure) = (look, measure)
+    }
 
     /// Shows it over `parent`, which lies at the bottom of `visible`. `add` makes it a window of `parent`.
     func show(
@@ -55,6 +63,7 @@ final class QuickLookWindow {
         panel.parent?.removeChildWindow(panel)
         panel.orderOut(nil)
         panel.contentView = nil
+        (measured, size) = (nil, nil)
     }
 
     /// Goes along when the screen changes.
@@ -75,8 +84,7 @@ final class QuickLookWindow {
             // It has its new value only after this.
             Task { @MainActor in self?.follow(turn) }
         }
-        // Until the next one is read it stays as large as it is.
-        if content != .loading, content != .searching { place() }
+        if content.isRead { place() }
     }
 
     /// Lays out the whole text at once. AppKit guesses how high it is before that, and then a scroll bar that is always
@@ -90,10 +98,21 @@ final class QuickLookWindow {
         view as? NSTextView ?? view.subviews.lazy.compactMap(text).first
     }
 
+    /// How high the lines of `text` are.
+    private func height(of text: String) -> CGFloat {
+        if let measured, measured.text == text { return measured.height }
+        let height = measure(text)
+        measured = (text, height)
+        return height
+    }
+
+    /// Gives it its size and place. Until the next one is read it stays as large as it is, or as there is room for.
     private func place() {
         let queue = queuePlace()
         let most = PanelPlacement.mostForQuickLook(in: visible, beside: queue)
-        let size = QuickLookSize.size(for: look.content, within: most)
+        if look.content.isRead { size = QuickLookSize.size(for: look.content, within: most, height: height) }
+        let wanted = size ?? QuickLookSize.size(for: look.content, within: most)
+        let size = CGSize(width: min(wanted.width, most.width), height: min(wanted.height, most.height))
         panel.setFrame(PanelPlacement.quickLook(size, in: visible, beside: queue), display: true)
         panel.contentView?.layoutSubtreeIfNeeded()
         if case .text(let text, _) = look.content, QuickLookSize.isMeasured(text) { layOutText() }
@@ -101,6 +120,11 @@ final class QuickLookWindow {
         // It follows the shape of what is drawn, which macOS only looks at when told to.
         panel.invalidateShadow()
     }
+}
+
+extension QuickLook.Content {
+    /// Whether it is what there is to see of the item, and nothing else is about to come.
+    fileprivate var isRead: Bool { self != .loading && self != .searching }
 }
 
 /// A window that can be clicked, but never gets the keyboard.
@@ -139,21 +163,22 @@ enum QuickLookSize {
     static let bar: CGFloat = 41
     private static let least = CGSize(width: 360, height: 240)
     private static let small = CGSize(width: 480, height: 320)
-    /// How much of a text is measured. More fills any screen.
+    /// How much of a text is measured, in characters. More fills any screen.
     private static let measured = 10_000
 
     /// Whether all of `text` is measured.
-    static func isMeasured(_ text: String) -> Bool { text.utf8.count <= measured }
+    static func isMeasured(_ text: String) -> Bool { text.dropFirst(measured).isEmpty }
 
     /// The size for `content`, as large as it needs and no larger than `most`.
-    /// `bars` is what the scroll bar of a text is like.
+    /// `bars` is what the scroll bar of a text is like, and `height` tells how high its lines are.
     @MainActor static func size(
-        for content: QuickLook.Content, within most: CGSize, bars: NSScroller.Style = NSScroller.preferredScrollerStyle
+        for content: QuickLook.Content, within most: CGSize,
+        bars: NSScroller.Style = NSScroller.preferredScrollerStyle, height: (String) -> CGFloat = { height(of: $0) }
     ) -> CGSize {
         let wanted: CGSize =
             switch content {
             case .loading, .searching, .hidden, .gone, .silent, .failed, .color: small
-            case .text(let text, _): size(of: text, bars)
+            case .text(let text, _): size(ofLines: height(text), bars)
             case .picture(let picture): size(ofPicture: picture.width, picture.height, within: most)
             case .files(let files):
                 // As the system's own.
@@ -164,17 +189,29 @@ enum QuickLookSize {
             height: min(max(wanted.height, least.height), most.height))
     }
 
-    @MainActor private static func size(of text: String, _ bars: NSScroller.Style) -> CGSize {
-        let (width, inset) = (CGFloat(680), PlainText.readingInset)
+    /// How wide a text is, without a scroll bar beside it.
+    private static let width: CGFloat = 680
+
+    /// How high the lines of `text` are, laid out as ``PlainText`` does. AppKit's own way to measure a text takes eight
+    /// times as long for twice as many flags in a line, and finds too little for the high letters of some scripts.
+    @MainActor static func height(of text: String) -> CGFloat {
         let font = PlainText.font(isCode: CardText.looksLikeCode(text))
-        // Around the lines is some room of the text view's own.
-        let room = CGSize(width: width - 2 * inset.width - 10, height: .greatestFiniteMagnitude)
-        let lines = (String(text.prefix(measured)) as NSString).boundingRect(
-            with: room, options: [.usesLineFragmentOrigin, .usesFontLeading], attributes: [.font: font])
+        let storage = NSTextStorage(string: String(text.prefix(measured)), attributes: [.font: font])
+        let layout = NSLayoutManager()
+        let lines = NSTextContainer(
+            size: CGSize(width: width - 2 * PlainText.readingInset.width, height: .greatestFiniteMagnitude))
+        layout.addTextContainer(lines)
+        storage.addLayoutManager(layout)
+        layout.ensureLayout(for: lines)
+        return layout.usedRect(for: lines).height
+    }
+
+    private static func size(ofLines height: CGFloat, _ bars: NSScroller.Style) -> CGSize {
         // A bar that isn't drawn over the text can come for a moment while that is laid out. Without room of its own it
         // would make the text narrower and so too tall, and would stay.
         let side = bars == .legacy ? NSScroller.scrollerWidth(for: .regular, scrollerStyle: .legacy) : 0
-        return CGSize(width: width + side, height: (lines.height + 2 * inset.height + bar + 4).rounded(.up))
+        return CGSize(
+            width: width + side, height: (height + 2 * PlainText.readingInset.height + bar + 4).rounded(.up))
     }
 
     /// As large as the picture is, or smaller with the same shape.

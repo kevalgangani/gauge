@@ -73,6 +73,8 @@ final class MicrophoneModel {
     @ObservationIgnored var priorityDecides: @MainActor () -> Bool = { false }
     /// Called when Mic Mute turns on (true) or off, to show it on screen.
     @ObservationIgnored var onMicMuteChanged: (@MainActor (Bool) -> Void)?
+    /// Whether the switch in the dropdown is what turns Mic Mute on or off at this moment.
+    @ObservationIgnored private(set) var isSwitching = false
 
     /// Whether it only reads, for a look in Settings, until somebody turns Mic Mute on or off.
     @ObservationIgnored var isReadOnly = false
@@ -113,6 +115,13 @@ final class MicrophoneModel {
             defaults.object(forKey: MicMuteKey.isOn) as? Bool ?? (defaults.data(forKey: MicMuteKey.saved) != nil)
         allowsCallAppsToUnmute = defaults.flag(forKey: MicMuteKey.callApps, default: false)
         preferredUID = defaults.string(forKey: Self.preferredKey)
+    }
+
+    /// Turns Mic Mute on or off for the switch in the dropdown.
+    func switchMicMute() {
+        isSwitching = true
+        defer { isSwitching = false }
+        toggleMicMute()
     }
 
     /// Reads the system and follows its changes until ``stop()``.
