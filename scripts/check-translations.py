@@ -8,6 +8,7 @@
 
 Failures make it exit 1; warnings are for a person or a second translator to look at. A failure that is
 right as it is goes into scripts/translation-exceptions.csv: language ("*" for all), rule, English, reason.
+The rule is the one in the finding's brackets; for a plural text left in English it names the form, "same:one".
 A translation in a catalog also fails when it isn't "translated". A missing translation, and one whose English
 has changed since, are warnings, as somebody who adds a text can't write seven translations; with --complete
 they fail too.

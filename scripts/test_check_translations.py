@@ -62,9 +62,33 @@ class RuleTests(unittest.TestCase):
         self.right(("ja", FILES, {"other": "%lld個"}), ("de", FILES, {"one": "%lld Datei", "other": "%lld Dateien"}))
 
     def test_nothing_is_left_in_english(self):
-        self.wrong(rules.same, "same", ("de", "Quit Gauge", "Quit Gauge"), ("ja", FILES, {"other": "%lld files"}))
+        self.wrong(rules.same, "same", ("de", "Quit Gauge", "Quit Gauge"))
+        self.wrong(rules.same, "same:other", ("ja", FILES, {"other": "%lld files"}))
         self.assertEqual(self.found(rules.same, "ja", "Quit Gauge", "Quit the Gauge"), [("warn", "same")])
         self.assertEqual(self.found(rules.same, "de", "%@, %@", "%@, %@"), [])
+
+    def test_each_plural_form_is_held_against_both_english_ones(self):
+        """The English plural is left in the form for one as easily as the singular, and the other way round."""
+        self.wrong(rules.same, "same:one", ("de", FILES, {"one": "%lld file", "other": "%lld Dateien"}))
+        self.wrong(rules.same, "number", ("de", FILES, {"one": "%lld files", "other": "%lld Dateien"}),
+                   ("de", FILES, {"one": "%lld Datei", "other": "%lld file"}), ("ja", FILES, {"other": "%lld file"}))
+        part = {"count": {"english": FILES, "translation": {"one": "%lld files", "other": "%lld files"}}}
+        found = rules.same(line("%1$@: %2$#@count@", "%1$@: %2$#@count@", substitutions=part), "de")
+        self.assertEqual([name for _, name, _ in found], ["number", "same:other"])
+
+    def test_an_exception_excuses_only_the_form_it_names(self):
+        """Portuguese says "item" too, but not "items"."""
+        items = {"one": "%lld item", "other": "%lld items"}
+
+        def failures(one, other, rule):
+            text = line(items, {"one": one, "many": "%lld de itens", "other": other})
+            with contextlib.redirect_stdout(io.StringIO()):
+                return check.report("pt-BR", check.check_language([text], "pt-BR", {}), {("pt-BR", rule, "%lld items")})
+
+        self.assertEqual(failures("%lld item", "%lld itens", "same:one"), (0, 0))
+        self.assertEqual(failures("%lld item", "%lld items", "same:one"), (1, 0))
+        self.assertEqual(failures("%lld items", "%lld itens", "same:one"), (1, 0))
+        self.assertEqual(failures("%lld item", "%lld itens", "same"), (1, 0))
 
     def test_placeholders_stay(self):
         self.wrong(
