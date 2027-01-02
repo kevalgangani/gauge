@@ -19,11 +19,12 @@ extension AccessibilityElement {
 }
 
 extension NSWindow {
-    /// Runs `body`, during which each window that is given an opacity is made transparent instead.
+    /// Runs `body`, such as a click that opens a menu and returns once it has closed, and keeps the menu transparent.
     ///
     /// AppKit makes the window of a menu, and then makes it opaque, right before it shows it: there is no moment
-    /// in between to hide it.
-    fileprivate static func whileTransparent(_ body: () -> Void) {
+    /// in between to hide it. So this changes every window of the process: whichever is given an opacity
+    /// meanwhile, by another test too, becomes transparent and stays so.
+    public static func whileTransparent(_ body: () -> Void) {
         typealias Setter = @convention(c) (NSWindow, Selector, CGFloat) -> Void
         let selector = #selector(setter: NSWindow.alphaValue)
         guard let method = class_getInstanceMethod(NSWindow.self, selector) else {
