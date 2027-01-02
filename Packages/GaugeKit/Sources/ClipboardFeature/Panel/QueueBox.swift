@@ -79,7 +79,7 @@ struct QueueBox: View {
             LocalizedStringResource(
                 "These can't be pasted together right now. Paste them one at a time.", bundle: .clipboardFeature)
         case .copied, .copiedInPart, .notCopiedTogether, .hidden, .oneAtATime, .notEditable, .filesGone, .diskIsSilent,
-            .filesLeftOut, .lookingForFiles, .notPasted, .failed, .notCleared:
+            .filesLeftOut, .lookingForFiles, .notPasted, .restNotPasted, .failed, .notCleared:
             nil
         }
     }

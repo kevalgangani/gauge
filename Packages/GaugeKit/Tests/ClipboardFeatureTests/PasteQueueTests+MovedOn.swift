@@ -54,14 +54,50 @@ extension PasteQueueTests {
         }
     }
 
-    /// The clipboard is compared with what was there when the user was told.
-    @Test func aCopyBeforeTheNoticeEndsNothingAfterIt() async throws {
+    /// The clipboard is compared with what was there at the press, also when the press was in line until then.
+    @Test(arguments: [false, true]) func aCopyBeforeTheNoticeIsKept(isInLine: Bool) async throws {
+        for all in [false, true] {
+            try await withDisks { harness, disks in
+                if isInLine { try await harness.add(Clips.text("a")) }
+                try await harness.add(MadeUpDisks.item(150))
+                harness.mac.answer(Self.slowly, on: disks) { if $0 == 1 { harness.mac.copy("new") } }
+                if isInLine { harness.queue.press() }
+                await harness.queue.press(all: all).value
+                #expect(harness.mac.written.count == (isInLine ? 1 : 0) && harness.presses == harness.mac.written.count)
+                #expect(harness.queue.entries.count == 1 && harness.notices == [.notPasted])
+            }
+        }
+    }
+
+    /// The same while the keys of the shortcut are still held, and its files aren't looked for yet.
+    @Test func aCopyWhileTheKeysAreHeldIsKept() async throws {
         try await withDisks { harness, disks in
             try await harness.add(MadeUpDisks.item(150))
-            harness.mac.answer(Self.slowly, on: disks) { if $0 == 1 { harness.mac.copy("new") } }
+            let (mac, began) = (harness.mac, harness.mac.time)
+            mac.keysAreDown = true
+            mac.whileWaiting = { _ in
+                guard began.duration(to: mac.time) >= .seconds(3) else { return }
+                mac.copy("new")
+                mac.keysAreDown = false
+                mac.answer(Self.slowly, on: disks)
+            }
             await harness.queue.pasteNext()
-            #expect(harness.mac.written.map(\.urls.count) == [150] && harness.presses == 1)
-            #expect(harness.notices.isEmpty)
+            #expect(mac.written.isEmpty && harness.queue.entries.count == 1 && harness.notices == [.notPasted])
+        }
+    }
+
+    /// The files are looked for again after the text, and only then their disk is slow.
+    @Test func aCopyAfterTheFirstOfSeveralIsKept() async throws {
+        try await withDisks { harness, disks in
+            try await harness.add(Clips.text("a"), MadeUpDisks.item(12))
+            harness.mac.answer([12], on: disks) { step in
+                if step == 5 { harness.mac.copy("new") }
+                if step == 6 { disks.letGo() }
+            }
+            await harness.queue.pasteAll()
+            #expect(harness.written == ["a"] && harness.presses == 1)
+            #expect(harness.queue.entries.map(\.clip.kind) == [.files])
+            #expect(harness.notices == [.restNotPasted])
         }
     }
 

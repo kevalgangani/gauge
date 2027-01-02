@@ -9,8 +9,8 @@ final class PanelWait {
     let writes: Bool
     /// Whether files are looked for. Without that nothing was waited for.
     private(set) var hasLooked = false
-    /// ``Paster/userCopies`` and ``Paster/writes`` when the user was told to wait; nil before that.
-    private var told: (copies: Int, writes: Int)?
+    /// ``Paster/writes`` when the user was told to wait; nil before that.
+    private var writesWhenTold: Int?
     /// ``Paster/writes`` when the pasting began.
     private var pastesSince: Int?
     /// What it is for, without what was deleted since.
@@ -29,24 +29,21 @@ final class PanelWait {
         (paster, store, interruptions) = (model.paster, model.store, model.interruptions)
     }
 
-    var isTold: Bool { told != nil }
+    var isTold: Bool { writesWhenTold != nil }
 
-    /// Whether something of it was pasted. Then nobody waits any more, and the rest follows.
-    private var hasBegun: Bool { pastesSince.map { $0 != paster.writes } ?? false }
-
-    /// Notes that the user is told to wait. What is copied from now on ends it.
-    func tell() { if told == nil { told = (paster.userCopies, paster.writes) } }
+    /// Notes that the user is told to wait. What was copied since the press ends it then.
+    func tell() { if writesWhenTold == nil { writesWhenTold = paster.writes } }
 
     /// Notes that it is pasted now.
     func beginPasting() { pastesSince = paster.writes }
 
-    /// Whether the user still wants it: nothing was copied since they were told to wait, no dialog or Quick Look opened
-    /// in the panel and no card was dragged, and not everything was deleted. Asked without waiting for anything, so it
-    /// can be asked right before the write.
+    /// Whether the user still wants it: nothing was copied since the press, if they were told to wait, no dialog or
+    /// Quick Look opened in the panel and no card was dragged, and not everything was deleted. Asked without waiting
+    /// for anything, so it can be asked right before each write.
     var isWanted: Bool {
         guard isHeld() else { return false }
         guard hasLooked else { return true }
-        if writes, !hasBegun, let told, paster.userCopies != told.copies { return false }
+        if writes, isTold, paster.userCopies != turn.userCopies { return false }
         return !isInterrupted && !left.isEmpty
     }
 
@@ -79,9 +76,10 @@ final class PanelWait {
     /// Says that nothing was pasted, if the user was told to wait for it. Not when the panel was closed by a paste of
     /// something else.
     func explainEnd() {
-        guard let told, writes, let model else { return }
+        guard let writesWhenTold, writes, let model else { return }
         let isItself = pastesSince != nil
-        if model.isOpen || isItself || !model.isPasting && paster.writes == told.writes { paster.explain(.notPasted) }
+        guard model.isOpen || isItself || !model.isPasting && paster.writes == writesWhenTold else { return }
+        paster.explain(.notPasted)
     }
 
     func end() { listening?.cancel() }

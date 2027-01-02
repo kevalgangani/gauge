@@ -215,6 +215,18 @@ import Testing
         }
     }
 
+    /// It was deleted while it was read.
+    @Test func theTextOfADeletedPictureIsNotCopied() async throws {
+        try await run { harness in
+            let id = try await harness.store.store.save(ImageTextHarness.picture()).id
+            try await harness.open()
+            harness.reading.whileReading = { try? await harness.store.store.delete([id]) }
+            await harness.model.perform(.copyImageText, on: [id])
+            #expect(harness.reading.given.count == 1 && harness.window.harness.written.isEmpty)
+            #expect(harness.model.problem == .action)
+        }
+    }
+
     /// Gauge doesn't wait for it when it quits.
     @Test func quittingEndsTheReading() async throws {
         try await run { harness in

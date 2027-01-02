@@ -33,12 +33,10 @@ final class PasteQueue {
         let press: Press
         /// Whether it is for files that had to be looked for.
         var hasLooked = false
-        /// ``Paster/userCopies`` when the user was told to wait for them; nil before that.
-        var copies: Int?
+        /// Whether the user was told to wait for them.
+        var isTold = false
         /// ``Paster/writes`` when the pasting began.
         var writes: Int?
-
-        var isTold: Bool { copies != nil }
     }
 
     /// An entry with all that was copied as it, read to be pasted.
@@ -332,7 +330,9 @@ extension PasteQueue {
         do { try await store.touch(finished.map(\.clip.id)) } catch { log(error) }
         if outcome != .pasted {
             if outcome == .stopped(done: 0) { explainEnd() }
-            if done > 0, outcome != .copied, let notice { paster.explain(notice) }
+            guard done > 0, outcome != .copied else { return outcome }
+            // The rest stays in the queue.
+            if current?.isTold == true { paster.explain(.restNotPasted) } else if let notice { paster.explain(notice) }
             return outcome
         }
         if lost(silent) {

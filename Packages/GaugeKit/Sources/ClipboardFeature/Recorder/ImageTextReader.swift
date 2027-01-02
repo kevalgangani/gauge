@@ -64,8 +64,8 @@ final class ImageTextReader {
     private var reading: Task<Answer, any Error>?
     /// How often the process ended without an answer, by picture.
     private var failures: [Int64: Int] = [:]
-    /// Reads those that the user asked for.
-    private var asked: [UUID: Task<String?, Never>] = [:]
+    /// Reads those that the user asked for, by picture.
+    private var asked: [Int64: Task<String?, Never>] = [:]
 
     /// `read` gives the text in the picture at a URL, which is empty when there is none, and nil when it began and got
     /// no answer. It throws when it couldn't begin, and ends early when its task is cancelled.
@@ -128,13 +128,14 @@ final class ImageTextReader {
     }
 
     /// The text in the picture `id` that the user asks for, also while the Mac saves power or texts aren't kept. Nil
-    /// when it couldn't be read. It doesn't wait for the one that is being read.
+    /// when it couldn't be read. It doesn't wait for the one that is being read. Whoever asks for the same picture
+    /// meanwhile gets the same text.
     func readNow(_ id: Int64) async -> String? {
         guard !isEnding else { return nil }
-        let number = UUID()
+        if let task = asked[id] { return await task.value }
         let task = Task { await text(of: id) }
-        asked[number] = task
-        defer { asked[number] = nil }
+        asked[id] = task
+        defer { asked[id] = nil }
         return await task.value
     }
 
@@ -143,19 +144,23 @@ final class ImageTextReader {
             try await store.open()
             let text = try await Self.text(of: id, in: store, folder, readNow).text
             guard let text, !Task.isCancelled else { return nil }
-            // It needn't be read again, if texts are kept.
-            guard settings.isEnabled, settings.readsImages, !owesDeletion else { return text }
-            try await store.setImageText(text, id)
-            if !settings.readsImages {
-                // That was turned off meanwhile, and the texts may have been deleted before this one came.
-                owesDeletion = true
-                apply()
-            }
+            await keep(text, of: id)
             return text
         } catch {
             log(error)
             return nil
         }
+    }
+
+    /// Saves `text`, so the picture `id` needn't be read again, if texts are kept. It is of use without that too, as on
+    /// a full disk.
+    private func keep(_ text: String, of id: Int64) async {
+        guard settings.isEnabled, settings.readsImages, !owesDeletion else { return }
+        do { try await store.setImageText(text, id) } catch { return log(error) }
+        guard !settings.readsImages else { return }
+        // That was turned off meanwhile, and the texts may have been deleted before this one came.
+        owesDeletion = true
+        apply()
     }
 
     private func start() {

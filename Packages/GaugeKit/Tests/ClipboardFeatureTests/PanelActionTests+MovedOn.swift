@@ -22,7 +22,7 @@ extension PanelActionTests {
     @Test(arguments: Move.allCases, [PanelAction.paste, .copy])
     func whoeverMovedOnKeepsThePanel(by move: Move, action: PanelAction) async throws {
         for step in [1, 5] {
-            // A copy is no reason before the user was told to wait.
+            // A copy is no reason before the user was told to wait, and ends it only then.
             if move == .copy, step == 1 { continue }
             try await withDisks(MadeUpDisks.item(150), "b") { harness, disks, id in
                 let text = try harness.id("b")
@@ -40,14 +40,40 @@ extension PanelActionTests {
         }
     }
 
-    /// As with a text. What was copied is never replaced by a copy that was asked for before it.
-    @Test(arguments: [PanelAction.paste, .copy], [[20], [10, 10, 10]])
-    func aCopyBeforeTheNoticeStopsNoPaste(action: PanelAction, answers: [Int]) async throws {
-        try await withDisks(MadeUpDisks.item(answers.reduce(0, +))) { harness, disks, id in
-            harness.mac.answer(answers, on: disks) { if $0 == 1 { harness.mac.copy("new") } }
+    /// Without a notice it is as with a text. What was copied is never replaced by a copy that was asked for before it.
+    @Test(arguments: [PanelAction.paste, .copy])
+    func aCopyStopsNoQuickPaste(action: PanelAction) async throws {
+        try await withDisks(MadeUpDisks.item(20)) { harness, disks, id in
+            harness.mac.answer([20], on: disks) { if $0 == 1 { harness.mac.copy("new") } }
             await harness.model.perform(action, on: [id])
             #expect(harness.mac.written.count == (action == .paste ? 1 : 0))
             if action == .paste { #expect(harness.requests.notices.isEmpty && !harness.model.isOpen) }
+        }
+    }
+
+    /// The clipboard is compared with what was there at the press, and not at the notice.
+    @Test(arguments: [PanelAction.paste, .copy])
+    func aCopyBeforeTheNoticeIsKept(action: PanelAction) async throws {
+        try await withDisks(MadeUpDisks.item(150)) { harness, disks, id in
+            harness.mac.answer(Self.slowly, on: disks) { if $0 == 1 { harness.mac.copy("new") } }
+            await harness.model.perform(action, on: [id])
+            #expect(harness.mac.log.isEmpty && harness.model.isOpen)
+            #expect(harness.requests.notices == [action == .copy ? .failed : .notPasted])
+        }
+    }
+
+    /// The files were waited for, and the text after them isn't pasted over something newer.
+    @Test func aCopyAfterTheFirstOfSeveralIsKept() async throws {
+        try await withDisks(MadeUpDisks.item(150), "b") { harness, disks, id in
+            let (mac, text) = (harness.mac, try harness.id("b"))
+            mac.answer(Self.slowly, on: disks)
+            mac.onPress = {
+                // The first is an app that writes what is copied anew.
+                mac.copy("rewritten")
+                mac.copy("new")
+            }
+            await harness.model.perform(.paste, on: [id, text])
+            #expect(mac.written.count == 1 && harness.requests.notices == [.restNotPasted])
         }
     }
 

@@ -6,6 +6,8 @@ struct PasteTurn {
     let number: Int
     /// ``Paster/otherCopies`` when it was begun.
     let otherCopies: Int
+    /// ``Paster/userCopies`` when it was begun.
+    let userCopies: Int
 }
 
 /// What other apps copy meanwhile.
@@ -38,7 +40,7 @@ extension Paster {
     func takeTurn() -> PasteTurn {
         lastTurn += 1
         recorder?.noticeCopy()
-        return PasteTurn(number: lastTurn, otherCopies: otherCopies)
+        return PasteTurn(number: lastTurn, otherCopies: otherCopies, userCopies: userCopies)
     }
 
     /// Whether nothing from here was put on the clipboard that was begun after `turn`.

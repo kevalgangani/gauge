@@ -580,6 +580,9 @@
     "Some files were left out" : {
       "comment" : "Clipboard, a notice on the screen for a few seconds, first line: several items were pasted or copied without some of the files among them. The second line, 'Their disk doesn't respond.', says why."
     },
+    "Some items weren't pasted" : {
+      "comment" : "Clipboard, a notice on the screen for a few seconds, after 'Looking for the files…': the first of several items were pasted, and the user has copied something else or gone to another app since, so the others weren't."
+    },
     "Some files were left out." : {
       "comment" : "Clipboard, a notice on the screen for a few seconds, second line, below 'Copied. Press ⌘V to paste.': some of the chosen files aren't among what was copied, as they can't be found or their disk doesn't respond."
     },

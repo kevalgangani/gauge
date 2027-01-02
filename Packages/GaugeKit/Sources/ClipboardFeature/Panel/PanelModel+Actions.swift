@@ -215,7 +215,11 @@ extension PanelModel {
         if outcome == .overtaken { wait.explainEnd() }
         let done = outcome.done(of: items.count)
         // For one that was only copied, that notice says it.
-        if leavesOut, done > 0, outcome != .copied { paster.explain(.filesLeftOut) }
+        if wait.isTold, done > 0, done < items.count {
+            paster.explain(.restNotPasted)
+        } else if leavesOut, done > 0, outcome != .copied {
+            paster.explain(.filesLeftOut)
+        }
         await moveToFront(items.prefix(done).map(\.id))
         await keepSelected(items.dropFirst(done).map(\.id))
     }
@@ -299,8 +303,14 @@ extension PanelModel {
         // This can take seconds, in which the user may have copied something else.
         if text == nil { text = await readImage(clip.id) }
         guard let text, !text.isEmpty else { return fail(in: opening) }
+        // It may have been deleted meanwhile, or is while the text waits for its turn.
+        let wait = PanelWait(turn, in: self)
+        defer { wait.end() }
+        wait.begin(with: [clip.id])
+        await wait.lookForDeleted()
+        guard !wait.left.isEmpty else { return fail(in: opening) }
         let copied = Copied(kind: .text, text: text, forms: [ClipForm(plainText: text)], source: ClipSource())
-        _ = await paster.copy([copied], plainText: true, in: turn)
+        _ = await paster.copy([copied], plainText: true, in: turn) { !wait.left.isEmpty }
     }
 
     /// Opens the whole address, if it is one on the web.

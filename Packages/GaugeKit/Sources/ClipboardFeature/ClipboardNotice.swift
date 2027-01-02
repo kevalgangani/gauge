@@ -29,6 +29,8 @@ enum ClipboardNotice: Equatable {
     case lookingForFiles
     /// The user was told to wait for files, and has gone on to something else or deleted them since.
     case notPasted
+    /// The same once the first of several items was pasted.
+    case restNotPasted
     /// The clipboard didn't take it.
     case failed
     /// The user wanted the history cleared. As long as that is so, other places say the same.
@@ -37,7 +39,7 @@ enum ClipboardNotice: Equatable {
     /// How long it stays before fading, in seconds; nil when it stays until it is taken away.
     var duration: TimeInterval? {
         switch self {
-        case .copied, .notPasted, .failed, .filesGone, .diskIsSilent: 2.5
+        case .copied, .notPasted, .restNotPasted, .failed, .filesGone, .diskIsSilent: 2.5
         case .copiedInPart, .needsAccessibility, .notTogether, .notCopiedTogether, .hidden, .oneAtATime, .notEditable,
             .filesLeftOut, .notCleared:
             4
@@ -65,6 +67,7 @@ enum ClipboardNotice: Equatable {
         case .filesLeftOut: LocalizedStringResource("Some files were left out", bundle: .clipboardFeature)
         case .lookingForFiles: LocalizedStringResource("Looking for the files…", bundle: .clipboardFeature)
         case .notPasted: LocalizedStringResource("Nothing was pasted", bundle: .clipboardFeature)
+        case .restNotPasted: LocalizedStringResource("Some items weren't pasted", bundle: .clipboardFeature)
         case .failed: LocalizedStringResource("That couldn't be copied", bundle: .clipboardFeature)
         case .notCleared: LocalizedStringResource("Your history couldn't be cleared", bundle: .clipboardFeature)
         }
@@ -86,7 +89,7 @@ enum ClipboardNotice: Equatable {
         case .notCleared(.noRoom):
             LocalizedStringResource("Make room on your disk, then clear it again.", bundle: .clipboardFeature)
         case .notCleared(.other): LocalizedStringResource("Try again.", bundle: .clipboardFeature)
-        case .copied, .notPasted, .failed, .filesGone, .diskIsSilent: nil
+        case .copied, .notPasted, .restNotPasted, .failed, .filesGone, .diskIsSilent: nil
         }
     }
 
@@ -96,8 +99,8 @@ enum ClipboardNotice: Equatable {
         case .lookingForFiles: "magnifyingglass"
         case .needsAccessibility: "lock"
         case .hidden: "eye.slash"
-        case .notTogether, .notCopiedTogether, .oneAtATime, .notEditable, .notPasted, .failed, .filesGone,
-            .diskIsSilent, .filesLeftOut, .notCleared:
+        case .notTogether, .notCopiedTogether, .oneAtATime, .notEditable, .notPasted, .restNotPasted,
+            .failed, .filesGone, .diskIsSilent, .filesLeftOut, .notCleared:
             "exclamationmark.triangle"
         }
     }
