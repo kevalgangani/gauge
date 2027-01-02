@@ -35,7 +35,9 @@ final class PanelModel {
     /// What is typed in the ``dialog``.
     var form: DialogForm?
     /// What went wrong last; nil once it is right again, or the user does something else.
-    var problem: PanelProblem?
+    var problem: PanelProblem? { didSet { if problem != nil { failures = failures.advanced(by: 1) } } }
+    /// Counts each ``problem``. The same one can come again before a view has seen that it was gone.
+    private(set) var failures = 0
     private(set) var isOpen = false
     /// Whether the panel has the keyboard. Without it, what is selected is gray, as everywhere in macOS.
     var hasKeyboard = true

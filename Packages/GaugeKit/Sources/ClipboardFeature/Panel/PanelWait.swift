@@ -29,7 +29,8 @@ final class PanelWait {
         (paster, store, interruptions) = (model.paster, model.store, model.interruptions)
     }
 
-    var isTold: Bool { writesWhenTold != nil }
+    /// Whether they were, or copies came for so long that the last one couldn't be saved. They learn of the end then.
+    var isTold: Bool { writesWhenTold != nil || turn.clock.isGivenUp }
 
     /// Notes that the user is told to wait. What was copied since the press ends it then.
     func tell() { if writesWhenTold == nil { writesWhenTold = paster.writes } }
@@ -73,12 +74,13 @@ final class PanelWait {
         return items.filter { !hasLooked || left.contains($0.id) }.map(\.content)
     }
 
-    /// Says that nothing was pasted, if the user was told to wait for it. Not when the panel was closed by a paste of
-    /// something else.
+    /// Says that nothing was pasted, if the user ``isTold``. Not when a paste of something else closed the panel.
     func explainEnd() {
-        guard let writesWhenTold, writes, let model else { return }
+        guard isTold, writes, let model else { return }
         let isItself = pastesSince != nil
-        guard model.isOpen || isItself || !model.isPasting && paster.writes == writesWhenTold else { return }
+        guard model.isOpen || isItself || !model.isPasting && paster.writes == writesWhenTold ?? paster.writes else {
+            return
+        }
         paster.explain(.notPasted)
     }
 

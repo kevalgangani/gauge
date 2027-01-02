@@ -140,14 +140,18 @@ extension PanelQueueTests {
         }
     }
 
-    /// Something was copied that the user asked for later: the same text, or another card. Then nothing has failed.
-    @Test(arguments: [true, false], [true, false])
-    func aLongReadingThatIsOvertakenSaysNothing(isSame: Bool, isClosed: Bool) async throws {
+    /// Something was copied that the user asked for later: the same text, or another card. Then nothing has failed, and
+    /// that the picture had no text is of no use any more.
+    @Test(arguments: [
+        (isSame: true, isClosed: true, text: "words"), (true, false, "words"), (false, true, "words"),
+        (false, false, "words"), (false, true, ""), (false, false, ""),
+    ]) func aLongReadingThatIsOvertakenSaysNothing(isSame: Bool, isClosed: Bool, text: String) async throws {
         try await run { harness in
             let requests = harness.window.harness.requests
             let id = try await harness.store.store.save(ImageTextHarness.picture()).id
             try await harness.open(with: "other")
             harness.reading.isSlow = true
+            harness.reading.texts = [text]
             let first = Task { await harness.model.perform(.copyImageText, on: [id]) }
             #expect(await waitUntil { harness.reading.running == 1 && requests.saysItLooks })
             let other = try harness.id("other")
@@ -190,7 +194,7 @@ extension PanelQueueTests {
     }
 
     /// The same as it comes about: a picture's text and the queue's files are looked for when the tool is turned off.
-    @Test func turnedOffNothingIsSaidAnyMore() async throws {
+    @Test func turnedOffTheNoticeGoesAtTheEndOfTheReading() async throws {
         try await run { harness in
             let (mac, requests) = (harness.window.harness.mac, harness.window.harness.requests)
             let hang = Hang()

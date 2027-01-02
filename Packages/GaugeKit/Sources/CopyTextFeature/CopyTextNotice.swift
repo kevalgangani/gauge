@@ -43,8 +43,11 @@ enum CopyTextNotice: Equatable {
         }
     }
 
-    /// Both lines, for VoiceOver. A long text can be all in one line, and only its beginning is said.
-    var spoken: String { NoticePanel.words(title, detail.map { String($0.prefix(200)) }) }
+    /// Both lines, for VoiceOver, but nothing of a copied text: it can be a password, and others can be near.
+    var spoken: Spoken {
+        if case .copied = self { return Spoken(title) }
+        return Spoken(title, detail, waits: self == .reading)
+    }
 
     var symbolName: String {
         switch self {

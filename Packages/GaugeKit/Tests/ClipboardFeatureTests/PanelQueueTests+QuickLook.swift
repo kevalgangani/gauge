@@ -106,6 +106,28 @@ extension PanelQueueTests {
         }
     }
 
+    /// A hand that trembles doesn't make it go back and forth, neither a small one nor one as wide as there is room.
+    @Test(arguments: [true, false]) func inTheMiddleQuickLookStaysOnItsSide(isWide: Bool) async throws {
+        try await run(on: WindowHarness.first) { harness in
+            try await harness.open(with: isWide ? String(repeating: "a\n", count: 100) : "a")
+            harness.panel.quickLook.show(try #require(harness.model.clips.first))
+            let look = harness.panel.quickLookWindow.panel
+            harness.tool.isQueueOpen = true
+            #expect(await waitUntil { harness.tool.queueBox?.panel?.contentView != nil })
+            let queue = try #require(harness.tool.queueBox?.panel)
+            /// Where Quick Look is with the middle of the queue so far to the right of that of the screen.
+            @MainActor func side(_ distance: CGFloat) -> String {
+                let place = CGPoint(x: WindowHarness.first.visible.midX + distance - queue.frame.width / 2, y: 500)
+                harness.desktop.drag(queue, to: place, isHeld: true)
+                #expect(!look.frame.intersects(queue.frame))
+                return look.frame.maxX <= queue.frame.minX ? "left" : "right"
+            }
+            #expect([30, 4, -4, 4, -8, 8, -8].map(side) == Array(repeating: "left", count: 7))
+            #expect([-12, -4, 4, -4, 8, -8, 8].map(side) == Array(repeating: "right", count: 7))
+            #expect(side(12) == "left")
+        }
+    }
+
     /// Also before the user lets go, and when the queue is opened again there.
     @Test func quickLookGoesByWhereTheQueueWasMoved() async throws {
         try await withBoth { harness, look, queue in

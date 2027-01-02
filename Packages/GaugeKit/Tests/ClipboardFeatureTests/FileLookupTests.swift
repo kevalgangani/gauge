@@ -48,6 +48,23 @@ import Testing
 
     // MARK: Waiting
 
+    /// Waiting for a copy has used up the time already. A notice would only flash for files that are found at once.
+    @Test func whatIsFoundAtOnceIsNeverSaidToTakeLong() async {
+        defer { disks.letGo() }
+        let clock = PressClock()
+        clock.addSearch(FileLookup.quietTime)
+        mac.whileWaiting = { [lookup] _ in _ = await waitUntil { lookup.isIdle } }
+        var told: [Bool] = []
+        for id in Int64(1)...3 {
+            let item = MadeUpDisks.item(1)
+            disks.allow(1, on: share)
+            let found = await lookup.files(
+                of: [id: item], clock: clock, isWanted: { _, isTold in !isTold }, onSlow: { told.append($0) })
+            #expect(found[id]?.urls.count == 1)
+        }
+        #expect(told.isEmpty)
+    }
+
     /// 20 ms for each file, which is 3 s for all.
     @Test func aSlowDiskThatGoesOnAnsweringIsWaitedFor() async {
         defer { disks.letGo() }
