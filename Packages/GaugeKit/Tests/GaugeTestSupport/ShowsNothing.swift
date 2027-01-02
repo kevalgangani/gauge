@@ -52,16 +52,17 @@ public struct WindowOnScreen: Equatable, Sendable, CustomStringConvertible {
     /// Whether somebody can see it on one of `screens`. The items in the menu bar don't count: they can't be hidden.
     public func isSeen(on screens: [CGRect]) -> Bool {
         guard alpha > 0 else { return false }
-        // macOS says so of a window that is just opening or closing, and is seen.
-        guard !frame.isEmpty else { return true }
+        // macOS says so of a window that is just opening or closing, and is seen. An item in the menu bar isn't.
+        guard !frame.isEmpty else { return level != Self.menuBarLevel }
         return screens.contains { $0.intersects(frame) && !isMenuBarItem(on: $0) }
     }
 
     /// A dropdown and a notice are at the same level, but aren't in the bar.
     private func isMenuBarItem(on screen: CGRect) -> Bool {
-        level == Int(CGWindowLevelForKey(.statusWindow)) && frame.maxY <= screen.minY + Self.menuBarHeight
+        level == Self.menuBarLevel && frame.maxY <= screen.minY + Self.menuBarHeight
     }
 
+    private static let menuBarLevel = Int(CGWindowLevelForKey(.statusWindow))
     /// As high as it gets, beside the camera of a MacBook.
     private static let menuBarHeight: CGFloat = 44
 }
