@@ -37,8 +37,8 @@ import Testing
                 rows.map(\.label) == [
                     "1, Window seat", "2, Hidden item", "3, Image", "4, example.com/trips", "5, #1F9D8A",
                 ])
-            #expect(rows.first?.actionNames == ["Move Down", "Remove from queue"])
-            #expect(rows.last?.actionNames == ["Move Up", "Remove from queue"])
+            #expect(rows.first?.actionNames == ["Move Down", "Remove from Queue"])
+            #expect(rows.last?.actionNames == ["Move Up", "Remove from Queue"])
             #expect(!elements.contains { $0.spoken.contains("hunter2") })
         }
     }
@@ -67,12 +67,11 @@ import Testing
             let view = hosted(harness)
             try #require(try await view.element("Paste Next")).press()
             #expect(await waitUntil { harness.texts == ["b", "c", "d"] && harness.written == ["a"] })
-            try #require(try await view.element("Remove from queue")).press { harness.texts == ["c", "d"] }
+            try #require(try await view.element("Remove from Queue")).press { harness.texts == ["c", "d"] }
             try #require(try await view.element("Paste All")).press()
             #expect(await waitUntil { harness.queue.entries.isEmpty && harness.written.last == "c\nd" })
             await harness.copy("e")
             try #require(try await view.element("Clear")).press { harness.queue.entries.isEmpty }
-            try #require(try await view.element("Close queue")).press { !harness.queue.isOpen }
         }
     }
 
@@ -138,69 +137,5 @@ import Testing
         Clip(
             id: 1, kind: kind, excerpt: text, source: ClipSource(), date: .now, isPinned: false, isSecret: false,
             hasStyles: false, byteCount: 1, characterCount: text.count)
-    }
-
-    // MARK: Pictures
-
-    @Test(.enabled(if: ViewRenderer.writes)) func pictures() async throws {
-        let several: [Copied] = [
-            Clips.text("Window seat, and the quiet car if there is one left"),
-            Clips.text("https://example.com/destinations/spring"), Self.drawing(), Clips.text("#1F9D8A"),
-            Clips.secret("made-up"),
-        ]
-        try await draw("empty", [])
-        try await draw("several", several)
-        try await draw("long", several + (1...9).map { Clips.text("Stop \($0) of the walk") })
-        try await draw("no-accessibility", several, hasAccessibility: false)
-        let gone = try await Clips.withFiles(["Packing list.pdf"]) { try Clips.files($0) }
-        // Pasting the one below it finds that out.
-        try await draw("missing", [gone, Clips.text("Ferry times")] + several, pasting: 1)
-        let share = try await Clips.withFiles(["Tickets.pdf"]) { try Clips.files($0) }
-        try await draw("silent-disk", [share] + several, pasting: 1, isSilent: true)
-        try await draw("looking-for-files", [share] + several, isSearched: true)
-    }
-
-    private func draw(
-        _ name: String, _ items: [Copied], hasAccessibility: Bool = true, pasting count: Int = 0,
-        isSilent: Bool = false,
-        isSearched: Bool = false
-    ) async throws {
-        try await Harness.run { harness async throws in
-            harness.mac.hasAccessibility = hasAccessibility
-            harness.queue.isOpen = true
-            for item in items { try await harness.add(item) }
-            let hang = Hang()
-            if isSilent {
-                harness.mac.passesDiskTime = true
-                harness.queue.files.find = { content, _ in await hang.wait(for: content) }
-            }
-            defer { hang.letGo() }
-            for _ in 0..<count { await harness.queue.pasteNext() }
-            if isSearched { harness.queue.searched = [try harness.entry(0).id] }
-            #expect(await waitUntil { harness.tool.queueBox?.panel?.contentView != nil })
-            try await Task.sleep(for: .milliseconds(100))
-            let panel = try #require(harness.tool.queueBox?.panel)
-            // Its own setting would leave it out of the picture.
-            harness.panel.settings.hidesFromCapture = false
-            #expect(await waitUntil { panel.sharingType == .readOnly })
-            for isDark in [false, true] {
-                try await WindowRenderer.write(panel, named: "queue-\(name)", isDark: isDark)
-            }
-            panel.orderOut(nil)
-        }
-    }
-
-    /// A made-up picture: hills before an evening sky.
-    private static func drawing() -> Copied {
-        let image = NSImage(size: NSSize(width: 300, height: 200), flipped: false) { rect in
-            NSGradient(starting: .systemOrange, ending: .systemIndigo)?.draw(in: rect, angle: 90)
-            NSColor.systemGreen.setFill()
-            NSBezierPath(ovalIn: NSRect(x: -60, y: -110, width: 420, height: 200)).fill()
-            return true
-        }
-        let data = image.tiffRepresentation.flatMap(NSBitmapImageRep.init(data:))?
-            .representation(using: .png, properties: [:])
-        let form = ClipForm(type: NSPasteboard.PasteboardType.png.rawValue, data: data ?? Data())
-        return Copied(kind: .image, text: "", forms: [form], source: ClipSource())
     }
 }

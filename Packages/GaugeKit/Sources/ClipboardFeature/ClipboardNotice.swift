@@ -27,6 +27,8 @@ enum ClipboardNotice: Equatable {
     case filesLeftOut
     /// The files are still being looked for, and nothing is pasted yet.
     case lookingForFiles
+    /// A picture is still being read, and its text isn't copied yet.
+    case lookingForText
     /// The user was told to wait for files, and has gone on to something else or deleted them since.
     case notPasted
     /// The same once the first of several items was pasted.
@@ -43,7 +45,7 @@ enum ClipboardNotice: Equatable {
         case .copiedInPart, .needsAccessibility, .notTogether, .notCopiedTogether, .hidden, .oneAtATime, .notEditable,
             .filesLeftOut, .notCleared:
             4
-        case .lookingForFiles: nil
+        case .lookingForFiles, .lookingForText: nil
         }
     }
 
@@ -66,6 +68,7 @@ enum ClipboardNotice: Equatable {
             LocalizedStringResource("The disk with these files doesn't respond", bundle: .clipboardFeature)
         case .filesLeftOut: LocalizedStringResource("Some files were left out", bundle: .clipboardFeature)
         case .lookingForFiles: LocalizedStringResource("Looking for the files…", bundle: .clipboardFeature)
+        case .lookingForText: LocalizedStringResource("Looking for the text…", bundle: .clipboardFeature)
         case .notPasted: LocalizedStringResource("Nothing was pasted", bundle: .clipboardFeature)
         case .restNotPasted: LocalizedStringResource("Some items weren't pasted", bundle: .clipboardFeature)
         case .failed: LocalizedStringResource("That couldn't be copied", bundle: .clipboardFeature)
@@ -89,14 +92,14 @@ enum ClipboardNotice: Equatable {
         case .notCleared(.noRoom):
             LocalizedStringResource("Make room on your disk, then clear it again.", bundle: .clipboardFeature)
         case .notCleared(.other): LocalizedStringResource("Try again.", bundle: .clipboardFeature)
-        case .copied, .notPasted, .restNotPasted, .failed, .filesGone, .diskIsSilent: nil
+        case .copied, .notPasted, .restNotPasted, .failed, .filesGone, .diskIsSilent, .lookingForText: nil
         }
     }
 
     var symbolName: String {
         switch self {
         case .copied, .copiedInPart: "checkmark"
-        case .lookingForFiles: "magnifyingglass"
+        case .lookingForFiles, .lookingForText: "magnifyingglass"
         case .needsAccessibility: "lock"
         case .hidden: "eye.slash"
         case .notTogether, .notCopiedTogether, .oneAtATime, .notEditable, .notPasted, .restNotPasted,

@@ -23,6 +23,8 @@ actor PictureHelper {
     private let timeout: Duration
     /// How long it may take to find out a size.
     private let sizeTimeout: Duration
+    /// Lets so much time go by. Tests have their own.
+    private let wait: @Sendable (Duration) async throws -> Void
     private let queue = PictureQueue()
     /// Those it couldn't make small. They aren't tried again until Gauge restarts.
     private var failed: Set<Name> = []
@@ -35,9 +37,11 @@ actor PictureHelper {
     /// more before it is killed.
     init(
         program: URL? = Bundle.main.executableURL, timeout: Duration = .seconds(9),
-        sizeTimeout: Duration = .seconds(2)
+        sizeTimeout: Duration = .seconds(2),
+        // What the Mac sleeps doesn't count.
+        wait: @escaping @Sendable (Duration) async throws -> Void = { try await SuspendingClock().sleep(for: $0) }
     ) {
-        (self.program, self.timeout, self.sizeTimeout) = (program, timeout, sizeTimeout)
+        (self.program, self.timeout, self.sizeTimeout, self.wait) = (program, timeout, sizeTimeout, wait)
     }
 
     func hasFailed(_ name: Name) -> Bool { failed.contains(name) }
@@ -127,8 +131,7 @@ actor PictureHelper {
         process.qualityOfService = .userInitiated
         let helper = try HelperProcess(starting: process, input: data, most: question.mostBytes)
         let deadline = Task {
-            // What the Mac sleeps doesn't count.
-            try await SuspendingClock().sleep(for: timeout)
+            try await wait(timeout)
             helper.stop()
         }
         defer { deadline.cancel() }

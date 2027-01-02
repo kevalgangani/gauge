@@ -46,6 +46,9 @@ final class DialogForm {
     private var refused: CollectionNameError?
     /// The text as it was.
     @ObservationIgnored private var original: String?
+    /// The draft it started with, if there was one: what was typed for the item, or the collection.
+    @ObservationIgnored private var draft: String?
+    @ObservationIgnored private var collectionDraft: EditDrafts.Collection?
     @ObservationIgnored private weak var model: PanelModel?
 
     init(_ dialog: PanelDialog, of model: PanelModel) {
@@ -53,8 +56,14 @@ final class DialogForm {
         self.model = model
         switch dialog {
         case .edit(let clip): Task { await read(clip) }
-        case .rename(let clip): name = clip.name ?? ""
-        case .newCollection: color = .next(after: model.collections)
+        // What was typed when the panel closed, if there is something.
+        case .rename(let clip):
+            draft = model.drafts.typed(for: .name(clip.id), original: clip.name)
+            name = draft ?? clip.name ?? ""
+        case .newCollection:
+            let draft = model.drafts.collection
+            collectionDraft = draft
+            (name, color) = (draft?.name ?? "", draft?.color ?? .next(after: model.collections))
         case .delete: break
         }
     }
@@ -72,7 +81,8 @@ final class DialogForm {
         }
         original = text
         // What was typed when the panel closed.
-        self.text = model.drafts.text(of: clip.id, original: text) ?? text
+        draft = model.drafts.typed(for: .text(clip.id), original: text)
+        self.text = draft ?? text
     }
 
     /// Whether nothing can be typed now. What is there can still be selected and copied.
@@ -91,13 +101,38 @@ final class DialogForm {
         }
     }
 
-    /// Keeps the text that was typed for the next time its item is edited. To be called when the panel closes.
+    /// Keeps what was typed for the next time this is asked. To be called when the panel closes.
     func keepDraft() {
-        guard case .edit(let clip) = dialog, let text, let original, let drafts = model?.drafts else { return }
-        if hasChanges { drafts.keep(text, of: clip.id, original: original) } else { drafts.forget(clip.id) }
+        guard let drafts = model?.drafts else { return }
+        guard hasChanges else { return forgetDraft() }
+        switch dialog {
+        case .edit(let clip): if let text, let original { drafts.keep(text, for: .text(clip.id), original: original) }
+        case .rename(let clip): drafts.keep(name, for: .name(clip.id), original: clip.name)
+        case .newCollection: drafts.collection = .init(name: name, color: color)
+        case .delete: break
+        }
     }
 
-    private func forgetDraft() { if case .edit(let clip) = dialog { model?.drafts.forget(clip.id) } }
+    private func forgetDraft() {
+        switch dialog {
+        case .edit(let clip): if text != nil { model?.drafts.forget(.text(clip.id)) }
+        case .rename(let clip): model?.drafts.forget(.name(clip.id))
+        case .newCollection: model?.drafts.collection = nil
+        case .delete: break
+        }
+    }
+
+    /// Forgets the draft it started with, and what was kept when the panel closed while it was being saved.
+    func wasSaved() {
+        guard let drafts = model?.drafts else { return }
+        switch dialog {
+        case .edit(let clip): drafts.forget(.text(clip.id), ifOneOf: [text, draft])
+        case .rename(let clip): drafts.forget(.name(clip.id), ifOneOf: [name, draft])
+        case .newCollection:
+            if drafts.collection?.name == name || drafts.collection == collectionDraft { drafts.collection = nil }
+        case .delete: break
+        }
+    }
 
     // MARK: Confirming
 

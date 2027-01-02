@@ -6,31 +6,19 @@ struct PasteTurn {
     let number: Int
     /// ``Paster/otherCopies`` when it was begun.
     let otherCopies: Int
-    /// ``Paster/userCopies`` when it was begun.
-    let userCopies: Int
+    /// The change count of the clipboard when it was begun.
+    let count: Int
 }
 
 /// What other apps copy meanwhile.
 extension Paster {
-    /// How long after a write of Gauge another app can write it anew. Some do so with all that is copied, as those that
-    /// take the styles off.
-    private static let rewriteTime: Duration = .seconds(1)
-
-    /// A number that changes with each copy of the user, as far as that is known: without what another app makes of
-    /// Gauge's own right after the write, once for each.
-    var userCopies: Int {
-        noteRewrite()
-        return otherCopies - rewrites
-    }
-
-    /// Looks whether what Gauge wrote last was written anew. Later that can't be told from a copy of the user.
-    func noteRewrite() {
-        guard let last = lastWrite else { return }
-        let isOver = last.time.duration(to: mac.now()) > Self.rewriteTime
-        let isRewritten = mac.changeCount() != last.count
-        guard isOver || isRewritten else { return }
-        if !isOver { rewrites += 1 }
-        lastWrite = nil
+    /// Whether the user copied something after `turn` was begun, as far as that is known: what another app makes of
+    /// Gauge's own copy right after the write isn't meant. What couldn't be read yet doesn't count. So it is to be
+    /// asked again after ``takeCopy()``, before Gauge writes.
+    func hasUserCopied(since turn: PasteTurn) -> Bool {
+        // Whether it can be another app's depends on when it was noticed.
+        recorder?.noticeCopy()
+        return otherCopies - turn.otherCopies > (recorder?.rewrites(after: turn.count) ?? 0)
     }
 }
 
@@ -40,7 +28,7 @@ extension Paster {
     func takeTurn() -> PasteTurn {
         lastTurn += 1
         recorder?.noticeCopy()
-        return PasteTurn(number: lastTurn, otherCopies: otherCopies, userCopies: userCopies)
+        return PasteTurn(number: lastTurn, otherCopies: otherCopies, count: mac.changeCount())
     }
 
     /// Whether nothing from here was put on the clipboard that was begun after `turn`.

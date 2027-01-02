@@ -73,14 +73,14 @@ extension PanelModel {
     }
 
     /// All that was copied as `clips`, with their files. What is gone is left out, and when that is everything,
-    /// ``problem`` says so. So are files whose disk doesn't answer in time: `leavesOut` tells of them, or a notice when
+    /// ``problem`` says so. So are files whose disk doesn't answer in time: `leftOut` has them, or a notice when
     /// nothing else is there.
     ///
     /// Nothing when the panel was closed meanwhile, or `wait` isn't wanted any more. With `evenIfClosed` the former is
     /// so only once it takes a while. A notice says so if the user was told to wait.
     func contents(
         of clips: [Clip], for wait: PanelWait, evenIfClosed: Bool = false
-    ) async -> (items: [(id: Int64, content: Copied)], leavesOut: Bool) {
+    ) async -> (items: [(id: Int64, content: Copied)], leftOut: [Int64]) {
         let (opening, turn) = (opening, wait.turn)
         func isClosed() -> Bool { !isOpen || opening != self.opening }
         func isWanted(_ isLate: Bool) -> Bool {
@@ -91,21 +91,21 @@ extension PanelModel {
             if searching?.turns.lowerBound == turn.number { searching = nil }
         }
         let read = await read(clips)
-        if isClosed(), !evenIfClosed { return ([], false) }
+        if isClosed(), !evenIfClosed { return ([], []) }
         let found = await find(read, for: wait) { wait.left.contains($0) && isWanted($1) }
         guard isWanted(false), found.count == read.filter({ !wait.hasLooked || wait.left.contains($0.id) }).count else {
             explainEnd(of: wait, isClosed: isClosed(), isCopy: evenIfClosed)
-            return ([], false)
+            return ([], [])
         }
         for (id, content) in found where content.kind == .files && content.found.isGone { setMissing(id, true) }
         let contents = found.filter { _, content in
             content.kind != .files || !content.found.isOpen && !content.found.isGone
         }
-        let leavesOut = found.contains { $0.content.found.isOpen }
+        let leftOut = found.filter(\.content.found.isOpen).map(\.id)
         if contents.isEmpty {
-            if leavesOut { paster.explain(.diskIsSilent) } else { fail(in: opening) }
+            if leftOut.isEmpty { fail(in: opening) } else { paster.explain(.diskIsSilent) }
         }
-        return (contents, leavesOut)
+        return (contents, leftOut)
     }
 
     /// Says what became of a `wait` that ended before the files were found, if the user was told of it. Who copies

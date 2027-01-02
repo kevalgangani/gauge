@@ -45,6 +45,33 @@ extension PanelQueueTests {
         }
     }
 
+    /// The user can put the queue anywhere. Quick Look goes to the nearer side that has room, and covers the queue only
+    /// when neither has.
+    @Test(arguments: [800, 1_152, 1_728], [0, 0.25, 0.5, 0.75, 1]) func quickLookLiesBesideTheQueueAnywhere(
+        _ width: CGFloat, _ place: CGFloat
+    ) {
+        let visible = CGRect(x: 100, y: 70, width: width, height: 800)
+        let limit = QueuePanel.limit(in: visible)
+        for top in [visible.maxY, visible.maxY - 100, visible.midY, visible.minY] {
+            let corner = CGPoint(x: visible.minX + (width - QueuePanel.width) * place, y: top)
+            let queue = QueuePanel.frame(height: limit, at: corner, in: visible)
+            let most = PanelPlacement.mostForQuickLook(in: visible, beside: queue)
+            let usual = PanelPlacement.mostForQuickLook(in: visible)
+            #expect(most.height == usual.height && most.width <= usual.width && most.width >= 360)
+            let room = max(queue.minX - visible.minX, visible.maxX - queue.maxX) - 24
+            for size in [most, CGSize(width: 360, height: 240)] {
+                let frame = PanelPlacement.quickLook(size, in: visible, beside: queue)
+                let middle = PanelPlacement.quickLook(size, in: visible)
+                #expect(frame.size == size && frame.minY == middle.minY && visible.contains(frame))
+                if middle.insetBy(dx: -10, dy: -10).intersects(queue), room >= 360 {
+                    #expect(!frame.insetBy(dx: -9, dy: -9).intersects(queue))
+                } else {
+                    #expect(frame == middle)
+                }
+            }
+        }
+    }
+
     /// Where there is no room beside it, or the queue is on another screen, it lies as it does without one.
     @Test func quickLookStaysInTheMiddleWithoutRoomBesideTheQueue() {
         for (width, x) in [(600.0, 0.0), (1_152, 1_152)] {
@@ -76,6 +103,37 @@ extension PanelQueueTests {
             #expect(await waitUntil { queue.contentView != nil })
             harness.panel.quickLook.show(try #require(harness.model.clips.first))
             #expect(look.parent != nil && !look.frame.intersects(queue.frame))
+        }
+    }
+
+    /// Also before the user lets go, and when the queue is opened again there.
+    @Test func quickLookGoesByWhereTheQueueWasMoved() async throws {
+        try await withBoth { harness, look, queue in
+            let (desktop, visible) = (harness.desktop, Self.narrow.visible)
+            let corner = look.frame
+            #expect(corner.maxX <= queue.frame.minX - 10)
+            desktop.drag(queue, to: CGPoint(x: 20, y: queue.frame.minY), isHeld: true)
+            #expect(look.frame.minX >= queue.frame.maxX + 10 && visible.contains(look.frame))
+            // It isn't taken out of the hand for that.
+            #expect(queue.frame.minX == 20)
+            desktop.drag(queue, to: CGPoint(x: 60, y: queue.frame.minY), isHeld: true)
+            #expect(look.frame.minX >= queue.frame.maxX + 10)
+            desktop.release()
+            let place = look.frame
+            #expect(place.minX >= queue.frame.maxX + 10)
+            harness.tool.isQueueOpen = false
+            #expect(await waitUntil { look.frame.midX == Self.middle })
+            harness.tool.isQueueOpen = true
+            #expect(await waitUntil { look.frame == place })
+            #expect(queue.frame.minX == 60)
+            // Over the panel it is in nobody's way.
+            desktop.drag(queue, to: CGPoint(x: 400, y: visible.minY))
+            #expect(look.frame.midX == Self.middle)
+            // Its screen has another shape now, and the queue keeps its place there.
+            desktop.drag(queue, to: CGPoint(x: 20, y: 500))
+            desktop.changeScreens(to: [.init(id: 1, visible: visible.insetBy(dx: 40, dy: 0))])
+            #expect(queue.frame.minX == 40 && look.frame.minX >= queue.frame.maxX + 10)
+            #expect(harness.panel.isOpen && look.parent != nil && !look.canBecomeKey)
         }
     }
 

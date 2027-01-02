@@ -5,7 +5,7 @@
       "comment" : "Clipboard, the panel with everything that was copied, Quick Look, which shows an item large: beside the title, when several files were copied at once: the number of the file that is shown, and how many there are, such as '1 of 3'."
     },
     "%lld items" : {
-      "comment" : "Clipboard: how many items a list has. In the panel with everything that was copied, in the corner at the bottom. In the small floating box with the queue: what VoiceOver says for the number beside its title. In its settings below the name of a collection.",
+      "comment" : "Clipboard: how many items a list has. In the panel with everything that was copied, in the corner at the bottom. In the small floating window with the queue: what VoiceOver says for the number beside its title. In its settings below the name of a collection.",
       "localizations" : {
         "en" : {
           "variations" : {
@@ -195,10 +195,10 @@
       "comment" : "In Clipboard, the dialogs that make a collection, in the panel with everything that was copied and in the settings, tab Collections, where one can also be renamed: name of a color to choose, read by VoiceOver."
     },
     "Can't be found" : {
-      "comment" : "Clipboard, the panel with everything that was copied, on a card, and the small floating box with the queue, in an item's line: below the names of files that were copied and have been moved or deleted since. They can't be pasted."
+      "comment" : "Clipboard, the panel with everything that was copied, on a card, and the small floating window with the queue, in an item's line: below the names of files that were copied and have been moved or deleted since. They can't be pasted."
     },
     "can't be found" : {
-      "comment" : "Clipboard, the panel with everything that was copied, and the small floating box with the queue. VoiceOver says it as a part of an item, between commas, as in '2, Packing list.pdf, can't be found': the copied files were moved or deleted."
+      "comment" : "Clipboard, the panel with everything that was copied, and the small floating window with the queue. VoiceOver says it as a part of an item, between commas, as in '2, Packing list.pdf, can't be found': the copied files were moved or deleted."
     },
     "Cancel" : {
       "comment" : "Clipboard, a button that closes a question or a dialog and changes nothing: in the panel with everything that was copied, and in the settings."
@@ -210,7 +210,7 @@
       "comment" : "Clipboard, a short note on the screen after a key did nothing: the line under 'This item is hidden'. 'Show Hidden Text' is a command in the menu of the item; use the same words."
     },
     "Clear" : {
-      "comment" : "Clipboard, the small floating box with the queue, items that are pasted one after another: a button. Takes all items out of the queue. They stay in the history. Keep it short: it stands beside 'Paste Next' and 'Paste All'."
+      "comment" : "Clipboard, the small floating window with the queue, items that are pasted one after another: a button. Takes all items out of the queue. They stay in the history. Keep it short: it stands beside 'Paste Next' and 'Paste All'."
     },
     "Clear History" : {
       "comment" : "Clipboard settings, tab General: the question after 'Clear History…': the button that deletes the items."
@@ -232,9 +232,6 @@
     },
     "Clipboard Settings" : {
       "comment" : "Clipboard, the panel with everything that was copied: the button with a gear. Its tooltip, and what VoiceOver calls it."
-    },
-    "Close queue" : {
-      "comment" : "Clipboard, the small floating box with the queue, items that are pasted one after another: tooltip of the x at its top right, and what VoiceOver calls it. The items stay in the queue."
     },
     "Close Quick Look" : {
       "comment" : "Clipboard, the panel with everything that was copied, Quick Look, which shows an item large: button, read by VoiceOver."
@@ -267,7 +264,7 @@
       "comment" : "Clipboard settings, tab General: heading of a group of settings."
     },
     "Copy items in any app and they line up here. Then paste them one after another." : {
-      "comment" : "Clipboard, the small floating box with the queue, items that are pasted one after another: what it says while it is empty."
+      "comment" : "Clipboard, the small floating window with the queue, items that are pasted one after another: what it says while it is empty."
     },
     "Copy something in any app and it appears here." : {
       "comment" : "Clipboard, the panel with everything that was copied, below 'Nothing copied yet'."
@@ -344,7 +341,7 @@
       "comment" : "Clipboard, the panel with everything that was copied, menu of a card, and read by VoiceOver: a command. Opens a dialog to change the text."
     },
     "Empty the queue. The items stay in the history." : {
-      "comment" : "Clipboard, the small floating box with the queue, items that are pasted one after another: tooltip of the button 'Clear'."
+      "comment" : "Clipboard, the small floating window with the queue, items that are pasted one after another: tooltip of the button 'Clear'."
     },
     "Everything is kept on this Mac only." : {
       "comment" : "Clipboard settings, tab General: below the group 'History'. What was copied is never sent anywhere."
@@ -365,7 +362,7 @@
       "comment" : "Clipboard, a notice on the screen for a few seconds, first line: the user chose several items, such as a picture and a text, that can't be on the clipboard together, and Gauge may not press keys yet to paste them one after another."
     },
     "Gauge can't paste these together yet. Allow it in System Settings, under %@." : {
-      "comment" : "Clipboard, the small floating box with the queue, items that are pasted one after another: why the button 'Paste All' is off, above it. A clipboard can't hold pictures or files together with text, and pasting them in turn needs macOS's permission. %@ is the list in System Settings > Privacy & Security, by macOS's own name: 'Accessibility', or 'System & App Protection Override' on newer versions."
+      "comment" : "Clipboard, the small floating window with the queue, items that are pasted one after another: why the button 'Paste All' is off, above it. A clipboard can't hold pictures or files together with text, and pasting them in turn needs macOS's permission. %@ is the list in System Settings > Privacy & Security, by macOS's own name: 'Accessibility', or 'System & App Protection Override' on newer versions."
     },
     "Gauge can't read it right now." : {
       "comment" : "Clipboard settings, tab General: below 'Clear history', in place of how many items there are. 'It' is the history."
@@ -410,7 +407,7 @@
       "comment" : "In Clipboard, the dialogs that make a collection, in the panel with everything that was copied and in the settings, tab Collections, where one can also be renamed: name of a color to choose, read by VoiceOver."
     },
     "Hidden item" : {
-      "comment" : "Clipboard, the panel with everything that was copied, on a card: what it is, when its content isn't shown because it looks like a password. VoiceOver says it too. Also in the small floating box with the queue, items that are pasted one after another: what VoiceOver says for such an item."
+      "comment" : "Clipboard, the panel with everything that was copied, on a card: what it is, when its content isn't shown because it looks like a password. VoiceOver says it too. Also in the small floating window with the queue, items that are pasted one after another: what VoiceOver says for such an item."
     },
     "Hidden link" : {
       "comment" : "Clipboard, the panel with everything that was copied, on a card: what it is, when the address isn't shown because it looks as if a password were in it. VoiceOver says it too."
@@ -419,7 +416,7 @@
       "comment" : "Clipboard, the panel with everything that was copied, on a card: what it is, when the text isn't shown because it looks like a password. VoiceOver says it too."
     },
     "Hide history from screen sharing and screenshots" : {
-      "comment" : "Clipboard settings, tab Privacy: a switch. It hides the panel with everything that was copied, and the small floating box with the queue."
+      "comment" : "Clipboard settings, tab Privacy: a switch. It hides the panel with everything that was copied, and the small floating window with the queue."
     },
     "Hide in history" : {
       "comment" : "Clipboard settings, tab Privacy: a choice of the menu 'Text that looks like a password, key or card number'. It is saved, and the history shows dots."
@@ -434,7 +431,7 @@
       "comment" : "Clipboard settings, tab General: below the switch 'Open at the edge of the screen'. 'It' is the edge: where the Dock is, nothing opens."
     },
     "Image" : {
-      "comment" : "Clipboard, the panel with everything that was copied. VoiceOver says it first of a card: the kind of item. In lists of kinds the same words are in the plural. Also in the small floating box with the queue, items that are pasted one after another: what the line of a copied picture says, beside a small version of it."
+      "comment" : "Clipboard, the panel with everything that was copied. VoiceOver says it first of a card: the kind of item. In lists of kinds the same words are in the plural. Also in the small floating window with the queue, items that are pasted one after another: what the line of a copied picture says, beside a small version of it."
     },
     "Images" : {
       "comment" : "Clipboard, the panel with everything that was copied, the menu that limits the list to one kind: copied pictures."
@@ -455,10 +452,10 @@
       "comment" : "Clipboard settings, tab Collections: below the list. History is the list with everything that was copied."
     },
     "Its disk doesn't respond" : {
-      "comment" : "Clipboard, the small floating box with the queue, items that are pasted one after another, in an item's line: below the names of copied files whose disk, mostly a shared folder on another computer, is connected but doesn't answer. They can't be pasted until it does. Keep it short."
+      "comment" : "Clipboard, the small floating window with the queue, items that are pasted one after another, in an item's line: below the names of copied files whose disk, mostly a shared folder on another computer, is connected but doesn't answer. They can't be pasted until it does. Keep it short."
     },
     "its disk doesn't respond" : {
-      "comment" : "Clipboard, the small floating box with the queue. VoiceOver says it as a part of an item, between commas, as in '2, Packing list.pdf, its disk doesn't respond': the disk with the copied files is connected but doesn't answer."
+      "comment" : "Clipboard, the small floating window with the queue. VoiceOver says it as a part of an item, between commas, as in '2, Packing list.pdf, its disk doesn't respond': the disk with the copied files is connected but doesn't answer."
     },
     "Its items stay in History, but are no longer kept for good. Items older than 1 day are deleted, and the oldest ones when the history takes more than %@. Pinned items stay." : {
       "comment" : "Clipboard settings, tab Collections: the question before a collection is deleted: what happens to its items when 'Keep items for' is '1 day'. 'History' is the list of everything that was copied. The placeholder is a size, as in '500 MB'."
@@ -494,13 +491,16 @@
       "comment" : "Clipboard, the panel with everything that was copied: what VoiceOver calls the row of names that chooses what is listed: 'History', 'Pinned' and the user's own collections."
     },
     "looking for its files" : {
-      "comment" : "Clipboard, the small floating box with the queue. VoiceOver says it as a part of an item, between commas, as in '2, Packing list.pdf, looking for its files': Gauge is checking that the copied files are there, which takes a while on a slow disk."
+      "comment" : "Clipboard, the small floating window with the queue. VoiceOver says it as a part of an item, between commas, as in '2, Packing list.pdf, looking for its files': Gauge is checking that the copied files are there, which takes a while on a slow disk."
     },
     "Looking for its files…" : {
-      "comment" : "Clipboard, the small floating box with the queue, items that are pasted one after another, in an item's line: below the names of copied files while Gauge checks that they are there, which takes a while on a slow disk. Keep it short."
+      "comment" : "Clipboard, the small floating window with the queue, items that are pasted one after another, in an item's line: below the names of copied files while Gauge checks that they are there, which takes a while on a slow disk. Keep it short."
     },
     "Looking for the files…" : {
       "comment" : "Clipboard, a notice on the screen, first line: the user pasted or copied files from the history, and Gauge is still checking that they are there, as their disk, mostly a shared folder on another computer, is slow. It stays until that is done. The second line, 'Their disk is slow.', says why. It can be one file."
+    },
+    "Looking for the text…" : {
+      "comment" : "Clipboard, a notice on the screen: the user chose 'Copy Text from Image' for a picture in the history, and Gauge is still reading it. It stays until the text is copied."
     },
     "Looks like a password or key" : {
       "comment" : "Clipboard, the panel with everything that was copied, on a card: why a text is hidden, below the words 'Hidden text'. Key: as in 'API key', not one of a keyboard."
@@ -524,13 +524,13 @@
       "comment" : "In Clipboard, the dialogs that make a collection, in the panel with everything that was copied and in the settings, tab Collections, where one can also be renamed: name of a color to choose, read by VoiceOver."
     },
     "Move Down" : {
-      "comment" : "Clipboard, the small floating box with the queue, items that are pasted one after another: a command VoiceOver offers for an item. Swaps it with the one below."
+      "comment" : "Clipboard, the small floating window with the queue, items that are pasted one after another: a command in the menu of an item's line, also offered by VoiceOver. Swaps it with the one below."
     },
     "Move to %@" : {
       "comment" : "Clipboard, the panel with everything that was copied, a command VoiceOver offers for a card: puts the item into a collection. %@ is the name the user gave that, such as 'Travel'."
     },
     "Move Up" : {
-      "comment" : "Clipboard, the small floating box with the queue, items that are pasted one after another: a command VoiceOver offers for an item. Swaps it with the one above."
+      "comment" : "Clipboard, the small floating window with the queue, items that are pasted one after another: a command in the menu of an item's line, also offered by VoiceOver. Swaps it with the one above."
     },
     "Name" : {
       "comment" : "Clipboard, the dialogs of the panel with everything that was copied, and of the settings, tab Collections: the label of the field for the name of an item or a collection. Also read by VoiceOver."
@@ -652,7 +652,7 @@
       }
     },
     "Paste All" : {
-      "comment" : "Clipboard, the small floating box with the queue, items that are pasted one after another: a button. Pastes all items in order and takes them out of the queue. Keep it short: it stands beside 'Paste Next' and 'Clear'."
+      "comment" : "Clipboard, the small floating window with the queue, items that are pasted one after another: a button. Pastes all items in order and takes them out of the queue. Keep it short: it stands beside 'Paste Next' and 'Clear'."
     },
     "Paste as Plain Text" : {
       "comment" : "Clipboard, the panel with everything that was copied, menu of a card, and read by VoiceOver: a command. Pastes the items without their fonts, colors and sizes."
@@ -664,13 +664,13 @@
       "comment" : "Clipboard settings, tab General: a switch. An item chosen in the history is pasted right away."
     },
     "Paste Next" : {
-      "comment" : "Clipboard: a command in the menu of the icon, and a button in the small floating box with the queue, where it stands beside 'Paste All' and 'Clear'. It pastes the next of the items the user has lined up in a queue."
+      "comment" : "Clipboard: a command in the menu of the icon, and a button in the small floating window with the queue, where it stands beside 'Paste All' and 'Clear'. It pastes the next of the items the user has lined up in a queue."
     },
     "Paste Next from Queue" : {
       "comment" : "Clipboard: title of a keyboard shortcut in Settings. It pastes the next of the items the user has lined up in a queue."
     },
-    "Paste queue" : {
-      "comment" : "Clipboard, the small floating box with the queue, items that are pasted one after another: its title, a noun: the queue for pasting. Everything copied while the box is open joins it."
+    "Paste Queue" : {
+      "comment" : "Clipboard, the small floating window with the queue, items that are pasted one after another: its title, a noun: the queue for pasting. Everything copied while the window is open joins it."
     },
     "Paste them one at a time." : {
       "comment" : "Clipboard, a notice on the screen for a few seconds, second line, below 'These can't be pasted together right now'."
@@ -778,8 +778,8 @@
     "Remove from Collection" : {
       "comment" : "Clipboard, the panel with everything that was copied, a command VoiceOver offers for a card: takes the item out of the collection it is in. It stays in the history."
     },
-    "Remove from queue" : {
-      "comment" : "Clipboard, the small floating box with the queue, items that are pasted one after another: tooltip of the x at the end of an item's line, and what VoiceOver calls it. The item stays in the history."
+    "Remove from Queue" : {
+      "comment" : "Clipboard, the small floating window with the queue, items that are pasted one after another: a command in the menu of an item's line, tooltip of the x at its end, and what VoiceOver calls both. The item stays in the history."
     },
     "Remove tracking from links" : {
       "comment" : "Clipboard settings, tab Links: a switch. 'Tracking' is the part of a web address that only tells the site where its visitor came from."
@@ -872,7 +872,7 @@
       "comment" : "Clipboard settings, tab Links: below the switch 'Remove tracking from links'. utm_source and fbclid are names in web addresses and stay as they are."
     },
     "Text" : {
-      "comment" : "Clipboard, the panel with everything that was copied. VoiceOver says it first of a card: the kind of item. In lists of kinds the same words are in the plural. Also in the menu that limits the list to one kind. Also in the small floating box with the queue, items that are pasted one after another: what the line of a copied text says when there is nothing but space in it."
+      "comment" : "Clipboard, the panel with everything that was copied. VoiceOver says it first of a card: the kind of item. In lists of kinds the same words are in the plural. Also in the menu that limits the list to one kind. Also in the small floating window with the queue, items that are pasted one after another: what the line of a copied text says when there is nothing but space in it."
     },
     "Text in image: %@" : {
       "comment" : "Clipboard, the panel with everything that was copied, on a card: at the bottom of a picture, when the search found words in it. %@ is the text with those words."
@@ -952,7 +952,7 @@
       "comment" : "Clipboard, a notice on the screen for a few seconds, first line: the user chose several items, such as a picture and a text, that can't be on the clipboard together, and something keeps Gauge from pasting them one after another, such as a password field."
     },
     "These can't be pasted together right now. Paste them one at a time." : {
-      "comment" : "Clipboard, the small floating box with the queue, items that are pasted one after another: why the button 'Paste All' is off, above it. Something else prevents it, such as a password field that has the keyboard. 'One at a time' is what the button 'Paste Next' does."
+      "comment" : "Clipboard, the small floating window with the queue, items that are pasted one after another: why the button 'Paste All' is off, above it. Something else prevents it, such as a password field that has the keyboard. 'One at a time' is what the button 'Paste Next' does."
     },
     "These items couldn't be deleted. Try again." : {
       "comment" : "Clipboard, the panel with everything that was copied, dialog that asks whether to delete several items: it didn't work, such as when the disk is full."
