@@ -285,3 +285,34 @@ import Testing
         }
     }
 }
+
+extension QuickLookWindowTests {
+    /// What counts is what the window server has, which decides what others see. Quick Look was open before the setting
+    /// changes, or opens then for the first time.
+    @Test(arguments: [true, false]) func theWindowServerKnowsWhetherItIsHidden(wasOpen: Bool) async throws {
+        try await Harness.run { harness async throws in
+            try await harness.open(with: "a")
+            let (look, clip) = (harness.controller.quickLook, try #require(harness.model.clips.first))
+            let (window, hidden) = (harness.controller.quickLookWindow.panel, NSWindow.SharingType.none)
+            try await harness.whileClickable { panel in
+                if wasOpen {
+                    look.show(clip)
+                    #expect(await waitUntil { Self.sharing(of: window) == hidden })
+                    look.close()
+                }
+                harness.harness.settings.hidesFromCapture = false
+                #expect(await waitUntil { Self.sharing(of: panel) == .readOnly })
+                look.show(clip)
+                #expect(await waitUntil { Self.sharing(of: window) == .readOnly })
+                harness.harness.settings.hidesFromCapture = true
+                #expect(await waitUntil { [panel, window].allSatisfy { Self.sharing(of: $0) == hidden } })
+            }
+        }
+    }
+
+    private static func sharing(of window: NSWindow) -> NSWindow.SharingType? {
+        let list = CGWindowListCopyWindowInfo(.optionIncludingWindow, CGWindowID(max(0, window.windowNumber)))
+        let state = (list as? [[String: Any]])?.first?[kCGWindowSharingState as String] as? UInt
+        return state.flatMap(NSWindow.SharingType.init)
+    }
+}
