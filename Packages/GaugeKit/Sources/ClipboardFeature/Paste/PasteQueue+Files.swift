@@ -128,7 +128,7 @@ extension PasteQueue {
 
     private func mark(_ clipID: Int64, _ files: FoundFiles) {
         let ids = entries.filter { $0.clip.id == clipID }.map(\.id)
-        if files.isGone { missing.formUnion(ids) } else { missing.subtract(ids) }
-        if files.isOpen { silent.formUnion(ids) } else { silent.subtract(ids) }
+        missing = files.isGone ? missing.union(ids) : missing.subtracting(ids)
+        silent = files.isOpen ? silent.union(ids) : silent.subtracting(ids)
     }
 }

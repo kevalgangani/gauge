@@ -98,6 +98,11 @@ final class PasteQueue {
         files.onFound = { [weak self] in self?.found($1, for: $0) }
     }
 
+    /// Views hear of a change once it is there, see `ObservationRegistrar.store`. The panel's button is one of them.
+    nonisolated func withMutation<Member, Result>(
+        keyPath: KeyPath<PasteQueue, Member>, _ change: () throws -> Result
+    ) rethrows -> Result { try _$observationRegistrar.store(change, thenTellOf: keyPath, in: self) }
+
     /// The one that is pasted next.
     var next: Entry? { entries.first { !missing.contains($0.id) } }
 
@@ -105,16 +110,21 @@ final class PasteQueue {
 
     /// Puts `clips` at the end.
     func add(_ clips: [Clip]) {
-        entries += clips.map { Entry(id: UUID(), clip: Self.presentable($0)) }
+        let before = entries
+        entries = before + clips.map { Entry(id: UUID(), clip: Self.presentable($0)) }
     }
 
     /// The same for something that was copied, if the box is open.
     func collect(_ clips: [Clip]) { if isOpen { add(clips) } }
 
     /// Moves the entries at these places to before the one at `target`.
-    func move(from places: IndexSet, to target: Int) { entries.move(fromOffsets: places, toOffset: target) }
+    func move(from places: IndexSet, to target: Int) {
+        var moved = entries
+        moved.move(fromOffsets: places, toOffset: target)
+        entries = moved
+    }
 
-    func remove(_ id: UUID) { entries.removeAll { $0.id == id } }
+    func remove(_ id: UUID) { entries = entries.filter { $0.id != id } }
 
     /// Empties it, and stops what is being pasted.
     func clear() {
@@ -130,7 +140,7 @@ final class PasteQueue {
     /// Takes out items that were deleted.
     func forget(_ clipIDs: [Int64]) {
         let gone = Set(clipIDs)
-        entries.removeAll { gone.contains($0.clip.id) }
+        entries = entries.filter { !gone.contains($0.clip.id) }
     }
 
     /// Empties and closes it. For when the tool is turned off, or Gauge quits.
@@ -142,8 +152,8 @@ final class PasteQueue {
     private static func presentable(_ clip: Clip) -> Clip { clip.isSecret ? clip.withoutContent : clip }
 
     private func entriesChanged() {
-        missing.formIntersection(entries.map(\.id))
-        silent.formIntersection(entries.map(\.id))
+        missing = missing.intersection(entries.map(\.id))
+        silent = silent.intersection(entries.map(\.id))
         lookForRefusal()
         files.keep(only: Set(entries.map(\.clip.id)))
         if entries.isEmpty {
@@ -325,7 +335,7 @@ extension PasteQueue {
                 }, isWanted: { self.isWanted(items, press) }))
         let done = outcome.done(of: items.count)
         let finished = items.prefix(done).map(\.entry).filter { !left.contains($0.id) }
-        entries.removeAll { entry in finished.contains { $0.id == entry.id } }
+        entries = entries.filter { entry in !finished.contains { $0.id == entry.id } }
         // They were used last. What was asked for is done, so nothing is said when only this fails.
         do { try await store.touch(finished.map(\.clip.id)) } catch { log(error) }
         if outcome != .pasted {

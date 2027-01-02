@@ -69,6 +69,30 @@ import Testing
         }
     }
 
+    /// The panel's button says how many there are.
+    @Test func whatIsInTheQueue() async throws {
+        try await QueueHarness.run { harness async throws in
+            let queue = harness.queue
+            let file = try await harness.store.store.save(MadeUpDisks.item(1))
+            let text = try await harness.store.store.save(MadeUpDisks.item(1, "b"))
+            #expect(told(of: { queue.entries.count }, by: { queue.add([file, text, text]) }) == 3)
+            let ids = queue.entries.map(\.id)
+            let move = { queue.move(from: [0], to: 2) }
+            #expect(told(of: { queue.entries.map(\.id) }, by: move) == [ids[1], ids[0], ids[2]])
+            #expect(told(of: { queue.entries.count }, by: { queue.remove(ids[2]) }) == 2)
+            let (gone, silent) = (FoundFiles(files: [.gone]), FoundFiles(files: [.unknown]))
+            #expect(told(of: { queue.missing }, by: { queue.found(gone, for: file.id) }) == [ids[0]])
+            #expect(told(of: { queue.silent }, by: { queue.found(silent, for: file.id) }) == [ids[0]])
+            #expect(told(of: { queue.missing }, by: { queue.found(gone, for: file.id) }) == [ids[0]])
+            #expect(told(of: { queue.silent }, by: { queue.found(silent, for: file.id) }) == [ids[0]])
+            #expect(told(of: { queue.searched }, by: { queue.searched = [ids[0]] }) == [ids[0]])
+            #expect(told(of: { queue.missing }, by: { queue.found(gone, for: file.id) }) == [ids[0]])
+            #expect(told(of: { queue.missing }, by: { queue.forget([file.id]) }) == [])
+            #expect(told(of: { queue.entries.count }, by: { queue.forget([text.id]) }) == 0)
+            #expect(told(of: { queue.isOpen }, by: { queue.isOpen = true }) == true)
+        }
+    }
+
     @Test func theAppOfAnItem() async {
         let icons = AppIcons(limit: 1) { AppIcons.App(name: $0, icon: nil) }
         let first = watch { icons.apps.keys.sorted() }
