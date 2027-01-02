@@ -4,7 +4,7 @@ Gauge reads hardware sensors, and Apple provides no public API for some of them.
 
 Rules for any such API:
 
-- Isolate it in `SystemKit`, and look private symbols up with `dlsym` so a macOS without them still launches. No other module may import `IOKit` or `CPrivateHID`. The App Switcher is the exception: its calls are about windows and shortcuts rather than hardware, nothing else needs them, and they stay in `SwitcherFeature/System`.
+- Isolate it in `SystemKit`, and look private symbols up with `dlsym` so a macOS without them still launches. No other module may import `IOKit` or `CPrivateHID`. The App Switcher is the exception: its calls are about windows and shortcuts rather than hardware, nothing else needs them, and they stay in `SwitcherFeature/System`. `ClipboardFeature` is a second one: it uses undocumented names only, with public calls, and no private symbols.
 - It must fail gracefully: return an empty result or throw a typed error, never crash.
 - Prefer a public API whenever one exists.
 
@@ -205,3 +205,20 @@ It also reads `CGSSessionScreenIsLocked`, an undocumented key of the public `CGS
 **Where.** `Packages/GaugeKit/Sources/SwitcherFeature/System/WindowServer.swift` and `WindowServer+Windows.swift`; `_AXUIElementGetWindow` in `AccessibilityElement.swift`; the session key in `PictureTaker.swift`.
 
 **If Apple removes or changes them.** The last column of the table says what is missing then. Everything else goes on working, and nothing crashes.
+
+## Clipboard: the lock, the Dock and copies from other devices (undocumented names)
+
+**What.** Names without a constant or documentation, all used with public calls:
+
+| Name | Used for | Without it |
+|---|---|---|
+| `com.apple.screenIsLocked`, `com.apple.screenIsUnlocked` | distributed notifications that close the history when the Mac is locked, and keep it from opening at the edge of the screen | it can stay open behind the lock screen |
+| `CGSSessionScreenIsLocked` | the key of `CGSessionCopyCurrentDictionary()` described above, as a second sign of the lock | only the notifications tell |
+| `autohide`, `orientation`, `tilesize`, `persistent-apps`, `persistent-others`, `recent-apps`, `show-recents` in `com.apple.dock`, and `tile-data` with `bundle-identifier` in its tiles | reading where the Dock is and about how wide, for opening the history at the edge of the screen | a Dock that hides itself isn't noticed, or a fixed share of the screen's width counts as the Dock's |
+| `com.apple.is-remote-clipboard` | the pasteboard type that marks a copy from another device | it counts as from the app in front |
+
+Gauge only reads them.
+
+**Where.** `PanelDesktop.swift`, `EdgeDesktop.swift` and `DockTiles.swift` in `Packages/GaugeKit/Sources/ClipboardFeature/Panel`, and `Recorder/ClipReader.swift`.
+
+**If Apple removes or changes them.** The last column says what is missing then. Nothing crashes.

@@ -28,6 +28,10 @@ supports today, what it doesn't yet, and how to tell us about a barrier.
   percent, and the percent is a button that lets you type a value.
 - **Combined.** A module's name is a button that says expanded or collapsed, or, where there
   is nothing to add, that it opens the module's dropdown.
+- **Clipboard.** A card is a button read in one piece, with its menu's commands as actions.
+  While the keyboard is in the search field, VoiceOver says each card the arrow keys choose.
+  What a hidden item holds isn't read out. In the paste queue a row is read with its number,
+  and Move Up, Move Down and Remove from Queue are actions.
 - **Graphs.** A live graph says its latest values. The time range is a control of its own, and
   a recorded graph or the history window carries an Audio Graph description, so VoiceOver can
   play it as sound and read its range and values.
@@ -42,12 +46,19 @@ supports today, what it doesn't yet, and how to tell us about a barrier.
   Keyboard Navigation on, Tab stops at the handle of a row that can be moved, and the arrow
   keys move it. In a module's list of menu bar items, the arrow keys choose an item and the
   Delete key removes it.
+- **Keys in Clipboard.** ⇧⌘V opens the history, unless you choose other keys. The arrow keys
+  choose an item, Return pastes it and Shift-Return pastes it as plain text. ⌘C copies, ⌘1 to ⌘9
+  paste one of the first nine, Space shows Quick Look, ⌘K opens the menu with all commands and
+  Escape closes.
 - **Reduce Motion.** With Reduce Motion on, rows open, lists change, graph ranges switch and
-  dropdowns and the Settings window resize without animation.
+  dropdowns and the Settings window resize without animation. Clipboard's history and dialogs
+  open without moving, and its loading bars stand still.
 - **System appearance.** Gauge uses standard SwiftUI and AppKit controls, system fonts and
   semantic colours, so Light and Dark mode, the accent colour, Increase Contrast and Reduce
   Transparency apply as they do in Apple's own apps. Menu bar icons are drawn in the menu
-  bar's own text colour.
+  bar's own text colour. In Clipboard, Increase Contrast makes the edges of cards and dialogs
+  and the ring around the chosen card stronger, Reduce Transparency gives its windows a plain
+  background, and Differentiate Without Colour adds a tick to each of several chosen cards.
 
 ## What a new part has to do
 
@@ -76,6 +87,10 @@ supports today, what it doesn't yet, and how to tell us about a barrier.
   second visual cue besides the colour yet.
 - **Mic Mute's notice isn't spoken.** Turning Mic Mute on or off shows a notice on screen
   that VoiceOver doesn't announce. The Sound dropdown's switch says whether it is on.
+- **Clipboard's messages aren't spoken.** What the line under the cards says, such as that
+  saving is paused, can be read with VoiceOver but isn't announced.
+- **The paste queue's window never gets the keyboard.** ⌃⌘V pastes the next item from any app,
+  but its rows and buttons need the pointer or VoiceOver.
 - **Differentiate Without Colour.** Graphs tell their lines apart by colour; Gauge doesn't
   yet change them when Differentiate Without Colour is on.
 - **Text size.** The menu bar uses the system's menu bar font, and dropdowns use fixed system

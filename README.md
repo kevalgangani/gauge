@@ -57,11 +57,12 @@
     <td valign="top" width="50%"><b>App Switcher</b><br>An optional ⌘Tab replacement with window previews, large icons or a simple list. Type to filter, or press W to close a window and Q to quit its app.</td>
   </tr>
   <tr>
-    <td valign="top" colspan="2"><b>Copy Text</b><br>Press a shortcut or click its menu bar icon, choose an area of the screen, and its text is on the clipboard. It reads many languages, and QR codes, all on your Mac. The same menu takes screenshots.</td>
+    <td valign="top" width="50%"><b>Copy Text</b><br>Press a shortcut or click its menu bar icon, choose an area of the screen, and its text is on the clipboard. It reads many languages, and QR codes, all on your Mac. The same menu takes screenshots.</td>
+    <td valign="top" width="50%"><b>Clipboard</b><br>Keeps what you copy: text, links, images, files and colours. Press a shortcut to search it and paste an item again, sort items into collections, or line up several in a queue. Off until you turn it on.</td>
   </tr>
   <tr>
     <td valign="top" width="50%"><b>Feels like macOS</b><br>Standard SwiftUI and AppKit controls, system fonts and system colours. Light and Dark mode, accent colour, Reduce Motion, Increase Contrast and VoiceOver all come from the system.</td>
-    <td valign="top" width="50%"><b>Private by default</b><br>No analytics and no crash reporting. History stays on your Mac. The only network requests are update checks and an optional public IP lookup, and both ask first.</td>
+    <td valign="top" width="50%"><b>Private by default</b><br>No analytics and no crash reporting. History stays on your Mac. The only network requests are update checks, an optional public IP lookup and optional link previews, each only with your consent.</td>
   </tr>
 </table>
 
@@ -85,6 +86,8 @@
 The Welcome window starts with CPU, Memory and Sensors switched on. The rest is your choice, there or later in Settings.
 
 The volume, mute and output you set for an app hold only while Gauge runs. After you quit it, and for the few seconds it takes to restart for an update, the app plays as it does without Gauge.
+
+Clipboard's history is on this Mac only and isn't synced. Of files it keeps where they are, not what is in them, so a file that was deleted can't be pasted again. Files on a slow network drive are waited for, and given up when the drive says nothing for 2 seconds. Link previews are off at first, and a card then shows the link's address. With them on, some sites still give none.
 
 In CPU, Memory, Network and Battery, click an app in the list to see its processes, show it, find it in Finder or quit it. Right-click a menu bar item to change its style, pause monitoring or hide it.
 
@@ -142,10 +145,10 @@ Every pull request runs the tests, an app build and lint on GitHub Actions. Code
 
 ## Privacy
 
-Gauge has **no telemetry**: no analytics and no crash reporting. Readings stay on your Mac, and logs go only to the macOS unified log on this Mac.
+Gauge has **no telemetry**: no analytics and no crash reporting. Readings and the history of Clipboard stay on your Mac, and logs go only to the macOS unified log on this Mac. Link previews, if you turn them on, open the links you copy.
 
 <details>
-<summary><b>The only network requests, both with your consent</b></summary>
+<summary><b>The only network requests, each with your consent</b></summary>
 
 - **Update checks** by Sparkle: Gauge asks on its second launch whether to check automatically, and you can change it in Settings → About. A check downloads `appcast.xml` from GitHub and sends no system profile. An update is downloaded from GitHub too.
 - **Public address lookup**, off by default: with Settings → Network → Options → "Show public IP address" on, Gauge asks [geojs.io](https://www.geojs.io) (`get.geojs.io`) for your public address, with one request. GeoJS is free and open source, and keeps no access logs.
@@ -154,7 +157,11 @@ Gauge has **no telemetry**: no analytics and no crash reporting. Readings stay o
 
   It asks when the lookup is turned on, every 10 minutes after that, and shortly after your network changes, whether or not the dropdown is open, so the country flag stays current. After failures it asks less often. It doesn't ask while monitoring is paused, or while nothing of Network is on show. The service sees your public address, as any website does. The requests send no User-Agent, cookie or other identifier.
 
-Links in Settings, such as "What's new", open in your browser.
+- **Link previews** in Clipboard, off by default: with Settings → Clipboard → Links → "Show previews of links" on, Gauge opens each web link you copy from then on, to get the page's title and image. It also opens a link you edit in Clipboard or whose preview you refresh, and tries again when you open the history if there was no network. The link's site gets the whole address and sees your IP address, as when you visit it. Sites it redirects to, or that the page's image or icon is on, see your IP address too. Your Mac's DNS service is asked for their names.
+
+  The requests use https only. Gauge adds no cookie and nothing that names you or Gauge, but sends the address as you copied it, with any tracking parts in it. Gauge skips links that look like sign-in, password reset or local network links, and those from apps on the never-save list. It can't recognise every link that works only once, so one may be opened. Turning previews off deletes the saved ones.
+
+Links in Settings, such as "What's new", open in your browser. So does a link you open from Clipboard.
 </details>
 
 <details>
@@ -164,16 +171,30 @@ Gauge keeps up to 30 days of readings of the modules shown in the menu bar, in `
 </details>
 
 <details>
+<summary><b>What Clipboard saves on this Mac</b></summary>
+
+Clipboard is off until you turn it on. Then it saves what you copy in `~/Library/Application Support/<bundle id>/Clipboard/`: text with its styles, links, images, colours, where copied files are, and the app each item came from. Your collections, the text found in images and saved link previews are there too. Time Machine leaves the folder out. While Gauge reads the text in an image, a copy of the image is in a private temporary folder. It is deleted afterwards, or at the next start.
+
+**Gauge doesn't encrypt it.** Other programs you run can read it, as they can read the clipboard. FileVault, if you have turned it on, protects it while the Mac is off.
+
+- **Not saved:** what an app marks as private or temporary, as password managers usually do; what you copy in Passwords, Keychain Access, 1Password and other apps you add; text with words you choose; and items over 50 MB. Copies that arrive from your other devices are saved too, and the list of apps may not keep them out.
+- **Saved, but hidden:** text that looks like a password, key or card number. Gauge can't recognise every one, such as a password within a longer text, a link or an image. You can have such text not saved at all.
+
+Items go after a month, or when there are more than 500 MB, the oldest first. You can change both limits. Pinned items and those in collections stay. Clear History deletes everything else. Turning Clipboard off stops saving and keeps what is there, also past these limits, until you clear it or turn Clipboard on again. [SECURITY.md](SECURITY.md#clipboard) has the details.
+</details>
+
+<details>
 <summary><b>Permissions, each only for what needs it</b></summary>
 
-macOS asks you for each of these when you first use what needs it. Gauge works without them.
+macOS asks you for each of these when you first use what needs it, except that you allow pasting from Clipboard yourself, from Settings → Clipboard. Gauge works without them.
 
 | Permission | For |
 |---|---|
 | Notifications | "Notify Me" for an item. Gauge creates the notifications on your Mac. |
 | Location | The name of your Wi-Fi network, which macOS gives only to apps with this permission. Gauge never asks your Mac for your location. |
 | System audio recording | Changing the volume or output of a single app. The sound passes through Gauge to the output and isn't saved. |
-| Accessibility | The App Switcher, and finer volume key steps. |
+| Accessibility | The App Switcher, finer volume key steps, and pasting from Clipboard into the app you're using. Without it, Clipboard only copies. macOS 27 calls this list "Device Control and Data Access", and from 27.3 "System & App Protection Override". |
+| Paste from Other Apps | Clipboard, to read what you copy. Without it, nothing new is saved. Only macOS 15.4 and later have it, and many Macs allow it from the start. |
 | Screen recording | Window previews in the App Switcher, and Copy Text with its screenshots. |
 </details>
 
