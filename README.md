@@ -199,6 +199,7 @@ macOS asks you for each of these when you first use what needs it, except that y
 | System audio recording | Changing the volume or output of a single app. The sound passes through Gauge to the output and isn't saved. |
 | Accessibility | The App Switcher, finer volume key steps, and pasting from Clipboard into the app you're using. Without it, Clipboard only copies. macOS 27 calls this list "Device Control and Data Access", and from 27.3 "System & App Protection Override". |
 | Paste from Other Apps | Clipboard, to read what you copy. Without it, nothing new is saved. Only macOS 15.4 and later have it, and many Macs allow it from the start. |
+| Files in Desktop, Documents, Downloads or on other disks | Quick Look in Clipboard, to show a file you copied there. Without it, only the preview is missing. |
 | Screen recording | Window previews in the App Switcher, and Copy Text with its screenshots. |
 </details>
 
