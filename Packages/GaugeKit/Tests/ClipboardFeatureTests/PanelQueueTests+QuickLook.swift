@@ -10,6 +10,9 @@ extension PanelQueueTests {
     private static let narrow = PanelDesktop.Screen(id: 1, visible: CGRect(x: 0, y: 70, width: 1_152, height: 650))
     private static let middle = narrow.visible.midX
 
+    /// A screen with one pixel to the point has no halves.
+    private static func isInTheMiddle(_ look: NSPanel) -> Bool { abs(look.frame.midX - middle) <= 0.5 }
+
     /// Runs `body` with a long text in Quick Look, and the same in the queue. Both are open.
     private func withBoth(
         _ body: @MainActor (Harness, _ look: NSPanel, _ queue: NSPanel) async throws -> Void
@@ -18,7 +21,7 @@ extension PanelQueueTests {
             try await harness.open(with: String(repeating: "a\n", count: 100))
             harness.panel.quickLook.show(try #require(harness.model.clips.first))
             let look = harness.panel.quickLookWindow.panel
-            #expect(await waitUntil { look.frame.width > 600 && look.frame.midX == Self.middle })
+            #expect(await waitUntil { look.frame.width > 600 && Self.isInTheMiddle(look) })
             harness.queue.add(harness.model.clips)
             harness.tool.isQueueOpen = true
             #expect(await waitUntil { harness.tool.queueBox?.panel?.contentView != nil })
@@ -96,7 +99,7 @@ extension PanelQueueTests {
             #expect(await waitUntil { queue.frame.height == QueuePanel.limit(in: Self.narrow.visible) })
             #expect(look.frame == place && !look.frame.intersects(queue.frame))
             harness.tool.isQueueOpen = false
-            #expect(await waitUntil { look.frame.midX == Self.middle })
+            #expect(await waitUntil { Self.isInTheMiddle(look) })
             // And when the queue is there first.
             harness.panel.quickLook.close()
             harness.tool.isQueueOpen = true
@@ -144,13 +147,13 @@ extension PanelQueueTests {
             let place = look.frame
             #expect(place.minX >= queue.frame.maxX + 10)
             harness.tool.isQueueOpen = false
-            #expect(await waitUntil { look.frame.midX == Self.middle })
+            #expect(await waitUntil { Self.isInTheMiddle(look) })
             harness.tool.isQueueOpen = true
             #expect(await waitUntil { look.frame == place })
             #expect(queue.frame.minX == 60)
             // Over the panel it is in nobody's way.
             desktop.drag(queue, to: CGPoint(x: 400, y: visible.minY))
-            #expect(look.frame.midX == Self.middle)
+            #expect(Self.isInTheMiddle(look))
             // Its screen has another shape now, and the queue keeps its place there.
             desktop.drag(queue, to: CGPoint(x: 20, y: 500))
             desktop.changeScreens(to: [.init(id: 1, visible: visible.insetBy(dx: 40, dy: 0))])

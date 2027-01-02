@@ -124,8 +124,13 @@ struct PanelHarness {
     /// Keeps the store busy until ``StoreHarness/letGo()``, by saving "busy".
     func keepStoreBusy() async -> Task<Void, any Error> {
         store.hold()
-        let busy = Task { _ = try await store.save("busy") }
-        _ = await waitUntil { store.isHolding }
+        var isOver = false
+        let busy = Task {
+            defer { isOver = true }
+            _ = try await store.save("busy")
+        }
+        // A store that fails at any change is never held up by this one.
+        _ = await waitUntil { store.isHolding || isOver }
         return busy
     }
 }

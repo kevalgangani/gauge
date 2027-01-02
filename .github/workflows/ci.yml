@@ -20,14 +20,19 @@ concurrency:
 # is almost all Gauge's own code, and restoring a cache saved nothing there.
 
 jobs:
+  # Each half on a machine of its own. The tests of the clipboard need only a third of the package built.
   test:
     runs-on: xcode-27
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        half: [clipboard, others]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Test
         # CI VMs have no SMC, so hardware-tagged tests are skipped.
-        run: GAUGE_SKIP_HARDWARE=1 scripts/test-package.sh
+        run: GAUGE_SKIP_HARDWARE=1 GAUGE_TEST_HALF=${{ matrix.half }} scripts/test-package.sh
 
   build:
     runs-on: xcode-27

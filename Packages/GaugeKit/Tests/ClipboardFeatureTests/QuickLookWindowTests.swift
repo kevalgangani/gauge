@@ -81,7 +81,9 @@ import Testing
             #expect(try window.frame.minY == harness.panel.frame.maxY + 10)
             harness.screens[0] = PanelDesktop.Screen(id: 1, visible: CGRect(x: 0, y: 0, width: 1280, height: 740))
             harness.center.post(name: NSApplication.didChangeScreenParametersNotification, object: nil)
-            #expect(window.frame.midX == 640 && window.frame.minY == 14 + 338 + 10 && window.frame.maxY <= 740 - 14)
+            // A screen with one pixel to the point has no halves.
+            #expect(abs(window.frame.midX - 640) <= 0.5)
+            #expect(window.frame.minY == 14 + 338 + 10 && window.frame.maxY <= 740 - 14)
             harness.screens = [Harness.second]
             harness.center.post(name: NSApplication.didChangeScreenParametersNotification, object: nil)
             #expect(!harness.controller.isOpen && window.parent == nil && window.contentView == nil)

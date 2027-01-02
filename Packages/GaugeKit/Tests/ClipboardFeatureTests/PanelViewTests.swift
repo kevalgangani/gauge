@@ -83,12 +83,13 @@ import Testing
                 cards(in: found).first { $0.label.hasPrefix("Text, Number 20, ") }?.frame.minX
             }
             // It glides there, and then stays for a while.
-            var (before, turns): (CGFloat?, Int) = (nil, 0)
+            var (before, since): (CGFloat?, ContinuousClock.Instant) = (nil, .now)
             _ = try await hosted.elements { found in
                 let now = place(in: found)
-                turns = now == before ? turns + 1 : 0
+                if now != before { since = .now }
                 before = now
-                return now.map { (0..<Self.size.width).contains($0) } == true && turns == 15
+                return now.map { (0..<Self.size.width).contains($0) } == true
+                    && .now - since > .milliseconds(500)
             }
             try await harness.store.save("New", from: "Notes")
             #expect(await waitUntil { harness.model.clips.count == 51 })

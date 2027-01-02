@@ -139,7 +139,7 @@ extension PasteQueueTests {
                     QueueBox(queue: harness.queue, pictures: pictures), width: QueuePanel.width)
                 _ = try await view.elements()
                 #expect(await waitUntil { folder.text("arguments").hasPrefix("--make-picture-small") })
-                let end = ContinuousClock.now + .seconds(10)
+                let end = ContinuousClock.now + .seconds(60)
                 while await pictures.thumbnails.count == 0, .now < end { try await Task.sleep(for: .milliseconds(5)) }
                 #expect(await pictures.thumbnails.count == 1 && folder.starts == 1)
             }

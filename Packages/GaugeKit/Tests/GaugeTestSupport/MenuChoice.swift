@@ -40,6 +40,25 @@ extension NSWindow {
             method_setImplementation(method, original)
             imp_removeBlock(replacement)
         }
+        OneMenuAtATime.run(body)
+    }
+}
+
+/// macOS has one menu open at a time, of all apps: one that opens closes the others. Tests run in several processes
+/// at once, so they take turns. Whoever ends, or crashes, gives its turn back.
+@MainActor private enum OneMenuAtATime {
+    private static let file = open(
+        NSTemporaryDirectory() + "gauge-tests-menu.lock", O_CREAT | O_RDWR | O_CLOEXEC, 0o600)
+    /// A menu has a run loop, in which another test of this process can open one.
+    private static var depth = 0
+
+    static func run(_ body: () -> Void) {
+        if depth == 0 { flock(file, LOCK_EX) }
+        depth += 1
+        defer {
+            depth -= 1
+            if depth == 0 { flock(file, LOCK_UN) }
+        }
         body()
     }
 }

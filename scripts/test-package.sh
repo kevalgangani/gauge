@@ -5,12 +5,64 @@
 # an AppKit control can, ends that process at once with exit code 0, so `swift test` succeeds with
 # tests never run. This also counts the "Test run with ... passed" lines: there must be one for
 # every target with a test to run. Arguments, such as --filter, are passed on to `swift test`.
+#
+# Without arguments all tests run, in several processes at once: most of them need the main thread,
+# so within one process they wait for each other. CI runs each half on a machine of its own, with
+# GAUGE_TEST_HALF=clipboard or GAUGE_TEST_HALF=others.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 package=Packages/GaugeKit
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
+
+if (($# == 0)); then
+    half="${GAUGE_TEST_HALF:-all}"
+    # Parts that take about as long as each other. The last of each half has whatever the others don't,
+    # so that no test is left out.
+    clips='^ClipboardFeatureTests\.'
+    parts=()
+    if [[ "$half" != others ]]; then
+        parts+=("--filter ${clips}Clip" "--filter ${clips}(C[^l]|P)" "--filter $clips --skip ${clips}(Clip|C[^l]|P)")
+    fi
+    if [[ "$half" != clipboard ]]; then
+        apart='^(Sound|Switcher|Network|GaugeFeatures)'
+        parts+=("--filter $apart" "--skip ${clips} --skip $apart")
+    fi
+    if [[ "$half" == clipboard ]]; then
+        # Its own tests need only a third of the package built.
+        swift build --package-path "$package" --product ClipboardFeatureTests
+        only=(--test-product ClipboardFeatureTests)
+    else
+        swift build --package-path "$package" --build-tests
+        only=()
+    fi
+    # What runs in the background doesn't hear of Ctrl-C.
+    trap 'trap - INT TERM; kill 0' INT TERM
+    # Nothing is built any more, so they needn't wait for each other.
+    runs=()
+    for index in "${!parts[@]}"; do
+        read -ra part <<<"${parts[index]}"
+        "scripts/$(basename "$0")" ${only[@]+"${only[@]}"} --skip-build --ignore-lock "${part[@]}" \
+            >"$work/$index" 2>&1 &
+        runs+=($!)
+    done
+    status=0 failed=()
+    for index in "${!parts[@]}"; do
+        code=0
+        wait "${runs[index]}" || code=$?
+        echo "== Part $((index + 1)) of ${#parts[@]}: ${parts[index]}"
+        cat "$work/$index"
+        ((code == 0)) || { status=$code && failed+=("$((index + 1))"); }
+    done
+    if ((status)); then
+        echo "error: these parts failed: ${failed[*]}" >&2
+        for index in "${failed[@]}"; do grep -E '✘ Test .* recorded an issue|^error: ' "$work/$((index - 1))" >&2 || true; done
+    else
+        echo "All ${#parts[@]} parts passed."
+    fi
+    exit "$status"
+fi
 
 # The filters and skips say which targets have something to run. The options that say where and how
 # to build also go to `swift test list`, so it lists what was run.
@@ -20,12 +72,12 @@ for argument in "$@"; do
     case "$argument" in
     --filter=*) filters+=("${argument#*=}") ;;
     --skip=*) skips+=("${argument#*=}") ;;
-    --scratch-path=* | --build-path=* | --configuration=* | --build-system=*) places+=("$argument") ;;
+    --ignore-lock | --test-product=* | --scratch-path=* | --build-path=* | --configuration=* | --build-system=*) places+=("$argument") ;;
     *)
         case "$previous" in
         --filter) filters+=("$argument") ;;
         --skip) skips+=("$argument") ;;
-        --scratch-path | --build-path | --configuration | -c | --build-system) places+=("$previous" "$argument") ;;
+        --test-product | --scratch-path | --build-path | --configuration | -c | --build-system) places+=("$previous" "$argument") ;;
         esac
         ;;
     esac

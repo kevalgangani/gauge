@@ -116,8 +116,16 @@ import Testing
         }
     }
 
+    /// Whether macOS shows the pointer. It hides it when somebody types, until the mouse moves, and SwiftUI then tells
+    /// no view of it. Swift can't name the function.
+    private nonisolated static var isPointerShown: Bool {
+        guard let found = dlsym(UnsafeMutableRawPointer(bitPattern: -2), "CGCursorIsVisible") else { return true }
+        return unsafeBitCast(found, to: (@convention(c) () -> Int32).self)() != 0
+    }
+
     /// VoiceOver and Voice Control have all of them all the time.
-    @Test func itsButtonIsDrawnOnlyUnderThePointer() async throws {
+    @Test(.enabled(if: isPointerShown, "The pointer is hidden, as it is after typing, until the mouse moves."))
+    func itsButtonIsDrawnOnlyUnderThePointer() async throws {
         try await run { _, panel, host in
             let frames = try await buttons(3, in: panel, host)
             for frame in frames { #expect(try !isDrawn(frame, in: host)) }
