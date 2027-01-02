@@ -2551,7 +2551,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No Gauge, “Itens Copiados” está desativado: nada novo é salvo, e o que já estava salvo é mantido."
+            "value" : "No Gauge, a ferramenta “Itens Copiados” está desativada: nada novo é salvo, e o que já estava salvo é mantido."
           }
         },
         "zh-Hans" : {
@@ -6325,7 +6325,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Omite o que um app marca como confidencial ou temporário."
+            "value" : "Não salva o que um app marca como confidencial ou temporário."
           }
         },
         "zh-Hans" : {
