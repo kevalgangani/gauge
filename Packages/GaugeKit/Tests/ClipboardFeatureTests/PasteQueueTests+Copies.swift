@@ -55,7 +55,7 @@ extension PasteQueueTests {
 
     // MARK: The recorder's timer
 
-    /// ⌃⌘V, and ⌘C with ⌘ still held.
+    /// ⌃⌥⌘V, and ⌘C with ⌘ still held.
     @Test(arguments: Phase.allCases, Content.allCases)
     func aCopyWhileThePressWaitsIsKept(phase: Phase, content: Content) async throws {
         try await Harness.run { harness async throws in

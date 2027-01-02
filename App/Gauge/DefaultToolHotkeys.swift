@@ -13,7 +13,11 @@ enum DefaultToolHotkeys {
 
     private static let hotkeys = [
         ("clipboard.show", Hotkey(carbonKeyCode: kVK_ANSI_V, carbonModifiers: cmdKey | shiftKey)),
-        ("clipboard.pasteNext", Hotkey(carbonKeyCode: kVK_ANSI_V, carbonModifiers: cmdKey | controlKey)),
+        // Other apps have ⌃⌘V from the start too, and then both would paste.
+        (
+            "clipboard.pasteNext",
+            Hotkey(carbonKeyCode: kVK_ANSI_V, carbonModifiers: cmdKey | optionKey | controlKey)
+        ),
     ]
 
     /// Sets the keys in `store`, the first time only. A shortcut that has keys already keeps them, and one whose
