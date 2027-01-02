@@ -85,6 +85,8 @@ import Testing
     @Test func theSpaceBarOpensThePopover() async throws {
         let (window, well) = try host()
         defer { window.close() }
+        let popovers = TransparentPopovers()
+        defer { popovers.stop() }
         window.setFrameOrigin(CGPoint(x: -6000, y: 200))
         #expect(well.acceptsFirstResponder && window.makeFirstResponder(well))
         #expect(!well.isActive)

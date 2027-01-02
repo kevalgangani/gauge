@@ -16,6 +16,8 @@ import Testing
         window.isReleasedWhenClosed = false
         window.alphaValue = 0
         defer { window.close() }
+        let popovers = TransparentPopovers()
+        defer { popovers.stop() }
         let anchor = NSView(frame: NSRect(x: 0, y: 0, width: 50, height: 20))
         window.contentView?.addSubview(anchor)
         window.orderFrontRegardless()

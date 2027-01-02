@@ -10,13 +10,8 @@ enum OpenedPopover {
     static func window(over window: NSWindow, _ open: () throws -> Void) async throws -> NSWindow {
         window.orderBack(nil)
         let before = Set(NSApp.windows.filter(\.isVisible).map(\.windowNumber))
-        let observer = NotificationCenter.default.addObserver(
-            forName: NSPopover.willShowNotification, object: nil, queue: nil
-        ) { notification in
-            let popover = notification.object as? NSPopover
-            MainActor.assumeIsolated { popover?.contentViewController?.view.window?.alphaValue = 0 }
-        }
-        defer { NotificationCenter.default.removeObserver(observer) }
+        let popovers = TransparentPopovers()
+        defer { popovers.stop() }
         try open()
         let opened = { NSApp.windows.first { $0.isVisible && !before.contains($0.windowNumber) } }
         #expect(await waitUntil { opened() != nil })
