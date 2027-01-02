@@ -91,7 +91,9 @@ import Testing
     }
 
     /// The longest that is read, made to take long.
-    @Test(arguments: ["<", "<!", "<a ", "&", "<b>", "&#", "<a b='", "<!-- -->", "</style", "&amp;", "<title>", "&a"])
+    @Test(
+        .timeLimit(.minutes(2)),
+        arguments: ["<", "<!", "<a ", "&", "<b>", "&#", "<a b='", "<!-- -->", "</style", "&amp;", "<title>", "&a"])
     func nastyHTMLTakesNoTime(_ part: String) {
         expectLinearTime(small: StyledText.sizeLimit / 16, large: StyledText.sizeLimit) { size in
             _ = keeps("public.html", Data(String(repeating: part, count: size / part.utf8.count).utf8))
