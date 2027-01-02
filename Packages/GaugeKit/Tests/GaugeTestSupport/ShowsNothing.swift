@@ -18,6 +18,7 @@ public struct ShowsNothing: SuiteTrait, TestTrait, TestScoping {
     public func provideScope(
         for test: Test, testCase: Test.Case?, performing function: @Sendable () async throws -> Void
     ) async throws {
+        InfoOfTheApp.applies
         guard ProcessInfo.processInfo.environment["GAUGE_RENDER_DIR"] == nil else { return try await function() }
         let watch = WindowWatch.shared.begin()
         defer {
