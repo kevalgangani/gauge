@@ -1,0 +1,110 @@
+import AppKit
+import GaugeTestSupport
+import Testing
+
+@testable import ClipboardFeature
+
+/// The queue's window and Quick Look's, which can both be open.
+extension PanelQueueTests {
+    /// So narrow that Quick Look would lie over the queue if it were in the middle.
+    private static let narrow = PanelDesktop.Screen(id: 1, visible: CGRect(x: 0, y: 70, width: 1_152, height: 650))
+    private static let middle = narrow.visible.midX
+
+    /// Runs `body` with a long text in Quick Look, and the same in the queue. Both are open.
+    private func withBoth(
+        _ body: @MainActor (Harness, _ look: NSPanel, _ queue: NSPanel) async throws -> Void
+    ) async throws {
+        try await run(on: Self.narrow) { harness in
+            try await harness.open(with: String(repeating: "a\n", count: 100))
+            harness.panel.quickLook.show(try #require(harness.model.clips.first))
+            let look = harness.panel.quickLookWindow.panel
+            #expect(await waitUntil { look.frame.width > 600 && look.frame.midX == Self.middle })
+            harness.queue.add(harness.model.clips)
+            harness.tool.isQueueOpen = true
+            #expect(await waitUntil { harness.tool.queueBox?.panel?.contentView != nil })
+            try await body(harness, look, try #require(harness.tool.queueBox?.panel))
+        }
+    }
+
+    /// The queue lies at the top right. Quick Look goes to its left, and gets narrower only when it has to.
+    @Test(arguments: [800, 1_024, 1_152, 1_280, 1_440, 1_728, 2_560], [500, 700, 1_055])
+    func quickLookLiesBesideTheQueue(
+        _ width: CGFloat, _ height: CGFloat
+    ) {
+        let visible = CGRect(x: 100, y: 70, width: width, height: height)
+        let queue = QueuePanel.frame(height: QueuePanel.limit(in: visible), in: visible)
+        let most = PanelPlacement.mostForQuickLook(in: visible, beside: queue)
+        let usual = PanelPlacement.mostForQuickLook(in: visible)
+        #expect(most.height == usual.height && most.width <= usual.width && most.width >= 360)
+        for size in [most, CGSize(width: 360, height: min(240, most.height))] {
+            let frame = PanelPlacement.quickLook(size, in: visible, beside: queue)
+            #expect(frame.size == size && visible.contains(frame) && !frame.intersects(queue))
+            let middle = PanelPlacement.quickLook(size, in: visible)
+            #expect(frame.minY == middle.minY && frame.minX <= middle.minX)
+            if !middle.insetBy(dx: -10, dy: -10).intersects(queue) { #expect(frame == middle) }
+        }
+    }
+
+    /// Where there is no room beside it, or the queue is on another screen, it lies as it does without one.
+    @Test func quickLookStaysInTheMiddleWithoutRoomBesideTheQueue() {
+        for (width, x) in [(600.0, 0.0), (1_152, 1_152)] {
+            let visible = CGRect(x: 0, y: 0, width: width, height: 700)
+            let queue = QueuePanel.frame(height: 320, in: visible.offsetBy(dx: x, dy: 0))
+            let most = PanelPlacement.mostForQuickLook(in: visible, beside: queue)
+            #expect(most == PanelPlacement.mostForQuickLook(in: visible))
+            #expect(
+                PanelPlacement.quickLook(most, in: visible, beside: queue)
+                    == PanelPlacement.quickLook(most, in: visible))
+        }
+    }
+
+    @Test func neitherTheQueueNorQuickLookCoversTheOther() async throws {
+        try await withBoth { harness, look, queue in
+            let panel = try #require(harness.panel.panel)
+            #expect(await waitUntil { !look.frame.intersects(queue.frame) })
+            #expect(Self.narrow.visible.contains(look.frame) && !look.frame.intersects(panel.frame))
+            // It stays there when the queue gets longer.
+            let place = look.frame
+            for _ in 0..<12 { harness.queue.add(harness.model.clips) }
+            #expect(await waitUntil { queue.frame.height == QueuePanel.limit(in: Self.narrow.visible) })
+            #expect(look.frame == place && !look.frame.intersects(queue.frame))
+            harness.tool.isQueueOpen = false
+            #expect(await waitUntil { look.frame.midX == Self.middle })
+            // And when the queue is there first.
+            harness.panel.quickLook.close()
+            harness.tool.isQueueOpen = true
+            #expect(await waitUntil { queue.contentView != nil })
+            harness.panel.quickLook.show(try #require(harness.model.clips.first))
+            #expect(look.parent != nil && !look.frame.intersects(queue.frame))
+        }
+    }
+
+    @Test func aClickInOneLeavesTheOtherAlone() async throws {
+        try await withBoth { harness, look, queue in
+            let takings = harness.window.keyTakings
+            for window in [queue, look] {
+                let point = CGPoint(x: window.frame.width / 2, y: window.frame.height - 60)
+                ActiveApp.clickAtOnce(point, in: window)
+                for _ in 0..<50 { await Task.yield() }
+                #expect(harness.panel.isOpen && harness.panel.quickLook.isOpen && look.parent != nil)
+                #expect(harness.queue.isOpen && harness.queue.entries.count == 1 && queue.contentView != nil)
+                #expect(harness.window.keyTakings == takings && !look.canBecomeKey && !queue.canBecomeKey)
+            }
+            // What is pasted from the queue goes to the app in front, so both of the panel's windows close.
+            await harness.queue.pasteNext()
+            #expect(harness.window.harness.written.count == 1 && !harness.panel.isOpen && look.parent == nil)
+            #expect(harness.queue.isOpen)
+        }
+    }
+
+    @Test func bothAreHiddenFromScreenSharing() async throws {
+        try await withBoth { harness, look, queue in
+            let settings = harness.window.harness.settings
+            for hides in [true, false] {
+                settings.hidesFromCapture = hides
+                let type: NSWindow.SharingType = hides ? .none : .readOnly
+                #expect(await waitUntil { look.sharingType == type && queue.sharingType == type })
+            }
+        }
+    }
+}

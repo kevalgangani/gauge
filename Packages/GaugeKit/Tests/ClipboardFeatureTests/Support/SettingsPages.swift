@@ -32,6 +32,8 @@ final class SettingsPages {
     /// What the user chooses when asked for apps.
     var chosenApps: [String] = []
     private(set) var accessibilityOpened = 0
+    /// What a notice on the screen would say.
+    private(set) var notices: [ClipboardNotice] = []
     private var windows: [NSWindow] = []
 
     var settings: ClipboardSettings { harness.settings }
@@ -56,8 +58,10 @@ final class SettingsPages {
         self.edge = edge
         tool = Clipboard(settings: harness.settings, readText: { _ in nil })
         tool = Clipboard(
-            settings: harness.settings, recorder: harness.recorder, desktop: PanelDesktop(takeKeys: { _ in }),
-            edgeDesktop: edge.desktop,
+            settings: harness.settings, recorder: harness.recorder,
+            paster: Paster(
+                mac: harness.mac.mac, settings: harness.settings, show: { self.notices.append($0) }, hide: {}),
+            desktop: PanelDesktop(takeKeys: { _ in }), queueDesktop: MadeUpDesktop().desktop, edgeDesktop: edge.desktop,
             pages: PageDesktop(
                 hasPastePermission: true, openAccessibility: { self.accessibilityOpened += 1 },
                 chooseApps: { self.chosenApps.map(Applications.url(of:)) }, applications: Applications()),

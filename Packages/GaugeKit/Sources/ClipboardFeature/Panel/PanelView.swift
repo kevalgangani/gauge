@@ -5,6 +5,7 @@ import SwiftUI
 struct PanelView: View {
     let model: PanelModel
     @Binding private var isQueueOpen: Bool
+    private let queued: () -> Int
     private let openSettings: () -> Void
     private let onShow: () -> Void
     private let patience: Duration
@@ -17,15 +18,17 @@ struct PanelView: View {
     @State private var now: Date
 
     /// `isQueueOpen`: whether the queue's box is open, which the button beside the types says and changes.
+    /// `queued`: how many items are in it, which the button says too.
     /// `openSettings` opens Clipboard's page in Settings.
     /// `onShow` runs when something is drawn for the first time. The list isn't waited for longer than `patience`.
     init(
-        model: PanelModel, isQueueOpen: Binding<Bool> = .constant(false),
+        model: PanelModel, isQueueOpen: Binding<Bool> = .constant(false), queued: @escaping () -> Int = { 0 },
         openSettings: @escaping () -> Void = {}, onShow: @escaping () -> Void = {},
         patience: Duration = .milliseconds(200), pictures: CardPictures? = nil
     ) {
         self.model = model
         _isQueueOpen = isQueueOpen
+        self.queued = queued
         self.openSettings = openSettings
         self.onShow = onShow
         self.patience = patience
@@ -42,7 +45,7 @@ struct PanelView: View {
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: PanelBackground.radius, style: .continuous)
         VStack(spacing: 0) {
-            TopRow(model: model, isQueueOpen: $isQueueOpen, openSettings: openSettings)
+            TopRow(model: model, isQueueOpen: $isQueueOpen, queued: queued(), openSettings: openSettings)
             Group {
                 if !model.clips.isEmpty {
                     CardStrip(model: model, now: now)

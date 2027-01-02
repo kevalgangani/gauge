@@ -256,6 +256,7 @@ extension Recorder {
         waiting.hurry()
         _ = await clearing?.result
         await saving?.value
+        await taking.saving?.value
         await waiting.finish()
     }
 }

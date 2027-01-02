@@ -26,7 +26,7 @@ final class PanelModel {
     var kind: ClipKind? { didSet { if kind != oldValue { queryChanged() } } }
 
     /// What is selected, in the order it was chosen; the last one is in focus.
-    private(set) var selection: [Int64] = []
+    var selection: [Int64] = []
     /// The hidden items whose text is shown until the panel closes.
     private(set) var revealed: Set<Int64> = []
     /// The items whose files are all gone. They can't be pasted or copied.
@@ -46,6 +46,8 @@ final class PanelModel {
     @ObservationIgnored var closePanel: () -> Void = {}
     /// Adds items to the queue.
     @ObservationIgnored var addToQueue: ([Clip]) -> Void = { _ in }
+    /// Gets the items that were just copied with ⌘C or the menu.
+    @ObservationIgnored var onCopy: ([Clip]) -> Void = { _ in }
     /// Fetches the preview of a link again, and says what came of it; nil when there is nothing to say.
     @ObservationIgnored var refresh: (Int64) async -> PreviewLoader.Outcome? = { _ in nil }
     /// Gets an item whose text the user changed.
@@ -57,8 +59,11 @@ final class PanelModel {
     /// Runs when a dialog opened or closed.
     @ObservationIgnored var onDialog: () -> Void = {}
 
-    /// Finds the files of an item that are still there.
-    @ObservationIgnored var findFiles: @Sendable (Copied) async -> [URL] = { await $0.foundFiles() }
+    /// Finds the files of the items.
+    @ObservationIgnored let files: FileLookup
+    /// The paste or copy whose files are being looked for, with the turns of the first and the last press that asked
+    /// for it.
+    @ObservationIgnored var searching: Searching?
 
     @ObservationIgnored let drafts: EditDrafts
     @ObservationIgnored let store: ClipStore
@@ -73,16 +78,12 @@ final class PanelModel {
     @ObservationIgnored private(set) var opening = 0
     /// Whether something is being pasted, which goes on after the panel is closed.
     @ObservationIgnored var isPasting = false
-    /// The number of the last action.
-    @ObservationIgnored var lastTurn = 0
-    /// The number of the action whose items were put on the clipboard last. Those begun before it come too late.
-    @ObservationIgnored var writtenTurn = 0
 
     /// The number of the last reading.
     @ObservationIgnored private var reading = 0
-    @ObservationIgnored private var loading: Task<Void, Never>?
+    @ObservationIgnored var loading: Task<Void, Never>?
     /// The search that waits for the last key.
-    @ObservationIgnored private var typing: Task<Void, Never>?
+    @ObservationIgnored var typing: Task<Void, Never>?
     @ObservationIgnored private var listening: Task<Void, Never>?
     /// What ``clips`` are of; nil before the first reading of an opening.
     @ObservationIgnored private var shown: PanelQuery?
@@ -92,16 +93,18 @@ final class PanelModel {
     @ObservationIgnored private var limit = pageSize
 
     /// Whether the next reading chooses what is selected: what is left of a paste, or the first.
-    @ObservationIgnored private var startsSelection = true
+    @ObservationIgnored var startsSelection = true
     /// What a stopped paste left.
-    @ObservationIgnored private var left: [Int64] = []
+    @ObservationIgnored var left: [Int64] = []
     /// What arrow keys and ⌘A are to do, which came before the list they are meant for.
-    @ObservationIgnored private var steps: [() -> Void] = []
+    @ObservationIgnored var steps: [() -> Void] = []
     /// Whether the user selected, searched for or did something since it was opened.
-    @ObservationIgnored private var hasChosen = false
+    @ObservationIgnored var hasChosen = false
     /// Where a range begins.
-    @ObservationIgnored private var anchor: Int64?
+    @ObservationIgnored var anchor: Int64?
 
+    /// How often a dialog or Quick Look was opened, or a card dragged.
+    @ObservationIgnored var interruptions = 0
     /// The items whose files were looked for, with the date they had then.
     @ObservationIgnored var lookedFor: [Int64: Date] = [:]
     /// The same for those that are looked for now, in whichever opening that began.
@@ -117,6 +120,7 @@ final class PanelModel {
         self.paster = paster
         self.settings = settings
         self.openURL = openURL
+        files = FileLookup(mac: recorder.mac)
     }
 
     /// Views hear of a change once it is there, see `ObservationRegistrar.store`.
@@ -161,6 +165,7 @@ final class PanelModel {
         revealed = []
         clips = clips.map(presentable)
         if !isPasting { recorder.resumeCleaning() }
+        endWaits()
     }
 
     // MARK: Hidden items
@@ -303,91 +308,6 @@ final class PanelModel {
         missing = missing.subtracting(gone)
         revealed = revealed.subtracting(gone)
         repairSelection(from: old)
-    }
-}
-
-/// Selecting.
-extension PanelModel {
-    /// Selects `id` alone. `extending`, as with Command, adds it or takes it away; the last one stays. `range`, as
-    /// with Shift, takes all from the one clicked before.
-    func select(_ id: Int64, extending: Bool, range: Bool) {
-        guard let place = clips.firstIndex(where: { $0.id == id }) else { return }
-        choose()
-        if range, let start = clips.firstIndex(where: { $0.id == anchor }) {
-            let ids = clips[min(start, place)...max(start, place)].map(\.id)
-            let chosen = start <= place ? ids : ids.reversed()
-            selection = extending ? selection.filter { !chosen.contains($0) } + chosen : chosen
-            return
-        }
-        anchor = id
-        if extending, selection.contains(id) {
-            if selection.count > 1 { selection = selection.filter { $0 != id } }
-        } else {
-            selection = extending ? selection + [id] : [id]
-        }
-    }
-
-    /// Selects every item that is loaded, or that is about to be.
-    func selectAll() {
-        if awaitsSelection {
-            hasChosen = true
-            steps.append { [weak self] in self?.selectAll() }
-            return
-        }
-        choose()
-        selection = clips.map(\.id)
-    }
-
-    /// Whether a list is on its way that decides what is selected. What is selected until then is of another one.
-    var awaitsSelection: Bool { startsSelection && (typing != nil || loading != nil) }
-
-    /// Selects the item `step` places after the one in focus, or the one at the end. Right after typing, that is one of
-    /// the results.
-    func move(_ step: Int) {
-        if awaitsSelection {
-            hasChosen = true
-            steps.append { [weak self] in self?.move(step) }
-            return
-        }
-        guard !clips.isEmpty else { return }
-        let place = clips.firstIndex { $0.id == selection.last }.map { $0 + step } ?? 0
-        select(clips[min(max(place, 0), clips.count - 1)].id, extending: false, range: false)
-    }
-
-    private func choose() { (startsSelection, hasChosen, left, steps) = (false, true, [], []) }
-
-    /// The user is about to do something with what is selected, so nothing else is selected by itself.
-    func noteChoice() { hasChosen = true }
-
-    /// What a menu with all actions is for, to be asked when it opens and given to ``perform(_:on:)`` with the action.
-    /// Right after typing, it waits for the results. Empty when there is nothing, or the panel was closed.
-    func idsForMenu() async -> [Int64] {
-        guard await isReady() else { return [] }
-        choose()
-        return selection
-    }
-
-    /// Selects what a stopped paste left: the next time the panel opens, or now if the user opened it meanwhile and
-    /// chose nothing.
-    func keepSelected(_ ids: [Int64]) async {
-        guard !ids.isEmpty, !isOpen || !hasChosen else { return }
-        (left, selection, startsSelection) = (ids, ids, true)
-        await load()
-    }
-
-    /// Takes what isn't in the list any more out of the selection. When that was all, the next one that was in `old`
-    /// is selected, or else the one before.
-    private func repairSelection(from old: [Clip]) {
-        let listed = Set(clips.map(\.id))
-        let kept = selection.filter(listed.contains)
-        if !kept.isEmpty {
-            if kept != selection { selection = kept }
-            return
-        }
-        let place = old.firstIndex { $0.id == selection.last } ?? old.startIndex
-        let next = old[place...].first { listed.contains($0.id) } ?? old[..<place].last { listed.contains($0.id) }
-        selection = (next ?? clips.first).map { [$0.id] } ?? []
-        anchor = selection.last
     }
 
     func setMissing(_ id: Int64, _ isMissing: Bool) {

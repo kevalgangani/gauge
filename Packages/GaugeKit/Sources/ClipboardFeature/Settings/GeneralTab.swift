@@ -32,7 +32,7 @@ struct GeneralTab: View {
         Section {
             Toggle(isOn: $settings.pastes) {
                 Text("Paste into the app you're using", bundle: .module)
-                Text("When off, choosing an item only copies it.", bundle: .module)
+                Text("When off, items are only copied.", bundle: .module)
             }
             Toggle(isOn: $settings.plainText) {
                 Text("Always paste as plain text", bundle: .module)

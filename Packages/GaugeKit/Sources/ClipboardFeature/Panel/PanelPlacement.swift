@@ -27,18 +27,35 @@ enum PanelPlacement {
         return bottom...top
     }
 
-    /// How large Quick Look may be.
-    static func mostForQuickLook(in visible: CGRect) -> CGSize {
+    /// What Quick Look needs beside the queue to go there.
+    private static let leastWidth: CGFloat = 360
+
+    /// How wide Quick Look can be on the left of `queue`; nil where it wouldn't reach that, or has too little room. It
+    /// lies over the queue then, until it closes.
+    private static func width(beside queue: CGRect?, in visible: CGRect) -> CGFloat? {
+        let height = aboveCards(in: visible)
+        guard let queue, visible.intersects(queue), height.contains(queue.minY) || height.contains(queue.maxY) else {
+            return nil
+        }
+        let width = queue.minX - gap - visible.minX - inset
+        return width < leastWidth ? nil : width
+    }
+
+    /// How large Quick Look may be. `queue` is where the queue lies if it is open, as long as it can get.
+    static func mostForQuickLook(in visible: CGRect, beside queue: CGRect? = nil) -> CGSize {
         let room = aboveCards(in: visible)
         return CGSize(
-            width: (visible.width * 0.8).rounded(.down),
+            width: min((visible.width * 0.8).rounded(.down), width(beside: queue, in: visible) ?? .infinity),
             height: min((visible.height * 0.8).rounded(.down), room.upperBound - room.lowerBound))
     }
 
-    /// Where a Quick Look of `size` lies: right above the panel, and in the middle of it.
-    static func quickLook(_ size: CGSize, in visible: CGRect) -> CGRect {
-        CGRect(
+    /// Where a Quick Look of `size` lies: right above the panel, and in the middle of it, or as far to the left of that
+    /// as `queue` needs.
+    static func quickLook(_ size: CGSize, in visible: CGRect, beside queue: CGRect? = nil) -> CGRect {
+        let frame = CGRect(
             x: (visible.midX - size.width / 2).rounded(), y: aboveCards(in: visible).lowerBound, width: size.width,
             height: size.height)
+        guard let queue, width(beside: queue, in: visible) != nil, frame.maxY + gap > queue.minY else { return frame }
+        return frame.offsetBy(dx: min(0, queue.minX - gap - frame.maxX), dy: 0)
     }
 }

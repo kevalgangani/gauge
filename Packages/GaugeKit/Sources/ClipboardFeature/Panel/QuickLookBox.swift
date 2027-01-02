@@ -106,8 +106,7 @@ struct QuickLookBox: View {
         switch look.content {
         case .loading: Color.clear
         case .hidden: HiddenCard(kind: clip.kind)
-        case .gone: note(Text("Can't be found", bundle: .module), "questionmark.folder")
-        case .failed: note(Text("This can't be shown", bundle: .module), "eye.slash")
+        case .searching, .silent, .gone, .failed: reason
         case .text(let text, _):
             PlainText(text: text, label: CardText.name(of: clip.kind), isCode: CardText.looksLikeCode(text))
         case .picture(let picture):
@@ -122,6 +121,16 @@ struct QuickLookBox: View {
             if let file {
                 if file.isPreviewed { FilePreview(file: file.url) } else { FileIcon(file: file) }
             }
+        }
+    }
+
+    /// Why there is nothing to see.
+    @ViewBuilder private var reason: some View {
+        switch look.content {
+        case .searching: note(Text("Looking for its files…", bundle: .module), "magnifyingglass")
+        case .silent: note(Text("Its disk doesn't respond", bundle: .module), "externaldrive.badge.xmark")
+        case .gone: note(Text("Can't be found", bundle: .module), "questionmark.folder")
+        default: note(Text("This can't be shown", bundle: .module), "eye.slash")
         }
     }
 

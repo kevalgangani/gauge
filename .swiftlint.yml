@@ -34,11 +34,12 @@ custom_rules:
     message: "Use TestDefaults() or testDefaults() of GaugeTestSupport, which stay in memory"
     severity: error
   # These classes store first and tell after that, see StoredFirst.swift. A change in place is told too early, and a view
-  # can miss it. The names are those of their properties; a new one goes in here.
+  # can miss it. The names are those of their properties; a new one goes in here. `clip` stands apart as the only one
+  # that is a value with parts, and so do the Bools, which only `toggle` changes in place.
   clipboard_change_in_place:
     name: "Change in Place"
-    included: "Packages/GaugeKit/Sources/ClipboardFeature/(Panel|Recorder/Recorder|Settings|Clipboard).*\\.swift"
-    regex: '\b(clips|total|collections|search|filter|kind|selection|revealed|missing|dialog|form|problem|name|color|text|refused|apps|clip|content|status|failedClearing)[?!]?(\.(append|insert|remove|removeAll|removeFirst|removeLast|removeSubrange|removeValue|popFirst|popLast|subtract|formUnion|formIntersection|formSymmetricDifference|update|updateValue|merge|sort|reverse|shuffle|swapAt|replaceSubrange|toggle|negate)\b\s*[({]|\s*(\+|-)=|\[[^\]\n]*\][?!]?(\.\w+[?!]?)*\s*(=(?!=)|(\+|-)=))'
+    included: "Packages/GaugeKit/Sources/ClipboardFeature/(Panel|Paste|Recorder/Recorder|Settings|Clipboard).*\\.swift"
+    regex: '\b((clips|total|collections|search|filter|kind|selection|revealed|missing|dialog|form|problem|name|color|text|refused|apps|clip|content|status|failedClearing|entries|silent|searched|refusal)[?!]?(\.(append|insert|remove|removeAll|removeFirst|removeLast|removeSubrange|removeValue|popFirst|popLast|subtract|formUnion|formIntersection|formSymmetricDifference|update|updateValue|merge|move|sort|reverse|shuffle|swapAt|replaceSubrange|toggle|negate)\b\s*[({]|\s*(\+|-)=|\[[^\]\n]*\][?!]?(\.\w+[?!]?)*\s*(=(?!=)|(\+|-)=))|clip[?!]?(\.\w+[?!]?)+\s*(=(?!=)|(\+|-)=)|(hasAsked|hidesFailedClearing|isPausedNow|isSaving|isOpen|hasLoaded|hasKeyboard)\.toggle\b)'
     excluded_match_kinds: [comment, comment.mark, comment.url, doccomment, doccomment.field, string]
     message: "Assign the whole value: a change in place is told before it is made, see StoredFirst.swift"
     severity: error

@@ -19,7 +19,11 @@ struct PanelHarness {
         /// What comes of each.
         var outcome: PreviewLoader.Outcome?
         var quickLooks: [Clip] = []
+        /// But for the one that files are being looked for.
         var notices: [ClipboardNotice] = []
+        /// Whether that one shows, and how often it was shown.
+        var saysItLooks = false
+        var searches = 0
     }
 
     let mac = MadeUpMac()
@@ -30,9 +34,11 @@ struct PanelHarness {
     let requests = Requests()
 
     /// Runs `body` with a panel that is closed, and a recorder that is off.
-    static func run(_ body: @MainActor (PanelHarness) async throws -> Void) async throws {
+    static func run(
+        helper: PictureHelper = PictureHelper(program: nil), _ body: @MainActor (PanelHarness) async throws -> Void
+    ) async throws {
         try await StoreHarness.run { @MainActor store in
-            let harness = PanelHarness(store)
+            let harness = PanelHarness(store, helper)
             try await body(harness)
             harness.store.letGo()
             harness.model.didClose()
@@ -41,12 +47,18 @@ struct PanelHarness {
         }
     }
 
-    private init(_ store: StoreHarness) {
+    private init(_ store: StoreHarness, _ helper: PictureHelper) {
         self.store = store
         mac.front = Self.app
         recorder = Recorder(
-            mac: mac.mac, settings: settings, store: store.store, helper: PictureHelper(program: nil))
-        let paster = Paster(mac: mac.mac, settings: settings) { [requests] in requests.notices.append($0) }
+            mac: mac.mac, settings: settings, store: store.store, helper: helper)
+        let paster = Paster(mac: mac.mac, settings: settings) { [requests] notice in
+            requests.saysItLooks = notice == .lookingForFiles
+            if requests.saysItLooks { requests.searches += 1 } else { requests.notices.append(notice) }
+        } hide: { [requests] in
+            requests.saysItLooks = false
+        }
+        paster.recorder = recorder
         model = PanelModel(
             store: store.store, recorder: recorder, paster: paster, settings: settings,
             openURL: { [requests] in requests.opened.append($0) })
@@ -60,7 +72,11 @@ struct PanelHarness {
             return requests.outcome
         }
         model.showInFinder = { [requests] in requests.shownInFinder += $0 }
-        model.quickLook = { [requests] in requests.quickLooks.append($0) }
+        model.quickLook = { [requests, weak model] in
+            // As ``QuickLook`` does when it opens.
+            model?.interrupt()
+            requests.quickLooks.append($0)
+        }
     }
 
     /// Opens the panel, which then has the keyboard.

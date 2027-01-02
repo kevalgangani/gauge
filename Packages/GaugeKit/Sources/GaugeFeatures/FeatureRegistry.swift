@@ -72,14 +72,18 @@ public enum FeatureRegistry {
         directory: URL?, giveBackFocus: @escaping @MainActor () -> pid_t?,
         openSettings: @escaping @MainActor () -> Void
     ) -> any MenuBarTool {
-        Clipboard(directory: directory, giveBackFocus: giveBackFocus, openSettings: openSettings) {
-            try await readText(in: $0)
-        }
+        Clipboard(
+            directory: directory, giveBackFocus: giveBackFocus, openSettings: openSettings,
+            readText: { try await readText(in: $0) },
+            readTextNow: { try await readText(in: $0, priority: .userInitiated) })
     }
 
-    /// The text in the picture `file`, for Clipboard. `program` is this one; tests have their own.
-    static func readText(in file: URL, program: URL? = Bundle.main.executableURL) async throws -> String? {
-        try await TextReadingHelper.text(in: file, priority: .background, program: program)
+    /// The text in the picture `file`, for Clipboard. Its `priority` is low unless the user waits for it. `program` is
+    /// this one; tests have their own.
+    static func readText(
+        in file: URL, priority: QualityOfService = .background, program: URL? = Bundle.main.executableURL
+    ) async throws -> String? {
+        try await TextReadingHelper.text(in: file, priority: priority, program: program)
     }
 
     /// In a process that was started only to read the text in a picture, or to make one small: does so and ends it.

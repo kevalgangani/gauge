@@ -7,6 +7,8 @@ import SwiftUI
 struct TopRow: View {
     @Bindable var model: PanelModel
     @Binding var isQueueOpen: Bool
+    /// How many items are in the queue.
+    let queued: Int
     let openSettings: () -> Void
 
     @Environment(\.isEnabled) private var isEnabled
@@ -58,7 +60,10 @@ struct TopRow: View {
     private var queue: some View {
         Toggle(isOn: $isQueueOpen) {
             Label {
-                Text("Queue", bundle: .module)
+                HStack(spacing: 5) {
+                    Text("Queue", bundle: .module)
+                    if queued > 0 { Text(queued, format: .number).monospacedDigit().opacity(0.7) }
+                }
             } icon: {
                 Image(systemName: "text.line.last.and.arrowtriangle.forward")
             }
@@ -66,6 +71,8 @@ struct TopRow: View {
         }
         .toggleStyle(.button)
         .modifier(GlassButton())
+        .accessibilityLabel(
+            queued > 0 ? Text("Queue, \(queued) items", bundle: .module) : Text("Queue", bundle: .module))
     }
 
     /// A color that is given, as on glass macOS leaves the letters as they are on the accent color, or when it is off.

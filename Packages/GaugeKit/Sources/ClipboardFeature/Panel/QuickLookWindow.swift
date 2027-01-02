@@ -15,6 +15,8 @@ final class QuickLookWindow {
 
     let panel = QuickLookPanel()
     private let look: QuickLook
+    /// Where the queue lies while it is open, as long as it can get.
+    var queuePlace: () -> CGRect? = { nil }
     /// The part of the screen that it may use.
     private var visible = CGRect.zero
     /// Another number each time it opens or closes.
@@ -61,6 +63,9 @@ final class QuickLookWindow {
         place()
     }
 
+    /// Makes room for the queue, or takes it back.
+    func queueMoved() { if panel.parent != nil { place() } }
+
     /// Gives it the size for what is shown, now and with each change.
     private func follow(_ turn: Int) {
         guard turn == self.turn else { return }
@@ -71,14 +76,27 @@ final class QuickLookWindow {
             Task { @MainActor in self?.follow(turn) }
         }
         // Until the next one is read it stays as large as it is.
-        if content != .loading { place() }
+        if content != .loading, content != .searching { place() }
+    }
+
+    /// Lays out the whole text at once. AppKit guesses how high it is before that, and then a scroll bar that is always
+    /// shown comes for one that fits, and stays. Not for a long one, which would take too long.
+    private func layOutText() {
+        guard let view = panel.contentView.flatMap(Self.text), let container = view.textContainer else { return }
+        view.layoutManager?.ensureLayout(for: container)
+    }
+
+    private static func text(in view: NSView) -> NSTextView? {
+        view as? NSTextView ?? view.subviews.lazy.compactMap(text).first
     }
 
     private func place() {
-        let most = PanelPlacement.mostForQuickLook(in: visible)
+        let queue = queuePlace()
+        let most = PanelPlacement.mostForQuickLook(in: visible, beside: queue)
         let size = QuickLookSize.size(for: look.content, within: most)
-        panel.setFrame(PanelPlacement.quickLook(size, in: visible), display: true)
+        panel.setFrame(PanelPlacement.quickLook(size, in: visible, beside: queue), display: true)
         panel.contentView?.layoutSubtreeIfNeeded()
+        if case .text(let text, _) = look.content, QuickLookSize.isMeasured(text) { layOutText() }
         panel.displayIfNeeded()
         // It follows the shape of what is drawn, which macOS only looks at when told to.
         panel.invalidateShadow()
@@ -124,6 +142,9 @@ enum QuickLookSize {
     /// How much of a text is measured. More fills any screen.
     private static let measured = 10_000
 
+    /// Whether all of `text` is measured.
+    static func isMeasured(_ text: String) -> Bool { text.utf8.count <= measured }
+
     /// The size for `content`, as large as it needs and no larger than `most`.
     /// `bars` is what the scroll bar of a text is like.
     @MainActor static func size(
@@ -131,7 +152,7 @@ enum QuickLookSize {
     ) -> CGSize {
         let wanted: CGSize =
             switch content {
-            case .loading, .hidden, .gone, .failed, .color: small
+            case .loading, .searching, .hidden, .gone, .silent, .failed, .color: small
             case .text(let text, _): size(of: text, bars)
             case .picture(let picture): size(ofPicture: picture.width, picture.height, within: most)
             case .files(let files):

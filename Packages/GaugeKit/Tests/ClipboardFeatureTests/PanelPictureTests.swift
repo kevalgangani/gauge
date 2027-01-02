@@ -50,9 +50,9 @@ import Testing
     /// As it is on a screen: with its blur, and the controls on glass.
     func write(
         glass model: PanelModel, named name: String, _ direction: LayoutDirection = .leftToRight,
-        isQueueOpen: Bool = false, scrolledTo place: Double? = nil
+        isQueueOpen: Bool = false, queued: Int = 0, scrolledTo place: Double? = nil
     ) async throws {
-        let view = PanelView(model: model, isQueueOpen: .constant(isQueueOpen))
+        let view = PanelView(model: model, isQueueOpen: .constant(isQueueOpen), queued: { queued })
             .environment(\.layoutDirection, direction)
         for isDark in [false, true] {
             let window = DesktopWindow.make(view, PanelViewTests.size, over: Desktop())
@@ -75,7 +75,8 @@ import Testing
             let model = harness.model
             try await write(panel: model, named: "panel")
             try await write(glass: model, named: "native-panel")
-            try await write(glass: model, named: "native-panel-queue", isQueueOpen: true)
+            try await write(glass: model, named: "native-panel-queue", isQueueOpen: true, queued: 12)
+            try await write(glass: model, named: "native-panel-queue-closed", queued: 3)
             for index in [1, 2, 0] { model.select(model.clips[index].id, extending: index != 1, range: false) }
             try await write(panel: model, named: "panel-several")
             // With Increase Contrast.

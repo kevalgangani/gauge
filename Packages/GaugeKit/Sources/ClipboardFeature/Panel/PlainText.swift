@@ -142,7 +142,9 @@ struct PlainText: NSViewRepresentable {
 
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
-            if takesKeyboard { window?.makeFirstResponder(self) }
+            // SwiftUI moves it. Something else may have the keyboard by then, as a button reached with Tab. What is
+            // selected stays as it was.
+            if takesKeyboard, let window, window.firstResponder === window { window.makeFirstResponder(self) }
         }
     }
 }

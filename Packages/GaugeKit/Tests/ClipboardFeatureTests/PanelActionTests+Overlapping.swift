@@ -14,7 +14,7 @@ extension PanelActionTests {
         try await Harness.run { harness async throws in
             try await Clips.withFiles(["slow.txt"]) { files in
                 let hang = Hang()
-                harness.model.findFiles = { await hang.wait(for: $0) }
+                harness.model.files.find = { content, _ in await hang.wait(for: content) }
                 _ = try await harness.store.store.save(Clips.files(files))
                 for text in texts { try await harness.store.save(text) }
                 await harness.open()
@@ -183,8 +183,8 @@ extension PanelActionTests {
         }
     }
 
-    /// The user asked for the paste, so it goes ahead.
-    @Test(arguments: [false, true]) func anotherAppsCopyStopsNoPaste(isMix: Bool) async throws {
+    /// The user wasn't told to wait, so it is as with a text.
+    @Test(arguments: [false, true]) func anotherAppsCopyStopsNoPasteOfFiles(isMix: Bool) async throws {
         try await withSlowFile("b") { harness, hang in
             let model = harness.model
             let files = try #require(model.clips.first { $0.kind == .files }).id
@@ -194,9 +194,8 @@ extension PanelActionTests {
             harness.mac.copy("another app's")
             hang.letGo()
             await pasting.value
-            #expect(harness.mac.log.filter { $0 == "press" }.count == ids.count)
-            #expect(harness.mac.written.map(\.urls.count) == (isMix ? [0, 1] : [1]))
-            #expect(!model.isOpen && harness.requests.notices.isEmpty)
+            #expect(harness.mac.written.count == ids.count && !model.isOpen)
+            #expect(harness.requests.notices.isEmpty)
         }
     }
 

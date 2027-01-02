@@ -65,18 +65,55 @@ extension DialogTests {
             }
             let place = Self.editor(harness)?.selectedRange()
             let content = try #require(harness.panel.contentView)
-            let field = try #require(content.first(NSView.self) { $0 is any DialogField })
-            let moved = index == 0 ? field.enclosingScrollView : field
-            let old = try #require(moved?.superview)
-            let new = NSView(frame: old.bounds)
-            old.addSubview(new)
-            try new.addSubview(#require(moved))
+            try move(from: index, in: content)
             // What is typed next goes on there, and replaces nothing.
             #expect(Self.editor(harness) != nil && Self.editor(harness)?.selectedRange() == place)
             if isSaving { harness.harness.store.letGo() }
             await saving?.value
             try await busy?.value
         }
+    }
+
+    /// Something else has the keyboard, as a button reached with Tab.
+    @Test(arguments: [0, 1, 2]) func aFieldThatIsMovedTakesTheKeyboardFromNobody(_ index: Int) async throws {
+        try await WindowHarness.run { harness async throws in
+            try await harness.open(with: "a")
+            _ = try await type("b", in: Self.actions[index], harness)
+            let content = try #require(harness.panel.contentView)
+            let other = Focusable(frame: CGRect(x: 0, y: 0, width: 10, height: 10))
+            content.addSubview(other)
+            try #require(harness.panel.makeFirstResponder(other))
+            try move(from: index, in: content)
+            #expect(try harness.panel.firstResponder === other)
+        }
+    }
+
+    /// AppKit gives it to the window when the field is taken out for a moment.
+    @Test(arguments: [0, 1, 2]) func aFieldThatComesBackHasTheKeyboardAndWhatWasTyped(_ index: Int) async throws {
+        try await WindowHarness.run { harness async throws in
+            try await harness.open(with: "a")
+            let form = try await type("bcd", in: Self.actions[index], harness)
+            let content = try #require(harness.panel.contentView)
+            try move(from: index, in: content) {
+                $0.removeFromSuperview()
+                #expect(Self.editor(harness) == nil)
+            }
+            Self.editor(harness)?.insertText("e", replacementRange: NSRange(location: NSNotFound, length: 0))
+            #expect((index == 0 ? form.text : form.name)?.hasPrefix("bcde") == true)
+        }
+    }
+
+    private final class Focusable: NSView { override var acceptsFirstResponder: Bool { true } }
+
+    /// Moves the field of the dialog at `index` into another view, after `before`.
+    private func move(from index: Int, in content: NSView, after before: (NSView) -> Void = { _ in }) throws {
+        let field = try #require(content.first(NSView.self) { $0 is any DialogField })
+        let moved = try #require(index == 0 ? field.enclosingScrollView : field)
+        let old = try #require(moved.superview)
+        let new = NSView(frame: old.bounds)
+        old.addSubview(new)
+        before(moved)
+        new.addSubview(moved)
     }
 
     /// Nobody has to wait for a disk that is slow. What was typed is there again if it isn't saved after all.

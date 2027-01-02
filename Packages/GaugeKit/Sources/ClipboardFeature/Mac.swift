@@ -22,6 +22,8 @@ struct Mac {
     var openPasteboardSettings: () -> Void
     /// The sound for something that was saved.
     var playSound: () -> Void
+    /// The time, as a clock has it that never jumps.
+    var now: () -> ContinuousClock.Instant = { .now }
     /// Waits this long.
     var sleep: (Duration) async -> Void
     /// Runs an action every so many seconds, at most the second number of them late, until what it returns is called.

@@ -38,11 +38,12 @@ extension Clipboard: MenuBarTool {
         let title =
             recorder.isPaused
             ? String(localized: "Resume Saving", bundle: .module) : String(localized: "Pause Saving", bundle: .module)
-        return [
-            .action(title: String(localized: "Show History", bundle: .module), shortcutID: Self.showID) {
-                panel.toggle()
-            },
-            .action(title: title) { recorder.isPaused.toggle() },
-        ]
+        let show = String(localized: "Show History", bundle: .module)
+        var lines = [ToolMenuEntry.action(title: show, shortcutID: Self.showID) { panel.toggle() }]
+        if let queue, !queue.entries.isEmpty {
+            let next = String(localized: "Paste Next", bundle: .module)
+            lines.append(.action(title: next, shortcutID: Self.pasteNextID) { queue.press() })
+        }
+        return lines + [.action(title: title) { recorder.isPaused.toggle() }]
     }
 }

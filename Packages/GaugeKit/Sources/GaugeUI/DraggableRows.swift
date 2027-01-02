@@ -68,6 +68,8 @@ public struct DraggableRows<Row: View>: View {
     /// The rows' places as last drawn. Only a drag asks for them, so a change draws nothing anew.
     private final class Frames {
         var byID: [String: CGRect] = [:]
+        /// The rows there are. One that is gone still fades out for a moment, and its gesture goes on until then.
+        var ids: Set<String> = []
     }
 
     @State private var drag: Drag?
@@ -85,6 +87,13 @@ public struct DraggableRows<Row: View>: View {
         }
         .coordinateSpace(.named(Self.space))
         .animation(slide, value: order)
+        .onChange(of: ids, initial: true) {
+            frames.ids = Set(ids)
+            guard let drag, !ids.contains(drag.id) else { return }
+            // A gesture ends with its view and says nothing of that, so the next drag would go on with this one.
+            self.drag = nil
+            NSCursor.arrow.set()
+        }
         .onChange(of: isPaused) {
             guard isPaused else { return }
             drag = nil
@@ -177,6 +186,7 @@ public struct DraggableRows<Row: View>: View {
     private func dragGesture(_ id: String) -> some Gesture {
         DragGesture(minimumDistance: 3, coordinateSpace: .named(Self.space))
             .onChanged { value in
+                guard frames.ids.contains(id) else { return }
                 if drag == nil { drag = Drag(id: id, frames: frames.byID, offset: .zero) }
                 NSCursor.closedHand.set()
                 drag?.offset = value.translation

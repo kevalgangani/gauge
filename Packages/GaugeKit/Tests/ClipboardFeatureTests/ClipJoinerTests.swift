@@ -53,52 +53,36 @@ import Testing
 
     // MARK: Files
 
-    @Test func filesStayFiles() async throws {
-        try await Clips.withFiles(["a.txt", "b.txt", "c.txt"]) { files in
-            let clips = [try Clips.files([files[0], files[1]]), try Clips.files([files[2]])]
-            #expect(names(join(clips)) == ["a.txt", "b.txt", "c.txt"])
-            #expect(join(clips, plainText: true, separator: .comma) == text("a.txt, b.txt, c.txt"))
-        }
+    @Test func filesStayFiles() {
+        let clips = [Clips.found("a.txt", "b.txt"), Clips.found("c.txt")]
+        #expect(names(join(clips)) == ["a.txt", "b.txt", "c.txt"])
+        #expect(join(clips, plainText: true, separator: .comma) == text("a.txt, b.txt, c.txt"))
     }
 
-    @Test func filesThatAreGoneAreLeftOut() async throws {
-        try await Clips.withFiles(["a.txt", "b.txt"]) { files in
-            let (both, second) = (try Clips.files(files), try Clips.files([files[1]]))
-            try FileManager.default.removeItem(at: files[1])
-            #expect(names(join([both])) == ["a.txt"])
-            #expect(names(join([second, both])) == ["a.txt"])
-            #expect(join([second]) == .one([], []))
-            #expect(join([both], plainText: true) == text("a.txt"))
-            #expect(join([second], plainText: true) == .one([], []))
-            // Nothing stands between the others for it.
-            #expect(join([Clips.text("x"), second, Clips.text("y")], plainText: true) == text("x\ny"))
-            #expect(join([Clips.text("x"), second, Clips.text("y")]) == text("x\ny"))
-        }
-    }
-
-    /// A bookmark finds a file again where it was moved to.
-    @Test func aFileThatWasRenamedIsFound() async throws {
-        try await Clips.withFiles(["a.txt"]) { files in
-            let clip = try Clips.files(files)
-            let moved = files[0].deletingLastPathComponent().appending(path: "moved.txt")
-            try FileManager.default.moveItem(at: files[0], to: moved)
-            #expect(names(join([clip])) == ["moved.txt"])
-        }
+    /// Nothing looks for them here: these don't even exist.
+    @Test func filesThatWereNotFoundAreLeftOut() {
+        let (both, second) = (Clips.found([URL(filePath: "/made-up/a.txt"), nil]), Clips.gone)
+        #expect(names(join([both])) == ["a.txt"])
+        #expect(names(join([second, both])) == ["a.txt"])
+        #expect(join([second]) == .one([], []))
+        #expect(join([both], plainText: true) == text("a.txt"))
+        #expect(join([second], plainText: true) == .one([], []))
+        // Nothing stands between the others for it.
+        #expect(join([Clips.text("x"), second, Clips.text("y")], plainText: true) == text("x\ny"))
+        #expect(join([Clips.text("x"), second, Clips.text("y")]) == text("x\ny"))
     }
 
     // MARK: Mixes
 
-    @Test func aMixIsOneByOne() async throws {
+    @Test func aMixIsOneByOne() {
         let picture = StoreHarness.picture()
         #expect(join([Clips.text("a"), picture]) == .oneByOne)
         #expect(join([picture, StoreHarness.picture(2)]) == .oneByOne)
         #expect(join([Clips.text("a"), picture], plainText: true) == .oneByOne)
-        try await Clips.withFiles(["a.txt"]) { files in
-            let file = try Clips.files(files)
-            #expect(join([Clips.text("a"), file]) == .oneByOne)
-            #expect(join([file, picture]) == .oneByOne)
-            #expect(join([Clips.text("a"), file], plainText: true) == text("a\na.txt"))
-        }
+        let file = Clips.found("a.txt")
+        #expect(join([Clips.text("a"), file]) == .oneByOne)
+        #expect(join([file, picture]) == .oneByOne)
+        #expect(join([Clips.text("a"), file], plainText: true) == text("a\na.txt"))
     }
 
     @Test func nothingIsNothing() {
