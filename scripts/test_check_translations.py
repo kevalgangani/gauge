@@ -83,6 +83,25 @@ class RuleTests(unittest.TestCase):
             self.assertEqual(self.found(rules.placeholders, "de", "%@ of %lld", translation), [])
         self.assertEqual(self.found(rules.placeholders, "de", "%@ of %@", "%2$@ von %1$@"), [])
 
+    def test_each_plural_form_is_held_against_the_english_of_its_number(self):
+        """A form takes the number where the English form does, and not where it says it in words."""
+        moved = {"one": "The selected file goes into it.", "other": "The %lld selected files go into it."}
+        self.right(
+            ("de", moved, {"one": "Die ausgewählte Datei kommt hinein.", "other": "Die %lld Dateien kommen hinein."}),
+            ("fr", moved, {"one": "Le fichier y va.", "many": "Les %lld fichiers y vont.",
+                           "other": "Les %lld fichiers y vont."}),
+            ("ja", moved, {"other": "%lld項目が入ります。"}))
+        self.wrong(
+            rules.placeholders, "placeholders",
+            ("de", moved, {"one": "%lld Datei kommt hinein.", "other": "Die %lld Dateien kommen hinein."}),
+            ("de", moved, {"one": "Die Datei kommt hinein.", "other": "Die Dateien kommen hinein."}),
+            ("fr", moved, {"one": "Le fichier y va.", "many": "Les fichiers y vont.",
+                           "other": "Les %lld fichiers y vont."}))
+        part = {"count": {"english": {"one": "a file", "other": "%arg files"},
+                          "translation": {"one": "eine Datei", "other": "%arg Dateien"}}}
+        text = line("%1$@: %2$#@count@", "%1$@: %2$#@count@", substitutions=part)
+        self.assertEqual(rules.placeholders(text, "de"), [])
+
     def test_substitution_keeps_its_arg(self):
         part = {"count": {"english": {"one": "%arg", "other": "%arg"}, "translation": {"one": "n", "other": "%arg"}}}
         found = rules.placeholders(line("%1$@: %2$#@count@", "%1$@: %2$#@count@", substitutions=part), "de")

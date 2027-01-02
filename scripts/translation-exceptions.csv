@@ -241,3 +241,5 @@ fr,room,%lld Efficiency,The legend gives each kind a line of its own
 fr,room,%lld Performance,The legend gives each kind a line of its own
 fr,room,Load,Six letters; the item is as wide as its label
 pt-BR,room,Battery power,"One letter over, on a line with a short value"
+pt-BR,same,%lld sensors,The singular is the Portuguese word
+pt-BR,same,"%1$@, average of %2$#@count@","The singular in it, sensor, is the Portuguese word"

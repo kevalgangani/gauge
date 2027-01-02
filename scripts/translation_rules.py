@@ -50,17 +50,23 @@ def stripped(text, stand_in):
     return translations.PLACEHOLDER.sub(lambda found: "%" if found.group() == "%%" else stand_in, text)
 
 
+def _by_number(english, translation):
+    """Each plural form with the English of its number. English has "one" and "other"; any other category, and
+    the "other" of a language without "one", stands for what English says with "other"."""
+    return [(english.get(category, english["other"]), value) for category, value in translation.items()]
+
+
 def pairs(line):
     """Every (English, translation) of a line: itself, each plural form, each form of a substitution."""
     english, translation = line["english"], line["translation"]
     if isinstance(english, dict) and isinstance(translation, dict):
-        result = [(english["other"], value) for value in translation.values()]
+        result = _by_number(english, translation)
     elif isinstance(english, str) and isinstance(translation, str):
         result = [(english, translation)]
     else:
         result = []
     for part in line.get("substitutions", {}).values():
-        result += [(part["english"]["other"], value) for value in part["translation"].values()]
+        result += _by_number(part["english"], part["translation"])
     return result
 
 
