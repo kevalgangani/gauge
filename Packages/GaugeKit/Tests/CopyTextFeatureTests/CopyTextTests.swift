@@ -220,13 +220,12 @@ import Testing
         #expect(TextReadingHelper.sampleWord("/made-up/area.png") == nil)
     }
 
-    /// The same words, and no more of a long text than its beginning.
+    /// The same words, but nothing of the copied text: it can be a password, and others can be near.
     @Test func voiceOverSaysTheNotice() throws {
-        #expect(CopyTextNotice.copied("\n Gate 12 \nB").spoken.text == "Text copied. Gate 12")
+        #expect(CopyTextNotice.copied("\n Gate 12 \nB").spoken.text == "Text copied")
         #expect(CopyTextNotice.nothing.spoken.text == "No text found")
         #expect(CopyTextNotice.reading.spoken.text == "Reading the text… The first time, macOS needs up to a minute.")
         #expect(CopyTextNotice.reading.spoken.waits && !CopyTextNotice.nothing.spoken.waits)
-        #expect(CopyTextNotice.copied(String(repeating: "word ", count: 400)).spoken.text.count < 250)
     }
 
     /// However long the text, the notice has room on the screen.

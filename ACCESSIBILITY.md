@@ -34,8 +34,9 @@ supports today, what it doesn't yet, and how to tell us about a barrier.
   and Move Up, Move Down and Remove from Queue are actions. What the line under the cards says,
   such as that saving is paused, is announced once when it appears.
 - **Notices.** What Gauge shows on the screen for a moment is announced too: that Mic Mute was
-  turned on or off, what Copy Text read, or why Clipboard couldn't paste. For Mic Mute's switch
-  in the Sound dropdown VoiceOver says the new value instead.
+  turned on or off, that Copy Text copied a text, or why Clipboard couldn't paste. The copied
+  text itself isn't said aloud. For Mic Mute's switch in the Sound dropdown VoiceOver says the
+  new value instead, and which microphone isn't silent, if any.
 - **Graphs.** A live graph says its latest values. The time range is a control of its own, and
   a recorded graph or the history window carries an Audio Graph description, so VoiceOver can
   play it as sound and read its range and values.
