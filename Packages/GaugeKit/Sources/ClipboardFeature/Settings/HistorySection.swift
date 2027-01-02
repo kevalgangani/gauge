@@ -131,11 +131,12 @@ private struct ClearHistoryRow: View {
         amount.bytes.formatted(.byteCount(style: .file))
     }
 
-    /// The same words as in the notice on the screen.
+    /// The same words as in the notice on the screen, and on two lines as there: languages end a sentence with marks
+    /// of their own.
     private static func notice(of failure: ClearingFailure) -> some View {
         let notice = ClipboardNotice.notCleared(failure)
         let title = String(localized: notice.title)
-        let text = notice.detail.map { "\(title). \(String(localized: $0))" } ?? title
+        let text = notice.detail.map { "\(title)\n\(String(localized: $0))" } ?? title
         return WarningLabel(Text(verbatim: text)).font(.subheadline).padding(.top, 2)
     }
 }

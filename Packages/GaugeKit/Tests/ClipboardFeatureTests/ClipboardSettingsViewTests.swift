@@ -193,8 +193,9 @@ import Testing
             for failure in [ClearingFailure.noRoom, .other] {
                 pages.harness.recorder.failedClearing = failure
                 let notice = ClipboardNotice.notCleared(failure)
-                #expect(try await page.says(String(localized: notice.title)))
-                #expect(try await page.says(String(localized: try #require(notice.detail))))
+                let detail = String(localized: try #require(notice.detail))
+                // On two lines, as languages end a sentence with marks of their own.
+                #expect(try await page.says("\(String(localized: notice.title))\n\(detail)"))
             }
             let button = try await page.control(.button, "Clear History…")
             await answer(try page.window.hiddenSheet(openedBy: button), "Clear History", on: page)
