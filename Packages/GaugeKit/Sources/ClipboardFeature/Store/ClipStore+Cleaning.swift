@@ -30,12 +30,16 @@ extension ClipStore {
     static let batch = (count: 200, bytes: Int64(2_000_000))
     /// What is reckoned for the log of a deletion besides twice the bytes of the items. Each item touches pages of its
     /// own, and at any deletion SQLite may put parts of the index together: the longer the history, the larger those
-    /// are, and with many items it happens more often. So `mostMerging` is at least that, or this share of the file.
+    /// are, and with many items it happens more often. So the most for that is `mostMerging` or this share of the file,
+    /// but never more than `mostShare`, as clearing a long history is what makes room. Without ``sparedBytes`` on top
+    /// that is `mostAlone`.
     ///
-    /// The figures are from about 1,700 measured deletions in histories of up to 25,000 items, and a little more. They
-    /// are no upper limits: SQLite promises none. The most that one item took was 4.6 MB, and 200 took 32.
+    /// The figures are from about 3,000 measured deletions in histories of up to 25,000 items and 300 MB, and a little
+    /// more. They are no upper limits: SQLite promises none. The most that one item took was 4.6 MB, and 200 took 32
+    /// when they were from all over the history, and 17 when they were the oldest.
     private static let roomAround = (
-        item: Int64(32_000), merging: Int64(5_500_000), mostMerging: Int64(9_000_000), share: Int64(4)
+        item: Int64(32_000), merging: Int64(5_500_000), mostMerging: Int64(9_000_000), share: Int64(4),
+        mostShare: Int64(15_000_000), mostAlone: Int64(25_000_000)
     )
     /// The log of a deletion never had more than 1.2 times what the file uses. So twice that and this is enough, and
     /// a short history can be cleared with little room.
@@ -238,11 +242,14 @@ extension ClipStore {
         let sizes = try ids.map { try size(of: $0, in: database) }
         let (stored, count, used) = (sizes.reduce(0) { $0 + $1.stored }, Int64(ids.count), try usedBytes(of: database))
         let around = Self.roomAround
-        let merging = min(count * around.merging, max(around.mostMerging, used / around.share))
-        let taken = min(2 * stored + min(count * around.item + merging, 2 * used), 2 * used + Self.roomBesideFile)
+        func taken(atMost most: Int64) -> Int64 {
+            let merging = min(count * around.merging, max(around.mostMerging, min(used / around.share, most)))
+            return min(2 * stored + min(count * around.item + merging, 2 * used), 2 * used + Self.roomBesideFile)
+        }
+        let alone = taken(atMost: around.mostAlone)
         let isSmall = stored <= Self.smallBytes && ids.count < Self.batch.count
-        let makesRoom = sizes.reduce(0) { $0 + $1.inFiles } > taken
-        return isSmall || makesRoom || ids.count == 1 ? taken : taken + Self.sparedBytes
+        let makesRoom = sizes.reduce(0) { $0 + $1.inFiles } > alone
+        return isSmall || makesRoom || ids.count == 1 ? alone : taken(atMost: around.mostShare) + Self.sparedBytes
     }
 
     /// The bytes of `id` that are in the database, and those in files of its own.

@@ -237,6 +237,24 @@ extension ClipErasingTests {
         }
     }
 
+    /// Clearing is what makes room, so a history of hundreds of megabytes can be cleared with much less.
+    @Test func aLongHistoryIsClearedWithLittleRoom() async throws {
+        try await Harness.run { harness in
+            let pinned = try await harness.save("pinned").id
+            try await harness.store.setPinned(true, [pinned])
+            try harness.database().execute("UPDATE forms SET data = zeroblob(200000000) WHERE clip = \(pinned)")
+            for number in 0..<250 { try await harness.save("text \(number)") }
+            let ids = Array(pinned + 1...pinned + 200)
+            #expect(try await harness.store.room(toDelete: ids) < 45_000_000)
+            // Without room to spare there is more for the index: 21 MB were measured besides the items' own.
+            try harness.database().execute("UPDATE clips SET byteCount = 1000000")
+            #expect(try await harness.store.room(toDelete: ids) > 30_000_000)
+            harness.setFreeSpace(45_000_000)
+            try await harness.store.clear(mayRewrite: false)
+            #expect(try await count(harness) == 1)
+        }
+    }
+
     private static func words(_ length: Int) -> String {
         String((0..<length).map { _ in "abcdefghijklmnopqrstuvwxyz     ".randomElement() ?? " " })
     }
