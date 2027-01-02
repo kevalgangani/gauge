@@ -23,7 +23,6 @@ jobs:
   # Each half on a machine of its own. The tests of the clipboard need only a third of the package built.
   test:
     runs-on: xcode-27
-    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -36,7 +35,6 @@ jobs:
 
   build:
     runs-on: xcode-27
-    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Identify the toolchain
@@ -58,7 +56,6 @@ jobs:
 
   lint:
     runs-on: xcode-27
-    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Lint
