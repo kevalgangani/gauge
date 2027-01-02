@@ -181,7 +181,7 @@ Clipboard is off until you turn it on. Then it saves what you copy in `~/Library
 
 **Gauge doesn't encrypt it.** Other programs you run can read it, as they can read the clipboard. FileVault, if you have turned it on, protects it while the Mac is off.
 
-- **Not saved:** what an app marks as confidential or temporary, as password managers usually do; what you copy in Passwords, Keychain Access, 1Password and other apps you add; text with words you choose; and items over 50 MB. Copies that arrive from your other devices are saved too, and the list of apps may not keep them out.
+- **Not saved:** what an app marks as confidential or temporary, as password managers usually do; what you copy in Passwords, Keychain Access, 1Password and other apps you add; text with words you choose; what you copy on your other devices; and items over 50 MB. You can have copies from other devices saved too, but the list of apps may not keep them out.
 - **Saved, but hidden:** text that looks like a password, key or card number. Gauge can't recognise every one, such as a password within a longer text, a link or an image. You can have such text not saved at all.
 
 Items go after a month, or when there are more than 500 MB, the oldest first. You can change both limits. Pinned items and those in collections stay. Clear History deletes everything else. Turning Clipboard off stops saving and keeps what is there, also past these limits, until you clear it or turn Clipboard on again. [SECURITY.md](SECURITY.md#clipboard) has the details.
@@ -199,6 +199,7 @@ macOS asks you for each of these when you first use what needs it, except that y
 | System audio recording | Changing the volume or output of a single app. The sound passes through Gauge to the output and isn't saved. |
 | Accessibility | The App Switcher, finer volume key steps, and pasting from Clipboard into the app you're using. Without it, Clipboard only copies. macOS 27 calls this list "Device Control and Data Access", and from 27.3 "System & App Protection Override". |
 | Paste from Other Apps | Clipboard, to read what you copy. Without it, nothing new is saved. Only macOS 15.4 and later have it, and many Macs allow it from the start. |
+| Files in Desktop, Documents, Downloads or on other disks | Quick Look in Clipboard, to show a file you copied there. Without it, only the preview is missing. |
 | Screen recording | Window previews in the App Switcher, and Copy Text with its screenshots. |
 </details>
 

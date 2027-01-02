@@ -20,7 +20,9 @@ import Testing
         "links": ["Show previews of links", "Remove tracking from links"],
         "collections": ["No collections", "New Collection…"],
         "privacy": [
-            "Skip passwords and private items", "Text that looks like a password, key or card number",
+            "Skip passwords and private items", "Save what is copied on other devices",
+            "Your other Apple devices can share their clipboard with this Mac.",
+            "Text that looks like a password, key or card number",
             "Hide history from screen sharing and screenshots", "Never save what is copied from these apps",
             "Passwords", "Keychain Access", "1Password", "Add Apps", "Never save text with these words", "Add",
         ],
@@ -53,6 +55,7 @@ import Testing
                 Switch(page: general, name: "Play a sound when something is copied", setting: \.playsSound),
                 Switch(page: general, name: "Search text in images", setting: \.readsImages),
                 Switch(page: privacy, name: "Skip passwords and private items", setting: \.skipsPrivate),
+                Switch(page: privacy, name: "Save what is copied on other devices", setting: \.savesOtherDevices),
                 Switch(
                     page: privacy, name: "Hide history from screen sharing and screenshots",
                     setting: \.hidesFromCapture),

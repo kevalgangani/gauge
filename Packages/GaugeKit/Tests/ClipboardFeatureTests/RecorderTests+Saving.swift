@@ -22,6 +22,17 @@ extension RecorderTests {
         }
     }
 
+    @Test func copiesFromOtherDevicesAreSavedOnlyIfTheUserWantsThat() async throws {
+        try await Harness.run { harness async throws in
+            harness.mac.whileWaiting = { _ in harness.mac.isRemote = true }
+            for isOn in [false, true] {
+                harness.settings.savesOtherDevices = isOn
+                await harness.copy("a")
+                #expect(try await harness.list() == (isOn ? ["a"] : []))
+            }
+        }
+    }
+
     @Test func itTellsWhatItSaved() async throws {
         try await Harness.run { harness async throws in
             var saved: [String] = []

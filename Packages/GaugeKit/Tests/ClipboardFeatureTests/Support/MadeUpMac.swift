@@ -19,6 +19,8 @@ final class MadeUpMac {
     private var contents = ClipReader.Result.nothing
     /// Whether an app marked what is on the clipboard as private.
     var isMarked = false
+    /// Whether it came from another device.
+    var isRemote = false
     /// Happens while something is read.
     var whileReading: () -> Void = {}
     /// Happens when something was read, and before its marks are looked at again.
@@ -79,7 +81,7 @@ final class MadeUpMac {
     func copy(_ result: ClipReader.Result) {
         count += 1
         contents = result
-        isMarked = false
+        (isMarked, isRemote) = (false, false)
     }
 
     /// What another app makes of what Gauge wrote last: the same text without styles, or the same files.
@@ -114,7 +116,7 @@ final class MadeUpMac {
                 self.whileAsking()
                 return self.givesOneForm
             },
-            source: { front, rules in self.isMarked && rules.skipsPrivate || rules.skips(front) ? nil : front },
+            source: { self.source($0, $1) },
             frontApp: { self.app },
             openPasteboardSettings: { self.settingsOpened += 1 },
             playSound: { self.sounds += 1 },
@@ -176,8 +178,13 @@ final class MadeUpMac {
         whileReading()
         defer { afterReading() }
         // As the real one does.
-        guard count == self.count, !(isMarked && rules.skipsPrivate), !rules.skips(front) else { return .skipped }
-        return contents
+        return count == self.count && source(front, rules) != nil ? contents : .skipped
+    }
+
+    private func source(_ front: ClipSource, _ rules: IgnoreRules) -> ClipSource? {
+        if isMarked, rules.skipsPrivate { return nil }
+        if isRemote { return rules.savesOtherDevices ? ClipSource(isOtherDevice: true) : nil }
+        return rules.skips(front) ? nil : front
     }
 
     private func write(_ forms: [ClipForm], _ urls: [URL]) -> Int? {
@@ -192,7 +199,7 @@ final class MadeUpMac {
         guard takesItems else { return nil }
         // The reader passes over what has Gauge's own mark.
         contents = .skipped
-        isMarked = false
+        (isMarked, isRemote) = (false, false)
         written.append((forms, urls))
         let own = count
         afterWrite()

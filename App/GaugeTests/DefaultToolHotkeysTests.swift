@@ -13,7 +13,7 @@ import Testing
     private let defaults = TestDefaults().defaults
     private let names = ["dropdown.cpu", "copyText.area", "clipboard.show", "clipboard.pasteNext"]
     private let showKeys = Hotkey(carbonKeyCode: 9, carbonModifiers: cmdKey | shiftKey)
-    private let pasteNextKeys = Hotkey(carbonKeyCode: 9, carbonModifiers: cmdKey | controlKey)
+    private let pasteNextKeys = Hotkey(carbonKeyCode: 9, carbonModifiers: cmdKey | optionKey | controlKey)
 
     private func set(inUse: [Hotkey] = []) {
         DefaultToolHotkeys.setOnce(store: store, defaults: defaults, names: names, inUse: inUse)
@@ -51,6 +51,16 @@ import Testing
         set()
         #expect(store.hotkey(named: "clipboard.show") == nil)
         #expect(store.hotkey(named: "clipboard.pasteNext") == nil)
+    }
+
+    /// Paste Next began as ⌃⌘V. Whoever got that keeps it.
+    @Test func theFirstKeysOfEarlierStay() {
+        let earlier = Hotkey(carbonKeyCode: 9, carbonModifiers: cmdKey | controlKey)
+        store.setHotkey(earlier, named: "clipboard.pasteNext")
+        defaults.set(true, forKey: "clipboard.keysWereSet")
+        set()
+        #expect(store.hotkey(named: "clipboard.pasteNext") == earlier)
+        #expect(store.hotkey(named: "clipboard.show") == nil)
     }
 
     /// Edit Shortcuts in General records them while the tool is still off.

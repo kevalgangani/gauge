@@ -231,14 +231,17 @@ import Testing
         #expect(read([item(forms)], rules: rules) == .skipped)
         // Not when it came from another device.
         let remote = forms.merging([ClipReader.remoteType: Data()]) { first, _ in first }
-        #expect(try copied(read([item(remote)], rules: rules)).source.isOtherDevice)
-        #expect(read([item(remote)], rules: IgnoreRules(apps: ["com.example.marked"])) == .skipped)
+        let withOthers = IgnoreRules(savesOtherDevices: true, apps: ["com.example.front"])
+        #expect(try copied(read([item(remote)], rules: withOthers)).source.isOtherDevice)
+        let withoutIt = IgnoreRules(savesOtherDevices: true, apps: ["com.example.marked"])
+        #expect(read([item(remote)], rules: withoutIt) == .skipped)
     }
 
     /// The app in front here has nothing to do with it.
     @Test func whatCameFromAnotherDeviceSaysSo() throws {
         let remote = item([.string: Data("a".utf8), ClipReader.remoteType: Data()])
-        #expect(try copied(read([remote])).source == ClipSource(isOtherDevice: true))
+        let rules = IgnoreRules(savesOtherDevices: true)
+        #expect(try copied(read([remote], rules: rules)).source == ClipSource(isOtherDevice: true))
     }
 
     // MARK: The value

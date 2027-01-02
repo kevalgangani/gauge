@@ -63,6 +63,7 @@ final class ClipboardSettings {
         static let linkPreviews = "clipboard.linkPreviews"
         static let removesTracking = "clipboard.removesTracking"
         static let skipsPrivate = "clipboard.skipsPrivate"
+        static let savesOtherDevices = "clipboard.savesOtherDevices"
         static let secrets = "clipboard.secrets"
         static let hidesFromCapture = "clipboard.hidesFromCapture"
         static let skippedApps = "clipboard.skippedApps"
@@ -96,6 +97,8 @@ final class ClipboardSettings {
     var removesTracking: Bool { didSet { defaults.set(removesTracking, forKey: Key.removesTracking) } }
     /// Whether what an app marks as private, such as a password, isn't saved.
     var skipsPrivate: Bool { didSet { defaults.set(skipsPrivate, forKey: Key.skipsPrivate) } }
+    /// Whether what was copied on another device, and reaches this Mac's clipboard, is saved.
+    var savesOtherDevices: Bool { didSet { defaults.set(savesOtherDevices, forKey: Key.savesOtherDevices) } }
     /// What happens to texts that look like a secret.
     var secrets: SecretHandling { didSet { defaults.set(secrets.rawValue, forKey: Key.secrets) } }
     /// Whether the history is left out of screen sharing and screenshots.
@@ -142,6 +145,7 @@ final class ClipboardSettings {
         linkPreviews = flag(Key.linkPreviews, false)
         removesTracking = flag(Key.removesTracking, true)
         skipsPrivate = flag(Key.skipsPrivate, true)
+        savesOtherDevices = flag(Key.savesOtherDevices, false)
         secrets = choice(Key.secrets, .hide)
         hidesFromCapture = flag(Key.hidesFromCapture, true)
         skippedApps = defaults.stringArray(forKey: Key.skippedApps) ?? Self.firstSkippedApps

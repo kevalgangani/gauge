@@ -202,7 +202,7 @@ let state: Mac = {
   at: null,
   page: 'cpu',
   tab: 0,
-  keys: { 'clipboard.show': '⇧⌘V', 'clipboard.next': '⌃⌘V' },
+  keys: { 'clipboard.show': '⇧⌘V', 'clipboard.next': '⌃⌥⌘V' },
   options: {},
   windows: {
     settings: place(0, 0, true),

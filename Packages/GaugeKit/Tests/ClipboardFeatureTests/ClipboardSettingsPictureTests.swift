@@ -57,7 +57,7 @@ import Testing
             try await draw("general", pages, named: "general" + state, height: 910)
             try await draw("links", pages, named: "links" + state, height: 200)
             try await draw("collections", pages, named: "collections" + state, height: 320)
-            try await draw("privacy", pages, named: "privacy" + state, height: 680)
+            try await draw("privacy", pages, named: "privacy" + state, height: 730)
         }
     }
 

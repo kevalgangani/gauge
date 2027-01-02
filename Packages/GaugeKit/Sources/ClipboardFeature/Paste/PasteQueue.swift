@@ -214,7 +214,7 @@ extension PasteQueue {
     /// copied, or went wrong, those in line do nothing: they would replace what the user has yet to paste or to see to.
     ///
     /// All wait while the user holds keys, as with one of them ⌘V does something else: the shortcut can be pressed
-    /// again and again without letting go of ⌃⌘.
+    /// again and again without letting go of ⌃⌥⌘.
     ///
     /// Once the user was told to wait for files, further presses begin nothing until that is done.
     @discardableResult

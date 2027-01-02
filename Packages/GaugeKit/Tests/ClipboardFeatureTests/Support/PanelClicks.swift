@@ -42,14 +42,18 @@ extension WindowHarness {
         try await ActiveApp.pretending { try await body(panel) }
     }
 
-    /// Presses and releases the button at `point` of `view`.
-    func click(_ point: CGPoint, of view: NSView, in panel: ClipPanel) throws {
+    /// Presses and releases the button at `point` of `view`. `keys` are held for the press, and no longer for the
+    /// release.
+    func click(
+        _ point: CGPoint, of view: NSView, in panel: ClipPanel, holding keys: NSEvent.ModifierFlags = []
+    ) throws {
         let place = view.convert(point, to: nil)
         func event(_ type: NSEvent.EventType) throws -> NSEvent {
             try #require(
                 NSEvent.mouseEvent(
-                    with: type, location: place, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
-                    windowNumber: panel.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
+                    with: type, location: place, modifierFlags: type == .leftMouseDown ? keys : [],
+                    timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: panel.windowNumber,
+                    context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
         }
         // A control that follows the mouse by itself doesn't return before it finds the release in the queue.
         NSApplication.shared.postEvent(try event(.leftMouseUp), atStart: false)

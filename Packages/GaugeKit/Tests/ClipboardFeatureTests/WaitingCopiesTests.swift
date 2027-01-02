@@ -215,6 +215,19 @@ import Testing
         #expect(saved == ["b"])
     }
 
+    /// Its mark can't be seen any more, as something else was copied since.
+    @Test(arguments: [true, false]) func whatIsFromAnotherDeviceIsDroppedOnceThatIsOff(staysOn: Bool) async throws {
+        let saved = try await saved { harness, copy in
+            harness.settings.savesOtherDevices = true
+            harness.mac.whileReading = { harness.mac.isRemote = true }
+            try await copy("remote")
+            harness.mac.whileReading = {}
+            try await copy("b")
+            harness.settings.savesOtherDevices = staysOn
+        }
+        #expect(saved == (staysOn ? ["b", "remote", "picture"] : ["b", "picture"]))
+    }
+
     @Test func aMarkThatComesMeanwhileCounts() async throws {
         let saved = try await saved { harness, _ in harness.mac.isMarked = true }
         #expect(saved.isEmpty)

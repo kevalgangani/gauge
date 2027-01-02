@@ -55,7 +55,7 @@ struct PanelDesktop {
     /// Opens Clipboard's page in Gauge's Settings.
     var openSettings: () -> Void = {}
     /// Opens a menu with its corner at a point of a view, and returns once it is closed.
-    var popUp: @MainActor (NSMenu, CGPoint, NSView) -> Void = { _ = $0.popUp(positioning: nil, at: $1, in: $2) }
+    var popUp: @MainActor (NSMenu, CGPoint, NSView) -> Void = { PanelDesktop.popUp($0, at: $1, in: $2) }
 
     /// The windows on the screen that are as high as a menu, other than the panel and its Quick Look.
     var menuWindows: () -> [NSWindow] = {
@@ -81,6 +81,19 @@ struct PanelDesktop {
     /// bottom of the frame, which macOS's own rule gives to a screen below.
     static func index(of point: CGPoint, in frames: [CGRect]) -> Int? {
         frames.firstIndex { NSMouseInRect(point, $0, false) } ?? frames.firstIndex { $0.contains(point) }
+    }
+
+    /// With a little room below the point macOS would cut the menu off there and let it scroll. Only a menu that it
+    /// opens for a click by itself is moved up as a whole.
+    private static func popUp(_ menu: NSMenu, at point: CGPoint, in view: NSView) {
+        guard let window = view.window, let visible = window.screen?.visibleFrame else {
+            menu.popUp(positioning: nil, at: point, in: view)
+            return
+        }
+        let corner = PanelPlacement.menuCorner(
+            for: menu.size, at: window.convertPoint(toScreen: view.convert(point, to: nil)), in: visible,
+            isMirrored: menu.userInterfaceLayoutDirection == .rightToLeft)
+        menu.popUp(positioning: nil, at: view.convert(window.convertPoint(fromScreen: corner), from: nil), in: view)
     }
 
     private static func watchClicks(

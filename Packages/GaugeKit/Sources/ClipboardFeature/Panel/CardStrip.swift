@@ -158,7 +158,7 @@ private struct StripCell: View {
         CardView(clip: clip, state: state, matching: matching, now: now)
             // Together, so the first click of two selects without waiting for the second.
             .gesture(TapGesture(count: 2).onEnded { Task { await model.perform(.paste, on: [clip.id]) } })
-            .simultaneousGesture(TapGesture().onEnded { model.click(clip.id, NSEvent.modifierFlags) })
+            .simultaneousGesture(TapGesture().onEnded { model.click(clip.id, model.pressedKeys) })
             .overlay { CardMenuArea(model: model, id: clip.id) }
             .accessibilityAddTraits(mark == .none ? .isButton : [.isButton, .isSelected])
             .accessibilityAction { menu.run(menu.offered.first ?? .pin) }

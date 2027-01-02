@@ -26,6 +26,7 @@ import Testing
         #expect(!settings.linkPreviews)
         #expect(settings.removesTracking)
         #expect(settings.skipsPrivate)
+        #expect(!settings.savesOtherDevices)
         #expect(settings.secrets == .hide)
         #expect(settings.hidesFromCapture)
         #expect(
@@ -54,6 +55,7 @@ import Testing
         settings.linkPreviews = true
         settings.removesTracking = false
         settings.skipsPrivate = false
+        settings.savesOtherDevices = true
         settings.secrets = .skip
         settings.hidesFromCapture = false
         settings.skippedApps = ["com.example.app"]
@@ -64,7 +66,8 @@ import Testing
             "clipboard.pastes": false, "clipboard.plainText": true, "clipboard.separator": "comma",
             "clipboard.playsSound": true, "clipboard.keepsFor": "quarter", "clipboard.sizeLimit": 5000,
             "clipboard.readsImages": false, "clipboard.linkPreviews": true, "clipboard.removesTracking": false,
-            "clipboard.skipsPrivate": false, "clipboard.secrets": "skip", "clipboard.hidesFromCapture": false,
+            "clipboard.skipsPrivate": false, "clipboard.savesOtherDevices": true, "clipboard.secrets": "skip",
+            "clipboard.hidesFromCapture": false,
             "clipboard.skippedApps": ["com.example.app"], "clipboard.skippedWords": ["draft"],
         ]
         let saved = try #require(store.defaults.persistentDomain(forName: store.name))
@@ -75,7 +78,7 @@ import Testing
         #expect(again.separator == .comma && again.playsSound)
         #expect(again.keepsFor == .quarter && again.sizeLimit == .gb5)
         #expect(!again.readsImages && again.linkPreviews && !again.removesTracking && !again.skipsPrivate)
-        #expect(again.secrets == .skip && !again.hidesFromCapture)
+        #expect(again.savesOtherDevices && again.secrets == .skip && !again.hidesFromCapture)
         #expect(again.skippedApps == ["com.example.app"] && again.skippedWords == ["draft"])
     }
 

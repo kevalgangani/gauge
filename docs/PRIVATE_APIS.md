@@ -215,7 +215,7 @@ It also reads `CGSSessionScreenIsLocked`, an undocumented key of the public `CGS
 | `com.apple.screenIsLocked`, `com.apple.screenIsUnlocked` | distributed notifications that close the history when the Mac is locked, and keep it from opening at the edge of the screen | it can stay open behind the lock screen |
 | `CGSSessionScreenIsLocked` | the key of `CGSessionCopyCurrentDictionary()` described above, as a second sign of the lock | only the notifications tell |
 | `autohide`, `orientation`, `tilesize`, `persistent-apps`, `persistent-others`, `recent-apps`, `show-recents` in `com.apple.dock`, and `tile-data` with `bundle-identifier` in its tiles | reading where the Dock is and about how wide, for opening the history at the edge of the screen | a Dock that hides itself isn't noticed, or a fixed share of the screen's width counts as the Dock's |
-| `com.apple.is-remote-clipboard` | the pasteboard type that marks a copy from another device | it counts as from the app in front |
+| `com.apple.is-remote-clipboard` | the pasteboard type that marks a copy from another device, which isn't read unless the user wants that | it counts as from the app in front, and is saved |
 
 Gauge only reads them.
 

@@ -22,6 +22,28 @@ extension ClipReaderTests {
         #expect(Set(provider.asked) == [.string, ClipReader.sourceType])
     }
 
+    /// It may be fetched from the other device only when someone asks for it. So not even where it is from is asked.
+    @Test func whatCameFromAnotherDeviceIsReadOnlyIfTheUserWantsThat() throws {
+        let provider = Provider()
+        func remote() -> NSPasteboardItem {
+            let item = item([ClipReader.remoteType: Data()])
+            item.setDataProvider(provider, forTypes: [.string, ClipReader.sourceType])
+            return item
+        }
+        let rules = IgnoreRules(skipsPrivate: false)
+        #expect(read([text("a"), remote()], rules: rules) == .skipped)
+        let board = NSPasteboard.withUniqueName()
+        defer { board.releaseGlobally() }
+        board.clearContents()
+        board.writeObjects([remote()])
+        #expect(ClipReader().source(on: board, front: front, rules: rules) == nil)
+        #expect(!ClipReader().readOneForm(of: board, front: front, rules: rules))
+        #expect(provider.asked.isEmpty)
+        let wanted = IgnoreRules(savesOtherDevices: true)
+        #expect(try copied(read([remote()], rules: wanted)).source.isOtherDevice)
+        #expect(Set(provider.asked) == [.string, ClipReader.sourceType])
+    }
+
     /// Apps put the mark beside the text a moment later, and the pasteboard doesn't count that as a change.
     @Test(arguments: [
         "io.github.keval6706.gauge.clipboard", "org.nspasteboard.ConcealedType", "com.example.unknown",

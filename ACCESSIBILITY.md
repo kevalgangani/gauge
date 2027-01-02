@@ -93,7 +93,7 @@ supports today, what it doesn't yet, and how to tell us about a barrier.
 - **Menu bar warnings use colour.** When a reading crosses its warning level, the menu bar
   item turns red. The value itself stays visible, and VoiceOver reads it, but the item has no
   second visual cue besides the colour yet.
-- **The paste queue's window never gets the keyboard.** ⌃⌘V pastes the next item from any app,
+- **The paste queue's window never gets the keyboard.** ⌃⌥⌘V pastes the next item from any app,
   but its rows and buttons need the pointer or VoiceOver.
 - **Differentiate Without Colour.** Graphs tell their lines apart by colour; Gauge doesn't
   yet change them when Differentiate Without Colour is on.

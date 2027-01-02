@@ -24,6 +24,8 @@ import Testing
     @Test func oneWithoutASizeIsSeen() {
         #expect(isSeen(alpha: 0.6, .zero))
         #expect(!isSeen(alpha: 0, .zero))
+        // An item that is just put into the menu bar, or taken out.
+        #expect(!isSeen(level: 25, alpha: 0.6, .zero))
     }
 
     @Test func itemsInTheMenuBarMayBeSeen() {
