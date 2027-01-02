@@ -43,6 +43,26 @@ import Testing
         }
     }
 
+    @Test func asPlainTextItLosesItsLook() async throws {
+        try await run("a") { pages, queue in
+            queue.clear()
+            let rtf = ClipForm(type: "public.rtf", data: Data(#"{\rtf1 b}"#.utf8))
+            let text = ClipForm(type: "public.utf8-plain-text", data: Data("b".utf8))
+            var copied = Clips.text("b")
+            copied.forms = [rtf, text]
+            let clip = try await pages.harness.store.store.save(copied)
+            let page = try pages.open("general")
+            let row = try await page.control(.checkBox, "Always paste as plain text")
+            for isPlain in [false, true] {
+                if isPlain { row.press { pages.settings.plainText } }
+                queue.add([clip])
+                await queue.pasteNext()
+                let types = try #require(pages.harness.mac.written.last).forms.map(\.type)
+                #expect(types.contains("public.utf8-plain-text") && types.contains("public.rtf") != isPlain)
+            }
+        }
+    }
+
     /// Both ways of pasting only copy then, and nothing says that a permission is missing.
     @Test(arguments: [true, false]) func turnedOffThereItOnlyCopies(isAllowed: Bool) async throws {
         try await run("a", "b", "c") { pages, queue in
