@@ -58,8 +58,8 @@ struct SettingsRowsSample: View {
 
     private static let rule = WarningRule(
         comparison: .above, range: 0.1...1, step: 0.05, defaultThreshold: 0.9, defaultEnabled: true)
-    /// Its own store, so a preview never writes the app's settings.
-    private static let defaults = UserDefaults(suiteName: "gauge.settings-previews") ?? .standard
+    /// In memory, so a preview never writes the app's settings.
+    private static let defaults: UserDefaults = MemoryDefaults() ?? .standard
 }
 
 #Preview("Settings rows, light") { SettingsRowsSample().frame(width: 648).preferredColorScheme(.light) }

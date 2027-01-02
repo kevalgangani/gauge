@@ -35,7 +35,9 @@ let package = Package(
             name: "GaugeCoreTests", dependencies: ["GaugeCore", "GaugeTestSupport"]),
         // Shared by all tests: views drawn to images or read as VoiceOver does, isolated settings, and
         // settings as 1.7.0 saved them.
-        .target(name: "GaugeTestSupport", path: "Tests/GaugeTestSupport", resources: [.copy("Fixtures")]),
+        .target(
+            name: "GaugeTestSupport", dependencies: ["GaugeCore"], path: "Tests/GaugeTestSupport",
+            resources: [.copy("Fixtures")]),
         .target(
             name: "GaugeUI", dependencies: ["GaugeCore", "SystemKit"],
             resources: [.process("Resources/Localizable.xcstrings")]),

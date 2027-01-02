@@ -1,4 +1,5 @@
 import Foundation
+import GaugeCore
 import SwiftUI
 import SystemKit
 import os
@@ -95,9 +96,9 @@ private struct PreviewProcessReader: NetworkProcessReading {
 private struct NetworkDetailPreview: View {
     let model: NetworkModel
     private let sampleCount: Int
-    /// A throwaway suite, so previews never read or write the real settings.
+    /// In memory, so previews never read or write the real settings.
     let preferences = NetworkPreferences(
-        defaults: UserDefaults(suiteName: "preview.network.\(UUID())") ?? .standard)
+        defaults: MemoryDefaults() ?? .standard)
 
     /// The routing state as a Wi-Fi network with a router and DNS server.
     let localNetwork = LocalNetworkModel(

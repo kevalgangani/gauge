@@ -29,7 +29,7 @@ The app has tests of its own, in `App/GaugeTests`:
 xcodebuild -project App/Gauge.xcodeproj -scheme Gauge CODE_SIGNING_ALLOWED=NO test
 ```
 
-Tests never save settings through macOS: use `TestDefaults`, not `UserDefaults(suiteName:)`. `HostedView` shows a view in a window that never appears, to read and press it, and `ViewRenderer` writes pictures to the folder `GAUGE_RENDER_DIR` names.
+Tests never save settings through macOS: use `TestDefaults`, not `UserDefaults(suiteName:)`. Never make or remove real settings domains, not even in a throwaway script: removing many at once uses up the open files of macOS's settings service, and then no app in your account can save its settings. `HostedView` shows a view in a window that never appears, to read and press it, and `ViewRenderer` writes pictures to the folder `GAUGE_RENDER_DIR` names.
 
 If you change how a dropdown or a Settings page looks, draw the pictures of the README and the website again with `python3 scripts/draw-docs-pictures.py --scratch ~/gauge-pictures`, and look at each.
 

@@ -1,4 +1,5 @@
 import Foundation
+import GaugeCore
 import SwiftUI
 import SystemKit
 import os
@@ -47,8 +48,8 @@ private final class PreviewCPUReader: CPUReading {
 private struct CPUDetailPreview: View {
     let model: CPUModel
     private let sampleCount: Int
-    /// A throwaway suite, so previews never read or write the real settings.
-    let preferences = CPUPreferences(defaults: UserDefaults(suiteName: "preview.cpu.\(UUID())") ?? .standard)
+    /// In memory, so previews never read or write the real settings.
+    let preferences = CPUPreferences(defaults: MemoryDefaults() ?? .standard)
 
     /// - Parameter sampleCount: How many samples to take; 0 leaves the dropdown in its loading state.
     init(topology: CPUTopology, fails: Bool = false, sampleCount: Int = 60) {
