@@ -113,33 +113,27 @@ struct SettingsWindowTests {
             SettingsWindowContent.holdAfterClosing = hold
         }
         model.destination = .module("cpu", .alerts)
-        let window = try await HostApp.openSettings()
-        defer { window.close() }
-        window.alphaValue = 0
-        try await Task.sleep(for: .milliseconds(300))
-        let size = window.frame.size
-        var isGone = try await closingLetsGoOfTheSidebar(of: window)
-        if !isGone {
-            // An event, such as a click, can hold that one until the last test ends: all of them run within one
-            // call of AppKit's, which empties its autorelease pool only when it returns. In the app that is after
-            // every event. What Gauge itself held, it would hold of the next sidebar too.
+        try await AppEventLoop.run {
+            let window = try await HostApp.openSettings()
+            defer { window.close() }
+            window.alphaValue = 0
+            // It can still have the views of the test before, whose events were not taken so.
+            window.close()
+            try #require(await waitUntil { window.contentView.flatMap(outline(in:)) == nil })
+
             _ = try await HostApp.openSettings()
             try await Task.sleep(for: .milliseconds(300))
-            isGone = try await closingLetsGoOfTheSidebar(of: window)
+            let size = window.frame.size
+            weak var sidebar = try #require(window.contentView.flatMap(outline(in:)))
+            window.close()
+            #expect(await waitUntil { sidebar == nil })
+
+            let again = try await HostApp.openSettings()
+            #expect(again === window)
+            #expect(await waitUntil { window.contentView.flatMap(outline(in:)) != nil && tabBar(of: window) != nil })
+            #expect(tabBar(of: window)?.selectedSegment == 2)
+            #expect(window.frame.size == size)
         }
-        #expect(isGone)
-
-        let again = try await HostApp.openSettings()
-        #expect(again === window)
-        #expect(await waitUntil { window.contentView.flatMap(outline(in:)) != nil && tabBar(of: window) != nil })
-        #expect(tabBar(of: window)?.selectedSegment == 2)
-        #expect(window.frame.size == size)
-    }
-
-    private func closingLetsGoOfTheSidebar(of window: NSWindow) async throws -> Bool {
-        weak var sidebar = try #require(window.contentView.flatMap(outline(in:)))
-        window.close()
-        return await waitUntil { sidebar == nil }
     }
 
     private func tabBar(of window: NSWindow) -> NSSegmentedControl? {
