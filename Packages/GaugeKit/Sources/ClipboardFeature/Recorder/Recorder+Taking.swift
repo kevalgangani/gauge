@@ -46,24 +46,40 @@ extension Recorder {
     /// to the clipboard. Like the timer it reads none that is younger than ``delay``, as its private mark may be
     /// missing. An empty one has ``takingTime`` to be filled, and is lost after that if Gauge writes. Nobody waits for
     /// the saving.
-    func takeCopy() async {
-        let (session, end) = (session, mac.now() + Self.takingTime)
+    ///
+    /// False when others kept coming for as long as `clock` allows, and the last one couldn't be read. Gauge mustn't
+    /// write then.
+    @discardableResult
+    func takeCopy(_ clock: PressClock = PressClock()) async -> Bool {
+        guard owesCopy else { return true }
+        let (session, began) = (session, mac.now())
+        let end = began + clock.timeForCopies
+        var empty: Duration = .zero
+        defer { clock.addCopies(began.duration(to: mac.now()), empty: empty) }
         while owesCopy, session == self.session, !Task.isCancelled {
             noticeCopy()
             let count = mac.changeCount()
-            guard let copy = [savingCopy, noted].compactMap({ $0 }).first(where: { $0.count == count }) else { return }
-            let age = copy.time.duration(to: mac.now())
-            if age < Self.delay {
-                await mac.sleep(Self.delay - age)
-            } else if take(copy) {
-                continue
-            } else if mac.now() < end {
-                await mac.sleep(Self.step)
-            } else {
-                taking.lateCount = count
-                ClipFiles.logger.notice("Gauge replaced an empty copy on the clipboard")
+            guard let copy = [savingCopy, noted].compactMap({ $0 }).first(where: { $0.count == count }) else {
+                return true
             }
+            let age = copy.time.duration(to: mac.now())
+            let isYoung = age < Self.delay
+            if !isYoung {
+                if take(copy) { continue }
+                if max(began, copy.time) + Self.takingTime <= mac.now() {
+                    taking.lateCount = count
+                    ClipFiles.logger.notice("Gauge replaced an empty copy on the clipboard")
+                    continue
+                }
+            }
+            guard mac.now() < end else {
+                clock.giveUp()
+                return false
+            }
+            await mac.sleep(isYoung ? Self.delay - age : Self.step)
+            if !isYoung { empty += Self.step }
         }
+        return true
     }
 
     /// Reads `copy`. False when it is empty.
