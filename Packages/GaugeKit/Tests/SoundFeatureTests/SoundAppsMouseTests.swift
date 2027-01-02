@@ -9,7 +9,7 @@ import Testing
 
 /// Pins what the mouse and the keyboard do in the list of apps, in a window that takes them: rows and
 /// sliders are dragged, and a volume is typed.
-@Suite(.serialized, .survivesRunLoopStops) @MainActor struct SoundAppsMouseTests {
+@Suite(.showsNothing, .serialized, .survivesRunLoopStops) @MainActor struct SoundAppsMouseTests {
     private static let music = "com.apple.Music"
 
     // MARK: Typing a volume

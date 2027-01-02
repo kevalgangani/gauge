@@ -102,7 +102,7 @@ extension WheelTests {
     /// ever was either, or it is no more than the hand's step below what was asked or answered last: a slow
     /// device that fell short on the way up ends lower.
     /// Another output is only moved from its own level.
-    @Suite(.serialized, .survivesRunLoopStops) @MainActor struct HandAndVolumeTests {
+    @Suite(.showsNothing, .serialized, .survivesRunLoopStops) @MainActor struct HandAndVolumeTests {
         nonisolated static let trials = HandGesture.allCases.flatMap { gesture in
             HandMeddling.allCases.map { HandTrial(gesture: gesture, meddling: $0) }
         }

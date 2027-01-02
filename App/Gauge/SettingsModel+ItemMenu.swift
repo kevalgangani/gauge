@@ -11,6 +11,7 @@ extension SettingsModel {
             choose: { [weak self] in self?.setChoice($0, instanceID: $1) },
             editDropdown: { [weak self] in self?.open(.module($0, .dropdown)) },
             openSettingsPage: { [weak self] in self?.openPage($0) })
+        controller.openTool = { [weak self] in self?.openPage(.tool($0)) }
     }
 
     /// Takes an instance, or the Combined item, out of the menu bar.

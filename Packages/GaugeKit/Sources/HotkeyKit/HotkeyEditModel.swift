@@ -60,6 +60,14 @@ public final class HotkeyEditModel {
         onSave()
     }
 
+    /// Takes the saved hotkey over again, after something else than the recorder saved one. What was said about a
+    /// shortcut that was refused before is gone then.
+    public func reload() {
+        let saved = store.hotkey(named: name)
+        if saved != hotkey { hotkey = saved }
+        if refusal != nil { refusal = nil }
+    }
+
     private func owner(of hotkey: Hotkey) -> String? {
         Hotkey.owner(of: hotkey, among: otherNames, except: name) { [store] in store.hotkey(named: $0) }
     }

@@ -5,8 +5,8 @@ import SwiftUI
 @main
 enum Program {
     static func main() {
-        // Copy Text starts the program a second time, to read a text and nothing else.
-        FeatureRegistry.readTextIfAsked()
+        // Copy Text and Clipboard start the program a second time, for one picture and nothing else.
+        FeatureRegistry.helpIfAsked()
         GaugeApp.main()
     }
 }
@@ -20,7 +20,8 @@ struct GaugeApp: App {
     var body: some Scene {
         Settings {
             SettingsView(
-                model: appDelegate.settingsModel, appSwitcher: appDelegate.appSwitcher, copyText: appDelegate.copyText
+                model: appDelegate.settingsModel, appSwitcher: appDelegate.appSwitcher, copyText: appDelegate.copyText,
+                clipboard: appDelegate.clipboard
             )
             .environment(appDelegate.updatesModel)
             .environment(appDelegate.welcome)

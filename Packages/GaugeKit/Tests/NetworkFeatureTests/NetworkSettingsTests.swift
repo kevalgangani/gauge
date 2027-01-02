@@ -7,7 +7,7 @@ import Testing
 
 @testable import NetworkFeature
 
-@Suite(.serialized, .survivesRunLoopStops) @MainActor struct NetworkSettingsTests {
+@Suite(.showsNothing, .serialized, .survivesRunLoopStops) @MainActor struct NetworkSettingsTests {
     private let network = MadeUpNetwork()
 
     /// The window of the rows last read, kept while their elements are used.

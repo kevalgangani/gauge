@@ -9,7 +9,7 @@ import Testing
 
 /// Pins where a module's own rows go among the app's, and what the controls on its tabs do.
 @MainActor
-@Suite(.serialized)
+@Suite(.showsNothing, .serialized)
 final class ModuleTabContentTests: ModulePageTests {
     // MARK: - Rows in the app's own groups
 
@@ -139,7 +139,9 @@ final class ModuleTabContentTests: ModulePageTests {
             model.destination = .module(module.id, .dropdown)
             try await ActiveApp.bringToFront(window)
             let link = window.convertFromScreen(try #require(page.first(.link, label: "Options")).frame)
-            try await ActiveApp.click(CGPoint(x: link.midX, y: link.midY), in: window)
+            try await ActiveApp.click(CGPoint(x: link.midX, y: link.midY), in: window) {
+                model.openTab(of: module) == .options
+            }
             #expect(model.openTab(of: module) == .options)
         }
     }

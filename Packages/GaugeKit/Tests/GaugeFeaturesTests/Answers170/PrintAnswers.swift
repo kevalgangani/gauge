@@ -37,6 +37,11 @@ private struct OneMouse: DeviceBatteryReading {
     func report() async -> Data? { nil }
 }
 
+extension TwoDisks {
+    /// What 1.7.0 asked for: it always measured every disk.
+    func readVolumes() throws -> VolumesSnapshot { try readVolumes(measuring: nil) }
+}
+
 /// Prints what 1.7.0 shows each ``UserOf170``, on the same pretended Mac as `MenuBarOf170Tests`.
 @Suite(.serialized) @MainActor struct PrintAnswers {
     @Test(arguments: UserOf170.allCases)

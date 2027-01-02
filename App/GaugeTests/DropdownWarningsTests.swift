@@ -1,4 +1,5 @@
 import AppKit
+import GaugeTestSupport
 import GaugeUI
 import SwiftUI
 import Testing
@@ -7,7 +8,7 @@ import Testing
 
 /// A dropdown that warns, as Battery's does, must turn back when its menu bar item does.
 @MainActor
-@Suite struct DropdownWarningsTests {
+@Suite(.showsNothing) struct DropdownWarningsTests {
     @Test func aDropdownReadsTheMemoryOfTheMenuBarsItems() throws {
         let app = try #require(HostApp.delegate)
         let controller = app.settingsModel.controller

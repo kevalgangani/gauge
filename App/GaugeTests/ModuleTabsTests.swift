@@ -1,6 +1,7 @@
 import AppKit
 import GaugeCore
 import GaugeFeatures
+import GaugeTestSupport
 import GaugeUI
 import HotkeyKit
 import SwiftUI
@@ -10,7 +11,7 @@ import Testing
 
 /// Pins which tabs a module's page has, what is on them, and how Settings gets to one.
 @MainActor
-@Suite(.serialized)
+@Suite(.showsNothing, .serialized)
 final class ModuleTabsTests: ModulePageTests {
     private func tabs(_ configure: (PageFeature<AlphaID>) -> Void) -> [SettingsTab] {
         let feature = PageFeature<AlphaID>()

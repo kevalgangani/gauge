@@ -2,8 +2,8 @@ import GaugeCore
 import GaugeUI
 import SwiftUI
 
-/// The sidebar of the Settings window: General, one row per module and one for the Combined item, the App
-/// Switcher, each with its on/off switch, and About.
+/// The sidebar of the Settings window: General, one row per module and one for the Combined item, one per
+/// tool, each with its on/off switch, and About.
 ///
 /// It is a view of its own so that it isn't drawn again when only the page's tab changes.
 struct SettingsSidebar: View {
@@ -12,6 +12,7 @@ struct SettingsSidebar: View {
     let model: SettingsModel
     let appSwitcher: any SettingsTool
     let copyText: (any SettingsTool)?
+    let clipboard: (any SettingsTool)?
     /// How wide each name that stands beside a switch is, in the font its row has.
     @Binding var nameWidths: [String: CGFloat]
     @FocusState private var isSidebarFocused: Bool
@@ -35,11 +36,15 @@ struct SettingsSidebar: View {
                     .tag(Page.combined)
             }
             Section("Tools") {
-                switchRow(.appSwitcher, isOn: appSwitcherBinding)
+                switchRow(.appSwitcher, isOn: binding(of: appSwitcher))
                     .tag(Page.appSwitcher)
                 if let copyText {
-                    switchRow(.copyText, isOn: Binding(get: { copyText.isEnabled }, set: { copyText.isEnabled = $0 }))
+                    switchRow(.copyText, isOn: binding(of: copyText))
                         .tag(Page.copyText)
+                }
+                if let clipboard {
+                    switchRow(.clipboard, isOn: binding(of: clipboard))
+                        .tag(Page.clipboard)
                 }
             }
             Section("Gauge") {
@@ -71,7 +76,7 @@ struct SettingsSidebar: View {
             })
     }
 
-    /// A row with a small switch after the page's name, for a module, Combined or the App Switcher.
+    /// A row with a small switch after the page's name, for a module, Combined or a tool.
     private func switchRow(_ appearance: SettingsPageAppearance, isOn: Binding<Bool>) -> some View {
         HStack(spacing: 4) {
             // Takes its full width: in a sidebar row next to a switch, the label is otherwise
@@ -95,8 +100,8 @@ struct SettingsSidebar: View {
         .explained(by: appearance, help: SettingsSidebarWidth.cuts(name: longestName) ? appearance.title : nil)
     }
 
-    private var appSwitcherBinding: Binding<Bool> {
-        Binding(get: { appSwitcher.isEnabled }, set: { appSwitcher.isEnabled = $0 })
+    private func binding(of tool: any SettingsTool) -> Binding<Bool> {
+        Binding(get: { tool.isEnabled }, set: { tool.isEnabled = $0 })
     }
 
     private var combinedBinding: Binding<Bool> {

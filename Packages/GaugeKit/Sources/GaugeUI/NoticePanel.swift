@@ -2,38 +2,67 @@ import AppKit
 import SwiftUI
 
 /// Shows a notice like the volume one macOS shows: low in the middle of the screen with the pointer, also
-/// over an app in full screen, gone after a moment. It never takes focus or clicks.
+/// over an app in full screen, gone after a moment. It never takes focus or clicks, so VoiceOver is told what it says.
 @MainActor
 public final class NoticePanel {
     private(set) var panel: NSPanel?
     private var hideWork: DispatchWorkItem?
 
-    /// A panel that shows nothing yet.
-    public init() {}
+    private let level: NSWindow.Level
+    private let announce: @MainActor (Spoken) -> Void
+    /// What VoiceOver was told of the notice that shows now, if that stays until it is taken away.
+    private var lasting: Spoken?
+    /// Brings the panel on screen. Tests show nobody a notice.
+    var order: (NSPanel) -> Void = { $0.orderFrontRegardless() }
 
-    /// Shows `notice` for `duration` seconds, in place of any that shows.
-    public func show(_ notice: some View, for duration: TimeInterval) {
+    /// A panel that shows nothing yet. `level` is how high it floats, for a notice that belongs over a higher window,
+    /// and `announce` speaks through VoiceOver.
+    public init(
+        level: NSWindow.Level = .statusBar,
+        announce: @escaping @MainActor (Spoken) -> Void = { $0.post() }
+    ) {
+        (self.level, self.announce) = (level, announce)
+    }
+
+    /// Shows `notice` for `duration` seconds, in place of any that shows. With nil it stays until ``hide()`` or the
+    /// next one, a little higher than others.
+    ///
+    /// VoiceOver says `words`, and that of a notice that stays only once. Nil is for what it says anyway, as the new
+    /// value of a switch that the user is at.
+    public func show(_ notice: some View, for duration: TimeInterval?, saying words: Spoken?) {
+        if let words, words != lasting { announce(words) }
+        lasting = duration == nil ? words : nil
         let panel = panel ?? Self.makePanel()
+        panel.level = level
         self.panel = panel
         let host = NSHostingView(rootView: notice)
         panel.contentView = host
         panel.setContentSize(host.fittingSize)
         let screen = NSScreen.screens.first { NSMouseInRect(NSEvent.mouseLocation, $0.frame, false) } ?? NSScreen.main
         if let frame = screen?.visibleFrame {
-            panel.setFrameOrigin(
-                NSPoint(x: frame.midX - host.fittingSize.width / 2, y: frame.minY + frame.height * 0.14))
+            panel.setFrameOrigin(Self.origin(of: host.fittingSize, on: frame, isLasting: duration == nil))
         }
         panel.alphaValue = 1
-        panel.orderFrontRegardless()
+        order(panel)
         hideWork?.cancel()
+        hideWork = nil
+        guard let duration else { return }
         let work = DispatchWorkItem { [weak self] in self?.hide() }
         hideWork = work
         DispatchQueue.main.asyncAfter(deadline: .now() + duration, execute: work)
     }
 
+    /// Where a notice goes that is `size` large. One that stays until it is taken away goes above the usual place, so
+    /// the notices of other tools can be seen that come and go meanwhile.
+    static func origin(of size: CGSize, on screen: CGRect, isLasting: Bool) -> CGPoint {
+        let usual = screen.minY + screen.height * 0.14
+        return CGPoint(x: screen.midX - size.width / 2, y: isLasting ? usual + size.height + 12 : usual)
+    }
+
     /// Takes away the notice that shows, if any, before its time.
     public func hide() {
         hideWork?.cancel()
+        lasting = nil
         NSAnimationContext.runAnimationGroup {
             $0.duration = 0.25
             panel?.animator().alphaValue = 0

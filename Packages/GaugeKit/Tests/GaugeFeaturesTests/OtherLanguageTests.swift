@@ -4,6 +4,7 @@ import Testing
 @testable import BatteryFeature
 @testable import BluetoothFeature
 @testable import CPUFeature
+@testable import ClipboardFeature
 @testable import ClockFeature
 @testable import CopyTextFeature
 @testable import DiskFeature
@@ -30,6 +31,7 @@ struct OtherLanguageTests {
             ("MemoryFeature", .memoryFeature), ("NetworkFeature", .networkFeature),
             ("SensorsFeature", .sensorsFeature), ("SoundFeature", .soundFeature),
             ("SwitcherFeature", .switcherFeature), ("CopyTextFeature", .copyTextFeature),
+            ("ClipboardFeature", .clipboardFeature),
         ]
     }
 

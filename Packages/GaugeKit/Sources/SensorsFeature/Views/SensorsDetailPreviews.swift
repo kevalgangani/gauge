@@ -54,9 +54,9 @@ private struct SensorsDetailPreview: View {
     let model: SensorsModel
     private let inventory: SensorInventory
     private let sampleCount: Int
-    /// A throwaway suite, so previews never read or write the real settings.
+    /// In memory, so previews never read or write the real settings.
     let preferences = SensorsPreferences(
-        defaults: UserDefaults(suiteName: "preview.sensors.\(UUID())") ?? .standard)
+        defaults: PreviewDefaults.empty())
 
     init(reader: PreviewSensorReader, sampleCount: Int = 60) {
         self.sampleCount = sampleCount

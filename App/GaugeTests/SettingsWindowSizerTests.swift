@@ -9,7 +9,7 @@ import Testing
 /// Pins that the Settings window grows for a long dropdown and gets its own height back, with the
 /// app's own window and with a plain one.
 @MainActor
-@Suite(.serialized)
+@Suite(.showsNothing, .serialized)
 struct SettingsWindowSizerTests {
     /// What is free below the longer column: the same as above the preview, up to a whole point, and
     /// up to one more when a reading takes a little less room than the one the window grew for.

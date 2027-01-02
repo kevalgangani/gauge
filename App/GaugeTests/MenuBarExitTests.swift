@@ -12,7 +12,7 @@ import Testing
 /// left can start the app again: Gauge comes back after Quit, and a test run leaves a copy of whichever
 /// Debug build has the bundle id, with that build's settings.
 @MainActor
-@Suite(.serialized)
+@Suite(.showsNothing, .serialized)
 final class MenuBarExitTests {
     private let defaults = TestDefaults().defaults
     private let settings: SettingsStore

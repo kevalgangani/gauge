@@ -103,4 +103,29 @@ import Testing
             #expect(try await hour(store, "a").map(\.time) == [4])
         }
     }
+
+    /// SQLite itself refuses the write here, after the series got its id and before its row is in.
+    @Test func aWriteSQLiteRefusesChangesNothing() async throws {
+        try await withTemporaryDirectory { directory in
+            let store = try HistoryStore(directory: directory)
+            try await store.write([bucket("a", 0, 1)], flushedThrough: 2, now: 2)
+            let probe = try SQLiteProbe(fileURL(directory))
+            try probe.execute(
+                "CREATE TRIGGER refuse BEFORE INSERT ON sample BEGIN SELECT RAISE(ABORT, 'refused'); END;")
+            // 19 is SQLITE_CONSTRAINT, what a trigger's ABORT is reported as.
+            await #expect(throws: HistoryStoreError.sqlite(code: 19, message: "refused")) {
+                try await store.write([bucket("b", 2, 2)], flushedThrough: 4, now: 4)
+            }
+            // The file isn't damaged, so it is kept, and nothing of the write is in it.
+            #expect(try await hour(store, "a").map(\.time) == [0])
+            #expect(try probe.integers("SELECT COUNT(*) FROM series") == [1])
+            #expect(try await store.lastWriteTime() == 2)
+
+            try probe.execute("DROP TRIGGER refuse;")
+            try await store.write([bucket("b", 4, 3)], flushedThrough: 6, now: 6)
+            // The id "b" had in the refused write is forgotten, so its row is found under its name.
+            #expect(try probe.integers("SELECT COUNT(*) FROM sample JOIN series ON id = series WHERE key = 'b'") == [1])
+            #expect(try await hour(store, "b").map(\.time) == [4])
+        }
+    }
 }

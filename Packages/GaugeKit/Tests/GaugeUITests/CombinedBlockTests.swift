@@ -7,7 +7,7 @@ import Testing
 @testable import GaugeUI
 
 /// Pins one module's block of the Combined dropdown.
-@Suite(.survivesRunLoopStops) @MainActor struct CombinedBlockTests {
+@Suite(.showsNothing, .survivesRunLoopStops) @MainActor struct CombinedBlockTests {
     private final class Log { var opened = 0 }
 
     private let store = TestDefaults()

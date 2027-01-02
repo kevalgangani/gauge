@@ -10,7 +10,7 @@ import Testing
 
 /// Pins what the right-click menu and the title bar of a dropdown change in Settings.
 @MainActor
-@Suite(.serialized)
+@Suite(.showsNothing, .serialized)
 final class ItemMenuSettingsTests {
     private let defaults = TestDefaults().defaults
     private let settings: SettingsStore

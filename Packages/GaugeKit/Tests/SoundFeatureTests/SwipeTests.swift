@@ -14,7 +14,7 @@ enum RowFate: CaseIterable {
 extension WheelTests {
     /// Pins whose a swipe is, with the events a real trackpad sends: the fingers touch it, move and leave,
     /// and the momentum rolls on. And what a slider does when its app goes away under a drag.
-    @Suite(.serialized, .survivesRunLoopStops) @MainActor struct SwipeTests {
+    @Suite(.showsNothing, .serialized, .survivesRunLoopStops) @MainActor struct SwipeTests {
         private static let music = "com.apple.Music"
         private let sound = SampleSound()
 

@@ -50,18 +50,29 @@ def stripped(text, stand_in):
     return translations.PLACEHOLDER.sub(lambda found: "%" if found.group() == "%%" else stand_in, text)
 
 
-def pairs(line):
-    """Every (English, translation) of a line: itself, each plural form, each form of a substitution."""
-    english, translation = line["english"], line["translation"]
-    if isinstance(english, dict) and isinstance(translation, dict):
-        result = [(english["other"], value) for value in translation.values()]
-    elif isinstance(english, str) and isinstance(translation, str):
-        result = [(english, translation)]
-    else:
-        result = []
-    for part in line.get("substitutions", {}).values():
-        result += [(part["english"]["other"], value) for value in part["translation"].values()]
+def _forms(line):
+    """Every (category, English forms, translation) of a line: itself, with no category, or each plural form, and
+    each form of a substitution."""
+    parts = [(line["english"], line["translation"])]
+    parts += [(part["english"], part["translation"]) for part in line.get("substitutions", {}).values()]
+    result = []
+    for english, translation in parts:
+        if isinstance(english, dict) and isinstance(translation, dict):
+            result += [(category, english, value) for category, value in translation.items()]
+        elif isinstance(english, str) and isinstance(translation, str):
+            result.append((None, {"other": english}, translation))
     return result
+
+
+def _of_number(category, english):
+    """The English of a form's number. English has "one" and "other"; any other category, and the "other" of a
+    language without "one", stands for what English says with "other"."""
+    return english.get(category, english["other"])
+
+
+def pairs(line):
+    """Every (English, translation) of a line, each plural form with the English of its number."""
+    return [(_of_number(category, english), translation) for category, english, translation in _forms(line)]
 
 
 def shape(line, language):
@@ -83,15 +94,22 @@ def shape(line, language):
 
 
 def same(line, language):
-    """Text left in English."""
-    for english, translation in pairs(line):
-        words = re.search(r"[^\W\d_]{2,}", stripped(english, " "))
-        if words and translation.strip() == english.strip():
-            return [fail("same", "left in English: %r" % translation)]
+    """Text left in English. The finding of a plural form names the form, as in "same:one", so that an exception
+    for one form doesn't excuse the others. The English of the other number is never right: "number"."""
+    findings = []
+    for category, forms, translation in _forms(line):
+        english, said = _of_number(category, forms), translation.strip()
+        if not said or not re.search(r"[^\W\d_]{2,}", stripped(english, " ")):
+            continue
+        rule = "same:%s" % category if category else "same"
         native = NATIVE_LETTERS.get(language)
-        if words and native and translation.strip() and not re.search(native, translation):
-            return [warn("same", "has no letter of the language's script: %r" % translation)]
-    return []
+        if said == english.strip():
+            findings.append(fail(rule, "left in English: %r" % translation))
+        elif said in [form.strip() for form in forms.values()]:
+            findings.append(fail("number", "%r, for %s, is the English of the other number" % (translation, category)))
+        elif native and not re.search(native, translation):
+            findings.append(warn(rule, "has no letter of the language's script: %r" % translation))
+    return findings
 
 
 def _arguments(text):

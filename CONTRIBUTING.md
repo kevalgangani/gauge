@@ -29,9 +29,9 @@ The app has tests of its own, in `App/GaugeTests`:
 xcodebuild -project App/Gauge.xcodeproj -scheme Gauge CODE_SIGNING_ALLOWED=NO test
 ```
 
-Tests never save settings through macOS: use `TestDefaults`, not `UserDefaults(suiteName:)`. `HostedView` shows a view in a window that never appears, to read and press it, and `ViewRenderer` writes pictures to the folder `GAUGE_RENDER_DIR` names.
+Tests never save settings through macOS: use `TestDefaults`, not `UserDefaults(suiteName:)`. Never make or remove real settings domains, not even in a throwaway script: removing many at once uses up the open files of macOS's settings service, and then no app in your account can save its settings. `HostedView` shows a view in a window that never appears, to read and press it, and `ViewRenderer` writes pictures to the folder `GAUGE_RENDER_DIR` names.
 
-If you change how a dropdown or a Settings page looks, draw the pictures of the README and the website again with `python3 scripts/draw-docs-pictures.py --scratch ~/gauge-pictures`, and look at each.
+If you change how a dropdown, a Settings page or Clipboard's history looks, draw the pictures of the README and the website again with `python3 scripts/draw-docs-pictures.py --scratch ~/gauge-pictures`, and look at each. To draw only some, add `--only dropdowns`, `--only clipboard` or `--only settings`.
 
 Tests use Swift Testing (`import Testing`). Tests that need real hardware (SMC, HID sensors) are tagged `.hardware`; set `GAUGE_SKIP_HARDWARE=1` to skip them, as CI does on virtual machines. Mach and libproc calls work on VMs and are not tagged. Pure logic and models driven by fake readers must be unit-tested. New code needs tests (aim for 80% coverage of readers, models and core logic; views are excluded).
 
@@ -96,7 +96,7 @@ python3 scripts/translations.py import --work ~/gauge-texts
 
 If you change an English text, its translations have to be made again: the check names them, and the exported files have the old ones under "previous".
 
-**Add a language.** Open an issue first. It takes all of the roughly 900 texts, since a release fails on a missing one, and somebody who reads the language well.
+**Add a language.** Open an issue first. It takes all of the roughly 1,200 texts, since a release fails on a missing one, and somebody who reads the language well.
 
 1. Name it in `LANGUAGES` in `scripts/translations.py`, with its [plural categories](https://www.unicode.org/cldr/charts/latest/supplemental/language_plural_rules.html); in `WRONG_QUOTES` in `scripts/translation_rules.py`; in `REGIONS` in `scripts/draw-translations.py`; and in Xcode, in the project's Localizations and in `CFBundleLocalizations` in `App/Gauge/Info.plist`. `python3 scripts/test_check_translations.py` says what is missing; three of its tests count the languages.
 2. Export, translate, check and import, as above.
@@ -113,7 +113,7 @@ If you change an English text, its translations have to be made again: the check
 - Native look only: standard SwiftUI controls, SF Symbols, system fonts and semantic colors. No custom theming.
 - Never copy code, assets, names or data from closed-source apps.
 - Any new private or undocumented API must be isolated in `SystemKit`, fail gracefully, and be documented in [docs/PRIVATE_APIS.md](docs/PRIVATE_APIS.md).
-- No telemetry, and no network access except Sparkle's update check (after consent) and the opt-in public-address lookup in `NetworkFeature` (geojs.io). Don't add others.
+- No telemetry, and no network access except Sparkle's update check (after consent), the opt-in public-address lookup in `NetworkFeature` (geojs.io) and the opt-in link previews in `ClipboardFeature`. Don't add others.
 
 ## Workflow
 

@@ -84,6 +84,19 @@ class CheckTextsTests(unittest.TestCase):
         source = 'let kind = "Mouse"  // not a text: a key\nText("Gone missing")'
         self.assert_one(self.problems(source, {}), "Gone missing")
 
+    def test_a_statement_for_a_database_is_not_a_text(self):
+        source = '''
+        run("SELECT name FROM clips WHERE id = ?")
+        run("INSERT INTO clips(name) VALUES (?)")
+        run("PRAGMA user_version = \\(version)")
+        '''
+        self.assertEqual(self.problems(source, {}), [])
+
+    def test_a_text_that_starts_like_a_statement_is_one(self):
+        self.assert_one(self.problems('row(title: "Select a disk")', {}), "Select a disk")
+        self.assert_one(self.problems('row(title: "UPDATE available")', {}), "UPDATE available")
+        self.assert_one(self.problems('Text("SELECT name FROM clips")', {}), "SELECT name")
+
     def test_an_entry_translators_skip_needs_no_use(self):
         kept = entry(shouldTranslate=False)
         self.assertEqual(self.problems("", {"%@": kept}), [])

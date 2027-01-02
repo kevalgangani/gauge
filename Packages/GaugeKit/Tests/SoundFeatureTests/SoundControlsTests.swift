@@ -9,7 +9,7 @@ import Testing
 
 /// Pins the controls of Sound that a person uses with the mouse, the menu and the keyboard, one by one:
 /// each does what it says, once.
-@Suite(.serialized, .survivesRunLoopStops) @MainActor struct SoundControlsTests {
+@Suite(.showsNothing, .serialized, .survivesRunLoopStops) @MainActor struct SoundControlsTests {
     private static let music = "com.apple.Music"
     private let sound = SampleSound()
 
@@ -164,7 +164,8 @@ import Testing
         sound.monitor.preferences.finerVolumeSteps = true
         sound.monitor.preferences.volumeKeysNeedPermission = true
         let page = HostedView(form: sound.monitor.settingsSections(in: .options))
-        try #require(try await page.element("Open Accessibility Settings")).press { !opened.isEmpty }
+        let button = "Open \(String(localized: AccessibilityList.name)) Settings"
+        try #require(try await page.element(button)).press { !opened.isEmpty }
         #expect(opened == ["x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"])
     }
 

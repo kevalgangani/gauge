@@ -62,9 +62,9 @@ final class StatusBarController: NSObject {
     var isRebuildPending = false
     /// Shown only while no feature item is, so Settings and Quit stay reachable.
     private(set) var fallback: FallbackStatusItem?
-    /// The tool with an icon of its own, and that icon while it is shown.
-    var tool: (any MenuBarTool)? { didSet { followTool() } }
-    var toolItem: ToolStatusItem?
+    /// The tools with an icon of their own, and the icons that are shown, by ``MenuBarTool/menuBarID``.
+    var tools: [any MenuBarTool] = [] { didSet { followTools() } }
+    var toolItems: [String: ToolStatusItem] = [:]
     /// Whether Gauge is quitting and has taken its items out (``leaveMenuBar()``).
     private var hasLeftMenuBar = false
     private let settingsOpener = SettingsOpener()
@@ -102,6 +102,8 @@ final class StatusBarController: NSObject {
     private var wake: NotificationObservation?
     /// What the items' menus and dropdowns change in Settings.
     var itemActions = MenuBarItemActions()
+    /// Opens the Settings page of the tool with a menu bar id. ``SettingsModel`` provides it.
+    var openTool: @MainActor (_ menuBarID: String) -> Void = { _ in }
     /// Opens the menu that a status item was just given; tests pass one that only reads it.
     var openMenu: @MainActor (NSStatusItem) -> Void = { $0.button?.performClick(nil) }
     #if DEBUG
@@ -154,8 +156,9 @@ final class StatusBarController: NSObject {
     /// a second display in between, it crashes the app. The app's controller never goes; a test's does, on
     /// any thread.
     isolated deinit {
-        let others = [combined?.statusItem, fallback?.statusItem, toolItem?.statusItem].compactMap(\.self)
-        (entries.values.map(\.statusItem) + spacers.values + others).forEach(NSStatusBar.system.removeStatusItem)
+        let others = [combined?.statusItem, fallback?.statusItem].compactMap(\.self) + spacers.values
+        let tools = toolItems.values.map(\.statusItem)
+        (entries.values.map(\.statusItem) + tools + others).forEach(NSStatusBar.system.removeStatusItem)
     }
 
     /// Opens Settings in front of other apps, from AppKit code, at `page` if given.
@@ -181,7 +184,7 @@ final class StatusBarController: NSObject {
         #if DEBUG
             defer { openDemoDropdownIfAsked() }
         #endif
-        let instances = MenuBarLayout.instances(features: features, settings: settings, tool: tool)
+        let instances = MenuBarLayout.instances(features: features, settings: settings, tools: tools)
         let running = startedFeatures
         runFeatures(for: instances)
         closeDropdowns(showingAnyOf: running.subtracting(startedFeatures))
@@ -258,8 +261,8 @@ final class StatusBarController: NSObject {
         removed.forEach(remove)
         spacers.values.forEach(NSStatusBar.system.removeStatusItem)
         spacers = [:]
-        toolItem?.remove()
-        toolItem = nil
+        for item in toolItems.values { item.remove() }
+        toolItems = [:]
         removeCombined()
     }
 
@@ -334,7 +337,7 @@ final class StatusBarController: NSObject {
 extension StatusBarController {
     /// Whether anything of Gauge's is in the menu bar.
     var isInMenuBar: Bool {
-        fallback != nil || combined != nil || !entries.isEmpty || !spacers.isEmpty || toolItem != nil
+        fallback != nil || combined != nil || !entries.isEmpty || !spacers.isEmpty || !toolItems.isEmpty
     }
 
     /// Takes every item out of the menu bar for good, because Gauge is about to quit.

@@ -8,7 +8,7 @@ import Testing
 
 /// Pins the drawn Welcome window: its cards, Continue, the red button and what ends with it.
 @MainActor
-@Suite(.serialized)
+@Suite(.showsNothing, .serialized)
 final class WelcomeWindowTests: WelcomeTestCase {
     private var shown: [NSWindow] = []
 
@@ -18,6 +18,8 @@ final class WelcomeWindowTests: WelcomeTestCase {
             makeModel: { [unowned self] in makeModel(features) },
             bringToFront: { [unowned self] window in
                 window.setFrameOrigin(CGPoint(x: -6000, y: 200))
+                // macOS can move it back onto a screen.
+                window.alphaValue = 0
                 window.orderFrontRegardless()
                 shown.append(window)
             })

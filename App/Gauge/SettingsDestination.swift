@@ -9,6 +9,7 @@ enum SettingsDestination: Hashable {
     case combined
     case appSwitcher
     case copyText
+    case clipboard
     case about
 
     /// A row of the sidebar.
@@ -18,7 +19,13 @@ enum SettingsDestination: Hashable {
         case combined
         case appSwitcher
         case copyText
+        case clipboard
         case about
+
+        /// The page of the tool with `menuBarID`: Copy Text's for any id it doesn't know.
+        static func tool(_ menuBarID: String) -> Page {
+            menuBarID == "tool.clipboard" ? .clipboard : .copyText
+        }
     }
 
     /// The page, whichever tab of it is open.
@@ -29,6 +36,7 @@ enum SettingsDestination: Hashable {
         case .combined: .combined
         case .appSwitcher: .appSwitcher
         case .copyText: .copyText
+        case .clipboard: .clipboard
         case .about: .about
         }
     }
@@ -81,6 +89,7 @@ extension SettingsModel {
         case .combined: destination = .combined
         case .appSwitcher: destination = .appSwitcher
         case .copyText: destination = .copyText
+        case .clipboard: destination = .clipboard
         case .about: destination = .about
         case .module(let id):
             guard case .module(_, let tab) = destination else {

@@ -11,7 +11,7 @@ import Testing
 /// Pins the Combined page: the readings it lists and offers, their styles, looks and order, and
 /// the modules its dropdown stacks.
 @MainActor
-@Suite(.serialized)
+@Suite(.showsNothing, .serialized)
 final class CombinedSettingsTests {
     private let defaults = TestDefaults().defaults
     private let settings: SettingsStore

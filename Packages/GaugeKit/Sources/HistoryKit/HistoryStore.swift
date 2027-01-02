@@ -1,5 +1,6 @@
 import Foundation
 import GaugeCore
+import SQLiteKit
 import os
 
 /// One stored bucket of one series, as the recorder hands it to the store.
@@ -323,7 +324,7 @@ public actor HistoryStore: HistoryStoring {
                 injectedFault = nil
                 throw fault
             }
-            return try body(database)
+            return try HistoryStoreError.translating { try body(database) }
         } catch {
             seriesIDs = [:]
             if let error = error as? HistoryStoreError, error.isCorruption { replaceCorruptDatabase(after: error) }

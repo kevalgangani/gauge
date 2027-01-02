@@ -6,7 +6,7 @@ import Testing
 
 /// Pins that a list in Settings can be reordered without a mouse, with the keys themselves: its handles
 /// take the keyboard, and the arrow keys move their row.
-@Suite(.serialized) @MainActor struct ReorderableListKeysTests {
+@Suite(.showsNothing, .serialized) @MainActor struct ReorderableListKeysTests {
     @Test func theArrowKeysMoveTheRowOfTheHandle() async throws {
         try await pressing([
             (.down, "two one three"), (.down, "two three one"), (.down, "two three one"), (.up, "two one three"),

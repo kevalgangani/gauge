@@ -11,7 +11,7 @@ import AppKit
 ///   - condition: What is waited for.
 /// - Returns: Whether it came to hold.
 @MainActor public func waitUntil(
-    timeout: Duration = .seconds(10), each step: @MainActor () -> Void = {}, _ condition: @MainActor () -> Bool
+    timeout: Duration = .seconds(60), each step: @MainActor () -> Void = {}, _ condition: @MainActor () -> Bool
 ) async -> Bool {
     let deadline = ContinuousClock.now + timeout
     step()

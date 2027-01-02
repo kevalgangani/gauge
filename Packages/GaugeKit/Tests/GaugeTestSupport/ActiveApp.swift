@@ -8,6 +8,9 @@ public enum ActiveApp {
     public final class Window: NSWindow {
         override public var isKeyWindow: Bool { true }
         override public var canBecomeKey: Bool { true }
+
+        /// With a title, macOS would bring it onto a screen when it is shown.
+        override public func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect { frameRect }
     }
 
     /// How many tests pretend at the moment, and the real answer to put back after the last one.
@@ -57,13 +60,13 @@ public enum ActiveApp {
         if let event { window.sendEvent(event) }
     }
 
-    /// Clicks at `point` in `window`.
+    /// Clicks at `point` in `window`, and waits for what comes of it.
+    ///
+    /// Nothing runs between the press and the release. Suites run at the same time, and while the button is down in one
+    /// window, SwiftUI passes over a press in another: the drag or click of another test would be lost.
     public static func click(_ point: CGPoint, in window: NSWindow) async throws {
-        for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
-            send(type, at: point, to: window)
-            try await Task.sleep(for: .milliseconds(50))
-        }
-        try await Task.sleep(for: .milliseconds(200))
+        clickAtOnce(point, in: window)
+        try await Task.sleep(for: .milliseconds(300))
     }
 
     /// Clicks at `point` in `window`, which ``show(_:)`` put on screen, without any waiting: a button has

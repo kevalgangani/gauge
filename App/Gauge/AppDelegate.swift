@@ -3,6 +3,7 @@ import GaugeCore
 import GaugeFeatures
 import GaugeUI
 import HistoryKit
+import HotkeyKit
 import OSLog
 
 /// Owns the app's long-lived objects and starts sampling once launch finishes.
@@ -20,6 +21,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let appSwitcher: any SettingsTool
     /// Copies text from the screen, by its shortcut or its menu bar icon.
     let copyText: any MenuBarTool
+    /// Keeps what is copied, to find and paste it again.
+    let clipboard: any MenuBarTool
     private let settings: SettingsStore
     private let sampler: Sampler
     private let statusBarController: StatusBarController
@@ -32,7 +35,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Records history in the background. It opens its store off the main actor, and only
     /// while history is on, so it may not be available yet (`isAvailable`).
     let historyRecorder: HistoryRecorder
-    /// Waits up to 2 s for the last history flush when Gauge quits.
+    /// Waits up to 2 s for what is still being saved when Gauge quits.
     private let terminationFlush = TerminationFlush(timeout: .seconds(2))
 
     private nonisolated static let logger = Log.logger(category: "history")
@@ -52,8 +55,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         self.statusBarController = controller
         let copyText = FeatureRegistry.makeCopyText()
         self.copyText = copyText
+        let clipboard = FeatureRegistry.makeClipboard(
+            directory: Self.clipboardDirectory(), giveBackFocus: { [weak controller] in controller?.giveBackFocus() },
+            openSettings: { [weak controller] in controller?.openTool("tool.clipboard") })
+        self.clipboard = clipboard
+        let tools = [copyText, clipboard]
         let hotkeys = DropdownHotkeys(
-            featureIDs: features.map(\.featureID), shortcuts: features.flatMap(\.shortcuts) + copyText.shortcuts)
+            featureIDs: features.map(\.featureID),
+            shortcuts: features.flatMap(\.shortcuts) + tools.flatMap(\.shortcuts))
         hotkeys.answerShortcutTexts(of: features)
         self.dropdownHotkeys = hotkeys
         self.historyRecorder = historyRecorder
@@ -61,7 +70,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let settingsModel = SettingsModel(
             features: features, settings: settings, sampler: sampler, controller: controller,
             historyRecorder: historyRecorder)
-        settingsModel.toolShortcuts = copyText.shortcuts.map { .init(shortcut: $0, appearance: .copyText) }
+        settingsModel.toolShortcuts = tools.flatMap { tool in
+            tool.shortcuts.map { .init(shortcut: $0, appearance: .tool(tool.menuBarID), toolName: tool.menuBarTitle) }
+        }
         self.settingsModel = settingsModel
         let notifier = Self.makeAlertNotifier()
         self.alerts = AlertCenter(controller: controller, notifier: notifier)
@@ -86,8 +97,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             applyDemoAppearance()
         #endif
         if !TestHost.isRunning {
-            statusBarController.tool = copyText
+            statusBarController.tools = [copyText, clipboard]
             settingsModel.refreshEntries()
+            setClipboardHotkeysOnceOn()
         }
         if statusBarController.isWaitingForWelcome {
             // First launch: the menu bar items appear when the user finishes Welcome.
@@ -97,7 +109,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         alerts.start(sampler: sampler) { [weak settingsModel] in settingsModel?.open($0) }
         sampler.start()
-        if !TestHost.isRunning { appSwitcher.apply() }
+        if !TestHost.isRunning {
+            appSwitcher.apply()
+            clipboard.apply()
+        }
         dropdownHotkeys.register { [weak statusBarController] featureID in
             statusBarController?.toggleDropdown(featureID: featureID)
         } toggleCombined: { [weak statusBarController] in
@@ -113,6 +128,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         updater.start()
         observeSleepAndWake()
         if TestHost.isRunning { TestHost.leavesMenuBar(of: statusBarController) }
+    }
+
+    /// Gives Clipboard's shortcuts their keys the first time it is on. Not under unit tests, as they are saved.
+    private func setClipboardHotkeysOnceOn() {
+        DefaultToolHotkeys.whenOn { [clipboard] in
+            clipboard.isEnabled
+        } run: { [dropdownHotkeys, appSwitcher] in
+            DefaultToolHotkeys.setOnce(
+                store: HotkeyCenter.shared, defaults: .standard, names: dropdownHotkeys.names,
+                inUse: FeatureRegistry.ownHotkeys(of: appSwitcher))
+            dropdownHotkeys.refresh()
+        }
     }
 
     /// Notifications through macOS, or none at all under unit tests, which must neither show one
@@ -175,6 +202,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             applicationSupport: applicationSupport, bundleID: Bundle.main.bundleIdentifier)
     }
 
+    /// The folder where Clipboard keeps what is copied, beside the history. Nil under unit tests, so they never read
+    /// the user's clipboard or open what was saved of it, and (logged) if there can be none.
+    private nonisolated static func clipboardDirectory() -> URL? {
+        guard !TestHost.isRunning else { return nil }
+        do {
+            // not a text: a folder
+            return try historyDirectory().appendingPathComponent("Clipboard", isDirectory: true)
+        } catch {
+            logger.error("No folder for the clipboard: \(String(describing: error), privacy: .public)")
+            return nil
+        }
+    }
+
     private func observeSleepAndWake() {
         let center = NSWorkspace.shared.notificationCenter
         center.addObserver(
@@ -191,13 +231,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         historyRecorder.systemDidWake()
     }
 
-    /// Leaves the menu bar and writes buffered history before quitting, waiting at most 2 s. The reply
-    /// always comes on a later turn of the run loop, which `leaveMenuBar` needs.
+    /// Leaves the menu bar, and writes buffered history and the last copy before quitting, waiting at most 2 s.
+    /// The reply always comes on a later turn of the run loop, which `leaveMenuBar` needs.
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         statusBarController.leaveMenuBar()
         return terminationFlush.begin(
-            flush: { [historyRecorder] in await historyRecorder.flush() },
+            flush: { [historyRecorder, copyText, clipboard] in
+                await Self.flush([copyText, clipboard]) { await historyRecorder.flush() }
+            },
             reply: { NSApp.reply(toApplicationShouldTerminate: true) })
+    }
+
+    /// Has `tools` and the history save what they still have to, all at once: each has the whole time.
+    static func flush(_ tools: [any MenuBarTool], history: @MainActor () async -> Void) async {
+        let flushes = tools.map { tool in Task { await tool.flush() } }
+        await history()
+        for flush in flushes { await flush.value }
     }
 
     /// Opening Gauge again (Finder, Spotlight, the Dock) shows Settings, so the user can

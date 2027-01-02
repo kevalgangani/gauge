@@ -58,13 +58,13 @@ public struct MenuBarInstance: Identifiable {
 public enum MenuBarLayout {
     /// Every instance of every item of the available features (including those of modules
     /// that are off and of devices that are away, which are not shown), then the spacers,
-    /// the icon of `tool` if it has one (shown while the tool is on) and, while it is on, the
+    /// the icons of `tools` that have one (each shown while its tool is on) and, while it is on, the
     /// Combined item (shown when it has a reading to draw), in the saved menu bar order. Without a
     /// saved order they follow feature order, each item's instances in the order they were added.
     ///
     /// `choices` are applied to the saved settings, without saving them.
     public static func instances(
-        features: [any Feature], settings: SettingsStore, tool: (any MenuBarTool)? = nil,
+        features: [any Feature], settings: SettingsStore, tools: [any MenuBarTool] = [],
         choosing choices: MenuBarChoices = MenuBarChoices()
     ) -> [MenuBarInstance] {
         var instances: [MenuBarInstance] = []
@@ -81,7 +81,7 @@ public enum MenuBarLayout {
             }
         }
         instances += settings.spacerIDs.map { MenuBarInstance(id: $0, content: .spacer, isShown: true) }
-        if let tool, tool.isInMenuBar {
+        for tool in tools where tool.isInMenuBar {
             instances.append(MenuBarInstance(id: tool.menuBarID, content: .tool(tool), isShown: tool.isEnabled))
         }
         if choices.isCombinedOn ?? settings.isCombinedEnabled {

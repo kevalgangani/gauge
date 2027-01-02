@@ -11,7 +11,7 @@ import Testing
 /// Pins which features hear that their dropdown opened and closed while monitoring is paused: only
 /// those that go on then, and always both or neither.
 @MainActor
-@Suite(.serialized)
+@Suite(.showsNothing, .serialized)
 final class PausedDropdownTests {
     private let defaults = TestDefaults().defaults
     private let settings: SettingsStore

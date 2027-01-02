@@ -103,11 +103,11 @@ import Testing
     /// Only while macOS doesn't let Gauge change the keys.
     @Test func aMissingPermissionIsExplained() async throws {
         let sound = SampleSound(saved: ["sound.finerVolumeSteps": true])
-        let text = "Allow Gauge under Accessibility, then turn this off and on again."
+        let text = "Allow Gauge under \(String(localized: AccessibilityList.name)), then turn this off and on again."
         #expect(try await !texts(options(sound)).contains(text))
         sound.monitor.preferences.volumeKeysNeedPermission = true
         let shown = try await texts(options(sound))
-        #expect(shown.contains(text) && shown.contains("Open Accessibility Settings"))
+        #expect(shown.contains(text) && shown.contains("Open \(String(localized: AccessibilityList.name)) Settings"))
     }
 
     @Test func soundEffectsNameTheirOutput() async throws {

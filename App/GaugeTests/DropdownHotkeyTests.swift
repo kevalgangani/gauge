@@ -16,7 +16,7 @@ import Testing
 /// order, else the first related module that shows one, else nowhere, and the same while
 /// monitoring is paused.
 @MainActor
-@Suite(.serialized)
+@Suite(.showsNothing, .serialized)
 final class DropdownHotkeyTests {
     private let defaults = TestDefaults().defaults
     private let settings: SettingsStore
@@ -47,6 +47,34 @@ final class DropdownHotkeyTests {
             tool.isEnabled = isEnabled
             #expect(await waitUntil { names == (isEnabled ? ["tool.act"] : []) })
         }
+    }
+
+    /// Both of Clipboard's are recorded in Settings and refuse keys that are taken.
+    @Test func theAppKnowsTheShortcutsOfEveryTool() {
+        let app = AppDelegate()
+        let ids = ["copyText.area", "clipboard.show", "clipboard.pasteNext"]
+        #expect(app.dropdownHotkeys.names.suffix(3) == ids[...])
+        #expect(app.settingsModel.toolShortcuts.map(\.id) == ids)
+        #expect(
+            app.settingsModel.toolShortcuts.map(\.appearance.symbolName) == [
+                "text.viewfinder", "clipboard", "clipboard",
+            ])
+    }
+
+    /// "Show History" alone could be anything's. A tool with one shortcut of its own name needs no more.
+    @Test func aToolsShortcutIsCalledAfterTheTool() {
+        let model = AppDelegate().settingsModel
+        #expect(
+            model.actionShortcuts.suffix(3).map { String(localized: $0.title) } == [
+                "Copy Text", "Clipboard: Show History", "Clipboard: Paste Next from Queue",
+            ])
+        let keys = Hotkey(carbonKeyCode: kVK_ANSI_V, carbonModifiers: cmdKey | shiftKey)
+        #expect(
+            model.shortcutIsTaken(keys, by: "clipboard.show")
+                == "\(keys.displayText) is already the shortcut for Clipboard: Show History.")
+        #expect(
+            model.shortcutIsTaken(keys, by: "copyText.area")
+                == "\(keys.displayText) is already the shortcut for Copy Text.")
     }
 
     /// A shortcut is saved under its name, so one that lost its name would do nothing and still keep

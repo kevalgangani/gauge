@@ -1,6 +1,7 @@
 import Foundation
 
-/// A ``SettingsTool`` with an icon of its own in the menu bar, whose click opens a menu.
+/// A ``SettingsTool`` with an icon of its own in the menu bar. A click opens its menu, or runs its
+/// ``primaryAction`` if it has one.
 @MainActor
 public protocol MenuBarTool: SettingsTool {
     /// Whether the icon is in the menu bar while the tool is on. Observable, as `isEnabled` must be too: the icon
@@ -14,6 +15,19 @@ public protocol MenuBarTool: SettingsTool {
     var menuBarTitle: LocalizedStringResource { get }
     /// The menu's lines, read each time it opens. The app adds the one that opens Settings.
     var menu: [ToolMenuEntry] { get }
+    /// What a click on the icon does; the menu then opens on a right click or Control-click. Nil, the default, for
+    /// a tool whose menu opens on any click. Whether there is one is read when the icon comes up.
+    var primaryAction: (@MainActor () -> Void)? { get }
+    /// Whether the icon is dimmed, as when the tool is on but can't do its work now. Observable, as `isInMenuBar`
+    /// is. False by default.
+    var isMenuBarDimmed: Bool { get }
+}
+
+extension MenuBarTool {
+    /// None: a click opens the menu.
+    public var primaryAction: (@MainActor () -> Void)? { nil }
+    /// Never dimmed.
+    public var isMenuBarDimmed: Bool { false }
 }
 
 /// One line of a ``MenuBarTool``'s menu.

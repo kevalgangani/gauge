@@ -10,7 +10,7 @@ import Testing
 
 /// Pins which shortcuts the sheet lists, and that each row edits the one saved under the name it had
 /// in 1.7.0.
-@Suite(.serialized) @MainActor struct ShortcutsSheetTests {
+@Suite(.showsNothing, .serialized) @MainActor struct ShortcutsSheetTests {
     private let bench: AppPageBench
 
     init() {
@@ -36,6 +36,12 @@ import Testing
     @Test func everyShortcutHasARow() async throws {
         #expect(
             try await rows().map(\.title) == ["cpu", "memory", "sound", "Combined", "Next Sound Output", "Mic Mute"])
+    }
+
+    @Test func aToolsShortcutsNameTheTool() async throws {
+        let shortcut = FeatureShortcut(id: "clipboard.show", title: "Show History") {}
+        bench.model.toolShortcuts = [.init(shortcut: shortcut, appearance: .clipboard, toolName: "Clipboard")]
+        #expect(try await rows().map(\.title).last == "Clipboard: Show History")
     }
 
     @Test func eachRowShowsTheShortcutSavedUnderItsName() async throws {

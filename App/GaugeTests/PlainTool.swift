@@ -10,8 +10,19 @@ final class PlainTool: MenuBarTool {
     var tabs: [SettingsToolTab] { [] }
     func apply() {}
     var isInMenuBar = true
-    let menuBarID = "tool.plain"
+    let menuBarID: String
     let menuBarSymbolName = "text.viewfinder"
     let menuBarTitle: LocalizedStringResource = "Copy Text"
     var menu: [ToolMenuEntry] = []
+    var primaryAction: (@MainActor () -> Void)?
+    var isMenuBarDimmed = false
+    var isSettingUp = false
+    var setup: AnyView { AnyView(Text(verbatim: "Setup")) }
+    /// Happens when Gauge quits.
+    var whileFlushing: () async -> Void = {}
+    func flush() async { await whileFlushing() }
+
+    init(menuBarID: String = "tool.plain") {
+        self.menuBarID = menuBarID
+    }
 }

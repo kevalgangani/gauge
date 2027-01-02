@@ -12,7 +12,7 @@ import Testing
 /// Pins the list of a module's menu bar items in Settings: what a style of the grid does to the
 /// item it is picked for, what Add Item adds, and which row stays selected.
 @MainActor
-@Suite(.serialized)
+@Suite(.showsNothing, .serialized)
 final class ItemEditorTests {
     private let defaults = TestDefaults().defaults
     private let settings: SettingsStore

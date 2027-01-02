@@ -10,7 +10,7 @@ import Testing
 
 /// Pins the menu a right click on a menu bar item opens.
 @MainActor
-@Suite(.serialized)
+@Suite(.showsNothing, .serialized)
 final class StatusItemMenuTests {
     private let defaults = TestDefaults().defaults
     private let settings: SettingsStore
@@ -116,17 +116,6 @@ final class StatusItemMenuTests {
             ])
     }
 
-    /// Makes `type` the event being handled, as when macOS sends a click to the app.
-    private func handle(_ type: NSEvent.EventType, flags: NSEvent.ModifierFlags = []) throws {
-        let event = try #require(
-            NSEvent.mouseEvent(
-                with: type, location: .zero, modifierFlags: flags, timestamp: 0, windowNumber: 0, context: nil,
-                eventNumber: 0, clickCount: 1, pressure: 0))
-        NSApp.postEvent(event, atStart: true)
-        _ = NSApp.nextEvent(matching: .any, until: .now + 1, inMode: .default, dequeue: true)
-        #expect(NSApp.currentEvent?.type == type)
-    }
-
     /// From the click to what the lines do, all but macOS drawing the menu.
     @Test(arguments: [NSEvent.EventType.rightMouseUp, .leftMouseUp])
     func aRightOrControlClickOpensAMenuThatWorks(type: NSEvent.EventType) async throws {
@@ -138,7 +127,7 @@ final class StatusItemMenuTests {
         controller.itemActions.hide = { hidden.append($0) }
         let statusItem = try #require(controller.entries["main"]?.statusItem)
         let button = try #require(statusItem.button)
-        try handle(type, flags: type == .leftMouseUp ? .control : [])
+        try HandledClick.handle(type, flags: type == .leftMouseUp ? .control : [])
         button.sendAction(button.action, to: button.target)
         let menu = try #require(opened.first)
         func choose(_ title: String) throws {
@@ -153,7 +142,7 @@ final class StatusItemMenuTests {
         #expect(await waitUntil { hidden == ["main"] })
         // The menu is only there for that click: the next one opens the dropdown.
         #expect(opened.count == 1 && statusItem.menu == nil)
-        try handle(.leftMouseUp)
+        try HandledClick.handle(.leftMouseUp)
         button.sendAction(button.action, to: button.target)
         #expect(opened.count == 1)
         #expect(controller.shownDropdownIDs == ["main"])

@@ -25,9 +25,19 @@ struct SettingsPageAppearance {
         title: Text("Copy Text"), symbolName: "text.viewfinder", tint: .teal,
         description: Text("Choose an area of the screen, and its text is on the clipboard."))
 
+    static let clipboard = SettingsPageAppearance(
+        title: Text("Clipboard"), symbolName: "clipboard",
+        tint: Color(red: 224 / 255, green: 138 / 255, blue: 0),
+        description: Text("Everything you copy, to find and paste again. It stays on this Mac."))
+
     static let about = SettingsPageAppearance(
         title: Text("About"), symbolName: "gauge.about", tint: .gray,
         description: Text("Version, licence, source code and updates."))
+
+    /// The page of the tool with `menuBarID`, as ``SettingsDestination/Page/tool(_:)`` has it.
+    static func tool(_ menuBarID: String) -> SettingsPageAppearance {
+        SettingsDestination.Page.tool(menuBarID) == .clipboard ? .clipboard : .copyText
+    }
 
     /// A menu bar item, as the item describes itself.
     static func item(_ item: MenuBarItem) -> SettingsPageAppearance {

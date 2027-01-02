@@ -1,4 +1,5 @@
 import AppKit
+import GaugeTestSupport
 import GaugeUI
 import Testing
 
@@ -6,7 +7,7 @@ import Testing
 
 /// Pins when Gauge is a normal app, with a Dock icon: while Settings or the history window is open.
 @MainActor
-@Suite struct DockPresenceTests {
+@Suite(.showsNothing) struct DockPresenceTests {
     /// A window that counts as open without being seen.
     private func makeWindow() -> NSWindow {
         let window = NSWindow(contentRect: .zero, styleMask: [.titled, .closable], backing: .buffered, defer: true)
@@ -139,6 +140,8 @@ private final class PolicyRecord {
         },
         bringToFront: { [weak self] window in
             self?.policyWhenShown = self?.policy
+            // The history window is the app's own, and nobody is to see it.
+            window.alphaValue = 0
             window.orderBack(nil)
         },
         time: DockPresence.Time(

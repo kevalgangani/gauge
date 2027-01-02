@@ -62,9 +62,33 @@ class RuleTests(unittest.TestCase):
         self.right(("ja", FILES, {"other": "%lld個"}), ("de", FILES, {"one": "%lld Datei", "other": "%lld Dateien"}))
 
     def test_nothing_is_left_in_english(self):
-        self.wrong(rules.same, "same", ("de", "Quit Gauge", "Quit Gauge"), ("ja", FILES, {"other": "%lld files"}))
+        self.wrong(rules.same, "same", ("de", "Quit Gauge", "Quit Gauge"))
+        self.wrong(rules.same, "same:other", ("ja", FILES, {"other": "%lld files"}))
         self.assertEqual(self.found(rules.same, "ja", "Quit Gauge", "Quit the Gauge"), [("warn", "same")])
         self.assertEqual(self.found(rules.same, "de", "%@, %@", "%@, %@"), [])
+
+    def test_each_plural_form_is_held_against_both_english_ones(self):
+        """The English plural is left in the form for one as easily as the singular, and the other way round."""
+        self.wrong(rules.same, "same:one", ("de", FILES, {"one": "%lld file", "other": "%lld Dateien"}))
+        self.wrong(rules.same, "number", ("de", FILES, {"one": "%lld files", "other": "%lld Dateien"}),
+                   ("de", FILES, {"one": "%lld Datei", "other": "%lld file"}), ("ja", FILES, {"other": "%lld file"}))
+        part = {"count": {"english": FILES, "translation": {"one": "%lld files", "other": "%lld files"}}}
+        found = rules.same(line("%1$@: %2$#@count@", "%1$@: %2$#@count@", substitutions=part), "de")
+        self.assertEqual([name for _, name, _ in found], ["number", "same:other"])
+
+    def test_an_exception_excuses_only_the_form_it_names(self):
+        """Portuguese says "item" too, but not "items"."""
+        items = {"one": "%lld item", "other": "%lld items"}
+
+        def failures(one, other, rule):
+            text = line(items, {"one": one, "many": "%lld de itens", "other": other})
+            with contextlib.redirect_stdout(io.StringIO()):
+                return check.report("pt-BR", check.check_language([text], "pt-BR", {}), {("pt-BR", rule, "%lld items")})
+
+        self.assertEqual(failures("%lld item", "%lld itens", "same:one"), (0, 0))
+        self.assertEqual(failures("%lld item", "%lld items", "same:one"), (1, 0))
+        self.assertEqual(failures("%lld items", "%lld itens", "same:one"), (1, 0))
+        self.assertEqual(failures("%lld item", "%lld itens", "same"), (1, 0))
 
     def test_placeholders_stay(self):
         self.wrong(
@@ -82,6 +106,25 @@ class RuleTests(unittest.TestCase):
         for translation in ("%2$lld in %1$@", "%1$@: %2$lld"):
             self.assertEqual(self.found(rules.placeholders, "de", "%@ of %lld", translation), [])
         self.assertEqual(self.found(rules.placeholders, "de", "%@ of %@", "%2$@ von %1$@"), [])
+
+    def test_each_plural_form_is_held_against_the_english_of_its_number(self):
+        """A form takes the number where the English form does, and not where it says it in words."""
+        moved = {"one": "The selected file goes into it.", "other": "The %lld selected files go into it."}
+        self.right(
+            ("de", moved, {"one": "Die ausgewählte Datei kommt hinein.", "other": "Die %lld Dateien kommen hinein."}),
+            ("fr", moved, {"one": "Le fichier y va.", "many": "Les %lld fichiers y vont.",
+                           "other": "Les %lld fichiers y vont."}),
+            ("ja", moved, {"other": "%lld項目が入ります。"}))
+        self.wrong(
+            rules.placeholders, "placeholders",
+            ("de", moved, {"one": "%lld Datei kommt hinein.", "other": "Die %lld Dateien kommen hinein."}),
+            ("de", moved, {"one": "Die Datei kommt hinein.", "other": "Die Dateien kommen hinein."}),
+            ("fr", moved, {"one": "Le fichier y va.", "many": "Les fichiers y vont.",
+                           "other": "Les %lld fichiers y vont."}))
+        part = {"count": {"english": {"one": "a file", "other": "%arg files"},
+                          "translation": {"one": "eine Datei", "other": "%arg Dateien"}}}
+        text = line("%1$@: %2$#@count@", "%1$@: %2$#@count@", substitutions=part)
+        self.assertEqual(rules.placeholders(text, "de"), [])
 
     def test_substitution_keeps_its_arg(self):
         part = {"count": {"english": {"one": "%arg", "other": "%arg"}, "translation": {"one": "n", "other": "%arg"}}}

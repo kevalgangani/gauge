@@ -6,7 +6,7 @@ import Testing
 
 /// Pins how the switcher closes Gauge's own windows: AppKit animates both, in a loop of its own that
 /// must not run inside the switcher's task.
-@Suite(.serialized) @MainActor struct OwnWindowClosingTests {
+@Suite(.showsNothing, .serialized) @MainActor struct OwnWindowClosingTests {
     private let desk = RealWindowDesk { _ in nil }
 
     @Test func aWindowIsClosedOutsideOfTheTask() async throws {

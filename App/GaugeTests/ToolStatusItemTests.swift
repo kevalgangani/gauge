@@ -1,4 +1,5 @@
 import AppKit
+import GaugeTestSupport
 import GaugeUI
 import HotkeyKit
 import Testing
@@ -7,7 +8,7 @@ import Testing
 
 /// Pins the menu bar icon of a tool: when it is there, and what its menu has.
 @MainActor
-@Suite(.serialized)
+@Suite(.showsNothing, .serialized)
 struct ToolStatusItemTests {
     private let tool = PlainTool()
 

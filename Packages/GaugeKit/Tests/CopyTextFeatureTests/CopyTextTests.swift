@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import GaugeTestSupport
 import GaugeUI
@@ -61,6 +62,28 @@ import Testing
         await tool().run()
         #expect(mac.log == ["choose", "copy Hello", "discard"])
         #expect(mac.notices == [.copied("Hello")])
+    }
+
+    /// Whoever keeps what is copied can say where it came from.
+    @Test func whatItCopiesSaysItIsFromGauge() throws {
+        let board = NSPasteboard.withUniqueName()
+        defer { board.releaseGlobally() }
+        let source = NSPasteboard.PasteboardType("org.nspasteboard.source")
+        CopyText.copy("Hello", to: board, from: "com.example.gauge")
+        #expect(board.string(forType: .string) == "Hello")
+        #expect(board.string(forType: source) == "com.example.gauge")
+
+        let picture = FileManager.default.temporaryDirectory.appending(path: "gauge-\(UUID().uuidString).png")
+        try Data([1]).write(to: picture)
+        defer { try? FileManager.default.removeItem(at: picture) }
+        #expect(Screenshot.copy(picture, to: board, from: "com.example.gauge"))
+        #expect(board.data(forType: .png) == Data([1]))
+        #expect(board.string(forType: .string) == nil)
+        #expect(board.string(forType: source) == "com.example.gauge")
+
+        // Without being told, it is the app that runs.
+        CopyText.copy("Hello", to: board)
+        #expect(board.string(forType: source) == Bundle.main.bundleIdentifier)
     }
 
     /// Each time anew: nothing of the last time is in the way.
@@ -195,6 +218,14 @@ import Testing
             #expect(words.contains { $0.unicodeScalars.allSatisfy { script.contains($0.value) } })
         }
         #expect(TextReadingHelper.sampleWord("/made-up/area.png") == nil)
+    }
+
+    /// The same words, but nothing of the copied text: it can be a password, and others can be near.
+    @Test func voiceOverSaysTheNotice() throws {
+        #expect(CopyTextNotice.copied("\n Gate 12 \nB").spoken.text == "Text copied")
+        #expect(CopyTextNotice.nothing.spoken.text == "No text found")
+        #expect(CopyTextNotice.reading.spoken.text == "Reading the text… The first time, macOS needs up to a minute.")
+        #expect(CopyTextNotice.reading.spoken.waits && !CopyTextNotice.nothing.spoken.waits)
     }
 
     /// However long the text, the notice has room on the screen.

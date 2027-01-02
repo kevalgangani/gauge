@@ -111,7 +111,7 @@ extension StatusBarController {
 
 extension NSEvent {
     /// Whether this click asks for a menu: with the right button, or with Control held down.
-    fileprivate var opensMenu: Bool {
+    var opensMenu: Bool {
         switch type {
         case .rightMouseDown, .rightMouseUp: true
         case .leftMouseDown, .leftMouseUp: modifierFlags.contains(.control)

@@ -1,4 +1,5 @@
 import GaugeCore
+import SQLiteKit
 
 /// The history database's schema (spec §5.2) and its version handling (spec §5.7).
 enum HistorySchema {

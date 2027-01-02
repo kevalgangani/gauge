@@ -41,6 +41,10 @@
 	<string>Copyright © 2026 Gauge contributors. MIT License.</string>
 	<key>NSAudioCaptureUsageDescription</key>
 	<string>Gauge changes the volume of the apps you adjust in the Sound dropdown, and plays them through the output you choose.</string>
+	<!-- No field of Gauge takes a one-time code. Without this, macOS 26 and later keep an AutoFill window ready for each field
+	     with the keyboard, and show it for a moment when the field is turned on again. -->
+	<key>NSAutoFillRequiresTextContentTypeForOneTimeCodeOnMac</key>
+	<true/>
 	<key>NSLocationUsageDescription</key>
 	<string>Gauge needs this permission only to show the name of your Wi-Fi network. It never asks your Mac for your location.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>

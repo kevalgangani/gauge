@@ -44,9 +44,10 @@ let package = Package(
             name: "HotkeyKit",
             dependencies: [.product(name: "KeyboardShortcuts", package: "KeyboardShortcuts")]),
         .testTarget(name: "HotkeyKitTests", dependencies: ["HotkeyKit", "GaugeTestSupport"]),
-        .target(
-            name: "HistoryKit", dependencies: ["GaugeCore"],
-            linkerSettings: [.linkedLibrary("sqlite3")]),
+        // The one wrapper around the system's SQLite, for the modules that keep a database.
+        .target(name: "SQLiteKit", linkerSettings: [.linkedLibrary("sqlite3")]),
+        .testTarget(name: "SQLiteKitTests", dependencies: ["SQLiteKit"]),
+        .target(name: "HistoryKit", dependencies: ["GaugeCore", "SQLiteKit"]),
         .testTarget(name: "HistoryKitTests", dependencies: ["HistoryKit", "GaugeCore"]),
         .target(
             name: "CPrivateHID",
@@ -58,7 +59,7 @@ let package = Package(
                 .linkedFramework("SystemConfiguration"), .linkedFramework("CoreWLAN"),
                 .linkedFramework("DiskArbitration"), .linkedFramework("CoreAudio"),
             ]),
-        .testTarget(name: "SystemKitTests", dependencies: ["SystemKit"]),
+        .testTarget(name: "SystemKitTests", dependencies: ["SystemKit", "GaugeTestSupport"]),
         .target(
             name: "CPUFeature", dependencies: ["GaugeCore", "GaugeUI", "SystemKit"],
             resources: [.process("Resources/Localizable.xcstrings")]),
@@ -131,19 +132,26 @@ let package = Package(
             resources: [.process("Resources/Localizable.xcstrings")]),
         .testTarget(
             name: "SwitcherFeatureTests",
-            dependencies: ["SwitcherFeature", "GaugeCore", "GaugeUI", "GaugeTestSupport"]),
+            dependencies: ["SwitcherFeature", "GaugeCore", "GaugeUI", "HotkeyKit", "GaugeTestSupport"]),
         // The Copy Text tool: reads the text in an area of the screen, in a process of its own.
         .target(
-            name: "CopyTextFeature", dependencies: ["GaugeUI"],
+            name: "CopyTextFeature", dependencies: ["GaugeUI", "SystemKit"],
             resources: [.process("Resources/Localizable.xcstrings")]),
         .testTarget(name: "CopyTextFeatureTests", dependencies: ["CopyTextFeature", "GaugeUI", "GaugeTestSupport"]),
+        // The Clipboard tool: keeps what was copied, to find and paste it again.
+        .target(
+            name: "ClipboardFeature", dependencies: ["GaugeCore", "GaugeUI", "SQLiteKit", "SystemKit"],
+            resources: [.process("Resources/Localizable.xcstrings")]),
+        .testTarget(
+            name: "ClipboardFeatureTests",
+            dependencies: ["ClipboardFeature", "GaugeUI", "SQLiteKit", "GaugeTestSupport"]),
         // The feature registry: depends on every feature module (one entry per feature).
         .target(
             name: "GaugeFeatures",
             dependencies: [
                 "GaugeUI", "CPUFeature", "GPUFeature", "MemoryFeature", "SensorsFeature", "NetworkFeature",
                 "DiskFeature", "BatteryFeature", "BluetoothFeature", "SoundFeature", "KeepAwakeFeature",
-                "ClockFeature", "SwitcherFeature", "CopyTextFeature",
+                "ClockFeature", "SwitcherFeature", "CopyTextFeature", "ClipboardFeature", "HotkeyKit",
             ]),
         .testTarget(
             name: "GaugeFeaturesTests",
@@ -151,7 +159,7 @@ let package = Package(
                 "GaugeFeatures", "GaugeUI", "SystemKit", "GaugeTestSupport", "CPUFeature", "GPUFeature",
                 "MemoryFeature", "SensorsFeature", "NetworkFeature", "DiskFeature", "BatteryFeature",
                 "BluetoothFeature", "KeepAwakeFeature", "ClockFeature", "SoundFeature", "SwitcherFeature",
-                "CopyTextFeature",
+                "CopyTextFeature", "ClipboardFeature",
             ],
             // Compiled against the code of 1.7.0 by the script beside it.
             exclude: ["Answers170"]),

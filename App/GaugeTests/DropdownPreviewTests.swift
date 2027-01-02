@@ -12,7 +12,7 @@ import Testing
 /// Pins when the preview in Settings tells a module that its detail is on screen: once when it
 /// comes, once when it goes, and without taking a dropdown that is open along.
 @MainActor
-@Suite(.serialized)
+@Suite(.showsNothing, .serialized)
 final class DropdownPreviewTests {
     private let defaults = TestDefaults().defaults
     private let feature = PreviewedFeature()

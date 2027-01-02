@@ -1,4 +1,5 @@
 import AppKit
+import GaugeTestSupport
 import SwiftUI
 import Testing
 
@@ -11,7 +12,7 @@ import Testing
 /// the image in answer to that switch, even to the same one, starts the next redraw, and
 /// the app never goes idle.
 @MainActor
-@Suite(.serialized)
+@Suite(.showsNothing, .serialized)
 struct StatusItemImageMirrorTests {
     @Test func appearanceSwitchedAndRestoredKeepsTheImage() async throws {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)

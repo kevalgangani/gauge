@@ -12,7 +12,7 @@ import Testing
 /// Pins the Combined item: the features it keeps running, its status item, its
 /// dropdown's open and close calls on every module it shows, and its hotkey.
 @MainActor
-@Suite(.serialized)
+@Suite(.showsNothing, .serialized)
 final class CombinedItemTests {
     private let defaults = TestDefaults().defaults
     private let settings: SettingsStore

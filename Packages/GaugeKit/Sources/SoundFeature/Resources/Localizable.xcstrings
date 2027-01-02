@@ -377,49 +377,49 @@
         }
       }
     },
-    "Allow Gauge under Accessibility, then turn this off and on again." : {
-      "comment" : "Settings, Sound, Options: shown under \"Finer volume key steps\" while macOS doesn't allow it. Accessibility is the list in System Settings, Privacy & Security.",
+    "Allow Gauge under %@, then turn this off and on again." : {
+      "comment" : "Settings, Sound, Options: shown under \"Finer volume key steps\" while macOS doesn't allow it. %@ is the list in System Settings > Privacy & Security, by macOS's own name: 'Accessibility', or 'System & App Protection Override' in newer versions.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Erlaube Gauge unter „Bedienungshilfen“. Deaktiviere dann diese Option und aktiviere sie erneut."
+            "value" : "Erlaube Gauge unter „%@“. Deaktiviere dann diese Option und aktiviere sie erneut."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Permite el acceso de Gauge en Accesibilidad; luego desactiva y vuelve a activar esta opción."
+            "value" : "Permite el acceso de Gauge en %@; luego desactiva y vuelve a activar esta opción."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Autorisez Gauge dans Accessibilité, puis désactivez et réactivez cette option."
+            "value" : "Autorisez Gauge dans %@, puis désactivez et réactivez cette option."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“ऐक्सेसिबिलिटी” में Gauge को अनुमति दें, फिर इस विकल्प को बंद करके दोबारा चालू करें।"
+            "value" : "“%@” में Gauge को अनुमति दें, फिर इस विकल्प को बंद करके दोबारा चालू करें।"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“アクセシビリティ”でGaugeを許可してから、この設定をオフにして、もう一度オンにしてください。"
+            "value" : "“%@”でGaugeを許可してから、この設定をオフにして、もう一度オンにしてください。"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Permita o Gauge em “Acessibilidade” e depois desative e ative esta opção novamente."
+            "value" : "Permita o Gauge em “%@” e depois desative e ative esta opção novamente."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "请在“无障碍”（旧版macOS中为“辅助功能”）中允许Gauge，然后关闭此选项再重新打开。"
+            "value" : "请在“%@”中允许Gauge，然后关闭此选项再重新打开。"
           }
         }
       }
@@ -2304,49 +2304,49 @@
         }
       }
     },
-    "Open Accessibility Settings" : {
-      "comment" : "Settings, Sound, Options: button that opens that page of System Settings.",
+    "Open %@ Settings" : {
+      "comment" : "Settings, Sound, Options: button that opens that page of System Settings. %@ is the list in System Settings > Privacy & Security, by macOS's own name: 'Accessibility', or 'System & App Protection Override' in newer versions.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Einstellungen für Bedienungshilfen öffnen"
+            "value" : "Einstellungen für %@ öffnen"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Abrir los ajustes de accesibilidad"
+            "value" : "Abrir los ajustes de %@"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ouvrir les réglages Accessibilité"
+            "value" : "Ouvrir les réglages %@"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ऐक्सेसिबिलिटी सेटिंग खोलें"
+            "value" : "%@ सेटिंग खोलें"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "アクセシビリティ設定を開く"
+            "value" : "%@設定を開く"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Abrir Ajustes de Acessibilidade"
+            "value" : "Abrir Ajustes de %@"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "打开无障碍（辅助功能）设置"
+            "value" : "打开%@设置"
           }
         }
       }

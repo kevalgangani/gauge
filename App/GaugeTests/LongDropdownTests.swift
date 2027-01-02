@@ -11,7 +11,7 @@ import Testing
 /// Pins that the window grows for a preview that is longer than the options beside it, whatever the
 /// app's own modules show: `SettingsWindowSizerTests` measures those.
 @MainActor
-@Suite(.serialized)
+@Suite(.showsNothing, .serialized)
 final class LongDropdownTests: ModulePageTests {
     /// A dropdown is 320 points wide and its preview 246.
     private static let scale: CGFloat = 246 / 320

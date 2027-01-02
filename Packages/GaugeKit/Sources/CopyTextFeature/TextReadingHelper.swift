@@ -1,12 +1,21 @@
 import CoreText
 import Foundation
 import ImageIO
+import SystemKit
 import Vision
 
 /// Reads the text in a picture, in a process of its own: macOS's text recognition takes about 200 MB, which
 /// are gone with the process. The process is Gauge's own program, started with an argument.
 public enum TextReadingHelper {
-    static let argument = "--read-text"
+    /// What a text is read for, as the argument that starts the process.
+    enum Purpose: String {
+        /// The user waits for it, so a poorer reading is better than none.
+        case copying = "--read-text"
+        /// It is kept for a search. Only the better model reads, and a picture is made smaller if it is huge.
+        case searching = "--read-text-to-search"
+    }
+    /// What the process ends with when the picture is there and isn't one that macOS can open.
+    static let unreadable: Int32 = 65
     /// In place of a picture, before the number of a word: reads a picture of that word. macOS prepares a
     /// model at an app's first reading with it, which takes up to a minute, and keeps it.
     private static let sample = "sample:"
@@ -18,29 +27,88 @@ public enum TextReadingHelper {
     ]
     /// How long it may take, also the first time.
     static let timeout: Duration = .seconds(120)
+    /// The same while nobody waits for it: with a low priority everything takes several times as long.
+    private static let patientTimeout: Duration = .seconds(900)
+    /// The most pixels that are read for a search. No display has more, and each takes four bytes.
+    static let largest = 40_000_000
+    /// The most bytes that opening a picture for a search may take. Some small files hold a huge one.
+    static let mostMemory: UInt64 = 1_000_000_000
 
-    struct Failure: Error {}
+    /// There is no program to start.
+    struct NoProgram: Error {}
+
+    /// The process was started and found nothing out.
+    struct Failure: Error {
+        /// Whether it said that the picture is at fault. Otherwise it was ended, or something else went wrong.
+        var isPictureUnreadable = false
+    }
 
     /// In the process that is to read a text: does so and ends it. Otherwise does nothing. Call it before
     /// anything else of the app starts.
-    public static func runIfAsked() {
-        let arguments = CommandLine.arguments
-        guard (3...4).contains(arguments.count), arguments[1] == argument else { return }
+    public static func runIfAsked() { runIfAsked(CommandLine.arguments) }
+
+    static func runIfAsked(_ arguments: [String]) {
+        guard arguments.count > 1, let purpose = Purpose(rawValue: arguments[1]) else { return }
+        // Going on would start a second Gauge.
+        guard (3...4).contains(arguments.count) else { exit(EX_USAGE) }
+        HelperLife.endWithParent()
         let scripts = arguments.dropFirst(3).first?.split(separator: ",").compactMap {
             MixedScript(rawValue: String($0))
         }
-        let image = sampleWord(arguments[2]).map(sampleImage) ?? picture(URL(filePath: arguments[2]))
-        guard let image, let found = try? read(image, scripts ?? []), let data = try? JSONEncoder().encode(found) else {
-            exit(1)
+        let (found, status) = reply(to: arguments[2], scripts ?? [], for: purpose) { _exit(unreadable) }
+        if let found { FileHandle.standardOutput.write(found) }
+        exit(status)
+    }
+
+    /// What the process prints about `picture`, and what it ends with. Opening it for a search may take ``mostMemory``,
+    /// and with more, `onExcess` runs on a thread of its own.
+    static func reply(
+        to picture: String, _ scripts: [MixedScript], for purpose: Purpose, mostMemory: UInt64 = mostMemory,
+        onExcess: @escaping @Sendable () -> Void
+    ) -> (found: Data?, status: Int32) {
+        let watch = purpose == .searching ? MemoryWatch(limit: mostMemory, onExcess: onExcess) : nil
+        let image = sampleWord(picture).map(sampleImage) ?? self.picture(URL(filePath: picture), for: purpose)
+        // All of it is decoded now, and what reads it needs its own memory.
+        watch?.stop()
+        guard let image else {
+            return (nil, FileManager.default.isReadableFile(atPath: picture) ? unreadable : 1)
         }
-        FileHandle.standardOutput.write(data)
-        exit(0)
+        guard let found = try? read(image, scripts, for: purpose), let data = try? JSONEncoder().encode(found) else {
+            return (nil, 1)
+        }
+        return (data, 0)
     }
 
     /// What is in the picture `file`, also words in `scripts` among English ones, found by a process that ends with
     /// that.
     static func readInOwnProcess(_ file: URL, _ scripts: [MixedScript]) async throws -> ReadText {
         try await run(on: file.path, scripts)
+    }
+
+    /// The text in the picture `file`, line by line, for a search. It is empty when there is none or the picture can't
+    /// be opened, and nil when the process that was to look ended without an answer, as after too long a time. Throws
+    /// when that couldn't be started, or the task was cancelled.
+    ///
+    /// The process is one of `program`, has this `priority`, and ends with the reading or with the task. What a code in
+    /// the picture says is left out: that can be a key.
+    public static func text(
+        in file: URL, priority: QualityOfService, program: URL? = Bundle.main.executableURL
+    ) async throws -> String? {
+        try await text(in: file) {
+            // What the Mac sleeps doesn't count.
+            try await run(
+                program, on: $0, for: .searching, priority: priority, timeout: patientTimeout, clock: SuspendingClock())
+        }
+    }
+
+    static func text(in file: URL, with read: (String) async throws -> ReadText) async throws -> String? {
+        do {
+            var found = try await read(file.path)
+            found.codes = []
+            return found.clipboardText(joinsLines: false) ?? ""
+        } catch let failure as Failure {
+            return failure.isPictureUnreadable ? "" : nil
+        }
     }
 
     /// Has macOS prepare its models, so the first text is read as fast as any other.
@@ -59,28 +127,55 @@ public enum TextReadingHelper {
         return sampleWords.indices.contains(number) ? sampleWords[number] : nil
     }
 
-    private static func run(on picture: String, _ scripts: [MixedScript]) async throws -> ReadText {
-        guard let program = Bundle.main.executableURL else { throw Failure() }
+    /// What is in `picture`, found by a process of `program`. Cancelling the task ends the process.
+    static func run(
+        _ program: URL? = Bundle.main.executableURL, on picture: String, _ scripts: [MixedScript] = [],
+        for purpose: Purpose = .copying, priority: QualityOfService = .userInitiated, timeout: Duration = timeout,
+        clock: any Clock<Duration> = ContinuousClock()
+    ) async throws -> ReadText {
+        guard let program else { throw NoProgram() }
+        try Task.checkCancellation()
         let process = Process()
         process.executableURL = program
-        process.arguments = [argument, picture, scripts.map(\.rawValue).joined(separator: ",")]
+        process.arguments = [purpose.rawValue, picture, scripts.map(\.rawValue).joined(separator: ",")]
         process.standardError = FileHandle.nullDevice
-        process.qualityOfService = .userInitiated
-        let output = Pipe()
-        process.standardOutput = output
-        try process.run()
+        process.qualityOfService = priority
+        let helper = try HelperProcess(starting: process)
         let deadline = Task {
-            try await Task.sleep(for: timeout)
-            process.terminate()
+            try await clock.sleep(for: timeout)
+            helper.stop()
         }
         defer { deadline.cancel() }
-        let data = await Task.detached { output.fileHandleForReading.readDataToEndOfFile() }.value
-        guard let found = try? JSONDecoder().decode(ReadText.self, from: data) else { throw Failure() }
-        return found
+        // Cancelled before this, it is stopped at once.
+        return try await withTaskCancellationHandler {
+            let answer = await helper.answer()
+            try Task.checkCancellation()
+            if let found = try? JSONDecoder().decode(ReadText.self, from: answer) { return found }
+            let status = await helper.end()
+            try Task.checkCancellation()
+            throw Failure(isPictureUnreadable: status == HelperProcess.Status(reason: .exit, code: unreadable))
+        } onCancel: {
+            helper.stop()
+        }
     }
 
-    private static func picture(_ file: URL) -> CGImage? {
-        CGImageSourceCreateWithURL(file as CFURL, nil).flatMap { CGImageSourceCreateImageAtIndex($0, 0, nil) }
+    /// The picture in `file`. For a search it is turned upright, and made smaller if it has more than ``largest``
+    /// pixels.
+    static func picture(_ file: URL, for purpose: Purpose) -> CGImage? {
+        guard let source = CGImageSourceCreateWithURL(file as CFURL, nil) else { return nil }
+        guard purpose == .searching else { return CGImageSourceCreateImageAtIndex(source, 0, nil) }
+        let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any]
+        let width = properties?[kCGImagePropertyPixelWidth] as? Double ?? 0
+        let height = properties?[kCGImagePropertyPixelHeight] as? Double ?? 0
+        let scale = min((Double(largest) / max(width * height, 1)).squareRoot(), 1)
+        // This decodes it now, while the memory is watched, also one that stays as large as it is: the file may lie
+        // about its size. An image of the source is decoded only when it is read.
+        let options: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceThumbnailMaxPixelSize: Int(max(width, height) * scale),
+            kCGImageSourceShouldCacheImmediately: true,
+        ]
+        return CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
     }
 
     private static func sampleImage(of word: String) -> CGImage? {
@@ -98,11 +193,19 @@ public enum TextReadingHelper {
         return context.makeImage()
     }
 
-    static func read(_ image: CGImage, _ scripts: [MixedScript]) throws -> ReadText {
+    static func read(
+        _ image: CGImage, _ scripts: [MixedScript], for purpose: Purpose = .copying,
+        with lines: (CGImage, VNRequestTextRecognitionLevel, [MixedScript]) throws -> [ReadText.Line] = lines(in:_:_:)
+    ) throws -> ReadText {
         var found = ReadText()
-        // The quick way knows fewer letters, but works where macOS's better model doesn't load.
-        found.lines = try (try? lines(in: image, .accurate, scripts)) ?? lines(in: image, .fast, [])
-        if found.lines.isEmpty { found.codes = (try? codes(in: image)) ?? [] }
+        do {
+            found.lines = try lines(image, .accurate, scripts)
+        } catch {
+            guard purpose == .copying else { throw error }
+            // The quick way knows fewer letters, but works where macOS's better model doesn't load.
+            found.lines = try lines(image, .fast, [])
+        }
+        if purpose == .copying, found.lines.isEmpty { found.codes = (try? codes(in: image)) ?? [] }
         return found
     }
 

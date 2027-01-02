@@ -13,7 +13,7 @@ import Testing
 /// With the app's real modules and what starts them. A line about a module that nobody starts, or that
 /// reads nothing once it is started, isn't there, and nothing else says so.
 @MainActor
-@Suite(.serialized)
+@Suite(.showsNothing, .serialized)
 struct BatterysDevicesTests {
     private static let line = "Bluetooth, 1 device"
     private let modules = StandInModules(saved: ["hasSeenWelcome": true])

@@ -16,6 +16,7 @@ import Testing
         (.screenRecording, "com.apple.preference.security?Privacy_ScreenCapture"),
         (.audioRecording, "com.apple.preference.security?Privacy_AudioCapture"),
         (.location, "com.apple.preference.security?Privacy_LocationServices"),
+        (.pasteboard, "com.apple.preference.security?Privacy_Pasteboard"),
     ])
     func everyPageHasItsAddress(page: SystemSettingsPage, address: String) {
         #expect(page.url?.absoluteString == "x-apple.systempreferences:" + address)

@@ -1,5 +1,6 @@
 import Foundation
 import GaugeCore
+import SQLiteKit
 import os
 
 /// Opens the history database file, and replaces or moves it aside when it can't be used (spec §5.7).
@@ -8,15 +9,7 @@ enum HistoryFiles {
 
     static func openDatabase(at url: URL) throws -> SQLiteDatabase {
         do {
-            let database = try SQLiteDatabase(url: url)
-            switch try HistorySchema.open(database) {
-            case .ready:
-                return database
-            case .newer(let version):
-                database.close()
-                logger.notice("History schema \(version, privacy: .public) is newer than this Gauge; moving it aside")
-                moveAside(url)
-            }
+            if let database = try HistoryStoreError.translating({ try existingDatabase(at: url) }) { return database }
         } catch let error as HistoryStoreError where error.isCorruption {
             logger.error("History database is damaged, starting fresh: \(String(describing: error), privacy: .public)")
             // Logged inside; a file that stays put makes the fresh database fail below.
@@ -26,11 +19,27 @@ enum HistoryFiles {
     }
 
     static func freshDatabase(at url: URL) throws -> SQLiteDatabase {
-        let database = try SQLiteDatabase(url: url)
-        guard try HistorySchema.open(database) == .ready else {
-            throw HistoryStoreError.cantOpen("A fresh history database reports a newer schema")
+        try HistoryStoreError.translating {
+            let database = try SQLiteDatabase(url: url)
+            guard try HistorySchema.open(database) == .ready else {
+                throw HistoryStoreError.cantOpen("A fresh history database reports a newer schema")
+            }
+            return database
         }
-        return database
+    }
+
+    /// The database at `url`, or nil after moving aside one that a newer Gauge wrote.
+    private static func existingDatabase(at url: URL) throws -> SQLiteDatabase? {
+        let database = try SQLiteDatabase(url: url)
+        switch try HistorySchema.open(database) {
+        case .ready:
+            return database
+        case .newer(let version):
+            database.close()
+            logger.notice("History schema \(version, privacy: .public) is newer than this Gauge; moving it aside")
+            moveAside(url)
+            return nil
+        }
     }
 
     /// The database file and SQLite's companion files.

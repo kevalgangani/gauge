@@ -6,9 +6,10 @@ import HotkeyKit
 import SwiftUI
 import Testing
 
+@testable import ClipboardFeature
 @testable import Gauge
 
-/// Takes pictures of General, the shortcuts sheet, About and Welcome in every state, for a visual
+/// Takes pictures of General, Clipboard, the shortcuts sheet, About and Welcome in every state, for a visual
 /// check: <page>-<state>-{light,dark}.png in GAUGE_RENDER_DIR. Does nothing without it.
 ///
 /// The Settings window's own view with the app's modules, but with made-up shortcuts, updates and
@@ -16,10 +17,10 @@ import Testing
 @MainActor
 @Suite(.serialized, .enabled(if: ProcessInfo.processInfo.environment["GAUGE_RENDER_DIR"] != nil))
 final class AppPagePicturesTests {
-    private let app: AppDelegate
+    let app: AppDelegate
     private let updater = FakeUpdater()
     private let loginItem = FakeLoginItem()
-    private let shortcuts = MemoryHotkeyStore()
+    let shortcuts = MemoryHotkeyStore()
     private let saved: [String: Any]
     private let domain: String
 
@@ -45,10 +46,11 @@ final class AppPagePicturesTests {
 
     private var model: SettingsModel { app.settingsModel }
 
-    private lazy var hotkeys: DropdownHotkeys = {
+    lazy var hotkeys: DropdownHotkeys = {
         let features = model.features
         return DropdownHotkeys(
-            featureIDs: features.map { $0.featureID }, shortcuts: features.flatMap { $0.shortcuts }, store: shortcuts,
+            featureIDs: features.map { $0.featureID },
+            shortcuts: features.flatMap { $0.shortcuts } + model.toolShortcuts.map(\.shortcut), store: shortcuts,
             setActions: { _ in })
     }()
 
@@ -60,9 +62,10 @@ final class AppPagePicturesTests {
     }
 
     /// The Settings window at `page`, in both appearances. `before` runs once it is open.
-    private func write(
+    func write(
         _ page: SettingsDestination, named name: String, isConfigured: Bool = true, height: CGFloat = 640,
-        sidebarSize: SidebarRowSize? = nil, then before: (NSWindow) async throws -> Void = { _ in }
+        sidebarSize: SidebarRowSize? = nil, clipboard: Clipboard? = nil,
+        then before: (NSWindow) async throws -> Void = { _ in }
     ) async throws {
         for isDark in [false, true] {
             // Set before the window opens: glass that is there already keeps some of its old look.
@@ -71,23 +74,32 @@ final class AppPagePicturesTests {
             model.destination = page
             let content = NSHostingController(
                 rootView: environment(
-                    SettingsView(model: model, appSwitcher: app.appSwitcher)
-                        .transformEnvironment(\.sidebarRowSize) { $0 = sidebarSize ?? $0 },
+                    SettingsView(
+                        model: model, appSwitcher: app.appSwitcher, copyText: app.copyText,
+                        clipboard: clipboard ?? app.clipboard
+                    )
+                    .transformEnvironment(\.sidebarRowSize) { $0 = sidebarSize ?? $0 },
                     isConfigured: isConfigured))
             content.sceneBridgingOptions = [.toolbars, .title]
             // On no screen from the start: the view brings its window to the front by itself.
-            let window = NSWindow(
+            // One with a title that macOS doesn't move back onto a screen.
+            let window = ActiveApp.Window(
                 contentRect: NSRect(x: -6000, y: 200, width: 900, height: height),
                 styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView], backing: .buffered,
                 defer: false)
+            // Transparent until `WindowRenderer` has checked that it is off every screen.
             window.alphaValue = 0
             window.contentViewController = content
             // The content gives the window its own height.
             window.setContentSize(NSSize(width: 900, height: height))
             window.setFrameOrigin(CGPoint(x: -6000, y: 200))
-            window.alphaValue = 1
             // The app's own scene takes it from the page.
-            window.title = page == .about ? String(localized: "About") : String(localized: "General")
+            window.title =
+                switch page {
+                case .about: String(localized: "About")
+                case .clipboard: String(localized: "Clipboard")
+                default: String(localized: "General")
+                }
             window.toolbarStyle = .unified
             window.isReleasedWhenClosed = false
             window.setContentSize(NSSize(width: 900, height: height))

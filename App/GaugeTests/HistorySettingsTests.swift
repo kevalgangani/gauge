@@ -12,7 +12,7 @@ import Testing
 /// store only while history is on and deletes its files when it is turned off, and Clear History
 /// clears the store.
 @MainActor
-@Suite(.serialized)
+@Suite(.showsNothing, .serialized)
 final class HistorySettingsTests {
     private let defaults = TestDefaults().defaults
     private let settings: SettingsStore

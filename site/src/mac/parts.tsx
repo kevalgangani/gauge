@@ -123,3 +123,18 @@ export const S = {
   display: 'M1.8 3h12.4v8H1.8ZM6 13.5h4M8 11v2.5',
   eject: 'M8 4 3.5 9h9ZM3.5 11.5h9',
 };
+/** The red button that takes a row out of a list. */
+export const Trash = ({ label, act }: { label: string; act: () => void }) => (
+  <button
+    type="button"
+    className="m-delete"
+    aria-label={label}
+    onClick={(e) => {
+      e.stopPropagation();
+      act();
+    }}
+  >
+    <SymbolIcon d={S.trash} size={16} />
+  </button>
+);
+export const plus = <SymbolIcon d={S.plus} size={13} />;
