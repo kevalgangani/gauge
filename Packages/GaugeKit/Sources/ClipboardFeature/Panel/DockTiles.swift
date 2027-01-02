@@ -9,6 +9,8 @@ struct DockTiles: Equatable {
     /// macOS keeps free for the Dock.
     private static let measured = (size: 98.0, icon: 1.04, separator: 0.47, ends: 16.0, height: 124.0)
     private static let finder = "com.apple.finder"
+    /// The smallest icons macOS makes.
+    private static let smallest = 16.0
 
     private let icons: Int
     private let separators: Int
@@ -33,7 +35,7 @@ struct DockTiles: Equatable {
         size =
             switch setting("tilesize") {
             case nil: 64
-            case let size as NSNumber where size.doubleValue > 0: size.doubleValue
+            case let size as NSNumber where size.doubleValue >= Self.smallest: size.doubleValue
             default: nil
             }
     }

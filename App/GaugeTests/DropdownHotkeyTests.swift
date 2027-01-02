@@ -61,6 +61,22 @@ final class DropdownHotkeyTests {
             ])
     }
 
+    /// "Show History" alone could be anything's. A tool with one shortcut of its own name needs no more.
+    @Test func aToolsShortcutIsCalledAfterTheTool() {
+        let model = AppDelegate().settingsModel
+        #expect(
+            model.actionShortcuts.suffix(3).map { String(localized: $0.title) } == [
+                "Copy Text", "Clipboard: Show History", "Clipboard: Paste Next from Queue",
+            ])
+        let keys = Hotkey(carbonKeyCode: kVK_ANSI_V, carbonModifiers: cmdKey | shiftKey)
+        #expect(
+            model.shortcutIsTaken(keys, by: "clipboard.show")
+                == "\(keys.displayText) is already the shortcut for Clipboard: Show History.")
+        #expect(
+            model.shortcutIsTaken(keys, by: "copyText.area")
+                == "\(keys.displayText) is already the shortcut for Copy Text.")
+    }
+
     /// A shortcut is saved under its name, so one that lost its name would do nothing and still keep
     /// its keys from other apps.
     @Test func everyShortcutSavedBy170StillHasItsName() throws {

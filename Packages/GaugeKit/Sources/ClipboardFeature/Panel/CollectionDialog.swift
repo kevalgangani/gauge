@@ -18,19 +18,10 @@ struct CollectionDialog: View {
                 Text("Color", bundle: .module).dialogText().accessibilityHidden(true)
                 // As in Settings.
                 Picker(selection: $form.color) {
-                    ForEach(CollectionColor.allCases, id: \.self) { choice in
-                        Label {
-                            Text(choice.name)
-                        } icon: {
-                            if let dot = choice.dot { Image(nsImage: dot) }
-                        }
-                        .tag(choice)
-                    }
+                    CollectionColorChoices()
                 } label: {
                     Text("Color", bundle: .module)
                 }
-                // Said so, as macOS 27 leaves pictures out of menus otherwise.
-                .labelStyle(.titleAndIcon)
                 .pickerStyle(.menu)
                 .labelsHidden()
                 .fixedSize()

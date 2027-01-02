@@ -13,6 +13,9 @@ extension ClipFiles {
     /// The same while it is being moved. As long as this is there, all outside it belongs to the newer history.
     private var moving: URL { directory.appendingPathComponent("Clipboard.moving", isDirectory: true) }
 
+    /// Whether there is one.
+    var hasDatabase: Bool { Self.type(of: database) != nil }
+
     /// The database, made if there is none. One that a newer Gauge wrote is moved aside first. Throws a corruption
     /// error for a damaged one.
     func openDatabase() throws -> SQLiteDatabase {
@@ -57,6 +60,9 @@ extension ClipFiles {
         }
         for file in Self.fileSet(of: database).dropFirst() where Self.type(of: file) != nil { Self.remove(file) }
     }
+
+    /// Whether a newer Gauge's history was moved aside.
+    var hasUnsupported: Bool { Self.type(of: unsupported) != nil }
 
     /// Deletes a newer Gauge's history that was moved aside.
     func removeUnsupported() { Self.remove(unsupported) }

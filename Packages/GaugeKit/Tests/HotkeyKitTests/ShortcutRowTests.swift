@@ -43,6 +43,17 @@ import Testing
         #expect(store.writes.isEmpty && refreshes == 0)
     }
 
+    /// What it says belongs to an attempt before the keys changed, or before the other shortcut lost them.
+    @Test(arguments: [true, false]) func reloadingClearsAnOldRefusal(isChanged: Bool) {
+        store.hotkeys = ["dropdown.memory": optionM]
+        let model = model()
+        model.recordAndSave(optionM)
+        #expect(model.refusal != nil)
+        if isChanged { store.hotkeys["dropdown.cpu"] = commandK }
+        model.reload()
+        #expect(model.refusal == nil)
+    }
+
     @Test func theSameShortcutAgainWritesNothing() {
         store.hotkeys["dropdown.cpu"] = commandK
         let model = model()

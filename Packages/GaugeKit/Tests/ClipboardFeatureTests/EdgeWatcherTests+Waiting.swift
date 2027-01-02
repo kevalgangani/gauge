@@ -136,6 +136,66 @@ extension EdgeWatcherTests {
         }
     }
 
+    /// The notice that it was unlocked can be lost. What macOS says of the session is a second sign.
+    @Test(arguments: [true, false]) func theSessionTellsOfAnUnlockToo(seesItAtOnce: Bool) async {
+        await Harness.run { harness in
+            harness.isLocked = seesItAtOnce
+            harness.locks.post(name: PanelDesktop.locked, object: nil)
+            harness.isLocked = true
+            harness.workspace.post(name: NSWorkspace.screensDidSleepNotification, object: nil)
+            await harness.move(700, 0)
+            await harness.pass(0.3)
+            #expect(harness.panel.openings == 0)
+            harness.isLocked = false
+            await harness.move(600, 0)
+            await harness.pass(0.3)
+            #expect(harness.panel.openings == 1)
+        }
+    }
+
+    /// Should macOS name the key otherwise one day, it says of every lock that there is none.
+    @Test(arguments: [false, nil]) func aLockThatTheSessionNeverShowedIsNotTakenForOver(isLocked: Bool?) async {
+        await Harness.run { harness in
+            harness.isLocked = isLocked
+            harness.locks.post(name: PanelDesktop.locked, object: nil)
+            await harness.move(700, 0)
+            await harness.pass(0.3)
+            #expect(harness.panel.openings == 0)
+        }
+    }
+
+    /// What was seen of one lock says nothing of the next.
+    @Test func eachLockHasToBeSeen() async {
+        await Harness.run { harness in
+            harness.isLocked = true
+            harness.locks.post(name: PanelDesktop.locked, object: nil)
+            harness.locks.post(name: PanelDesktop.unlocked, object: nil)
+            harness.isLocked = false
+            harness.locks.post(name: PanelDesktop.locked, object: nil)
+            await harness.move(700, 0)
+            await harness.pass(0.3)
+            #expect(harness.panel.openings == 0)
+        }
+    }
+
+    /// Gauge can start, or the setting be turned on, while the Mac is locked: nothing told of that.
+    @Test(arguments: [false, true]) func startedWhileLockedItWaitsForTheUnlock(isTold: Bool) async {
+        await Harness.run(isOn: false) { harness in
+            harness.isLocked = true
+            harness.settings.isEnabled = true
+            harness.settings.opensAtEdge = true
+            harness.watcher.apply()
+            await harness.move(700, 0)
+            await harness.pass(0.3)
+            #expect(harness.panel.openings == 0)
+            harness.isLocked = false
+            if isTold { harness.locks.post(name: PanelDesktop.unlocked, object: nil) }
+            await harness.move(600, 0)
+            await harness.pass(0.3)
+            #expect(harness.panel.openings == 1)
+        }
+    }
+
     /// Nothing tells that a Space is over, so the next movement there counts.
     @Test func anotherSpaceEndsOnlyTheWait() async {
         await Harness.run { harness in

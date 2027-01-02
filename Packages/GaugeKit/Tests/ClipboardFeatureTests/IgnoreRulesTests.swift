@@ -36,12 +36,20 @@ import Testing
         #expect(rules.applied(to: copied("My project")) == copied("My project"))
     }
 
-    /// It is on the main thread, so nobody may notice it.
+    /// It is on the main thread, so nobody may notice it. Searching the string itself takes six times as long, on a
+    /// busy Mac too.
     @Test func wordsAreFoundFastInALongText() {
-        let text = copied(String(repeating: "lorem ipsum dolor é ", count: 250_000))
-        let rules = IgnoreRules(words: ["one", "two", "three", "four", "five"], secrets: .save)
+        func long(_ size: Int) -> Copied { copied(String(repeating: "lorem ipsum dolor é ", count: size / 21)) }
+        let words = ["one", "two", "three", "four", "five"]
+        let rules = IgnoreRules(words: words, secrets: .save)
+        expectLinearTime(small: 300_000, large: 4_800_000) { _ = rules.applied(to: long($0)) }
+
+        let text = long(1_000_000)
         let time = processorTime { #expect(rules.applied(to: text) == text) }
-        #expect(time < .seconds(1))
+        let plainTime = processorTime {
+            for word in words { #expect(text.text.range(of: word, options: .caseInsensitive) == nil) }
+        }
+        #expect(time < plainTime)
     }
 
     /// A no-break space looks like any other, and so do several.

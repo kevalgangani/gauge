@@ -38,6 +38,12 @@ import Testing
             try await rows().map(\.title) == ["cpu", "memory", "sound", "Combined", "Next Sound Output", "Mic Mute"])
     }
 
+    @Test func aToolsShortcutsNameTheTool() async throws {
+        let shortcut = FeatureShortcut(id: "clipboard.show", title: "Show History") {}
+        bench.model.toolShortcuts = [.init(shortcut: shortcut, appearance: .clipboard, toolName: "Clipboard")]
+        #expect(try await rows().map(\.title).last == "Clipboard: Show History")
+    }
+
     @Test func eachRowShowsTheShortcutSavedUnderItsName() async throws {
         let names = [
             "dropdown.cpu": "cpu", "dropdown.sound": "sound", "dropdown.combined": "Combined",

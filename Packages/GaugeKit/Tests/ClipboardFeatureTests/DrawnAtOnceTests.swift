@@ -79,6 +79,17 @@ import Testing
         #expect(second.value == ["com.a.c"])
     }
 
+    /// The panel's messages are about these, and they change while nobody does anything there.
+    @Test func whetherItSaves() async throws {
+        try await PanelHarness.run { harness async throws in
+            try await harness.open(with: "a")
+            let recorder = harness.model.recorder
+            #expect(told(of: { recorder.failedClearing }, by: { recorder.failedClearing = .other }) == .other)
+            #expect(told(of: { recorder.hidesFailedClearing }, by: recorder.hideFailedClearing) == true)
+            #expect(told(of: { recorder.isPaused }, by: { recorder.isPaused = true }) == true)
+        }
+    }
+
     @Test func aHiddenTextThatIsShown() async throws {
         try await PanelHarness.run { harness async throws in
             let id = try await harness.store.save("hunter2", isSecret: true).id

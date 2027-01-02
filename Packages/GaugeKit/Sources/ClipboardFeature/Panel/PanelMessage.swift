@@ -132,7 +132,7 @@ enum PanelMessage: Equatable {
                 bundle: .clipboardFeature)
         case .notCleared(let failure): ClipboardNotice.notCleared(failure).detail
         case .cannotLoad, .tooLong, .skippedLink, .noPreview: nil
-        case .failed: LocalizedStringResource("Try it again.", bundle: .clipboardFeature)
+        case .failed: LocalizedStringResource("Try again.", bundle: .clipboardFeature)
         }
     }
 

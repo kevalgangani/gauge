@@ -78,7 +78,9 @@ extension Recorder {
         guard !isEnding else { throw CancellationError() }
         // The user waits for this, and it ends with a rewrite too.
         store.interruptCleaning()
-        // What is copied from now on is saved, and what waits to be saved goes with the rest.
+        // What is copied from now on is saved, and what waits to be saved goes with the rest. So does a copy that the
+        // timer hasn't seen yet.
+        noticeCopy()
         let number = store.countClearing()
         let task = Task(priority: .high) { [before = clearing] in
             // The store is asked before anything else, as what is copied from now on isn't to be cleared. Only then it
@@ -172,10 +174,33 @@ extension Recorder {
         if !wasOpen { closesStore = !isOn }
     }
 
+    // MARK: Looking
+
+    /// How much is in the history, also while the tool is off: then it is open only for that. Nil when there is none,
+    /// also none of a newer Gauge, and none is made.
+    func contents() async throws -> HistoryContents? {
+        guard !isEnding else { return nil }
+        guard settings.isEnabled || store.files.hasDatabase else {
+            return store.files.hasUnsupported ? HistoryContents(hasNewer: true) : nil
+        }
+        let (wasOpen, result) = await store.openAndCount()
+        if !wasOpen { closesStore = !isOn }
+        if !isOn { finishClearing() }
+        return try result.get()
+    }
+
+    /// How many more items go with the next cleaning once `collection` is deleted. The user waits for it, so a rewrite
+    /// gives way.
+    func countLost(without collection: Int64) async throws -> Int {
+        giveWay()
+        return try await store.countLost(
+            without: collection, keepsFor: settings.keepsFor.seconds, limit: settings.sizeLimit.bytes)
+    }
+
     // MARK: Cleaning
 
     /// Deletes what is old or too much, once the cleanings before are done.
-    private func clean(mayRewrite: Bool) {
+    func clean(mayRewrite: Bool) {
         guard !holdsCleaning else {
             heldCleaning = mayRewrite || heldCleaning == true
             return

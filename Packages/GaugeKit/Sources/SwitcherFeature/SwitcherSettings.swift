@@ -1,4 +1,5 @@
 import Foundation
+import HotkeyKit
 import Observation
 
 /// The App Switcher's settings, saved in `UserDefaults` as soon as they change.
@@ -121,6 +122,16 @@ final class SwitcherSettings {
     func owner(of shortcut: SwitcherShortcut, except slot: ShortcutSlot) -> ShortcutSlot? {
         let active = activeShortcuts
         return ShortcutSlot.allCases.first { $0 != slot && active[$0] == shortcut }
+    }
+
+    /// The keys of every list, in use or not, and with Shift added, which goes through it backwards.
+    var hotkeys: [Hotkey] {
+        ShortcutSlot.allCases.flatMap { slot in
+            let shortcut = shortcut(slot)
+            return [shortcut.modifiers, shortcut.modifiers.union(.shift)].map {
+                Hotkey(carbonKeyCode: Int(shortcut.keyCode), carbonModifiers: $0.carbon)
+            }
+        }
     }
 
     /// Gives `slot` new keys. Refused, returning false, when another shortcut in use has them.

@@ -54,7 +54,7 @@ final class DialogForm {
         switch dialog {
         case .edit(let clip): Task { await read(clip) }
         case .rename(let clip): name = clip.name ?? ""
-        case .newCollection: color = Self.nextColor(after: model.collections)
+        case .newCollection: color = .next(after: model.collections)
         case .delete: break
         }
     }
@@ -63,13 +63,6 @@ final class DialogForm {
     nonisolated func withMutation<Member, Result>(
         keyPath: KeyPath<DialogForm, Member>, _ change: () throws -> Result
     ) rethrows -> Result { try _$observationRegistrar.store(change, thenTellOf: keyPath, in: self) }
-
-    /// One that no collection has yet, or else each in turn.
-    private static func nextColor(after collections: [ClipCollection]) -> CollectionColor {
-        let all = CollectionColor.allCases
-        let used = Set(collections.map(\.color))
-        return all.first { !used.contains($0) } ?? all[collections.count % all.count]
-    }
 
     private func read(_ clip: Clip) async {
         guard let model, !model.isHidden(clip), let text = await model.text(of: clip.id) else {

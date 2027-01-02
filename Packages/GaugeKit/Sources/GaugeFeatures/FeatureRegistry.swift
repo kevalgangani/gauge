@@ -9,6 +9,7 @@ import Foundation
 import GPUFeature
 import GaugeCore
 import GaugeUI
+import HotkeyKit
 import KeepAwakeFeature
 import MemoryFeature
 import NetworkFeature
@@ -51,6 +52,12 @@ public enum FeatureRegistry {
     /// The App Switcher, off until it's turned on in Settings.
     @MainActor public static func makeAppSwitcher() -> any SettingsTool {
         AppSwitcher()
+    }
+
+    /// The keys that `tool` answers to beside its shortcuts: those of the App Switcher, which has its own way to
+    /// hear them.
+    @MainActor public static func ownHotkeys(of tool: any SettingsTool) -> [Hotkey] {
+        (tool as? AppSwitcher)?.hotkeys ?? []
     }
 
     /// Copy Text, off until it's turned on in Settings.

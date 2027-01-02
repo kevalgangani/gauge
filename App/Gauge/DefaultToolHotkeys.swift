@@ -17,11 +17,11 @@ enum DefaultToolHotkeys {
     ]
 
     /// Sets the keys in `store`, the first time only. A shortcut that has keys already keeps them, and one whose
-    /// keys belong to another of `names` gets none.
-    static func setOnce(store: any HotkeyStoring, defaults: UserDefaults, names: [String]) {
+    /// keys belong to another of `names` or are among `inUse`, those of the App Switcher, gets none.
+    static func setOnce(store: any HotkeyStoring, defaults: UserDefaults, names: [String], inUse: [Hotkey]) {
         guard !defaults.bool(forKey: wereSetKey) else { return }
         defaults.set(true, forKey: wereSetKey)
-        for (name, hotkey) in hotkeys where store.hotkey(named: name) == nil {
+        for (name, hotkey) in hotkeys where store.hotkey(named: name) == nil && !inUse.contains(hotkey) {
             let owner = Hotkey.owner(of: hotkey, among: names, except: name) { store.hotkey(named: $0) }
             if owner == nil { store.setHotkey(hotkey, named: name) }
         }

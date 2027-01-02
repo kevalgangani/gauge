@@ -17,7 +17,7 @@ enum ClearingFailure: Equatable, Sendable {
 enum ClipStoreError: Error, Equatable {
     /// The store wasn't opened.
     case notOpen
-    /// The item isn't there any more.
+    /// The item or the collection isn't there any more.
     case notFound
     /// SQLite failed with this result code.
     case database(code: Int32)

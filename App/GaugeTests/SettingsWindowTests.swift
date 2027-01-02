@@ -37,6 +37,48 @@ struct SettingsWindowTests {
         }
     }
 
+    /// The tool's shortcuts are above the first tab's rows, and only there.
+    @Test func clipboardHasItsFourTabs() async throws {
+        let model = try #require(HostApp.delegate).settingsModel
+        let before = model.destination
+        defer { model.destination = before }
+        model.destination = .clipboard
+        let window = try await HostApp.openSettings()
+        defer { window.close() }
+        window.alphaValue = 0
+        // A shortcut's name is the label of its field.
+        func texts() -> [String] { AccessibilityElement(of: window).all.flatMap { [$0.text, $0.label] } }
+        #expect(await waitUntil { texts().contains("Open at the edge of the screen") })
+        #expect(Set(texts()).isSuperset(of: ["Show History", "Paste Next from Queue", "Permissions"]))
+        let bar = try #require(tabBar(of: window))
+        let titles = (0..<bar.segmentCount).map { bar.label(forSegment: $0) }
+        #expect(titles == ["General", "Links", "Collections", "Privacy"])
+        let rows = ["Show previews of links", "New Collection…", "Never save text with these words"]
+        for (index, row) in rows.enumerated() {
+            let tab = try #require(
+                AccessibilityElement(of: window).all.first {
+                    $0.role == NSAccessibility.Role.radioButton.rawValue && $0.label == titles[index + 1]
+                })
+            tab.press()
+            #expect(await waitUntil { texts().contains(row) }, "\(row)")
+            #expect(!texts().contains("Show History"), "\(row)")
+        }
+    }
+
+    /// On a small screen there is less room than the window has at first.
+    @Test func theWindowCanBeLowerThanItOpens() async throws {
+        let window = try await HostApp.openSettings()
+        defer { window.close() }
+        window.alphaValue = 0
+        let toolbar = window.frame.height - window.contentLayoutRect.height
+        #expect(window.minSize.height - toolbar <= 620 || window.contentMinSize.height <= 620, "\(window.minSize)")
+        let frame = window.frame
+        window.setFrame(CGRect(origin: frame.origin, size: CGSize(width: frame.width, height: 400)), display: true)
+        try await Task.sleep(for: .milliseconds(300))
+        #expect(window.contentLayoutRect.height <= 620)
+        window.setFrame(frame, display: true)
+    }
+
     /// macOS draws the mark of the open tab deformed at first in a tab bar that has just been made. One
     /// that stays moves it from tab to tab.
     @Test func theTabBarStaysTheSameWhileTheTabsChange() async throws {
@@ -76,16 +118,28 @@ struct SettingsWindowTests {
         window.alphaValue = 0
         try await Task.sleep(for: .milliseconds(300))
         let size = window.frame.size
-        weak var sidebar = window.contentView.flatMap(outline(in:))
-        #expect(sidebar != nil)
-        window.close()
-        #expect(await waitUntil { sidebar == nil })
+        var isGone = try await closingLetsGoOfTheSidebar(of: window)
+        if !isGone {
+            // An event, such as a click, can hold that one until the last test ends: all of them run within one
+            // call of AppKit's, which empties its autorelease pool only when it returns. In the app that is after
+            // every event. What Gauge itself held, it would hold of the next sidebar too.
+            _ = try await HostApp.openSettings()
+            try await Task.sleep(for: .milliseconds(300))
+            isGone = try await closingLetsGoOfTheSidebar(of: window)
+        }
+        #expect(isGone)
 
         let again = try await HostApp.openSettings()
         #expect(again === window)
         #expect(await waitUntil { window.contentView.flatMap(outline(in:)) != nil && tabBar(of: window) != nil })
         #expect(tabBar(of: window)?.selectedSegment == 2)
         #expect(window.frame.size == size)
+    }
+
+    private func closingLetsGoOfTheSidebar(of window: NSWindow) async throws -> Bool {
+        weak var sidebar = try #require(window.contentView.flatMap(outline(in:)))
+        window.close()
+        return await waitUntil { sidebar == nil }
     }
 
     private func tabBar(of window: NSWindow) -> NSSegmentedControl? {

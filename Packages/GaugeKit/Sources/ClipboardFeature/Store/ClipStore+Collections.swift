@@ -27,9 +27,11 @@ extension ClipStore {
         }
     }
 
-    /// Changes the name and color of `id`. Throws a ``CollectionNameError`` when it can't have this name.
+    /// Changes the name and color of `id`, which must be there. Throws a ``CollectionNameError`` when it can't have
+    /// this name.
     func renameCollection(_ id: Int64, to name: String, _ color: CollectionColor) throws {
         try changing { database, edit in
+            guard try collections(in: database).contains(where: { $0.id == id }) else { throw ClipStoreError.notFound }
             let name = try freeName(name, for: id, in: database)
             edit.erases = true
             try database.run("UPDATE collections SET name = ?, color = ? WHERE id = ?", name, color.rawValue, id)

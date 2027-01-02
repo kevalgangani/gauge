@@ -107,6 +107,11 @@ final class Recorder {
     /// The cleaning that is to come after that, by whether it may rewrite the file; nil for none.
     @ObservationIgnored var heldCleaning: Bool?
 
+    /// Views hear of a change once it is there, see `ObservationRegistrar.store`. The panel's messages are about it.
+    nonisolated func withMutation<Member, Result>(
+        keyPath: KeyPath<Recorder, Member>, _ change: () throws -> Result
+    ) rethrows -> Result { try _$observationRegistrar.store(change, thenTellOf: keyPath, in: self) }
+
     init(mac: Mac, settings: ClipboardSettings, store: ClipStore, helper: PictureHelper) {
         waiting = WaitingCopies(helper: helper)
         self.mac = mac
@@ -124,10 +129,25 @@ final class Recorder {
         get { isPausedNow }
         set {
             guard newValue != isPausedNow else { return }
+            // Whoever pauses it is done with that for now.
+            if newValue { isLedToAccess = false }
             isPausedNow = newValue
             apply()
         }
     }
+
+    /// Whether the user is being led to allowing it. Then it looks for that while it is paused too, and says what is
+    /// missing. It still saves nothing.
+    @ObservationIgnored var isLedToAccess = false {
+        didSet {
+            guard isLedToAccess != oldValue, isPausedNow, isOn, !isEnding else { return }
+            if isLedToAccess { access = currentAccess() }
+            settle()
+        }
+    }
+
+    /// Whether it cares for access now.
+    private var looksForAccess: Bool { isWatching || isOn && isLedToAccess }
 
     // MARK: Starting and stopping
 
@@ -170,7 +190,7 @@ final class Recorder {
         let now: Status =
             if !isOn {
                 .off
-            } else if isPausedNow {
+            } else if isPausedNow, !isLedToAccess || access == .allowed {
                 .paused
             } else if access != .allowed {
                 .needsAccess(access)
@@ -184,7 +204,7 @@ final class Recorder {
     }
 
     func schedule() {
-        let wanted = !isWatching || isEnding ? nil : access == .allowed ? Self.watching : Self.waiting
+        let wanted = !looksForAccess || isEnding ? nil : access == .allowed ? Self.watching : Self.waiting
         guard wanted?.interval != ticker?.interval else { return }
         ticker?.stop()
         ticker = wanted.map { wanted in
@@ -194,20 +214,6 @@ final class Recorder {
     }
 
     // MARK: Access
-
-    /// Reads the clipboard once, which makes macOS ask whether Gauge may. What was read isn't kept. When macOS asks
-    /// nothing, as it may with an empty clipboard, the next copy is read as well, unless ``withdraw()`` comes before.
-    func askOnce() {
-        guard isWatching, access != .allowed, !hasAsked, !isEnding else { return }
-        // What was known may be two seconds old, and there is to be one question.
-        lookForAccess()
-        guard access == .notAsked else { return }
-        hasAsked = true
-        ask()
-    }
-
-    /// The user no longer wants macOS to ask.
-    func withdraw() { hasAsked = false }
 
     private func ask() {
         askedCount = mac.changeCount()
@@ -223,7 +229,8 @@ final class Recorder {
         settle()
     }
 
-    private func currentAccess() -> PasteboardAccess {
+    /// Whether macOS lets Gauge read, as it says now.
+    func currentAccess() -> PasteboardAccess {
         let access = mac.access()
         if access != .notAsked { isUnasked = false }
         return isUnasked ? .allowed : access
@@ -239,20 +246,16 @@ final class Recorder {
 
     /// Looks once, and saves what was copied since the last time. The timer calls it.
     func check() async {
-        guard isWatching, !isEnding else { return }
+        guard looksForAccess, !isEnding else { return }
         guard access == .allowed else {
             lookForAccess()
             if hasAsked, access == .notAsked, mac.changeCount() != askedCount { ask() }
             return
         }
+        guard isWatching else { return }
+        // By the time it is read, another app may be in front.
+        guard saving == nil else { return noticeCopy() }
         let count = mac.changeCount()
-        guard saving == nil else {
-            // By the time it is read, another app may be in front.
-            if count != lastCount, count != savingCount, count != noted?.count {
-                noted = Noted(count: count, front: mac.frontApp(), clearings: store.clearingCount)
-            }
-            return
-        }
         let known = noted.flatMap { $0.count == count ? $0 : nil }
         noted = nil
         guard known != nil || count != lastCount else { return }
@@ -266,6 +269,16 @@ final class Recorder {
         saving = task
         await task.value
         await waiting.finish()
+    }
+
+    /// Notes a copy the timer hasn't seen or can't have read yet, with the app in front and how often the history was
+    /// cleared. Nothing is read.
+    func noticeCopy() {
+        guard isWatching, !isEnding, access == .allowed else { return }
+        let count = mac.changeCount()
+        if count != lastCount, count != savingCount, count != noted?.count {
+            noted = Noted(count: count, front: mac.frontApp(), clearings: store.clearingCount)
+        }
     }
 
     /// Reads `copy` and has it saved, unless another one takes its place before. That one is for the next look.
@@ -338,4 +351,20 @@ final class Recorder {
         hasFailed = true
         settle()
     }
+}
+
+extension Recorder {
+    /// Reads the clipboard once, which makes macOS ask whether Gauge may. What was read isn't kept. When macOS asks
+    /// nothing, as it may with an empty clipboard, the next copy is read as well, unless ``withdraw()`` comes before.
+    func askOnce() {
+        guard looksForAccess, access != .allowed, !hasAsked, !isEnding else { return }
+        // What was known may be two seconds old, and there is to be one question.
+        lookForAccess()
+        guard access == .notAsked else { return }
+        hasAsked = true
+        ask()
+    }
+
+    /// The user no longer wants macOS to ask.
+    func withdraw() { hasAsked = false }
 }

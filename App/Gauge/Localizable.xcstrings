@@ -1,6 +1,9 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%@: %@" : {
+      "comment" : "In the list of all keyboard shortcuts, and under a shortcut that was refused: a tool's name and what the shortcut does, as in 'Clipboard: Show History'."
+    },
     "%@ %@" : {
       "comment" : "Settings, a module's page, Menu Bar: a row of the list of items. The first is the item's name, such as 'CPU', the second its style, such as 'Graph', drawn dimmed. Japanese and Chinese may leave out the space.",
       "localizations" : {

@@ -1,4 +1,6 @@
+import Carbon.HIToolbox
 import Foundation
+import HotkeyKit
 import Testing
 
 @testable import SwitcherFeature
@@ -26,6 +28,21 @@ struct SwitcherSettingsTests {
         #expect(settings.windowlessApps == .finder && settings.placement == .pointer)
         #expect(!settings.currentDisplayOnly && !settings.currentDesktopOnly)
         #expect(settings.appRules.isEmpty && settings.previewPausedApps.isEmpty)
+    }
+
+    /// With Shift they go through the list backwards, so those are the switcher's too. Also of a list that is off,
+    /// as it can be turned on later.
+    @Test func itTellsOfAllItsKeys() {
+        let settings = settings()
+        settings.setShortcut(SwitcherShortcut(keyCode: 9, modifiers: [.command, .shift]), for: .allWindows)
+        #expect(
+            Set(settings.hotkeys) == [
+                Hotkey(carbonKeyCode: 48, carbonModifiers: cmdKey),
+                Hotkey(carbonKeyCode: 48, carbonModifiers: cmdKey | shiftKey),
+                Hotkey(carbonKeyCode: 50, carbonModifiers: cmdKey),
+                Hotkey(carbonKeyCode: 50, carbonModifiers: cmdKey | shiftKey),
+                Hotkey(carbonKeyCode: 9, carbonModifiers: cmdKey | shiftKey),
+            ])
     }
 
     /// Written out, not taken from the code: a key that is misspelt there would work, and lose

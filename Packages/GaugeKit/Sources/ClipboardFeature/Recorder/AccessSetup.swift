@@ -31,7 +31,12 @@ final class AccessSetup {
 
     /// Opens the sheet if access is missing.
     func open() {
-        guard case .needsAccess = recorder.status else { return }
+        // Paused, it says so only from now on.
+        recorder.isLedToAccess = true
+        guard case .needsAccess = recorder.status else {
+            recorder.isLedToAccess = false
+            return
+        }
         isOpen = true
         follow()
     }
@@ -40,6 +45,7 @@ final class AccessSetup {
     func close() {
         isOpen = false
         recorder.withdraw()
+        recorder.isLedToAccess = false
     }
 
     /// Has macOS ask.
@@ -58,7 +64,7 @@ final class AccessSetup {
         case .needsAccess: step = .allowing
         case .saving: finish()
         case .cannotSave: step = .cannotSave
-        // What it says would no longer be so.
+        // What it says would no longer be so. Paused, it has nothing more to say once macOS allows it.
         case .off, .paused: close()
         }
     }

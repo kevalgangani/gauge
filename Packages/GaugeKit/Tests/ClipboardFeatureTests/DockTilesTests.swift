@@ -126,6 +126,12 @@ import Testing
         #expect(isNear(width(settings(kept: ["a"], size: -5)), icons(4, size: 98)))
     }
 
+    /// macOS makes no icon smaller than 16 pt, so a smaller one says nothing, and the Dock would be taken for narrow.
+    @Test func aSizeThatNoDockHasIsNotBelieved() {
+        #expect(isNear(width(settings(kept: ["a"], size: 15.9)), icons(4, size: 98)))
+        #expect(isNear(width(settings(kept: ["a"], size: 16)), icons(4, size: 16)))
+    }
+
     /// A tile of another form is still a tile.
     @Test func tilesOfAnotherFormCountToo() {
         var settings = settings(kept: [])

@@ -57,31 +57,8 @@ import Testing
             let page = try #require(WindowRenderer.image(of: window))
             // There is no picture of a dialog's window, so that draws itself, without the glass it lies on.
             let dialog = try #require(question.contentView.flatMap { ViewRenderer.image(of: $0) })
-            try ViewRenderer.save(Self.lay(dialog, on: page, isDark: isDark), named: "links-consent", isDark: isDark)
+            try ViewRenderer.save(dialog.laid(on: page, isDark: isDark), named: "links-consent", isDark: isDark)
             window.endSheet(question)
         }
-    }
-
-    /// `dialog` in the middle of `page`, on about the color that its glass has there.
-    private static func lay(
-        _ dialog: NSBitmapImageRep, on page: NSBitmapImageRep, isDark: Bool
-    ) -> NSBitmapImageRep? {
-        guard let context = NSGraphicsContext(bitmapImageRep: page) else { return nil }
-        NSGraphicsContext.saveGraphicsState()
-        defer { NSGraphicsContext.restoreGraphicsState() }
-        NSGraphicsContext.current = context
-        let scale = page.size.width / CGFloat(page.pixelsWide)
-        let size = CGSize(width: CGFloat(dialog.pixelsWide) * scale, height: CGFloat(dialog.pixelsHigh) * scale)
-        let frame = CGRect(
-            x: (page.size.width - size.width) / 2, y: (page.size.height - size.height) / 2, width: size.width,
-            height: size.height)
-        let corner = size.width / 10
-        NSBezierPath(roundedRect: frame, xRadius: corner, yRadius: corner).addClip()
-        NSColor(white: isDark ? 0.17 : 0.96, alpha: 1).setFill()
-        frame.fill()
-        dialog.draw(
-            in: frame, from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: false, hints: nil)
-        context.flushGraphics()
-        return page
     }
 }
