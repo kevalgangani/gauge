@@ -10,7 +10,7 @@ import Testing
 
 /// Pins which features the status bar starts: only available ones with a shown item.
 @MainActor
-@Suite(.serialized)
+@Suite(.showsNothing, .serialized)
 final class StatusBarControllerTests {
     private let defaults = TestDefaults().defaults
     private let settings: SettingsStore

@@ -5,7 +5,7 @@ import Testing
 @testable import GaugeUI
 
 @MainActor
-@Suite struct NoticePanelTests {
+@Suite(.showsNothing) struct NoticePanelTests {
     /// A panel that nobody sees.
     private func unseen(_ panel: NoticePanel) -> NoticePanel {
         panel.order = { _ in }

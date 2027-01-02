@@ -1,11 +1,12 @@
 import AppKit
+import GaugeTestSupport
 import Testing
 
 @testable import Gauge
 
 /// Pins how long the Settings window waits for a page to find its height, by a clock of the test's own.
 @MainActor
-@Suite(.serialized)
+@Suite(.showsNothing, .serialized)
 struct SettingsWindowWaitTests {
     /// What CPU's page asks for as it comes: macOS makes switches too high at first, and there are up to
     /// 60 ms between these. The window must not take one of the first, and moves once.

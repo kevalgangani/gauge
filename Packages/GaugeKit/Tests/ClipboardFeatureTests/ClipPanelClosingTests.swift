@@ -6,7 +6,7 @@ import Testing
 
 /// Pins what closes the panel, and what doesn't.
 @MainActor
-@Suite(.survivesRunLoopStops) struct ClipPanelClosingTests {
+@Suite(.showsNothing, .survivesRunLoopStops) struct ClipPanelClosingTests {
     typealias Harness = WindowHarness
 
     private func settle() async { for _ in 0..<50 { await Task.yield() } }

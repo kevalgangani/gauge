@@ -10,7 +10,7 @@ import os
 @testable import GaugeUI
 
 /// What the review of Disk found nothing to notice.
-@Suite(.serialized, .survivesRunLoopStops) @MainActor struct DiskReviewTests {
+@Suite(.showsNothing, .serialized, .survivesRunLoopStops) @MainActor struct DiskReviewTests {
     private func press(_ label: String, in view: HostedView) async throws {
         let found = try await view.elements()
         let button = try #require(found.first { $0.isButton && $0.label == label }, "\(found.map(\.spoken))")

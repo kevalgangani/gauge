@@ -8,7 +8,7 @@ import Testing
 
 /// Pins that nobody sees what the app's tests open: it is transparent when it comes on screen, not only afterwards.
 @MainActor
-@Suite(.serialized)
+@Suite(.showsNothing, .serialized)
 struct UnseenWindowsTests {
     @Test func aWindowShownAsTheAppDoesIsTransparent() {
         let window = NSWindow(

@@ -16,7 +16,7 @@ import Testing
 /// order, else the first related module that shows one, else nowhere, and the same while
 /// monitoring is paused.
 @MainActor
-@Suite(.serialized)
+@Suite(.showsNothing, .serialized)
 final class DropdownHotkeyTests {
     private let defaults = TestDefaults().defaults
     private let settings: SettingsStore

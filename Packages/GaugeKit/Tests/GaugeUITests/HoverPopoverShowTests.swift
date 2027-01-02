@@ -7,7 +7,7 @@ import Testing
 
 /// Pins that a hover popover isn't shown for a dropdown whose content has gone meanwhile: AppKit
 /// raises an exception then, inside the task that waited for the pointer to rest.
-@Suite(.serialized) @MainActor struct HoverPopoverShowTests {
+@Suite(.showsNothing, .serialized) @MainActor struct HoverPopoverShowTests {
     @Test(arguments: [false, true])
     func itOpensOnlyWhileTheDropdownIsThere(goes: Bool) async throws {
         let window = NSWindow(

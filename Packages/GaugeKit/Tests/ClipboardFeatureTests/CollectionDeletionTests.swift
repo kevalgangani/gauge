@@ -6,7 +6,7 @@ import Testing
 
 /// Pins what the question before a collection is deleted says about the items that go soon after.
 @MainActor
-@Suite(.survivesRunLoopStops, .serialized, .timeLimit(.minutes(2))) struct CollectionDeletionTests {
+@Suite(.showsNothing, .survivesRunLoopStops, .serialized, .timeLimit(.minutes(2))) struct CollectionDeletionTests {
     private func says(_ text: String, in window: NSWindow) -> Bool {
         AccessibilityElement(of: window).all.contains { $0.spoken.contains(text) }
     }

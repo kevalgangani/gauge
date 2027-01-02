@@ -7,7 +7,7 @@ import Testing
 
 /// Pins who gets the keys once a control of the top row was clicked, or has the focus after Tab.
 @MainActor
-@Suite(.serialized, .survivesRunLoopStops) struct TopRowFocusTests {
+@Suite(.showsNothing, .serialized, .survivesRunLoopStops) struct TopRowFocusTests {
     private typealias Harness = WindowHarness
 
     private func open(_ harness: Harness) async throws -> (panel: ClipPanel, lists: NSSegmentedControl) {

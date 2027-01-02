@@ -9,7 +9,7 @@ import Testing
 
 /// What Alerts lists follows Settings at once: nothing samples while monitoring is paused.
 @MainActor
-@Suite(.serialized)
+@Suite(.showsNothing, .serialized)
 struct AlertListTests {
     @Test func aReadingAddedToCombinedReachesAlertsWhilePaused() throws {
         let settings = SettingsStore(defaults: TestDefaults().defaults)

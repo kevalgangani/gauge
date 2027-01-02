@@ -8,7 +8,7 @@ import Testing
 /// Opens the app's own Settings window and goes through its pages. The toolbar has a page's tabs
 /// only on some pages, and macOS has crashed on it coming and going.
 @MainActor
-@Suite(.serialized)
+@Suite(.showsNothing, .serialized)
 struct SettingsWindowTests {
     @Test func theToolbarStaysWhileThePagesChange() async throws {
         let model = try #require(HostApp.delegate).settingsModel

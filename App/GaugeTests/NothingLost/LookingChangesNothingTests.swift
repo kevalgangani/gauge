@@ -14,7 +14,7 @@ import Testing
 /// It goes through every module of the app, with nothing saved and with every setting of 1.7.0. A new
 /// module needs its stand-ins in `StandInModules`.
 @MainActor
-@Suite(.serialized)
+@Suite(.showsNothing, .serialized)
 struct LookingChangesNothingTests {
     /// What may be saved by looking: the names of the disks and devices seen, so that Settings can still
     /// name one that is gone. As in 1.7.0.

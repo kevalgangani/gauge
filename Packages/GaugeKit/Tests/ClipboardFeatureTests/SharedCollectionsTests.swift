@@ -6,7 +6,7 @@ import Testing
 
 /// Pins that the panel and the Settings page agree on the collections while both are open.
 @MainActor
-@Suite(.survivesRunLoopStops, .serialized, .timeLimit(.minutes(2))) struct SharedCollectionsTests {
+@Suite(.showsNothing, .survivesRunLoopStops, .serialized, .timeLimit(.minutes(2))) struct SharedCollectionsTests {
     /// The page with the collections "Work", which has an item, and "Home", and the open panel showing "Work".
     private func run(
         _ body: @MainActor (SettingsPages, HostedView, PanelModel) async throws -> Void

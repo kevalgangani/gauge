@@ -12,7 +12,7 @@ import os
 /// What a closed dropdown drew stays for a minute, so that opening it again soon is instant and finds
 /// everything as it was; after that it is let go of, and built again for the next opening.
 @MainActor
-@Suite(.serialized)
+@Suite(.showsNothing, .serialized)
 final class DropdownHoldTests {
     private let settings = SettingsStore(defaults: TestDefaults().defaults)
     private let clock = HandClock()

@@ -9,7 +9,7 @@ import Testing
 
 /// Pins the place of a tool's icon among the menu bar's items: in General's list and in the menu bar.
 @MainActor
-@Suite(.serialized)
+@Suite(.showsNothing, .serialized)
 final class ToolOrderTests {
     private let settings = SettingsStore(defaults: TestDefaults().defaults)
     private let tool = PlainTool()

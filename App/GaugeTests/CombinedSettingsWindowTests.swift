@@ -10,7 +10,7 @@ import Testing
 /// list don't always get the environment of the view they belong to, and one that is missing ends the app,
 /// so nothing is added by hand here.
 @MainActor
-@Suite(.serialized)
+@Suite(.showsNothing, .serialized)
 struct CombinedSettingsWindowTests {
     @Test func itsPopoversHaveWhatTheyNeed() async throws {
         let model = try #require(HostApp.delegate).settingsModel

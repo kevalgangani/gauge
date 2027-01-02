@@ -7,7 +7,7 @@ import Testing
 
 /// Pins that a name typed in a dialog is there again when something else than the user closed the panel, as a text is.
 @MainActor
-@Suite(.serialized, .survivesRunLoopStops) struct UnsavedNamesTests {
+@Suite(.showsNothing, .serialized, .survivesRunLoopStops) struct UnsavedNamesTests {
     typealias Harness = WindowHarness
 
     private func open(_ action: PanelAction, _ harness: Harness) async throws -> DialogForm {

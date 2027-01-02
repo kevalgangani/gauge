@@ -10,7 +10,7 @@ import Testing
 
 /// Pins which shortcuts the sheet lists, and that each row edits the one saved under the name it had
 /// in 1.7.0.
-@Suite(.serialized) @MainActor struct ShortcutsSheetTests {
+@Suite(.showsNothing, .serialized) @MainActor struct ShortcutsSheetTests {
     private let bench: AppPageBench
 
     init() {

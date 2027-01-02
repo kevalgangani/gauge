@@ -10,7 +10,7 @@ import Testing
 /// Pins the Combined dropdown: what it draws, going into a module and back, and what its modules are
 /// told, which decides what is read.
 @MainActor
-@Suite(.serialized)
+@Suite(.showsNothing, .serialized)
 final class CombinedDropdownTests {
     private let settings = SettingsStore(defaults: TestDefaults().defaults)
     private let alpha = CombinedTestFeature<AlphaID>(itemIDs: ["a1"])

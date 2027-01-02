@@ -11,7 +11,7 @@ import Testing
 /// Pins the Combined page as it is drawn: its strip, the readings with one control each, their popover,
 /// and what Add Reading offers.
 @MainActor
-@Suite(.serialized)
+@Suite(.showsNothing, .serialized)
 final class CombinedPageTests {
     private let settings = SettingsStore(defaults: TestDefaults().defaults)
     private let alpha = CombinedTestFeature<AlphaID>(itemIDs: ["a1", "a2"])

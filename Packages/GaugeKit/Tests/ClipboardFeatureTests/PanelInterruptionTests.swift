@@ -8,7 +8,7 @@ import Testing
 /// Pins that whatever opens in the panel, and a card that is dragged out, ends a wait for files: the paste would close
 /// the panel under it. And what becomes of files on a slow disk that are dragged or looked at.
 @MainActor
-@Suite(.serialized, .survivesRunLoopStops) struct PanelInterruptionTests {
+@Suite(.showsNothing, .serialized, .survivesRunLoopStops) struct PanelInterruptionTests {
     typealias Harness = WindowHarness
 
     enum Way: CaseIterable {

@@ -7,7 +7,7 @@ import Testing
 
 /// Pins the Links page: that nothing is opened before the user agreed to it, and what they are told first.
 @MainActor
-@Suite(.survivesRunLoopStops, .serialized, .timeLimit(.minutes(2))) struct LinksTabTests {
+@Suite(.showsNothing, .survivesRunLoopStops, .serialized, .timeLimit(.minutes(2))) struct LinksTabTests {
     private let settings = ClipboardSettings(defaults: TestDefaults().defaults)
 
     /// The page as Settings has it, in a window that nobody sees.

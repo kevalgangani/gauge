@@ -8,7 +8,7 @@ import Testing
 
 /// Pins the control in the panel's top row that chooses the list: macOS's own, with one segment for each.
 @MainActor
-@Suite(.serialized, .survivesRunLoopStops) struct ListPickerTests {
+@Suite(.showsNothing, .serialized, .survivesRunLoopStops) struct ListPickerTests {
     private static let many = (1...20).map { ("Collection \($0)", CollectionColor.mint) }
 
     private func host(

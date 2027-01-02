@@ -8,7 +8,7 @@ import Testing
 
 /// Pins what the window shows, and when. It never shows on the screen.
 @MainActor
-@Suite(.serialized, .survivesRunLoopStops) struct ClipPanelContentTests {
+@Suite(.showsNothing, .serialized, .survivesRunLoopStops) struct ClipPanelContentTests {
     typealias Harness = WindowHarness
 
     /// What VoiceOver finds in the window once `condition` holds, or after ten seconds.

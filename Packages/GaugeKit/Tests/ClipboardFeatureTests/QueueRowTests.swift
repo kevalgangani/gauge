@@ -8,7 +8,7 @@ import Testing
 /// Pins what a row of the queue offers: its button while the pointer is over it, and its menu. Nothing shows on a
 /// screen.
 @MainActor
-@Suite(.serialized, .survivesRunLoopStops) struct QueueRowTests {
+@Suite(.showsNothing, .serialized, .survivesRunLoopStops) struct QueueRowTests {
     typealias Harness = QueueHarness
 
     /// Runs `body` with the box of three items, laid out in its window.

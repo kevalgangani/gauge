@@ -9,7 +9,7 @@ import Testing
 extension WheelTests {
     /// Pins that a volume moves only by the step somebody makes, from where it is at that moment. A jump
     /// could hurt somebody's ears: the volume keys, another app or another output change it any time.
-    @Suite(.serialized, .survivesRunLoopStops) @MainActor struct SoundVolumeJumpTests {
+    @Suite(.showsNothing, .serialized, .survivesRunLoopStops) @MainActor struct SoundVolumeJumpTests {
         private let sound = SampleSound()
 
         private var volume: Float { sound.hardware.volumes[3] ?? -1 }

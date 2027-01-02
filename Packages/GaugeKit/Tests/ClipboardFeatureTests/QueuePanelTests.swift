@@ -6,7 +6,7 @@ import Testing
 
 /// Pins where the box is, when it shows and that it leaves the keyboard alone. Nothing shows on a screen.
 @MainActor
-@Suite(.survivesRunLoopStops) struct QueuePanelTests {
+@Suite(.showsNothing, .survivesRunLoopStops) struct QueuePanelTests {
     typealias Harness = QueueHarness
 
     /// The box of a queue that was just opened.

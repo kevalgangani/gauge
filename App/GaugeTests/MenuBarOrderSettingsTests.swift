@@ -11,7 +11,7 @@ import Testing
 /// Pins how Settings reorders the menu bar: the list it shows, what a move saves, and the
 /// menu bar following it.
 @MainActor
-@Suite(.serialized)
+@Suite(.showsNothing, .serialized)
 final class MenuBarOrderSettingsTests {
     private let defaults = TestDefaults().defaults
     private let settings: SettingsStore

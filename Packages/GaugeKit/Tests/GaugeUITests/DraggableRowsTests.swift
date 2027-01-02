@@ -8,7 +8,7 @@ import Testing
 
 /// Pins rows that are dragged into order: equal ones as Settings has them, and those of a dropdown,
 /// which differ in height, have no lines and rest while one of them is open.
-@Suite(.serialized, .survivesRunLoopStops) @MainActor struct DraggableRowsTests {
+@Suite(.showsNothing, .serialized, .survivesRunLoopStops) @MainActor struct DraggableRowsTests {
     private let model = OrderModel()
 
     /// How far below the first row each one starts.

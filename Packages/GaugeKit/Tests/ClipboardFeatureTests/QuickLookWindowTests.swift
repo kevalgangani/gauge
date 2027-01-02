@@ -7,7 +7,7 @@ import Testing
 
 /// Pins the window of Quick Look: where it lies, that it never has the keyboard, and that it goes with the panel.
 @MainActor
-@Suite(.serialized, .survivesRunLoopStops) struct QuickLookWindowTests {
+@Suite(.showsNothing, .serialized, .survivesRunLoopStops) struct QuickLookWindowTests {
     private typealias Harness = WindowHarness
 
     private func window(_ harness: Harness) -> QuickLookPanel { harness.controller.quickLookWindow.panel }

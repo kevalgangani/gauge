@@ -12,7 +12,7 @@ import Testing
 /// Pins which modules run for an alert, that those aren't recorded in history, and what
 /// clicking an alert opens.
 @MainActor
-@Suite(.serialized)
+@Suite(.showsNothing, .serialized)
 final class AlertRunningTests {
     private let defaults = TestDefaults().defaults
     private let settings: SettingsStore

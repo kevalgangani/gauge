@@ -9,7 +9,7 @@ import Testing
 /// Pins the colour well of Settings: it shows the saved colour or the standard one, saves what is
 /// picked, takes the crossed-out swatch as "back to standard", and lets go of the Colours window
 /// when nobody can see it any more.
-@Suite(.serialized) @MainActor struct ColorWellTests {
+@Suite(.showsNothing, .serialized) @MainActor struct ColorWellTests {
     private let model = WellModel()
     private let red = RGBAColor(red: 1, green: 0, blue: 0)
 

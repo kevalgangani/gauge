@@ -4,7 +4,7 @@ import SwiftUI
 import Testing
 
 /// Pins that nobody sees the menus that the tests open to choose something.
-@Suite(.survivesRunLoopStops) @MainActor struct MenuChoiceTests {
+@Suite(.showsNothing, .survivesRunLoopStops) @MainActor struct MenuChoiceTests {
     @Test func aMenuIsChosenFromUnseen() async throws {
         let page = HostedView(form: MenuHost())
         defer { page.window.close() }

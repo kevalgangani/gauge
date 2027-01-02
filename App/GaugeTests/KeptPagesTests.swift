@@ -7,7 +7,7 @@ import Testing
 
 /// Pins that a Settings page is built once and rests while another one is open.
 @MainActor
-@Suite(.serialized)
+@Suite(.showsNothing, .serialized)
 struct KeptPagesTests {
     @Test func goingBackToAPageDoesNotBuildItAgain() async throws {
         let state = PagesState(open: "one", all: ["one", "two"])

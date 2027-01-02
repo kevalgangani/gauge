@@ -7,7 +7,7 @@ import Testing
 
 /// Pins how the panel's window and the queue work together, in the whole tool as the app makes it. No window shows.
 @MainActor
-@Suite(.serialized, .survivesRunLoopStops) struct PanelQueueTests {
+@Suite(.showsNothing, .serialized, .survivesRunLoopStops) struct PanelQueueTests {
     /// The tool on a made-up Mac, with its own panel.
     @MainActor struct Harness {
         let window: WindowHarness

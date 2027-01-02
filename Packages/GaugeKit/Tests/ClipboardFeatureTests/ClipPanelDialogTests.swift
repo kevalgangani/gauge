@@ -7,7 +7,7 @@ import Testing
 
 /// Pins the keys and the focus while a dialog is open in the panel. Its window never shows.
 @MainActor
-@Suite(.serialized, .survivesRunLoopStops) struct ClipPanelDialogTests {
+@Suite(.showsNothing, .serialized, .survivesRunLoopStops) struct ClipPanelDialogTests {
     typealias Harness = WindowHarness
 
     /// Opens the dialog of `action` and waits until its field has the focus.

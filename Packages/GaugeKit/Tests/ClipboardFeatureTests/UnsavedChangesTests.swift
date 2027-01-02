@@ -7,7 +7,7 @@ import Testing
 
 /// Pins that what is typed in a dialog of the panel isn't lost when the user looks something up in another app.
 @MainActor
-@Suite(.serialized, .survivesRunLoopStops) struct UnsavedChangesTests {
+@Suite(.showsNothing, .serialized, .survivesRunLoopStops) struct UnsavedChangesTests {
     typealias Harness = WindowHarness
 
     private func settle() async { for _ in 0..<50 { await Task.yield() } }

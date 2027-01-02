@@ -8,7 +8,7 @@ import Testing
 
 /// Pins the drawn Welcome window: its cards, Continue, the red button and what ends with it.
 @MainActor
-@Suite(.serialized)
+@Suite(.showsNothing, .serialized)
 final class WelcomeWindowTests: WelcomeTestCase {
     private var shown: [NSWindow] = []
 

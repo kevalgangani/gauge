@@ -9,7 +9,7 @@ import Testing
 
 /// Pins that the Settings window follows the preview when that is longer than the options beside it,
 /// with a dropdown as high as the test wants it.
-@Suite(.serialized)
+@Suite(.showsNothing, .serialized)
 final class DropdownTabHeightTests: ModulePageTests {
     @Test func aSectionThatIsTurnedOnMakesTheWindowGrow() async throws {
         let feature = PageFeature<AlphaID>()

@@ -11,7 +11,7 @@ import Testing
 
 /// Pins how Settings shows a tool, which isn't a module: its rows, without a header card above them.
 @MainActor
-@Suite(.serialized)
+@Suite(.showsNothing, .serialized)
 final class AppSwitcherPageTests {
     private let defaults = TestDefaults().defaults
 

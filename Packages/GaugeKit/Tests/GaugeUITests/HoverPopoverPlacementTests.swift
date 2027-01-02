@@ -1,10 +1,11 @@
 import AppKit
+import GaugeTestSupport
 import Testing
 
 @testable import GaugeUI
 
 /// Pure geometry: no windows.
-@Suite struct HoverPopoverPlacementTests {
+@Suite(.showsNothing) struct HoverPopoverPlacementTests {
     private let screen = CGRect(x: 0, y: 0, width: 1_000, height: 800)
 
     @Test func prefersTheRightWhenThereIsRoom() {

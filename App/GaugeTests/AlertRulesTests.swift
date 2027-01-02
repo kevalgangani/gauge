@@ -1,5 +1,6 @@
 import Foundation
 import GaugeCore
+import GaugeTestSupport
 import GaugeUI
 import Testing
 
@@ -7,7 +8,7 @@ import Testing
 
 /// Pins alerts for each kind of rule, what they say, and items that come and go.
 @MainActor
-@Suite(.serialized)
+@Suite(.showsNothing, .serialized)
 struct AlertRulesTests {
     private let harness = AlertHarness()
     private var feature: LevelFeature { harness.feature }

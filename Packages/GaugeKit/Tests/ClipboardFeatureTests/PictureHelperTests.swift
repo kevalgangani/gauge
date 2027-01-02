@@ -9,7 +9,7 @@ import os
 
 /// Pins what Gauge has made small by another process, what it believes of the answer, and when that process ends. The
 /// process is a script: the real one is never started here.
-@Suite(.serialized) struct PictureHelperTests {
+@Suite(.showsNothing, .serialized) struct PictureHelperTests {
     /// One pixel, in a format that Gauge doesn't open itself.
     static let webP = Data(base64Encoded: "UklGRhoAAABXRUJQVlA4TA0AAAAvAAAAEAcQERGIiP4HAA==") ?? Data()
     static let wanted = PictureSize(room: CGSize(width: 60, height: 60), fills: false)

@@ -12,7 +12,7 @@ import Testing
 /// Pins that a dropdown has recorded history only while it is open: a popover keeps its views when it
 /// closes, so a graph left on a recorded range would read the store until Gauge quits.
 @MainActor
-@Suite(.serialized)
+@Suite(.showsNothing, .serialized)
 final class DropdownHistoryTests {
     private let defaults = TestDefaults().defaults
     private let settings: SettingsStore

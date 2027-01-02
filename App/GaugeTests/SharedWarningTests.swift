@@ -11,7 +11,7 @@ import Testing
 /// Pins that the menu bar's labels share one memory of which items are past their limit
 /// (`StatusBarController.warnings`), and that it covers only the items shown.
 @MainActor
-@Suite(.serialized)
+@Suite(.showsNothing, .serialized)
 final class SharedWarningTests {
     private let defaults = TestDefaults().defaults
     private let settings: SettingsStore

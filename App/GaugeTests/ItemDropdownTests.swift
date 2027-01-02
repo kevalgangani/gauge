@@ -11,7 +11,7 @@ import Testing
 /// Pins that each menu bar item opens its own dropdown, for a feature (like Sensors) whose items
 /// have different ones.
 @MainActor
-@Suite(.serialized)
+@Suite(.showsNothing, .serialized)
 final class ItemDropdownTests {
     private let defaults = TestDefaults().defaults
     private let settings: SettingsStore

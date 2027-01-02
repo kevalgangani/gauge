@@ -8,7 +8,7 @@ import Testing
 
 /// Pins a list in Settings whose rows stand in columns, as Combined's modules do: read row by row, dragged
 /// in both directions, with fewer columns where the names need the room, and rows that have no place last.
-@Suite(.serialized, .survivesRunLoopStops) @MainActor struct ReorderableColumnsTests {
+@Suite(.showsNothing, .serialized, .survivesRunLoopStops) @MainActor struct ReorderableColumnsTests {
     private let model = ColumnsModel()
 
     /// The rows' names with their places from the list's top and leading edge, as VoiceOver goes through them.
