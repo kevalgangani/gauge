@@ -14,14 +14,19 @@ import Testing
     private func told<Value: Sendable>(
         of read: @escaping @MainActor @Sendable () -> Value, by change: () -> Void
     ) -> Value? {
+        let seen = watch(read)
+        change()
+        return seen.value
+    }
+
+    private func watch<Value: Sendable>(_ read: @escaping @MainActor @Sendable () -> Value) -> Seen<Value> {
         let seen = Seen<Value>()
         withObservationTracking {
             _ = read()
         } onChange: {
             MainActor.assumeIsolated { seen.value = read() }
         }
-        change()
-        return seen.value
+        return seen
     }
 
     private final class Seen<Value: Sendable>: @unchecked Sendable { var value: Value? }
@@ -44,6 +49,44 @@ import Testing
             let last = try #require(model.clips.last?.id)
             #expect(told(of: { model.selection }, by: { model.move(1) }) == [last])
             #expect(told(of: { model.problem }, by: { model.problem = .tooLong }) == .tooLong)
+        }
+    }
+
+    /// `@Observable` tells of a part that is changed in place by another way, which is always too early.
+    @Test func whatIsChangedInPart() async throws {
+        try await PanelHarness.run { harness async throws in
+            try await harness.open(with: "a", "b", "c")
+            let model = harness.model
+            let ids = model.clips.map(\.id)
+            model.select(ids[1], extending: true, range: false)
+            let deselect = { model.select(ids[0], extending: true, range: false) }
+            #expect(told(of: { model.selection }, by: deselect) == [ids[1]])
+            #expect(told(of: { model.missing }, by: { model.setMissing(ids[0], true) }) == [ids[0]])
+            #expect(told(of: { model.missing }, by: { model.setMissing(ids[0], false) }) == [])
+            #expect(told(of: { model.total }, by: { model.remove([ids[0]]) }) == 2)
+            #expect(told(of: { model.clips.map(\.id) }, by: { model.remove([ids[1]]) }) == [ids[2]])
+        }
+    }
+
+    @Test func theAppOfAnItem() async {
+        let icons = AppIcons(limit: 1) { AppIcons.App(name: $0, icon: nil) }
+        let first = watch { icons.apps.keys.sorted() }
+        await icons.load("com.a.b")
+        #expect(first.value == ["com.a.b"])
+        // The one that isn't used any more goes at the same time.
+        let second = watch { icons.apps.keys.sorted() }
+        await icons.load("com.a.c")
+        #expect(second.value == ["com.a.c"])
+    }
+
+    @Test func aHiddenTextThatIsShown() async throws {
+        try await PanelHarness.run { harness async throws in
+            let id = try await harness.store.save("hunter2", isSecret: true).id
+            await harness.open()
+            let model = harness.model
+            let (shown, texts) = (watch { model.revealed }, watch { model.clips.map(\.excerpt) })
+            await model.perform(.showHidden)
+            #expect(shown.value == [id] && texts.value == ["hunter2"])
         }
     }
 

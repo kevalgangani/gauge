@@ -23,9 +23,11 @@ extension PanelModel {
     /// Puts the previews of `found` on their cards.
     private func showPreviews(of found: [Clip]) {
         let previews = Dictionary(uniqueKeysWithValues: found.map { ($0.id, $0.preview) })
+        var all = clips
         for (place, clip) in clips.enumerated() where !isHidden(clip) {
-            if let new = previews[clip.id], new != clip.preview { clips[place].preview = new }
+            if let new = previews[clip.id], new != clip.preview { all[place].preview = new }
         }
+        if all != clips { clips = all }
     }
 
     /// Whether `clip` is hidden now. Then it has nothing of its content.

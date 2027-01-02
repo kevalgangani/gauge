@@ -170,8 +170,8 @@ final class PanelModel {
         let opening = opening
         let clip = try await store.clip(id)
         guard let clip, isOpen, opening == self.opening else { return }
-        revealed.insert(id)
-        if let place = clips.firstIndex(where: { $0.id == id }) { clips[place] = clip }
+        revealed = revealed.union([id])
+        clips = clips.map { $0.id == id ? clip : $0 }
     }
 
     // MARK: Loading
@@ -298,10 +298,10 @@ final class PanelModel {
     /// Takes what was deleted out of the list at once.
     func remove(_ ids: [Int64]) {
         let (old, gone) = (clips, Set(ids))
-        clips.removeAll { gone.contains($0.id) }
-        total -= old.count - clips.count
-        missing.subtract(gone)
-        revealed.subtract(gone)
+        clips = old.filter { !gone.contains($0.id) }
+        total = total - old.count + clips.count
+        missing = missing.subtracting(gone)
+        revealed = revealed.subtracting(gone)
         repairSelection(from: old)
     }
 }
@@ -320,8 +320,8 @@ extension PanelModel {
             return
         }
         anchor = id
-        if extending, let index = selection.firstIndex(of: id) {
-            if selection.count > 1 { selection.remove(at: index) }
+        if extending, selection.contains(id) {
+            if selection.count > 1 { selection = selection.filter { $0 != id } }
         } else {
             selection = extending ? selection + [id] : [id]
         }
@@ -392,6 +392,6 @@ extension PanelModel {
 
     func setMissing(_ id: Int64, _ isMissing: Bool) {
         guard missing.contains(id) != isMissing else { return }
-        if isMissing { missing.insert(id) } else { missing.remove(id) }
+        missing = isMissing ? missing.union([id]) : missing.subtracting([id])
     }
 }

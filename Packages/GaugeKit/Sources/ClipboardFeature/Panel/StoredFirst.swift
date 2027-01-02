@@ -6,6 +6,9 @@ extension ObservationRegistrar {
     /// Observation tells before the new value is there. SwiftUI mostly draws later, but when a scroll still waits, as
     /// after an arrow key, it does that right while it is told, and draws the views along with it. They would see the
     /// old value, and nothing would tell them of the new one: a dialog was open that nobody saw.
+    ///
+    /// Only what is assigned comes by here. A change in place, such as `append` or `list[0] = …`, is told before it is
+    /// made, so these classes assign the whole value.
     func store<Subject: Observable, Member, Result>(
         _ change: () throws -> Result, thenTellOf keyPath: KeyPath<Subject, Member>, in subject: Subject
     ) rethrows -> Result {
