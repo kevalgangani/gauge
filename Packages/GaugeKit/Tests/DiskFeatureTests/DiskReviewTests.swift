@@ -180,6 +180,7 @@ import os
         let actions = fixture.monitor.actions
         #expect(await waitUntil { actions.states["/Volumes/Backup"] != .working && !fixture.system.calls.isEmpty })
         #expect(!fixture.monitor.actions.states.isEmpty)
+        view.window.alphaValue = 0
         view.window.orderBack(nil)
         view.window.orderOut(nil)
         #expect(fixture.monitor.actions.states.isEmpty)

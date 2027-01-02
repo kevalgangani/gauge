@@ -7,8 +7,8 @@ import os
 /// opens any: `@Suite(.showsNothing)`.
 ///
 /// It asks the window server, which knows best: AppKit makes some windows opaque by itself. Something that is there
-/// for less than ``WindowWatch/interval`` can be missed. Suites run at the same time, and macOS doesn't say which
-/// test a window belongs to, so each that runs at that moment fails.
+/// for less than ``WindowWatch/interval`` can be missed. Suites run at the same time, macOS doesn't say which test
+/// a window belongs to, and a closed one can still be there for a moment. So each test that runs then fails.
 ///
 /// Runs that take pictures, with GAUGE_RENDER_DIR, show windows on purpose.
 public struct ShowsNothing: SuiteTrait, TestTrait, TestScoping {
@@ -22,7 +22,7 @@ public struct ShowsNothing: SuiteTrait, TestTrait, TestScoping {
         let watch = WindowWatch.shared.begin()
         defer {
             for window in WindowWatch.shared.end(watch) {
-                Issue.record("This test, or one that ran at the same time, showed \(window)")
+                Issue.record("This test, one before it or one that ran at the same time showed \(window)")
             }
         }
         try await function()
