@@ -108,7 +108,7 @@ extension QuickLookWindowTests {
             try #require(look.content == .loading)
             let queue = QueuePanel.frame(height: 400, in: visible)
             window.queuePlace = { queue }
-            window.queueMoved()
+            window.placeAnew()
             #expect(window.panel.frame.size == size && !window.panel.frame.intersects(queue))
             // Smaller only where there is no room for it, and then as large as before.
             for width in [1_440.0, 800, 1_440] {
@@ -140,6 +140,44 @@ extension QuickLookWindowTests {
         }
     }
 
+    /// A character can have many parts, and then ten thousand of them would keep Gauge busy for a second.
+    @Test(arguments: ["a" + String(repeating: "\u{301}", count: 20) + " ", "ទន្លេហូរកាត់ភូមិចាស់"])
+    func noTextTakesMuchLongerThanOthers(_ unit: String) {
+        let text = Array(repeating: String(repeating: unit, count: 50), count: 400).joined(separator: "\n")
+        let most = (text as NSString).rangeOfComposedCharacterSequence(at: 10_000).location
+        let start = (text as NSString).substring(to: most)
+        #expect(QuickLookSize.isMeasured(start) && !QuickLookSize.isMeasured(text))
+        var (short, long) = (Duration.seconds(100), Duration.seconds(100))
+        for _ in 0..<10 {
+            short = min(short, processorTime { _ = QuickLookSize.height(of: start) })
+            long = min(long, processorTime { _ = QuickLookSize.height(of: text) })
+            if long < short * 3 { break }
+        }
+        #expect(long < short * 3, "\(long), \(short)")
+    }
+
+    /// The setting can change while it is open, as when a mouse is connected.
+    @Test func itMakesRoomForScrollBarsThatAreShownFromNowOn() async throws {
+        try await PanelHarness.run { harness async throws in
+            try await harness.open(with: "a")
+            let look = QuickLook(model: harness.model, pictures: Thumbnails(store: harness.store.store))
+            var bars = NSScroller.Style.overlay
+            let (window, panel) = (QuickLookWindow(look), ClipPanel())
+            window.bars = { bars }
+            look.show(try #require(harness.model.clips.first))
+            window.show(over: panel, in: CGRect(x: 0, y: 0, width: 1_440, height: 1_200), isStill: true) {
+                $0.addChildWindow($1, ordered: .above)
+            }
+            #expect(await waitUntil { window.panel.frame.width == 680 })
+            bars = .legacy
+            NotificationCenter.default.post(name: NSScroller.preferredScrollerStyleDidChangeNotification, object: nil)
+            let side = NSScroller.scrollerWidth(for: .regular, scrollerStyle: .legacy)
+            #expect(await waitUntil { window.panel.frame.width == 680 + side })
+            window.close()
+            look.close()
+        }
+    }
+
     /// The queue opens and closes beside it, and the screen changes: its text is still the same.
     @Test func aTextIsMeasuredOnce() async throws {
         try await PanelHarness.run { harness async throws in
@@ -157,7 +195,7 @@ extension QuickLookWindowTests {
             #expect(await waitUntil { measured == ["b"] })
             try #require(window.panel.parent === panel)
             for _ in 0..<3 {
-                window.queueMoved()
+                window.placeAnew()
                 window.move(in: visible.insetBy(dx: 10, dy: 0))
             }
             #expect(measured == ["b"])

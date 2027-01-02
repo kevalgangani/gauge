@@ -19,7 +19,7 @@ extension Clipboard {
         }
         panel.queued = { [weak queue] in queue?.entries.count ?? 0 }
         panel.quickLookWindow.queuePlace = { [weak queueBox] in queueBox?.longest }
-        queueBox?.onMove = { [weak panel] in panel?.quickLookWindow.queueMoved() }
+        queueBox?.onMove = { [weak panel] in panel?.quickLookWindow.placeAnew() }
         panel.model.readImage = { [weak imageText] in await imageText?.readNow($0) }
     }
 

@@ -1,4 +1,5 @@
 import AppKit
+import GaugeCore
 import SwiftUI
 
 /// The window of ``QuickLook``, over the panel and never in front of its cards.
@@ -17,6 +18,8 @@ final class QuickLookWindow {
     private let look: QuickLook
     /// Where the queue lies while it is open, as long as it can get.
     var queuePlace: () -> CGRect? = { nil }
+    /// What the scroll bar of a text is like.
+    var bars: () -> NSScroller.Style = { NSScroller.preferredScrollerStyle }
     /// The part of the screen that it may use.
     private var visible = CGRect.zero
     /// Another number each time it opens or closes.
@@ -27,9 +30,13 @@ final class QuickLookWindow {
     private var measured: (text: String, height: CGFloat)?
     /// How large it is for what was read last; nil until something was.
     private var size: CGSize?
+    private var barChanges: NotificationObservation?
 
     init(_ look: QuickLook, measure: @escaping (String) -> CGFloat = { QuickLookSize.height(of: $0) }) {
         (self.look, self.measure) = (look, measure)
+        barChanges = NotificationObservation(
+            NSScroller.preferredScrollerStyleDidChangeNotification, center: .default
+        ) { [weak self] in self?.placeAnew() }
     }
 
     /// Shows it over `parent`, which lies at the bottom of `visible`. `add` makes it a window of `parent`.
@@ -72,8 +79,8 @@ final class QuickLookWindow {
         place()
     }
 
-    /// Makes room for the queue, or takes it back.
-    func queueMoved() { if panel.parent != nil { place() } }
+    /// Makes room for the queue or for scroll bars, or takes it back.
+    func placeAnew() { if panel.parent != nil { place() } }
 
     /// Gives it the size for what is shown, now and with each change.
     private func follow(_ turn: Int) {
@@ -110,7 +117,9 @@ final class QuickLookWindow {
     private func place() {
         let queue = queuePlace()
         let most = PanelPlacement.mostForQuickLook(in: visible, beside: queue)
-        if look.content.isRead { size = QuickLookSize.size(for: look.content, within: most, height: height) }
+        if look.content.isRead {
+            size = QuickLookSize.size(for: look.content, within: most, bars: bars(), height: height)
+        }
         let wanted = size ?? QuickLookSize.size(for: look.content, within: most)
         let size = CGSize(width: min(wanted.width, most.width), height: min(wanted.height, most.height))
         panel.setFrame(PanelPlacement.quickLook(size, in: visible, beside: queue), display: true)
@@ -163,11 +172,12 @@ enum QuickLookSize {
     static let bar: CGFloat = 41
     private static let least = CGSize(width: 360, height: 240)
     private static let small = CGSize(width: 480, height: 320)
-    /// How much of a text is measured, in characters. More fills any screen.
+    /// How much of a text is measured and laid out at once, as UTF-16 counts it: a character can have many parts. That
+    /// fills most screens. With 15,000, all that is done for a text took up to 0.17 s, in Thai without spaces.
     private static let measured = 10_000
 
     /// Whether all of `text` is measured.
-    static func isMeasured(_ text: String) -> Bool { text.dropFirst(measured).isEmpty }
+    static func isMeasured(_ text: String) -> Bool { text.utf16.count <= measured }
 
     /// The size for `content`, as large as it needs and no larger than `most`.
     /// `bars` is what the scroll bar of a text is like, and `height` tells how high its lines are.
@@ -196,7 +206,13 @@ enum QuickLookSize {
     /// times as long for twice as many flags in a line, and finds too little for the high letters of some scripts.
     @MainActor static func height(of text: String) -> CGFloat {
         let font = PlainText.font(isCode: CardText.looksLikeCode(text))
-        let storage = NSTextStorage(string: String(text.prefix(measured)), attributes: [.font: font])
+        var start = text
+        if !isMeasured(text) {
+            let end = text.utf16.index(text.startIndex, offsetBy: measured)
+            // Not within a character.
+            start = String(text[..<text.rangeOfComposedCharacterSequence(at: end).lowerBound])
+        }
+        let storage = NSTextStorage(string: start, attributes: [.font: font])
         let layout = NSLayoutManager()
         let lines = NSTextContainer(
             size: CGSize(width: width - 2 * PlainText.readingInset.width, height: .greatestFiniteMagnitude))

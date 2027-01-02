@@ -1,7 +1,7 @@
 import GaugeUI
 
-/// What VoiceOver says of the line below the cards, and of what stands in their place: each message once, as long as the
-/// panel is open and the message holds. Another can be in the line meanwhile.
+/// What VoiceOver says of the line below the cards, and of what stands in their place: each message once, as long as
+/// the panel is open and the message holds. Another can be in the line meanwhile.
 struct SpokenLine {
     /// What there is to say while the panel is open.
     struct State: Equatable {

@@ -105,9 +105,10 @@ extension MicMuteWarning {
             String(localized: "Couldn't confirm that \(Self.list(names)) went silent.", bundle: .module)
         case .notRestored(let names):
             String(
-                localized:
-                    "Couldn't confirm that the input volume of \(Self.list(names)) is back to what it was. Check it here.",
-                bundle: .module)
+                localized: """
+                    Couldn't confirm that the input volume of \(Self.list(names)) is back to what it was. Check it \
+                    here.
+                    """, bundle: .module)
         case .unreadable:
             String(localized: "Couldn't read the microphones to confirm they're muted.", bundle: .module)
         }
