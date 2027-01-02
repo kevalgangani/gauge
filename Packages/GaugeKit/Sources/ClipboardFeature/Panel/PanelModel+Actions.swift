@@ -283,9 +283,7 @@ extension PanelModel {
         case .showInFinder:
             guard let content = await content(of: clip, turn) else { return }
             showInFinder(content.found.urls)
-        case .quickLook:
-            interrupt()
-            quickLook(clip)
+        case .quickLook: quickLook(clip)
         default: break
         }
     }

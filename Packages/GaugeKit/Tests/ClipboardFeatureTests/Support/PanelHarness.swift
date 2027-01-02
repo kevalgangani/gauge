@@ -72,7 +72,11 @@ struct PanelHarness {
             return requests.outcome
         }
         model.showInFinder = { [requests] in requests.shownInFinder += $0 }
-        model.quickLook = { [requests] in requests.quickLooks.append($0) }
+        model.quickLook = { [requests, weak model] in
+            // As ``QuickLook`` does when it opens.
+            model?.interrupt()
+            requests.quickLooks.append($0)
+        }
     }
 
     /// Opens the panel, which then has the keyboard.

@@ -14,8 +14,8 @@ extension PanelModel {
             return
         }
         anchor = id
-        if extending, let index = selection.firstIndex(of: id) {
-            if selection.count > 1 { selection.remove(at: index) }
+        if extending, selection.contains(id) {
+            if selection.count > 1 { selection = selection.filter { $0 != id } }
         } else {
             selection = extending ? selection + [id] : [id]
         }

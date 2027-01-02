@@ -64,12 +64,8 @@ final class HistorySummary {
         ClipCollection.nameError(name, for: id, among: (contents?.collections ?? []).map(\.collection))
     }
 
-    /// The color a new collection has at first: one that none has yet, or else each in turn.
-    var nextColor: CollectionColor {
-        let all = CollectionColor.allCases
-        let used = (contents?.collections ?? []).map(\.collection.color)
-        return all.first { !used.contains($0) } ?? all[used.count % all.count]
-    }
+    /// The color a new collection has at first.
+    var nextColor: CollectionColor { .next(after: (contents?.collections ?? []).map(\.collection)) }
 
     /// Names `id` and gives it a color, or makes a collection if it is nil. Throws a ``CollectionNameError`` when it
     /// can't have this name.

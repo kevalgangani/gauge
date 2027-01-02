@@ -90,6 +90,8 @@ final class QueueBoxController {
     private let settings: ClipboardSettings
     private let desktop: QueueDesktop
     let pictures: CardPictures
+    /// Runs when it opened or closed, or went elsewhere, but not when it only got longer.
+    var onMove: () -> Void = {}
     /// The items whose pictures may be kept.
     private var shown: Set<Int64> = []
     /// Where it was opened; nil while it is closed.
@@ -106,14 +108,21 @@ final class QueueBoxController {
         follow()
     }
 
+    /// Where it lies while it is open, as long as it can get.
+    var longest: CGRect? {
+        screen.map { QueuePanel.frame(height: QueuePanel.limit(in: $0.visible), in: $0.visible) }
+    }
+
     /// Updates the window now and after each change of what it depends on.
     private func follow() {
+        let before = longest
         withObservationTracking {
             update()
         } onChange: { [weak self] in
             // It has its new value only after this.
             Task { @MainActor in self?.follow() }
         }
+        if longest != before { onMove() }
     }
 
     private func update() {
@@ -182,5 +191,6 @@ final class QueueBoxController {
         guard let screen, let now = screens.first(where: { $0.id == screen.id }) ?? screens.first else { return }
         self.screen = now
         place()
+        onMove()
     }
 }

@@ -12,9 +12,9 @@ import Testing
     typealias Harness = WindowHarness
 
     enum Way: CaseIterable {
-        case editKey, deleteKey, menu, actionsList, voiceOver, plusButton, lookKey, lookInMenu, drag
+        case editKey, deleteKey, menu, actionsList, voiceOver, plusButton, lookKey, lookInMenu, look, drag
 
-        var opensDialog: Bool { ![.lookKey, .lookInMenu, .drag].contains(self) }
+        var opensDialog: Bool { ![.lookKey, .lookInMenu, .look, .drag].contains(self) }
     }
 
     /// With the panel open, and the files of the first item on a made-up disk.
@@ -55,6 +55,7 @@ import Testing
             let content = try #require(harness.panel.contentView)
             let found = try await HostedView.elements(in: content) { $0.contains { $0.label == "New Collection" } }
             try #require(found.first { $0.label == "New Collection" }).press { model.dialog != nil }
+        case .look: harness.controller.quickLook.show(try #require(model.clips.first { $0.id == text }))
         case .drag: try await drag(text, harness)
         }
         #expect(await waitUntil { self.isDone(way, harness) })

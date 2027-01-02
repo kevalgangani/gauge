@@ -5,7 +5,7 @@ import Testing
 
 @testable import ClipboardFeature
 
-/// Pins Quick Look, which lies in the panel.
+/// Pins what Quick Look shows, and its keys.
 @MainActor
 @Suite(.serialized, .survivesRunLoopStops) struct QuickLookTests {
     typealias Harness = WindowHarness
@@ -142,9 +142,9 @@ import Testing
         try await Harness.run { harness async throws in
             try await harness.open(with: "a")
             harness.model.quickLook(try #require(harness.model.clips.first))
-            let content = try #require(harness.panel.contentView)
+            let content = try #require(harness.controller.quickLookWindow.panel.contentView)
             let found = try await HostedView.elements(in: content) { $0.contains { $0.label == "Close Quick Look" } }
-            #expect(!found.contains { $0.label.hasPrefix("Text, a") })
+            #expect(found.contains { $0.label == "Quick Look" })
             try #require(found.first { $0.label == "Close Quick Look" }).press()
             #expect(!harness.controller.quickLook.isOpen && harness.controller.isOpen)
         }

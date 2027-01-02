@@ -191,7 +191,7 @@ extension QuickLookTests {
                     })
                 // The size above is the one that was found out when it was copied, and not that of the answer.
                 let size = "\(1_280.formatted()) × \(1_130.formatted())"
-                let content = try #require(harness.panel.contentView)
+                let content = try #require(harness.controller.quickLookWindow.panel.contentView)
                 let found = try await HostedView.elements(in: content) { $0.contains { $0.spoken.contains(size) } }
                 #expect(found.contains { $0.spoken.contains(size) })
                 // Only that of the card.

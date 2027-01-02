@@ -1,4 +1,5 @@
 import AppKit
+import SwiftUI
 
 /// How the colors of collections look, and what they are called.
 extension CollectionColor {
@@ -36,5 +37,21 @@ extension CollectionColor {
             .withSymbolConfiguration(NSImage.SymbolConfiguration(paletteColors: [native]))
         image?.isTemplate = false
         return image
+    }
+}
+
+/// The colors to choose from, each with its dot, for the pop-up button of the panel's dialog and that of Settings.
+struct CollectionColorChoices: View {
+    var body: some View {
+        ForEach(CollectionColor.allCases, id: \.self) { choice in
+            Label {
+                Text(choice.name)
+            } icon: {
+                if let dot = choice.dot { Image(nsImage: dot) }
+            }
+            .tag(choice)
+        }
+        // Said so, as macOS 27 leaves pictures out of menus otherwise.
+        .labelStyle(.titleAndIcon)
     }
 }

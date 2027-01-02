@@ -9,7 +9,7 @@ import Testing
 @MainActor
 @Suite(.serialized, .survivesRunLoopStops) struct PanelQueueTests {
     /// The tool on a made-up Mac, with its own panel.
-    @MainActor private struct Harness {
+    @MainActor struct Harness {
         let window: WindowHarness
         let tool: Clipboard
         let panel: ClipPanelController
@@ -34,12 +34,20 @@ import Testing
         }
     }
 
-    private func run(_ body: @MainActor (Harness) async throws -> Void) async throws {
+    /// Runs `body` with the tool turned on. All its windows are on `screen`.
+    func run(
+        on screen: PanelDesktop.Screen = WindowHarness.first, _ body: @MainActor (Harness) async throws -> Void
+    ) async throws {
         try await WindowHarness.run { window async throws in
+            (window.screens, window.pointer) = ([screen], screen)
             let (panel, reading) = (window.harness, MadeUpReading())
+            let queueDesktop = MadeUpDesktop()
+            // The same screens as the panel's.
+            queueDesktop.screens = window.screens.map { .init(id: $0.id, visible: $0.visible) }
+            queueDesktop.withPointer = queueDesktop.screens.first
             let tool = Clipboard(
                 settings: panel.settings, recorder: panel.recorder, store: panel.store.store,
-                paster: panel.model.paster, desktop: window.desktop, queueDesktop: MadeUpDesktop().desktop,
+                paster: panel.model.paster, desktop: window.desktop, queueDesktop: queueDesktop.desktop,
                 // So no picture is read by itself.
                 isLowPower: { true },
                 temporaryFolder: panel.store.parent.appending(path: "Temporary", directoryHint: .isDirectory),

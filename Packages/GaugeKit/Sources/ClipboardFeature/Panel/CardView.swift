@@ -16,7 +16,7 @@ struct CardState: Equatable {
     /// Whether its files are gone.
     var isMissing = false
     var mark = Mark.none
-    /// Whether several are selected. Then each has a tick.
+    /// Whether several are selected. Then each has a tick for those who can't go by colors.
     var isOneOfSeveral = false
     /// The name of the collection it is in.
     var collection: String?
@@ -44,6 +44,8 @@ extension EnvironmentValues {
     @Entry var cardPictures: CardPictures?
     /// Whether the panel is open. Nothing moves in one that isn't.
     @Entry var isPanelOpen = false
+    /// Whether the panel has the keyboard.
+    @Entry var isPanelInUse = true
 }
 
 /// One item of the history: what was copied, over the app it is from and when.
@@ -61,6 +63,8 @@ struct CardView: View {
 
     @Environment(\.cardPictures) private var pictures
     @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.accessibilityDifferentiateWithoutColor) private var hasTicks
+    @Environment(\.isPanelInUse) private var isInUse
 
     init(clip: Clip, state: CardState, matching: String, now: Date) {
         // Nothing below can show what isn't there.
@@ -85,7 +89,7 @@ struct CardView: View {
         .clipShape(shape)
         .background { CardShadow() }
         .overlay { shape.strokeBorder(edge, lineWidth: 1) }
-        .overlay(alignment: .topTrailing) { if state.isOneOfSeveral, state.mark != .none { tick } }
+        .overlay(alignment: .topTrailing) { if hasTicks, state.isOneOfSeveral, state.mark != .none { tick } }
         .overlay { CardMark(mark: state.mark) }
         .contentShape(shape)
         .accessibilityElement(children: .ignore)
@@ -106,7 +110,7 @@ struct CardView: View {
     private var tick: some View {
         Image(systemName: "checkmark.circle.fill")
             .symbolRenderingMode(.palette)
-            .foregroundStyle(.white, Color.accentColor)
+            .foregroundStyle(.white, isInUse ? Color.accentColor : Color(nsColor: .secondaryLabelColor))
             .font(.system(size: 20))
             .background(.white, in: Circle().inset(by: 1))
             .padding(8)
@@ -162,6 +166,11 @@ struct CardBackground: View {
 private struct CardMark: View {
     let mark: CardState.Mark
     @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.isPanelInUse) private var isInUse
+
+    /// Gray while the panel doesn't have the keyboard. The gray that macOS has for the ground of a selected row can't
+    /// be seen in a ring as thin as this.
+    private var color: Color { isInUse ? .accentColor : Color(nsColor: .secondaryLabelColor) }
 
     private var width: CGFloat {
         switch mark {
@@ -174,7 +183,7 @@ private struct CardMark: View {
     var body: some View {
         if mark != .none {
             RoundedRectangle(cornerRadius: CardView.radius + width, style: .continuous)
-                .strokeBorder(Color.accentColor, lineWidth: width)
+                .strokeBorder(color, lineWidth: width)
                 .padding(-width)
         }
     }

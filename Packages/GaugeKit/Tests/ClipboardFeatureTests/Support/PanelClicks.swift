@@ -11,9 +11,18 @@ extension WindowHarness {
     ///
     /// Suites run at the same time, and what this changes is there once for all windows. So they take turns.
     func whileClickable(_ body: @MainActor (ClipPanel) async throws -> Void) async throws {
-        while Self.isClickable { try await Task.sleep(for: .milliseconds(5)) }
-        Self.isClickable = true
-        defer { Self.isClickable = false }
+        try await Self.inTurn { try await beClickable(body) }
+    }
+
+    /// Runs `body` while no other test has a window to click in.
+    static func inTurn(_ body: () async throws -> Void) async throws {
+        while isClickable { try await Task.sleep(for: .milliseconds(5)) }
+        isClickable = true
+        defer { isClickable = false }
+        try await body()
+    }
+
+    private func beClickable(_ body: @MainActor (ClipPanel) async throws -> Void) async throws {
         let panel = try panel
         let isKey = #selector(getter: NSWindow.isKeyWindow)
         let method = try #require(class_getInstanceMethod(NSWindow.self, isKey))
@@ -66,9 +75,11 @@ func withKeyboardNavigation<Result>(_ body: () throws -> Result) throws -> Resul
 }
 
 extension NSView {
-    /// The first view of a type in this one.
-    func first<Found: NSView>(_ type: Found.Type) -> Found? {
-        self as? Found ?? subviews.lazy.compactMap { $0.first(type) }.first
+    /// The first view of a type in this one, of those that `isIt` holds for.
+    func first<Found: NSView>(_ type: Found.Type, where isIt: (Found) -> Bool = { _ in true }) -> Found? {
+        if let found = self as? Found, isIt(found) { return found }
+        for view in subviews { if let found = view.first(type, where: isIt) { return found } }
+        return nil
     }
 }
 

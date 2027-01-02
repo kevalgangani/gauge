@@ -3,7 +3,7 @@ import SwiftUI
 /// The cards in a row, the newest first. Only those in sight are built.
 struct CardStrip: View {
     /// Between two cards, half of it on either side of each. So the ring of one at the edge has room.
-    private static let gap: CGFloat = 12
+    static let gap: CGFloat = 12
     /// Before the first and after the last.
     private static let edge = 16 - gap / 2
     /// From the last of these on, the next items are read.
@@ -50,7 +50,6 @@ struct CardStrip: View {
     var body: some View {
         ScrollViewReader { strip in
             ScrollView(.horizontal) { cards }
-                .scrollIndicators(.never)
                 .onChange(of: listed) { old, new in
                     isOther = true
                     if old.isOpen != new.isOpen || old.opening != new.opening { showSelected(in: strip) }

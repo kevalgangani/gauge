@@ -104,14 +104,25 @@ extension PanelPictureTests {
                     let clip = try #require(model.clips.first(where: isIt))
                     look.show(clip)
                     try #require(await waitUntil { look.clip == clip && look.content != .loading })
-                    try await write(
-                        PanelView(model: model, quickLook: look), named: name, size: PanelViewTests.size)
-                    if name == "quick-look" {
-                        try await write(glass: model, named: "native-quick-look", quickLook: look)
-                    }
+                    try await write(look, over: model, named: name)
                 }
                 look.close()
             }
         }
+    }
+
+    /// The panel with Quick Look over it, as both lie on a screen.
+    private func write(_ look: QuickLook, over model: PanelModel, named name: String) async throws {
+        let visible = CGRect(x: 0, y: 0, width: 1_440, height: 860)
+        let size = QuickLookSize.size(for: look.content, within: PanelPlacement.mostForQuickLook(in: visible))
+        let (place, panel) = (PanelPlacement.quickLook(size, in: visible), PanelPlacement.frame(in: visible))
+        let both = ZStack(alignment: .bottomLeading) {
+            PanelView(model: model).frame(width: panel.width, height: panel.height)
+                .offset(x: panel.minX, y: -panel.minY)
+            QuickLookBox(look: look).frame(width: place.width, height: place.height)
+                .shadow(color: .black.opacity(0.35), radius: 20, y: 8).offset(x: place.minX, y: -place.minY)
+        }
+        .frame(width: visible.width, height: visible.height, alignment: .bottomLeading)
+        try await write(both, named: name, size: visible.size)
     }
 }

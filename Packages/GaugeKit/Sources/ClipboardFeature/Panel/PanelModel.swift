@@ -13,13 +13,6 @@ final class PanelModel {
     /// How long after the last key it searches.
     private static let typingPause: Duration = .milliseconds(80)
 
-    /// What is listed.
-    private struct Query: Equatable {
-        var filter = ClipFilter.all
-        var kind: ClipKind?
-        var search = ""
-    }
-
     /// The items that are loaded. A hidden one has nothing of its content, unless it is in ``revealed``.
     var clips: [Clip] = []
     /// How many there are, loaded or not.
@@ -44,6 +37,8 @@ final class PanelModel {
     /// What went wrong last; nil once it is right again, or the user does something else.
     var problem: PanelProblem?
     private(set) var isOpen = false
+    /// Whether the panel has the keyboard. Without it, what is selected is gray, as everywhere in macOS.
+    var hasKeyboard = true
     /// Whether the store answered since it was opened, if only with a ``problem``. Until then there is nothing to show.
     private(set) var hasLoaded = false
 
@@ -91,7 +86,7 @@ final class PanelModel {
     @ObservationIgnored var typing: Task<Void, Never>?
     @ObservationIgnored private var listening: Task<Void, Never>?
     /// What ``clips`` are of; nil before the first reading of an opening.
-    @ObservationIgnored private var shown: Query?
+    @ObservationIgnored private var shown: PanelQuery?
     /// Whether the list is to be read from its start, and not only what comes after it.
     @ObservationIgnored private var needsAll = true
     /// How many items are to be loaded.
@@ -128,7 +123,12 @@ final class PanelModel {
         files = FileLookup(mac: recorder.mac)
     }
 
-    private var query: Query { Query(filter: filter, kind: kind, search: search) }
+    /// Views hear of a change once it is there, see `ObservationRegistrar.store`.
+    nonisolated func withMutation<Member, Result>(
+        keyPath: KeyPath<PanelModel, Member>, _ change: () throws -> Result
+    ) rethrows -> Result { try _$observationRegistrar.store(change, thenTellOf: keyPath, in: self) }
+
+    private var query: PanelQuery { PanelQuery(filter: filter, kind: kind, search: search) }
 
     // MARK: Opening and closing
 
@@ -175,8 +175,8 @@ final class PanelModel {
         let opening = opening
         let clip = try await store.clip(id)
         guard let clip, isOpen, opening == self.opening else { return }
-        revealed.insert(id)
-        if let place = clips.firstIndex(where: { $0.id == id }) { clips[place] = clip }
+        revealed = revealed.union([id])
+        clips = clips.map { $0.id == id ? clip : $0 }
     }
 
     // MARK: Loading
@@ -277,7 +277,7 @@ final class PanelModel {
         }
     }
 
-    private func show(_ found: [Clip], of query: Query, isAll: Bool) {
+    private func show(_ found: [Clip], of query: PanelQuery, isAll: Bool) {
         let old = clips
         let known = Set(isAll ? [] : old.map(\.id))
         let new = (isAll ? [] : old) + found.filter { !known.contains($0.id) }.map(presentable)
@@ -303,15 +303,15 @@ final class PanelModel {
     /// Takes what was deleted out of the list at once.
     func remove(_ ids: [Int64]) {
         let (old, gone) = (clips, Set(ids))
-        clips.removeAll { gone.contains($0.id) }
-        total -= old.count - clips.count
-        missing.subtract(gone)
-        revealed.subtract(gone)
+        clips = old.filter { !gone.contains($0.id) }
+        total = total - old.count + clips.count
+        missing = missing.subtracting(gone)
+        revealed = revealed.subtracting(gone)
         repairSelection(from: old)
     }
 
     func setMissing(_ id: Int64, _ isMissing: Bool) {
         guard missing.contains(id) != isMissing else { return }
-        if isMissing { missing.insert(id) } else { missing.remove(id) }
+        missing = isMissing ? missing.union([id]) : missing.subtracting([id])
     }
 }

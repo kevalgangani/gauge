@@ -20,7 +20,7 @@ struct NameField: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text("Name", bundle: .module).foregroundStyle(.quiet).accessibilityHidden(true)
+            Text("Name", bundle: .module).foregroundStyle(.quiet).dialogText().accessibilityHidden(true)
             FocusedField(text: $name, label: String(localized: "Name", bundle: .module), isLocked: isLocked)
         }
     }
@@ -71,7 +71,9 @@ private struct FocusedField: NSViewRepresentable {
 
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
-            window?.makeFirstResponder(self)
+            // SwiftUI moves it, as when the dialog has faded in. Asked for again, the keyboard would go to the panel
+            // while the name is saved, or else all that was typed would be selected, and the next key would replace it.
+            if currentEditor() == nil { window?.makeFirstResponder(self) }
         }
     }
 }

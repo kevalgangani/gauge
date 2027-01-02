@@ -34,6 +34,12 @@ struct ClipCollection: Identifiable, Equatable, Sendable {
 /// The color of a collection. The words are saved, so they never change.
 enum CollectionColor: String, CaseIterable, Sendable {
     case red, orange, yellow, green, mint, blue, purple, pink
+
+    /// The color a new collection has at first: one that none of `collections` has, or else each in turn.
+    static func next(after collections: [ClipCollection]) -> CollectionColor {
+        let used = collections.map(\.color)
+        return allCases.first { !used.contains($0) } ?? allCases[used.count % allCases.count]
+    }
 }
 
 /// Why a collection can't have a name.

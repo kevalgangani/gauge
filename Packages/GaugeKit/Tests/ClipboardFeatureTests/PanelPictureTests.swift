@@ -8,7 +8,7 @@ import Testing
 /// Draws the panel and its cards with made-up items, to look at beside the mockup. Does nothing unless GAUGE_RENDER_DIR
 /// names a folder for the pictures.
 @MainActor
-@Suite(.enabled(if: ViewRenderer.writes)) struct PanelPictureTests {
+@Suite(.serialized, .enabled(if: ViewRenderer.writes)) struct PanelPictureTests {
     typealias Harness = PanelHarness
 
     /// A desktop, for the panel to lie on.
@@ -50,13 +50,10 @@ import Testing
     /// As it is on a screen: with its blur, and the controls on glass.
     func write(
         glass model: PanelModel, named name: String, _ direction: LayoutDirection = .leftToRight,
-        quickLook: QuickLook? = nil, isQueueOpen: Bool = false, queued: Int = 0,
-        scrolledTo place: Double? = nil
+        isQueueOpen: Bool = false, queued: Int = 0, scrolledTo place: Double? = nil
     ) async throws {
-        let view = PanelView(
-            model: model, quickLook: quickLook, isQueueOpen: .constant(isQueueOpen), queued: { queued }
-        )
-        .environment(\.layoutDirection, direction)
+        let view = PanelView(model: model, isQueueOpen: .constant(isQueueOpen), queued: { queued })
+            .environment(\.layoutDirection, direction)
         for isDark in [false, true] {
             let window = DesktopWindow.make(view, PanelViewTests.size, over: Desktop())
             defer { window.close() }

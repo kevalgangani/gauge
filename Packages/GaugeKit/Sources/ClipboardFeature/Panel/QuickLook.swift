@@ -2,8 +2,7 @@ import CoreGraphics
 import Foundation
 import Observation
 
-/// Shows the item in focus large, inside the panel, and goes on with the arrow keys. macOS's own Quick Look panel would
-/// take the keyboard, and with it close this one.
+/// Shows the item in focus large, in a ``QuickLookWindow``, and goes on with the arrow keys.
 ///
 /// It writes no file. Texts and pictures come right from the store, and copied files are shown where they are.
 @MainActor
@@ -31,13 +30,15 @@ final class QuickLook {
 
     /// The most characters it shows, if its lines are no longer than ``TextLimit`` allows.
     nonisolated static let limit = 200_000
-    /// The longer side of a picture, in points. None is wider here.
+    /// The longer side of a picture, in points of a Retina screen. A wider one is drawn a little larger than that.
     private static let side: CGFloat = 900
 
     /// The item that is shown; nil while it is closed.
     private(set) var clip: Clip?
     private(set) var content = Content.loading
 
+    /// Runs when it opened, before anything was read.
+    @ObservationIgnored var onOpen: () -> Void = {}
     /// Runs when it was closed.
     @ObservationIgnored var onClose: () -> Void = {}
 
@@ -56,6 +57,11 @@ final class QuickLook {
         self.pictures = pictures
     }
 
+    /// Views hear of a change once it is there, see `ObservationRegistrar.store`.
+    nonisolated func withMutation<Member, Result>(
+        keyPath: KeyPath<QuickLook, Member>, _ change: () throws -> Result
+    ) rethrows -> Result { try _$observationRegistrar.store(change, thenTellOf: keyPath, in: self) }
+
     var isOpen: Bool { clip != nil }
 
     /// Shows `clip`, and from then on whatever gets the focus.
@@ -65,10 +71,14 @@ final class QuickLook {
         if inFocus?.id != clip.id, !model.selection.contains(clip.id) {
             model.select(clip.id, extending: false, range: false)
         }
+        // Whoever opened it: a paste that still waits would close the panel under it.
+        model.interrupt()
         opening += 1
         focused = inFocus
+        let wasOpen = isOpen
         load(clip)
         follow(opening)
+        if !wasOpen { onOpen() }
     }
 
     func close() {
