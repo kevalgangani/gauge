@@ -16,6 +16,38 @@ package=Packages/GaugeKit
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 
+# The process `$1` and all that it has started.
+family() {
+    echo "$1"
+    for child in $(pgrep -P "$1"); do family "$child"; done
+}
+
+# A part shows its output only once it is over. So one that prints nothing for a while, as a test in it is stuck,
+# has the tests that still run listed, and where they are. It isn't stopped.
+report_silence() {
+    local most="${GAUGE_TEST_SILENCE:-120}" told=" " index pid
+    while sleep 2; do
+        for index in "${!runs[@]}"; do
+            kill -0 "${runs[index]}" 2>/dev/null && [[ "$told" != *" $index "* ]] || continue
+            (($(date +%s) - $(stat -f %m "$work/$index") >= most)) || continue
+            told+="$index "
+            echo "== Part $((index + 1)) has printed nothing for $most seconds. These tests still run:"
+            awk '
+                / Test [^ ]+\(.*\) started\.$/ { sub(/^.* Test /, ""); sub(/ started\.$/, ""); open[$0]++ }
+                / Test [^ ]+\(.*\) (with .* )?(passed|failed) after / {
+                    sub(/^.* Test /, ""); sub(/ (with .* )?(passed|failed) after .*$/, ""); open[$0]--
+                }
+                END { for (name in open) if (open[name] > 0) print "  " name }
+            ' "$work/$index"
+            for pid in $(family "${runs[index]}"); do
+                [[ "$(ps -o comm= -p "$pid")" == *swiftpm-testing* ]] || continue
+                sample "$pid" 1 -mayDie -file "$work/sample" >/dev/null 2>&1 || true
+                head -n 250 "$work/sample" 2>/dev/null || true
+            done
+        done
+    done
+}
+
 if (($# == 0)); then
     half="${GAUGE_TEST_HALF:-all}"
     # Parts that take about as long as each other. The last of each half has whatever the others don't,
@@ -39,14 +71,23 @@ if (($# == 0)); then
     fi
     # What runs in the background doesn't hear of Ctrl-C.
     trap 'trap - INT TERM; kill 0' INT TERM
-    # Nothing is built any more, so they needn't wait for each other.
+    # Each start of `swift test` makes the link .build/debug again, and two at once get in each other's way. So
+    # the tests are listed once for all parts, and each part starts when the tests of the one before it run.
+    swift test list --package-path "$package" --skip-build ${only[@]+"${only[@]}"} >"$work/tests"
+    export GAUGE_TEST_LIST="$work/tests"
     runs=()
     for index in "${!parts[@]}"; do
         read -ra part <<<"${parts[index]}"
         "scripts/$(basename "$0")" ${only[@]+"${only[@]}"} --skip-build --ignore-lock "${part[@]}" \
             >"$work/$index" 2>&1 &
         runs+=($!)
+        for ((waited = 0; waited < 300; waited++)); do
+            if grep -q 'Test run started' "$work/$index" || ! kill -0 "${runs[index]}" 2>/dev/null; then break; fi
+            sleep 0.1
+        done
     done
+    report_silence &
+    watcher=$!
     status=0 failed=()
     for index in "${!parts[@]}"; do
         code=0
@@ -55,6 +96,7 @@ if (($# == 0)); then
         cat "$work/$index"
         ((code == 0)) || { status=$code && failed+=("$((index + 1))"); }
     done
+    kill "$watcher" 2>/dev/null || true
     if ((status)); then
         echo "error: these parts failed: ${failed[*]}" >&2
         for index in "${failed[@]}"; do grep -E '✘ Test .* recorded an issue|^error: ' "$work/$((index - 1))" >&2 || true; done
@@ -97,8 +139,12 @@ fail() {
 }
 
 # Every test by name, as "Target.Suite/test()".
-swift test list --package-path "$package" --skip-build ${places[@]+"${places[@]}"} >"$work/list" 2>/dev/null ||
-    fail "the tests could not be listed, so the run can't be checked"
+if [[ -n "${GAUGE_TEST_LIST:-}" ]]; then
+    cp "$GAUGE_TEST_LIST" "$work/list"
+else
+    swift test list --package-path "$package" --skip-build ${places[@]+"${places[@]}"} >"$work/list" 2>/dev/null ||
+        fail "the tests could not be listed, so the run can't be checked"
+fi
 
 # Only Swift Testing tests, which end in ")", print the line that is counted.
 grep ')$' "$work/list" >"$work/selected" || true
