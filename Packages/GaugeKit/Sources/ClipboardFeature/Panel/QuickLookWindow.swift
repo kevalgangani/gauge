@@ -79,12 +79,24 @@ final class QuickLookWindow {
         if content != .loading, content != .searching { place() }
     }
 
+    /// Lays out the whole text at once. AppKit guesses how high it is before that, and then a scroll bar that is always
+    /// shown comes for one that fits, and stays. Not for a long one, which would take too long.
+    private func layOutText() {
+        guard let view = panel.contentView.flatMap(Self.text), let container = view.textContainer else { return }
+        view.layoutManager?.ensureLayout(for: container)
+    }
+
+    private static func text(in view: NSView) -> NSTextView? {
+        view as? NSTextView ?? view.subviews.lazy.compactMap(text).first
+    }
+
     private func place() {
         let queue = queuePlace()
         let most = PanelPlacement.mostForQuickLook(in: visible, beside: queue)
         let size = QuickLookSize.size(for: look.content, within: most)
         panel.setFrame(PanelPlacement.quickLook(size, in: visible, beside: queue), display: true)
         panel.contentView?.layoutSubtreeIfNeeded()
+        if case .text(let text, _) = look.content, QuickLookSize.isMeasured(text) { layOutText() }
         panel.displayIfNeeded()
         // It follows the shape of what is drawn, which macOS only looks at when told to.
         panel.invalidateShadow()
@@ -129,6 +141,9 @@ enum QuickLookSize {
     private static let small = CGSize(width: 480, height: 320)
     /// How much of a text is measured. More fills any screen.
     private static let measured = 10_000
+
+    /// Whether all of `text` is measured.
+    static func isMeasured(_ text: String) -> Bool { text.utf8.count <= measured }
 
     /// The size for `content`, as large as it needs and no larger than `most`.
     /// `bars` is what the scroll bar of a text is like.

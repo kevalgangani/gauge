@@ -62,7 +62,7 @@ enum LostItems: Equatable {
         case .counting: String(localized: "Counting items…", bundle: .module)
         case .unknown:
             String(localized: "Some items in History may be deleted soon. You can't undo this.", bundle: .module)
-        case .counted(0): String(localized: "No items will be deleted soon.", bundle: .module)
+        case .counted(0): String(localized: "No items will be deleted right away.", bundle: .module)
         case .counted(let count):
             String(localized: "\(count) items in History will be deleted soon. You can't undo this.", bundle: .module)
         }

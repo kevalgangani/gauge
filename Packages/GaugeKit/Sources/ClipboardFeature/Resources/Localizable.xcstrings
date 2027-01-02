@@ -571,8 +571,8 @@
     "No items" : {
       "comment" : "Clipboard settings, tab General: below 'Clear history', in place of how many items there are."
     },
-    "No items will be deleted soon." : {
-      "comment" : "Clipboard settings, tab Collections: the question before a collection is deleted, below what happens to its items: none of them is too old or too much then."
+    "No items will be deleted right away." : {
+      "comment" : "Clipboard settings, tab Collections: the question before a collection is deleted, below what happens to its items: none of them is too old or too much then. Not for good: one can get too old within the hour."
     },
     "No matches" : {
       "comment" : "Clipboard, the panel with everything that was copied: nothing was found by the search, or there is nothing of the chosen kind."

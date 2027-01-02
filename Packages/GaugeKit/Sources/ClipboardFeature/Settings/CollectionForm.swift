@@ -21,6 +21,8 @@ struct CollectionForm: View {
     @State private var name: String
     @State private var color: CollectionColor
     @State private var isSaving = false
+    /// Whether it says that a name is missing. Not before something was typed or tried: nobody did anything wrong yet.
+    @State private var missesName = false
     /// Why it wasn't saved the last time; nil once something else is typed.
     @State private var failure: (any Error)?
     @FocusState private var isTyping: Bool
@@ -70,7 +72,7 @@ struct CollectionForm: View {
         .disabled(isSaving)
         .frame(width: 400)
         .onAppear { isTyping = true }
-        .onChange(of: name) { failure = nil }
+        .onChange(of: name) { (failure, missesName) = (nil, true) }
     }
 
     private var title: Text {
@@ -84,10 +86,10 @@ struct CollectionForm: View {
     @ViewBuilder private var hint: some View {
         switch nameError {
         case _ where isGone: WarningLabel(Text("This collection was deleted.", bundle: .module))
-        case .empty?: Text("A collection needs a name.", bundle: .module).foregroundStyle(.secondary)
+        case .empty? where missesName: Text("A collection needs a name.", bundle: .module).foregroundStyle(.secondary)
         case .taken?: WarningLabel(Text("That name is already used.", bundle: .module))
         case nil where failure != nil: WarningLabel(Text("That couldn't be saved. Try again.", bundle: .module))
-        case nil: Text(verbatim: " ").accessibilityHidden(true)
+        case .empty?, nil: Text(verbatim: " ").accessibilityHidden(true)
         }
     }
 
@@ -113,6 +115,7 @@ struct CollectionForm: View {
     }
 
     private func save() {
+        missesName = true
         guard nameError == nil, !isGone, !isSaving else { return }
         isSaving = true
         Task {

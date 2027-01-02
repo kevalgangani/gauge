@@ -28,7 +28,7 @@ import Testing
             let length = ["1 day", "1 week", "1 month", "3 months"]
             let index = try #require(KeepTime.allCases.firstIndex(of: time))
             if time == .forever {
-                #expect(await waitUntil { says("No items will be deleted soon.", in: question) })
+                #expect(await waitUntil { says("No items will be deleted right away.", in: question) })
                 #expect(!says("older than", in: question))
                 #expect(says("The oldest ones are deleted when the history takes more than 500 MB.", in: question))
             } else {
@@ -168,13 +168,13 @@ import Testing
                 #expect(try buttons(of: question) == first, "\(text)")
                 #expect(question.frame == frame, "\(text)")
             }
-            try await settles(on: "No items will be deleted soon.")
+            try await settles(on: "No items will be deleted right away.")
             try await pages.store.move([old[0]], toCollection: work.id)
             try await settles(on: "1 item in History will be deleted soon.")
             try await pages.store.move([old[1]], toCollection: work.id)
             try await settles(on: "2 items in History will be deleted soon.")
             try await pages.store.move(old, toCollection: home.id)
-            try await settles(on: "No items will be deleted soon.")
+            try await settles(on: "No items will be deleted right away.")
             await answer(question, "Cancel", on: page)
         }
     }

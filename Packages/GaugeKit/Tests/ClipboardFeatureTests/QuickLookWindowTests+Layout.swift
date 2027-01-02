@@ -1,0 +1,47 @@
+import AppKit
+import GaugeTestSupport
+import Testing
+
+@testable import ClipboardFeature
+
+/// How a text is laid out in Quick Look. AppKit guesses how high it is as long as some of it isn't.
+extension QuickLookWindowTests {
+    private static let words = [
+        ["river", "a", "harbor", "window,", "of", "considerable"], ["漢字", "かな", "文章です。", "長い文章がここに"],
+        ["مرحبا", "بالعالم", "نص"],
+    ]
+
+    /// Paragraphs, which need more than the least height and less than the most.
+    private static let texts = (0..<30).map { number in
+        let words = words[number % 3]
+        return (0..<(320 + number * 4)).map { words[($0 * 7 + number) % words.count] }.joined(separator: " ")
+    }
+
+    /// With "Show scroll bars: Always", a guess that is too high brings a bar for a text that fits, and it stays.
+    @Test func aTextThatFitsIsLaidOutAtOnce() async throws {
+        try await PanelHarness.run { harness async throws in
+            for text in Self.texts { try await harness.store.save(text) }
+            try await harness.open()
+            let look = QuickLook(model: harness.model, pictures: Thumbnails(store: harness.store.store))
+            let visible = CGRect(x: 0, y: 0, width: 1_440, height: 1_200)
+            var guessed: [Int] = []
+            for (index, clip) in harness.model.clips.enumerated() {
+                let (window, panel) = (QuickLookWindow(look), ClipPanel())
+                look.show(clip)
+                window.show(over: panel, in: visible, isStill: true) { $0.addChildWindow($1, ordered: .above) }
+                // The text comes once the window is there, which has its size for it a moment later.
+                #expect(
+                    await waitUntil {
+                        window.panel.contentView?.first(NSTextView.self) != nil && window.panel.frame.width >= 680
+                    })
+                try #require(window.panel.frame.height > 240 && window.panel.frame.height < 700, "\(index)")
+                let view = try #require(window.panel.contentView?.first(NSTextView.self))
+                let layout = try #require(view.layoutManager)
+                if layout.firstUnlaidCharacterIndex() < view.string.utf16.count { guessed.append(index) }
+                window.close()
+                look.close()
+            }
+            #expect(guessed.isEmpty, "\(guessed.count) of \(Self.texts.count): \(guessed)")
+        }
+    }
+}
