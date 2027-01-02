@@ -44,10 +44,12 @@ extension PasteQueueTests {
     @Test(arguments: Move.allCases) func beforeTheNoticeFilesArePastedAsTexts(by move: Move) async throws {
         try await withDisks { harness, disks in
             try await harness.add(MadeUpDisks.item(20))
-            harness.mac.answer([10, 10], on: disks) { step in
-                guard step > 1 else { return self.move(harness, by: move) }
-                // Each search ends within its step, before the user would be told.
-                disks.letGo()
+            harness.mac.answer([20], on: disks) { step in
+                if step == 1 {
+                    self.move(harness, by: move)
+                    disks.letGo()
+                }
+                // No step is over before all is found. After a copy they are looked for once more.
                 _ = await waitUntil { harness.queue.files.isIdle }
             }
             await harness.queue.pasteNext()
@@ -104,6 +106,36 @@ extension PasteQueueTests {
         }
     }
 
+    /// The same right after the first, when another app could be writing it anew.
+    @Test func aCopyRightAfterTheFirstOfSeveralIsKept() async throws {
+        try await withDisks { harness, disks in
+            try await harness.add(Clips.text("a"), MadeUpDisks.item(150))
+            harness.mac.answer(Self.slowly, on: disks)
+            harness.mac.onPress = { harness.mac.copy("new") }
+            await harness.queue.pasteAll()
+            #expect(harness.written == ["a"] && harness.presses == 1 && harness.notices == [.restNotPasted])
+            await harness.panel.recorder.flush()
+            #expect(try await harness.store.list().contains("new"))
+        }
+    }
+
+    /// The user copied something and took the rest out too, so there are no items that weren't pasted.
+    @Test func nothingIsSaidOfARestThatIsntThere() async throws {
+        try await withDisks { harness, disks in
+            try await harness.add(Clips.text("a"), MadeUpDisks.item(12))
+            harness.mac.answer([12], on: disks) { step in
+                if step == 5 {
+                    harness.mac.copy("new")
+                    if let id = harness.queue.entries.last?.id { harness.queue.remove(id) }
+                }
+                if step == 6 { disks.letGo() }
+            }
+            await harness.queue.pasteAll()
+            #expect(harness.written == ["a"] && harness.panel.requests.searches == 1)
+            #expect(harness.notices == [])
+        }
+    }
+
     /// Something was pasted by then.
     @Test func emptyingItHalfwaySaysNothing() async throws {
         try await withDisks { harness, disks in
@@ -118,7 +150,7 @@ extension PasteQueueTests {
     // MARK: An app that writes what is copied anew
 
     /// Such an app does so at each copy and paste, a moment after it.
-    private func addRewriter(to mac: MadeUpMac) { mac.onPress = { mac.copy("rewritten") } }
+    private func addRewriter(to mac: MadeUpMac) { mac.onPress = { mac.rewrite() } }
 
     @Test(arguments: [false, true]) func twoQuickPressesPasteBoth(isSlow: Bool) async throws {
         try await withDisks { harness, disks in

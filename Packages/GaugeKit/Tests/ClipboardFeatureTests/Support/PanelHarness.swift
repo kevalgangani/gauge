@@ -19,10 +19,11 @@ struct PanelHarness {
         /// What comes of each.
         var outcome: PreviewLoader.Outcome?
         var quickLooks: [Clip] = []
-        /// But for the one that files are being looked for.
+        /// But for those that something is being looked for.
         var notices: [ClipboardNotice] = []
-        /// Whether that one shows, and how often it was shown.
-        var saysItLooks = false
+        /// The one of those that shows, and how often one was shown.
+        var lasting: ClipboardNotice?
+        var saysItLooks: Bool { lasting != nil }
         var searches = 0
     }
 
@@ -53,10 +54,10 @@ struct PanelHarness {
         recorder = Recorder(
             mac: mac.mac, settings: settings, store: store.store, helper: helper)
         let paster = Paster(mac: mac.mac, settings: settings) { [requests] notice in
-            requests.saysItLooks = notice == .lookingForFiles
+            requests.lasting = notice.duration == nil ? notice : nil
             if requests.saysItLooks { requests.searches += 1 } else { requests.notices.append(notice) }
         } hide: { [requests] in
-            requests.saysItLooks = false
+            requests.lasting = nil
         }
         paster.recorder = recorder
         model = PanelModel(

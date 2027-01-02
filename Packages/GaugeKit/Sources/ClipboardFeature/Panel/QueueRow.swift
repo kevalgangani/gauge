@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// One item in the queue's box: its number, a small picture, one line of text and a button that removes it.
+/// One item in the queue's box: its number, a small picture, one line of text, a menu and, under the pointer, a button
+/// that removes it.
 struct QueueRow: View {
     static let height: CGFloat = 34
 
@@ -8,7 +9,10 @@ struct QueueRow: View {
     let entry: PasteQueue.Entry
     /// Its place, from 0.
     let place: Int
+    @State private var isHovered = false
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.accessibilityVoiceOverEnabled) private var hasVoiceOver
+    @Environment(\.accessibilitySwitchControlEnabled) private var hasSwitchControl
 
     private var isNext: Bool { queue.next?.id == entry.id }
     /// Whether its files are gone.
@@ -21,13 +25,54 @@ struct QueueRow: View {
     var body: some View {
         HStack(spacing: 9) {
             content
-            SmallButton(symbolName: "xmark", size: 9, name: Self.removeName) { queue.remove(entry.id) }
+            SmallButton(
+                symbolName: "xmark", size: 9, name: Self.removeName,
+                isDrawn: isHovered || hasVoiceOver || hasSwitchControl
+            ) { queue.remove(entry.id) }
         }
         .padding(.leading, 7)
         .padding(.trailing, 3)
         .frame(maxHeight: .infinity)
         .background {
             if isNext { ground }
+        }
+        // Also where nothing is drawn.
+        .contentShape(.rect)
+        .onHover { isHovered = $0 }
+        .contextMenu {
+            moveUp.disabled(isFirst)
+            moveDown.disabled(isLast)
+            Divider()
+            remove
+        }
+    }
+
+    // MARK: What can be done with it
+
+    private var isFirst: Bool { place == 0 }
+    private var isLast: Bool { place >= queue.entries.count - 1 }
+
+    private var moveUp: some View {
+        Button {
+            queue.move(from: [place], to: place - 1)
+        } label: {
+            Text("Move Up", bundle: .module)
+        }
+    }
+
+    private var moveDown: some View {
+        Button {
+            queue.move(from: [place], to: place + 2)
+        } label: {
+            Text("Move Down", bundle: .module)
+        }
+    }
+
+    private var remove: some View {
+        Button {
+            queue.remove(entry.id)
+        } label: {
+            Self.removeName
         }
     }
 
@@ -39,7 +84,7 @@ struct QueueRow: View {
             .overlay { shape.strokeBorder(.separator) }
     }
 
-    private static var removeName: Text { Text("Remove from queue", bundle: .module) }
+    private static var removeName: Text { Text("Remove from Queue", bundle: .module) }
 
     private var content: some View {
         let title = Self.title(of: entry.clip)
@@ -47,18 +92,18 @@ struct QueueRow: View {
             Text(place + 1, format: .number)
                 .monospacedDigit()
                 .fontWeight(isNext ? .bold : .regular)
-                .foregroundStyle(isNext ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
+                .foregroundStyle(isNext ? Color(nsColor: .labelColor) : .quietOnGlass)
                 .frame(minWidth: 16, alignment: .trailing)
             if isMissing || isSilent {
                 Image(systemName: isMissing ? "questionmark.folder" : "externaldrive.badge.xmark").foregroundStyle(
-                    .secondary
+                    .quietOnGlass
                 ).frame(width: QueueIcon.side)
             } else {
                 QueueIcon(clip: entry.clip)
             }
             VStack(alignment: .leading, spacing: 0) {
-                Text(verbatim: entry.clip.isSecret && entry.clip.name == nil ? "••••••••" : title).opacity(
-                    isMissing || isSilent ? 0.45 : 1)
+                Text(verbatim: entry.clip.isSecret && entry.clip.name == nil ? "••••••••" : title)
+                    .foregroundStyle(isMissing || isSilent ? .quietOnGlass : Color(nsColor: .labelColor))
                 Group {
                     if isMissing {
                         Text("Can't be found", bundle: .module)
@@ -69,7 +114,7 @@ struct QueueRow: View {
                     }
                 }
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.quietOnGlass)
             }
             .lineLimit(1)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -77,25 +122,9 @@ struct QueueRow: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: spoken(title)))
         .accessibilityActions {
-            if place > 0 {
-                Button {
-                    queue.move(from: [place], to: place - 1)
-                } label: {
-                    Text("Move Up", bundle: .module)
-                }
-            }
-            if place < queue.entries.count - 1 {
-                Button {
-                    queue.move(from: [place], to: place + 2)
-                } label: {
-                    Text("Move Down", bundle: .module)
-                }
-            }
-            Button {
-                queue.remove(entry.id)
-            } label: {
-                Self.removeName
-            }
+            if !isFirst { moveUp }
+            if !isLast { moveDown }
+            remove
         }
     }
 

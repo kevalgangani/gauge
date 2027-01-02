@@ -6,6 +6,11 @@ import Foundation
 struct ClipForm: Equatable, Sendable {
     let type: String
     let data: Data
+
+    /// The text without styles among `forms`.
+    static func text(in forms: [ClipForm]) -> Data? {
+        forms.first { $0.type == NSPasteboard.PasteboardType.string.rawValue }?.data
+    }
 }
 
 /// Where something was copied.
@@ -46,11 +51,10 @@ struct Copied: Equatable, Sendable {
 
     /// Files, each with the bookmark that finds it again.
     init(files: [(url: URL, bookmark: Data)], source: ClipSource) {
-        let paths = files.map(\.url.standardizedFileURL.path)
         self.init(
             kind: .files, text: files.map(\.url.lastPathComponent).joined(separator: "\n"),
             forms: files.map { ClipForm(type: NSPasteboard.PasteboardType.fileURL.rawValue, data: $0.bookmark) },
-            source: source, main: Data(paths.joined(separator: "\0").utf8))
+            source: source, main: Self.paths(of: files.map(\.url)))
     }
 
     /// One that was saved, with the digest it had: bookmarks don't give the paths back that it was made of.
@@ -70,9 +74,20 @@ struct Copied: Equatable, Sendable {
         self.text = text
         self.forms = forms
         self.source = source
+        digest = Self.digest(of: kind, main)
+    }
+
+    /// The ``digest`` that these files have.
+    static func digest(of files: [URL]) -> Data { digest(of: .files, paths(of: files)) }
+
+    private static func digest(of kind: ClipKind, _ main: Data) -> Data {
         var hash = SHA256()
         hash.update(data: Data(kind.rawValue.utf8) + [0])
         hash.update(data: main)
-        digest = Data(hash.finalize())
+        return Data(hash.finalize())
+    }
+
+    private static func paths(of files: [URL]) -> Data {
+        Data(files.map(\.standardizedFileURL.path).joined(separator: "\0").utf8)
     }
 }

@@ -71,6 +71,7 @@ extension Recorder {
         let result = mac.read(copy.front, rules)
         // An app that is slow to answer can have copied something else meanwhile.
         guard mac.changeCount() == copy.count else { return true }
+        noteRead(result, of: copy)
         guard result != .nothing else { return false }
         passOver(copy.count)
         if case .copied(var copied) = result, let source = mac.source(copy.front, rules) {
