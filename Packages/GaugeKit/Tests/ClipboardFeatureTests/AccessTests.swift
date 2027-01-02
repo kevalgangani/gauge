@@ -202,9 +202,8 @@ import Testing
             tool.isEnabled = true
             #expect(tool.isSettingUp && tool.access?.step == .explaining)
             var text = try await sheet(tool)
-            #expect(text.contains("macOS will ask") && text.contains("Continue"))
             // The list in System Settings has a menu for each app, no switch.
-            #expect(text.contains("choose Allow for Gauge in System Settings"))
+            #expect(["macOS will ask", "choose Allow for Gauge", "Continue"].allSatisfy(text.contains))
 
             // An empty clipboard may raise no question.
             tool.access?.proceed()

@@ -144,9 +144,9 @@ import Testing
             let old = try await pages.harness.store.save("old").id
             try await pages.store.setPinned(true, [old])
             try pages.harness.store.database().execute("UPDATE clips SET date = date - 5000000 WHERE id = \(old)")
+            let button = Self.deleting("Recipes")
             for isDark in [false, true] {
-                try await drawQuestion(openedBy: Self.deleting("Recipes"), on: "collections", of: pages, isDark: isDark)
-                {
+                try await drawQuestion(openedBy: button, on: "collections", of: pages, isDark: isDark) {
                     try await pages.store.move([old], toCollection: recipes.id)
                     try await pages.store.setPinned(false, [old])
                 }
