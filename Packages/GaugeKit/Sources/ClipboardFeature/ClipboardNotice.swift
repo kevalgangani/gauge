@@ -98,7 +98,9 @@ enum ClipboardNotice: Equatable {
 
     /// Both lines, for VoiceOver.
     var spoken: Spoken {
-        Spoken(String(localized: title), detail.map { String(localized: $0) }, waits: self == .lookingForFiles)
+        Spoken(
+            String(localized: title), detail.map { String(localized: $0) },
+            waits: [.lookingForFiles, .lookingForText].contains(self))
     }
 
     var symbolName: String {

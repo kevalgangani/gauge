@@ -9,7 +9,7 @@ import Testing
 
 /// Pins where a module's own rows go among the app's, and what the controls on its tabs do.
 @MainActor
-@Suite(.serialized)
+@Suite(.showsNothing, .serialized)
 final class ModuleTabContentTests: ModulePageTests {
     // MARK: - Rows in the app's own groups
 

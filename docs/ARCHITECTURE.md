@@ -314,7 +314,7 @@ NSPasteboard ─▶ Recorder ─▶ ClipReader ─▶ IgnoreRules ─▶ ClipSto
 
 - `scripts/test-package.sh` runs the package tests and fails when a test target ended early: a test that presses an AppKit control can stop the run loop, and `swift test` then succeeds with tests never run. Such a suite has the `.survivesRunLoopStops` trait and presses inside `inOwnRunLoop`.
 - `GaugeTestSupport` (in `Tests/`) has `TestDefaults` (settings in memory, so no test goes through macOS's preferences service), `HostedView` (a view in a window that never shows, read and pressed through accessibility), `ReadScript` (what a fake reader returns, one answer after the other), `waitUntil` (waits for an event instead of a time), `ViewRenderer` and `WindowRenderer` (pictures, written when `GAUGE_RENDER_DIR` is set) and the settings of 1.7.0.
-- App tests (`App/GaugeTests`) are hosted in the app, which then shows no Welcome, sends no notification, takes no Dock icon, never comes to the front, leaves the App Switcher off and takes its items out of the menu bar at the end (`TestHost`).
+- App tests (`App/GaugeTests`) are hosted in the app, which then shows no Welcome, sends no notification, takes no Dock icon, never comes to the front, opens its windows and dropdowns transparent, leaves the App Switcher off and takes its items out of the menu bar at the end (`TestHost`).
 
 ## Privileged helper seam
 

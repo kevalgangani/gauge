@@ -5,7 +5,7 @@ import Testing
 
 /// Pins that the tests' own way to read and use what VoiceOver gets never sends an element something
 /// it can't answer: the exception would crash the whole run, somewhere else.
-@Suite @MainActor struct AccessibilityElementTests {
+@Suite(.showsNothing) @MainActor struct AccessibilityElementTests {
     @Test func aLinkInATextCannotBePressedThroughIt() throws {
         let (window, root) = AccessibilityElement.host(LinkHost())
         defer { window.close() }

@@ -15,10 +15,11 @@ struct HintBar: View {
         let name: LocalizedStringResource
     }
 
-    /// What stands in place of the cards, and for which words.
+    /// What stands in place of the cards, for which words, and after how many failures: it can fail again.
     private struct Above: Equatable {
         let message: PanelMessage?
         let search: String
+        let failures: Int
     }
 
     private static let click = String(localized: "⌘-click", bundle: .module)
@@ -63,7 +64,9 @@ struct HintBar: View {
         .onChange(of: SpokenLine.State(of: model), initial: true) { _, state in
             if let words = spoken.next(state) { announce(words) }
         }
-        .task(id: Above(message: PanelMessage.above(in: model), search: model.search)) {
+        .task(
+            id: Above(message: PanelMessage.above(in: model), search: model.search, failures: model.failures)
+        ) {
             // Nobody knows before that whether this list is empty too.
             await model.settle()
             if PanelMessage.above(in: model) == .noMatches { await rest() }

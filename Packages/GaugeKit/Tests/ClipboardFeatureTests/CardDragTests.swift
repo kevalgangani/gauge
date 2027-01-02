@@ -6,7 +6,7 @@ import Testing
 
 /// Pins what a card gives to another app when it is dragged there, and that the panel waits for the drop.
 @MainActor
-@Suite(.serialized, .survivesRunLoopStops) struct CardDragTests {
+@Suite(.showsNothing, .serialized, .survivesRunLoopStops) struct CardDragTests {
     typealias Harness = WindowHarness
 
     private let settings = ClipboardSettings(defaults: TestDefaults().defaults)

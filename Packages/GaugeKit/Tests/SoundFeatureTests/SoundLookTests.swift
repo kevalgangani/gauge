@@ -10,7 +10,7 @@ import Testing
 /// Pins that looking at Sound changes nothing: neither its page in Settings nor the preview there while
 /// the module doesn't run. Everything that would act is saved here: a chosen microphone, Mic Mute, a
 /// muted app and one sent elsewhere, both priority lists, and a lower volume without headphones.
-@Suite(.serialized) @MainActor struct SoundLookTests {
+@Suite(.showsNothing, .serialized) @MainActor struct SoundLookTests {
     private let sound: SampleSound
 
     init() throws {

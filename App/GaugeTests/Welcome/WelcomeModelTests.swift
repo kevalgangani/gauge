@@ -1,5 +1,6 @@
 import GaugeCore
 import GaugeFeatures
+import GaugeTestSupport
 import GaugeUI
 import Testing
 
@@ -8,7 +9,7 @@ import Testing
 /// Pins the Welcome window's cards: which it lists, what they start as, and that nothing happens before
 /// Continue.
 @MainActor
-@Suite(.serialized)
+@Suite(.showsNothing, .serialized)
 final class WelcomeModelTests: WelcomeTestCase {
     // MARK: Cards
 

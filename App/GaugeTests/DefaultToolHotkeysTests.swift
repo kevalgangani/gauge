@@ -8,7 +8,7 @@ import Testing
 
 /// Pins the keys Clipboard gets when it is turned on for the first time, and never again.
 @MainActor
-@Suite struct DefaultToolHotkeysTests {
+@Suite(.showsNothing) struct DefaultToolHotkeysTests {
     private let store = MemoryHotkeyStore()
     private let defaults = TestDefaults().defaults
     private let names = ["dropdown.cpu", "copyText.area", "clipboard.show", "clipboard.pasteNext"]

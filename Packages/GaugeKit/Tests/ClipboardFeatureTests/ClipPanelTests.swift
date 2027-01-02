@@ -7,7 +7,7 @@ import Testing
 
 /// Pins the panel's window: how it opens, and which keys it takes. It never shows, and never has the keyboard.
 @MainActor
-@Suite(.survivesRunLoopStops) struct ClipPanelTests {
+@Suite(.showsNothing, .survivesRunLoopStops) struct ClipPanelTests {
     typealias Harness = WindowHarness
 
     // MARK: The window

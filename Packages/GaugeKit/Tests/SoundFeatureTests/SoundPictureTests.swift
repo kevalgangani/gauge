@@ -36,7 +36,7 @@ enum PictureAttempt: CaseIterable {
 extension WheelTests {
     /// Settings shows the dropdown as a picture beside its options. Nothing done to that picture may
     /// change a volume, a device or a mute; the same done to the dropdown itself does.
-    @Suite(.serialized, .survivesRunLoopStops) @MainActor struct SoundPictureTests {
+    @Suite(.showsNothing, .serialized, .survivesRunLoopStops) @MainActor struct SoundPictureTests {
         /// Where the dropdown is tried: every row of it, from top to bottom.
         private static let heights = Array(stride(from: 790.0, to: 40, by: -24))
 

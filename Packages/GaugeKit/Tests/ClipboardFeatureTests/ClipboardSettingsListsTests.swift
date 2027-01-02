@@ -7,7 +7,7 @@ import Testing
 
 /// Pins the lists on Clipboard's Settings pages: the collections, and the apps and words that are never saved.
 @MainActor
-@Suite(.survivesRunLoopStops, .serialized, .timeLimit(.minutes(4))) struct ClipboardSettingsListsTests {
+@Suite(.showsNothing, .survivesRunLoopStops, .serialized, .timeLimit(.minutes(4))) struct ClipboardSettingsListsTests {
     private typealias Pages = SettingsPages
 
     /// Presses "Rename…" or "New Collection…", and gives the form that opens.

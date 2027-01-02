@@ -6,7 +6,7 @@ import Testing
 
 /// Pins what the panel's dialogs say, and what confirming them does.
 @MainActor
-@Suite(.serialized, .survivesRunLoopStops) struct DialogTests {
+@Suite(.showsNothing, .serialized, .survivesRunLoopStops) struct DialogTests {
     typealias Harness = PanelHarness
 
     /// The dialog that `action` opens for what is selected.

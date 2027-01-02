@@ -13,7 +13,7 @@ import Testing
 /// of it, for a clicked alert and for its shortcut alike. In 1.7.0 an alert about the GPU opened
 /// CPU's dropdown and one about a Bluetooth device Battery's, which they were part of.
 @MainActor
-@Suite(.serialized)
+@Suite(.showsNothing, .serialized)
 final class RelatedAlertTests {
     private let defaults = TestDefaults().defaults
     private let settings: SettingsStore

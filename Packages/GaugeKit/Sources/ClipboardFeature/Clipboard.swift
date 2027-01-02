@@ -60,7 +60,8 @@ public final class Clipboard: SettingsTool {
             settings: settings, recorder: recorder, store: store,
             links: store.map { LinkPreviews(store: $0, settings: settings, helper: helper) },
             desktop: PanelDesktop(giveBackFocus: giveBackFocus, openSettings: openSettings),
-            edgeDesktop: EdgeDesktop(), helper: helper, readText: readText, readTextNow: readTextNow)
+            edgeDesktop: store.map { _ in EdgeDesktop() }, helper: helper, readText: readText,
+            readTextNow: readTextNow)
     }
 
     init(

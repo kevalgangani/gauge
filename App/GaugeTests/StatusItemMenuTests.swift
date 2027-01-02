@@ -10,7 +10,7 @@ import Testing
 
 /// Pins the menu a right click on a menu bar item opens.
 @MainActor
-@Suite(.serialized)
+@Suite(.showsNothing, .serialized)
 final class StatusItemMenuTests {
     private let defaults = TestDefaults().defaults
     private let settings: SettingsStore

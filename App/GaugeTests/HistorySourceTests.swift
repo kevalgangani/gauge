@@ -14,7 +14,7 @@ import Testing
 /// open and the feature has charts; ranges kept for the whole session; the window with all of a
 /// module's charts; and the recorder's answer mapped onto what the history views draw.
 @MainActor
-@Suite(.serialized)
+@Suite(.showsNothing, .serialized)
 final class HistorySourceTests {
     private let defaults = TestDefaults().defaults
     private let settings: SettingsStore

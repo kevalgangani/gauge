@@ -8,7 +8,7 @@ import Testing
 @testable import KeepAwakeFeature
 
 /// Pins what Keep Awake adds to its Settings page: its groups on Options, read as VoiceOver reads them.
-@Suite(.serialized, .survivesRunLoopStops) @MainActor struct KeepAwakeSettingsTests {
+@Suite(.showsNothing, .serialized, .survivesRunLoopStops) @MainActor struct KeepAwakeSettingsTests {
     private static let display = "Keep the display on too"
     private static let limit = "Stop at battery level"
     private static let lid = "Closing the lid still puts the Mac to sleep."

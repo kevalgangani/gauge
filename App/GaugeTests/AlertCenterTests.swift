@@ -10,7 +10,7 @@ import Testing
 /// limit, once, again only after a return to normal and 30 minutes, and never because of a
 /// gap in the readings.
 @MainActor
-@Suite(.serialized)
+@Suite(.showsNothing, .serialized)
 struct AlertCenterTests {
     private let harness = AlertHarness()
     private var feature: LevelFeature { harness.feature }

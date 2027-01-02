@@ -8,7 +8,7 @@ import Testing
 
 /// Pins that a tool's explanation comes up over Settings, and that quitting waits for the tools.
 @MainActor
-@Suite(.serialized) struct ToolSetupTests {
+@Suite(.showsNothing, .serialized) struct ToolSetupTests {
     /// A switch that has the tool explain itself, as turning it on in the sidebar does.
     struct Page: View {
         let tool: Explaining

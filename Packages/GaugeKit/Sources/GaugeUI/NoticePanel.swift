@@ -12,6 +12,8 @@ public final class NoticePanel {
     private let announce: @MainActor (Spoken) -> Void
     /// What VoiceOver was told of the notice that shows now, if that stays until it is taken away.
     private var lasting: Spoken?
+    /// Brings the panel on screen. Tests show nobody a notice.
+    var order: (NSPanel) -> Void = { $0.orderFrontRegardless() }
 
     /// A panel that shows nothing yet. `level` is how high it floats, for a notice that belongs over a higher window,
     /// and `announce` speaks through VoiceOver.
@@ -41,7 +43,7 @@ public final class NoticePanel {
             panel.setFrameOrigin(Self.origin(of: host.fittingSize, on: frame, isLasting: duration == nil))
         }
         panel.alphaValue = 1
-        panel.orderFrontRegardless()
+        order(panel)
         hideWork?.cancel()
         hideWork = nil
         guard let duration else { return }

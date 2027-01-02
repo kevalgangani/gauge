@@ -10,7 +10,7 @@ import os
 @testable import ClockFeature
 
 /// Clock's groups and rows on its Settings page, read and pressed as VoiceOver does.
-@Suite(.serialized, .survivesRunLoopStops) @MainActor struct ClockSettingsViewTests {
+@Suite(.showsNothing, .serialized, .survivesRunLoopStops) @MainActor struct ClockSettingsViewTests {
     private func labels(_ view: HostedView) async throws -> [String] {
         try await view.elements().map(\.spoken)
     }

@@ -8,7 +8,7 @@ import Testing
 
 /// What each tab of the switcher's page offers, by what VoiceOver finds there: which rows, what
 /// they show for a new user, what they save and when they can be used.
-@Suite(.survivesRunLoopStops)
+@Suite(.showsNothing, .survivesRunLoopStops)
 @MainActor
 struct SettingsTabsTests {
     let store = TestDefaults()

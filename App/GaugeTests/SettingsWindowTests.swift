@@ -8,7 +8,7 @@ import Testing
 /// Opens the app's own Settings window and goes through its pages. The toolbar has a page's tabs
 /// only on some pages, and macOS has crashed on it coming and going.
 @MainActor
-@Suite(.serialized)
+@Suite(.showsNothing, .serialized)
 struct SettingsWindowTests {
     @Test func theToolbarStaysWhileThePagesChange() async throws {
         let model = try #require(HostApp.delegate).settingsModel
@@ -17,7 +17,6 @@ struct SettingsWindowTests {
         model.destination = .general
         let window = try await HostApp.openSettings()
         defer { window.close() }
-        window.alphaValue = 0
         let frame = window.frame
         let pages: [SettingsDestination] = [
             .general, .module("cpu", .menuBar), .module("cpu", .alerts), .combined, .module("network", .options),
@@ -45,7 +44,6 @@ struct SettingsWindowTests {
         model.destination = .clipboard
         let window = try await HostApp.openSettings()
         defer { window.close() }
-        window.alphaValue = 0
         // A shortcut's name is the label of its field.
         func texts() -> [String] { AccessibilityElement(of: window).all.flatMap { [$0.text, $0.label] } }
         #expect(await waitUntil { texts().contains("Open at the edge of the screen") })
@@ -69,7 +67,6 @@ struct SettingsWindowTests {
     @Test func theWindowCanBeLowerThanItOpens() async throws {
         let window = try await HostApp.openSettings()
         defer { window.close() }
-        window.alphaValue = 0
         let toolbar = window.frame.height - window.contentLayoutRect.height
         #expect(window.minSize.height - toolbar <= 620 || window.contentMinSize.height <= 620, "\(window.minSize)")
         let frame = window.frame
@@ -88,7 +85,6 @@ struct SettingsWindowTests {
         model.destination = .module("cpu", .menuBar)
         let window = try await HostApp.openSettings()
         defer { window.close() }
-        window.alphaValue = 0
         try await Task.sleep(for: .milliseconds(300))
         let bar = try #require(tabBar(of: window))
         let pages: [SettingsDestination] = [
@@ -113,33 +109,26 @@ struct SettingsWindowTests {
             SettingsWindowContent.holdAfterClosing = hold
         }
         model.destination = .module("cpu", .alerts)
-        let window = try await HostApp.openSettings()
-        defer { window.close() }
-        window.alphaValue = 0
-        try await Task.sleep(for: .milliseconds(300))
-        let size = window.frame.size
-        var isGone = try await closingLetsGoOfTheSidebar(of: window)
-        if !isGone {
-            // An event, such as a click, can hold that one until the last test ends: all of them run within one
-            // call of AppKit's, which empties its autorelease pool only when it returns. In the app that is after
-            // every event. What Gauge itself held, it would hold of the next sidebar too.
+        try await AppEventLoop.run {
+            let window = try await HostApp.openSettings()
+            defer { window.close() }
+            // It can still have the views of the test before, whose events were not taken so.
+            window.close()
+            try #require(await waitUntil { window.contentView.flatMap(outline(in:)) == nil })
+
             _ = try await HostApp.openSettings()
             try await Task.sleep(for: .milliseconds(300))
-            isGone = try await closingLetsGoOfTheSidebar(of: window)
+            let size = window.frame.size
+            weak var sidebar = try #require(window.contentView.flatMap(outline(in:)))
+            window.close()
+            #expect(await waitUntil { sidebar == nil })
+
+            let again = try await HostApp.openSettings()
+            #expect(again === window)
+            #expect(await waitUntil { window.contentView.flatMap(outline(in:)) != nil && tabBar(of: window) != nil })
+            #expect(tabBar(of: window)?.selectedSegment == 2)
+            #expect(window.frame.size == size)
         }
-        #expect(isGone)
-
-        let again = try await HostApp.openSettings()
-        #expect(again === window)
-        #expect(await waitUntil { window.contentView.flatMap(outline(in:)) != nil && tabBar(of: window) != nil })
-        #expect(tabBar(of: window)?.selectedSegment == 2)
-        #expect(window.frame.size == size)
-    }
-
-    private func closingLetsGoOfTheSidebar(of window: NSWindow) async throws -> Bool {
-        weak var sidebar = try #require(window.contentView.flatMap(outline(in:)))
-        window.close()
-        return await waitUntil { sidebar == nil }
     }
 
     private func tabBar(of window: NSWindow) -> NSSegmentedControl? {
@@ -154,7 +143,6 @@ struct SettingsWindowTests {
         let model = try #require(HostApp.delegate).settingsModel
         let window = try await HostApp.openSettings()
         defer { window.close() }
-        window.alphaValue = 0
         var expected = [
             "General": "Startup, update frequency, units, menu bar order, history and shortcuts.",
             "Combined": "One menu bar item that shows several readings side by side. Saves room next to the notch.",

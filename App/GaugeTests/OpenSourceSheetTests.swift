@@ -6,7 +6,7 @@ import Testing
 @testable import Gauge
 
 /// Pins the list of open-source packages over About, as VoiceOver finds it, and what its controls do.
-@Suite(.serialized) @MainActor struct OpenSourceSheetTests {
+@Suite(.showsNothing, .serialized) @MainActor struct OpenSourceSheetTests {
     @Test func everyPackageIsThereWithItsPurposeAndLicences() async throws {
         let elements = try await HostedView(OpenSourceSheet(), width: 560).elements()
         let spoken = elements.map(\.spoken)

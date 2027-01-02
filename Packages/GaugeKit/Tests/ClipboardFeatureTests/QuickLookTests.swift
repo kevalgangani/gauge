@@ -7,7 +7,7 @@ import Testing
 
 /// Pins what Quick Look shows, and its keys.
 @MainActor
-@Suite(.serialized, .survivesRunLoopStops) struct QuickLookTests {
+@Suite(.showsNothing, .serialized, .survivesRunLoopStops) struct QuickLookTests {
     typealias Harness = WindowHarness
 
     /// Every file in the store's folder.

@@ -6,7 +6,7 @@ import Testing
 
 /// Pins that the arrow keys go where they point among the tiles of a style or a look, with the keys
 /// themselves: SwiftUI mirrors the tiles for languages written from right to left, not the arrows.
-@Suite(.serialized) @MainActor struct PicturePickerKeysTests {
+@Suite(.showsNothing, .serialized) @MainActor struct PicturePickerKeysTests {
     @Test(arguments: [LayoutDirection.leftToRight, .rightToLeft])
     func arrowsGoWhereTheyPoint(direction: LayoutDirection) async throws {
         let model = Choices()

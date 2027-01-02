@@ -7,7 +7,7 @@ import Testing
 
 /// Pins when macOS is asked for the permission to show notifications (when an alert is turned
 /// on, never otherwise) and what Settings says about the answer.
-@Suite(.survivesRunLoopStops) @MainActor struct AlertPermissionTests {
+@Suite(.showsNothing, .survivesRunLoopStops) @MainActor struct AlertPermissionTests {
     private let provider = FakePermissionProvider()
 
     @Test func readingThePermissionNeverAsks() async {

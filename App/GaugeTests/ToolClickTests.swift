@@ -8,7 +8,7 @@ import Testing
 
 /// Pins what a click on a tool's menu bar icon does, and how the icon looks while the tool is dimmed.
 @MainActor
-@Suite(.serialized)
+@Suite(.showsNothing, .serialized)
 final class ToolClickTests {
     private let tool = PlainTool(menuBarID: "tool.second")
     private let controller: StatusBarController

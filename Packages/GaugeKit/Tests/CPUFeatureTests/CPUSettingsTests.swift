@@ -8,7 +8,7 @@ import Testing
 @testable import CPUFeature
 
 /// Pins what CPU adds to its Settings page, and where.
-@Suite(.serialized, .survivesRunLoopStops) @MainActor struct CPUSettingsTests {
+@Suite(.showsNothing, .serialized, .survivesRunLoopStops) @MainActor struct CPUSettingsTests {
     private func page(_ cpu: SampleCPU) -> HostedView {
         HostedView(form: Section { cpu.monitor.settingsRows(in: .dropdownContents) })
     }

@@ -7,7 +7,7 @@ import Testing
 
 /// Pins that a text that would keep Gauge busy for seconds isn't edited, and that none is ever cut.
 @MainActor
-@Suite(.serialized, .survivesRunLoopStops) struct TextLimitTests {
+@Suite(.showsNothing, .serialized, .survivesRunLoopStops) struct TextLimitTests {
     typealias Harness = WindowHarness
 
     nonisolated private static let line = "The path follows the river to the old mill.\n"

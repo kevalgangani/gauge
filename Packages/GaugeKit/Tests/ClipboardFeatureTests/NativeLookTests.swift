@@ -7,7 +7,7 @@ import Testing
 
 /// Pins where the panel looks and acts as macOS's own windows do.
 @MainActor
-@Suite(.serialized, .survivesRunLoopStops) struct NativeLookTests {
+@Suite(.showsNothing, .serialized, .survivesRunLoopStops) struct NativeLookTests {
     private func host(_ model: PanelModel, height: CGFloat = 338) -> HostedView {
         HostedView(PanelView(model: model).frame(height: height), width: 1_412)
     }

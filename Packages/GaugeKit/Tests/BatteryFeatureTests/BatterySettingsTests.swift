@@ -8,7 +8,7 @@ import Testing
 @testable import BatteryFeature
 
 /// Pins what Battery adds to its Settings page, and where.
-@Suite(.serialized, .survivesRunLoopStops) @MainActor struct BatterySettingsTests {
+@Suite(.showsNothing, .serialized, .survivesRunLoopStops) @MainActor struct BatterySettingsTests {
     private let store = TestDefaults()
     private let preferences: BatteryPreferences
     private let monitor: BatteryMonitor

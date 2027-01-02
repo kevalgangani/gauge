@@ -6,7 +6,7 @@ import Testing
 
 /// Pins what the Settings pages do to the queue, in the whole tool. No window shows.
 @MainActor
-@Suite(.survivesRunLoopStops, .timeLimit(.minutes(2))) struct SettingsQueueTests {
+@Suite(.showsNothing, .survivesRunLoopStops, .timeLimit(.minutes(2))) struct SettingsQueueTests {
     /// Runs `body` with "a", "b" and so on in the queue.
     private func run(
         _ texts: String..., body: @MainActor (SettingsPages, PasteQueue) async throws -> Void

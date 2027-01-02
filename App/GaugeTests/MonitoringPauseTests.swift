@@ -12,7 +12,7 @@ import Testing
 /// on the last values without sampling, and resuming resumes the features in place from a
 /// fresh baseline. A feature turned on while paused starts only on resume.
 @MainActor
-@Suite(.serialized)
+@Suite(.showsNothing, .serialized)
 final class MonitoringPauseTests {
     private let defaults = TestDefaults().defaults
     private let settings: SettingsStore

@@ -11,7 +11,7 @@ import Testing
 /// Every option of 1.7.0 is still there: its control shows the value that was saved, and using it saves
 /// what 1.7.0 would read, under the same key and nowhere else.
 @MainActor
-@Suite(.serialized)
+@Suite(.showsNothing, .serialized)
 struct OptionsOf170Tests {
     @Test(arguments: OptionOf170.all)
     func anOptionShowsAndSavesItsValue(option: OptionOf170) async throws {

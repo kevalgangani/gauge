@@ -11,7 +11,7 @@ import Testing
 /// Pins how a dropdown shows and opens related modules: they run while it is open, their line has
 /// their value, and opening one swaps the content of the same dropdown.
 @MainActor
-@Suite(.serialized)
+@Suite(.showsNothing, .serialized)
 final class RelatedModuleTests {
     private let defaults = TestDefaults().defaults
     private let settings: SettingsStore

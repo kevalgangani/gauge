@@ -7,7 +7,7 @@ import Testing
 
 /// Pins Clipboard's Settings pages: which rows they have, what they say, and what they ask before something is lost.
 @MainActor
-@Suite(.survivesRunLoopStops, .serialized, .timeLimit(.minutes(4))) struct ClipboardSettingsViewTests {
+@Suite(.showsNothing, .survivesRunLoopStops, .serialized, .timeLimit(.minutes(4))) struct ClipboardSettingsViewTests {
     typealias Pages = SettingsPages
 
     /// The labels of the rows by tab, as the design lists them.

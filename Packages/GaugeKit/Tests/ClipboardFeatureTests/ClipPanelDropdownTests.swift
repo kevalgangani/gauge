@@ -8,7 +8,7 @@ import Testing
 /// Pins what happens when the panel opens over a dropdown of Gauge. Gauge is the active app then, and gives the focus
 /// back to the one before.
 @MainActor
-@Suite(.survivesRunLoopStops) struct ClipPanelDropdownTests {
+@Suite(.showsNothing, .survivesRunLoopStops) struct ClipPanelDropdownTests {
     typealias Harness = WindowHarness
 
     /// A dropdown of Gauge was open, so Gauge is the active app until the one before it has the focus again.

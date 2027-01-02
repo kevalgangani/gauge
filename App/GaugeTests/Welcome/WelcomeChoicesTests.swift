@@ -1,4 +1,5 @@
 import GaugeCore
+import GaugeTestSupport
 import GaugeUI
 import Testing
 
@@ -6,7 +7,7 @@ import Testing
 
 /// Pins what the Welcome window's choices make of the menu bar, in its strip and with Continue.
 @MainActor
-@Suite(.serialized)
+@Suite(.showsNothing, .serialized)
 final class WelcomeChoicesTests: WelcomeTestCase {
     // MARK: The strip
 

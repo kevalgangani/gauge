@@ -8,9 +8,9 @@ import Testing
 @testable import Gauge
 
 /// The lines of an item's menu that make the menu bar anew, chosen with events in the menu that macOS
-/// opens: they take away the very item whose click is still going on.
+/// opens: they take away the very item whose click is still going on. Nobody sees the menu.
 @MainActor
-@Suite(.serialized)
+@Suite(.showsNothing, .serialized)
 final class StatusItemMenuEventTests {
     private let settings = SettingsStore(defaults: TestDefaults().defaults)
     private let controller: StatusBarController
@@ -31,7 +31,7 @@ final class StatusItemMenuEventTests {
         model.serveMenuBar()
         controller.openMenu = { [unowned self] item in
             isInClick = true
-            item.button?.performClick(nil)
+            NSWindow.whileTransparent { _ = item.button?.performClick(nil) }
             isInClick = false
         }
         let actions = controller.itemActions

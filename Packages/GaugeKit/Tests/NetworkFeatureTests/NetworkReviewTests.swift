@@ -9,7 +9,7 @@ import Testing
 @testable import SystemKit
 
 /// Speeds, long values, buttons and pickers, each tried as a user would.
-@Suite(.serialized, .survivesRunLoopStops) @MainActor struct NetworkReviewTests {
+@Suite(.showsNothing, .serialized, .survivesRunLoopStops) @MainActor struct NetworkReviewTests {
     /// Three reads of a network receiving and sending `down` and `up` bytes a second.
     private static func steady(down: UInt32, upload: UInt32 = 1_000) -> [Result<NetworkSnapshot, any Error>] {
         (0..<2).map { second in
@@ -255,7 +255,7 @@ import Testing
 }
 
 /// The address is asked for no more often than the switch promises, whoever starts the module.
-@Suite @MainActor struct NetworkAddressKeptTests {
+@Suite(.showsNothing) @MainActor struct NetworkAddressKeptTests {
 
     @Test func stoppingAndStartingWithinTenMinutesAsksOnce() async throws {
         let service = FakePublicAddress.both()

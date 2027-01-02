@@ -9,7 +9,7 @@ import Testing
 
 /// Pins what is on the General page, as VoiceOver finds it, and that its controls save what they did
 /// in 1.7.0, under the same keys.
-@Suite(.serialized) @MainActor struct GeneralPageTests {
+@Suite(.showsNothing, .serialized) @MainActor struct GeneralPageTests {
     private let bench: AppPageBench
 
     init() {

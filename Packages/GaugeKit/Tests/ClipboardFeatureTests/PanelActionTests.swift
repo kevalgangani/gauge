@@ -6,7 +6,7 @@ import Testing
 
 /// Pins what can be done with which items, and what it does.
 @MainActor
-@Suite struct PanelActionTests {
+@Suite(.showsNothing) struct PanelActionTests {
     typealias Harness = PanelHarness
 
     // MARK: Pasting

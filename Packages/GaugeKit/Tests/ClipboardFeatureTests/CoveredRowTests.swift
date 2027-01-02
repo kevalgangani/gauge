@@ -7,7 +7,7 @@ import Testing
 
 /// Pins that the top row can't be used while a dialog lies over it.
 @MainActor
-@Suite(.serialized, .survivesRunLoopStops) struct CoveredRowTests {
+@Suite(.showsNothing, .serialized, .survivesRunLoopStops) struct CoveredRowTests {
     private typealias Harness = WindowHarness
 
     /// What can lie over the row.

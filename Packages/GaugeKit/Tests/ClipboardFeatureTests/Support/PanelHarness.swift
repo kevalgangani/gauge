@@ -143,6 +143,7 @@ final class Gate {
     }
 
     func open() { isOpen = true }
+    func close() { isOpen = false }
 }
 
 extension PanelModel {

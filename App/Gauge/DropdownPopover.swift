@@ -18,6 +18,10 @@ final class DropdownPopover: NSPopover {
             self, selector: #selector(closeBegan), name: NSPopover.willCloseNotification, object: self)
         center.addObserver(
             self, selector: #selector(closeEnded), name: NSPopover.didCloseNotification, object: self)
+        if TestHost.isRunning {
+            center.addObserver(
+                self, selector: #selector(hideFromSight), name: NSPopover.willShowNotification, object: self)
+        }
     }
 
     @available(*, unavailable)
@@ -25,4 +29,7 @@ final class DropdownPopover: NSPopover {
 
     @objc private func closeBegan() { isClosing = true }
     @objc private func closeEnded() { isClosing = false }
+
+    /// Nobody is to see a dropdown of a test. It has its window by now, which isn't on screen yet.
+    @objc private func hideFromSight() { contentViewController?.view.window?.alphaValue = 0 }
 }
