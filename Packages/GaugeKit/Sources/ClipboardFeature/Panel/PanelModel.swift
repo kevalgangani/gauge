@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 import Observation
 
 /// What the panel shows, and what is selected in it. It knows no view and no window.
@@ -63,6 +63,9 @@ final class PanelModel {
     @ObservationIgnored var quickLook: (Clip) -> Void = { _ in }
     /// Runs when a dialog opened or closed.
     @ObservationIgnored var onDialog: () -> Void = {}
+
+    /// The keys that were held when the mouse button went down last. When a click ends, they may be up again.
+    @ObservationIgnored var pressedKeys: NSEvent.ModifierFlags = []
 
     /// Finds the files of the items.
     @ObservationIgnored let files: FileLookup

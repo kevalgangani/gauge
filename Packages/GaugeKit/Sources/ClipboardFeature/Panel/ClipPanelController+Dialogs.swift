@@ -99,7 +99,10 @@ extension ClipPanelController {
 
     /// Looks at the mouse for a drag. True when one begins with `event`.
     func followMouse(_ event: NSEvent) -> Bool {
-        if event.type == .leftMouseDown { forgetDrag() }
+        if event.type == .leftMouseDown {
+            model.pressedKeys = event.modifierFlags
+            forgetDrag()
+        }
         guard isOpen, model.dialog == nil, let panel else { return false }
         closeQuickLook(for: event, in: panel)
         guard cardDrag.follow(event, in: panel) else { return false }
