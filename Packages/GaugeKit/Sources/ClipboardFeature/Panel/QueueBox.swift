@@ -158,32 +158,31 @@ struct QueueCount: View {
 }
 
 extension ShapeStyle where Self == Color {
-    /// As ``quiet``, for letters that lie on the blurred desktop itself. In light that is a middle gray over a black
-    /// one, and still 4.5:1.
+    /// As ``quiet``, for letters and symbols that lie on the blurred desktop itself. In light that is a middle gray
+    /// over a black one, and still 4.5:1.
     static var quietOnGlass: Color { Color(nsColor: .labelColor).opacity(0.85) }
 }
 
-/// A button that is only a small symbol.
+/// A button that is only a small symbol, for the queue's window, which never has the keyboard.
 struct SmallButton: View {
     let symbolName: String
     let size: CGFloat
     /// What it does, for the tooltip and VoiceOver.
     let name: Text
-    /// Whether it is drawn also without the keyboard. It is there in any case, and VoiceOver and Voice Control have it.
+    /// Whether it is drawn. It is there in any case, and VoiceOver and Voice Control have it.
     var isDrawn = true
     let action: () -> Void
-    @FocusState private var isFocused: Bool
 
     var body: some View {
         Button(action: action) {
             Image(systemName: symbolName)
                 .font(.system(size: size, weight: .medium))
-                .opacity(isDrawn || isFocused ? 1 : 0)
+                .foregroundStyle(.quietOnGlass)
+                .opacity(isDrawn ? 1 : 0)
                 .frame(width: 24, height: 24)
                 .contentShape(.rect)
         }
         .buttonStyle(.borderless)
-        .focused($isFocused)
         .help(name)
         .accessibilityLabel(name)
     }

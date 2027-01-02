@@ -1,5 +1,6 @@
 import AppKit
 import GaugeTestSupport
+import SwiftUI
 import Testing
 
 @testable import ClipboardFeature
@@ -69,7 +70,53 @@ import Testing
         host.mouseMoved(with: try #require(move))
     }
 
-    /// VoiceOver, Voice Control and Full Keyboard Access have all of them all the time.
+    /// The title has no ground of its own, so they would be seen there.
+    @Test func scrolledRowsEndBelowTheTitle() async throws {
+        try await Harness.run { harness async throws in
+            harness.queue.isOpen = true
+            for number in 1...14 { try await harness.add(Clips.text("Stop \(number) of the walk")) }
+            #expect(await waitUntil { harness.tool.queueBox?.panel?.contentView != nil })
+            let panel = try #require(harness.tool.queueBox?.panel)
+            let host = try #require(panel.contentView)
+            let limit = QueuePanel.limit(in: MadeUpDesktop.first.visible)
+            try #require(await waitUntil(each: panel.layOut) { panel.frame.height == limit })
+            /// Each point from the top, over the whole width: whether it is as in `other`.
+            func rows(like other: NSBitmapImageRep, _ image: NSBitmapImageRep) -> [Bool] {
+                (0..<image.pixelsHigh / 2).map { row in
+                    stride(from: 0, to: image.pixelsWide, by: 1).allSatisfy {
+                        image.colorAt(x: $0, y: row * 2) == other.colorAt(x: $0, y: row * 2)
+                    }
+                }
+            }
+            let before = try #require(ViewRenderer.image(of: host))
+            let list = try #require(host.first(NSScrollView.self))
+            list.contentView.scroll(to: CGPoint(x: 0, y: 52))
+            list.reflectScrolledClipView(list.contentView)
+            host.layoutSubtreeIfNeeded()
+            let same = rows(like: before, try #require(ViewRenderer.image(of: host)))
+            #expect(same.prefix(20).allSatisfy { $0 })
+            // And they have moved.
+            #expect(same.dropFirst(Int(QueuePanel.titleHeight)).contains(false))
+        }
+    }
+
+    /// As the texts beside them, over white in light and black in dark.
+    @Test(arguments: [false, true]) func itsSymbolsCanBeSeen(isDark: Bool) throws {
+        let symbols: [(String, AnyView)] = [
+            ("x", AnyView(SmallButton(symbolName: "xmark", size: 9, name: Text(verbatim: "x")) {})),
+            ("text", AnyView(QueueIcon(clip: QueueBoxTests.clip(.text, "a")))),
+            ("link", AnyView(QueueIcon(clip: QueueBoxTests.clip(.link, "https://x.y")))),
+            ("files", AnyView(QueueIcon(clip: QueueBoxTests.clip(.files, "a.txt")))),
+        ]
+        for (name, symbol) in symbols {
+            let view = symbol.frame(width: 24, height: 24).background(isDark ? Color.black : .white)
+            let picture = try #require(ViewRenderer.image(of: view, width: 24, height: 24, isDark: isDark))
+            let contrast = try #require(picture.contrast(in: CGRect(x: 0, y: 0, width: 48, height: 48)))
+            #expect(contrast >= 4.5, "\(name): \(contrast)")
+        }
+    }
+
+    /// VoiceOver and Voice Control have all of them all the time.
     @Test func itsButtonIsDrawnOnlyUnderThePointer() async throws {
         try await run { _, panel, host in
             let frames = try await buttons(3, in: panel, host)

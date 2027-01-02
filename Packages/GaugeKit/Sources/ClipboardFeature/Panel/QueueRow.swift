@@ -194,7 +194,7 @@ struct QueueIcon: View {
         .aspectRatio(shape ?? 1, contentMode: shape == nil ? .fit : .fill)
     }
 
-    private func symbol(_ name: String) -> some View { Image(systemName: name).foregroundStyle(.secondary) }
+    private func symbol(_ name: String) -> some View { Image(systemName: name).foregroundStyle(.quietOnGlass) }
 
     private static func symbolName(of kind: ClipKind) -> String {
         switch kind {
