@@ -127,6 +127,45 @@ extension QuickLookWindowTests {
         }
     }
 
+    /// The queue is moved a little past the middle meanwhile, and the other side has more room then.
+    @Test func itStaysOnItsSideOfTheQueueWhileTheNextOneIsRead() async throws {
+        try await PanelHarness.run { harness async throws in
+            for text in ["b", String(repeating: "a\n", count: 20)] { try await harness.store.save(text) }
+            try await harness.open()
+            let look = QuickLook(model: harness.model, pictures: Thumbnails(store: harness.store.store))
+            let (window, panel) = (QuickLookWindow(look), ClipPanel())
+            look.show(try #require(harness.model.clips.first))
+            #expect(await waitUntil { look.content != .loading })
+            var queue = CGRect(x: 470, y: 400, width: 300, height: 400)
+            window.queuePlace = { queue }
+            window.show(over: panel, in: CGRect(x: 0, y: 0, width: 1_200, height: 1_200), isStill: true) {
+                $0.addChildWindow($1, ordered: .above)
+            }
+            let size = window.panel.frame.size
+            #expect(window.panel.frame.maxX == 460 && size.width == 446)
+            let busy = await harness.keepStoreBusy()
+            look.show(try #require(harness.model.clips.last))
+            try #require(look.content == .loading)
+            // To the left there are 421 pt now, and to the right 431.
+            queue.origin.x = 445
+            window.placeAnew()
+            #expect(window.panel.frame.maxX == 435)
+            #expect(window.panel.frame.size == CGSize(width: 421, height: size.height))
+            // And back.
+            queue.origin.x = 470
+            window.placeAnew()
+            #expect(window.panel.frame.size == size)
+            // Far enough for it to go to the other side, as large as it is.
+            queue.origin.x = 420
+            window.placeAnew()
+            #expect(window.panel.frame.minX == 730 && window.panel.frame.size == size)
+            harness.store.letGo()
+            try await busy.value
+            window.close()
+            look.close()
+        }
+    }
+
     // MARK: Many flags
 
     /// AppKit's way to measure a text takes eight times as long for twice as many of them in a line.
