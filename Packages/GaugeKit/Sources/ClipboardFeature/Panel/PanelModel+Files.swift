@@ -142,7 +142,8 @@ extension PanelModel {
         guard !lookedFor.isEmpty else { return items }
         wait.begin(with: items.map(\.id))
         let found = await files.files(
-            of: Dictionary(lookedFor.map { ($0.id, $0.content) }) { first, _ in first }, isWanted: isWanted,
+            of: Dictionary(lookedFor.map { ($0.id, $0.content) }) { first, _ in first }, clock: wait.turn.clock,
+            isWanted: isWanted,
             onSlow: { isSlow in
                 if isSlow { wait.tell() }
                 paster.noteSearch(isSlow)

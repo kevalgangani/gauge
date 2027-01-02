@@ -45,7 +45,10 @@ extension PasteQueue {
     /// Whether the user was told to wait for `press`, and is in another app than at the press or has copied something
     /// since the press. Without the notice, files are pasted as a text is, whatever was copied. Nor may a copy be lost
     /// after the first of several is pasted: Gauge may not have saved it, as with a password.
+    ///
+    /// The same once copies came for so long that the last one couldn't be saved.
     func hasMovedOn(_ press: Press) -> Bool {
+        if press.turn.clock.isGivenUp { return true }
         guard let current, current.isTold else { return false }
         return mac.frontPID() != press.app || paster.hasUserCopied(since: press.turn)
     }
@@ -101,7 +104,7 @@ extension PasteQueue {
         let ids = Set(lookedFor.map(\.entry.id))
         current?.hasLooked = true
         let contents = Dictionary(lookedFor.map { ($0.entry.clip.id, $0.content) }) { first, _ in first }
-        let found = await files.files(of: contents) { id, _ in
+        let found = await files.files(of: contents, clock: current?.press.turn.clock ?? PressClock()) { id, _ in
             isWanted() && entries.contains { $0.clip.id == id && ids.contains($0.id) }
         } onSlow: { isSlow in
             paster.noteSearch(isSlow)

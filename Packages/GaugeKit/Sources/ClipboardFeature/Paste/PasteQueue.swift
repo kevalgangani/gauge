@@ -35,6 +35,8 @@ final class PasteQueue {
         var hasLooked = false
         /// Whether the user was told to wait for them.
         var isTold = false
+        /// Whether the user is to learn when it ends without a paste: they wait for it, or other apps' copies ended it.
+        @MainActor var isToldOfEnd: Bool { isTold || press.turn.clock.isGivenUp }
         /// ``Paster/writes`` when the pasting began.
         var writes: Int?
     }
@@ -254,7 +256,7 @@ extension PasteQueue {
     private func paste(_ press: Press) async -> Paster.Outcome? {
         let known = missing
         while !Task.isCancelled, !entries.isEmpty, !hasMovedOn(press) {
-            guard await paster.waitUntilReady(keyWait) else {
+            guard await paster.waitUntilReady(keyWait, press.turn.clock) else {
                 explainEnd()
                 return .stopped(done: 0)
             }
@@ -290,9 +292,9 @@ extension PasteQueue {
         return notice == .diskIsSilent ? .refused : nil
     }
 
-    /// Says that nothing was pasted, if the user was told to wait for it.
+    /// Says that nothing was pasted, if the user was told to wait for it or copies kept coming.
     private func explainEnd() {
-        guard let current, current.isTold, current.writes ?? paster.writes == paster.writes else { return }
+        guard let current, current.isToldOfEnd, current.writes ?? paster.writes == paster.writes else { return }
         paster.explain(.notPasted)
     }
 
@@ -343,7 +345,7 @@ extension PasteQueue {
             guard done > 0, outcome != .copied else { return outcome }
             // The rest stays in the queue, unless the user has taken it out.
             let isLeft = items.dropFirst(done).contains { item in entries.contains { $0.id == item.entry.id } }
-            if current?.isTold == true, isLeft {
+            if current?.isToldOfEnd == true, isLeft {
                 paster.explain(.restNotPasted)
             } else if let notice {
                 paster.explain(notice)

@@ -109,11 +109,13 @@ final class QuickLookWindow {
     /// Gives it its size and place. Until the next one is read it stays as large as it is, or as there is room for.
     private func place() {
         let queue = queuePlace()
-        let most = PanelPlacement.mostForQuickLook(in: visible, beside: queue)
+        // It stays on its side of the queue while that is held in the middle.
+        let now = panel.parent == nil ? nil : panel.frame
+        let most = PanelPlacement.mostForQuickLook(in: visible, beside: queue, now: now)
         if look.content.isRead { size = QuickLookSize.size(for: look.content, within: most, height: height) }
         let wanted = size ?? QuickLookSize.size(for: look.content, within: most)
         let size = CGSize(width: min(wanted.width, most.width), height: min(wanted.height, most.height))
-        panel.setFrame(PanelPlacement.quickLook(size, in: visible, beside: queue), display: true)
+        panel.setFrame(PanelPlacement.quickLook(size, in: visible, beside: queue, now: now), display: true)
         panel.contentView?.layoutSubtreeIfNeeded()
         if case .text(let text, _) = look.content, QuickLookSize.isMeasured(text) { layOutText() }
         panel.displayIfNeeded()
