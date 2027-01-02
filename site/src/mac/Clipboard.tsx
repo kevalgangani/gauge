@@ -405,6 +405,11 @@ function Privacy({ mac, keys }: Props) {
                 'Leaves out what an app marks as confidential or temporary.',
               ],
               [
+                'Save what is copied on other devices',
+                false,
+                'Your other Apple devices can share their clipboard with this Mac.',
+              ],
+              [
                 'Text that looks like a password, key or card number',
                 { pick: ['Hide in history', "Don't save", 'Save as usual'] },
                 "Gauge can't recognize every one.",

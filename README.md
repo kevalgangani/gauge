@@ -181,7 +181,7 @@ Clipboard is off until you turn it on. Then it saves what you copy in `~/Library
 
 **Gauge doesn't encrypt it.** Other programs you run can read it, as they can read the clipboard. FileVault, if you have turned it on, protects it while the Mac is off.
 
-- **Not saved:** what an app marks as confidential or temporary, as password managers usually do; what you copy in Passwords, Keychain Access, 1Password and other apps you add; text with words you choose; and items over 50 MB. Copies that arrive from your other devices are saved too, and the list of apps may not keep them out.
+- **Not saved:** what an app marks as confidential or temporary, as password managers usually do; what you copy in Passwords, Keychain Access, 1Password and other apps you add; text with words you choose; what you copy on your other devices; and items over 50 MB. You can have copies from other devices saved too, but the list of apps may not keep them out.
 - **Saved, but hidden:** text that looks like a password, key or card number. Gauge can't recognise every one, such as a password within a longer text, a link or an image. You can have such text not saved at all.
 
 Items go after a month, or when there are more than 500 MB, the oldest first. You can change both limits. Pinned items and those in collections stay. Clear History deletes everything else. Turning Clipboard off stops saving and keeps what is there, also past these limits, until you clear it or turn Clipboard on again. [SECURITY.md](SECURITY.md#clipboard) has the details.

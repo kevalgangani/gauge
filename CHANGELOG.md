@@ -10,7 +10,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - Clipboard, a new tool: it keeps what you copy, on this Mac only. Press ⇧⌘V or click its icon in the menu bar, and the history opens as cards along the bottom of the screen. Search it, also for the text in images, pin items, sort them into collections, edit them and paste them into the app you're using. It is off until you turn it on in Settings, where you also choose how long and how much it keeps. In many apps ⇧⌘V is Paste and Match Style, which Clipboard then takes the place of; you can choose other keys. To read what you copy it may need the permission Paste from Other Apps, and to paste for you it needs Accessibility.
 - A paste queue in Clipboard: while it is open, what you copy lines up in it, and ⌃⌥⌘V pastes one item after the other.
-- Clipboard doesn't save what apps mark as private, or what is copied in Passwords, Keychain Access and 1Password, and hides text that looks like a password, key or card number. It can't recognise every one, and Gauge doesn't encrypt the history.
+- Clipboard doesn't save what apps mark as private, or what is copied in Passwords, Keychain Access and 1Password, and hides text that looks like a password, key or card number. It can't recognise every one, and Gauge doesn't encrypt the history. What you copy on your iPhone, iPad or another Mac is saved only if you turn that on.
 - Clipboard can show links with the title and image of their page. This is off until you agree to it, because Gauge then opens each link you copy.
 
 ### Changed

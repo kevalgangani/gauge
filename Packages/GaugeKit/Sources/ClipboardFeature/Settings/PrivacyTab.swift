@@ -12,6 +12,10 @@ struct PrivacyTab: View {
                 Text("Skip passwords and private items", bundle: .module)
                 Text("Leaves out what an app marks as confidential or temporary.", bundle: .module)
             }
+            Toggle(isOn: $settings.savesOtherDevices) {
+                Text("Save what is copied on other devices", bundle: .module)
+                Text("Your other Apple devices can share their clipboard with this Mac.", bundle: .module)
+            }
             SettingsPicker(selection: $settings.secrets) {
                 Text("Hide in history", bundle: .module).tag(SecretHandling.hide)
                 Text("Don't save", bundle: .module).tag(SecretHandling.skip)

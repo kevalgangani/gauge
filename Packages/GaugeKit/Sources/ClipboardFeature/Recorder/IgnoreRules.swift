@@ -4,6 +4,8 @@ import AppKit
 struct IgnoreRules: Sendable {
     /// Whether what an app marks as private isn't saved.
     var skipsPrivate = true
+    /// Whether what was copied on another device is saved.
+    var savesOtherDevices = false
     /// The bundle ids of the apps from which nothing is saved.
     var apps: Set<String> = []
     /// The words that keep a text from being saved, in any case and with any space between them.
@@ -22,7 +24,10 @@ struct IgnoreRules: Sendable {
     private static let textLimit = 100
 
     /// Whether something with these types isn't saved. Asked before any of it is read.
-    func skips(types: [String]) -> Bool { skipsPrivate && !Self.privateTypes.isDisjoint(with: types) }
+    func skips(types: [String]) -> Bool {
+        !savesOtherDevices && types.contains(ClipReader.remoteType.rawValue)
+            || skipsPrivate && !Self.privateTypes.isDisjoint(with: types)
+    }
 
     /// Whether nothing from `source` is saved.
     func skips(_ source: ClipSource) -> Bool {

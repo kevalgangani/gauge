@@ -14,7 +14,7 @@ struct ClipReader {
     /// Holds the bundle id of the app something was copied in, if that app says so.
     static let sourceType = NSPasteboard.PasteboardType("org.nspasteboard.source")
     /// Marks what came from another device.
-    static let remoteType = NSPasteboard.PasteboardType("com.apple.is-remote-clipboard")
+    nonisolated static let remoteType = NSPasteboard.PasteboardType("com.apple.is-remote-clipboard")
     /// The most bytes an item may have.
     static let sizeLimit = 50_000_000
     /// The limit of this reader. Tests have a smaller one.
@@ -78,7 +78,8 @@ struct ClipReader {
         allowedSource(of: board.pasteboardItems ?? [], front: front, rules: rules)
     }
 
-    /// Where `items` are from; nil when they mustn't be saved. No more than the types is read of a private item.
+    /// Where `items` are from; nil when they mustn't be saved. No more than the types is read of an
+    /// item that they forbid to save.
     private func allowedSource(of items: [NSPasteboardItem], front: ClipSource, rules: IgnoreRules) -> ClipSource? {
         let types = Set(items.flatMap(\.types))
         guard !types.contains(Self.ownType), !rules.skips(types: types.map(\.rawValue)) else { return nil }

@@ -4,8 +4,8 @@ import Foundation
 extension Recorder {
     var rules: IgnoreRules {
         IgnoreRules(
-            skipsPrivate: settings.skipsPrivate, apps: Set(settings.skippedApps), words: settings.skippedWords,
-            secrets: settings.secrets)
+            skipsPrivate: settings.skipsPrivate, savesOtherDevices: settings.savesOtherDevices,
+            apps: Set(settings.skippedApps), words: settings.skippedWords, secrets: settings.secrets)
     }
 
     /// What is on the clipboard with the change count `count`, noticed now.
@@ -105,7 +105,8 @@ extension Recorder {
     /// the clipboard.
     private func mayStillSave(_ copied: Copied, copiedAs copy: Noted) -> Bool {
         let (source, rules) = (copied.source, rules)
-        guard !rules.skips(source), source.isOtherDevice || !rules.skips(copy.front) else { return false }
+        guard !rules.skips(source), source.isOtherDevice ? rules.savesOtherDevices : !rules.skips(copy.front)
+        else { return false }
         return mac.source(copy.front, rules) != nil || mac.changeCount() != copy.count
     }
 
