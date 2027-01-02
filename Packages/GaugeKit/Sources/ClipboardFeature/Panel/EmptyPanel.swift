@@ -49,6 +49,8 @@ struct EmptyPanel: View {
             } label: {
                 Text(button)
             }
+            // As large as in the dialogs: from macOS 26 on a capsule, like the controls in the top row.
+            .controlSize(.large)
         }
     }
 }
