@@ -19,18 +19,9 @@ struct EdgeDesktop {
     /// Where the pointer is, from the bottom left of the first screen.
     var pointer: () -> CGPoint = { NSEvent.mouseLocation }
     var isButtonHeld: () -> Bool = { NSEvent.pressedMouseButtons != 0 }
-    var dock: () -> Dock = {
-        let defaults = UserDefaults(suiteName: UserDefaults.dockDomain)
-        // Without a value it is at the bottom, and always there.
-        return Dock(
-            autohides: defaults?.dockAutohides == true, isAtBottom: (defaults?.dockOrientation ?? "bottom") == "bottom")
-    }
+    var dock: () -> Dock
     /// What stands in the Dock; nil when its settings can't be read.
-    var dockTiles: () -> DockTiles? = {
-        let defaults = UserDefaults(suiteName: UserDefaults.dockDomain)
-        let apps = NSWorkspace.shared.runningApplications.filter { $0.activationPolicy == .regular }
-        return DockTiles(setting: { defaults?.object(forKey: $0) }, running: apps.map(\.bundleIdentifier))
-    }
+    var dockTiles: () -> DockTiles?
     /// Seconds since a mouse button last went down or up.
     var sinceButton: () -> TimeInterval = {
         let types: [CGEventType] = [
@@ -47,7 +38,7 @@ struct EdgeDesktop {
         EdgeDesktop.watchMoves($0)
     }
     /// Runs an action each time the Dock's settings change, for as long as what it returns is kept.
-    var watchDock: @MainActor (@escaping @MainActor () -> Void) -> AnyObject = { DockObserver(action: $0) }
+    var watchDock: @MainActor (@escaping @MainActor () -> Void) -> AnyObject
     /// Whether the Mac is locked; nil when macOS doesn't tell.
     var isLocked: () -> Bool? = {
         guard let session = CGSessionCopyCurrentDictionary() as? [String: Any] else { return nil }
@@ -72,25 +63,43 @@ struct EdgeDesktop {
     }
 }
 
+extension EdgeDesktop {
+    /// The real Mac. The Dock's settings are opened once and kept: macOS keeps what is read from them up to date.
+    init(openDockSettings: () -> UserDefaults? = { UserDefaults(suiteName: "com.apple.dock") }) {
+        let settings = openDockSettings()
+        self.init(
+            dock: {
+                // Without a value it is at the bottom, and always there.
+                Dock(
+                    autohides: settings?.dockAutohides == true,
+                    isAtBottom: (settings?.dockOrientation ?? "bottom") == "bottom")
+            },
+            dockTiles: {
+                let apps = NSWorkspace.shared.runningApplications.filter { $0.activationPolicy == .regular }
+                return DockTiles(setting: { settings?.object(forKey: $0) }, running: apps.map(\.bundleIdentifier))
+            },
+            watchDock: { DockObserver(settings, action: $0) })
+    }
+}
+
 /// Hears when the Dock's settings change, from whichever app changes them, until it is let go.
 private final class DockObserver {
-    private let defaults = UserDefaults(suiteName: UserDefaults.dockDomain)
+    private let settings: UserDefaults?
     private var observations: [NSKeyValueObservation] = []
 
-    init(action: @escaping @MainActor () -> Void) {
+    init(_ settings: UserDefaults?, action: @escaping @MainActor () -> Void) {
+        self.settings = settings
         // Nothing says on which thread this comes.
         let tell: @Sendable () -> Void = { Task { @MainActor in action() } }
         observations = [
-            defaults?.observe(\.dockAutohides) { _, _ in tell() },
-            defaults?.observe(\.dockOrientation) { _, _ in tell() },
+            settings?.observe(\.dockAutohides) { _, _ in tell() },
+            settings?.observe(\.dockOrientation) { _, _ in tell() },
         ].compactMap(\.self)
     }
 }
 
 /// The Dock's settings. Observing them takes properties with the very names they are saved under.
 extension UserDefaults {
-    fileprivate static let dockDomain = "com.apple.dock"
-
     @objc(autohide) fileprivate dynamic var dockAutohides: Bool { bool(forKey: "autohide") }
     /// The side it is at: "left", "bottom" or "right".
     @objc(orientation) fileprivate dynamic var dockOrientation: String? { string(forKey: "orientation") }
