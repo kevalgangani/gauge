@@ -18,6 +18,8 @@ final class WelcomeWindowTests: WelcomeTestCase {
             makeModel: { [unowned self] in makeModel(features) },
             bringToFront: { [unowned self] window in
                 window.setFrameOrigin(CGPoint(x: -6000, y: 200))
+                // macOS can move it back onto a screen.
+                window.alphaValue = 0
                 window.orderFrontRegardless()
                 shown.append(window)
             })

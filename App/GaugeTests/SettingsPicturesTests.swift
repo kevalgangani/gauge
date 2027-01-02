@@ -135,6 +135,7 @@ struct SettingsPicturesTests {
         window.orderBack(nil)
         desktop.orderBack(nil)
         let popover = try await OpenedPopover.window(over: window, open)
+        popover.alphaValue = 1
         try await Task.sleep(for: .seconds(1.5))
         try ViewRenderer.save(WindowRenderer.image(of: [popover, window, desktop]), named: name, isDark: isDark)
         popover.close()

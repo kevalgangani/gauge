@@ -23,7 +23,6 @@ struct CombinedSettingsWindowTests {
         model.destination = .combined
         let window = try await HostApp.openSettings()
         defer { window.close() }
-        window.alphaValue = 0
         let root = AccessibilityElement(of: try #require(window.contentView))
         let item = try #require(model.combined.addable.first?.items.first)
         for (button, content) in [(" Options", "Colour"), ("Add Reading", String(localized: item.title))] {
@@ -48,7 +47,6 @@ struct CombinedSettingsWindowTests {
         model.destination = .combined
         let window = try await HostApp.openSettings()
         defer { window.close() }
-        window.alphaValue = 0
         let root = AccessibilityElement(of: try #require(window.contentView))
         let names = model.combined.dropdownRows.map { String(localized: type(of: $0).displayName) }
         try #require(names.count > 6)

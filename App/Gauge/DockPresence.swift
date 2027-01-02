@@ -109,9 +109,12 @@ final class DockPresence: NSObject {
     }
 
     /// Shows `window` in front of other apps without giving Gauge a Dock icon. The windows of the tests go
-    /// behind them.
+    /// behind them, and nobody sees them.
     static func activateAndOrderFront(_ window: NSWindow) {
-        guard !TestHost.isRunning else { return window.orderBack(nil) }
+        guard !TestHost.isRunning else {
+            window.alphaValue = 0
+            return window.orderBack(nil)
+        }
         activateApp()
         window.makeKeyAndOrderFront(nil)
         // An app that just got its Dock icon isn't always given the front; show the window anyway.
