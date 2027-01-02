@@ -26,7 +26,7 @@ struct QueueBox: View {
     private var explanation: some View {
         Text("Copy items in any app and they line up here. Then paste them one after another.", bundle: .module)
             .font(.callout)
-            .foregroundStyle(.quiet)
+            .foregroundStyle(.quietOnGlass)
             .fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal, 14)
             .padding(.bottom, 8)
@@ -48,6 +48,8 @@ struct QueueBox: View {
         }
         .scrollBounceBehavior(.basedOnSize)
         .frame(maxHeight: CGFloat(entries.count) * QueueRow.height)
+        // They would go on under the title.
+        .clipped()
     }
 
     /// Why all of them can't be pasted now.
@@ -70,7 +72,7 @@ struct QueueBox: View {
     private func reason(_ text: LocalizedStringResource) -> some View {
         Text(text)
             .font(.callout)
-            .foregroundStyle(.quiet)
+            .foregroundStyle(.quietOnGlass)
             .fixedSize(horizontal: false, vertical: true)
             .padding(EdgeInsets(top: 8, leading: 14, bottom: 0, trailing: 14))
     }
@@ -136,7 +138,7 @@ struct QueueCount: View {
         Text(queue.entries.count, format: .number)
             .monospacedDigit()
             .font(.callout)
-            .foregroundStyle(.quiet)
+            .foregroundStyle(.quietOnGlass)
             .accessibilityLabel(Text("\(queue.entries.count) items", bundle: .module))
             .opacity(queue.entries.isEmpty ? 0 : 1)
             .accessibilityHidden(queue.entries.isEmpty)
@@ -144,6 +146,21 @@ struct QueueCount: View {
             .frame(width: 60, height: QueuePanel.titleHeight, alignment: .trailing)
             .padding(.trailing, 14)
     }
+
+    /// To be put into the title bar.
+    static func beside(_ queue: PasteQueue) -> NSTitlebarAccessoryViewController {
+        let controller = NSTitlebarAccessoryViewController()
+        controller.view = NSHostingView(rootView: QueueCount(queue: queue))
+        controller.view.setFrameSize(controller.view.fittingSize)
+        controller.layoutAttribute = .trailing
+        return controller
+    }
+}
+
+extension ShapeStyle where Self == Color {
+    /// As ``quiet``, for letters that lie on the blurred desktop itself. In light that is a middle gray over a black
+    /// one, and still 4.5:1.
+    static var quietOnGlass: Color { Color(nsColor: .labelColor).opacity(0.85) }
 }
 
 /// A button that is only a small symbol.
@@ -152,16 +169,21 @@ struct SmallButton: View {
     let size: CGFloat
     /// What it does, for the tooltip and VoiceOver.
     let name: Text
+    /// Whether it is drawn also without the keyboard. It is there in any case, and VoiceOver and Voice Control have it.
+    var isDrawn = true
     let action: () -> Void
+    @FocusState private var isFocused: Bool
 
     var body: some View {
         Button(action: action) {
             Image(systemName: symbolName)
                 .font(.system(size: size, weight: .medium))
+                .opacity(isDrawn || isFocused ? 1 : 0)
                 .frame(width: 24, height: 24)
                 .contentShape(.rect)
         }
         .buttonStyle(.borderless)
+        .focused($isFocused)
         .help(name)
         .accessibilityLabel(name)
     }

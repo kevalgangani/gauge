@@ -24,14 +24,8 @@ public enum WindowRenderer {
         }
     }()
 
-    /// Keeps windows off the screens, and draws them there all the same.
-    private static let staysOutOfSight: Void = {
-        // macOS moves one with a title back onto a screen when it is shown.
-        let asItIs: @convention(block) (NSWindow, CGRect, NSScreen?) -> CGRect = { _, frame, _ in frame }
-        let constrain = #selector(NSWindow.constrainFrameRect(_:to:))
-        if let method = class_getInstanceMethod(NSWindow.self, constrain) {
-            method_setImplementation(method, imp_implementationWithBlock(asItIs))
-        }
+    /// Has windows draw beside the screens too.
+    private static let drawsOutOfSight: Void = {
         // Off the screens they can't be seen, and what they show would not be kept up to date.
         let inSight: @convention(block) (NSWindow) -> UInt = { _ in NSWindow.OcclusionState.visible.rawValue }
         if let method = class_getInstanceMethod(NSWindow.self, #selector(getter: NSWindow.occlusionState)) {
@@ -96,15 +90,13 @@ public enum WindowRenderer {
         }
     }
 
-    private struct InSight: Error {}
+    private struct InSight: Error { let frame: CGRect }
 
     /// Nobody is to see a window of a test.
     private static func requireOutOfSight(_ window: NSWindow) throws {
-        let isSeen = NSScreen.screens.contains { $0.frame.intersects(window.frame) }
-        let stays = window.constrainFrameRect(window.frame, to: window.screen ?? NSScreen.main) == window.frame
-        guard isSeen || !stays else { return }
+        guard NSScreen.screens.contains(where: { $0.frame.intersects(window.frame) }) else { return }
         window.orderOut(nil)
-        throw InSight()
+        throw InSight(frame: window.frame)
     }
 
     /// Writes "<name>-light.png" or "<name>-dark.png" of `window`, moved off the screens, when
@@ -115,12 +107,14 @@ public enum WindowRenderer {
     ) async throws {
         guard ViewRenderer.folder != nil else { return }
         if isActive { looksActive }
-        staysOutOfSight
+        drawsOutOfSight
         window.appearance = NSAppearance(named: isDark ? .darkAqua : .aqua)
         window.setFrameOrigin(origin)
-        try requireOutOfSight(window)
+        // macOS can move a window back onto a screen when it is shown. Nobody is to see that.
+        window.alphaValue = 0
         window.orderFrontRegardless()
         try requireOutOfSight(window)
+        window.alphaValue = 1
         // Until the first readings are drawn and switches have slid to their places.
         try await Task.sleep(for: .seconds(1))
         try ViewRenderer.save(image(of: window), named: name, isDark: isDark)

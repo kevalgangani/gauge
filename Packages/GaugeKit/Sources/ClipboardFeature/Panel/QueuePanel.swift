@@ -17,8 +17,8 @@ struct QueueDesktop {
         NSScreen.screens.first { NSMouseInRect(NSEvent.mouseLocation, $0.frame, false) }.flatMap(Screen.init)
     }
     var show: (NSPanel) -> Void = { $0.orderFrontRegardless() }
-    /// Runs something as soon as the mouse button is up. macOS tells an app that its window moves, and not when the user
-    /// lets go of it.
+    /// Runs something as soon as the mouse button is up. macOS tells an app that its window moves, and not when the
+    /// user lets go of it.
     var whenReleased: (@escaping @MainActor () -> Void) -> Void = { action in
         Task { @MainActor in
             while NSEvent.pressedMouseButtons & 1 != 0 { try? await Task.sleep(for: .milliseconds(50)) }
@@ -173,11 +173,7 @@ final class QueueBoxController: NSObject {
 
     private func makePanel() -> QueuePanel {
         let panel = QueuePanel()
-        let count = NSTitlebarAccessoryViewController()
-        count.view = NSHostingView(rootView: QueueCount(queue: queue))
-        count.view.setFrameSize(count.view.fittingSize)
-        count.layoutAttribute = .trailing
-        panel.addTitlebarAccessoryViewController(count)
+        panel.addTitlebarAccessoryViewController(QueueCount.beside(queue))
         panel.delegate = self
         return panel
     }
