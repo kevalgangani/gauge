@@ -40,7 +40,7 @@ struct MicMuteNotice: Equatable {
     }
 
     /// Both lines, for VoiceOver; nil when the switch says as much. It doesn't say that a microphone isn't silent.
-    var spoken: String? { isFromSwitch && state != .on ? nil : NoticePanel.words(title, hint) }
+    var spoken: Spoken? { isFromSwitch && state != .on ? nil : Spoken(title, hint, waits: isReminder) }
 }
 
 /// Draws a ``MicMuteNotice``: a capsule with the microphone in a circle, red while Mic Mute is on.

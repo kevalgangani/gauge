@@ -44,7 +44,7 @@ enum CopyTextNotice: Equatable {
     }
 
     /// Both lines, for VoiceOver. A long text can be all in one line, and only its beginning is said.
-    var spoken: String { NoticePanel.words(title, detail.map { String($0.prefix(200)) }) }
+    var spoken: Spoken { Spoken(title, detail.map { String($0.prefix(200)) }, waits: self == .reading) }
 
     var symbolName: String {
         switch self {

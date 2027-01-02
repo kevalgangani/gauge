@@ -9,33 +9,27 @@ public final class NoticePanel {
     private var hideWork: DispatchWorkItem?
 
     private let level: NSWindow.Level
-    private let announce: @MainActor (String) -> Void
+    private let announce: @MainActor (Spoken) -> Void
     /// What VoiceOver was told of the notice that shows now, if that stays until it is taken away.
-    private var lasting: String?
+    private var lasting: Spoken?
 
     /// A panel that shows nothing yet. `level` is how high it floats, for a notice that belongs over a higher window,
     /// and `announce` speaks through VoiceOver.
     public init(
         level: NSWindow.Level = .statusBar,
-        announce: @escaping @MainActor (String) -> Void = { AccessibilityNotification.Announcement($0).post() }
+        announce: @escaping @MainActor (Spoken) -> Void = { $0.post() }
     ) {
         (self.level, self.announce) = (level, announce)
-    }
-
-    /// Both lines of a notice as VoiceOver says them.
-    public nonisolated static func words(_ title: String, _ detail: String?) -> String {
-        guard let detail else { return title }
-        return title + (title.last?.isPunctuation == true ? " " : ". ") + detail
     }
 
     /// Shows `notice` for `duration` seconds, in place of any that shows. With nil it stays until ``hide()`` or the
     /// next one, a little higher than others.
     ///
-    /// VoiceOver says `text`, and that of a notice that stays only once. Nil is for what it says anyway, as the new
+    /// VoiceOver says `words`, and that of a notice that stays only once. Nil is for what it says anyway, as the new
     /// value of a switch that the user is at.
-    public func show(_ notice: some View, for duration: TimeInterval?, saying text: String?) {
-        if let text, text != lasting { announce(text) }
-        lasting = duration == nil ? text : nil
+    public func show(_ notice: some View, for duration: TimeInterval?, saying words: Spoken?) {
+        if let words, words != lasting { announce(words) }
+        lasting = duration == nil ? words : nil
         let panel = panel ?? Self.makePanel()
         panel.level = level
         self.panel = panel

@@ -85,11 +85,16 @@ import Testing
     // MARK: For VoiceOver
 
     @Test func voiceOverSaysWhatItSays() {
-        #expect(MicMuteNotice(state: .muted, shortcut: "⌃⌥M").spoken == "Microphones muted. ⌃⌥M to unmute")
-        #expect(MicMuteNotice(state: .off, shortcut: nil).spoken == "Mic Mute Off")
+        #expect(MicMuteNotice(state: .muted, shortcut: "⌃⌥M").spoken?.text == "Microphones muted. ⌃⌥M to unmute")
+        #expect(MicMuteNotice(state: .off, shortcut: nil).spoken?.text == "Mic Mute Off")
         #expect(
-            MicMuteNotice(state: .on, shortcut: nil, isReminder: true).spoken
+            MicMuteNotice(state: .on, shortcut: nil, isReminder: true).spoken?.text
                 == "Mic Mute On. Unmute in Gauge, under Sound")
+    }
+
+    @Test func onlyTheReminderWaits() {
+        #expect(MicMuteNotice(state: .muted, shortcut: nil, isReminder: true).spoken?.waits == true)
+        #expect(MicMuteNotice(state: .muted, shortcut: nil).spoken?.waits == false)
     }
 
     /// VoiceOver says a switch's new value itself. That not every microphone is silent, the switch doesn't tell.

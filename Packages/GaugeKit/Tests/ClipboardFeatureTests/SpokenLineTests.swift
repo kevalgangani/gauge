@@ -24,7 +24,7 @@ import Testing
             before(harness)
             try await harness.open(with: "a")
             let said = Said()
-            let hosted = HostedView(HintBar(model: harness.model) { said.texts.append($0) }, width: 1_412)
+            let hosted = HostedView(HintBar(model: harness.model) { said.texts.append($0.text) }, width: 1_412)
             _ = try await hosted.elements()
             try await body(harness) { texts, place in
                 _ = await waitUntil { said.texts.count >= texts.count }
@@ -107,5 +107,10 @@ import Testing
             harness.model.fail()
             await expect([], #_sourceLocation)
         }
+    }
+
+    @Test func onlyWhatHasBeenSoWaits() {
+        #expect([PanelMessage.paused, .noAccess, .notCleared(.noRoom), .nothingCopied].allSatisfy { $0.spoken.waits })
+        #expect([PanelMessage.failed, .tooLong, .cannotSave, .noMatches].allSatisfy { !$0.spoken.waits })
     }
 }

@@ -24,20 +24,20 @@ struct SpokenLine {
 
     /// What held the last time; nil when the panel wasn't open.
     private var held: [PanelMessage]?
-    private var said: [String] = []
+    private var said: [Spoken] = []
 
     /// What is to be said now that it is `state`, if anything.
     @MainActor
-    mutating func next(_ state: State?) -> String? {
+    mutating func next(_ state: State?) -> Spoken? {
         guard let state else {
             (held, said) = (nil, [])
             return nil
         }
-        let words = state.all.map(Self.words(of:))
+        let words = state.all.map(\.spoken)
         said = said.filter(words.contains)
         for (message, text) in zip(state.all, words) where isSaidElsewhere(message, state) { said.append(text) }
         held = state.all
-        guard let shown = state.shown, case let text = Self.words(of: shown), !said.contains(text) else { return nil }
+        guard let shown = state.shown, case let text = shown.spoken, !said.contains(text) else { return nil }
         said.append(text)
         return text
     }
@@ -51,11 +51,19 @@ struct SpokenLine {
         default: false
         }
     }
+}
 
-    /// As much of it as the line shows.
-    @MainActor
-    private static func words(of message: PanelMessage) -> String {
-        let detail = message.showsDetailInLine ? message.detail : nil
-        return NoticePanel.words(String(localized: message.title), detail.map { String(localized: $0) })
+extension PanelMessage {
+    /// As much of it as the line shows. What has been so for a while waits for VoiceOver, but not that copies are lost.
+    var spoken: Spoken {
+        let waits =
+            switch self {
+            case .cannotSave, .cannotLoad, .failed, .tooLong, .skippedLink, .noPreview, .noMatches: false
+            case .nothingCopied, .nothingPinned, .emptyCollection, .paused, .notAsked, .notAskedYet, .noAccess,
+                .notCleared:
+                true
+            }
+        return Spoken(
+            String(localized: title), showsDetailInLine ? detail.map { String(localized: $0) } : nil, waits: waits)
     }
 }
