@@ -228,7 +228,7 @@
       "comment" : "Clipboard, the icon in the menu bar and the window with the history: what VoiceOver calls them. The name of the tool that keeps what was copied."
     },
     "Clipboard is off: nothing new is saved, and what was saved before is kept." : {
-      "comment" : "Clipboard settings, tab General: below the row 'Clear history', while the tool is off. 'Clipboard' is the tool's name."
+      "comment" : "Clipboard settings, tab General: below the row 'Clear history', while the tool is off. 'Clipboard' is the tool's name, not the clipboard of macOS, which goes on working."
     },
     "Clipboard Settings" : {
       "comment" : "Clipboard, the panel with everything that was copied: the button with a gear. Its tooltip, and what VoiceOver calls it."
@@ -481,6 +481,9 @@
     "Leaves out fonts, colors and sizes." : {
       "comment" : "Clipboard settings, tab General: below the switch 'Always paste as plain text'."
     },
+    "Leaves out what an app marks as confidential or temporary." : {
+      "comment" : "Clipboard settings, tab Privacy: below the switch 'Skip passwords and private items', so it is true only while that is on. The app something is copied from can mark it so."
+    },
     "Link" : {
       "comment" : "Clipboard, the panel with everything that was copied. VoiceOver says it first of a card: the kind of item. In lists of kinds the same words are in the plural."
     },
@@ -508,17 +511,17 @@
     "macOS hasn't asked yet. Copy something in any app, and it will." : {
       "comment" : "Clipboard, the sheet about macOS's permission to read what other apps copy: below the title of its first step, after 'Continue', when macOS didn't ask its question, as with an empty clipboard. Also in the panel, below 'Not saving yet'."
     },
-    "macOS will ask whether Gauge may read what you copy. Then turn on one switch in System Settings." : {
-      "comment" : "Clipboard, the panel with everything that was copied, below 'Not saving yet' and above the button 'Continue', which makes macOS ask."
+    "macOS will ask whether Gauge may read what you copy. Then choose **Allow** for Gauge in System Settings." : {
+      "comment" : "Clipboard, the panel with everything that was copied, below 'Not saving yet' and above the button 'Continue', which makes macOS ask. 'Allow' is a choice for each app in the list 'Paste from Other Apps' there: use macOS's own word. Keep the asterisks, which make the word bold."
     },
-    "macOS will ask you whether it may. After that, one switch in System Settings is needed." : {
-      "comment" : "Clipboard, the sheet about macOS's permission to read what other apps copy: below the title 'Gauge needs to read what you copy'. 'It' is Gauge."
+    "macOS will ask you whether it may. After that, choose **Allow** for Gauge in System Settings." : {
+      "comment" : "Clipboard, the sheet about macOS's permission to read what other apps copy: below the title 'Gauge needs to read what you copy'. 'It' is Gauge. 'Allow' is a choice for each app in the list 'Paste from Other Apps' there: use macOS's own word. Keep the asterisks, which make the word bold."
     },
     "Make one to keep items that belong together." : {
       "comment" : "Clipboard settings, tab Collections: below 'No collections'. 'One' is a collection."
     },
-    "Make room on your disk, then clear it again." : {
-      "comment" : "Clipboard, second line, below 'Your history couldn't be cleared'. 'It' is the history."
+    "Make room on your disk, then clear the history again." : {
+      "comment" : "Clipboard, second line, below 'Your history couldn't be cleared'."
     },
     "Mint" : {
       "comment" : "In Clipboard, the dialogs that make a collection, in the panel with everything that was copied and in the settings, tab Collections, where one can also be renamed: name of a color to choose, read by VoiceOver."
@@ -549,9 +552,6 @@
     },
     "Never save what is copied from these apps" : {
       "comment" : "Clipboard settings, tab Privacy: heading of a list of apps."
-    },
-    "Never saves what an app marks as confidential or temporary." : {
-      "comment" : "Clipboard settings, tab Privacy: below the switch 'Passwords and private items'. The app something is copied from can mark it so."
     },
     "New Collection" : {
       "comment" : "Clipboard, the panel with everything that was copied: the button with a plus after the names of the collections, its tooltip and what VoiceOver calls it. Also the title of the dialog that makes a collection, there and in the settings, tab Collections: a list of items with a name and a color."
@@ -621,9 +621,6 @@
     },
     "Orange" : {
       "comment" : "In Clipboard, the dialogs that make a collection, in the panel with everything that was copied and in the settings, tab Collections, where one can also be renamed: name of a color to choose, read by VoiceOver."
-    },
-    "Passwords and private items" : {
-      "comment" : "Clipboard settings, tab Privacy: a switch. While it is on, these aren't saved."
     },
     "Paste" : {
       "comment" : "Clipboard, the panel with everything that was copied, menu of a card, and read by VoiceOver: a command. Pastes the item into the app in use. Also in the line of keys at the bottom, as what ↩ does."
@@ -853,8 +850,11 @@
     "Show previews of links?" : {
       "comment" : "Clipboard settings, tab Links: the question before previews of links are turned on. Its title."
     },
-    "Some apps that record the screen may still show it." : {
-      "comment" : "Clipboard settings, tab Privacy: below the switch 'Hide history from screen sharing and screenshots'. 'It' is the history."
+    "Skip passwords and private items" : {
+      "comment" : "Clipboard settings, tab Privacy: a switch. While it is on, these aren't saved."
+    },
+    "Some apps that record the screen may still show the history." : {
+      "comment" : "Clipboard settings, tab Privacy: below the switch 'Hide history from screen sharing and screenshots'."
     },
     "Some files were left out" : {
       "comment" : "Clipboard, a notice on the screen for a few seconds, first line: several items were pasted or copied without some of the files among them. The second line, 'Their disk doesn't respond.', says why."
@@ -942,8 +942,8 @@
     "Their disk is slow." : {
       "comment" : "Clipboard, a notice on the screen, second line, below 'Looking for the files…': the disk with those files, mostly a shared folder on another computer, takes a while to answer."
     },
-    "There is also a history from a newer version of Gauge." : {
-      "comment" : "Clipboard settings, tab General: below 'Clear history' and how many items there are. This version can't read it and has put it aside. 'Clear History…' deletes it too."
+    "There is also a history from a newer version of Gauge than this one." : {
+      "comment" : "Clipboard settings, tab General: below 'Clear history' and how many items there are. This version can't read it and has put it aside. 'Clear History…' deletes it too. 'This one' is the version in use: the other is newer."
     },
     "These can't be copied together" : {
       "comment" : "Clipboard, a short note on the screen after a key did nothing: title. Several items are selected that no app could take at once, such as a picture and a text."
@@ -969,8 +969,8 @@
     "This collection was deleted." : {
       "comment" : "Clipboard settings, tab Collections, dialog 'Rename Collection', under the field: why the button 'Rename' is off. The collection was deleted while the dialog was open."
     },
-    "This deletes all items except pinned ones and those in collections, and the whole history from a newer version of Gauge. You can't undo this." : {
-      "comment" : "Clipboard settings, tab General: the question after 'Clear History…' when there is also a history that this version can't read. All of that one is deleted."
+    "This deletes all items except pinned ones and those in collections. It also deletes the whole history from a newer version of Gauge than this one. You can't undo this." : {
+      "comment" : "Clipboard settings, tab General: the question after 'Clear History…' when there is also a history that this version can't read. All of that one is deleted. 'This one' is the version in use."
     },
     "This deletes all items except pinned ones and those in collections. You can't undo this." : {
       "comment" : "Clipboard settings, tab General: the question after 'Clear History…'."

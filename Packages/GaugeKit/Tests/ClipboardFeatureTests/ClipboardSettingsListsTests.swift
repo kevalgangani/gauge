@@ -161,12 +161,14 @@ import Testing
         }
     }
 
-    /// No text may say that every password is found, or that no recorder shows the history.
+    /// No text may say that every password is found, that no recorder shows the history, or that private items are
+    /// never saved, as the switch may be off.
     @Test func thePrivacyPagePromisesNothing() async throws {
         try await Pages.run { pages in
             let page = try pages.open("privacy")
             #expect(try await page.says("Gauge can't recognize every one."))
-            #expect(try await page.says("Some apps that record the screen may still show it."))
+            #expect(try await page.says("Some apps that record the screen may still show the history."))
+            #expect(try await page.says("Leaves out what an app marks as confidential or temporary."))
         }
     }
 

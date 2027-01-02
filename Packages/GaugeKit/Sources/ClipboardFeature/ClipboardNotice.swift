@@ -90,7 +90,7 @@ enum ClipboardNotice: Equatable {
         case .oneAtATime: LocalizedStringResource("Select only that one.", bundle: .clipboardFeature)
         case .notEditable: LocalizedStringResource("Only text, links and colors can.", bundle: .clipboardFeature)
         case .notCleared(.noRoom):
-            LocalizedStringResource("Make room on your disk, then clear it again.", bundle: .clipboardFeature)
+            LocalizedStringResource("Make room on your disk, then clear the history again.", bundle: .clipboardFeature)
         case .notCleared(.other): LocalizedStringResource("Try again.", bundle: .clipboardFeature)
         case .copied, .notPasted, .restNotPasted, .failed, .filesGone, .diskIsSilent, .lookingForText: nil
         }

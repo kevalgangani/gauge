@@ -29,7 +29,7 @@ import Testing
         #expect(lines(.failed) == ["That couldn't be copied"])
         #expect(
             lines(.notCleared(.noRoom))
-                == ["Your history couldn't be cleared", "Make room on your disk, then clear it again."])
+                == ["Your history couldn't be cleared", "Make room on your disk, then clear the history again."])
         #expect(lines(.notCleared(.other)) == ["Your history couldn't be cleared", "Try again."])
     }
 

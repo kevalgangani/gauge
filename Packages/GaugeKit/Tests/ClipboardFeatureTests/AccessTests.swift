@@ -203,6 +203,8 @@ import Testing
             #expect(tool.isSettingUp && tool.access?.step == .explaining)
             var text = try await sheet(tool)
             #expect(text.contains("macOS will ask") && text.contains("Continue"))
+            // The list in System Settings has a menu for each app, no switch.
+            #expect(text.contains("choose Allow for Gauge in System Settings"))
 
             // An empty clipboard may raise no question.
             tool.access?.proceed()
@@ -259,7 +261,7 @@ import Testing
         await recorder.cleaning?.value
     }
 
-    /// Where macOS asked before, there is only the switch left.
+    /// Where macOS asked before, only the choice in System Settings is left.
     @Test(arguments: [PasteboardAccess.asks, .denied])
     func afterTheQuestionItIsTheSecondStep(_ access: PasteboardAccess) async throws {
         try await Harness.run(isOn: false, access: access) { harness async throws in

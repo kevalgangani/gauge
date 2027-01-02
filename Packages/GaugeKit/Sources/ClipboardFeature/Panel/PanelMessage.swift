@@ -122,7 +122,10 @@ enum PanelMessage: Equatable {
             LocalizedStringResource("What you copy is kept again once you resume.", bundle: .clipboardFeature)
         case .notAsked:
             LocalizedStringResource(
-                "macOS will ask whether Gauge may read what you copy. Then turn on one switch in System Settings.",
+                """
+                macOS will ask whether Gauge may read what you copy. Then choose **Allow** for Gauge in System \
+                Settings.
+                """,
                 bundle: .clipboardFeature)
         case .notAskedYet:
             LocalizedStringResource(

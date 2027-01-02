@@ -96,8 +96,8 @@ private struct ClearHistoryRow: View {
             if summary.contents?.hasNewer == true {
                 Text(
                     """
-                    This deletes all items except pinned ones and those in collections, and the whole history from a \
-                    newer version of Gauge. You can't undo this.
+                    This deletes all items except pinned ones and those in collections. It also deletes the whole \
+                    history from a newer version of Gauge than this one. You can't undo this.
                     """, bundle: .module)
             } else {
                 Text(
@@ -120,7 +120,7 @@ private struct ClearHistoryRow: View {
                     bundle: .module)
             }
             if contents.hasNewer {
-                Text("There is also a history from a newer version of Gauge.", bundle: .module)
+                Text("There is also a history from a newer version of Gauge than this one.", bundle: .module)
             }
         } else if summary.isUnreadable {
             Text("Gauge can't read it right now.", bundle: .module)
